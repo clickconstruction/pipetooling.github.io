@@ -5,11 +5,12 @@ file: docs/dev-mcp/README.md
 type: Integration guide
 purpose: What dev-mcp is, how a dev connects an agent to it, what the door allows and refuses, and how to extend it. The plan and the naming scheme live in to-dos/mcp-servers.md; the function reference is EDGE_FUNCTIONS.md → dev-mcp.
 audience: Developers, AI agents
-last_updated: 2026-11-26
+last_updated: 2026-12-02
 sections:
   - The idea
   - Connect
   - The verbs
+  - From a shell
   - What the door refuses
   - The call log
   - Extending it
@@ -147,6 +148,28 @@ Since v2.9225 / 0.140.0 (punch list #478, step 2) `tools/list` says each verb's 
 **Where the money comes from.** A composite runs the screen's own reads, every row of them (a read the door would cut at 200 rows pages by its key, `readAllRows`, v2.6463), and hands the rows to the screen's own kernels in `_shared/` — `get_job`: `jobMaterialsCostLines` (the four parts buckets, the card charges by the one card rule over the window's own lookups, v2.6468) + `jobSubLaborInputs` + `buildJobProfitSummary` (profit) and `profileJobRowMoney` (billed / open); `get_customer`: `customerMoneyStats`, `customerDaysToPay`, `customerEstimateOutcomes`. So a number here is the number on the screen, and a change to the screen's math changes this too. Where that is not possible the reply **says so instead of computing a second opinion**: a bid's cost and margin need the company crew rate the Pricing tab computes in the browser, so `get_bid.totals` states the grid's revenue (v2.6990) and the margin the tab last stamped, never a margin of its own. A part that cannot be read is reported in place (`{ "error": … }`) and takes only itself down — a failed cost source costs you `money`, not the job.
 
 `job`, `customer` and `bid` take an id, or text that matches exactly one; several matches come back as a short list of ids to choose from.
+
+## From a shell
+
+`scripts/seat.mjs` is the seat as a command line (v2.9233, punch list #478 step 3). It is one plain Node file with no import outside Node, so a worktree with no packages runs it, and so can a script or CI with no connector. It is a second way to ask and not a second door: every line is a POST of the seat's own JSON-RPC with the same key, so the row rules, the redactions and the call log are the server's and none is repeated in the client.
+
+```console
+$ node scripts/seat.mjs verbs job
+$ node scripts/seat.mjs help find_job
+$ node scripts/seat.mjs read find_job text="ZZ Test" --out jobs.json
+2 rows · 164 bytes · jobs.json
+$ node scripts/seat.mjs read read_rows table=clock_sessions --count
+405 rows
+```
+
+- **`verbs [word]`** lists every verb with its kind and the first sentence of its description. A word keeps the verbs whose name or description holds it.
+- **`help <verb>`** prints one verb's kind, its description whole and each argument with its type, from the seat's own schema.
+- **`read <verb> name=value …`** runs a read. Each value is made the type the schema names: a number, `true` or `false`, JSON for a list or an object, and words as they are. A name the verb does not take, or a required one left out, is refused before the call. `--json <file>` gives the arguments as one JSON object, and a `name=value` beside it wins.
+- **Where the reply goes.** With no flag it is printed, for a pipe. `--out <file>` writes it to the file and prints one line: the rows, the bytes and the path, and that the seat cut it when it did. `--count` prints the count alone. A `read_rows` is then paged to its end, 200 rows a call, each page the key column alone in order (`--by <column>`, default `id`); a key column that repeats or is empty stops the count in words, since it would count wrong. Another verb's reply is counted when it is plainly a list.
+- **The first word is the kind.** `read` runs a verb only when the seat itself says the verb reads (`_meta.kind` on `tools/list`, server 0.140.0). A plan verb and a write verb are refused before they are called, and so is every verb of a seat too old to say. `seat plan` and `seat write` are refused in words: this version reads, and a plan and its apply go through the connector, where the ask names the verb.
+- **The key comes from the environment**, `PT_DEV_MCP_TOKEN`, the name `.mcp.json` already uses. A key on the command line is refused, since a flag stays in the transcript and in the shell's history. The key is never printed. It is sent to an https address or to this machine and nowhere else; `PT_DEV_MCP_URL` points the client at another seat, a test one.
+- **How it ends.** Exit 0 when done, 1 when the seat refused or failed (its own words on stderr), 2 when the line itself was refused. It waits 60 seconds for the seat, or `--timeout <seconds>`.
+- **What it costs.** A read is two calls, since the client asks the seat for its verbs each time to learn the kind. Nothing is kept between lines, so a kind is never stale.
 
 ## What the door refuses
 

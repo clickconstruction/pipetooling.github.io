@@ -1,0 +1,465 @@
+#!/usr/bin/env node
+/**
+ * The dev seat's command line (punch list #478, step 3): reads and help. One plain Node file with no import
+ * outside Node, so a fresh worktree runs it before `npm ci`. `src/lib/seatClient.test.ts` pins it.
+ *
+ *   node scripts/seat.mjs verbs [word]            every verb with its kind and one line
+ *   node scripts/seat.mjs help <verb>             one verb's description and arguments
+ *   node scripts/seat.mjs read <verb> [name=value …] [--json <file>] [--out <file>] [--count [--by <column>]]
+ *
+ * It is one road, not two: every line is a POST of the seat's own JSON-RPC, with the seat's own key, so the
+ * row rules, the redactions and the call log are the server's and none of them is repeated here.
+ *
+ * - **The first word is the kind.** `read` runs a verb only when the seat itself says the verb reads
+ *   (`tools/list`, `_meta.kind`, server 0.140.0). A verb of another kind is refused before anything is sent,
+ *   and so is every verb of a seat too old to say.
+ * - **This version does not plan and does not write.** `plan` and `write` are refused in words. A plan and
+ *   its apply go through the connector until the card's later steps land.
+ * - **The key comes from the environment** (`PT_DEV_MCP_TOKEN`, the name `.mcp.json` already uses). A key on
+ *   the command line is refused: a flag is kept in the transcript and in the shell's history. The key is
+ *   never printed, and it is sent to an https address or to this machine only.
+ */
+
+import { pathToFileURL } from 'node:url'
+
+export const KEY_ENV = 'PT_DEV_MCP_TOKEN'
+export const URL_ENV = 'PT_DEV_MCP_URL'
+export const SEAT_URL_DEFAULT = 'https://mcp.clicktooling.com/dev'
+export const KEY_HEADER = 'X-Dev-Token'
+/** The seat hands a table read 200 rows at most, so a count pages by this many. */
+export const COUNT_PAGE = 200
+/** A count stops here and says so, instead of running all day: 1,000 pages is 200,000 rows. */
+export const COUNT_MAX_PAGES = 1000
+export const TIMEOUT_DEFAULT_SEC = 60
+export const KINDS = ['read', 'plan', 'write']
+
+export const USAGE = [
+  'The dev seat from a shell. It reads and it helps. It does not plan and it does not write.',
+  '',
+  '  seat verbs [word]         every verb with its kind and one line, or the ones a word matches',
+  '  seat help <verb>          one verb, its kind and its arguments',
+  '  seat read <verb> [name=value …]',
+  '      --json <file>         the arguments as a JSON file. A name=value beside it wins',
+  '      --out <file>          write the reply to a file and print one line',
+  '      --count               print the count alone. A read_rows is paged to its end',
+  '      --by <column>         the column a count pages by. It must not repeat. Default id',
+  '      --timeout <seconds>   how long to wait for the seat. Default 60',
+  '',
+  `The key is read from ${KEY_ENV}. A key on the command line is refused.`,
+].join('\n')
+
+const KEY_FLAGS = new Set(['--key', '--token', '--dev-token', '--x-dev-token', '--bearer', '--authorization'])
+const KEY_NAMES = new Set(['key', 'token', 'dev_token', 'x-dev-token', 'authorization', 'bearer', KEY_ENV.toLowerCase()])
+const VALUE_FLAGS = new Set(['--json', '--out', '--by', '--timeout'])
+const BARE_FLAGS = new Set(['--count'])
+
+export const KEY_ON_LINE_WORDS = `A key on the command line is refused: it would stay in the transcript and the shell's history. Set ${KEY_ENV} in the environment. Nothing was sent.`
+export const NO_WRITES_WORDS = 'This version reads only. A plan and its apply go through the connector, where the ask names the verb.'
+const NOTHING_SENT = 'Nothing was sent.'
+const NOT_CALLED = 'The verb was not called.'
+
+/**
+ * The command line as a command, or the words that refuse it. Pure.
+ * @param {string[]} argv the words after `seat`
+ */
+export function parseCommand(argv) {
+  const refuse = (error) => ({ ok: false, error })
+  const [command, ...rest] = argv
+  if (!command || command === '--help' || command === '-h') return { ok: true, command: 'usage' }
+  for (const word of rest) {
+    const flag = word.split('=')[0].toLowerCase()
+    if (KEY_FLAGS.has(flag)) return refuse(KEY_ON_LINE_WORDS)
+    if (!word.startsWith('--') && word.includes('=') && KEY_NAMES.has(flag)) return refuse(KEY_ON_LINE_WORDS)
+  }
+  if (command === 'plan' || command === 'write') return refuse(`${NO_WRITES_WORDS} ${NOTHING_SENT}`)
+  if (command !== 'verbs' && command !== 'help' && command !== 'read') {
+    return refuse(`"${command}" is not a command. The commands are verbs, help and read.`)
+  }
+
+  const flags = { json: null, out: null, by: null, timeoutSec: TIMEOUT_DEFAULT_SEC, count: false }
+  const words = []
+  const pairs = []
+  for (let i = 0; i < rest.length; i++) {
+    const word = rest[i]
+    if (BARE_FLAGS.has(word)) {
+      flags.count = true
+    } else if (VALUE_FLAGS.has(word)) {
+      const value = rest[++i]
+      if (value == null || value.startsWith('--')) return refuse(`${word} needs a value.`)
+      if (word === '--timeout') {
+        const seconds = Number(value)
+        if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 600) return refuse('--timeout is a number of seconds, from 1 to 600.')
+        flags.timeoutSec = seconds
+      } else {
+        flags[word.slice(2)] = value
+      }
+    } else if (word.startsWith('--')) {
+      return refuse(`${word} is not a flag this command knows.`)
+    } else if (word.includes('=') && words.length > 0) {
+      const at = word.indexOf('=')
+      pairs.push([word.slice(0, at), word.slice(at + 1)])
+    } else {
+      words.push(word)
+    }
+  }
+
+  if (command === 'verbs') {
+    if (words.length > 1 || pairs.length > 0) return refuse('verbs takes one word at most.')
+    return { ok: true, command, word: words[0] ?? null, flags }
+  }
+  if (words.length !== 1) return refuse(`${command} takes one verb. \`seat verbs\` lists them.`)
+  if (command === 'help') {
+    if (pairs.length > 0) return refuse('help takes a verb and nothing else.')
+    return { ok: true, command, verb: words[0], flags }
+  }
+  if (flags.by != null && !flags.count) return refuse('--by goes with --count.')
+  if (flags.count && flags.out != null) return refuse('--count prints a count alone, so it takes no --out.')
+  return { ok: true, command, verb: words[0], pairs, flags }
+}
+
+/** Where the key may be sent: an https address, or this machine. Null when the address is fine. Pure. */
+export function seatUrlRefusal(url) {
+  let parsed
+  try {
+    parsed = new URL(url)
+  } catch {
+    return `${URL_ENV} is not an address.`
+  }
+  if (parsed.protocol === 'https:') return null
+  const local = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost' || parsed.hostname === '[::1]'
+  if (parsed.protocol === 'http:' && local) return null
+  return `${URL_ENV} must be an https address. The key is not sent over plain http.`
+}
+
+/** The kind the seat itself gives a verb, or null when it says none. Pure. */
+export function verbKindOf(tool) {
+  const kind = tool?._meta?.kind
+  return KINDS.includes(kind) ? kind : null
+}
+
+/** Why `seat read` will not run this verb, or null when it may. Pure. */
+export function readRefusal(tool, verb) {
+  if (!tool) return `The seat has no verb named "${verb}". \`seat verbs\` lists them.`
+  const kind = verbKindOf(tool)
+  if (kind === 'read') return null
+  if (kind == null) return `The seat does not say what kind of verb "${verb}" is, so it is not run as a read. It needs server 0.140.0 or later. ${NOT_CALLED}`
+  return `"${verb}" is a ${kind} verb, not a read. ${NO_WRITES_WORDS} ${NOT_CALLED}`
+}
+
+/** A description's first sentence on one line, cut to fit. Pure. */
+export function firstSentence(description, max = 96) {
+  const flat = String(description ?? '').replace(/\s+/g, ' ').trim()
+  const end = flat.search(/[.!?](\s|$)/)
+  const sentence = end > 0 ? flat.slice(0, end) : flat
+  return sentence.length <= max ? sentence : `${sentence.slice(0, max - 1).trimEnd()}…`
+}
+
+/** `seat verbs [word]`: the lines and the tail. Pure. */
+export function verbsListing(tools, word) {
+  const needle = word ? word.toLowerCase() : null
+  const shown = needle
+    ? tools.filter((t) => t.name.toLowerCase().includes(needle) || String(t.description ?? '').toLowerCase().includes(needle))
+    : tools
+  const nameWidth = Math.max(0, ...shown.map((t) => t.name.length))
+  const lines = shown.map((t) => `${t.name.padEnd(nameWidth)}  ${(verbKindOf(t) ?? '?').padEnd(5)}  ${firstSentence(t.description)}`)
+  const count = needle ? `${shown.length} of ${tools.length} verbs` : `${tools.length} verbs`
+  const unsaid = shown.some((t) => verbKindOf(t) == null) ? ' A ? is a verb whose kind the seat does not say.' : ''
+  lines.push(`${count}. \`seat help <verb>\` prints one verb's arguments.${unsaid}`)
+  return lines
+}
+
+/** `seat help <verb>`: the verb, its kind, its words and its arguments. Pure. */
+export function helpText(tool) {
+  const schema = tool.inputSchema ?? {}
+  const properties = schema.properties ?? {}
+  const required = new Set(Array.isArray(schema.required) ? schema.required : [])
+  const names = Object.keys(properties)
+  const lines = [`${tool.name} · ${verbKindOf(tool) ?? 'kind not said'}`, '', String(tool.description ?? '').trim(), '']
+  if (names.length === 0) {
+    lines.push('It takes no arguments.')
+    return lines
+  }
+  lines.push('Arguments:')
+  const width = Math.max(...names.map((n) => n.length))
+  for (const name of names) {
+    const property = properties[name] ?? {}
+    const type = Array.isArray(property.enum) ? property.enum.join(' | ') : (property.type ?? 'any')
+    const must = required.has(name) ? ', required' : ''
+    const words = property.description ? `  ${String(property.description).replace(/\s+/g, ' ').trim()}` : ''
+    lines.push(`  ${name.padEnd(width)}  ${type}${must}${words}`)
+  }
+  return lines
+}
+
+/**
+ * The verb's arguments, from the JSON file's object and the name=value words, each made the type the seat's
+ * own schema names. A name the verb does not take is refused, so a slip is caught before the call. Pure.
+ */
+export function buildArgs(pairs, fromJson, inputSchema) {
+  const refuse = (error) => ({ ok: false, error })
+  const properties = inputSchema?.properties ?? {}
+  const known = Object.keys(properties)
+  const args = {}
+  if (fromJson != null) {
+    if (typeof fromJson !== 'object' || Array.isArray(fromJson)) return refuse('The --json file must hold one JSON object, the verb\'s arguments.')
+    Object.assign(args, fromJson)
+  }
+  for (const [name, raw] of pairs) {
+    if (!name) return refuse(`"=${raw}" names no argument.`)
+    const type = properties[name]?.type
+    if (type === 'number' || type === 'integer') {
+      const n = Number(raw)
+      if (raw.trim() === '' || !Number.isFinite(n)) return refuse(`${name} takes a number, and "${raw}" is not one.`)
+      args[name] = n
+    } else if (type === 'boolean') {
+      if (raw !== 'true' && raw !== 'false') return refuse(`${name} takes true or false.`)
+      args[name] = raw === 'true'
+    } else if (type === 'array' || type === 'object') {
+      try {
+        args[name] = JSON.parse(raw)
+      } catch {
+        return refuse(`${name} takes JSON, and "${raw}" does not read as JSON.`)
+      }
+      if ((type === 'array') !== Array.isArray(args[name]) || args[name] == null || typeof args[name] !== 'object') {
+        return refuse(`${name} takes ${type === 'array' ? 'a JSON list' : 'a JSON object'}.`)
+      }
+    } else {
+      args[name] = raw
+    }
+  }
+  if (known.length > 0) {
+    const stray = Object.keys(args).filter((name) => !known.includes(name))
+    if (stray.length > 0) return refuse(`This verb takes no argument named ${stray.map((s) => `"${s}"`).join(', ')}. It takes ${known.join(', ')}.`)
+  }
+  const missing = (Array.isArray(inputSchema?.required) ? inputSchema.required : []).filter((name) => args[name] == null)
+  if (missing.length > 0) return refuse(`This verb needs ${missing.join(', ')}.`)
+  return { ok: true, args }
+}
+
+const CUT_TAIL = /\n… cut at (\d+) of (\d+) characters/
+
+/** How many rows a reply plainly holds, or null when it is not a list. Pure. */
+export function countOf(text) {
+  let value
+  try {
+    value = JSON.parse(text)
+  } catch {
+    return null
+  }
+  if (Array.isArray(value)) return value.length
+  if (value == null || typeof value !== 'object') return null
+  if (typeof value.rows === 'number') return value.rows
+  const lists = Object.values(value).filter(Array.isArray)
+  return lists.length === 1 ? lists[0].length : null
+}
+
+const number = (n) => n.toLocaleString('en-US')
+
+/** The one line `--out` prints: the rows, the bytes and the path. Pure. */
+export function replySummary(text, path) {
+  const rows = countOf(text)
+  const cut = CUT_TAIL.exec(text)
+  const what = rows == null ? '1 reply' : `${number(rows)} ${rows === 1 ? 'row' : 'rows'}`
+  const parts = [what, `${number(new TextEncoder().encode(text).length)} bytes`, path]
+  if (cut) parts.push(`cut by the seat at ${number(Number(cut[1]))} of ${number(Number(cut[2]))} characters`)
+  return parts.join(' · ')
+}
+
+/** One page of a count: the key column alone, in order, after the last value read. Pure. */
+export function countPageArgs(args, by, last) {
+  const filters = Array.isArray(args.filters) ? [...args.filters] : []
+  if (last != null) filters.push({ column: by, op: 'gt', value: last })
+  return { table: args.table, filters, select: by, order: [{ column: by, ascending: true }], limit: COUNT_PAGE }
+}
+
+/**
+ * What one page of a count says: its rows, the value the next page starts after, whether it was the last,
+ * or the words that stop the count. A key column that repeats or is empty would count wrong, so it stops. Pure.
+ */
+export function countPageStep(text, by) {
+  let reply
+  try {
+    reply = JSON.parse(text)
+  } catch {
+    return { ok: false, error: 'The seat\'s reply did not read as JSON, so the count stopped.' }
+  }
+  const data = Array.isArray(reply?.data) ? reply.data : null
+  if (!data) return { ok: false, error: 'The seat\'s reply held no list of rows, so the count stopped.' }
+  const values = data.map((row) => row?.[by])
+  if (values.some((v) => v == null)) return { ok: false, error: `Some rows have no ${by}, so a count by it would be wrong. Name a column that is never empty with --by.` }
+  for (let i = 1; i < values.length; i++) {
+    if (values[i] === values[i - 1]) return { ok: false, error: `${by} repeats, so a count by it would be wrong. Name a column that never repeats with --by.` }
+  }
+  return { ok: true, rows: data.length, last: values[values.length - 1] ?? null, done: data.length < COUNT_PAGE }
+}
+
+/** One JSON-RPC call of the seat. The key rides in its header and nowhere else. */
+async function rpc(io, url, key, method, params, timeoutSec) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutSec * 1000)
+  let res
+  let body
+  try {
+    res = await io.fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', [KEY_HEADER]: key },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+      signal: controller.signal,
+    })
+    body = await res.text()
+  } catch (e) {
+    if (controller.signal.aborted) throw new Error(`The seat did not answer in ${timeoutSec} ${timeoutSec === 1 ? 'second' : 'seconds'}. --timeout waits longer.`)
+    throw new Error(`The seat could not be reached: ${e?.cause?.code ?? e?.message ?? e}`)
+  } finally {
+    clearTimeout(timer)
+  }
+  let message
+  try {
+    message = JSON.parse(body)
+  } catch {
+    throw new Error(`The seat answered ${res.status} with something that is not JSON.`)
+  }
+  if (message?.error) throw new Error(`The seat refused the call: ${message.error.message ?? res.status}`)
+  if (!res.ok) throw new Error(`The seat answered ${res.status}.`)
+  return message.result
+}
+
+async function callVerb(io, url, key, verb, args, timeoutSec) {
+  const result = await rpc(io, url, key, 'tools/call', { name: verb, arguments: args }, timeoutSec)
+  const text = (Array.isArray(result?.content) ? result.content : []).map((c) => (typeof c?.text === 'string' ? c.text : '')).join('')
+  return { text, isError: result?.isError === true }
+}
+
+/**
+ * Runs one command line. Everything it touches comes in through `io`, so the test runs it with no network,
+ * no disk and no key of anyone's.
+ * @param {string[]} argv the words after `seat`
+ * @param {{ env: Record<string, string | undefined>, fetch: typeof fetch, readFile: (path: string) => string, writeFile: (path: string, text: string) => void, out: (line: string) => void, err: (line: string) => void }} io
+ * @returns {Promise<number>} 0 done, 1 the seat refused or failed, 2 the line itself was refused
+ */
+export async function runSeat(argv, io) {
+  const command = parseCommand(argv)
+  if (!command.ok) {
+    io.err(command.error)
+    return 2
+  }
+  if (command.command === 'usage') {
+    io.out(USAGE)
+    return 0
+  }
+  const url = io.env[URL_ENV]?.trim() || SEAT_URL_DEFAULT
+  const urlRefusal = seatUrlRefusal(url)
+  if (urlRefusal) {
+    io.err(urlRefusal)
+    return 2
+  }
+  const key = io.env[KEY_ENV]?.trim()
+  if (!key) {
+    io.err(`${KEY_ENV} is not set, so the seat cannot know who is reading. Nothing was sent.`)
+    return 2
+  }
+  const { timeoutSec } = command.flags
+
+  try {
+    const listed = await rpc(io, url, key, 'tools/list', {}, timeoutSec)
+    const tools = Array.isArray(listed?.tools) ? listed.tools : []
+
+    if (command.command === 'verbs') {
+      for (const line of verbsListing(tools, command.word)) io.out(line)
+      return 0
+    }
+    const tool = tools.find((t) => t.name === command.verb)
+    if (command.command === 'help') {
+      if (!tool) {
+        io.err(`The seat has no verb named "${command.verb}". \`seat verbs\` lists them.`)
+        return 2
+      }
+      for (const line of helpText(tool)) io.out(line)
+      return 0
+    }
+
+    const refusal = readRefusal(tool, command.verb)
+    if (refusal) {
+      io.err(refusal)
+      return 2
+    }
+    let fromJson = null
+    if (command.flags.json != null) {
+      try {
+        fromJson = JSON.parse(io.readFile(command.flags.json))
+      } catch (e) {
+        io.err(`${command.flags.json} could not be read as JSON: ${e?.message ?? e}`)
+        return 2
+      }
+    }
+    const built = buildArgs(command.pairs, fromJson, tool.inputSchema)
+    if (!built.ok) {
+      io.err(`${built.error} \`seat help ${command.verb}\` prints its arguments. ${NOT_CALLED}`)
+      return 2
+    }
+
+    if (command.flags.count && command.verb === 'read_rows') {
+      const by = command.flags.by ?? 'id'
+      let total = 0
+      let last = null
+      for (let page = 0; page < COUNT_MAX_PAGES; page++) {
+        const reply = await callVerb(io, url, key, 'read_rows', countPageArgs(built.args, by, last), timeoutSec)
+        if (reply.isError) {
+          io.err(reply.text)
+          return 1
+        }
+        const step = countPageStep(reply.text, by)
+        if (!step.ok) {
+          io.err(step.error)
+          return 1
+        }
+        total += step.rows
+        if (step.done) {
+          io.out(`${number(total)} ${total === 1 ? 'row' : 'rows'}`)
+          return 0
+        }
+        last = step.last
+      }
+      io.err(`Over ${number(COUNT_MAX_PAGES * COUNT_PAGE)} rows. The count stopped there. Add a filter.`)
+      return 1
+    }
+
+    const reply = await callVerb(io, url, key, command.verb, built.args, timeoutSec)
+    if (reply.isError) {
+      io.err(reply.text)
+      return 1
+    }
+    if (command.flags.count) {
+      const rows = countOf(reply.text)
+      if (rows == null) {
+        io.err('This reply is not a list, so it has no count.')
+        return 1
+      }
+      io.out(`${number(rows)} ${rows === 1 ? 'row' : 'rows'}`)
+      return 0
+    }
+    if (command.flags.out != null) {
+      io.writeFile(command.flags.out, reply.text)
+      io.out(replySummary(reply.text, command.flags.out))
+      return 0
+    }
+    io.out(reply.text)
+    return 0
+  } catch (e) {
+    io.err(e?.message ?? String(e))
+    return 1
+  }
+}
+
+// Run only as a command, never when a test imports the file. The disk is reached here and nowhere above.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { readFileSync, writeFileSync } = await import('node:fs')
+  process.exitCode = await runSeat(process.argv.slice(2), {
+    env: process.env,
+    fetch: globalThis.fetch,
+    readFile: (path) => readFileSync(path, 'utf8'),
+    writeFile: (path, text) => writeFileSync(path, text),
+    out: (line) => process.stdout.write(`${line}\n`),
+    err: (line) => process.stderr.write(`${line}\n`),
+  })
+}
