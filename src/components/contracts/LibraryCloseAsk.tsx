@@ -9,20 +9,24 @@ import { LIBRARY_CLOSE_ASK_WORDS } from '../../lib/contracts/libraryUnsaved'
  * back to where it was, the box of words when Escape was pressed there. **Close without saving** closes the window.
  * Escape on the confirm keeps editing: it is the confirm's own, so the window's listener leaves the key while
  * `asking` is true.
+ *
+ * `readUnsaved` is asked at the press itself, never kept from a draw (finding 771). The library used to hold the
+ * form's answer in its own state, one draw behind the form, and its key listener one more behind that, so Escape
+ * pressed right after a letter read the answer from before the letter and closed with no ask.
  */
-export function useLibraryCloseAsk(open: boolean, unsaved: boolean, onClose: () => void): { asking: boolean; askClose: () => void; ask: ReactNode } {
+export function useLibraryCloseAsk(open: boolean, readUnsaved: () => boolean, onClose: () => void): { asking: boolean; askClose: () => void; ask: ReactNode } {
   const [asking, setAsking] = useState(false)
   /** What held the cursor when the ask opened. */
   const from = useRef<HTMLElement | null>(null)
 
   const askClose = useCallback(() => {
-    if (!unsaved) {
+    if (!readUnsaved()) {
       onClose()
       return
     }
     from.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     setAsking(true)
-  }, [unsaved, onClose])
+  }, [readUnsaved, onClose])
 
   const keep = useCallback(() => setAsking(false), [])
   const drop = useCallback(() => {

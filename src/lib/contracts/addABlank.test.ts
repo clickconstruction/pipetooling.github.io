@@ -8,14 +8,17 @@ import { PLAIN_BLANKS, plainBlank } from './plainPaperBlanks'
 
 describe('the blanks the list offers', () => {
   it('is every blank that has a source, in the kernel’s order', () => {
-    expect(blanksOffered().map((b) => b.key)).toEqual(['signer_name', 'signer_title', 'code_name', 'site_address', 'site_contact_name', 'site_contact_phone'])
+    expect(blanksOffered().map((b) => b.key)).toEqual(['company_name', 'outside_paper_goes_to', 'signer_name', 'signer_title', 'code_name', 'site_address', 'site_contact_name', 'site_contact_phone'])
   })
 
   it('leaves out only keys the kernel knows, so a renamed key cannot hide here', () => {
     for (const key of BLANKS_WITH_NO_SOURCE) expect(plainBlank(key)).not.toBeNull()
     expect(blanksOffered().length + BLANKS_WITH_NO_SOURCE.length).toBe(PLAIN_BLANKS.length)
     expect(blankHasSource(plainBlank('code_name')!)).toBe(true)
-    expect(blankHasSource(plainBlank('company_name')!)).toBe(false)
+    // The company's two have a source since the fill reads Settings → Company. The day the base was signed has none yet.
+    expect(blankHasSource(plainBlank('company_name')!)).toBe(true)
+    expect(blankHasSource(plainBlank('outside_paper_goes_to')!)).toBe(true)
+    expect(blankHasSource(plainBlank('base_signed_on')!)).toBe(false)
   })
 
   it('says of the site’s address when it fills, and of every other blank what the kernel says', () => {
@@ -38,8 +41,9 @@ describe('what the form says about the braces in a paper', () => {
   })
 
   it('says so of a blank typed by hand that nothing fills, one or several', () => {
-    expect(blanksNote('By {company_name}.')?.noSource).toBe('Nothing fills Our company’s name yet. A paper that holds it cannot be signed.')
-    expect(blanksNote('By {company_name} on {base_signed_on}.')?.noSource).toBe('Nothing fills Our company’s name, The day the base was signed yet. A paper that holds them cannot be signed.')
+    expect(blanksNote('Signed {base_signed_on}.')?.noSource).toBe('Nothing fills The day the base was signed yet. A paper that holds it cannot be signed.')
+    expect(blanksNote('By {company_name} on {base_signed_on}.')?.noSource).toBe('Nothing fills The day the base was signed yet. A paper that holds it cannot be signed.')
+    expect(blanksNote('By {company_name}. Take it to {outside_paper_goes_to}.')?.noSource).toBeNull()
   })
 
   it('says braces round any other word print as typed', () => {
@@ -76,8 +80,8 @@ describe('a blank where the writer reads the paper back', () => {
   })
 
   it('draws a blank nothing fills in amber, with not set', () => {
-    const html = blanksAsPills('<p>By {company_name}.</p>')
-    expect(html).toContain('>Our company’s name, not set</span>')
+    const html = blanksAsPills('<p>Signed {base_signed_on}.</p>')
+    expect(html).toContain('>The day the base was signed, not set</span>')
     expect(html).toContain('var(--bg-amber-tint)')
   })
 

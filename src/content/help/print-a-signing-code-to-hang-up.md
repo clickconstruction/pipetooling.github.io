@@ -59,6 +59,8 @@ You get a push and an email for each signature.
 
 Each paper is on Documents → Signatures → Agreements, like any paper you send.
 
+A phone that asks them to sign in needs a second scan. See [When their phone asks them to sign in](/help/let-everyone-at-the-table-sign-off-one-code#when-their-phone-asks-them-to-sign-in).
+
 ## See the codes that still work
 
 **Printed signing codes** lists each printed code that still works for that site.

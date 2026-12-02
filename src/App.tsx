@@ -125,6 +125,7 @@ import { BidPreviewModalProvider } from './contexts/BidPreviewModalContext'
 import { RouteChunkBoundary } from './components/RouteChunkBoundary'
 import { RoutePageBoundary } from './components/RoutePageBoundary'
 import { PublicPage } from './components/PublicPage'
+import { UnknownPath } from './components/UnknownPath'
 import { lazyWindow } from './lib/lazyWindow'
 import { DailyGoalsGateProvider } from './contexts/DailyGoalsGateContext'
 import { JobsListCacheProvider } from './contexts/JobsListCacheContext'
@@ -520,7 +521,9 @@ function AppContent() {
           <Route path="help" element={<Help />} />
           <Route path="help/:slug" element={<NavigateToHelpGuide />} />
         </Route>
-        <Route path="*" element={<Navigate to="/" replace />} />
+        {/* An address this copy of the app does not know (finding 762): it asks for a newer build and loads the same
+            address again once, before it falls to the app's start. An older kept copy sent a new page's link to sign-in. */}
+        <Route path="*" element={<UnknownPath />} />
       </Routes>
       </RouteChunkBoundary>
     </>

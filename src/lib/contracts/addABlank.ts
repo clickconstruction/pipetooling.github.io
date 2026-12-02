@@ -30,11 +30,11 @@ export function addABlankListIsOpen(doc: Pick<Document, 'querySelector'>): boole
 }
 
 /**
- * The blanks nothing fills yet. The functions give neither a value, so a paper that holds one is never ready to
+ * The blanks nothing fills yet. The functions give it no value, so a paper that holds one is never ready to
  * sign: the list does not offer it, and the form says so of one typed by hand. A key leaves this list in the PR that
  * gives it a source.
  */
-export const BLANKS_WITH_NO_SOURCE: ReadonlyArray<string> = ['company_name', 'base_signed_on']
+export const BLANKS_WITH_NO_SOURCE: ReadonlyArray<string> = ['base_signed_on']
 
 /** The blanks the list offers, in the kernel's order: every blank that has a source. */
 export function blanksOffered(): PlainBlank[] {

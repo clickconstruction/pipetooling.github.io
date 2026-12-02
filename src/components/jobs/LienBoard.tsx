@@ -212,7 +212,7 @@ export type LienBoardBinPress = { label: string; onPress: () => void; title?: st
 
 const LINE_DOOR: CSSProperties = { border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', borderRadius: 3 }
 
-function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, press }: { bin: LienBoardBin; picked: boolean; isMobile: boolean; press?: LienBoardBinPress | null; onPick?: (key: LienBoardBinKey) => void; onChip?: (chip: LienBoardChip) => void; pairLit: string | null; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
+function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, press, onFootDoor }: { bin: LienBoardBin; picked: boolean; isMobile: boolean; press?: LienBoardBinPress | null; onFootDoor?: (key: LienBoardBinKey) => void; onPick?: (key: LienBoardBinKey) => void; onChip?: (chip: LienBoardChip) => void; pairLit: string | null; onHover: (pairKey: string | null) => void; onCard?: (chip: LienBoardChip, el: HTMLElement | null) => void }) {
   // What the bin counts is what can move (v2.7783): a held paper stands here with its mark and is left out, so the count is the press's own number.
   const n = lienBoardBinCount(bin)
   const all = bin.chips.length
@@ -222,7 +222,9 @@ function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, 
   // Something to do now (v2.7714): the bin's own press is live, and the act is the viewer's.
   const edge = Boolean(act && !act.dead && !act.quiet)
   // A bin with no paper and no press folds to one quiet line.
-  const folded = all === 0 && !act
+  // A door on the bin's line (v2.9159, *Show all ›* on Lien released) keeps the bin open, so an empty bin's door can be reached.
+  const footDoor = bin.footDoor && onFootDoor ? bin.footDoor : null
+  const folded = all === 0 && !act && !footDoor
   // A folded bin's name and count go quiet with its edge (v2.7845), from the one flag, so the dashed edge and the grey name cannot disagree.
   const quiet = folded ? LIEN_BOARD_QUIET_HEAD : null
   const head = (
@@ -289,7 +291,17 @@ function Bin({ bin, picked, isMobile, onPick, onChip, pairLit, onHover, onCard, 
         </div>
       )}
       {/* One line under the chips (v2.9141): the next suit day under Lien in place, the days kept under Lien released. */}
-      {bin.foot && !folded ? <div data-lien-board-bin-foot={bin.key} style={{ fontSize: '0.74rem', lineHeight: 1.35, color: 'var(--text-muted)', minWidth: 0 }}>{bin.foot}</div> : null}
+      {bin.foot && !folded ? (
+        <div data-lien-board-bin-foot={bin.key} style={{ fontSize: '0.74rem', lineHeight: 1.35, color: 'var(--text-muted)', minWidth: 0 }}>
+          {bin.foot}
+          {footDoor ? (
+            <>
+              {' · '}
+              <button type="button" data-lien-board-bin-foot-door={bin.key} onClick={() => onFootDoor?.(bin.key)} style={LINE_DOOR}>{footDoor}</button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }
@@ -451,6 +463,7 @@ export default function LienBoard({
   over,
   underAffidavits,
   binPress,
+  onFootDoor,
   onLayout,
   cardFor,
   prints,
@@ -479,6 +492,8 @@ export default function LienBoard({
   underAffidavits?: ReactNode
   /** A press on a bin's title line, by the bin's key: *Print 12 liens’ copies ›* or *Enter mail numbers · 12 ›* on *Filed · copies to mail* (punch list #366, by stage since v2.7798), *Enter mail numbers · 6* on *Approved · to mail*, the leader's *Approve 2 affidavits* on his *Awaiting Master approval*, on *Approved · to sign* (v2.7712) the office's reminder or the leader's *Sign 7 notices ›*, and *Send 5 for approval ›* on the affidavits' *To send for Master approval* (v2.7714). */
   binPress?: Partial<Record<LienBoardBinKey, LienBoardBinPress>>
+  /** The door at the end of a bin's line (v2.9159): *Show all ›* on *Lien released*. Absent, no bin draws one. */
+  onFootDoor?: (key: LienBoardBinKey) => void
   /** Told when the columns stack or stand side by side, so the desk can make To do one page while the Board is taller than the screen. */
   onLayout?: (stacked: boolean) => void
   /** What a chip says when it is pointed at (v2.7381): the job and where its paper stands. Absent, a chip keeps the browser's one-line tip. */
@@ -650,12 +665,12 @@ export default function LienBoard({
           <h3 style={{ margin: 0, flex: '1 1 auto', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: LIEN_BOARD_COLUMN_HEAD_COLOR }}>{title}</h3>
         </div>
         <div data-lien-board-flow={kind} style={{ display: 'grid', gap: 22 }}>
-          {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} />)}
+          {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} />)}
         </div>
         {/* The closed end, at the foot and apart from the flow: no arrow runs into it. */}
         {closed.length > 0 ? (
           <div data-lien-board-closed={kind} style={{ display: 'grid', gap: 10, marginTop: 8 }}>
-            {closed.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} />)}
+            {closed.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} />)}
           </div>
         ) : null}
         {under}

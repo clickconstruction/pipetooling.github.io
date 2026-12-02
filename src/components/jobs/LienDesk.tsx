@@ -260,6 +260,8 @@ export type LienDeskProps = {
   liens?: LienFlow | null
   /** Opens Payoffs (v2.9142): the one door behind each press on the Board's bins past the filing. Absent, those bins have no press. */
   onOpenPayoffs?: () => void
+  /** **Show all ›** on the line under *Lien released*, and the way back (v2.9159): the page keeps the choice and reads the flow again. Absent, the line has no door. */
+  onToggleReleasedAll?: () => void
   /** Affidavits (v2.3412): the Lien window on its affidavit tab — print for notarization, file, record. */
   onOpenLienAffidavit?: (jobId: string) => void
   /** The releases on the run (punch list #435, piece 5): the page's `LienRunReleases`, drawn in the run under Out the door. */
@@ -366,6 +368,7 @@ export default function LienDesk({
   onOpenLienInstruments,
   liens,
   onOpenPayoffs,
+  onToggleReleasedAll,
   onOpenLienAffidavit,
   runReleases,
   onOpenLienProof,
@@ -3181,7 +3184,7 @@ export default function LienDesk({
           {kind === 'next' ? (
             <div ref={doNowRef} data-lien-do-now={doNow.mode} style={pinnedTop > 0 ? { ...doNow.frame, ['--lien-pinned-top' as string]: `${pinnedTop}px` } : doNow.frame}>
             {underLine.top ? listTop : null}
-            {board ? <LienBoard board={board} isMobile={isMobile} binPress={boardBinPress} onLayout={setBoardStacked} onChip={zoomTo} cardFor={chipCardFor} pick={boardPick} shown={nextUpRowsShown.length} onPick={pickBoardBin} onPinned={setPinnedTop} onTile={openBoardTile} onRetainage={openRetainageList} prints={boardPrints ? { ...boardPrints, onPress: onBoardPrint, onLeft: onBoardPrintLeft, onNote: onBoardPrintNote } : null} over={publicLine ? <LienPublicBoardLineView line={publicLine} isMobile={isMobile} onReview={office && publicLine.addressIds.length ? () => setPublicReview(publicLine.addressIds) : null} /> : null} underAffidavits={publicBin || offPathBin ? <div style={{ display: 'grid', gap: 10 }}>{publicBin ? <LienPublicBinView bin={publicBin} isMobile={isMobile} onPutBack={office ? setPublicPutBack : null} /> : null}{offPathBin ? <LienOffPathBinView bin={offPathBin} isMobile={isMobile} onOpenJob={onOpenJob} onPutBack={office ? setJobPath : null} /> : null}</div> : null} /> : <div />}
+            {board ? <LienBoard board={board} isMobile={isMobile} binPress={boardBinPress} onFootDoor={onToggleReleasedAll ? (key) => { if (key === 'affidavit:released') onToggleReleasedAll() } : undefined} onLayout={setBoardStacked} onChip={zoomTo} cardFor={chipCardFor} pick={boardPick} shown={nextUpRowsShown.length} onPick={pickBoardBin} onPinned={setPinnedTop} onTile={openBoardTile} onRetainage={openRetainageList} prints={boardPrints ? { ...boardPrints, onPress: onBoardPrint, onLeft: onBoardPrintLeft, onNote: onBoardPrintNote } : null} over={publicLine ? <LienPublicBoardLineView line={publicLine} isMobile={isMobile} onReview={office && publicLine.addressIds.length ? () => setPublicReview(publicLine.addressIds) : null} /> : null} underAffidavits={publicBin || offPathBin ? <div style={{ display: 'grid', gap: 10 }}>{publicBin ? <LienPublicBinView bin={publicBin} isMobile={isMobile} onPutBack={office ? setPublicPutBack : null} /> : null}{offPathBin ? <LienOffPathBinView bin={offPathBin} isMobile={isMobile} onOpenJob={onOpenJob} onPutBack={office ? setJobPath : null} /> : null}</div> : null} /> : <div />}
             {underLine.find ? (
             <LienDoNowBar pins={doNowBarPins} scrollerRef={doNowRef} parts={doNowBarParts} onPart={openBoardTile} pick={boardPick ? lienBoardPickWords(boardPick, nextUpRowsShown.length) : null} onClearPick={() => pickBoardBins(null)} prints={boardPrints ? [boardPrints.notice, boardPrints.affidavit].flatMap((side) => (side ? [{ key: side.kind, label: side.short.label, left: side.short.left, dead: side.dead, onPress: () => onBoardPrint(side) }] : [])) : undefined}>
               <LienDeskFindBox value={find} onChange={setFind} matched={nextUpRowsShown.length} isMobile={isMobile} />
