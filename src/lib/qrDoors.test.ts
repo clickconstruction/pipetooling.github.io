@@ -25,7 +25,7 @@ type Door =
   | 'helper'
 
 const QR_DRAWERS: Readonly<Record<string, { opens: string; door: Door }>> = {
-  'src/components/contracts/SigningLinkCode.tsx': { opens: "a paper's signing page, /contract/accept?t=<token>, the link the Signing link window and the Send window hand it, or a signing code's page, /contract/code?c=<token>, from the Signing code window (#458)", door: 'public' },
+  'src/components/contracts/SigningLinkCode.tsx': { opens: "a paper's signing page, /contract/accept?t=<token>, the link the Signing link window and the Send window hand it, or a signing code's page, prts.co/g/s/<token> since v2.9162 (#471) and /contract/code?c=<token> before it, from the Signing code window and the Code to print window (#458)", door: 'public' },
   'src/components/jobs/BillQrModal.tsx': { opens: "a bill's pay page, /pay/<id>", door: 'public' },
   'src/components/machines/MachineLabelModal.tsx': { opens: "a machine's check, /m/<code>", door: 'sign-in, kept by the gate' },
   'src/components/materials/LabelsPrintModal.tsx': { opens: "a box's page, prts.co/b/<code>", door: 'public, with a Sign in press that keeps the address' },

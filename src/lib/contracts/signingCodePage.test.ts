@@ -18,6 +18,7 @@ import {
   codeMarkAfterTyping,
   codePageFacts,
   codePaperName,
+  codeTokenFromAddress,
   codeTokenFromSearch,
   type CodePageFacts,
 } from './signingCodePage'
@@ -32,6 +33,17 @@ describe('the page’s address', () => {
     expect(codeTokenFromSearch(`?c=%20${TOKEN}%20&inperson=1`)).toBe(TOKEN)
     expect(codeTokenFromSearch('')).toBe('')
     expect(codeTokenFromSearch('?t=abc')).toBe('')
+  })
+
+  it('reads the token from the short address a code is drawn with, and from c as before (punch list #471, step 2)', () => {
+    expect(codeTokenFromAddress('/g/s/0123456789abcde', '')).toBe('0123456789abcde')
+    expect(codeTokenFromAddress('/g/s/0123456789abcde/', '?inperson=1')).toBe('0123456789abcde')
+    expect(codeTokenFromAddress('/G/S/0123456789ABCDE', '')).toBe('0123456789ABCDE')
+    expect(codeTokenFromAddress('/contract/code', `?c=${TOKEN}`)).toBe(TOKEN)
+    // Cut off: no token, and the page says the link is incomplete.
+    expect(codeTokenFromAddress('/g/s', '')).toBe('')
+    expect(codeTokenFromAddress('/g/s/', '')).toBe('')
+    expect(codeTokenFromAddress('/g/s/%E0%A4%A', '')).toBe('')
   })
 
   it('says it is our own phone only with inperson=1, as the signing page reads it', () => {

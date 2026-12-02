@@ -5,10 +5,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS } from '../../../supabase/functions/_shared/signingCode'
+import { SIGNING_CODE_WORDS, signingCodeToken } from '../../../supabase/functions/_shared/signingCode'
 import { companyContact, findCompanyOnFile, linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeDeps } from '../../../supabase/functions/_shared/signingCodeOpen'
 import { TELL_NOT_A_PICK, TELL_NOT_YOURS, WITNESS_MOST_PAPERS, WITNESS_NOT_A_LIST, WITNESS_NOT_YOURS, witnessPapers, endSigningCode, makeSigningCode, tellSigningCode, witnessSigningCode } from '../../../supabase/functions/_shared/signingCodeDesk'
-import { randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
+import { randomCodeToken, randomUrlToken, sha256Hex } from '../../../supabase/functions/_shared/signingCodeToken'
 import { codeMissingBlanks, codePaperAsksTitle } from '../../../supabase/functions/_shared/signingCodeBlanks'
 
 const source = (file: string): string => readFileSync(resolve(__dirname, '../../../supabase', file), 'utf8')
@@ -95,7 +95,7 @@ function fakeAdmin(handler: Handler, rpcs: Record<string, (args: Record<string, 
   }
 }
 
-const deps = (over: Partial<SigningCodeDeps> = {}): SigningCodeDeps => ({ nowMs: () => NOW, randomToken: () => 'b'.repeat(64), sha256Hex: async (v) => `hash-of-${v.slice(0, 4)}`, uuid: () => 'lineage-1', company: 'Sample Plumbing', ...over })
+const deps = (over: Partial<SigningCodeDeps> = {}): SigningCodeDeps => ({ nowMs: () => NOW, randomToken: () => 'b'.repeat(64), codeToken: () => '0123456789abcde', sha256Hex: async (v) => `hash-of-${v.slice(0, 4)}`, uuid: () => 'lineage-1', company: 'Sample Plumbing', ...over })
 
 const code = (over: Record<string, unknown> = {}) => ({
   id: CODE_ID,
@@ -161,8 +161,16 @@ describe('the first page', () => {
     }
   })
 
+  it('reads a code by today’s short token, in capitals as the code carries it or lower-cased as prts.co forwards it', async () => {
+    for (const token of ['0123456789abcde', '0123456789ABCDE', ' 0123456789AbCdE ']) {
+      const admin = fakeAdmin(world())
+      expect((await readSigningCodeFacts(admin, deps(), token)).status, token).toBe(200)
+      expect(admin.queries[0]).toMatchObject({ table: 'signing_codes', filters: { token_hash: 'hash-of-0123' } })
+    }
+  })
+
   it('reads no code for a token of the wrong shape', async () => {
-    for (const token of [null, '', 'abc', 'g'.repeat(64), 'a'.repeat(63)]) {
+    for (const token of [null, '', 'abc', 'g'.repeat(64), 'a'.repeat(63), '0123456789abcd', '0123456789abcdef', '0123456789abcdi', '0123456789abcd-']) {
       const admin = fakeAdmin(world())
       expect((await readSigningCodeFacts(admin, deps(), token)).status).toBe(410)
       expect(admin.queries).toEqual([])
@@ -433,10 +441,15 @@ describe('whoever shows a code', () => {
   it('makes one for a paper and a site, and is handed the address to draw once', async () => {
     const admin = fakeAdmin(desk())
     const answer = await make(admin, { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://app.example.com' })
-    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: `https://app.example.com${SIGNING_CODE_PATH}?c=${'b'.repeat(64)}`, ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, tell: { push: true, email: false }, document_name: 'Site secrecy agreement' } })
+    expect(answer).toEqual({ status: 200, body: { ok: true, code_id: CODE_ID, kind: 'window', url: 'https://app.example.com/g/s/0123456789abcde', ends_at: '2026-11-30T21:14:00.000Z', paper_cap: 25, tell: { push: true, email: false }, document_name: 'Site secrecy agreement' } })
     const insert = admin.queries.find((q) => q.op === 'insert')!
-    expect(insert.payload).toEqual({ token_hash: 'hash-of-bbbb', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
-    expect(JSON.stringify(admin.queries)).not.toContain('b'.repeat(64))
+    expect(insert.payload).toEqual({ token_hash: 'hash-of-0123', book_document_id: BOOK_ID, site_development_id: null, site_address_key: 'k', site_address: '118 Old Quarry Trl', shown_by: LEADER })
+    expect(JSON.stringify(admin.queries)).not.toContain('0123456789abcde')
+  })
+
+  it('on the app’s own host the address is the short one, in capitals (punch list #471, step 2)', async () => {
+    const answer = await make(fakeAdmin(desk()), { book_document_id: BOOK_ID, site_address_key: 'k', site_address: '118 Old Quarry Trl', public_origin: 'https://clicktooling.com' })
+    expect(answer.body.url).toBe('HTTPS://PRTS.CO/G/S/0123456789ABCDE')
   })
 
   it('ends the code they showed before, first', async () => {
@@ -670,6 +683,13 @@ describe('the token', () => {
     expect(a).toMatch(/^[0-9a-f]{64}$/)
     expect(randomUrlToken()).not.toBe(a)
     expect(await sha256Hex('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+  })
+
+  it('a code’s own token is 15 letters a code packs tightly, new each time, kept lower-cased', () => {
+    const a = randomCodeToken()
+    expect(a).toMatch(/^[0-9a-hjkmnp-tv-z]{15}$/)
+    expect(signingCodeToken(a)).toBe(a)
+    expect(randomCodeToken()).not.toBe(a)
   })
 })
 

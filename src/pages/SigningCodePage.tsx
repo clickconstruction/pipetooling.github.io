@@ -19,7 +19,7 @@ import {
   codePaperCardLine,
   codePaperName,
   codeReachOfMark,
-  codeTokenFromSearch,
+  codeTokenFromAddress,
   walkUpEntry,
   type CodeLang,
   type CodeLoad,
@@ -70,9 +70,9 @@ const described = (...ids: Array<string | null>): string | undefined => ids.filt
 type Said = 'signed' | 'full' | 'notReady' | 'slow'
 
 export default function SigningCodePage() {
-  const { search } = useLocation()
+  const { pathname, search } = useLocation()
   const navigate = useNavigate()
-  const token = codeTokenFromSearch(search)
+  const token = codeTokenFromAddress(pathname, search)
   const inPerson = codeInPersonFromSearch(search)
   const [lang, setLang] = useState<CodeLang>('en')
   const words = CODE_PAGE_WORDS[lang]

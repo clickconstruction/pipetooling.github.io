@@ -3,6 +3,8 @@
  * it lives, how many papers it makes, who a walk-up is, the one paper each gets and the company a typed one is. Every name, company,
  * address and number here is made up.
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { quickSendNoContentWords } from '../contractsQuickSend'
@@ -13,7 +15,13 @@ import {
   SIGNING_CODE_LINK_DAYS,
   SIGNING_CODE_MINUTES,
   SIGNING_CODE_PAPER_CAP,
+  SIGNING_CODE_APP_HOSTS,
   SIGNING_CODE_PATH,
+  SIGNING_CODE_SHORT_HOST,
+  SIGNING_CODE_SHORT_PATH,
+  SIGNING_CODE_TOKEN,
+  SIGNING_CODE_TOKEN_LENGTH,
+  SIGNING_CODE_TOKEN_LETTERS,
   SIGNING_CODE_PRINT_MAX_DAYS,
   SIGNING_CODE_PRINT_MAX_PAPERS,
   SIGNING_CODE_WORDS,
@@ -31,6 +39,9 @@ import {
   signingCodePublicFacts,
   signingCodeSite,
   signingCodeState,
+  signingCodeToken,
+  signingCodeTokenFrom,
+  signingCodeTokenOf,
   signingCodeUrl,
   walkUpEntry,
   walkUpLinkExpiresAt,
@@ -152,8 +163,66 @@ describe('how long a code lives', () => {
     expect(signingCodeState({ ends_at: 'soon', ended_at: null }, NOW)).toBe('timeUp')
   })
 
-  it('is drawn from the public page’s address', () => {
-    expect(signingCodeUrl('https://app.example.com/', 'ab c')).toBe(`https://app.example.com${SIGNING_CODE_PATH}?c=ab%20c`)
+  it('is drawn with the short address in capitals on the app’s own host (punch list #471, step 2)', () => {
+    expect(signingCodeUrl('https://clicktooling.com', '0123456789abcde')).toBe('HTTPS://PRTS.CO/G/S/0123456789ABCDE')
+    expect(signingCodeUrl('https://www.clicktooling.com/', ' 0123456789abcde ')).toBe('HTTPS://PRTS.CO/G/S/0123456789ABCDE')
+    // 35 characters, every one a letter a code packs tightly: the most that fits 29 squares at the highest level.
+    expect(signingCodeUrl('https://clicktooling.com', '0123456789abcde')).toMatch(/^[0-9A-Z $%*+\-./:]{35}$/)
+  })
+
+  it('keeps its own origin anywhere else, so a code made on a dev server opens that server', () => {
+    expect(signingCodeUrl('http://localhost:5173/', '0123456789ABCDE')).toBe('http://localhost:5173/g/s/0123456789abcde')
+    expect(signingCodeUrl('https://app.example.com', '0123456789abcde')).toBe(`https://app.example.com${SIGNING_CODE_SHORT_PATH}/0123456789abcde`)
+    // A host that only ends like the app's is not the app's.
+    expect(signingCodeUrl('https://notclicktooling.com', '0123456789abcde')).toBe('https://notclicktooling.com/g/s/0123456789abcde')
+  })
+
+  it('the short path is one every kept copy of the app hands to the network, and the page still answers the old one', () => {
+    expect(SIGNING_CODE_SHORT_PATH).toBe('/g/s')
+    expect(SIGNING_CODE_PATH).toBe('/contract/code')
+    // The service worker's own list: a navigation under /g/ is never answered with the kept shell (v2.3147).
+    const worker = readFileSync(resolve(__dirname, '..', '..', 'sw.ts'), 'utf8')
+    expect(worker).toContain('/^\\/g\\//')
+    expect(SIGNING_CODE_SHORT_HOST).toBe('prts.co')
+    expect(SIGNING_CODE_APP_HOSTS).toContain('clicktooling.com')
+  })
+})
+
+describe('a code’s token', () => {
+  it('is 15 letters from 32, one letter a byte, lower-cased as it is kept', () => {
+    expect(SIGNING_CODE_TOKEN_LENGTH).toBe(15)
+    expect(SIGNING_CODE_TOKEN_LETTERS).toHaveLength(32)
+    expect(new Set(SIGNING_CODE_TOKEN_LETTERS).size).toBe(32)
+    expect(SIGNING_CODE_TOKEN_LETTERS).toMatch(/^[0-9A-Z]+$/)
+    expect(signingCodeTokenFrom(new Uint8Array(15))).toBe('000000000000000')
+    expect(signingCodeTokenFrom(Uint8Array.from({ length: 15 }, (_, i) => i + 17))).toBe('hjkmnpqrstvwxyz')
+    // Only the low five bits of a byte pick the letter, so 255 and 31 are the same letter.
+    expect(signingCodeTokenFrom(new Uint8Array(15).fill(255))).toBe('z'.repeat(15))
+    expect(signingCodeTokenFrom(new Uint8Array(40))).toHaveLength(15)
+  })
+
+  it('every letter a token can hold passes the check, and a letter left out does not', () => {
+    for (const letter of SIGNING_CODE_TOKEN_LETTERS) expect(signingCodeToken(letter.repeat(15)), letter).toBe(letter.toLowerCase().repeat(15))
+    for (const letter of 'ILOU') expect(signingCodeToken(letter.repeat(15)), letter).toBe('')
+  })
+
+  it('is read in either shape, trimmed and lower-cased, and nothing else is a token', () => {
+    expect(signingCodeToken(' 0123456789ABCDE ')).toBe('0123456789abcde')
+    expect(signingCodeToken('A'.repeat(64))).toBe('a'.repeat(64))
+    for (const not of [null, undefined, 7, '', 'abc', '0123456789abcd', '0123456789abcdef', 'g'.repeat(64), 'a'.repeat(63)]) expect(signingCodeToken(not)).toBe('')
+    expect(SIGNING_CODE_TOKEN.test('0123456789abcde')).toBe(true)
+  })
+
+  it('is read out of a code’s address, the short one or the one before it', () => {
+    expect(signingCodeTokenOf('HTTPS://PRTS.CO/G/S/0123456789ABCDE')).toBe('0123456789abcde')
+    expect(signingCodeTokenOf('https://clicktooling.com/g/s/0123456789abcde?inperson=1')).toBe('0123456789abcde')
+    expect(signingCodeTokenOf('http://localhost:5173/g/s/0123456789abcde/')).toBe('0123456789abcde')
+    expect(signingCodeTokenOf(`https://clicktooling.com/contract/code?c=${'b'.repeat(64)}`)).toBe('b'.repeat(64))
+    expect(signingCodeTokenOf(`https://clicktooling.com/contract/code?inperson=1&c=${'b'.repeat(64)}#x`)).toBe('b'.repeat(64))
+    expect(signingCodeTokenOf('https://clicktooling.com/g/s/short')).toBe('')
+    expect(signingCodeTokenOf('https://clicktooling.com/g/s/%E0%A4%A')).toBe('')
+    expect(signingCodeTokenOf('https://clicktooling.com/contract/accept?t=abc')).toBe('')
+    expect(signingCodeTokenOf('')).toBe('')
   })
 })
 

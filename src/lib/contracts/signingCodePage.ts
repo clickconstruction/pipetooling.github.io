@@ -10,9 +10,9 @@
  *
  * Pure: no React, no network. The calls are `signingCodePageIo.ts` and the page is `pages/SigningCodePage.tsx`.
  */
-import { SIGNING_CODE_PATH, SIGNING_CODE_WORDS, walkUpEntry, type WalkUpBody, type WalkUpBox } from '../../../supabase/functions/_shared/signingCode'
+import { SIGNING_CODE_PATH, SIGNING_CODE_SHORT_PATH, SIGNING_CODE_WORDS, walkUpEntry, type WalkUpBody, type WalkUpBox } from '../../../supabase/functions/_shared/signingCode'
 
-export { SIGNING_CODE_PATH, walkUpEntry }
+export { SIGNING_CODE_PATH, SIGNING_CODE_SHORT_PATH, walkUpEntry }
 export type { WalkUpBody, WalkUpBox }
 
 /** The languages the page reads in. */
@@ -153,6 +153,24 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
 /** The code's token from the page's address: `?c=<token>`, trimmed. '' when there is none. */
 export function codeTokenFromSearch(search: string): string {
   return (new URLSearchParams(search).get('c') ?? '').trim()
+}
+
+/**
+ * The code's token from either address the page answers (punch list #471, step 2): the short one a code is drawn
+ * with, `/g/s/<token>`, or `?c=<token>` on `/contract/code`, which every code made before v2.9162 carries. The short
+ * address stays in the bar, so loading the page again asks the network again on a phone that holds an older copy of
+ * the app. '' when the address holds none.
+ */
+export function codeTokenFromAddress(pathname: string, search: string): string {
+  const short = new RegExp(`^${SIGNING_CODE_SHORT_PATH}/([^/]+)/?$`, 'i').exec(pathname)?.[1]
+  if (short) {
+    try {
+      return decodeURIComponent(short).trim()
+    } catch {
+      return ''
+    }
+  }
+  return codeTokenFromSearch(search)
 }
 
 /** True when the page was opened on our own phone, to hand over: `&inperson=1`, as the signing page reads it. */

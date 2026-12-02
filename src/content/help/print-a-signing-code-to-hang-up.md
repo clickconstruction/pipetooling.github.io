@@ -36,7 +36,7 @@ Press {{button:blue|Print the sheet}}. One page prints.
 :::example What the sheet says
 Our company's name and the paper's name.
 
-The code, with **Scan to read and sign** under it.
+The code, with our mark in the middle and **Scan to read and sign** under it.
 
 *This code works through Thursday Dec 31, 2026.*
 

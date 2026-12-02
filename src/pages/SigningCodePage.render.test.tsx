@@ -29,11 +29,13 @@ function Landed() {
   return <p data-testid="landed">{`${pathname}${search}`}</p>
 }
 
-function mount(search = `?c=${TOKEN}`) {
+function mount(search = `?c=${TOKEN}`, path = '/contract/code') {
   return render(
-    <MemoryRouter initialEntries={[`/contract/code${search}`]}>
+    <MemoryRouter initialEntries={[`${path}${search}`]}>
       <Routes>
         <Route path="/contract/code" element={<SigningCodePage />} />
+        <Route path="/g/s/:token" element={<SigningCodePage />} />
+        <Route path="/g/s" element={<SigningCodePage />} />
         <Route path="/contract/accept" element={<Landed />} />
       </Routes>
     </MemoryRouter>,
@@ -136,6 +138,28 @@ describe('a code that works', () => {
     expect(posts).toEqual([{ token: TOKEN, name: 'Lena Park', company: 'Tallgrass Supply', email: 'lena@example.com', mobile: '', public_origin: window.location.origin }])
     // A paper that prints no title asks for none.
     expect(screen.queryByLabelText('Your title', { exact: false })).toBeNull()
+  })
+
+  it('opens at the short address a code is drawn with, and sends the token from its path (punch list #471, step 2)', async () => {
+    mount('', '/g/s/0123456789abcde')
+    await screen.findByTestId('signing-code-form')
+    expect(reads).toHaveLength(1)
+    expect(reads[0]).toContain('signing-code-open?token=0123456789abcde')
+    type('Your full name', 'Lena Park')
+    type('Your email', 'lena@example.com')
+    fireEvent.click(screen.getByRole('button', { name: 'Read the paper' }))
+    expect((await screen.findByTestId('landed')).textContent).toBe(`/contract/accept?t=${LINK}`)
+    expect(posts[0]).toMatchObject({ token: '0123456789abcde', name: 'Lena Park' })
+  })
+
+  it('the short address cut off reads no code, as the old address with no token does', async () => {
+    const cut = mount('', '/g/s')
+    await waitFor(() => expect(cut.container.textContent).not.toBe(''))
+    const words = cut.container.textContent
+    cleanup()
+    const bare = mount('')
+    await waitFor(() => expect(bare.container.textContent).toBe(words))
+    expect(reads).toEqual([])
   })
 
   it('asks for a title when the paper prints one, and sends it', async () => {

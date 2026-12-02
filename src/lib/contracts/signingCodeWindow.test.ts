@@ -151,6 +151,9 @@ describe('the code the window holds', () => {
   it('opens on our own phone with the in-person mark', () => {
     expect(codeInPersonUrl('https://app.example.com/contract/code?c=abc')).toBe('https://app.example.com/contract/code?c=abc&inperson=1')
     expect(codeInPersonUrl('https://app.example.com/contract/code')).toBe('https://app.example.com/contract/code?inperson=1')
+    // A code drawn with the short address opens on this app's own origin, never by way of prts.co (v2.9162).
+    expect(codeInPersonUrl('HTTPS://PRTS.CO/G/S/0123456789ABCDE')).toBe('/g/s/0123456789abcde?inperson=1')
+    expect(codeInPersonUrl('http://localhost:5173/g/s/0123456789abcde')).toBe('/g/s/0123456789abcde?inperson=1')
   })
 
   it('has ended once someone ended it or its hour is up, by the row when it reads and the clock when it does not', () => {

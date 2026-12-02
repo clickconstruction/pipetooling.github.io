@@ -2,7 +2,7 @@
 name: "Scanning a signing code for the first time: no sign-in page, no blank page, a smaller code with the logo, contact asked after reading, and the office's number on a dead link"
 number: 471
 group: ready
-status: asked 2026-12-01 (UTC) by the owner, who met both faults on their own phone · read in the code on 2026-12-02 · step 1 is being built · steps 2 to 4 wait on the owner's picks
+status: asked 2026-12-01 (UTC) by the owner, who met both faults on their own phone · read in the code on 2026-12-02 · the owner said yes to every pick on 2026-12-02 · step 1 is PR #10612 · step 2 is built and waits on its merge and two deploys · steps 3 and 4 are next
 summary: >
   Five things about one moment: a person scans a signing code for the first time. Two are faults the
   owner hit. A phone that opened the site before lands on the sign-in page on the first scan, because
@@ -14,12 +14,12 @@ summary: >
   mend, in the client alone. Step 2 prints an address that older kept copies already pass to the
   network, which is the only mend that reaches a sheet already hung and a phone already holding an
   old copy.
-next: Step 1, the client-only mend. A page whose own script did not come loads itself again, and an address this copy of the app does not know asks for a newer build before it falls to sign-in.
-ask: owner · decide · The picks of steps 2 to 4 are on one sheet. Which host prints in the code, how long the token is, and when the page asks for contact?
-size: M as a train of five (S · M · M · S · XS); left: all five
-blocker: Step 1 has none. Steps 2 to 4 wait on the owner's picks, and each owes function deploys.
+next: Step 2's merge and its two deploys, then step 3, contact asked after the paper is read.
+ask: owner · look · Scan a new signing code with your own phone's camera, on a screen and on a printed sheet, once step 2 is deployed. Does it open on the first scan?
+size: M as a train of five (S · M · M · S · XS); left: steps 3, 4 and 5 (M · S · XS), and the merges and deploys of 1 and 2
+blocker: None on the build. Steps 2 to 4 each owe function deploys, made on the push slot the moment the PR merges.
 opinion: build — the owner met both faults on the first printed code, and every signer who is crew or a regular sub meets the first one
-mockup: not required — step 1 changes no screen. The code with its mark and the page's new order are drawn when the picks are in.
+mockup: not required — step 1 changes no screen, and the code with its mark is pictured in `docs/recent-features/v2.9162.md`. The owner said yes to the page's new order in words (pick 8).
 ---
 
 # Scanning a signing code for the first time (#471)
@@ -118,10 +118,11 @@ The two faults are a go to mend. The other three are held on this card for the o
 mend: that copy runs first. Every phone gets the mend at its next update. From then on a page added
 later opens on the first scan. A sheet already printed keeps the old address. Both of those are step 2.
 
-**Steps 2 to 4 are not decided.** The brief for the shorter address says of itself that it is not a
-yes to build. Their picks are below, each with what this card would pick and why.
+**Steps 2 to 4 are decided.** The twelve picks went to the owner on one sheet, each with this card's
+pick marked. The owner's answer, 2026-12-02, whole: "Yes, every pick on the scan-faults sheet". So
+every row below is built as this card picked it.
 
-## The picks that wait on the owner
+## The picks, each as the owner said yes to it
 
 ### Step 2: the address, the token and the mark
 
@@ -223,3 +224,17 @@ page, sign once, end the code and read the ended page.
 
 - **2026-12-02 (UTC).** The card written. Step 1 is being built on `claude/471-scan-reload-once`.
   The picks of steps 2 to 4 went to the owner on one sheet. Nothing of steps 2 to 4 is built.
+- **2026-12-02 (UTC), later.** The owner answered the sheet: "Yes, every pick on the scan-faults
+  sheet". Step 1 is PR #10612 (v2.9154), client only. Step 2 is built on `claude/471-short-address`
+  (v2.9162): a code reads `HTTPS://PRTS.CO/G/S/` and a token of 15 letters, 29 squares with the
+  company's mark, and the app answers `/g/s/:token`. It owes deploys of `signing-code` and
+  `signing-code-open` after its merge. One thing was built another way than pick 6's words: the
+  white behind the mark has the code's own square corners, not rounded ones, because a patch that
+  half covers a square costs a scan.
+- **2026-12-02 (UTC), the simulator's look at step 1.** It passed whole in Safari on an iOS
+  simulator at 375 wide: the lost script, the first scan on a kept older copy, and an address no
+  build knows. One thing it found (finding 784): Safari's *Clear History and Website Data* did not
+  remove the app's kept copy there, and **Fix app** on `/fix-cache.html` did. So clearing history is
+  no way out of the first fault. The way out for a sheet already printed is to scan it again, and
+  for every new code it is step 2's address. Whether a real phone keeps the copy the same way is
+  for the owner's own phone to say.

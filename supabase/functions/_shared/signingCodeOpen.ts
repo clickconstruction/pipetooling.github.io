@@ -25,6 +25,7 @@ import {
   signingCodePaperRefusal,
   signingCodePublicFacts,
   signingCodeState,
+  signingCodeToken,
   walkUpEntry,
   walkUpLinkExpiresAt,
   walkUpPaperRow,
@@ -44,7 +45,10 @@ type Admin = { from(table: string): any; rpc(fn: string, args: Record<string, un
 /** What the function hands in: the clock, the token maker and the company's name. */
 export interface SigningCodeDeps {
   nowMs: () => number
+  /** A walk-up's own signing link: 64 hex characters, as every signing link has. */
   randomToken: () => string
+  /** A code's own token: the short one a code is drawn with (`randomCodeToken`). */
+  codeToken: () => string
   sha256Hex: (value: string) => Promise<string>
   uuid: () => string
   /** Our company's name, as the public page says it. */
@@ -97,8 +101,6 @@ const failed = (): SigningCodeAnswer => ({ status: 500, body: { code: 'failed', 
 /** A paper the code can no longer hand out. The page is told only that, never why. */
 const notReady = (): SigningCodeAnswer => ({ status: 409, body: { code: 'paper_not_ready', error: 'This paper cannot be signed right now. Tell the person who showed you the code.' } })
 
-const TOKEN = /^[0-9a-f]{64}$/
-
 /** The signing page's address for a token, on the origin the page asked from. */
 export function acceptUrl(origin: string, rawToken: string): string {
   return `${origin.replace(/\/+$/, '')}/contract/accept?t=${encodeURIComponent(rawToken)}`
@@ -111,8 +113,9 @@ export function linkOrigin(posted: unknown, fallback: string): string {
 
 /** A code by its token, with whoever showed it and its paper, or null when it does not work for any reason. */
 async function liveCode(admin: Admin, deps: SigningCodeDeps, rawToken: unknown): Promise<{ code: SigningCodeRow; shownByName: string | null; paper: CodeLibraryPaper | null } | null> {
-  const token = typeof rawToken === 'string' ? rawToken.trim().toLowerCase() : ''
-  if (!TOKEN.test(token)) return null
+  // Either shape: today's short token, or the 64 hex characters of a code made before v2.9162.
+  const token = signingCodeToken(rawToken)
+  if (!token) return null
   const { data: codeRow, error } = await admin.from('signing_codes').select(CODE_COLUMNS).eq('token_hash', await deps.sha256Hex(token)).maybeSingle()
   if (error) throw error
   const code = codeRow as SigningCodeRow | null

@@ -49,6 +49,25 @@ export const SIGNING_CODE_PRINT_MIN_MINUTES = 10
 export const SIGNING_CODE_LINK_DAYS = 14
 /** The public page a code opens. The token rides in `c`. */
 export const SIGNING_CODE_PATH = '/contract/code'
+/**
+ * The short path a code is drawn with (punch list #471, step 2): `/g/s/<token>`. Every copy of the app kept since
+ * 2026-09-29 hands a `/g/…` address to the network, so a phone that holds an older copy still gets today's app on the
+ * first scan (finding 762). The app then goes on to `SIGNING_CODE_PATH`.
+ */
+export const SIGNING_CODE_SHORT_PATH = '/g/s'
+/** The short host: prts.co forwards every path, lower-cased, to the app (`scripts/cloudflare/prts-co-redirect.md`). */
+export const SIGNING_CODE_SHORT_HOST = 'prts.co'
+/** The hosts prts.co stands in for. A code made anywhere else, a dev server say, keeps its own origin. */
+export const SIGNING_CODE_APP_HOSTS: readonly string[] = ['clicktooling.com', 'www.clicktooling.com']
+/** How many letters a code's token has: 75 bits, the longest that keeps the code at 29 squares with a mark in it. */
+export const SIGNING_CODE_TOKEN_LENGTH = 15
+/** The letters of a token: digits and capitals with I, L, O and U left out, 32 in all, so a code packs them as letters. */
+export const SIGNING_CODE_TOKEN_LETTERS = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+/**
+ * A token as it is kept and compared: lower-cased, because prts.co lower-cases the path it forwards. Either a token
+ * of today, or the 64 hex characters of a code made before v2.9162, which works for as long as its code lives.
+ */
+export const SIGNING_CODE_TOKEN = /^(?:[0-9a-f]{64}|[0-9a-hjkmnp-tv-z]{15})$/
 
 /** The words a refusal says. The page that scans and the window that shows read the same ones. */
 export const SIGNING_CODE_WORDS = {
@@ -228,9 +247,57 @@ export function signingCodeIsFull(code: Pick<SigningCodeRow, 'paper_cap' | 'pape
   return (Math.trunc(Number(code.papers_made)) || 0) >= cap
 }
 
-/** The address a code is drawn from: the public page with the token. */
+/** A token as it is kept and compared, or '' when it is not one. */
+export function signingCodeToken(raw: unknown): string {
+  const token = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
+  return SIGNING_CODE_TOKEN.test(token) ? token : ''
+}
+
+/**
+ * A new token from random bytes: one letter a byte, and 256 is eight times 32, so every letter is as likely as the
+ * next. Lower-cased, as it is kept.
+ */
+export function signingCodeTokenFrom(bytes: Uint8Array): string {
+  let token = ''
+  for (let i = 0; i < SIGNING_CODE_TOKEN_LENGTH; i += 1) token += SIGNING_CODE_TOKEN_LETTERS[(bytes[i] ?? 0) & 31]
+  return token.toLowerCase()
+}
+
+/**
+ * The address a code is drawn from (punch list #471, step 2). On the app's own host it is the short one in capitals,
+ * `HTTPS://PRTS.CO/G/S/<TOKEN>`: 35 characters a code packs as letters, 29 squares a side with a mark in the middle,
+ * where the address before it was 41 squares with none. Anywhere else it keeps its own origin, so a code made on a
+ * dev server opens that server.
+ */
 export function signingCodeUrl(origin: string, rawToken: string): string {
-  return `${origin.replace(/\/+$/, '')}${SIGNING_CODE_PATH}?c=${encodeURIComponent(rawToken)}`
+  const base = origin.replace(/\/+$/, '')
+  const host = (/^https?:\/\/([^/:?#]+)/i.exec(base)?.[1] ?? '').toLowerCase()
+  const token = rawToken.trim()
+  if (SIGNING_CODE_APP_HOSTS.includes(host)) return `https://${SIGNING_CODE_SHORT_HOST}${SIGNING_CODE_SHORT_PATH}/${encodeURIComponent(token)}`.toUpperCase()
+  return `${base}${SIGNING_CODE_SHORT_PATH}/${encodeURIComponent(token.toLowerCase())}`
+}
+
+/**
+ * The token in a code's address, in either shape: the short path of today or `?c=` on the public page. '' when the
+ * address holds none.
+ */
+export function signingCodeTokenOf(url: string): string {
+  const text = (url ?? '').trim()
+  const short = /\/g\/s\/([^/?#]+)/i.exec(text)?.[1]
+  if (short) {
+    try {
+      return signingCodeToken(decodeURIComponent(short))
+    } catch {
+      return ''
+    }
+  }
+  const query = /[?&]c=([^&#]+)/.exec(text)?.[1]
+  if (!query) return ''
+  try {
+    return signingCodeToken(decodeURIComponent(query))
+  } catch {
+    return ''
+  }
 }
 
 // ── Who the walk-up is ────────────────────────────────────────────────────────────────────────────────────────────────

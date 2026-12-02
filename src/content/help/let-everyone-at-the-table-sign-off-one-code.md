@@ -36,6 +36,8 @@ Documents → Signatures → Agreements has {{button:outline|Show a signing code
 3. The person says where the signed copy goes. They type an email, or press **Mobile instead** and type a mobile number.
 4. The person presses **Read the paper**, reads the paper and signs.
 
+The code has our mark in the middle. The camera shows the address *prts.co* before the page opens. That is our own short address.
+
 The page a signer sees names our company and the paper. It reads *Morgan asked you to sign*, with your first name. The page never names the site.
 
 Three steps run across the page: **Your name**, **Read** and **Sign**. The step the person is on is lit.

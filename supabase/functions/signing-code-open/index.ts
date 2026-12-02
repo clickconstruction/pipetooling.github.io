@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { PORTAL_COMPANY } from '../_shared/portalCompany.ts'
 import { linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeAnswer, type SigningCodeDeps } from '../_shared/signingCodeOpen.ts'
 import { codeMissingBlanks, codePaperAsksTitle } from '../_shared/signingCodeBlanks.ts'
-import { randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
+import { randomCodeToken, randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
 import type { WalkUpBody } from '../_shared/signingCode.ts'
 
 /**
@@ -57,7 +57,7 @@ serve(async (req) => {
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
     if (!serviceKey) return json({ status: 500, body: { error: 'Server misconfigured' } })
     const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } })
-    const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
+    const deps: SigningCodeDeps = { nowMs: () => Date.now(), randomToken: randomUrlToken, codeToken: randomCodeToken, sha256Hex, uuid: () => crypto.randomUUID(), company: PORTAL_COMPANY.name, missingBlanks: codeMissingBlanks, asksTitle: codePaperAsksTitle }
 
     if (req.method === 'GET') return json(await readSigningCodeFacts(admin, deps, new URL(req.url).searchParams.get('token')))
 
