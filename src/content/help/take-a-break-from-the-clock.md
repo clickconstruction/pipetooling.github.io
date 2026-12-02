@@ -43,7 +43,7 @@ Opens the Clock In window. Use it to come back on a different job or bid.
 :::
 
 :::card Done for the day
-Ends the break without clocking in again. The row goes back to plain Clock In.
+Ends the break without clocking in again. The row goes back to plain Clock In. If you worked on bids today, a window then lists them.
 :::
 
 :::
@@ -51,7 +51,11 @@ Ends the break without clocking in again. The row goes back to plain Clock In.
 Your time already stopped when you pressed Break. **Done for the day** changes nothing in your hours.
 
 :::fold What if I end my day from a break?
-Nothing is lost from your hours. The questions at clock out are not asked that day. If you list your bids at clock out, press **Back to work** first and then **Clock Out**.
+Nothing is lost from your hours. The questions at clock out are not asked that day.
+
+If you worked on bids today, **Done for the day** opens a window named Your bids today. The window lists the bids of your day, as clock out does. Press {{button:green|Keep my list}} to keep the list for the office.
+
+You can press {{button:outline|Close without keeping}} instead. Your day is ended either way.
 :::
 
 ## On Job Mode
