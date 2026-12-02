@@ -87,6 +87,18 @@ A week with no payment is still on the paper. So a week that a Less line closed 
 
 A box at the end adds it up. It shows earned, taken out, paid and still owed.
 
+A back-charge, a damage or a credit can be on file before any pay report takes it. The ledger shows it too. The line stands where its date falls among the weeks. It carries the kind, the date, the amount and the words written on it.
+
+A charge like that is marked *Not yet taken from pay*. A credit is marked *Not yet paid*. A charge already taken from a week is that week's Less line, so the paper shows it once.
+
+The box then goes on. It adds one line for each kind and ends on the **Balance**. The balance is what the weeks owe with every open charge and credit counted.
+
+An open charge can be dated before the ledger's first date. The paper brings it in at the top as *Brought forward*.
+
+:::example A damage that no pay report has taken yet
+{{chip:red|Damage · Jul 8}} −$120.10. Under it: the words written on the charge, then *Not yet taken from pay*.
+:::
+
 :::example The dates at the top of the window
 From {{chip:blue|Apr 1, 2026}} to {{chip:blue|Nov 30, 2026}}. Every pay report in those dates is on the paper.
 :::

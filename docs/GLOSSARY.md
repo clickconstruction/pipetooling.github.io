@@ -6171,6 +6171,9 @@ One person's pay as a paper, a week at a time, for two dates the office picks (p
 A week is on it because its pay report falls in the dates, whatever was paid, so a week a Less line closed is there with the line.
 It shows what was earned, each Additional and Less line, each payment with how it was sent, what is left on the week, and a totals box.
 A payment's memo is never printed.
+Since v2.9172 (the owner's ask of 2026-12-02) a charge or a credit not yet taken from any pay stands in line on it by its own date, with its kind, date, amount and written words, marked *Not yet taken from pay* or *Not yet paid*.
+An open one dated before the first date comes in as *Brought forward*, the day pay is counted from cuts none off, and the totals box goes on to one line a kind and ends on *Balance*.
+The kernels are `buildLedgerPaperOffReport` and `ledgerPaperSequence`, and *open* is the rule Settle up uses, an offset with no pay report on it.
 It took the place of the **Pay statement**, which listed payments only.
 The kernel is `src/lib/people/payLedgerPaper.ts` and the page is `src/lib/peopleDocuments/buildPayLedgerHtml.ts`.
 
