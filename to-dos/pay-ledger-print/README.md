@@ -160,7 +160,13 @@ The look needs one made-up person with two days of hours, one pay report, one pa
 
 So the look is made on prod with a ZZ Test person, in one sitting, and every row is taken back in the same sitting. The printed ledger is proven without a print window: the Print ledger window draws the paper in a frame, and **Print** opens the same string, so the frame's `srcdoc` is the paper.
 
-Read in the code the same day, and not tried: a person who has had hours typed for them cannot be deleted afterwards, only archived, so the look's person stays on prod as an archived ZZ Test person.
+Read in the code the same day, and not tried: a person who has had hours typed for them cannot be deleted afterwards, only archived. That went to the owner too, with the pick to make the look on a ZZ Test person who already has typed hours on prod if one exists, and otherwise to make one and archive it. The owner's answer: *Yes, its pick*.
+
+Read on prod the same day: such a person exists. `ZZ Test Hand` is live, has no login, has a made-up wage on file and already carries typed-hours log rows, so the look makes no new person.
+
+What stays on prod after the look, with no press in the app to remove it: the typed-hours log rows the look adds to that person, and the 90-day copies of the pay report, its days, the payment, the Less line and the hours sessions.
+
+One stop is known before the look: on prod the one who types a person's hours cannot approve them. If the look is refused there, it stops there, and no setting is changed to get past it.
 
 ## What this card leaves alone
 
