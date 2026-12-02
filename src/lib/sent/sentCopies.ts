@@ -215,19 +215,35 @@ export function sentCopyLines(rows: ReadonlyArray<SentCopy>): SentCopyLine[] {
   return lines
 }
 
+/** How a paper a person started off a signing code went, as the list says it: nothing was sent, the code was shown. */
+export const SENT_OFF_CODE_WORDS = 'Started off a signing code'
+
+/**
+ * True for the copy of a paper a person started off a signing code (call S7-1): it went as a link, and the row names
+ * its code beside the copy (`source_snapshot.signing_code_id`, written by `signing-code-open`).
+ */
+export function sentOffSigningCode(row: Pick<SentCopy, 'how' | 'sourceSnapshot'>): boolean {
+  const code = row.sourceSnapshot?.signing_code_id
+  return row.how === 'link' && typeof code === 'string' && code.trim() !== ''
+}
+
 /**
  * The grey words after a line's name: "Printed Oct 5, 2026, 2:30 PM · to Ulric Karrow · by Robert",
  * with "3 times, last" when the same copy went more than once. A file that was saved went to nobody (finding 577),
- * so its line says who it was made *for*: "Saved as a file Oct 5 · for Sample Owner LLC".
+ * so its line says who it was made *for*: "Saved as a file Oct 5 · for Sample Owner LLC". A paper started off a
+ * signing code was sent by nobody (call S7-1), so its line says who started it and who showed the code:
+ * "Started off a signing code Dec 2 · by Dana Ruiz · code shown by Morgan Hale".
  */
 export function sentCopyWords(line: SentCopyLine, when: (iso: string) => string): string {
   const { row, times } = line
   const at = when(row.sentAt)
-  const head = times.length > 1 ? `${SENT_HOW_WORDS[row.how]} ${times.length} times, last ${at}` : `${SENT_HOW_WORDS[row.how]} ${at}`.trim()
+  const offCode = sentOffSigningCode(row)
+  const how = offCode ? SENT_OFF_CODE_WORDS : SENT_HOW_WORDS[row.how]
+  const head = times.length > 1 ? `${how} ${times.length} times, last ${at}` : `${how} ${at}`.trim()
   const parts = [head]
   const to = row.recipientName || row.recipientEmails.join(', ')
-  if (to) parts.push(`${row.how === 'download' ? 'for' : 'to'} ${to}`)
-  if (row.sentByName) parts.push(`by ${row.sentByName}`)
+  if (to) parts.push(`${offCode ? 'by' : row.how === 'download' ? 'for' : 'to'} ${to}`)
+  if (row.sentByName) parts.push(`${offCode ? 'code shown by' : 'by'} ${row.sentByName}`)
   return parts.join(' · ')
 }
 
