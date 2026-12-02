@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienTimelineNext } from './lienTimeline'
-import { lienNextStepDaysWords, lienWindowNextStep } from './lienWindowNextStep'
+import { LIEN_RELEASE_TAB_SPOT_SELECTOR, lienNextStepDaysWords, lienReleaseTabSpot, lienWindowNextStep } from './lienWindowNextStep'
 
 const next = (over: Partial<LienTimelineNext>): LienTimelineNext => ({ kind: 'notice', words: 'Send the § 53.056 notice by Oct 15.', aside: '', date: '2026-10-15', daysLeft: 10, tone: 'amber', act: { kind: 'footer', label: 'Send for approval ›' }, ...over })
 
@@ -49,5 +49,23 @@ describe('lienWindowNextStep', () => {
 
   it('the days read late, today, or left', () => {
     expect([lienNextStepDaysWords(-4), lienNextStepDaysWords(-1), lienNextStepDaysWords(0), lienNextStepDaysWords(1), lienNextStepDaysWords(12), lienNextStepDaysWords(null)]).toEqual(['4 days late', '1 day late', 'today', '1 day left', '12 days left', ''])
+  })
+})
+
+describe('where the release step’s press lands on the Release of record tab (finding 804)', () => {
+  it('lands on the print and save presses of a release that can go', () => {
+    expect(lienReleaseTabSpot({ saved: false, held: false })).toBe('actions')
+    expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.actions).toBe('[data-lien-release-actions]')
+  })
+
+  it('lands on what holds it while money or a check holds the release', () => {
+    expect(lienReleaseTabSpot({ saved: false, held: true })).toBe('money')
+    expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.money).toBe('[data-lien-release-money]')
+  })
+
+  it('lands on the county’s stamp once a release is saved, held or not', () => {
+    expect(lienReleaseTabSpot({ saved: true, held: false })).toBe('stamp')
+    expect(lienReleaseTabSpot({ saved: true, held: true })).toBe('stamp')
+    expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.stamp).toBe('[data-lien-release-stamp]')
   })
 })
