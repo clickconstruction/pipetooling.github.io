@@ -2,7 +2,7 @@
 name: "A command line for the dev seat: a second way in for an agent, which costs no room until a command is run"
 number: 478
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · read in the code on main the same night · nothing is built · step 1 is a measurement
+status: asked 2026-12-02 (UTC) by the owner · step 1 read both savings small · the owner then said "Build it anyway", so the card is not dropped · steps 2 to 4 are built and wait to merge · step 5 waits on the owner
 summary: >
   Today an agent reaches the app through the dev seat, a connector. The names of its verbs and its
   instructions ride in the agent's window on every call, used or not, and every reply lands in the
@@ -12,11 +12,11 @@ summary: >
   reply can go to a file, so an agent counts or filters a read before any of it enters the window.
   Step 1 builds nothing. It measures what the seat's connector costs a session today, so the rest
   is built on a number.
-next: Step 1, the measurement. One fresh session with the dev seat's connector on, one with it off, and the weight of the seat's replies in one recent thread.
-ask: owner · decide · Five picks are on the card's table. What is the command called, and does its first version only read and plan?
-size: M as a train of six (XS · S · S · S · S · XS); left: all six
-blocker: Step 1 has none. Steps 2 to 6 wait on step 1's numbers and the owner's five picks. Step 2 owes a deploy of the dev seat.
-opinion: your call — the saving is real only if step 1 says so, and step 1 costs one short session
+next: Step 2's deploy of the dev seat on the push slot, behind the two mends of punch list #484. Then steps 3 and 4 merge. Step 5 on the owner's word.
+ask: owner · decide · Step 5, seat write, needs three permission rules from you and a ten-minute walk. Build it for that walk, stop at step 4, or leave it?
+size: M as a train of six (XS · S · S · S · S · XS); left: the merges of steps 2 to 4 and one deploy, then step 5 on the owner's word and step 6
+blocker: Step 2 owes a deploy of the dev seat, third in a line of three on the push slot. Step 5 waits on the owner.
+opinion: build — the owner said "Build it anyway" on 2026-12-02, after reading that both savings are small; its worth is a script or CI reading the seat, not room in a window
 mockup: not required — a command line changes no screen. A sample session is on the card.
 ---
 
@@ -137,6 +137,8 @@ This is a guess for step 1 to prove or sink.
 
 If step 1 finds both small, the card is dropped and says so.
 
+Step 1 did find both small. The owner was then asked "Card #478: drop it, now that the measurement found both savings small?" and answered **"Build it anyway"** (2026-12-02, about 20:12 UTC). So the card is not dropped, and no later reader drops it on the measurement.
+
 ### How the asking changes, and how the plan step stays the safeguard
 
 Today each write verb is a tool of its own. The app can ask about `apply_job` by name, and the
@@ -159,6 +161,84 @@ One thing is lost and the card says so. An ask on `seat write plans/plan_job-3f9
 path, where today's ask shows the arguments. The plan file's name carries the verb and the first
 letters of the hash. Whether that reads well enough is the walk's question.
 
+## Step 1, the measurement (2026-12-02, 19:10 to 19:30 UTC)
+
+Made by the `estimator` thread of run 18. Nothing was built. Every figure is a count of tokens or
+characters. No reply's words were read: the transcripts were counted by a script that prints sizes.
+
+### The fixed floor, read from three live threads
+
+`get_usage` gives a thread's window by kind. Everything but *Messages* is the floor: it rides in
+every call whatever the thread does.
+
+| Thread, when read | MCP tools | System tools | Memory files | System prompt | Skills | The floor |
+| --- | --- | --- | --- | --- | --- | --- |
+| `android`, 19:25 UTC | 18,138 | 16,483 | 15,476 | 14,286 | 6,105 | 70,488 |
+| `estimator`, 19:10 UTC | 18,944 | 18,187 | 15,476 | 14,286 | 6,105 | 72,998 |
+| `docs`, 19:25 UTC | 20,350 | 18,187 | 15,476 | 14,286 | 6,105 | 74,404 |
+
+- The window is 400,000 tokens. The floor is 18 parts in a hundred of it.
+- *MCP tools* is every connector together: six servers and 430 tools on this account. It grows as a
+  thread looks up a tool's shape, which is why the three differ.
+
+### The dev seat's own share of the floor
+
+The app loads the seat's verbs by name alone and cuts its instructions short. Counted from the
+seat's source at server version 0.137.0:
+
+- 209 names with their prefix, one a line: 6,449 characters.
+- The instructions as the app cuts them: 4,096 characters of the 30,728 in the source.
+- Together 10,545 characters, which is **2,600 to 3,500 tokens** at four to three characters a token.
+
+That is about **4 parts in a hundred of the floor and under 1 in a hundred of the window**. With
+the seat off, a thread's floor would be about 67,000 to 71,000 tokens. That figure is worked out,
+not read: see *What was not read*.
+
+### The weight of the seat's replies
+
+Every transcript of this account's threads on this repo from the last three weeks, 477 files:
+
+- 130 threads called the seat. Together they made **753 calls**.
+- The replies add up to 665,399 characters, about **166,000 tokens**. A reply is 884 characters on
+  the average, about 220 tokens.
+- A thread that used the seat paid about 1,300 tokens for its replies on the average.
+- **The heaviest thread** made 123 calls and took 150,191 characters, about 37,500 tokens. The next
+  took 138,580 characters over 38 calls. The third took 61,034. No other passed 23,000 characters.
+- **The heavy replies are few and of three kinds.** One `get_bid` was 31,205 characters, about
+  7,800 tokens. A person's HR file and its brief were 16,000 to 21,000. A run of `read_rows` adds up.
+- **`whoami` is 3,600 to 5,200 characters a call**, about 1,300 tokens, and the seat tells every
+  thread to call it first.
+- The ten threads of run 18, twenty minutes in: 15 calls and 35,754 characters between them.
+
+### What the numbers say
+
+- **The floor.** A command line would take about 3,000 tokens out of a floor of 70,000. The rest
+  of the floor is not the seat's: the other connectors' names, the memory files, the system prompt.
+- **The replies.** A reply to a file would have saved tens of thousands of tokens in two or three
+  threads in three weeks, and about a thousand in the rest. A thread's own messages run 80,000 to
+  240,000 tokens, so in most threads the seat's replies are under one part in a hundred.
+- **By this card's own rule** (*If step 1 finds both small, the card is dropped and says so*) both
+  are small, and the card would be dropped. That was the owner's call, and they made it the same
+  day: **"Build it anyway"**. The card is built by its steps.
+- **Two mends inside the seat would save more, for every client.** A short `whoami`, and `get_bid`
+  and the HR file answering a summary first with the whole on asking. They became punch list #484,
+  where the owner left the HR file read whole.
+- **What a command line still gives** has nothing to do with room: a script or CI can read the seat
+  with no connector, and a read can be counted or filtered before it is looked at.
+
+### What was not read
+
+- **A fresh thread with the seat off.** The seat is a connector of the project (`.mcp.json`). The
+  switch a thread has for one session's connectors works on the account's connectors only, and it
+  is saved for the whole account, so trying it would have reached every thread of the run. A true
+  reading needs a thread started in a folder with no `.mcp.json`, which is the owner's to start.
+- **A thread before its first act.** The three readings were taken twenty to twenty-five minutes
+  in. Only *MCP tools* and *System tools* move with work, and the lowest reading is the nearest.
+- **A walker's thread.** Run 17's walkers ran on another account, whose transcripts this thread
+  did not open. The two heaviest threads here are of the same kind: long reads of bids and people.
+- **The seat's own answer to `tools/list`.** A read of it from a script hung past two minutes and
+  was stopped. The sizes above are from the source on `main`.
+
 ## The plan, one PR a step
 
 1. **Measure. Nothing is built. (XS)** Three numbers, each written on this card.
@@ -167,10 +247,10 @@ letters of the hash. Whether that reads well enough is the walk's question.
    - The tokens of the seat's replies in one recent thread's transcript, a walker's for choice.
 
    The card then says whether steps 2 to 6 are worth their cost.
-2. **The seat says each verb's kind. (S)** `tools/list` marks every verb as read, plan or write,
+2. **The seat says each verb's kind. (S) Built, v2.9225, server 0.140.0.** `tools/list` marks every verb as read, plan or write,
    from `isWriteVerb` and the verb's own entry. The protocol has a field for it. A test holds that
    no verb is left unmarked. This step owes a deploy of `dev-mcp`.
-3. **The client, reads and help. (S)** One plain Node file, `scripts/seat.mjs`, with no import
+3. **The client, reads and help. (S) Built, v2.9233, behind step 2.** One plain Node file, `scripts/seat.mjs`, with no import
    outside Node. A fresh worktree has no packages until `npm ci`, and this thread's had none.
    - `seat verbs [word]` lists names with one line each.
    - `seat help <verb>` prints one verb's description and arguments.
@@ -180,9 +260,9 @@ letters of the hash. Whether that reads well enough is the walk's question.
      in the transcript and the shell's history.
    - The argument parser and the one-line summary are pure functions with tests.
    - `docs/dev-mcp/README.md` gains a section for it.
-4. **Plans. (S)** `seat plan <verb>` prints the plan's words and its hash, and writes the plan
+4. **Plans. (S) Built, behind step 3.** `seat plan <verb>` prints the plan's words and its hash, and writes the plan
    file. An apply through the connector takes that hash as it does today.
-5. **Writes, behind a walk. (S)** `seat write <plan file>`. Before it merges, a walk in the app
+5. **Writes, behind a walk. (S) Not built: it waits on the owner.** `seat write <plan file>`. Before it merges, a walk in the app
    proves the ask rule on a plain line, a chained line and a piped line, with ZZ Test rows. If one
    line slips past the ask, the step is not merged and writes stay on the connector.
 6. **The hand-off, and the second measurement. (XS)** `AGENTS.md` and the hand-off prompt say
@@ -228,9 +308,14 @@ Refused. apply_job is a write. Plan it first, then `seat write <plan file>`.
 The agent's window holds eight short replies. The three jobs' rows and the 412 clock rows never
 entered it.
 
-## The calls left open
+## The five picks, answered
 
-| # | Question | Your pick | The other way |
+On 2026-12-02 at 19:20 UTC the managing session of run 18 passed on the owner's answer to all
+five, in their words: "c. yes to all". Each pick below stands. The answer came before the owner
+had read step 1's measurement, so it settles how the command is built and not whether it is.
+That call was answered later the same day: "Build it anyway". It is in *Where it stands*.
+
+| # | Question | The pick, answered yes | The other way, not taken |
 | --- | --- | --- | --- |
 | 1 | What is the command called? | **`seat`**. It names what it talks to, and the docs already say *the dev seat*. | `click`, after the app's name. Not `ct`: the robots' verbs use that for CountTooling. |
 | 2 | Does the first version read only, or also plan and apply? | **It reads and plans.** An apply stays on the connector until step 5's walk passes. | Reads only, which is the smallest. Or all three at once, which puts a write behind an ask nobody has walked. |
@@ -252,8 +337,10 @@ entered it.
 
 - **Step 1.** The two floors come from the usage reading of a fresh session, taken before its
   first act. The replies' weight comes from one thread's transcript.
-- **Steps 3 and 4.** Every command is run against prod with a dev key, reads and plans only. A
-  plan writes nothing, so no row is made.
+- **Steps 3 and 4.** Every command was run on bare Node against a made-up seat on the builder's
+  machine. Against prod, with a dev key, the verb list and one verb's help were read. A read and a
+  plan against prod wait for step 2's deploy, since the client runs a verb only when the seat says
+  its kind. A plan writes nothing, so no row is made.
 - **Step 5.** ZZ Test rows only, each deleted before the walk ends. The walk tries the ask on a
   plain line, on two commands chained, and on a line piped into another.
 - **The call log.** After each step, `dev_mcp_calls` shows the command line's calls under the same
@@ -261,5 +348,24 @@ entered it.
 
 ## Where it stands
 
-Written on 2026-12-02 (UTC) at the owner's word. Nothing is built and nothing is measured past the
-numbers above. Step 1 is next and waits on nobody.
+Written on 2026-12-02 (UTC) at the owner's word. Step 1, the measurement, was made the same day and
+is written above. Both savings read small. The five picks were answered the same day, yes to all.
+
+**The owner then said "Build it anyway"**, asked whether to drop the card on the measurement. So the
+card is not dropped. Its worth is a script or CI reading the seat with no connector, and a read
+counted or filtered before it is looked at. It is not room in a window.
+
+- **Step 2 is built.** The seat's `tools/list` marks every verb as a read, a plan or a write. It
+  owes a deploy of the dev seat, and it stands behind the two mends of punch list #484, which bump
+  the same server version.
+- **Steps 3 and 4 are built**, each on the step below. `scripts/seat.mjs` lists the verbs, prints
+  one verb's help, runs a read and runs a plan. They owe no deploy. Until step 2 is live the client
+  refuses every read and every plan, since the seat does not yet say a verb's kind.
+- **Step 5 is not built.** `seat write` sits behind a walk of the ask rule on three lines, and the
+  three permission rules that walk needs are the owner's to add. A session does not add them.
+  The owner was asked on 2026-12-02 whether to build it for that walk, stop at step 4, or leave it.
+- **Step 6** follows the deploys: the hand-off's words, and step 1's numbers read again.
+- **Where the build differs from the plan above.** A count pages a table by a column that never
+  repeats, since the seat's table read takes no offset. A plan file goes to a folder git ignores,
+  since a plan can hold a person's facts. A plan kept on the server for a yes is refused by the
+  client and stays the connector's, since it is a row.

@@ -3472,6 +3472,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### get-contract-for-signer
 
+**Deployed** 2026-12-02 (UTC), version 100 on prod, with v2.9176 and v2.9182 in it (punch list #471, steps 3 and 4, one merge). `supabase functions list` read it active the same day.
+
 > **v2.9182 — a dead link names the office's number** (punch list #471, step 4, finding 684): the two `404`s (`Not found`, `Not available`) and the `410 { code: 'expired' }` carry a top-level `phone`, the company's main line read by `officeMainLine` ([`_shared/officePhone.ts`](../supabase/functions/_shared/officePhone.ts)): the Phone of Settings' company block, else the public pages' fallback. It is never a person's number. `ContractAccept` draws **Call the office** under the dead link's words (`contractLinkOfficePhone`). The `409 already_signed` answer and a paper that is not ready carry none. A page older than the function ignores the field.
 
 > **v2.9110 — a signed paper's link says who signed it, to us** (finding 738, punch list #458): the `409 already_signed` answer carries `audience` (`customer`, `sub` or `outside`), worked out by the rule the paper's own read uses (`paperAudience`, through `readAudience`, which both answers call). A signed link reaches this answer since v2.9096, and the page then has no paper to read the signer's kind from: it offered **Sign in** to an outside signer who has no login. `ContractAccept` reads the key with `signedLinkAudience` ([`signerAfterSigning.ts`](../src/lib/contracts/signerAfterSigning.ts)) and draws the thank-you the signature drew. The answer still carries nothing of the paper. Tests `src/lib/contracts/signedPaperLink.test.ts`, `src/pages/ContractAccept.reopened.render.test.tsx`. **Deployed** 2026-12-01 (`get-contract-for-signer` version 98, 05:25 UTC, read back with `supabase functions list`); either order with the client was safe.
@@ -3515,6 +3517,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 > **v2.6080 — redeploy only**: bundles [`_shared/contractSigningEmail.ts`](../supabase/functions/_shared/contractSigningEmail.ts), whose link line and reach line write their small print in `#5e6d7c` (was `#8a97a6`) and whose wordmark takes the copper `#9a5b2b` (punch list #199, the portal's colours since v2.6067). What it sends is otherwise unchanged; redeploy after merge so the bundle matches the repo.
 
 ### accept-contract
+
+**Deployed** 2026-12-02 (UTC), version 81 on prod, with v2.9176 in it (punch list #471, step 3). `supabase functions list` read it active the same day.
 
 > **v2.9176 — the signing takes where the signed copy goes** (punch list #471, step 3): a paper off a signing code holds no email and no mobile, since the code's page asks a name alone. For such a paper (`paperAsksReach`) the body must carry `signerEmail` or `signerMobile`, read by `signerReach` ([`_shared/signingCode.ts`](../supabase/functions/_shared/signingCode.ts)), the rule the code's page used. One that is missing or reads wrong answers `400 { code: 'bad_reach', box }` (`reach`, `email` or `mobile`) before anything is stored. The value is written as `signer_email` or `signer_phone` in the update that signs, so the signer's copy goes to the email as before and a mobile gets none. Then, best effort, `placeSignerReach` ([`_shared/signingCodeReach.ts`](../supabase/functions/_shared/signingCodeReach.ts)) files the paper where it was filed before v2.9176: the contact that holds the address or the number is found, else started (`email_place_address`, `quo_place_number`), and the contact started by name alone is folded into it by `contacts_fold`. Only a contact of kind `unknown` with no channel that holds this one paper is ever folded. A failure is logged and the paper stays where it was. Every other paper is asked nothing and the two fields are ignored.
 
@@ -3625,6 +3629,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### signing-code
 
+**Deployed** 2026-12-02 (UTC), version 5 on prod, with v2.9162 in it and v2.9176's shared file (punch list #471, steps 2 and 3, one merge). `supabase functions list` read it active the same day.
+
 > **v2.9116 — Tell me, the pick of whoever shows a code** (punch list #458, step 7a): a new action, `tell`: `{ code_id, tell: { push, email } }` → `{ ok, tell }`, writes `signing_codes.tell` on a code the caller showed, ended or not, for the four roles that send a paper (`tellSigningCode`, [`_shared/signingCodeDesk.ts`](../supabase/functions/_shared/signingCodeDesk.ts)). Anything that is not both ways said yes or no answers 400, and someone else's code 403. `make` takes the same `tell`; with none it copies the pick of the code that person showed last (`lastTell`), so a pick is kept for each person with no setting and no migration, and its answer carries `tell` (a push and no email when nobody ever picked). The rules are [`_shared/signingCodeTell.ts`](../supabase/functions/_shared/signingCodeTell.ts), which [accept-contract](#accept-contract)'s notice reads. Tests `src/lib/contracts/signingCodeTell.test.ts`, `signingCodeOpen.test.ts`. The same deploy carries finding 734's function half: `witness` takes `document_ids`, a list of at most 60 paper ids, and marks only those, still held to the caller's code, signed and unwitnessed (`witnessPapers`); left out or empty it marks every one, as before, and anything that is no list of papers answers 400. Since v2.9124 the **Signing code** window sends it from a line's own press, **I saw them sign** (`witnessSigningCode` in `signingCodeIo.ts`). **Deployed** 2026-12-01 (`signing-code` version 2 and `accept-contract` version 79, 06:00 UTC, read back with `supabase functions list`); either order was safe: an old window sends no `tell`, and a row with none reads as the start.
 
 **Purpose**: A signing code, for whoever shows it (punch list #458, step 4, v2.9071). One code is for one Contract library paper and one site. Anyone who scans it types who they are and gets a paper of their own ([signing-code-open](#signing-code-open)). The rules are [`_shared/signingCode.ts`](../supabase/functions/_shared/signingCode.ts) and the work is [`_shared/signingCodeDesk.ts`](../supabase/functions/_shared/signingCodeDesk.ts), run under vitest over a made-up database.
@@ -3646,6 +3652,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 ---
 
 ### signing-code-open
+
+**Deployed** 2026-12-02 (UTC), version 3 on prod, with v2.9162, v2.9176 and v2.9182 in it (punch list #471, steps 2 to 4, one merge). `supabase functions list` read it active the same day.
 
 **Purpose**: A signing code, opened by whoever scanned it (punch list #458, step 4, v2.9071). Public: the code's token is the only key, and the page that calls it has no session. The work is [`_shared/signingCodeOpen.ts`](../supabase/functions/_shared/signingCodeOpen.ts).
 

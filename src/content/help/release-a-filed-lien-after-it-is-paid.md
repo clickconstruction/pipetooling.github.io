@@ -97,7 +97,7 @@ The leader signs the paper before a notary.
 
 You can print the release with the day's other releases. Read [Print the releases in the run](#print-the-releases-in-the-run) below.
 
-A job with two filed liens asks **Which lien** first. Pick the one that was paid.
+A job with two filed liens asks **Which lien** first. Pick the one that was paid. A press on a lien's own row in **Payoffs** opens the tab on that lien. The tab stays on it while you keep the county's day and number.
 
 ## Release a lien with money still open
 

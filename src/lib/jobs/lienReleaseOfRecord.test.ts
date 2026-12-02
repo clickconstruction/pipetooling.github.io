@@ -36,6 +36,21 @@ describe('releaseTargets and the pick', () => {
     expect(pickReleaseTarget(releaseTargets([aff()], [rel({ filed_at: '2026-12-03' })]), null)?.affidavit.id).toBe('a1')
     expect(pickReleaseTarget([], null)).toBeNull()
   })
+
+  it('opens on the lien the door named, and stays on the lien the tab holds (findings 808 and 813)', () => {
+    const second = aff({ id: 'a2', recording_number: '2026-0500001', filed_at: '2026-11-16' })
+    // Both liens have a saved release: the stamp's door on the second lien's row opens the second.
+    const both = releaseTargets([aff(), second], [rel({ fields: { releasesFilingId: 'a1' } }), rel({ id: 'r2', fields: { releasesFilingId: 'a2' } })])
+    expect(pickReleaseTarget(both, null)?.affidavit.id).toBe('a1')
+    expect(pickReleaseTarget(both, null, 'a2')?.affidavit.id).toBe('a2')
+    // A lien picked on the tab wins over the door, and a door that names no lien of the job changes nothing.
+    expect(pickReleaseTarget(both, 'a1', 'a2')?.affidavit.id).toBe('a1')
+    expect(pickReleaseTarget(both, null, 'gone')?.affidavit.id).toBe('a1')
+    // The second lien's release is recorded while the tab is on it: the tab holds it, where the rule alone goes back to the first.
+    const kept = releaseTargets([aff(), second], [rel({ fields: { releasesFilingId: 'a1' } }), rel({ id: 'r2', fields: { releasesFilingId: 'a2' }, filed_at: '2026-12-03' })])
+    expect(pickReleaseTarget(kept, null)?.affidavit.id).toBe('a1')
+    expect(pickReleaseTarget(kept, 'a2')?.affidavit.id).toBe('a2')
+  })
 })
 
 describe('releaseMoneyGate', () => {
