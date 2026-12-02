@@ -324,7 +324,7 @@ jobs:
     # without a browser the help guides' share pages take the site card (helpSharePagesPlugin), and the check reads
     # none of them. The values of the deploy's secrets are not needed to build, so made-up ones stand in.
     name: build the page and check it
-    if: github.event_name == 'merge_group'
+    if: github.event_name == 'merge_group' || github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     # On the deploy's runner the vite build takes 2 to 2.5 minutes of its Build step (read 2026-12-02), and the
     # install under one. Under the 13 to 17 minutes the queue's build waits on its tests, so it adds no wait.
@@ -342,8 +342,8 @@ jobs:
         id: changed
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.merge_group.base_sha }}
-          HEAD: ${{ github.event.merge_group.head_sha }}
+          BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${HEAD}?per_page=300" > "$RUNNER_TEMP/compare.json" || true
           node scripts/ci-docs-only.mjs < "$RUNNER_TEMP/compare.json"
