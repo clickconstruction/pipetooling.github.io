@@ -2,7 +2,7 @@
 title: approve my team's hours
 category: Field Work
 roles: master_technician, assistant, controller, dev
-keywords: my team, approve hours, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid
+keywords: my team, approve hours, bids of the day, labels, a day spent on bids, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid
 order: 67
 ---
 If you approve hours, your Dashboard has a My Team section. The clock sessions of the people you supervised this week come there for approval.
@@ -85,6 +85,25 @@ When one person types hours onto two or more days inside an hour, **Needs you** 
 {{button:red|Look at them}} opens the queue on **Typed by hand**, narrowed to what that person typed. A chip like {{chip:gray|typed by Taunya ×}} widens it back to everything typed by hand. {{button:outline|Snooze 24h}} hides it for a day. {{button:outline|Dismiss until count increases}} hides it until new bursts arrive.
 
 The owner or a dev sets the numbers at Settings → People & teams → *Bulk hours alert*. Out of the box a burst is two days inside an hour, looked for over the last seven days.
+
+## A day spent on bids
+
+A person who works on bids keeps a list of them at clock out. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
+
+On People → Hours the list shows as labels on the person's session, where the note was. A line above the labels counts the bids. The line reads like **9 bids. 2 changed, 6 opened, 1 added.**
+
+:::example What a label tells you
+A label with a solid edge is a bid the person changed. A label with a dashed edge is a bid the person opened or added.
+Each label says what was done, such as *priced* or *counted*. A size shows only from five minutes up.
+:::
+
+The first three labels show. Press {{button:outline|All 9 bids}} to see the rest. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid.
+
+What the person typed at clock out shows under the labels. The note starts with the person's first name, like **Dana wrote:**.
+
+A session on the office job says {{chip:gray|Bids · 9}} where the job was. Hover over those words to read the job. The hours stay on that job for pay and for cost.
+
+The sizes are rough, so never bill by them. The office and people with payroll access see the labels. A crew lead sees the hours without them.
 
 ## Everywhere else you can approve
 
