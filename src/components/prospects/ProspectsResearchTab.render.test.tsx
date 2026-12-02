@@ -6,6 +6,7 @@ import { installDomShims, renderWithProviders } from '../../test/renderSmokeMock
 import { shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
 import { reachDay } from '../../lib/research/permitReach'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { resetPermitSheet } from '../../lib/research/permitSheetStore'
 
 const io = vi.hoisted(() => ({
   loadResearchPermits: vi.fn(),
@@ -38,6 +39,9 @@ vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 // Market's own reads (punch list #405): its render test holds what it draws; here it only has to open.
 const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(async () => ({ rows: [], checks: [] })), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
+// The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
+const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
+vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
   fetchStreetViewImageBlob: vi.fn(),
@@ -336,6 +340,26 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ledger' }))
       await waitFor(() => expect(io.recordVerdict).toHaveBeenCalledTimes(1))
       expect(io.recordVerdict).toHaveBeenCalledWith({ permitId: 'p1', verdict: 'not_for_us', reason: 'Passed on the skim: too far.', lookAgainOn: null, prospectId: null, userId: 'u1', reasonCode: 'too_far', forUserId: null })
+    })
+
+    it('opens the sheet of what we want over the deck on a press, and deals the deck by a kept change (punch list #464, step 2)', async () => {
+      resetPermitSheet()
+      // Somebody kept one day as the longest a permit may have been filed, so the one permit that waits is too old.
+      sheetIo.loadSheetChanges.mockResolvedValueOnce([{ id: 'c1', key: 'fresh_days', value: 1, previous: 45, undoes: null, changed_by: 'u1', changed_at: '2026-12-02T16:00:00Z' }])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      const group = () => screen.getByRole('group', { name: 'What we want, in three bands' })
+      await waitFor(() => expect(within(group()).getByRole('button', { name: '1 Likely not a fit' })).toBeTruthy())
+
+      const press = screen.getByRole('button', { name: 'What we want' })
+      expect(press.getAttribute('aria-expanded')).toBe('false')
+      expect(screen.queryByRole('region', { name: 'What we want' })).toBeNull()
+      fireEvent.click(press)
+      const sheet = await screen.findByRole('region', { name: 'What we want' })
+      expect(within(sheet).getByRole('button', { name: '1, the days since it was filed, press to change' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Hide What we want' }))
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'What we want' })).toBeNull())
+      resetPermitSheet()
     })
 
     it('says its band on a chip and in three lines, and a band press narrows the deck (punch list #464)', async () => {

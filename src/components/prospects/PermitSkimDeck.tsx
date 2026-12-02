@@ -35,6 +35,7 @@ import { PermitSkimLook } from './PermitSkimLook'
 import { PermitBuildingSheet } from './PermitBuildingSheet'
 import { WhoPulledItSheet } from './WhoPulledItSheet'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
+import { usePermitSheet } from '../../hooks/usePermitSheet'
 import { reachWords, recordsReach } from '../../lib/research/permitReach'
 import { BANDS, BAND_WORDS, bandCounts, bandEmptyWords, bandLineWords, permitBand, type BandKey, type PermitBand } from '../../lib/research/permitBand'
 
@@ -161,12 +162,14 @@ export function PermitSkimDeck({
     }
   }, [waitingKeys])
 
+  // The sheet as the office has changed it (step 2). Today's rules until its read answers.
+  const { sheet: fitSheet } = usePermitSheet(authUserId)
   const { deck, bands } = useMemo(() => {
     const ctx = { todayYmd, office, history, scoreMiles: scoresMiles(city, office), ...skimBuilderContext(rows) }
     const cards = (mode === 'second' ? secondLookDeck(rows, ctx, floor, authUserId) : skimDeck(rows, ctx, floor)).filter((c) => !done.has(c.row.id))
     // Each card read against what we want. The order stays the score's.
-    return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx)])) }
-  }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city])
+    return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx, fitSheet)])) }
+  }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city, fitSheet])
   const counts = useMemo(() => bandCounts(bands.values()), [bands])
   /** The cards dealt: the whole deck, or the one band a person pressed. */
   const dealt = useMemo(() => (bandOn ? deck.filter((c) => bands.get(c.row.id)?.band === bandOn) : deck), [deck, bands, bandOn])
