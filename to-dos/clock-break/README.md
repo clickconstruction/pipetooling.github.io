@@ -91,6 +91,10 @@ Each was put with a pick marked. The answers:
 
 **What a break skips, on purpose.** The card check, the review window, the note, the crew review, the week's sheet and the day's bids (`saveMyBidDay`). All of them still come once, at the Clock Out that ends the day. The day's bids are read for the whole day at that clock out, so a break loses none of them.
 
+**The one gap, said by the thread building punch list #469 on 2026-12-02.** A day that ends on a break, with Back to work never pressed, keeps no list of the day's bids, so People → Hours draws no bid labels for that day. Nothing else of #469 is touched: more sessions in a day are fine, and once its bars are live a break reads as a gap between two bars. Step 4 below closes the gap.
+
+**The note.** Break sends no words. The server's clock out keeps the session's own note when it is sent none, so a note the office changed while she was on the clock is not written over by the phone's older copy.
+
 **What Back to work keeps.** The same checks a clock in has: a job closed to this person for papers still turns her aside (`turnedAsideForPapers`), and the location patch still runs. The first clock in of a day tells the daily goals gate (`notifyFirstClockInOfDay`); step 1 reads whether a second one that day is quiet there, and keeps it quiet if it is not.
 
 **When the bar stops saying On a break.**
@@ -108,7 +112,7 @@ Each was put with a pick marked. The answers:
 | 1 | **The kernel and the bar.** `clockBreak.ts` with tests. **Break** beside Clock Out in both layouts of the Dashboard bar, and the *On a break* state with **Back to work**, **Clock In…** and *Done for the day*. A render test of the two presses. The clock guides say it. Client only. | M |
 | 2 | **The gap line.** A kernel for the gaps of a day, with tests. The line on People → Hours and on My time. Drawn for any gap of a minute or more between two sessions of one person's day, and never for a change of focus. Settled first with whoever holds #469's files. | S |
 | 3 | **Job Mode.** Break beside its quiet Clock out, on the card and in the phone's press row, through the same kernel. | S |
-| 4 | **Done for the day, for a person whose clock out keeps the day's bids.** Today the list is kept at the review. A person who ends the day from a break never sees it. This step opens that list from *Done for the day*. It waits for #469 to finish. | S |
+| 4 | **Done for the day, for a person whose clock out keeps the day's bids.** Today the list is kept at the review, so a day that ends on a break keeps none. Punch list #469's step 3 gives a person the day's list on My time, to keep or fix with no clock out, and `save_my_bid_day` takes today and yesterday. So this step is small: *Done for the day* opens that list for a person who has one. It waits for #469's step 3. | S |
 
 Each step is one pull request with its release note, its fragment and its guide.
 
