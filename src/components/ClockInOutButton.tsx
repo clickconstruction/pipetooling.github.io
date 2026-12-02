@@ -43,6 +43,7 @@ import { useClockBreakDoor } from '../contexts/ClockBreakDoorContext'
 import { NO_CLOCK_BREAK } from '../lib/clock/clockBreakDoor'
 import { BreakPress, OnBreakRow } from './clock/ClockBreakPresses'
 import ClockOutBidDay from './clock/ClockOutBidDay'
+import { DoneForTheDayBidDay } from './clock/DoneForTheDayBidDay'
 import {
   fetchDispatchScheduledJobsForAssigneeDay,
   type DispatchScheduledJobForAssign,
@@ -1141,11 +1142,23 @@ export default function ClockInOutButton({
   // the break in hand and asks here. The presses are handed over once and read the latest hook through the ref.
   const clockBreakRef = useRef(clockBreak)
   clockBreakRef.current = clockBreak
+
+  // Done for the day (punch list #473, step 4): the break ends first, at once. Then the person's own day is read,
+  // and where a clock out would have drawn the list of the day's bids the same list is offered, to keep with one press.
+  const [doneListAsked, setDoneListAsked] = useState(false)
+  const ownClock = authUser?.id != null && authUser.id === userId
+  const doneForTheDay = useCallback(() => {
+    clockBreakRef.current.endBreak()
+    if (ownClock) setDoneListAsked(true)
+  }, [ownClock])
+  const doneForTheDayRef = useRef(doneForTheDay)
+  doneForTheDayRef.current = doneForTheDay
+  const closeDoneList = useCallback(() => setDoneListAsked(false), [])
   useEffect(() => {
     registerClockBreakDoor({
       takeBreak: (about) => void clockBreakRef.current.takeBreak(about),
       backToWork: () => void clockBreakRef.current.backToWork(),
-      endBreak: () => clockBreakRef.current.endBreak(),
+      endBreak: () => doneForTheDayRef.current(),
     })
     return () => {
       registerClockBreakDoor(null)
@@ -2161,7 +2174,7 @@ export default function ClockInOutButton({
       busy={clockBreak.sending === 'back'}
       onBack={() => void clockBreak.backToWork()}
       onClockIn={handleOpenClockInModal}
-      onDone={clockBreak.endBreak}
+      onDone={doneForTheDay}
       trailing={<>{quickAddDoor}{myTimePreviewButton}</>}
     />
   ) : (
@@ -2576,6 +2589,7 @@ export default function ClockInOutButton({
           void refreshTallyPreClockOutUnlinked()
         }}
       />
+      {ownClock ? <DoneForTheDayBidDay userId={userId} role={role} prefixMap={prefixMap} asked={doneListAsked} onClose={closeDoneList} /> : null}
       {clockOutReviewOpen && (
         <div
           role="dialog"

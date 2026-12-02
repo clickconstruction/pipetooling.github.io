@@ -16,6 +16,7 @@ import type { JobWorkMonths } from './forecastWorkMonths'
 import { noticeDeadlineForMonth } from './lienDeadlines'
 import type { LienApprover } from './lienApprovalWait'
 import { earliestSendDay } from './lienSentAt'
+import { jobReleaseStanding } from './lienReleaseStanding'
 
 /**
  * The Lien desk's view of a job, folded into the timeline kernel's input
@@ -258,8 +259,9 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
   const live = src.filings.filter((f) => f.job_id === jobId && f.voided_at == null)
   // The notice stops read the notices on record too (punch list #415): a month a live record names is sent.
   const months = lienTimelineMonthsWithNoticeRecords(deskMonths, live, { propertyKind: src.propertyKind, standIn: lastMonthFromCreation && lastMonth ? { month: lastMonth, fromBill: lastMonthFromBill } : null })
-  const affidavitFiling = live.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''))[0] ?? null
-  const releaseFiling = live.filter((f) => f.kind === 'release_of_record').sort((a, b) => (b.filed_at ?? b.created_at).localeCompare(a.filed_at ?? a.created_at))[0] ?? null
+  // Where the job's release stands (`lienReleaseStanding.ts`, finding 809): the lien the path is on, and its own release. Saved is not released.
+  const releaseStanding = jobReleaseStanding(live)
+  const affidavitFiling = releaseStanding.lien
 
   const affidavit: LienTimelineInput['affidavit'] =
     src.affidavit || affidavitFiling
@@ -297,7 +299,8 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
     retainage: src.retainage ?? null,
     affidavit,
     originalContractCompletedOn: src.originalContractCompletedOn ?? null,
-    releasedAt: releaseFiling ? (releaseFiling.filed_at ?? calendarYmdInAppTzFromIso(releaseFiling.created_at)) : null,
+    releasedAt: releaseStanding.recordedYmd || null,
+    releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
     paid: src.openBalance <= 0,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),
     courtesy: lienCourtesyFromItems(src.items.filter((i) => i.job_id === jobId)),
@@ -427,8 +430,9 @@ export function buildLienTimelineFromWindow(src: {
       return { key, deadline, fromCreation: lastMonthFromCreation, ...(lastMonthFromBill ? { fromBill: true } : {}), outcome, at: sentAt ?? '', noteUnknown: outcome === 'missed' }
     })
   }
-  const affidavitFiling = live.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''))[0] ?? null
-  const releaseFiling = live.filter((f) => f.kind === 'release_of_record').sort((a, b) => (b.filed_at ?? b.created_at).localeCompare(a.filed_at ?? a.created_at))[0] ?? null
+  // Where the job's release stands (`lienReleaseStanding.ts`, finding 809): the lien the path is on, and its own release. Saved is not released.
+  const releaseStanding = jobReleaseStanding(live)
+  const affidavitFiling = releaseStanding.lien
   return buildLienTimeline({
     todayYmd: src.todayYmd,
     isSub: src.isSub,
@@ -449,7 +453,8 @@ export function buildLienTimelineFromWindow(src: {
           { deadline: '', filedAt: null, recordingNumber: '', county: '', servedAt: null, serveDue: null, missingGates: src.deskAffidavit.missing.map((k) => GATE_SHORT[k] ?? k), state: src.deskAffidavit.state, missingKeys: src.deskAffidavit.missing, holdUntil: src.deskAffidavit.holdUntil, noticeStanding: src.deskAffidavit.missing.includes('notice') ? lienAffidavitNoticeStandingOnDesk(src.deskNotice?.state) : null }
         : null,
     originalContractCompletedOn: null,
-    releasedAt: releaseFiling ? (releaseFiling.filed_at ?? calendarYmdInAppTzFromIso(releaseFiling.created_at)) : null,
+    releasedAt: releaseStanding.recordedYmd || null,
+    releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
     paid: src.openBalance <= 0,
     releaseWaits: src.releaseWaits ?? null,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),

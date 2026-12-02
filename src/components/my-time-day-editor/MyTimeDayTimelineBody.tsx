@@ -10,7 +10,8 @@ import {
 } from '../../lib/myTimeDayTimeline'
 import { MyTimeDayClusterForm } from './MyTimeDayClusterForm'
 import { MyTimeDayClusterVisual } from './MyTimeDayClusterVisual'
-import { formatDurationMs } from './myTimeDayEditorDatetime'
+import { gapLine } from '../../lib/clock/sessionGaps'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import type { useMyTimeBoundaryGestures } from './useMyTimeBoundaryGestures'
 import type { useMyTimeSplitEditor } from './useMyTimeSplitEditor'
 
@@ -65,7 +66,7 @@ export type MyTimeDayTimelineBodyProps = Pick<
 
 /**
  * The My Time day editor's timeline body (map step 8b, `docs/MY_TIME_DAY_EDITOR_MODAL_ARCHITECTURE.md`
- * → region 11): the scroll box with an Off clock strip for each gap, each cluster's overlap warning and
+ * → region 11): the scroll box with an off the clock strip for each gap, each cluster's overlap warning and
  * its Visual or Form editor, and the + Add session tail. Pure composition, moved verbatim from
  * `DashboardMyTimeDayEditorModal` with the timeline memos only it read; every prop keeps the shell's name.
  */
@@ -158,7 +159,7 @@ export function MyTimeDayTimelineBody({
                   alignItems: 'center',
                 }}
               >
-                Off clock · {formatDurationMs(item.endMs - item.startMs)}
+                <span data-testid="my-time-gap-line"><ValueSentence text={gapLine(item)} /></span>
               </div>
             )
           }

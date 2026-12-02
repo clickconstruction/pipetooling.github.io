@@ -1,0 +1,51 @@
+name: Deploy issue
+
+# A failed deploy reaches someone (punch list #480, the owner's picks of 2026-12-02). On that day every deploy
+# of main failed for almost two hours, twenty-nine merges sat on main and not on the live site, and nobody saw
+# it: each thread read that its pull request had merged and none read the deploy. A failed run of deploy.yml now
+# opens one issue (label `deploy-failed`), a later failed run adds a line to it, and the next green deploy of
+# main closes it. GitHub mails the issue to whoever watches the repo, and a session reads it with
+# `gh issue list --label deploy-failed --state open`. The merge queue is not stopped; the issue says how many
+# merges wait. The rules and the words are scripts/lib/deployIssue.mjs.
+#
+# A workflow of its own, started when a run of deploy.yml finishes, and not a job inside deploy.yml: there it
+# would hold the deploy's one-at-a-time group while it waited for a runner, and it would not see a job that ran
+# out of its minutes. GitHub runs this file as it is on main, whatever branch the deploy ran on.
+#
+# No concurrency group. Runs of deploy.yml finish one at a time, so two of these do not race to open two issues,
+# and a group keeps only its newest waiting run: a failed deploy's run could be replaced before it spoke.
+# About half the runs of deploy.yml are cancelled, replaced by a newer merge while they waited. Each still starts
+# this job, which reads the conclusion and stops: seconds of one runner.
+on:
+  workflow_run:
+    workflows: ["Deploy to GitHub Pages"]
+    types: [completed]
+
+# actions: read is for the finished run's jobs and the last green deploy; issues: write for the issue itself.
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+jobs:
+  tell:
+    name: a failed deploy opens one issue, the next green one closes it
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The scripts alone, from main: the script and its kernel are plain Node with no install.
+      - name: Checkout (scripts only)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+
+      # The finished run's facts go in as env, never into the shell line: a branch's name is free text.
+      - name: Open, add to or close the issue
+        run: node scripts/deploy-issue.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}

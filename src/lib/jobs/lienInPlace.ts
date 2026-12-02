@@ -27,6 +27,7 @@
 import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
 import { countedLabel } from '../batchWords'
 import { LIEN_SUIT_COUNSEL_LEAD_DAYS, suitDeadlineFor } from './lienDeadlines'
+import { counselCalledFoot, readCounselCalled } from './lienCounselCalled'
 import { LAPSED_ANSWERED_DOOR, lapsedAnswerInReach, lapsedAnswerTitle, lapsedAnsweredFoot, readLapsedAnswer, type LapsedAnswer } from './lienLapsedAnswer'
 import { LIEN_PAYOFF_WORDS, type LienPayoffRow } from './lienPayoff'
 import { releaseDue } from './lienPayoffCard'
@@ -88,6 +89,21 @@ export type LienFlowOwed = {
   recordedYmd: string
 }
 
+/**
+ * A lien in place that counsel is due on and nobody has called about (v2.9207, punch list #472 step 8): inside the
+ * ninety days before its suit day, with no call on record. One To do row each, **Call counsel ›**.
+ */
+export type LienFlowCounsel = {
+  affidavitId: string
+  jobId: string
+  jobNumber: string
+  /** The job's name as Payoffs reads it, or ''. */
+  jobName: string
+  suitYmd: string
+  /** Whole days to the suit day, zero on the day. */
+  daysLeft: number
+}
+
 export type LienFlow = {
   inPlace: LienFlowLien[]
   paid: LienFlowLien[]
@@ -114,6 +130,8 @@ export type LienFlow = {
   toRelease: number
   /** Released liens whose stamped copy has not gone out. The count on *Mail N copy ›*. */
   copiesToMail: number
+  /** The liens in place counsel is due on with no call on record, the soonest suit day first, for To do's rows (v2.9207). Absent on a flow built by hand. */
+  counsel?: LienFlowCounsel[]
   /** The same liens one by one, for To do's rows: every release owed, every copy to mail, and each paid lien at the bank. In the bins' own order. Absent on a flow built by hand. */
   owed?: LienFlowOwed[]
 }
@@ -159,6 +177,8 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   let releasedOlder = 0
   // The paid liens whose release is the office's to make now, whatever their chips say (Payoffs' stop `release`).
   const owedNow = new Set<string>()
+  // The liens in place someone has called counsel about (v2.9207).
+  const counselCalled = new Set<string>()
   const rowOf = new Map<string, LienPayoffRow>()
   for (const row of rows) {
     rowOf.set(row.affidavitId, row)
@@ -191,6 +211,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
       continue
     }
     const due = daysLeft != null && daysLeft <= LIEN_SUIT_AMBER_DAYS
+    if (due && readCounselCalled(row.fields)) counselCalled.add(row.affidavitId)
     inPlace.push({ ...base, bin: 'in_place', suitYmd, daysLeft, tone: daysLeft != null && daysLeft <= LIEN_SUIT_RED_DAYS ? 'red' : due ? 'amber' : 'quiet', note: due ? daysWords(daysLeft!) : '' })
   }
   // The soonest suit day first, then the liens with no day, by job number.
@@ -202,7 +223,11 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   }
   const placed = onePerJob(inPlace, byDay)
   const next = placed.find((l) => l.suitYmd)
-  const counsel = placed.filter((l) => l.daysLeft != null && l.daysLeft <= LIEN_SUIT_AMBER_DAYS).length
+  // Counsel is due on a lien inside the ninety days until someone records the call (v2.9207). The called ones are said beside the count.
+  const dueOn = placed.filter((l) => l.daysLeft != null && l.daysLeft <= LIEN_SUIT_AMBER_DAYS)
+  const toCall = dueOn.filter((l) => !counselCalled.has(l.affidavitId))
+  const counsel = toCall.length
+  const calledFoot = counselCalledFoot(dueOn.length - toCall.length)
   const kept = onePerJob(released, byNumber)
   // A release with a due day first, the soonest first, then the rest by job number.
   const byReleaseDay = (a: LienFlowLien, b: LienFlowLien) => {
@@ -236,7 +261,8 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     lapsedDoor: answered.length > 0 ? LAPSED_ANSWERED_DOOR : '',
     releasedOlder,
     // The count is said when it is none too (v2.9156, finding 766): a line with no count read as a count not made.
-    inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)} · counsel is due on ${counsel > 0 ? counsel : 'none'}` : '',
+    inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)} · counsel is due on ${counsel > 0 ? counsel : 'none'}${calledFoot ? ` · ${calledFoot}` : ''}` : '',
+    counsel: toCall.map((l) => ({ affidavitId: l.affidavitId, jobId: l.jobId, jobNumber: l.jobNumber, jobName: (rowOf.get(l.affidavitId)?.jobName ?? '').trim(), suitYmd: l.suitYmd!, daysLeft: l.daysLeft! })),
     releasedFoot: opts.keepAll && releasedOlder > 0 ? `Every released lien · ${releasedOlder} older than ${LIEN_RELEASED_KEEP_DAYS} days` : kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
     releasedAll: Boolean(opts.keepAll),
     releasedDoor: releasedOlder > 0 ? (opts.keepAll ? LIEN_RELEASED_DOOR_WORDS.last : LIEN_RELEASED_DOOR_WORDS.all) : '',

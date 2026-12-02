@@ -137,6 +137,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   /** The window's own box, and the note under the list: where the cursor goes when a witness press leaves the list (finding 786). */
   const windowRef = useRef<HTMLDivElement>(null)
   const saidRef = useRef<HTMLParagraphElement>(null)
+  const endedNoteRef = useRef<HTMLDivElement>(null)
   /** True from a witness press landing until the list is drawn again without the press that was pressed. */
   const cursorOwed = useRef(false)
   /** The lines that awaited a witness at the draw before. */
@@ -385,6 +386,19 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
     setPhase('ended')
   }
 
+  /**
+   * When a code ends, **End the code** and the press that opens it here leave the screen. A cursor on either fell to
+   * the page behind the window (finding 838). It goes to the note that says the code has ended, as it does after a
+   * witness press (finding 786), and never to a press: **Show a new code** makes a code at one Enter. Tab from the
+   * note reaches the window's next press. A cursor still inside the window is left alone.
+   */
+  useEffect(() => {
+    if (phase !== 'ended') return
+    const box = windowRef.current
+    if (!box || box.contains(document.activeElement)) return
+    ;(endedNoteRef.current ?? box).focus()
+  }, [phase])
+
   const paperLine = (
     <ValueLine label={W.paper}>
       {choice && picks.usable.length > 1 && (phase === 'shown' || phase === 'ended' || phase === 'failed') ? (
@@ -575,7 +589,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
           </p>
         </div>
       ) : (
-        <div role="status" data-testid="signing-code-ended" style={{ display: 'grid', gap: '0.4rem', alignContent: 'start', padding: '0.75rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-muted)' }}>
+        <div role="status" tabIndex={-1} ref={endedNoteRef} data-testid="signing-code-ended" style={{ display: 'grid', gap: '0.4rem', alignContent: 'start', padding: '0.75rem', border: '1px solid var(--border)', borderRadius: 8, background: 'var(--bg-muted)' }}>
           <b style={{ color: 'var(--text-strong)' }}>{W.ended}</b>
           <span style={muted}>{W.endedLead}</span>
           {choice ? (

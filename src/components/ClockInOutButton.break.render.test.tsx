@@ -10,6 +10,8 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { todayYmdInAppTz } from '../utils/dateUtils'
 
 const net = { up: true }
+/** The day's bids, as the clock out reads them (step 4). A read that fails draws no list, as before step 4. */
+const bidDayIo = vi.hoisted(() => ({ fetchDay: vi.fn(), saveDay: vi.fn() }))
 const salary = { on: false }
 const clockedInAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
 const session = { id: 's1', user_id: 'user-1', clocked_in_at: clockedInAt, clocked_out_at: null, work_date: todayYmdInAppTz(), notes: 'Takeoff at ZZ Test', job_ledger_id: null as string | null, bid_id: 'bid-1' as string | null, origin: 'user_punch' }
@@ -60,6 +62,8 @@ vi.mock('../contexts/UpdateFocusOpenerBridgeContext', () => ({
 }))
 vi.mock('../contexts/LedgerDisplayPrefixContext', () => ({ useLedgerDisplayPrefixes: () => ({ prefixMap: new Map() }) }))
 vi.mock('../lib/navClickTelemetry', () => ({ recordNavClick: () => {} }))
+vi.mock('../lib/clock/bidDayIo', () => ({ fetchMyBidDay: bidDayIo.fetchDay, saveMyBidDay: bidDayIo.saveDay }))
+vi.mock('../lib/bids/bidJobsOpenedIo', () => ({ loadJobsOpenedFromBids: async () => [] }))
 
 import ClockInOutButton from './ClockInOutButton'
 import { renderWithProviders } from '../test/renderSmokeMocks'
@@ -110,6 +114,9 @@ async function press(name: string | RegExp) {
 }
 
 beforeEach(() => {
+  bidDayIo.fetchDay.mockReset()
+  bidDayIo.fetchDay.mockRejectedValue(new Error('the day was not read'))
+  bidDayIo.saveDay.mockReset()
   salary.on = false
   session.job_ledger_id = null
   session.bid_id = 'bid-1'
@@ -162,6 +169,39 @@ describe('a break in one press (punch list #473)', () => {
     expect(kept('clock-in')).toHaveLength(0)
     expect(kept('clock-out')).toHaveLength(1)
     expect(localStorage.getItem(clockBreakStorageKey('user-1'))).toBeNull()
+    // The day was asked for and could not be read, so no list stands in the way.
+    expect(bidDayIo.fetchDay).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: 'Your bids today' })).toBeNull()
+  })
+
+  it('step 4: Done for the day ends the break at once, then offers the day’s list of bids to keep', async () => {
+    const stamp = new Date(Math.floor((Date.now() - 60 * 60 * 1000) / 300_000) * 300_000).toISOString()
+    bidDayIo.fetchDay.mockResolvedValue({
+      day: todayYmdInAppTz(),
+      from: new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(),
+      to: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+      now: new Date().toISOString(),
+      changes: [{ bid_id: 'bid-1', at: stamp, own: 3, app: 0, tables: ['bid_pricing_assignments'] }],
+      beats: [{ bid_id: 'bid-1', tab: 'pricing', at: stamp, seconds: 300 }],
+      kept: [],
+      sessions: [{ in: clockedInAt, out: new Date().toISOString() }],
+      bids: [{ id: 'bid-1', bid_number: '412', project_name: 'ZZ Test Ridgeway Clinic', service_type_id: null }],
+    })
+    bidDayIo.saveDay.mockResolvedValue(1)
+    await onTheClockWithNoSignal()
+    await press('Break')
+    expect(bidDayIo.fetchDay).not.toHaveBeenCalled()
+    await press('Done for the day')
+    // The break is over whatever the list does: the bar is plain again and nothing more was sent.
+    expect(screen.getByRole('button', { name: 'Clock In' })).toBeTruthy()
+    expect(localStorage.getItem(clockBreakStorageKey('user-1'))).toBeNull()
+    expect(kept('clock-in')).toHaveLength(0)
+    const win = await screen.findByRole('dialog', { name: 'Your bids today' })
+    expect(win.textContent).toContain('ZZ Test Ridgeway Clinic')
+    await press('Keep my list · 1 bid')
+    expect(bidDayIo.saveDay).toHaveBeenCalledTimes(1)
+    expect((bidDayIo.saveDay.mock.calls[0] as [string, Array<{ bid_id: string }>])[1].map((e) => e.bid_id)).toEqual(['bid-1'])
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Your bids today' })).toBeNull())
   })
 
   it('on the phone’s one line, Break sits with Focus and Clock out', async () => {

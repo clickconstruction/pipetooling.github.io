@@ -32,6 +32,14 @@ A break is a clock out and a clock in. Your hours show two entries with the brea
 
 The time between them is off the clock. It is not paid.
 
+Your day shows that time as a quiet line between the two entries. The line names the start, the end and the length.
+
+:::example The line between two entries
+off the clock **12:00 PM** to **12:30 PM** · **30 min**
+:::
+
+Any time away of a minute or more draws the same line. You do not have to press Break for it. The office reads the line on People, Hours.
+
 A break asks you nothing. The questions at clock out come once, when you press {{button:red|Clock Out}} at the end of the day.
 
 ## The other presses on the row
@@ -43,7 +51,7 @@ Opens the Clock In window. Use it to come back on a different job or bid.
 :::
 
 :::card Done for the day
-Ends the break without clocking in again. The row goes back to plain Clock In.
+Ends the break without clocking in again. The row goes back to plain Clock In. If you worked on bids today, a window then lists them.
 :::
 
 :::
@@ -51,7 +59,11 @@ Ends the break without clocking in again. The row goes back to plain Clock In.
 Your time already stopped when you pressed Break. **Done for the day** changes nothing in your hours.
 
 :::fold What if I end my day from a break?
-Nothing is lost from your hours. The questions at clock out are not asked that day. If you list your bids at clock out, press **Back to work** first and then **Clock Out**.
+Nothing is lost from your hours. The questions at clock out are not asked that day.
+
+If you worked on bids today, **Done for the day** opens a window named Your bids today. The window lists the bids of your day, as clock out does. Press {{button:green|Keep my list}} to keep the list for the office.
+
+You can press {{button:outline|Close without keeping}} instead. Your day is ended either way.
 :::
 
 ## On Job Mode

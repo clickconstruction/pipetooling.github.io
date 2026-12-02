@@ -152,7 +152,7 @@ describe('LienInstrumentsModal · the property kind is the job’s own, read fir
     expect(stepText('suit')).toContain('Dec 15, 2027')
     expect(document.body.textContent).not.toContain(LIEN_KIND_UNKNOWN_WORDS)
     // The Lien affidavit tab reads the same record: its county is there, nothing asks to link one.
-    fireEvent.click(screen.getByRole('button', { name: 'Lien affidavit' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Lien affidavit' }))
     await waitFor(() => expect(document.body.textContent).toContain('County + legal description — missing legal description'))
     expect(document.body.textContent).not.toContain('link a property record')
   })

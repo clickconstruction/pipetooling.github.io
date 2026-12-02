@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type CSSProperties, type FormEvent, type Re
 import { useLocation, useNavigate } from 'react-router-dom'
 import AuthPublicLandingLayout from '../components/AuthPublicLandingLayout'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { useSigningHoldsUpdatePill } from '../hooks/useSigningHoldsUpdatePill'
 import { SignerReachBox } from '../components/contracts/SignerReachBox'
 import { SignerSteps } from '../components/contracts/SignerPagePieces'
 import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from '../components/contracts/signerFieldStyles'
@@ -92,6 +93,8 @@ export default function SigningCodePage() {
 
   /** Where the first read landed. Null while it is under way. */
   const [load, setLoad] = useState<CodeLoad | null>(null)
+  // Finding 836: while the paper's facts show, the app's *A new version is ready* pill waits. A signer is a visitor here.
+  useSigningHoldsUpdatePill(load?.kind === 'facts')
   const [loadFailure, setLoadFailure] = useState<PortalFailureCause | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
 

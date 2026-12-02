@@ -34,6 +34,23 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
     expect(f.inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 3')
   })
 
+  it('counsel is due on a lien inside the ninety days until a call is on record, and the line says how many were called (v2.9207)', () => {
+    const called = { ...row('1187', 'money'), fields: { counselCalled: { ymd: '2026-11-30', by: 'u1', name: 'Alex Rivera', at: '2026-11-30T15:00:00.000Z' } } } as LienPayoffRow
+    // A call recorded on a lien still outside the ninety days changes nothing.
+    const early = { ...row('1232', 'money'), fields: { counselCalled: { ymd: '2026-11-30', by: 'u1', name: 'Alex Rivera', at: '' } } } as LienPayoffRow
+    const f = flow([early, row('1164', 'money'), called, row('1203', 'money')])
+    expect(f.counsel).toEqual([
+      { affidavitId: 'a-1203', jobId: '1203', jobNumber: '1203', jobName: 'ZZ Test 1203', suitYmd: suitDeadlineFor('2025-12-19'), daysLeft: 20 },
+      { affidavitId: 'a-1164', jobId: '1164', jobNumber: '1164', jobName: 'ZZ Test 1164', suitYmd: suitDeadlineFor('2026-02-25'), daysLeft: 86 },
+    ])
+    expect(f.inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 2 · called on 1')
+    // The called lien keeps its chip and its days: only the row and the count leave.
+    expect(f.inPlace.map((l) => [l.jobId, l.note])).toEqual([['1203', '20 days'], ['1187', '58 days'], ['1164', '86 days'], ['1232', '']])
+    // With no call on record the line is as it was.
+    expect(flow([row('1203', 'money')]).inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 1')
+    expect(flow([row('1232', 'money')]).counsel).toEqual([])
+  })
+
   it('never guesses a suit day: a lien whose job’s filing deadline does not read stands in place with no day and no colour', () => {
     const f = flow([row('1999', 'money'), row('1232', 'money')])
     expect(f.inPlace.map((l) => [l.jobId, l.suitYmd, l.daysLeft, l.tone, l.note])).toEqual([

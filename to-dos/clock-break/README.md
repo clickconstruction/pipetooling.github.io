@@ -2,7 +2,7 @@
 name: "The clock: a break in one press"
 number: 473
 group: ready
-status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · steps 2 and 4 not built · the live looks of steps 1 and 3 owed
+status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · the live looks of the four owed
 summary: >
   An estimator asked for a Break button that stops her time in one press. Today a lunch is a whole
   clock out and a whole clock in: about eight presses, a job or bid picked again and a plan typed
@@ -11,9 +11,9 @@ summary: >
   the clock, so it is not paid, and nothing new is stored: a break is the gap between two sessions.
   It needs no database change. People → Hours and My time then draw any gap between two sessions
   of a day as one quiet line.
-next: Step 2, the gap line on People → Hours and My time. Then step 4, Done for the day opening the day's list of bids.
-size: M as a train of four (M · S · S · S); left: two (S · S)
-blocker: Nothing for step 2. Its My time mount is settled by message with the thread that holds punch list #469's files before it is written.
+next: The four live looks, each in its fragment under *The look owed*. Then the owner reads what steps 2, 3 and 4 chose that the card did not say (under *Left to do*).
+size: M as a train of four (M · S · S · S); left: none to build
+blocker: Nothing to build. My time's week list draws no gap line yet: its rows belong to punch list #469's next piece, so the line there waits for that thread.
 opinion: build — both presses already exist as clock out and clock in, so the first step is small and gives her what she asked for
 ---
 
@@ -110,17 +110,19 @@ Each was put with a pick marked. The answers:
 | Step | What | Size |
 |---|---|---|
 | 1 — **done, v2.9178** | **The kernel and the bar.** `clockBreak.ts` with tests. **Break** beside Clock Out in both layouts of the Dashboard bar, and the *On a break* state with **Back to work**, **Clock In…** and *Done for the day*. A render test of the two presses. The clock guides say it. Client only. | M |
-| 2 | **The gap line.** A kernel for the gaps of a day, with tests. The line on People → Hours and on My time. Drawn for any gap of a minute or more between two sessions of one person's day, and never for a change of focus. Settled first with whoever holds #469's files. | S |
+| 2 — **done, PR #10699** | **The gap line.** A kernel for the gaps of a day, with tests. The line on People → Hours and on My time. Drawn for any gap of a minute or more between two sessions of one person's day, and never for a change of focus. Settled first with whoever holds #469's files. | S |
 | 3 — **done, v2.9203** | **Job Mode.** Break beside its quiet Clock out, on the card and in the phone's press row, through the same kernel. The card also draws the break in hand, since the clock bar is out of sight there. | S |
-| 4 | **Done for the day, for a person whose clock out keeps the day's bids.** Today the list is kept at the review, so a day that ends on a break keeps none. Punch list #469's step 3 gives a person the day's list on My time, to keep or fix with no clock out, and `save_my_bid_day` takes today and yesterday. So this step is small: *Done for the day* opens that list for a person who has one. It waits for #469's step 3. | S |
+| 4 — **done, v2.9217** | **Done for the day, for a person whose clock out keeps the day's bids.** Today the list is kept at the review, so a day that ends on a break keeps none. Punch list #469's step 3 gives a person the day's list on My time, to keep or fix with no clock out, and `save_my_bid_day` takes today and yesterday. So this step is small: *Done for the day* opens that list for a person who has one. It waits for #469's step 3. | S |
 
 Each step is one pull request with its release note, its fragment and its guide.
 
 ## Left to do
 
-- **Step 2, the gap line.** Not built. The files, as settled with the thread on punch list #469 on 2026-12-02: `ClockSessionsTable.tsx` and `PeopleHoursSessions.tsx` are free. On My time, `MyTimeDayTimelineBody.tsx` already draws a strip between two sessions (*Off clock*), so read it first: it may be the place.
-- **Step 4, Done for the day.** Not built. `MyTimeBidDay.tsx`, `useClockOutBidDay` and `saveMyBidDay` are on main since v2.9165, so it no longer waits.
-- **The live look of step 1** (v2.9178) and **of step 3** (v2.9203). Each is in its fragment under *The look owed*, on a ZZ Test person with the live-write slot.
+- **Nothing is left to build.** Step 2 is PR #10699 and step 4 is v2.9217.
+- **The live looks** of step 1 (v2.9178), step 2 (PR #10699), step 3 (v2.9203) and step 4 (v2.9217). Each is in its fragment under *The look owed*. Steps 1, 3 and 4 are on a ZZ Test person with the live-write slot. Step 2 is read only unless a day has to be made.
+- **The gap line on My time's week list.** Step 2 drew the line on People → Hours and in the My Time day editor. The rows of the week's detail (`DashboardMyTimeSection.tsx`) belong to punch list #469's next piece, so the line there waits for that thread.
+- **What step 2 chose that the card did not say.** People → Hours draws a day in lists by status, so the gaps are measured in the active, pending and approved lists together and the line sits beside the later session, with the person's name where it is not between its two sessions. A salaried person's scheduled lunch draws the line too, since the card said *any gap*. A list sorted by length draws none.
+- **What step 4 chose that the card did not say.** *Done for the day* ends the break first, at once. The day is read after that, and the list opens in a window of its own only where a clock out would have drawn it: the day holds a bid, or the person is an estimator. A day with no bid and a read that fails draw nothing. The window can be closed without keeping, and My time still keeps the list later for the roles that have it there.
 - **What step 3 chose that the card did not say.** On Job Mode, Back to work is in a band under the card's header at a desk and on the bar's small row on a phone. Break is not offered there on the way to a job. A phone bar of six presses keeps two rows.
 
 ## How to verify

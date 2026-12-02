@@ -400,6 +400,14 @@ describe('Release of record: the head’s release step lands on the tab’s own 
     expect(lit()).toEqual([['lienReleaseStamp']])
   })
 
+  it('lands the affidavit step on the affidavit’s own presses, and only on its tab (v2.9230, finding 820)', () => {
+    draw({ job: paid(), activeTab: 'affidavit', landAffidavit: { at: 1 } })
+    expect([...document.querySelectorAll<HTMLElement>('[data-landed]')].map((el) => el.hasAttribute('data-lien-paper-actions'))).toEqual([true])
+    cleanup()
+    draw({ job: paid(), landAffidavit: { at: 1 } })
+    expect(document.querySelectorAll('[data-landed]')).toHaveLength(0)
+  })
+
   it('stays off the other papers’ tabs', () => {
     draw({ job: paid(), activeTab: 'affidavit', landRelease: { at: 1 } })
     expect(lit()).toEqual([])
@@ -425,6 +433,41 @@ describe('Release of record: the payment date is held before the print and the s
     fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-20' } })
     expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()
     expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('follows a payment recorded while the tab is up, until a person types a day (v2.9216)', () => {
+    const props = (job: ReturnType<typeof paid>) => ({ job, jobNumber: '2041', activeTab: 'release_record' as const, issuer: null, signerNameFallback: 'R. Castellan, Master Plumber', linkedAddress: address as never, jobOwnerRow: null, filings: [lien() as never], clock: { workMonth: '2026-08', noticeDeadline: '2026-11-16', filingDeadline: '2026-12-15' }, isSub: false, originalContractorName: '', ownerEmail: '', originalContractorEmail: '', onChanged: vi.fn() })
+    const view = renderWithProviders(<LienFilingTabs {...props(paid())} />)
+    const date = () => (screen.getByLabelText('Payment / satisfaction date') as HTMLInputElement).value
+    expect(date()).toBe('2026-11-20')
+    const later = paid()
+    later.payments = [...(later.payments ?? []), { ...(later.payments ?? [])[0]!, id: 'p2', paid_on: '2026-11-22' }]
+    view.rerender(<LienFilingTabs {...props(later)} />)
+    expect(date()).toBe('2026-11-22')
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-21' } })
+    view.rerender(<LienFilingTabs {...props(paid())} />)
+    expect(date()).toBe('2026-11-21')
+  })
+
+  it('asks once about a day before the lien was filed, holds the presses until it is kept, then takes it (v2.9216)', async () => {
+    draw({ job: paid() })
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-05' } })
+    const ask = document.querySelector<HTMLElement>('[data-lien-release-day-ask]')!
+    expect(ask.textContent).toContain('This date is before the lien was filed, Nov 9. Keep it if it is right.')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    fireEvent.click(actions()[2]!)
+    expect(writes.inserts).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this date' }))
+    expect(document.querySelector('[data-lien-release-day-ask]')).toBeNull()
+    expect(document.querySelector('[data-lien-release-day-kept]')!.textContent).toBe('Kept. This date is before the lien was filed.')
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+    // Another day before the lien is another question.
+    fireEvent.change(screen.getByLabelText('Payment / satisfaction date'), { target: { value: '2026-11-04' } })
+    expect(document.querySelector('[data-lien-release-day-ask]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep this date' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save release record' }))
+    await waitFor(() => expect(writes.inserts).toHaveLength(1))
+    expect(writes.inserts[0]!.fields).toMatchObject({ releasesFilingId: 'a1', paymentDate: '2026-11-04' })
   })
 
   it('leaves a saved release’s print alone', () => {

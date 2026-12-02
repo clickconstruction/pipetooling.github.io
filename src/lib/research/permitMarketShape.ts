@@ -42,22 +42,38 @@ export type PlumberJobs = { key: string; name: string; jobs: number }
 /** The plumbers by the jobs their names are on, the most first, with the rest as one line. */
 export type PlumberBoard = { jobs: number; top: PlumberJobs[]; others: { plumbers: number; jobs: number } }
 
+/** The key two spellings of one plumber share. */
+export function plumberKey(plumber: string): string {
+  const written = plumber.trim()
+  return nameKey(written) ?? written.toLowerCase()
+}
+
 /**
- * The plumbers a city's permits name, by jobs. Two spellings of one keyed name are one plumber.
- * `top` is how many are listed by name.
+ * Plumbers by the permits that name them, the most first, the whole list. Two spellings of one keyed
+ * name are one plumber, under the spelling written most. The Market's top five and the Scoreboard's
+ * whole list (punch list #466) both count through this, so the two pages cannot disagree.
  */
-export function plumbersByJobs(rows: readonly NamedJob[], todayYmd: string, top = 5): PlumberBoard {
+export function plumbersCounted(plumbers: Iterable<string | null | undefined>): PlumberJobs[] {
   const byKey = new Map<string, { names: Map<string, number>; jobs: number }>()
-  const named = namedJobs(rows, todayYmd)
-  for (const r of named) {
-    const plumber = (r.plumber ?? '').trim()
-    const key = nameKey(plumber) ?? plumber.toLowerCase()
+  for (const written of plumbers) {
+    const plumber = (written ?? '').trim()
+    if (plumber === '') continue
+    const key = plumberKey(plumber)
     const p = byKey.get(key) ?? { names: new Map<string, number>(), jobs: 0 }
     byKey.set(key, p)
     p.jobs += 1
     p.names.set(plumber, (p.names.get(plumber) ?? 0) + 1)
   }
-  const all = [...byKey.entries()].map(([key, p]) => ({ key, name: mostUsed(p.names), jobs: p.jobs })).sort((a, b) => b.jobs - a.jobs || a.name.localeCompare(b.name))
+  return [...byKey.entries()].map(([key, p]) => ({ key, name: mostUsed(p.names), jobs: p.jobs })).sort((x, y) => y.jobs - x.jobs || x.name.localeCompare(y.name))
+}
+
+/**
+ * The plumbers a city's permits name, by jobs. Two spellings of one keyed name are one plumber.
+ * `top` is how many are listed by name.
+ */
+export function plumbersByJobs(rows: readonly NamedJob[], todayYmd: string, top = 5): PlumberBoard {
+  const named = namedJobs(rows, todayYmd)
+  const all = plumbersCounted(named.map((r) => r.plumber))
   const rest = all.slice(top)
   return { jobs: named.length, top: all.slice(0, top), others: { plumbers: rest.length, jobs: rest.reduce((n, p) => n + p.jobs, 0) } }
 }

@@ -20,6 +20,7 @@ import { hasOfficeBoxes } from '../../lib/forms/formSchema'
 import { ContractFormOfficeModal } from './formFill/ContractFormOfficeModal'
 import { paperForName } from '../../../supabase/functions/_shared/companyPaper'
 import { isPartyPaperName, paperSaysLine } from '../../lib/contracts/paperParty'
+import { signedOnPaperSentence } from '../../lib/contracts/paperSignedDay'
 import { signedClauseView, type ClausePaperView } from '../../lib/contracts/clauseSign'
 import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
@@ -89,6 +90,7 @@ export function PersonContractSignedRecordModal({
   onAddToList,
 }: PersonContractSignedRecordModalProps) {
   // Finding 434: on a phone Close and Open the PDF stood 32 and 29 px. Each takes the Agreements presses' own floor.
+  // Finding 837: Add to a list stood 18 px, and a form's three presses had no floor. They take it too. A desk takes none.
   const pressFloor = paperPressFloor(useNarrowViewport640())
   const [row, setRow] = useState<PersonContractDocumentRow | null>(null)
   // The site the paper names, for the line under who signed (punch list #439). A development is said by its name.
@@ -510,7 +512,7 @@ export function PersonContractSignedRecordModal({
               {onAddToList ? (
                 <p style={{ fontSize: '0.875rem', marginTop: '-0.4rem', marginBottom: '1rem' }}>
                   They are on no list yet.{' '}
-                  <button type="button" onClick={onAddToList} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600 }}>
+                  <button type="button" onClick={onAddToList} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', color: 'var(--text-link)', fontWeight: 600, ...pressFloor }}>
                     Add to a list
                   </button>
                 </p>
@@ -609,12 +611,12 @@ export function PersonContractSignedRecordModal({
                     </div>
                     <span style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
                       {row.form_pdf_storage_path ? (
-                        <button type="button" onClick={() => void openFormPdf('pdf')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                        <button type="button" onClick={() => void openFormPdf('pdf')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                           {pdfBusy ? 'Opening…' : twoParty && !row.office_completed_at ? 'Open the PDF so far' : twoParty ? 'Open the finished PDF' : row.form_source === 'paper' ? 'Open the filled PDF' : 'Open signed PDF'}
                         </button>
                       ) : null}
                       {row.form_scan_storage_path ? (
-                        <button type="button" onClick={() => void openFormPdf('scan')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                        <button type="button" onClick={() => void openFormPdf('scan')} disabled={pdfBusy} style={{ padding: '0.35rem 0.8rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                           {pdfBusy ? 'Opening…' : 'Open the paper scan'}
                         </button>
                       ) : null}
@@ -639,14 +641,14 @@ export function PersonContractSignedRecordModal({
                       <span style={{ color: 'var(--text-muted)' }}>
                         {row.office_completed_at ? `completed ${new Date(row.office_completed_at).toLocaleDateString()}${row.office_signer_printed_name ? `, signed as ${row.office_signer_printed_name}` : ''}${row.office_attested_at ? ' · attested' : ''}` : 'not completed yet — the PDF is not final until it is'}
                       </span>
-                      <button type="button" onClick={() => setOfficeOpen(true)} style={{ marginLeft: 'auto', padding: '0.3rem 0.7rem', fontWeight: 600, fontSize: '0.8125rem' }}>
+                      <button type="button" onClick={() => setOfficeOpen(true)} style={{ marginLeft: 'auto', padding: '0.3rem 0.7rem', fontWeight: 600, fontSize: '0.8125rem', ...pressFloor }}>
                         {row.office_completed_at ? 'View office section' : 'Complete the office section'}
                       </button>
                     </div>
                   ) : null}
                   {row.form_source === 'paper' ? (
                     <p style={{ margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                      Signed on paper{row.signed_at ? ` on ${row.signed_at}` : ''}{row.signer_printed_name ? ` by ${row.signer_printed_name}` : ''}; the signature is on the scan, not typed.
+                      {signedOnPaperSentence({ signedAt: row.signed_at, printedName: row.signer_printed_name })}
                       {paperMissing.length > 0 ? ` Blank on the paper (required): ${paperMissing.map((m) => m.label).join(', ')}.` : ''}
                     </p>
                   ) : null}

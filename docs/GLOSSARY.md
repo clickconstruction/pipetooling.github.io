@@ -4487,12 +4487,26 @@ A session written before v2.9158 draws the same way: the lines the list wrote in
 **Bids · 9** stands in the job's place on a session that sits on the office job, or on no job, and whose day has labels (`bidDayJobWords`, the owner 2026-12-02).
 The session stays on the office job for pay, approval and cost, and the job is a hover away.
 Since v2.9160 the clock out keeps the day's stretches with the list: `bid_day_entries.seen` holds, for each kept bid, pairs of a five-minute start and the seconds seen in it (`20261202123544_bid_day_entries_seen.sql`).
-The bar is not drawn until the read behind the labels takes that column, which is the card's next small step.
+Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
+Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
+A day kept before v2.9160 draws its labels on the day's last session with no bar, and its sentence says *about … that day*.
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
+
+### Gap line (off the clock, between two sessions)
+The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).
+A gap is a minute or more with no session open, measured from the latest clock out of the day to the next clock in.
+A change of focus closes one session and opens the next in the same moment, so it leaves no gap and no line.
+The line never says *break*: nothing is stored for a break, so a lunch and any other time away read the same.
+A quick add and a rejected session are left out of the day, and a session still open ends no gap.
+On People → Hours the line sits beside the later session, measured in the active, pending and approved lists together, and a list sorted by length draws none.
+Where the line does not sit between its two sessions, it leads with the person's name.
+In the My Time day editor the strip between two groups of sessions reads the same words.
+
+**Code**: kernel `lib/clock/sessionGaps.ts` · `components/clock-sessions/ClockSessionsTable.tsx` (`gapsAmong`) · `components/my-time-day-editor/MyTimeDayTimelineBody.tsx`
 
 ### Break (the clock bar's press)
 One press on the Dashboard clock bar that stops a person's time, and **Back to work**, the press that starts it again (punch list #473, `to-dos/clock-break/`).
@@ -4504,7 +4518,9 @@ On Job Mode the clock bar is mounted out of sight, so since v2.9203 the card dra
 There **Break** is a quiet press beside the quiet Clock out at a desk and a small press before Clock out on the phone's bar, and it is not offered on the way to a job (`jobModeBreakOffered`).
 On a break the card draws the bar's own row in a band under its header (`JobModeOnBreak`), and on a phone **Back to work** is the bar's small row.
 A phone bar that would hold six presses keeps its two rows, since six do not fit one row at 375 px (`ONE_ROW_MOST`).
-The card check, the review and the day's bids come once, at the Clock Out that ends the day.
+The card check and the review come once, at the Clock Out that ends the day.
+A day that ends on a break has no review, so since v2.9217 **Done for the day** ends the break and then offers the day's bids in a window, **Your bids today**, where a clock out would have drawn them (`lib/clock/doneForTheDay.ts`, `components/clock/DoneForTheDayBidDay.tsx`).
+The window keeps the list with **Keep my list** through `save_my_bid_day`, and it can be closed without keeping: the day is ended either way.
 
 **Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx` · the door `lib/clock/clockBreakDoor.ts`, `contexts/ClockBreakDoorContext.tsx` · Job Mode `lib/jobMode/pressBar.ts`, `components/jobMode/JobModeOnBreak.tsx`
 
@@ -6963,6 +6979,7 @@ the line under the bin counts the liens answered in the last 90 days and its doo
 since v2.9173 a pressed bin narrows To do by paper, the bin's own papers and no other paper of the same jobs, where it narrowed by job before (`papers` on `lienBoardPick`, the owner's yes of 2026-12-02);
 since v2.9168 a To do row's press says more (punch list #460's call 6): **Send to** the leader's name on a paper to send for approval (*Open the notice* before, which the leader himself still reads), **Record it closed** on a closed notice window and **Choose how to close it** once the job's lien day has passed too (*Note it* on both before), **See what came back** on a returned envelope, and **Enter N mail numbers** with its count on the printed run (`LIEN_CLOSE_PRESS`, `lienSendToWords`);
 since v2.9163 a release owed and a stamped copy to mail are To do rows of their own kind, `release`, under **Follow up and release** (*Follow up on a sent notice* until then), each with a press that opens Payoffs (**Make the release ›**, **Mail the copy ›**) and each counted on the tab, while a paid lien the bank has not cleared is a row with no press under *Waiting on someone else* (`LienFlow.owed`, punch list #472 step 6);
+since v2.9207 a lien in place has a To do row from 90 days before its suit day, of the kind `suit`, under **Follow up and release** with the press **Call counsel ›**, which opens **the counsel window** (`LienCounselWindow`) to record the day counsel was called and who recorded it, after which the row leaves the list and the line under Lien in place reads *called on N* beside its count (punch list #472 step 8);
 since v2.9142 each of the three bins has one press that opens Payoffs: **Someone paid ›** on Lien in place, **Make N release ›** on Paid awaiting release while a release is owed now, **Mail N copy ›** on Lien released while a stamped copy has not gone out;
 the last two were one bin, *Filed · Served*, until v2.7497, punch list #366, when a filed lien's copies got a bin of their own with the press that mails them together;
 **Waiting on its notice** since v2.7457, the owner's pick of 2026-11-16, holds an affidavit whose one closed gate is its § 53.056 notice, the pile of the same name on By paper, paired with its notice chip, its row saying where that notice stands from `lienAffidavitNoticeStanding.ts`), every job a chip in the bin of its stage coloured by how soon its day is (red within a day or past, amber this week, purple waiting on the leader, grey later;

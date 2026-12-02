@@ -22,6 +22,7 @@ import { paperSaysLine } from '../lib/contracts/paperParty'
 import { SITE_PRINT_LABEL } from '../../supabase/functions/_shared/paperSitePrint'
 import { ValueLine, ValueLines, WorkedOutValue } from '../components/valuesInPlace/ValuesInPlace'
 import { useAuth } from '../hooks/useAuth'
+import { useSigningHoldsUpdatePill } from '../hooks/useSigningHoldsUpdatePill'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry } from '../utils/errorHandling'
 import { CONTRACT_PAPER_NOT_READY_WORDS, contractLinkErrorWords, contractLinkOfficePhone } from '../lib/contractAcceptLink'
@@ -167,6 +168,8 @@ export default function ContractAccept() {
   const [formSeeded, setFormSeeded] = useState<FormValues>({})
 
   const showThankYou = done || alreadySigned
+  // Finding 836: while the paper is open and not yet signed, the app's *A new version is ready* pill waits.
+  useSigningHoldsUpdatePill(!!payload && !showThankYou)
   // Finding 516: an outside signer has no login and no dashboard, so the thank-you offers no press into the app.
   const noAppDoor = signerHasNoAppDoor(payload?.audience ?? signedAudience, inPerson)
   // A page handed over on our own device, off a signing code: the thank-you offers the next person the code's page
