@@ -2,7 +2,7 @@
 name: "Check-ins: the office looks in on every teammate every day, and a leader can turn that up on one person"
 number: 476
 group: gated
-status: asked 2026-12-02 by the owner, with an email a leader sent the office · what the app has today read in the code the same day · widened the same day to a standing daily round · the mock-up drawn to six picks and shown before any build · nothing built · the calls stay open until the owner has seen it
+status: asked 2026-12-02 by the owner, with an email a leader sent the office · what the app has today read in the code the same day · widened the same day to a standing daily round · the mock-up drawn to six picks and shown before any build · nothing built · calls 7 and 8 answered the same day, each at its pick · calls 1 to 6 stay open until the owner has seen it
 summary: >
   A leader who is away wrote to three office people. He wants each of them to call the one field
   lead carrying the field, two or three times a day, and to answer that they got it. The owner
@@ -15,7 +15,7 @@ summary: >
 next: The owner looks at the mock-up and makes the calls. Nothing is built before that.
 ask: owner · decide · The mock-up is drawn to the six picks. Is this what we build, and which pick would you change?
 size: L as a train of six (M · S · S · S · M · S), not started
-blocker: The owner sees the mock-up first, in their own words, and the calls are open until then.
+blocker: The owner sees the mock-up first, in their own words, and calls 1 to 6 are open until then.
 opinion: build, after the owner has seen the mock-up — the round is the thing to build first, and the leader's heavier ask is then a setting on it
 ---
 
@@ -36,7 +36,13 @@ The owner again the same day, having read the first answer and its six calls:
 - *thinking more about the email, I know other companies that make sure to check in on each of their teammates evey day ideally during their working hours, perhaps we should add this as a perminate feature to the office*
 - *assuming we take your picks on the above, show me a mockup of what we would build before we build anything*
 
-So the card is wider than the email. The office checks in on each teammate every day, and the leader's ask about one person is a heavier setting on that. The mock-up comes before any build. *Assuming* is the owner's word, so no call below is decided.
+So the card is wider than the email. The office checks in on each teammate every day, and the leader's ask about one person is a heavier setting on that. The mock-up comes before any build. *Assuming* is the owner's word, so calls 1 to 6 below are not decided.
+
+The owner once more the same day, on the two calls that came with the daily round:
+
+- *C7 C8 yes*
+
+So calls 7 and 8 are decided, each at its pick.
 
 ## What it asks of an app
 
@@ -88,7 +94,7 @@ Later, and not in this train: a call or a text on the company phone line fills t
 
 ## The calls
 
-None is decided. The owner asked to see the mock-up drawn to the picks first, and each pick is marked on it with a chip. The first choice on each line is the pick.
+Calls 7 and 8 are decided. Calls 1 to 6 are open. The owner asked to see the mock-up drawn to the picks first, and each pick is marked on it with a chip. The first choice on each line is the pick.
 
 1. **What is counted.** Contact, so a teammate's own *all good* counts and stands in for a call · or calls alone. The aim is that nobody feels alone, and a count of calls can work against it.
 2. **Who calls whom, and when.** The app shares the round out and spreads the times, so a teammate hears from one person, and under a heavier ask about every ninety minutes · or each office person picks their own.
@@ -97,10 +103,10 @@ None is decided. The owner asked to see the mock-up drawn to the picks first, an
 5. **A missed check-in.** One more reminder to that office person an hour later, and the leader sees it on the page · or the leader is told at once.
 6. **Who may set a heavier ask.** Dev, master technician, assistant and controller, the roles that sign off tasks today · or anyone who can send a task.
 
-Two more, new with the daily round. The owner has not been asked these yet, and the mock-up shows the pick.
+Two more, new with the daily round. The owner answered both on 2026-12-02: "C7 C8 yes". Each stands at its pick, the first choice on its line.
 
-7. **Who is on the round.** Everyone on the roster who works that day, the office included, and no subcontractor · or the field alone.
-8. **Who does the round.** The office roles, assistant and controller, with a dev able to add a person · or named people only.
+7. **Who is on the round.** *Answered: the pick.* Everyone on the roster who works that day, the office included, and no subcontractor · or the field alone.
+8. **Who does the round.** *Answered: the pick.* The office roles, assistant and controller, with a dev able to add a person · or named people only.
 
 ## What this card leaves alone
 
