@@ -90,6 +90,35 @@ describe('SignedCopyEmailPress', () => {
     expect(screen.queryByTestId('signed-copy-email-said')).toBeNull()
   })
 
+  it('puts the cursor back on the press that opened the part when Close closes it (finding 790)', async () => {
+    renderWithProviders(<SignedCopyEmailPress documentId="pcd-1" io={ioOf(signed)} />)
+    const first = await screen.findByRole('button', { name: 'Email the signed copy…' })
+    // The first draw takes no cursor: the record opens with the cursor where it was.
+    expect(document.activeElement).not.toBe(first)
+    fireEvent.click(first)
+    const shut = screen.getByRole('button', { name: 'Close' })
+    shut.focus()
+    fireEvent.click(shut)
+    const again = await screen.findByRole('button', { name: 'Email the signed copy…' })
+    await waitFor(() => expect(document.activeElement).toBe(again))
+    expect(screen.queryByText('Email it to')).toBeNull()
+    // The press still opens the part, and a second Close brings the cursor back again.
+    fireEvent.click(again)
+    expect(screen.getByText('Email it to')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Email the signed copy…' })))
+  })
+
+  it('takes no cursor when the record changes its paper', async () => {
+    const io = ioOf(signed)
+    const view = renderWithProviders(<SignedCopyEmailPress documentId="pcd-1" io={io} />)
+    await openPress()
+    view.rerender(<SignedCopyEmailPress documentId="pcd-2" io={io} />)
+    const press = await screen.findByRole('button', { name: 'Email the signed copy…' })
+    await waitFor(() => expect(io.read).toHaveBeenCalledWith('pcd-2'))
+    expect(document.activeElement).not.toBe(press)
+  })
+
   it('draws nothing for an estimator, and reads nothing', async () => {
     auth.role = 'estimator'
     const io = ioOf(signed)
