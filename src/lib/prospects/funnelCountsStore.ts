@@ -8,7 +8,8 @@
  */
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../offlineRecoveryState'
 import type { OverviewCounts, OverviewPart } from './funnelOverview'
-import { loadDeckCounts, loadHiringCounts, loadPermitCounts, loadRollCounts } from './funnelOverviewIo'
+import { loadDeckCounts, loadHiringCounts, loadPermitBandCounts, loadPermitCounts, loadRollCounts } from './funnelOverviewIo'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
 
 export type FunnelPartState = { reading: boolean; failure: OfflineRecoveryLastError | null }
 
@@ -25,7 +26,7 @@ export const FUNNEL_PARTS: readonly OverviewPart[] = ['permits', 'deck', 'roll',
 
 const idle: FunnelPartState = { reading: false, failure: null }
 const empty = (): FunnelCountsSnapshot => ({
-  counts: { permits: null, deck: null, subs: null, week: null, roll: null, hiring: null },
+  counts: { permits: null, bands: null, deck: null, subs: null, week: null, roll: null, hiring: null },
   parts: { permits: idle, deck: idle, roll: idle, hiring: idle },
   readAt: { permits: 0, deck: 0, roll: 0, hiring: 0 },
 })
@@ -34,6 +35,9 @@ let snapshot = empty()
 let owner: string | null = null
 const runs: Record<OverviewPart, number> = { permits: 0, deck: 0, roll: 0, hiring: 0 }
 const listeners = new Set<() => void>()
+/** The bands' own read: not a part, since only Overview asks for it and a step row never waits on it. */
+let bandsRun = 0
+let bandsReading = false
 
 function set(next: FunnelCountsSnapshot): void {
   snapshot = next
@@ -53,6 +57,8 @@ export const getFunnelCounts = (): FunnelCountsSnapshot => snapshot
 export function resetFunnelCounts(): void {
   owner = null
   for (const part of FUNNEL_PARTS) runs[part] += 1
+  bandsRun += 1
+  bandsReading = false
   set(empty())
 }
 
@@ -80,6 +86,31 @@ export async function readFunnelPart(part: OverviewPart, reader: FunnelReader): 
   } catch (e) {
     if (runs[part] !== run) return
     set({ ...snapshot, parts: { ...snapshot.parts, [part]: { reading: false, failure: recoveryFailureFromError(e, 'This part of Prospects could not be read.') } } })
+  }
+}
+
+/**
+ * Read the skim's wait by band (punch list #464). It is the heaviest read on the page, the waiting rows of every
+ * city, so it runs by itself after the counts and never twice at once. It fails soft: with no answer the Identify
+ * box says the one count it always said. The last answer stays on screen while it is read again.
+ */
+export async function readFunnelBands(reader: FunnelReader): Promise<void> {
+  if (owner !== reader.userId) {
+    resetFunnelCounts()
+    owner = reader.userId
+  }
+  if (bandsReading) return
+  bandsReading = true
+  const run = ++bandsRun
+  try {
+    const bands = await loadPermitBandCounts(todayYmdInAppTz())
+    if (bandsRun !== run) return
+    set({ ...snapshot, counts: { ...snapshot.counts, bands } })
+  } catch {
+    if (bandsRun !== run) return
+    set({ ...snapshot, counts: { ...snapshot.counts, bands: null } })
+  } finally {
+    if (bandsRun === run) bandsReading = false
   }
 }
 
