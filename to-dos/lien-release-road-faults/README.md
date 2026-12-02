@@ -154,6 +154,8 @@ The owner answered on 2026-12-02 (UTC), relayed by the managing session of run 1
 | 2 | What happens when a person voids an affidavit that has a live release? | **The void is refused, by a window with a Take me there press.** The press brings the person to the release and shows where to press. The window and its flow are to be drawn and looked at before they are built. |
 | 3 | A payment day before the day the lien was filed: refused, or asked about? | **Asked once, then taken.** The app counts days and does not judge the law. |
 
+**Call 2, the window once the county has recorded the release (asked as S5-1, answered 2026-12-02).** The owner pressed *Offer a press*, not Close alone. Asked where it leads, the owner typed: *Either the lane draws it first, or The press opens the lien and its release so the person sees the county's record. I'm not sure.* So it is drawn first: [`mockup.html`](mockup.html) gives that window the press **Go to the release of record ›**, which opens the lien's release with the county's day and number lit and voids nothing. Nothing of the window is built until the owner answers on the drawing.
+
 ## Where each lives
 
 Files and lines are `main`'s at `c7cdafa95c`. Read them again before a step: five PRs on these
