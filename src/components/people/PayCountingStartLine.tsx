@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { ChangeableValue, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import {
@@ -12,8 +13,11 @@ import {
   type SetAsideStub,
 } from '../../lib/people/payCountingStart'
 import type { PayCountingStart } from '../../hooks/usePayCountingStart'
+import { PAY_OFFSETS_HREF } from '../../lib/people/payrollViewSwitch'
 
 const LINE: CSSProperties = { margin: '0 0 0.5rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }
+const SHORT: CSSProperties = { fontSize: '0.8125rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }
+const SHORT_DAY: CSSProperties = { fontWeight: 600, color: 'var(--text-link)', textDecoration: 'underline', textUnderlineOffset: 2 }
 
 export type PayCountingStartLineProps = {
   counting: PayCountingStart
@@ -64,14 +68,24 @@ export function PayCountingStartLine({ counting, dayHours, payStubs, wageForPers
 }
 
 /**
- * The same sentence on a screen that does not hold every person's hours (the Payroll ledger), so it could not say
- * what a change would do. The day reads as plain bold and the line says where it is changed.
+ * The short form, for the one line over Payroll → Balances (punch list #470): four words and the day. That screen
+ * does not hold every person's hours and could not say what a change would do, so the day is not a field there.
+ * It is the door to Offsets, where Settle up changes it and says what the change sets aside. Someone who cannot
+ * change it reads the day as plain bold. With no day set there is nothing to say, and nothing is drawn.
  */
-export function PayCountingStartNote({ start }: { start: string | null }) {
+export function PayCountingStartShort({ start, canChange }: { start: string | null; canChange: boolean }) {
   if (start == null) return null
+  const day = payCountingStartDayWords(start)
   return (
-    <p style={LINE} data-pay-counting-start={start}>
-      Counting pay from <WorkedOutValue>{payCountingStartDayWords(start)}</WorkedOutValue>. Hours before that are not counted. The day is changed on the Offsets tab.
-    </p>
+    <span style={SHORT} data-pay-counting-start={start}>
+      Counting pay from{' '}
+      {canChange ? (
+        <Link to={PAY_OFFSETS_HREF} aria-label={`${day}. Change the day pay is counted from, on Offsets`} title="Change this day on Offsets" style={SHORT_DAY}>
+          {day}
+        </Link>
+      ) : (
+        <WorkedOutValue>{day}</WorkedOutValue>
+      )}
+    </span>
   )
 }
