@@ -325,11 +325,12 @@ describe('the list under the code', () => {
     ]
     open()
     await shown()
-    // Two signed lines wait: each has its own press, named for a screen reader, and the reading line has none.
+    // Two signed lines wait: each has its own press, and the reading line has none. The press's own words carry the
+    // person's name, with no second name for a screen reader beside them (finding 785).
     const own = await screen.findAllByTestId('signing-code-witness-line')
     expect(own.map((b) => [b.textContent, b.getAttribute('aria-label')])).toEqual([
-      ['I saw them sign', 'I saw Dana Whitfield sign'],
-      ['I saw them sign', 'I saw Lena Park sign'],
+      ['I saw Dana Whitfield sign', null],
+      ['I saw Lena Park sign', null],
     ])
     for (const b of own) expect(Number.parseFloat(b.style.minHeight)).toBeGreaterThanOrEqual(44)
     // The press for the whole list is still under them, for a Leader who saw everyone.
@@ -357,6 +358,71 @@ describe('the list under the code', () => {
     world.papers = world.papers.map((p) => (p.id === 'p3' ? { ...p, status: 'signed', signer_printed_name: 'Omar Reyes', signer_consented_at: '2026-11-30T20:21:00Z' } : p))
     expect(await screen.findByRole('button', { name: 'I saw Omar Reyes sign' })).toBeTruthy()
     await waitFor(() => expect(screen.queryByTestId('signing-code-said')).toBeNull())
+  })
+
+  it('keeps the cursor in the window after a line’s press, on the note and never on the next person’s press (finding 786)', async () => {
+    world.papers = [
+      row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }),
+      row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' }),
+    ]
+    open()
+    await shown()
+    const press = await screen.findByRole('button', { name: 'I saw Dana Whitfield sign' })
+    press.focus()
+    expect(document.activeElement).toBe(press)
+    fireEvent.click(press)
+    // The pressed press leaves the list. The cursor is on the note that says what was kept.
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-witness-line')).toHaveLength(1))
+    const said = screen.getByTestId('signing-code-said')
+    await waitFor(() => expect(document.activeElement).toBe(said))
+    expect(said.textContent).toBe('Kept. You saw 1 person sign.')
+    expect(screen.getByTestId('signing-code-window').contains(document.activeElement)).toBe(true)
+    // A stray Enter must not say the Leader saw the next person: the cursor is on no press.
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'I saw Lena Park sign' }))
+    expect(world.witnessedIds).toEqual([['p2']])
+  })
+
+  it('keeps the cursor in the window after the press for the whole list', async () => {
+    world.papers = [
+      row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }),
+      row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' }),
+    ]
+    open()
+    await shown()
+    const press = await screen.findByRole('button', { name: 'I saw these 2 sign' })
+    press.focus()
+    fireEvent.click(press)
+    await waitFor(() => expect(screen.queryByTestId('signing-code-witness')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('signing-code-said')))
+  })
+
+  it('moves the cursor to the window’s own box when the note it stood on is dropped', async () => {
+    world.papers = [row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }), row({ id: 'p3', signer_name: 'Omar Reyes', party_name: 'Omar Reyes', signer_last_viewed_at: '2026-11-30T20:19:00Z' })]
+    open()
+    await shown()
+    const press = await screen.findByRole('button', { name: 'I saw Lena Park sign' })
+    press.focus()
+    fireEvent.click(press)
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('signing-code-said')))
+    // Omar signs, so the note about Lena goes (finding 744), and the cursor with it must stay in the window.
+    world.papers = world.papers.map((p) => (p.id === 'p3' ? { ...p, status: 'signed', signer_printed_name: 'Omar Reyes', signer_consented_at: '2026-11-30T20:21:00Z' } : p))
+    await waitFor(() => expect(screen.queryByTestId('signing-code-said')).toBeNull())
+    expect(document.activeElement).toBe(screen.getByTestId('signing-code-window'))
+  })
+
+  it('leaves a cursor that is still inside the window where it is', async () => {
+    world.papers = [
+      row({ id: 'p1', status: 'signed', signer_consented_at: '2026-11-30T20:16:00Z' }),
+      row({ id: 'p2', status: 'signed', signer_name: 'Dana Whitfield', party_name: 'Dana Whitfield', signer_consented_at: '2026-11-30T20:17:00Z' }),
+    ]
+    open()
+    await shown()
+    const close = screen.getByRole('button', { name: /close/i })
+    fireEvent.click(await screen.findByRole('button', { name: 'I saw Dana Whitfield sign' }))
+    close.focus()
+    await waitFor(() => expect(screen.getAllByTestId('signing-code-witness-line')).toHaveLength(1))
+    await screen.findByTestId('signing-code-said')
+    expect(document.activeElement).toBe(close)
   })
 
   it('still marks the whole list at the one press under it, asking for no papers by name', async () => {

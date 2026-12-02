@@ -98,6 +98,8 @@ const pressDead: CSSProperties = { ...press, background: DEAD_PRESS_FILL, color:
 const quietRed: CSSProperties = { minHeight: 44, padding: '0 0.6rem', border: 'none', background: 'transparent', color: 'var(--text-red-700)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8125rem', fontWeight: 600 }
 const quiet: CSSProperties = { ...quietRed, color: 'var(--text-link)' }
 const quietDead: CSSProperties = { ...quiet, color: DEAD_PRESS_TEXT, cursor: 'default' }
+/** A line's own witness press carries the person's name (finding 785), so a long name wraps inside the press and never pushes the line's own name off a phone. */
+const witnessLineWords: CSSProperties = { maxWidth: '11rem', overflowWrap: 'anywhere', textAlign: 'right', lineHeight: 1.25 }
 const muted: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
 const note: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-700)' }
 const wrong: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }
@@ -132,6 +134,11 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   const mounted = useRef(true)
   /** True while the note under the list is a witness press's own, which a later signer makes stale (finding 744). */
   const witnessNote = useRef(false)
+  /** The window's own box, and the note under the list: where the cursor goes when a witness press leaves the list (finding 786). */
+  const windowRef = useRef<HTMLDivElement>(null)
+  const saidRef = useRef<HTMLParagraphElement>(null)
+  /** True from a witness press landing until the list is drawn again without the press that was pressed. */
+  const cursorOwed = useRef(false)
   /** The lines that awaited a witness at the draw before. */
   const waited = useRef<ReadonlySet<string>>(new Set())
 
@@ -298,6 +305,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
   useEffect(() => {
     if (witnessNote.current && witnessNoteIsStale(waited.current, lines)) {
       witnessNote.current = false
+      // The note may hold the cursor (finding 786): it goes to the window's own box, never behind the window.
+      if (saidRef.current && document.activeElement === saidRef.current) windowRef.current?.focus()
       setSaid(null)
     }
     waited.current = new Set(lines.filter(lineAwaitsWitness).map((l) => l.id))
@@ -329,12 +338,27 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
       const next = await io.read(code.codeId)
       setRows(next.papers)
       setCodeRow(next.code)
+      cursorOwed.current = true
     } catch (e) {
       setSaid(formatErrorMessage(e, 'The app could not keep that.'))
     } finally {
       setBusy(null)
     }
   }
+
+  /**
+   * After a witness press the pressed press leaves the list, and the cursor fell behind the window (finding 786). It
+   * goes to the note that says what was kept, or to the window's own box when no note stands. It never lands on a
+   * press: the next press in the list marks another person, and a stray Enter there would say the Leader saw someone
+   * they did not. Tab from the note reaches the window's next press. A cursor still inside the window is left alone.
+   */
+  useEffect(() => {
+    if (!cursorOwed.current || busy != null) return
+    cursorOwed.current = false
+    const box = windowRef.current
+    if (!box || box.contains(document.activeElement)) return
+    ;(saidRef.current ?? box).focus()
+  }, [busy, said, rows])
 
   async function takeBack(line: CodeLine) {
     if (!code || busy || !mayTakeBack) return
@@ -455,8 +479,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
                   </div>
                   {lineAwaitsWitness(line) ? (
                     // The line's own press: the Leader saw this one person sign, whoever else is on the list (finding 734).
-                    <button type="button" aria-label={witnessLineName(line)} style={busy === `witness:${line.id}` ? quietDead : quiet} disabled={busy != null} onClick={() => void witness(line)} data-testid="signing-code-witness-line">
-                      {W.witnessLine}
+                    <button type="button" style={{ ...(busy === `witness:${line.id}` ? quietDead : quiet), ...witnessLineWords }} disabled={busy != null} onClick={() => void witness(line)} data-testid="signing-code-witness-line">
+                      {witnessLineName(line)}
                     </button>
                   ) : null}
                   {line.state !== 'signed' && mayTakeBack ? (
@@ -486,7 +510,7 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
       {full ? <p style={note}>{full}</p> : null}
       {!live ? <p style={muted}>{W.notLive}</p> : null}
       {said ? (
-        <p role="status" style={note} data-testid="signing-code-said">
+        <p role="status" tabIndex={-1} ref={saidRef} style={note} data-testid="signing-code-said">
           {said}
         </p>
       ) : null}
@@ -597,6 +621,8 @@ export function SigningCodeWindow({ site, role, userId, onClose, onChanged, zInd
         aria-modal="true"
         aria-labelledby="signing-code-title"
         data-testid="signing-code-window"
+        ref={windowRef}
+        tabIndex={-1}
         data-phase={phase}
         style={{ background: 'var(--surface)', color: 'var(--text-base)', borderRadius: 10, width: narrow ? 'min(440px, 100%)' : 'min(760px, 100%)', maxHeight: '100%', overflow: 'auto', boxSizing: 'border-box', display: 'grid', gap: '0.75rem', padding: '0.9rem 1rem 1rem', boxShadow: '0 10px 40px rgba(0,0,0,0.2)' }}
       >

@@ -7375,6 +7375,7 @@ The **Signing code** window lists each person who typed in on its page as *Start
 Since v2.9106 (finding 728) an empty list reads *Nobody has typed in yet*, where it said nobody had scanned, because the window learns of nobody before a name is posted.
 Since v2.9100 that press names the person when one signed paper waits for it, **I saw Lena Park sign**, and with several it says which lines it marks when the list holds others (`witnessPress`).
 Since v2.9124 each signed line that nobody has marked carries its own press, **I saw them sign**, which marks that one paper, and **I saw these N sign** stays under the list once two or more wait (`witnessListPress`, finding 734).
+Since v2.9187 that press's own words carry the person's name, **I saw Lena Park sign** (`witnessLineName`), and after a witness press the cursor stands on the note that says what was kept, never on the next person's press (findings 785 and 786).
 Since v2.9138 a line of that list keeps the name typed on the code's page when the paper is signed and adds *signed as …* when the signature's name differs, where it changed to the signature's name (`codeLineSignedAsWords`, finding 743).
 A signing code ends when its window closes, at **End the code** or after one hour, and everyone who already typed in keeps a signing link of their own.
 Since v2.9171 (finding 798) the window's end is signed by the code's maker, so a **View as** that changes who the tab is still ends the code (`makers` in [`signingCodeIo.ts`](../src/lib/contracts/signingCodeIo.ts)).
