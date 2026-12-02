@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 /**
- * The dev seat's command line (punch list #478, step 3): reads and help. One plain Node file with no import
+ * The dev seat's command line (punch list #478, steps 3 and 4): reads, help and plans. One plain Node file with no import
  * outside Node, so a fresh worktree runs it before `npm ci`. `src/lib/seatClient.test.ts` pins it.
  *
  *   node scripts/seat.mjs verbs [word]            every verb with its kind and one line
  *   node scripts/seat.mjs help <verb>             one verb's description and arguments
  *   node scripts/seat.mjs read <verb> [name=value …] [--json <file>] [--out <file>] [--count [--by <column>]]
+ *   node scripts/seat.mjs plan <verb> [name=value …] [--json <file>] [--out <file>]
  *
  * It is one road, not two: every line is a POST of the seat's own JSON-RPC, with the seat's own key, so the
  * row rules, the redactions and the call log are the server's and none of them is repeated here.
  *
  * - **The first word is the kind.** `read` runs a verb only when the seat itself says the verb reads
- *   (`tools/list`, `_meta.kind`, server 0.140.0). A verb of another kind is refused before anything is sent,
- *   and so is every verb of a seat too old to say.
- * - **This version does not plan and does not write.** `plan` and `write` are refused in words. A plan and
- *   its apply go through the connector until the card's later steps land.
+ *   (`tools/list`, `_meta.kind`, server 0.140.0), and `plan` only one the seat says plans. A verb filed under
+ *   the wrong word is refused before it is called, and so is every verb of a seat too old to say.
+ * - **A plan is a dry run and a file.** `plan` runs the seat's own dry run, prints the plan in outline with
+ *   its hash, and writes the verb, its arguments, the hash and the whole plan to a file a person can open.
+ * - **This version does not write.** `write` is refused in words. An apply goes through the connector,
+ *   quoting the plan's hash as it does today, until the card's step 5 has passed its walk.
  * - **The key comes from the environment** (`PT_DEV_MCP_TOKEN`, the name `.mcp.json` already uses). A key on
  *   the command line is refused: a flag is kept in the transcript and in the shell's history. The key is
  *   never printed, and it is sent to an https address or to this machine only.
@@ -32,9 +35,11 @@ export const COUNT_PAGE = 200
 export const COUNT_MAX_PAGES = 1000
 export const TIMEOUT_DEFAULT_SEC = 60
 export const KINDS = ['read', 'plan', 'write']
+/** Where a plan file goes when no --out names one. `.cache` is ignored by git, and a plan can hold a person's facts. */
+export const PLAN_DIR = '.cache/seat-plans'
 
 export const USAGE = [
-  'The dev seat from a shell. It reads and it helps. It does not plan and it does not write.',
+  'The dev seat from a shell. It reads, it helps and it plans. It does not write.',
   '',
   '  seat verbs [word]         every verb with its kind and one line, or the ones a word matches',
   '  seat help <verb>          one verb, its kind and its arguments',
@@ -44,6 +49,9 @@ export const USAGE = [
   '      --count               print the count alone. A read_rows is paged to its end',
   '      --by <column>         the column a count pages by. It must not repeat. Default id',
   '      --timeout <seconds>   how long to wait for the seat. Default 60',
+  '  seat plan <verb> [name=value …]',
+  '      --json <file>         the arguments as a JSON file. A name=value beside it wins',
+  `      --out <file>          where the plan file goes. Default ${PLAN_DIR}/<verb>-<hash>.json`,
   '',
   `The key is read from ${KEY_ENV}. A key on the command line is refused.`,
 ].join('\n')
@@ -54,7 +62,8 @@ const VALUE_FLAGS = new Set(['--json', '--out', '--by', '--timeout'])
 const BARE_FLAGS = new Set(['--count'])
 
 export const KEY_ON_LINE_WORDS = `A key on the command line is refused: it would stay in the transcript and the shell's history. Set ${KEY_ENV} in the environment. Nothing was sent.`
-export const NO_WRITES_WORDS = 'This version reads only. A plan and its apply go through the connector, where the ask names the verb.'
+export const NO_WRITES_WORDS = 'This version reads and plans. It does not write: an apply goes through the connector, where the ask names the verb.'
+export const KEPT_PLAN_WORDS = 'A plan kept for a yes is a row on the server, and it shows on People → HR. Keep it through the connector.'
 const NOTHING_SENT = 'Nothing was sent.'
 const NOT_CALLED = 'The verb was not called.'
 
@@ -71,9 +80,9 @@ export function parseCommand(argv) {
     if (KEY_FLAGS.has(flag)) return refuse(KEY_ON_LINE_WORDS)
     if (!word.startsWith('--') && word.includes('=') && KEY_NAMES.has(flag)) return refuse(KEY_ON_LINE_WORDS)
   }
-  if (command === 'plan' || command === 'write') return refuse(`${NO_WRITES_WORDS} ${NOTHING_SENT}`)
-  if (command !== 'verbs' && command !== 'help' && command !== 'read') {
-    return refuse(`"${command}" is not a command. The commands are verbs, help and read.`)
+  if (command === 'write') return refuse(`${NO_WRITES_WORDS} ${NOTHING_SENT}`)
+  if (command !== 'verbs' && command !== 'help' && command !== 'read' && command !== 'plan') {
+    return refuse(`"${command}" is not a command. The commands are verbs, help, read and plan.`)
   }
 
   const flags = { json: null, out: null, by: null, timeoutSec: TIMEOUT_DEFAULT_SEC, count: false }
@@ -112,6 +121,7 @@ export function parseCommand(argv) {
     if (pairs.length > 0) return refuse('help takes a verb and nothing else.')
     return { ok: true, command, verb: words[0], flags }
   }
+  if (command === 'plan' && (flags.count || flags.by != null)) return refuse('A plan has no count. --count and --by go with read.')
   if (flags.by != null && !flags.count) return refuse('--by goes with --count.')
   if (flags.count && flags.out != null) return refuse('--count prints a count alone, so it takes no --out.')
   return { ok: true, command, verb: words[0], pairs, flags }
@@ -143,7 +153,18 @@ export function readRefusal(tool, verb) {
   const kind = verbKindOf(tool)
   if (kind === 'read') return null
   if (kind == null) return `The seat does not say what kind of verb "${verb}" is, so it is not run as a read. It needs server 0.140.0 or later. ${NOT_CALLED}`
-  return `"${verb}" is a ${kind} verb, not a read. ${NO_WRITES_WORDS} ${NOT_CALLED}`
+  if (kind === 'plan') return `"${verb}" is a plan verb, not a read. \`seat plan ${verb}\` runs it. ${NOT_CALLED}`
+  return `"${verb}" is a write verb, not a read. ${NO_WRITES_WORDS} ${NOT_CALLED}`
+}
+
+/** Why `seat plan` will not run this verb, or null when it may. Pure. */
+export function planRefusal(tool, verb) {
+  if (!tool) return `The seat has no verb named "${verb}". \`seat verbs\` lists them.`
+  const kind = verbKindOf(tool)
+  if (kind === 'plan') return null
+  if (kind == null) return `The seat does not say what kind of verb "${verb}" is, so it is not run as a plan. It needs server 0.140.0 or later. ${NOT_CALLED}`
+  if (kind === 'read') return `"${verb}" is a read verb, not a plan. \`seat read ${verb}\` runs it. ${NOT_CALLED}`
+  return `"${verb}" is a write verb, not a plan. ${NO_WRITES_WORDS} ${NOT_CALLED}`
 }
 
 /** A description's first sentence on one line, cut to fit. Pure. */
@@ -265,6 +286,47 @@ export function replySummary(text, path) {
   return parts.join(' · ')
 }
 
+/** The hash a plan's reply carries, or null. The seat puts it at the top of every plan. Pure. */
+export function planHashOf(reply) {
+  const hash = reply != null && typeof reply === 'object' && !Array.isArray(reply) ? reply.plan_hash : null
+  return typeof hash === 'string' && /^[0-9a-f]{16,}$/i.test(hash) ? hash : null
+}
+
+/** A hash short enough to read: its first and last four. Pure. */
+export function shortHash(hash) {
+  return hash.length <= 12 ? hash : `${hash.slice(0, 4)}…${hash.slice(-4)}`
+}
+
+/** The plan file's default path: the verb and the first letters of the hash, so the name says what it is. Pure. */
+export function planFilePath(verb, hash) {
+  return `${PLAN_DIR}/${verb.replace(/[^a-z0-9_]/gi, '_')}-${hash.slice(0, 8).toLowerCase()}.json`
+}
+
+/** The plan file: what was asked, when, the hash, and the whole plan as the seat answered it. Pure. */
+export function planFileText(verb, args, hash, reply, plannedAt) {
+  return `${JSON.stringify({ verb, arguments: args, plan_hash: hash, planned_at: plannedAt, plan: reply }, null, 1)}\n`
+}
+
+/**
+ * A plan in outline: one line a part of the reply, long words cut and a list or a group as its size. The whole
+ * plan is in the file, so the screen gets enough to see what was planned and no more. Pure.
+ */
+export function planOutline(reply, max = 100) {
+  const lines = []
+  for (const [name, value] of Object.entries(reply)) {
+    if (name === 'plan_hash') continue
+    let words
+    if (typeof value === 'string') {
+      const flat = value.replace(/\s+/g, ' ').trim()
+      words = flat.length <= max ? flat : `${flat.slice(0, max - 1).trimEnd()}…`
+    } else if (Array.isArray(value)) words = `${number(value.length)} ${value.length === 1 ? 'item' : 'items'}`
+    else if (value != null && typeof value === 'object') words = `${number(Object.keys(value).length)} ${Object.keys(value).length === 1 ? 'part' : 'parts'}`
+    else words = String(value)
+    lines.push(`  ${name}: ${words}`)
+  }
+  return lines
+}
+
 /** One page of a count: the key column alone, in order, after the last value read. Pure. */
 export function countPageArgs(args, by, last) {
   const filters = Array.isArray(args.filters) ? [...args.filters] : []
@@ -334,7 +396,7 @@ async function callVerb(io, url, key, verb, args, timeoutSec) {
  * Runs one command line. Everything it touches comes in through `io`, so the test runs it with no network,
  * no disk and no key of anyone's.
  * @param {string[]} argv the words after `seat`
- * @param {{ env: Record<string, string | undefined>, fetch: typeof fetch, readFile: (path: string) => string, writeFile: (path: string, text: string) => void, out: (line: string) => void, err: (line: string) => void }} io
+ * @param {{ env: Record<string, string | undefined>, fetch: typeof fetch, readFile: (path: string) => string, writeFile: (path: string, text: string) => void, now: () => Date, out: (line: string) => void, err: (line: string) => void }} io
  * @returns {Promise<number>} 0 done, 1 the seat refused or failed, 2 the line itself was refused
  */
 export async function runSeat(argv, io) {
@@ -378,7 +440,7 @@ export async function runSeat(argv, io) {
       return 0
     }
 
-    const refusal = readRefusal(tool, command.verb)
+    const refusal = command.command === 'plan' ? planRefusal(tool, command.verb) : readRefusal(tool, command.verb)
     if (refusal) {
       io.err(refusal)
       return 2
@@ -396,6 +458,34 @@ export async function runSeat(argv, io) {
     if (!built.ok) {
       io.err(`${built.error} \`seat help ${command.verb}\` prints its arguments. ${NOT_CALLED}`)
       return 2
+    }
+
+    if (command.command === 'plan') {
+      if (built.args.keep === true) {
+        io.err(`${KEPT_PLAN_WORDS} ${NOT_CALLED}`)
+        return 2
+      }
+      const planned = await callVerb(io, url, key, command.verb, built.args, timeoutSec)
+      if (planned.isError) {
+        io.err(planned.text)
+        return 1
+      }
+      let plan = null
+      try {
+        plan = JSON.parse(planned.text)
+      } catch { /* a reply the seat cut does not read as JSON, and so carries no hash below */ }
+      const hash = planHashOf(plan)
+      if (!hash) {
+        io.err('The seat answered with no plan_hash, so there is no plan to keep. No file was written. Its reply follows.')
+        io.err(planned.text)
+        return 1
+      }
+      const path = command.flags.out ?? planFilePath(command.verb, hash)
+      io.writeFile(path, planFileText(command.verb, built.args, hash, plan, io.now().toISOString()))
+      io.out('PLAN · nothing is written')
+      for (const line of planOutline(plan)) io.out(line)
+      io.out(`  hash ${shortHash(hash)} · ${path}`)
+      return 0
     }
 
     if (command.flags.count && command.verb === 'read_rows') {
@@ -453,12 +543,17 @@ export async function runSeat(argv, io) {
 
 // Run only as a command, never when a test imports the file. The disk is reached here and nowhere above.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const { readFileSync, writeFileSync } = await import('node:fs')
+  const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs')
+  const { dirname } = await import('node:path')
   process.exitCode = await runSeat(process.argv.slice(2), {
     env: process.env,
     fetch: globalThis.fetch,
     readFile: (path) => readFileSync(path, 'utf8'),
-    writeFile: (path, text) => writeFileSync(path, text),
+    writeFile: (path, text) => {
+      mkdirSync(dirname(path), { recursive: true })
+      writeFileSync(path, text)
+    },
+    now: () => new Date(),
     out: (line) => process.stdout.write(`${line}\n`),
     err: (line) => process.stderr.write(`${line}\n`),
   })
