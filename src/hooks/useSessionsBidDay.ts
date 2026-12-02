@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
 import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
-import { bidDayJobWords, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
+import { bidDayJobWords, bidDaySeenFromDb, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
 import { fetchBidLabelNames, fetchKeptBidDays, type BidDayBidNameRow, type BidDayKeptDbRow } from '../lib/clock/bidDayLabelsIo'
 import { formatBidLedgerNumberLabel, formatBidLedgerShortLine, resolveBidLedgerPrefix, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
@@ -94,8 +94,8 @@ export function useSessionsBidDay(sessions: readonly ClockSessionRow[], prefixMa
         seenSeconds: r.seen_seconds,
         tabs: r.tabs ?? [],
         changes: r.changes ?? 0,
-        // Where in the day each bid was seen is not read yet: a row draws its label and no block on a bar.
-        seen: null,
+        // Null on a row kept before the stretches were saved: it draws its label and no block on a bar.
+        seen: bidDaySeenFromDb(r.seen),
       })
       rowsByDay.set(key, list)
     }

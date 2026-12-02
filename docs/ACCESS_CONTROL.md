@@ -2504,6 +2504,7 @@ A training-mode account cannot sign, since starting a paper is a write.
 - The trace itself (`user_bid_activity`) is read by nobody new.
 - **The owner's answer** (2026-12-02, relayed whole by the managing session): asked on 2026-12-02 whether the office may read when in the day each kept bid was in front, and shown the pick *Yes: the times of the kept bids ride with the kept list* beside his answer of 2026-11-25, the owner typed "h3 its pick" in the managing session.
 - It narrows his pick of 2026-11-25 for kept bids alone: the office still does not read the trace, and reads the times of the bids a person kept, as the person handed them in.
+- **Asked again before the migration merged** (2026-12-02, typed in the next run's managing session): to *may the office read what time of day each kept bid was in front?* the person typed "Yes, H3 stands".
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
