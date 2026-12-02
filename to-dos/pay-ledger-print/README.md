@@ -11,7 +11,7 @@ summary: >
   up counts hours of all time and reads thousands too high for anyone who worked before that day.
   This card adds the day as one value a person presses in the sentence that uses it, and one
   printed ledger with two dates the office picks.
-next: The owner sets the day on People → Pay → Offsets once the migration `20261201231000` is pushed, then a live look at Settle up with a day set and one printed ledger.
+next: A live look on the deployed app, then the card is retired. The migration is pushed and the day is set (2026-04-01, read on prod 2026-12-02). The owner said on 2026-12-02 that the look's rows may be made on prod.
 size: M as a train of three (S · M · M)
 blocker: Nothing.
 opinion: build — the numbers are already right on the screen, a paper that agrees with them is what is missing, and the start day is one fact the app should be told once
@@ -151,6 +151,22 @@ Read in the code and on the screen the same day:
 - **Step 3:** print one person's ledger and add it by hand: earned less taken out less paid equals
   still owed, and equals the Payroll ledger's unpaid figure for the same range. A week closed by a
   Less line alone is on the paper.
+
+## The live look, and the owner's word on it
+
+Read on prod on 2026-12-02: the migration is applied and the day pay is counted from is set, 2026-04-01.
+
+The look needs one made-up person with two days of hours, one pay report, one part payment and one Less line, so that a printed ledger can be added up by hand. While that person's report stands open, three real totals read higher for the office: the totals on Payroll → Balances, the open count on Pay run, and Settle up's board. A deleted pay report also keeps a copy for 90 days. So the look went to the owner as a question on 2026-12-02, with the pick not to make those rows on prod. The owner's answer, whole: *P1 yes it may be made, always test deeply*.
+
+So the look is made on prod with a ZZ Test person, in one sitting, and every row is taken back in the same sitting. The printed ledger is proven without a print window: the Print ledger window draws the paper in a frame, and **Print** opens the same string, so the frame's `srcdoc` is the paper.
+
+Read in the code the same day, and not tried: a person who has had hours typed for them cannot be deleted afterwards, only archived. That went to the owner too, with the pick to make the look on a ZZ Test person who already has typed hours on prod if one exists, and otherwise to make one and archive it. The owner's answer: *Yes, its pick*.
+
+Read on prod the same day: such a person exists. `ZZ Test Hand` is live, has no login, has a made-up wage on file and already carries typed-hours log rows, so the look makes no new person.
+
+What stays on prod after the look, with no press in the app to remove it: the typed-hours log rows the look adds to that person, and the 90-day copies of the pay report, its days, the payment, the Less line and the hours sessions.
+
+One stop is known before the look: on prod the one who types a person's hours cannot approve them. If the look is refused there, it stops there, and no setting is changed to get past it.
 
 ## What this card leaves alone
 

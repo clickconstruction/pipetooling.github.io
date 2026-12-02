@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { useSearchParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -33,7 +34,7 @@ import {
 import type { UnreportedWeekRow } from '../../lib/unreportedPayrollWeeks'
 import { payWeekCounts } from '../../lib/people/payCountingStart'
 import { usePayCountingStart } from '../../hooks/usePayCountingStart'
-import { PayCountingStartNote } from './PayCountingStartLine'
+import { PayBalancesHeaderBits } from './PayBalancesHeaderBits'
 import { PayLedgerPrintWindow } from './PayLedgerPrintWindow'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { sumPayStubAdditionalAmounts, type PayStubAdditionalLineRow, type PayStubDeductionRow } from '../../lib/payStubDeductions'
@@ -80,6 +81,12 @@ export type PeoplePayLedgerViewProps = {
   /** The signed-in user — stamped on the Less line Mark settled writes and on a moved payment (v2.3691). */
   authUserId?: string | null
   showToast?: (message: string, variant?: 'success' | 'error' | 'info' | 'warning') => void
+  /**
+   * The rest of the one line the Payroll view's switch stands on (punch list #470). The page hands in the place
+   * beside its switch and this view draws its header there: the day pay is counted from and the question mark.
+   * Null while the page has not drawn the line yet. Left out, the view draws the line itself.
+   */
+  headerSlot?: HTMLElement | null
 }
 
 const money = (n: number) => `$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -139,6 +146,10 @@ const TD: CSSProperties = { padding: '0.36rem 0.4rem', borderBottom: '1px solid 
 const BTN: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: '0.22rem 0.6rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', whiteSpace: 'nowrap' }
 const BTN_PRIMARY: CSSProperties = { ...BTN, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }
 const BTN_LINK: CSSProperties = { font: 'inherit', fontSize: '0.72rem', fontWeight: 650, padding: 0, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer' }
+/** The page's name, kept for a screen reader: the lit part of the switch says it for the eye (punch list #470). */
+const TITLE_UNDRAWN: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)' }
+/** The header's own line, for a screen that hands in no place beside the switch. */
+const HEADER_LINE: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem 0.75rem', marginBottom: '0.4rem' }
 const CHIP = (on: boolean): CSSProperties => ({ font: 'inherit', fontSize: '0.68rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: 999, border: `1px solid ${on ? 'var(--text-link)' : 'var(--border)'}`, boxShadow: on ? 'inset 0 0 0 1px var(--text-link)' : 'none', background: on ? 'var(--bg-muted)' : 'transparent', color: on ? 'var(--text-strong)' : 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap' })
 
 function Meter({ r }: { r: OpenReportRow }) {
@@ -155,11 +166,11 @@ function StatePill({ r }: { r: OpenReportRow }) {
   return <span style={{ display: 'inline-block', fontSize: '0.66rem', fontWeight: 700, padding: '1px 7px', borderRadius: 999, whiteSpace: 'nowrap', background: s.bg, color: s.fg, border: s.border }}><MoneyText text={stateLabel(r)} /></span>
 }
 
-export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId, payStubDeductionsByStubId, payStubAdditionalByStubId, onViewStub, onRecordPayment, onError, loadPayStubs, loadUnreportedWeeks, onGenerateReport, authUserId = null, showToast }: PeoplePayLedgerViewProps) {
+export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId, payStubDeductionsByStubId, payStubAdditionalByStubId, onViewStub, onRecordPayment, onError, loadPayStubs, loadUnreportedWeeks, onGenerateReport, authUserId = null, showToast, headerSlot }: PeoplePayLedgerViewProps) {
   const isMobile = useIsMobile()
   const nowYear = new Date().getFullYear()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { start: countFrom } = usePayCountingStart()
+  const { start: countFrom, canChange: canChangeCountFrom } = usePayCountingStart()
   const [offsets, setOffsets] = useState<LedgerOffset[] | null>(null)
   const [stubsLoaded, setStubsLoaded] = useState(false)
   const [rosterFilter, setRosterFilter] = useState<'all' | RosterGroup>('all')
@@ -923,15 +934,14 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
     </div>
   )
 
+  // The header is one line (punch list #470): beside the page's switch when the page hands in the place, on a
+  // line of its own otherwise.
+  const headerBits = <PayBalancesHeaderBits start={countFrom} canChange={canChangeCountFrom} tall={isMobile} />
+
   return (
     <section>
-      <div style={{ marginBottom: '0.6rem' }}>
-        <h2 style={{ margin: 0, fontSize: '1.125rem' }}>Balances</h2>
-        <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)', maxWidth: '62ch' }}>
-          What we owe each person on payroll, and which reports are still waiting — oldest week first, with what is paid on each. <b>+</b> means we owe them, <b>−</b> means they owe us.
-        </p>
-        <PayCountingStartNote start={countFrom} />
-      </div>
+      <h2 className="sr-only" style={TITLE_UNDRAWN}>Balances</h2>
+      {headerSlot === undefined ? <div style={HEADER_LINE}>{headerBits}</div> : headerSlot ? createPortal(headerBits, headerSlot) : null}
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '300px minmax(0, 1fr)', gap: '0.9rem', alignItems: 'start' }}>
         {isMobile && selected ? null : rosterPanel}
         {isMobile && !selected ? null : detailPanel}

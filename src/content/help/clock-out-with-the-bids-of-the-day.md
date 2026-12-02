@@ -50,7 +50,7 @@ With one bid on the list, {{button:red|Complete clock out}} is ready at once. Th
 
 **Anything else?** is for work the app cannot see, such as a call or a site walk. You can leave it empty.
 
-The box may open on the plan you typed at clock in. A line under the box says **From your plan at clock in. Change it or leave it.** Words left in the box are kept under the bids in the note the office reads.
+The box may open on the plan you typed at clock in. A line under the box says **From your plan at clock in. Change it or leave it.** Words left in the box are kept as your note. The office reads your note under your bids.
 
 :::example A day the app saw nothing
 The sheet says **The app saw no bid today.** Add the bids you worked on, or type what you did under **What did you work on?** Then clock out.
@@ -64,4 +64,4 @@ The app does not see a takeoff in CountTooling, a call, or plans on paper. Add t
 
 ## Who sees your list
 
-The office reads your list beside your hours, where your note has always been. The time behind each size is read by you, the owner and a dev.
+The office reads your list beside your hours, on People → Hours. Each bid is a label that says what you did on it. Your note shows under the labels. See [A day spent on bids](/help/approve-my-teams-hours#a-day-spent-on-bids). The time behind each size is read by you, the owner and a dev.
