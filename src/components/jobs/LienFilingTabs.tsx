@@ -86,11 +86,12 @@ import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import type { JobWorkMonths } from '../../lib/jobs/forecastWorkMonths'
 import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
-import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
+import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { plainSentence } from '../../lib/valuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
-import { releaseByNow, releaseFacts, releaseFactsPatch } from '../../lib/jobs/lienReleaseFacts'
+import { releaseByNow, releaseFacts, releaseFactsPatch, releasePaperChangedSincePrint } from '../../lib/jobs/lienReleaseFacts'
+import { countedLabel } from '../../lib/batchWords'
 
 /**
  * The statutory filing tabs of the Lien instruments modal (v2.2645, phase 3):
@@ -466,23 +467,25 @@ export default function LienFilingTabs({
     })
   }, [property, signerNameFallback, affidavitIssuer, job, tradeName, isSub, originalContractorName, originalContractorAddress, ownerName, claim.openBalance, claimCorrection, liveNotices.length, workDays, workMonths, affidavitForm, live, monthsByHand])
 
+  /** The four facts a release draws from the records, as the records give them now (v2.9238: a saved release can take them again). */
+  const releaseRecordNow: Record<ReleaseRecordFact, string> = useMemo(
+    () => ({ county: releaseTarget?.affidavit?.county || property.county, ownerName, legalDescription: property.legalDescription, propertyAddress: cleanStoredAddress(job.job_address) }),
+    [releaseTarget, property, ownerName, job.job_address],
+  )
   const releaseFields: ReleaseOfRecordFields = useMemo(() => {
     const lienRow = releaseTarget?.affidavit ?? null
     const drawn: ReleaseOfRecordFields = {
-      county: lienRow?.county || property.county,
+      ...releaseRecordNow,
       claimantCompany: (issuer?.companyName ?? '').trim() || 'Click Plumbing and Electrical',
       claimantPersonName: signerNameFallback,
       recordingNumber: lienRow?.recording_number ?? '',
       filedDate: lienRow?.filed_at ?? '',
-      legalDescription: property.legalDescription,
-      propertyAddress: cleanStoredAddress(job.job_address),
-      ownerName,
       paymentDate: releasePaymentDate,
     }
     // A release already saved prints as it was saved: its fields are the paper.
     const saved = releaseTarget?.release?.fields
     return saved && typeof saved === 'object' && !Array.isArray(saved) ? { ...drawn, ...(saved as Partial<ReleaseOfRecordFields>) } : drawn
-  }, [releaseTarget, property, issuer, signerNameFallback, job, ownerName, releasePaymentDate])
+  }, [releaseTarget, releaseRecordNow, issuer, signerNameFallback, releasePaymentDate])
 
   // Letterhead + reference strip (v2.2663): the same issuer block invoices use.
   const docExtras: FilingDocExtras = useMemo(
@@ -998,19 +1001,44 @@ export default function LienFilingTabs({
    * Mark a saved release as out for the notary (v2.9224, finding 815), as the day's run does when it prints one. The
    * tab's own print and download left no mark, so the run offered the same release to print again. The row is read
    * fresh and the mark goes over its facts as they stand. A release already marked, recorded or voided is left alone.
+   * A release whose paper changed after its print is marked again (v2.9238), so the row keeps the paper last printed.
    */
+  const releasePrintStands = (fields: unknown) => Boolean(releaseFacts(fields).printed) && releasePaperChangedSincePrint(fields).length === 0
   const markReleaseOut = async () => {
     const release = releaseTarget?.release
-    if (!release || !authUser?.id || release.filed_at || releaseFacts(release.fields).printed) return
+    if (!release || !authUser?.id || release.filed_at || releasePrintStands(release.fields)) return
     try {
       const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'mark the release as printed: read it first')
       const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
-      if (!row || !releaseCorrectable(row) || releaseFacts(row.fields).printed) return
+      if (!row || !releaseCorrectable(row) || releasePrintStands(row.fields)) return
       const printed = releaseByNow({ id: authUser.id, name: profileName ?? '' }, new Date().toISOString())
       await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releaseFactsPatch(row.fields, { printed }) } as never).eq('id', release.id), 'mark the release as printed for the notary')
       onChanged()
     } catch (e) {
       showToast(formatErrorMessage(e, RELEASE_OF_RECORD_WORDS.markFailed), 'error')
+    }
+  }
+  /**
+   * Take the records' facts onto a saved release (v2.9238, the rest of finding 812): the owner, the legal description,
+   * the county and the address as the records give them now. The row is read fresh, a release the county recorded or
+   * one voided takes nothing, and a record that holds nothing never blanks a fact the paper has.
+   */
+  const [recordFactsBusy, setRecordFactsBusy] = useState(false)
+  const takeRecordFacts = async () => {
+    const release = releaseTarget?.release
+    if (!release || recordFactsBusy) return
+    setRecordFactsBusy(true)
+    try {
+      const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'take the record’s facts: read the release first')
+      const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
+      if (!row || !releaseCorrectable(row)) throw new Error(RELEASE_OF_RECORD_WORDS.releaseGone)
+      await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releaseRecordFactsPatch(row.fields, releaseRecordNow) } as never).eq('id', release.id), 'take the record’s facts onto the release')
+      showToast(RELEASE_OF_RECORD_WORDS.recordTaken, 'success')
+      onChanged()
+    } catch (e) {
+      showToast(formatErrorMessage(e, RELEASE_OF_RECORD_WORDS.stampFailed), 'error')
+    } finally {
+      setRecordFactsBusy(false)
     }
   }
   /** A corrected date before the lien was filed is asked about once: the first Keep says so, the second takes it. */
@@ -1810,6 +1838,9 @@ export default function LienFilingTabs({
   const releaseMoneyBack = savedRelease ? releaseMoneyBackWords({ recorded: Boolean(savedRelease.filed_at), payments: job.payments ?? [], bank: bankChecks, todayYmd: todayYmd(), mark: releaseFacts(savedRelease.fields).moneyBack, open: claim.openBalance }) : null
   // A saved release reads the hold Payoffs and the day's run keep (v2.9222, finding 814): its print was live while both held it.
   const releaseSavedHeld = savedRelease ? releaseSavedHold({ recorded: Boolean(savedRelease.filed_at), open: claim.openBalance, fields: savedRelease.fields, cameBack: Boolean(releaseMoneyBack) }) : null
+  // The rest of finding 812 (v2.9238): where the records now differ from the saved paper, and whether it changed after its print.
+  const releaseDrift = savedRelease && releaseCorrectable(savedRelease) ? releaseRecordDrift(savedRelease.fields, releaseRecordNow) : []
+  const releaseReprint = savedRelease && releaseCorrectable(savedRelease) ? releaseReprintWords(savedRelease.fields) : null
   const releaseSavedDead: CSSProperties = releaseSavedHeld ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   // The paper's payment date, held before the print and the save (v2.9179): a saved release cannot be corrected.
   const releaseDayWhy = savedRelease ? null : releasePaymentDayCheck(releasePaymentDate, todayYmd())
@@ -1902,7 +1933,25 @@ export default function LienFilingTabs({
                         onKeep={(value) => keepReleasePaymentDate(value)}
                       />
                     </ValueLine>
+                    {/* A fact the records now give differently (v2.9238): the paper's own beside the record's, and one press takes them. */}
+                    {releaseDrift.map((d) => (
+                      <ValueLine key={d.key} label={RELEASE_RECORD_FACT_LABELS[d.key]}>
+                        <span data-lien-release-drift={d.key}>
+                          <WorkedOutValue>{d.saved || RELEASE_OF_RECORD_WORDS.recordBlank}</WorkedOutValue> · {RELEASE_OF_RECORD_WORDS.recordSays} <WorkedOutValue>{d.record}</WorkedOutValue>
+                        </span>
+                      </ValueLine>
+                    ))}
                   </ValueLines>
+                  {releaseDrift.length > 0 ? (
+                    <button type="button" data-lien-release-take-record onClick={() => void takeRecordFacts()} disabled={recordFactsBusy} style={{ ...releaseOutline, marginTop: '0.45rem', padding: '0.3rem 0.8rem', cursor: recordFactsBusy ? 'wait' : 'pointer' }}>
+                      {recordFactsBusy ? 'Saving…' : countedLabel('Use', releaseDrift.length, ['fact from the record', 'facts from the record'])}
+                    </button>
+                  ) : null}
+                  {releaseReprint ? (
+                    <p data-lien-release-reprint role="alert" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-amber-800)' }}>
+                      <ValueSentence text={releaseReprint} />
+                    </p>
+                  ) : null}
                   <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{releaseCorrectable(savedRelease) ? RELEASE_OF_RECORD_WORDS.paperHint : RELEASE_OF_RECORD_WORDS.countyRecord}</p>
                 </div>
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>

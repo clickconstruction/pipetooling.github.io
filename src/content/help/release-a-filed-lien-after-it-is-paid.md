@@ -95,6 +95,10 @@ The payment date is already the day of the last payment. It prints on the paper,
 
 The paper names the county, the owner, the legal description and the property address. A line above the buttons says when the paper has a blank line for one of them. It reads like *The paper has a blank line for the owner of record.* Property facts are fixed in the customer's address book. Fix them before you print. The buttons do not wait on it.
 
+A saved release keeps the facts it was saved with. Was the owner or the legal description fixed after the save? **The paper** then lists each fact with what the record says now. Press the counted press under them, like {{button:outline|Use 2 facts from the record}}. The paper takes them. A fact the record does not hold is left as the paper has it.
+
+Did the paper change after it was printed? A line under **The paper** says what changed and the day of the print. It reads like *The payment date changed after this release was printed Dec 2.* Print it again, so the notary signs the paper the app holds. The line goes away after the print.
+
 The leader signs the paper before a notary.
 
 You can print the release with the day's other releases. Read [Print the releases in the run](#print-the-releases-in-the-run) below.
