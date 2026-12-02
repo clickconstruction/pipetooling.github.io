@@ -119,6 +119,7 @@ const MOVE_WORDS: Record<LienNextUpAction, string> = {
   make_release: 'Release owed',
   mail_release_copy: 'Release copy to mail',
   await_bank: 'Paid, at the bank',
+  call_counsel: 'Suit day near · call counsel',
 }
 
 const SENT_BY: Record<string, string> = {
@@ -202,6 +203,9 @@ function doorFor(row: LienNextUpRow, jobId: string): LienArDoor {
     // *Not lienable…* (v2.7526) is a quiet door beside a held affidavit's row, never the row's own target; the job's Lien window holds the same press.
     case 'job_path':
       return { to: 'window', jobId, tab: 'affidavit' }
+    // A counsel row (v2.9207) is the Lien desk's own too; the job's Lien window holds the lien.
+    case 'counsel':
+      return { to: 'window', jobId, tab: 'affidavit' }
   }
 }
 
@@ -209,7 +213,8 @@ function paperOf(row: LienNextUpRow): LienArPaper {
   if (row.action === 'letter_two') return 'letter_two'
   // The promise press while they pay it down (PR 3 of #274) rides the courtesy's paper: the same sent notice, the same door.
   if (row.action === 'courtesy' || row.action === 'promise') return 'courtesy'
-  return row.kind
+  // A lien counsel is due on (v2.9207) is the filed affidavit's own matter.
+  return row.kind === 'suit' ? 'affidavit' : row.kind
 }
 
 function heldWhy(entry: LienDeskEntry | null): string {

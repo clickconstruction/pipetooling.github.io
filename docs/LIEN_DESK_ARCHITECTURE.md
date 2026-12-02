@@ -259,6 +259,10 @@ last_updated: 2026-12-01
 > with `liens` absent none of the three is drawn.
 > Since v2.9142 each of the three bins has one press: `lienFlowPresses` in `lienInPlace.ts` names it with its count (*Someone paid ›*, *Make N release ›* over `toRelease`, *Mail N copy ›* over `copiesToMail`), `LienDesk.tsx` puts it on the bin through `boardBinPress` (`data-lien-board-payoffs`), and every one calls `onOpenPayoffs`, which raises `LienPayoffs`'s `openSignal` on the page.
 > Since v2.9163 `lienFlowOf` also answers `owed`, one entry a lien those two counts hold and one a paid lien at the bank, and `buildLienNextUp` makes each a To do row of kind `release` (`make_release`, `mail_release_copy`, and `await_bank` with no press), whose target `payoffs` calls `onOpenPayoffs` and whose bin is the flow's own (`lienBoardRowBin`).
+> Since v2.9207 `lienFlowOf` answers `counsel` too (punch list #472 step 8): each lien in place inside the ninety days before its suit day with no `fields.counselCalled` on its affidavit row (`lienCounselCalled.ts`, `{ ymd, by, name, at }`, no migration).
+> `buildLienNextUp` makes each a To do row of a kind of its own, `suit`, with the action `call_counsel` and the target `{ open: 'counsel', affidavitId }`, which `LienDesk` answers with `LienCounselWindow`.
+> `keepCounselCalled` writes through `patchAffidavitFields` (`lienLapsedAnswerIo.ts`), the one fresh-read write a stated fact on a filed lien goes through.
+> The line under *Lien in place* counts the liens with no call and says the called ones beside it, *counsel is due on 2 · called on 1*.
 > `buildLienBoard` takes `serve` (every filed affidavit whose copies are not mailed, from `lienServeJobsFromDesk`): a filed entry listed there stays in `filed` and races its serve-by day, one that is not moves to `served`, and a lien listed with no affidavit on the desk still gets a chip.
 > Neither bin counts in the tiles.
 > `lienBoardRowBin` gives `serve:` rows that bin;
