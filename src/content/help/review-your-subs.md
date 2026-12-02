@@ -55,10 +55,10 @@ On a phone each sub is a card. Press **Show the full table, with the bench and t
 
 ## Add or classify documents
 
-You click **▶ Documents** under a sub's name to see their documents. You tap {{button:outline|+ Add document}} to file a COI, W-9, license, or paper-signed agreement right there. You pick the type. You give a COI its expiration. You paste an optional link to the file. You tap {{button:blue|Save}}. The badge updates as soon as it lands. Each existing row also has a **type** and **expiry date** picker. A row may be named like a W-9 or COI but still typed as the Agreement. It shows an amber *Looks like a W-9 — set type* pill. One click fixes it. Sending documents for signature stays on the Contracts tab. The full walkthrough is [keep a sub's paperwork current](?g=keep-a-subs-paperwork-current).
+You click **▶ Documents** under a sub's name to see their documents. You tap {{button:outline|+ File a document}} to file a COI, W-9, license, or paper-signed agreement right there. You pick the type. You give a COI its expiration. You paste an optional link to the file. You tap {{button:blue|Save}}. The badge updates as soon as it lands. Each existing row also has a **type** and **expiry date** picker. A row may be named like a W-9 or COI but still typed as the Agreement. It shows an amber *Looks like a W-9 — set type* pill. One click fixes it. Sending documents for signature stays on the Contracts tab. The full walkthrough is [keep a sub's paperwork current](?g=keep-a-subs-paperwork-current).
 
 :::example Getting a sub compliant
-Open Subs → ▶ Documents → + Add document → COI → expires next March → Save → the badge flips green until 30 days before it lapses.
+Open Subs → ▶ Documents → + File a document → COI → expires next March → Save → the badge flips green until 30 days before it lapses.
 :::
 
 ## Unattributed sheets
