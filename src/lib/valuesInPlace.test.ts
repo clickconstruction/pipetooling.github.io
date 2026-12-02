@@ -87,8 +87,22 @@ describe('what Keep means for a draft', () => {
 
   it('holds a day outside its first and last day, naming the day across a month end', () => {
     expect(verdict({ type: 'date', draft: '2026-11-30', value: '2026-12-08', min: '2026-12-01' })).toEqual({ kind: 'hold', why: 'Pick Dec 1 or later.' })
-    expect(verdict({ type: 'date', draft: '2027-01-01', value: '2026-12-08', max: '2026-12-31' })).toEqual({ kind: 'hold', why: 'Pick Dec 31 or earlier.' })
+    expect(verdict({ type: 'date', draft: '2026-12-31', value: '2026-12-08', max: '2026-12-20' })).toEqual({ kind: 'hold', why: 'Pick Dec 20 or earlier.' })
     expect(verdict({ type: 'date', draft: '2026-12-01', value: '2026-12-08', min: '2026-12-01' })).toEqual({ kind: 'keep', value: '2026-12-01' })
+  })
+
+  // Punch list #481, finding 806. The owner's pick: the year only when it differs.
+  it('names the year of the first or last day only when the day typed is in another year', () => {
+    // A day in last year, typed into a field whose first day is this year.
+    expect(verdict({ type: 'date', draft: '2025-04-15', value: '2026-04-08', min: '2026-04-01' })).toEqual({ kind: 'hold', why: 'Pick Apr 1, 2026 or later.' })
+    // A day in next year, past a last day in this one.
+    expect(verdict({ type: 'date', draft: '2027-01-01', value: '2026-12-08', max: '2026-12-31' })).toEqual({ kind: 'hold', why: 'Pick Dec 31, 2026 or earlier.' })
+    // The same year on both sides: a month and a day say it all.
+    expect(verdict({ type: 'date', draft: '2026-03-01', value: '2026-04-08', min: '2026-04-01' })).toEqual({ kind: 'hold', why: 'Pick Apr 1 or later.' })
+    expect(verdict({ type: 'date', draft: '2026-12-01', value: '2026-09-30', max: '2026-10-06' })).toEqual({ kind: 'hold', why: 'Pick Oct 6 or earlier.' })
+    // It is the day typed that is compared, never the value the field opened on or today's year.
+    expect(verdict({ type: 'date', draft: '2026-03-01', value: '2025-12-08', min: '2026-04-01', thisYear: 2027 })).toEqual({ kind: 'hold', why: 'Pick Apr 1 or later.' })
+    expect(verdict({ type: 'date', draft: '2025-12-31', value: '2026-04-08', min: '2026-01-01', thisYear: 2026 })).toEqual({ kind: 'hold', why: 'Pick Jan 1, 2026 or later.' })
   })
 
   it('holds what is not a number, a fraction where a count is asked for, and a number outside its range', () => {
@@ -139,6 +153,8 @@ describe('the words the pieces say', () => {
       'Type something first.',
       'Pick one first.',
       'Pick Dec 1 or later.',
+      'Pick Apr 1, 2026 or later.',
+      'Pick Dec 31, 2026 or earlier.',
       'Type 60 or less.',
       `${VALUES_LEGEND.changeable}${VALUES_LEGEND.changeableTail}${VALUES_LEGEND.workedOut}${VALUES_LEGEND.workedOutTail}`,
       SET_OWN_LABEL,
