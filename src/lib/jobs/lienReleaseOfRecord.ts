@@ -84,6 +84,8 @@ export const RELEASE_OF_RECORD_WORDS = {
   savedHeld: 'This release is saved and held. Do not sign it or record it yet.',
   heldCameBack: 'Held. The check behind it came back.',
   heldShortNext: 'Record the payment first.',
+  /** The paper went out and its mark did not take (v2.9224): the run would offer the same release to print again. */
+  markFailed: 'The paper went out. The release did not take its printed mark.',
 } as const
 
 export type ReleaseState = 'none' | 'made' | 'recorded'

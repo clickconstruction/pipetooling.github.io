@@ -24,6 +24,17 @@ const writes = vi.hoisted(() => ({ inserts: [] as Array<Record<string, unknown>>
 /** The release row as the database holds it now, for the fresh read a correction makes first (v2.9219). */
 const reads = vi.hoisted(() => ({ fresh: null as Record<string, unknown> | null }))
 
+/** The printer (v2.9224): whether the print window opened, and every paper sent to it. Nothing prints in a test. */
+const printer = vi.hoisted(() => ({ opens: true, papers: [] as Array<Record<string, unknown>> }))
+vi.mock('../../lib/sent/sentCopiesIo', async (orig) => ({
+  ...(await orig<typeof import('../../lib/sent/sentCopiesIo')>()),
+  printAndFile: (_html: string, filing: Record<string, unknown>) => {
+    if (printer.opens) printer.papers.push(filing)
+    return printer.opens
+  },
+  fileSentCopy: async () => true,
+}))
+
 /** Who is on the tab. The office's assistant unless a test says otherwise. */
 const auth = vi.hoisted(() => ({ role: 'assistant' }))
 
@@ -69,6 +80,8 @@ afterEach(() => {
   writes.inserts.length = 0
   writes.updates.length = 0
   reads.fresh = null
+  printer.opens = true
+  printer.papers.length = 0
   bank.checks = []
   bank.asked.length = 0
 })
@@ -534,6 +547,35 @@ describe('Release of record: the payment date is held before the print and the s
     draw({ job: owing(), filings: [lien() as never, release({ filed_at: '2026-11-24' }) as never] })
     expect(document.querySelector('[data-lien-release-saved-held]')).toBeNull()
     expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('marks a saved release as printed for the notary when the tab prints it, over the row as it is now (v2.9224)', async () => {
+    reads.fresh = { filed_at: null, voided_at: null, fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', notarizedYmd: '2026-11-22' } }
+    const { onChanged } = draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(screen.getByRole('button', { name: 'Print for notarization' }))
+    expect(printer.papers).toHaveLength(1)
+    expect(printer.papers[0]).toMatchObject({ kind: 'lien_release_of_record', jobIds: ['job-2041'] })
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    const kept = writes.updates[0]!.patch.fields as Record<string, unknown>
+    expect(kept).toMatchObject({ releasesFilingId: 'a1', paymentDate: '2026-11-20', notarizedYmd: '2026-11-22' })
+    expect(kept.printedForNotary).toMatchObject({ by: expect.any(String), at: expect.any(String) })
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+  })
+
+  it('writes no mark when the print window is blocked, or when the release is already marked', async () => {
+    reads.fresh = { filed_at: null, voided_at: null, fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20' } }
+    printer.opens = false
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(screen.getByRole('button', { name: 'Print for notarization' }))
+    await Promise.resolve()
+    expect(writes.updates).toEqual([])
+    cleanup()
+    printer.opens = true
+    draw({ job: paid(), filings: [lien() as never, release({ fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', printedForNotary: { by: 'u1', name: 'A. Clerk', at: '2026-11-21T15:00:00Z' } } }) as never] })
+    fireEvent.click(screen.getByRole('button', { name: 'Print for notarization' }))
+    expect(printer.papers).toHaveLength(1)
+    await Promise.resolve()
+    expect(writes.updates).toEqual([])
   })
 
   it('leaves a saved release’s print alone', () => {
