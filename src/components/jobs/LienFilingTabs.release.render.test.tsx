@@ -22,7 +22,7 @@ vi.mock('../../hooks/useBankChecks', () => ({
 
 const writes = vi.hoisted(() => ({ inserts: [] as Array<Record<string, unknown>>, updates: [] as Array<{ patch: Record<string, unknown>; id: string }> }))
 /** The release row as the database holds it now, for the fresh read a correction makes first (v2.9219). */
-const reads = vi.hoisted(() => ({ fresh: null as Record<string, unknown> | null }))
+const reads = vi.hoisted(() => ({ fresh: null as Record<string, unknown> | null, rows: {} as Record<string, Record<string, unknown>> }))
 
 /** The printer (v2.9224): whether the print window opened, and every paper sent to it. Nothing prints in a test. */
 const printer = vi.hoisted(() => ({ opens: true, papers: [] as Array<Record<string, unknown>> }))
@@ -56,7 +56,7 @@ vi.mock('../../lib/supabase', async () => {
         if (table !== 'job_lien_filings') return from(table)
         return {
           ...(from(table) as object),
-          select: (cols: string) => (cols === 'id, filed_at, voided_at, fields' ? { eq: () => ({ maybeSingle: () => Promise.resolve({ data: reads.fresh, error: null }) }) } : (from(table) as { select: (c: string) => unknown }).select(cols)),
+          select: (cols: string) => (cols === 'id, filed_at, voided_at, fields' ? { eq: (_col: string, id: string) => ({ maybeSingle: () => Promise.resolve({ data: reads.fresh ?? reads.rows[id] ?? null, error: null }) }) } : (from(table) as { select: (c: string) => unknown }).select(cols)),
           insert: (row: Record<string, unknown>) => {
             writes.inserts.push(row)
             return { select: () => ({ single: () => Promise.resolve({ data: { id: 'new-release' }, error: null }) }) }
@@ -80,6 +80,7 @@ afterEach(() => {
   writes.inserts.length = 0
   writes.updates.length = 0
   reads.fresh = null
+  reads.rows = {}
   printer.opens = true
   printer.papers.length = 0
   bank.checks = []
@@ -97,6 +98,8 @@ const paid = () =>
 type Props = Parameters<typeof LienFilingTabs>[0]
 const draw = (over: Partial<Props>) => {
   const onChanged = vi.fn()
+  // The database holds each filing the tab is drawn on, for a write that reads its row fresh first (v2.9229).
+  for (const f of (over.filings ?? []) as unknown as Array<Record<string, unknown>>) reads.rows[String(f.id)] = f
   renderWithProviders(
     <LienFilingTabs
       job={owing()}
@@ -575,6 +578,27 @@ describe('Release of record: the payment date is held before the print and the s
     fireEvent.click(screen.getByRole('button', { name: 'Print for notarization' }))
     expect(printer.papers).toHaveLength(1)
     await Promise.resolve()
+    expect(writes.updates).toEqual([])
+  })
+
+  it('keeps the county’s stamp over the row as it is now, not over the window’s copy (v2.9229)', async () => {
+    // Another screen kept the notary's day after this window read the release.
+    reads.fresh = { filed_at: null, voided_at: null, fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', notarizedYmd: '2026-11-22' } }
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(screen.getByRole('button', { name: /the release’s instrument number/ }))
+    fireEvent.change(screen.getByLabelText(/the release’s instrument number/), { target: { value: '2026-0431955' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    expect(writes.updates[0]).toEqual({ id: 'r1', patch: { fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', notarizedYmd: '2026-11-22', releaseInstrument: '2026-0431955' } } })
+  })
+
+  it('keeps no stamp on a release voided in the meantime, and says so', async () => {
+    reads.fresh = { filed_at: null, voided_at: '2026-11-23T10:00:00Z', fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20' } }
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(screen.getByRole('button', { name: /the release’s instrument number/ }))
+    fireEvent.change(screen.getByLabelText(/the release’s instrument number/), { target: { value: '2026-0431955' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByText('This release is no longer open to a change. Close the window and read the job again.')).toBeTruthy()
     expect(writes.updates).toEqual([])
   })
 

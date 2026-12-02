@@ -968,7 +968,13 @@ export default function LienFilingTabs({
   const keepReleaseStamp = async (change: { instrument?: string; day?: string }) => {
     const release = releaseTarget?.release
     if (!release) return
-    await withSupabaseRetry(() => supabase.from('job_lien_filings').update(releaseStampPatch(release, change) as never).eq('id', release.id), 'record the release’s stamp')
+    // The row is read fresh (finding 819): the patch was built on the window's copy of the facts, so keeping the
+    // instrument number wrote that whole copy back and lost a fact another screen had kept in the meantime, the
+    // notary's day, the copies' day or the mark of a check that came back.
+    const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'record the release’s stamp: read it first')
+    const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
+    if (!row || row.voided_at) throw new Error(RELEASE_OF_RECORD_WORDS.releaseGone)
+    await withSupabaseRetry(() => supabase.from('job_lien_filings').update(releaseStampPatch({ fields: row.fields }, change) as never).eq('id', release.id), 'record the release’s stamp')
     showToast(RELEASE_OF_RECORD_WORDS.stampKept, 'success')
     onChanged()
   }
