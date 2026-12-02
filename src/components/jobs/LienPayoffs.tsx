@@ -78,6 +78,8 @@ type Props = {
   who?: PayoffWho | null
   /** Open the window at once: the address's `?payoffs=1`. */
   initiallyOpen?: boolean
+  /** Opens the window when it changes to a number above zero (v2.9142): the Board's bins past the filing press it. */
+  openSignal?: number
   /**
    * A phone's home for the strip (punch list #428, the owner's answer of 2026-11-25: *It scrolls away with the list*):
    * the desk's list-top slot, inside whichever list is on the screen. Given an element, the strip is drawn into it.
@@ -439,11 +441,14 @@ function PayoffsWindow({ places, billsByJob, bankChecks, todayYmd, failure, load
   )
 }
 
-export default function LienPayoffs({ todayYmd, refreshKey, onOpenBill, onOpenRelease, onChanged, isMobile = false, read = readLienPayoffFacts, record, keep = keepPayoffFields, keepRelease = keepReleaseFacts, role = null, who = null, initiallyOpen = false, stripHome }: Props) {
+export default function LienPayoffs({ todayYmd, refreshKey, onOpenBill, onOpenRelease, onChanged, isMobile = false, read = readLienPayoffFacts, record, keep = keepPayoffFields, keepRelease = keepReleaseFacts, role = null, who = null, initiallyOpen = false, stripHome, openSignal }: Props) {
   const [facts, setFacts] = useState<LienPayoffFacts | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [open, setOpen] = useState(initiallyOpen)
+  useEffect(() => {
+    if (openSignal && openSignal > 0) setOpen(true)
+  }, [openSignal])
   const [again, setAgain] = useState(0)
   const readRef = useRef(read)
   readRef.current = read

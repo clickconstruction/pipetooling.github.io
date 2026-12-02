@@ -71,6 +71,17 @@ Works through Dec 31, 2026. 3 of 25 papers made. Made by you.
 
 A line that reads {{chip:yellow|Full}} has made every paper it may. End it and make a new one for anyone else.
 
+## See every site's codes
+
+1. Open **Documents**, then **Signatures**, then **Agreements**.
+2. Scroll to **Printed signing codes** at the foot of the tab.
+
+It lists every printed code that still works, at every site. Each line names its site.
+
+You can end any of them from here with no job open.
+
+**Make a code to print** is here too. It asks *Which site is the code for?* first. Pick the address, and the same window opens.
+
 ## End a code
 
 1. Press **End** on the code's line.
@@ -80,7 +91,7 @@ Every sheet of that code stops working at once. Take the sheets down.
 
 Someone who already typed in keeps their own signing link for 14 days.
 
-You see **End** on a code you made. Another person's line names who made it.
+Anyone who can make a printed code can end one. For a code someone else made, the window names who made it first.
 
 A code also ends by itself after its last day.
 

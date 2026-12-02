@@ -1,8 +1,8 @@
 /**
  * The page a signing code opens (punch list #458, step 5): what it says and what it does with each answer. A person
- * scans a Leader's code and lands here with no login. The page says who is showing the code and what they ask, takes
- * a full name, a company that may stay empty and an email or a mobile number, and hands on to the signing page that
- * every paper uses.
+ * scans a Leader's code and lands here with no login. The page says who asked and what they ask, takes a full name,
+ * a company behind a quiet line, and an email or a mobile number in one box, and hands on to the signing page that
+ * every paper uses. Its head, the paper's card and the three steps are the owner's pick of 2026-12-01.
  *
  * The page reads in English or Spanish. A code that does not work says one thing, *This code has ended*, and names no
  * paper, no site and nobody. The rules of what a walk-up must give are the function's own (`walkUpEntry`,
@@ -29,7 +29,25 @@ export interface CodePageWords {
   askNamed: (who: string) => string
   /** The same line when the app has no name for whoever shows the code. */
   ask: string
+  /** The head line of the page: *Morgan asked you to sign*, true of a code on a screen and of a printed one. */
+  askedNamed: (first: string) => string
   first: string
+  /** The card under the paper's name: how long it reads, when the page knows, and that no account is needed. */
+  minutes: (n: number) => string
+  noAccount: string
+  /** The three steps, and what a screen reader calls the row. */
+  steps: readonly [string, string, string]
+  stepsLabel: string
+  /** The quiet line that opens the company's box. */
+  companyAdd: string
+  /** The one question over the email or the mobile, its two choices, and what the pair is called. */
+  copyAsk: string
+  byEmail: string
+  byMobile: string
+  /** Under the box when a mobile is given: a mobile gets no copy. */
+  mobileHint: string
+  /** The line over the button, beside the lock. */
+  lock: string
   name: string
   company: string
   companyHint: string
@@ -58,13 +76,24 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     endedHint: SIGNING_CODE_WORDS.endedHint,
     askNamed: (who) => `${who} is showing you this code and asks you to sign`,
     ask: 'You are asked to sign',
+    askedNamed: (first) => `${first} asked you to sign`,
     first: 'First, say who you are. It goes on the paper.',
+    minutes: (n) => (n === 1 ? 'About 1 minute to read.' : `About ${n} minutes to read.`),
+    noAccount: 'No account needed.',
+    steps: ['Your name', 'Read', 'Sign'],
+    stepsLabel: 'The three steps',
+    companyAdd: 'Signing for a company? Add it',
+    copyAsk: 'Where should your signed copy go?',
+    byEmail: 'Email',
+    byMobile: 'Mobile instead',
+    mobileHint: 'A mobile gets no copy. Ask for one after you sign.',
+    lock: 'Used only to send your copy and to show who signed. Nobody texts or calls you.',
     name: 'Your full name',
     company: 'Your company',
     companyHint: 'Leave the company empty if you sign for yourself.',
     title: 'Your title',
     email: 'Your email',
-    mobile: 'Or your mobile number',
+    mobile: 'Your mobile number',
     reachHint: 'Give one of the two. Your signed copy goes to the email. Nobody texts you.',
     go: 'Read the paper',
     going: 'Opening the paper…',
@@ -84,13 +113,24 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     endedHint: 'Pida uno nuevo a la persona que se lo mostró.',
     askNamed: (who) => `${who} le muestra este código y le pide firmar`,
     ask: 'Se le pide firmar',
+    askedNamed: (first) => `${first} le pidió firmar`,
     first: 'Primero, diga quién es. Va en el documento.',
+    minutes: (n) => (n === 1 ? 'Cerca de 1 minuto de lectura.' : `Cerca de ${n} minutos de lectura.`),
+    noAccount: 'No necesita una cuenta.',
+    steps: ['Su nombre', 'Leer', 'Firmar'],
+    stepsLabel: 'Los tres pasos',
+    companyAdd: '¿Firma por una empresa? Agréguela',
+    copyAsk: '¿A dónde enviamos su copia firmada?',
+    byEmail: 'Correo',
+    byMobile: 'Mejor celular',
+    mobileHint: 'A un celular no se envía copia. Pida una después de firmar.',
+    lock: 'Solo se usa para enviarle su copia y para mostrar quién firmó. Nadie le escribe ni le llama.',
     name: 'Su nombre completo',
     company: 'Su empresa',
     companyHint: 'Deje la empresa vacía si firma por usted mismo.',
     title: 'Su cargo',
     email: 'Su correo electrónico',
-    mobile: 'O su número de celular',
+    mobile: 'Su número de celular',
     reachHint: 'Dé uno de los dos. Su copia firmada va al correo. Nadie le envía mensajes de texto.',
     go: 'Leer el documento',
     going: 'Abriendo el documento…',
@@ -149,6 +189,87 @@ export function codePaperName(facts: CodePageFacts, lang: CodeLang): string {
 export function codeAskLine(facts: CodePageFacts, lang: CodeLang): string {
   const words = CODE_PAGE_WORDS[lang]
   return facts.shownBy ? words.askNamed(facts.shownBy) : words.ask
+}
+
+/** The first word of a name: the name a signer knows the person by. '' for none. */
+export function firstNameOf(full: string | null | undefined): string {
+  return word(full).split(' ')[0] ?? ''
+}
+
+/**
+ * The page's head line, under the company: *Morgan asked you to sign*. It is true of a code shown on a screen and of
+ * one printed on paper, where nobody is showing anything (finding 762's page). With no name: *You are asked to sign*.
+ */
+export function codeAskedLine(facts: CodePageFacts, lang: CodeLang): string {
+  const words = CODE_PAGE_WORDS[lang]
+  const first = firstNameOf(facts.shownBy)
+  return first ? words.askedNamed(first) : words.ask
+}
+
+/** How fast a paper is read, in words a minute: the pace the card's minutes are worked out at. */
+export const READ_WORDS_A_MINUTE = 200
+
+/**
+ * The minutes a paper takes to read, from its own words: about 200 words a minute, rounded up, never under 1. Null
+ * for no words, since a page that does not hold the paper's words says no minutes and never guesses.
+ */
+export function readMinutesOfWords(text: string | null | undefined): number | null {
+  const count = word(text) ? word(text).split(' ').length : 0
+  return count > 0 ? Math.max(1, Math.ceil(count / READ_WORDS_A_MINUTE)) : null
+}
+
+/** The line under the paper's name on its card: the minutes when they are known, and that no account is needed. */
+export function codePaperCardLine(minutes: number | null | undefined, lang: CodeLang): string {
+  const words = CODE_PAGE_WORDS[lang]
+  return minutes != null && minutes >= 1 ? `${words.minutes(Math.round(minutes))} ${words.noAccount}` : words.noAccount
+}
+
+/** Where the signed copy goes: the page asks for one of the two, in one box. */
+export type CodeReach = 'email' | 'mobile'
+
+/**
+ * What the page posts for the one box: the email or the mobile, and the other empty. The same two values the
+ * function has always been sent, one of them.
+ */
+export function codeReachEntry(reach: CodeReach, value: string): { email: string; mobile: string } {
+  return reach === 'email' ? { email: value, mobile: '' } : { email: '', mobile: value }
+}
+
+/** The choice a refusal turns the switch to: a mark on the email or the mobile shows that box. Else as it was. */
+export function codeReachOfMark(marked: WalkUpBox | null, reach: CodeReach): CodeReach {
+  return marked === 'email' || marked === 'mobile' ? marked : reach
+}
+
+/**
+ * What the code's page hands the signing page when it sends a signer on, kept in the tab's own history: that they
+ * came from a code, and the name as they gave it. The signing page lights its third step and may say that name
+ * under its box. It never fills the box: the typed name is the signature's own act.
+ */
+export interface CodeHandOver {
+  fromCode: true
+  givenName: string
+}
+
+export function codeHandOver(name: string): CodeHandOver {
+  return { fromCode: true, givenName: word(name) }
+}
+
+/** The hand-over as the signing page reads it off the tab's history, or null for a signer who came by a link. */
+export function codeHandOverOf(state: unknown): CodeHandOver | null {
+  const bag = (typeof state === 'object' && state !== null ? state : {}) as Record<string, unknown>
+  return bag.fromCode === true ? { fromCode: true, givenName: word(bag.givenName) } : null
+}
+
+/** The signing page's name box, in the page's language: its label, what it is for, and the name as it was given. */
+export const SIGN_NAME_WORDS: Record<CodeLang, { label: string; hint: string; asGiven: (name: string) => string }> = {
+  en: { label: 'Your full name', hint: 'This is the name the paper is signed with.', asGiven: (name) => `As you gave it: ${name}` },
+  es: { label: 'Su nombre completo', hint: 'Con este nombre se firma el documento.', asGiven: (name) => `Como lo dio: ${name}` },
+}
+
+/** The words under the signing page's name label: what the box is for, and the given name when there is one. */
+export function signNameHint(lang: CodeLang, handOver: CodeHandOver | null): string {
+  const words = SIGN_NAME_WORDS[lang]
+  return handOver?.givenName ? `${words.hint} ${words.asGiven(handOver.givenName)}` : words.hint
 }
 
 /** The band of a page opened on our own phone. */

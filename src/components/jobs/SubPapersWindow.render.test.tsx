@@ -650,7 +650,10 @@ describe('SubPapersWindow, with the register on the database', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download the PDF' }))
     await waitFor(() => expect(io.saveBlobAs).toHaveBeenCalledTimes(1))
     expect(io.saveBlobAs.mock.calls[0]![1]).toBe('SA-0007 Statement of account.pdf')
-    expect(db.mint).toHaveBeenCalledWith('mint_sub_paper', expect.objectContaining({ p_kind: 'statement_of_account', p_period_from: '2026-11-01', p_period_to: todayYmdForTest(), p_still_open: 5100 }))
+    // This month opens on the first of the month the test runs in. The month was written as November here, so the
+    // case failed on every build from the first of December on.
+    const firstOfThisMonth = `${todayYmdForTest().slice(0, 7)}-01`
+    expect(db.mint).toHaveBeenCalledWith('mint_sub_paper', expect.objectContaining({ p_kind: 'statement_of_account', p_period_from: firstOfThisMonth, p_period_to: todayYmdForTest(), p_still_open: 5100 }))
   })
 
   it('a paper the register refuses is not made, and the window says why', async () => {

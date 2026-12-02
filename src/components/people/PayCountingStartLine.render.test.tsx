@@ -1,0 +1,61 @@
+// @vitest-environment jsdom
+/**
+ * Render smoke for the sentence that says where pay is counted from (punch list #467): the day is a press for
+ * whoever may change it and plain bold for everyone else, and an open field says what the change would do.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { PayCountingStartLine, PayCountingStartNote } from './PayCountingStartLine'
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+import type { PayCountingStart } from '../../hooks/usePayCountingStart'
+
+afterEach(cleanup)
+
+const dayHours = [
+  { personName: 'Dana', workDate: '2026-02-03', hours: 10 },
+  { personName: 'Dana', workDate: '2026-03-10', hours: 5 },
+]
+const counting = (over: Partial<PayCountingStart>): PayCountingStart => ({ start: '2026-04-01', loaded: true, canChange: true, save: vi.fn(async () => {}), ...over })
+const line = (c: PayCountingStart) => <PayCountingStartLine counting={c} dayHours={dayHours} payStubs={[]} wageForPerson={() => 20} />
+
+describe('PayCountingStartLine', () => {
+  it('reads the day in its sentence, as a press for whoever may change it', () => {
+    renderWithProviders(line(counting({})))
+    expect(document.querySelector('[data-pay-counting-start="2026-04-01"]')?.textContent).toBe('Counting pay from Apr 1, 2026. Hours before that are not counted.')
+    expect(screen.getByRole('button', { name: /the day pay is counted from/i })).toBeTruthy()
+  })
+
+  it('is plain bold, with no press, for someone who cannot change it', () => {
+    renderWithProviders(line(counting({ canChange: false })))
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(document.querySelector('[data-value="worked-out"]')?.textContent).toBe('Apr 1, 2026')
+  })
+
+  it('says every hour is counted when no day is set', () => {
+    renderWithProviders(line(counting({ start: null })))
+    expect(document.querySelector('[data-pay-counting-start]')?.textContent).toBe('Counting pay from the first hour on file. Every hour on no pay report is counted as owed.')
+  })
+
+  it('says what a change would do before it is kept, and keeps the typed day', async () => {
+    const c = counting({})
+    renderWithProviders(line(c))
+    fireEvent.click(screen.getByRole('button', { name: /the day pay is counted from/i }))
+    const field = document.querySelector('input[type="date"]') as HTMLInputElement
+    expect(field.value).toBe('2026-04-01')
+    fireEvent.change(field, { target: { value: '2026-03-01' } })
+    expect(await screen.findByText('Moving the start to Mar 1, 2026 brings back 1 person, 1 week and about $100.00 of hours with no report.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await vi.waitFor(() => expect(c.save).toHaveBeenCalledWith('2026-03-01'))
+    await vi.waitFor(() => expect(document.querySelector('input[type="date"]')).toBeNull())
+  })
+})
+
+describe('PayCountingStartNote', () => {
+  it('says the day and where it is changed, and is nothing when no day is set', () => {
+    renderWithProviders(<PayCountingStartNote start="2026-04-01" />)
+    expect(document.querySelector('[data-pay-counting-start]')?.textContent).toBe('Counting pay from Apr 1, 2026. Hours before that are not counted. The day is changed on the Offsets tab.')
+    cleanup()
+    renderWithProviders(<PayCountingStartNote start={null} />)
+    expect(document.querySelector('[data-pay-counting-start]')).toBeNull()
+  })
+})

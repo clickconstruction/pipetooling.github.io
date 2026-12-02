@@ -32,11 +32,15 @@ Documents → Signatures → Agreements has {{button:outline|Show a signing code
 ## What each person does
 
 1. The person points a phone's camera at the code.
-2. The person types a full name, and a company if there is one.
-3. The person types an email or a mobile number.
+2. The person types a full name. For a company, they press **Signing for a company? Add it** and type it.
+3. The person says where the signed copy goes. They type an email, or press **Mobile instead** and type a mobile number.
 4. The person presses **Read the paper**, reads the paper and signs.
 
-The page a signer sees names our company, you and the paper. The page never names the site.
+The page a signer sees names our company and the paper. It reads *Morgan asked you to sign*, with your first name. The page never names the site.
+
+Three steps run across the page: **Your name**, **Read** and **Sign**. The step the person is on is lit.
+
+On the signing page the person types their name again. That typed name is the signature. The page shows the name as they gave it, under the box.
 
 The signed copy goes to the email the signer typed. Nobody is texted.
 
@@ -54,9 +58,26 @@ The list under the code fills in by itself. You press nothing.
 {{chip:green|Signed}} Lena Park signed.
 :::
 
+A line keeps the name the person typed on the code's page. Someone may sign with another name. Their line then adds *signed as* and that name.
+
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
-You get a push and an email for each signature.
+## Pick how you are told
+
+The window shows each signature by itself. The **Tell me** line says how else you are told.
+
+It starts on **Here and by push**. Press the value to change it, then press **Keep**.
+
+- **Here and by push** sends a push to your phone.
+- **Here, by push and by email** sends both.
+- **Here and by email** sends an email and no push.
+- **Here only** sends nothing.
+
+With no device for a push, you get the email instead.
+
+Your pick holds for everyone who signs off that code from then on. Your next code opens on the same pick.
+
+A text is in the list in grey. It cannot be picked while the company's texts are off.
 
 ## If you walk away before everyone signs
 
@@ -70,11 +91,13 @@ The line goes away by itself three days after the code ended. There is nothing t
 
 ## Say that you saw them sign
 
-Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
+Each signed line has its own press, **I saw them sign**. Press it on the line of each person you watched sign.
 
-When one signed paper waits, the press names the person. It reads **I saw Lena Park sign**.
+Did you watch everyone sign? Press **I saw these 2 sign** under the list. The number is how many signed papers wait for it.
 
-The app keeps you as the witness on each of those papers. You never have to press it.
+Leave a line alone when the person signed out of your sight. That paper is still signed.
+
+The app keeps you as the witness on each paper you mark. You never have to press it.
 
 ## Change the paper
 

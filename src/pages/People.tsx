@@ -687,7 +687,7 @@ export default function People() {
   )
   const [hoursDayAuditModal, setHoursDayAuditModal] = useState<{ personName: string; workDate: string } | null>(null)
 
-  // Offset form state — only the Record-payment "employee credit" entry point lives here.
+  // Offset form state — only the Record-payment "the extra as an advance" entry point lives here.
   // The Offsets tab UI (list, search, apply-to-stub, add/edit) is in PeopleOffsetsTab.
 
   // Drilldown modal awareness: while a drilldown modal is open we defer

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import LienBoard, { LIEN_BOARD_QUIET_HEAD, lienBoardArrowPaths } from './LienBoard'
 import { buildLienBoard, lienBoardForLeader, lienBoardLeaderBinPress, lienBoardPick, type LienBoardInput } from '../../lib/jobs/lienBoard'
+import type { LienFlow, LienFlowLien } from '../../lib/jobs/lienInPlace'
 import { lienBoardChipCard } from '../../lib/jobs/lienBoardChipCard'
 import { LIEN_BOARD_USUAL_STACK, lienBoardAffidavitPrint, lienBoardMailNumbersPress, lienBoardNoticePrint, lienBoardSendDoor, lienBoardSignDoor } from '../../lib/jobs/lienBoardPrints'
 import { lienFieldsHash } from '../../lib/jobs/lienNoticeSignature'
@@ -53,6 +54,60 @@ function board(over: Partial<LienBoardInput> = {}) {
     ...over,
   })
 }
+
+describe('LienBoard — the flow past the filing (v2.9141, `lienInPlace.ts`)', () => {
+  // Every job and day here is made up.
+  const lien = (jobId: string, bin: LienFlowLien['bin'], over: Partial<LienFlowLien> = {}): LienFlowLien => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet', note: '', open: 0, ...over })
+  const liens: LienFlow = {
+    inPlace: [lien('21', 'in_place', { suitYmd: '2026-12-03', daysLeft: 18, tone: 'red', note: '18 days' }), lien('22', 'in_place', { suitYmd: '2027-01-12', daysLeft: 58, tone: 'amber', note: '58 days' }), lien('23', 'in_place')],
+    paid: [lien('31', 'paid', { note: 'release owed' })],
+    released: [lien('41', 'released', { note: 'copy to mail' })],
+    lapsed: [lien('51', 'lapsed', { suitYmd: '2026-11-01', daysLeft: -14 })],
+    releasedOlder: 0,
+    inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 2',
+    releasedFoot: 'The last 90 days',
+    toRelease: 1,
+    copiesToMail: 1,
+  }
+  const binEl = (key: string) => document.querySelector(`[data-lien-board-bin="${key}"]`) as HTMLElement
+
+  it('draws Lien in place, Paid awaiting release and Lien released in the affidavit column, each chip with the one thing to know after its number', () => {
+    render(<LienBoard board={board({ liens })} isMobile={false} columnsOnly />)
+    const column = [...document.querySelectorAll('[data-lien-board-bin^="affidavit:"]')].map((el) => el.getAttribute('data-lien-board-bin'))
+    expect(column.indexOf('affidavit:served')).toBeGreaterThan(column.indexOf('affidavit:filed'))
+    expect(column.indexOf('affidavit:paid')).toBe(column.indexOf('affidavit:served') + 1)
+    expect(column.indexOf('affidavit:released')).toBe(column.indexOf('affidavit:paid') + 1)
+    const inPlace = binEl('affidavit:served')
+    expect(inPlace.textContent).toContain('Lien in place')
+    const chips = [...inPlace.querySelectorAll('[data-lien-board-chip]')] as HTMLElement[]
+    expect(chips.map((c) => c.textContent)).toEqual(['P21· 18 days', 'P22· 58 days', 'P23'])
+    // Red inside thirty days, amber inside ninety, grey before: the chip's own colours.
+    expect(chips.map((c) => c.getAttribute('data-urgency'))).toEqual(['day', 'week', 'later'])
+    expect(inPlace.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('Next suit day Dec 3 · counsel is due on 2')
+    expect(binEl('affidavit:paid').textContent).toContain('Paid awaiting release')
+    expect(binEl('affidavit:paid').querySelector('[data-lien-board-chip]')!.textContent).toBe('P31· release owed')
+    expect(binEl('affidavit:released').querySelector('[data-lien-board-chip]')!.textContent).toBe('P41· copy to mail')
+    expect(binEl('affidavit:released').querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('The last 90 days')
+  })
+
+  it('a lapsed lien stands at a closed end of its own, dashed and grey', () => {
+    render(<LienBoard board={board({ liens })} isMobile={false} columnsOnly />)
+    const lapsed = binEl('affidavit:lapsed')
+    expect(lapsed.getAttribute('data-closed')).toBe('yes')
+    expect(lapsed.textContent).toContain('Suit day passed · lien lapsed')
+    const chip = lapsed.querySelector('[data-lien-board-chip]') as HTMLElement
+    expect(chip.textContent).toBe('P51')
+    expect(chip.getAttribute('data-closed')).toBe('yes')
+  })
+
+  it('until the liens are read none of the three is drawn', () => {
+    render(<LienBoard board={board()} isMobile={false} columnsOnly />)
+    expect(binEl('affidavit:paid')).toBeNull()
+    expect(binEl('affidavit:released')).toBeNull()
+    expect(binEl('affidavit:lapsed')).toBeNull()
+    expect(binEl('affidavit:served')).toBeTruthy()
+  })
+})
 
 describe('LienBoard — the closed end at the foot of each column', () => {
   const closedBoard = () =>
@@ -286,7 +341,7 @@ describe('LienBoard', () => {
       'affidavit:needs_property': box(300, 0), 'affidavit:needs_notice': box(300, 100), 'affidavit:to_send': box(300, 200), 'affidavit:awaiting': box(300, 300), 'affidavit:ready': box(300, 400), 'affidavit:filed': box(300, 500), 'affidavit:served': box(300, 600),
     }
     const lines = lienBoardArrowPaths(b.arrows, boxes, false)
-    // Six down the notices (v2.7448, and Approved · to sign since v2.7712), six down the affidavits (v2.7457, and Served since v2.7497), one across.
+    // Six down the notices (v2.7448, and Approved · to sign since v2.7712), six down the affidavits (v2.7457, and Served since v2.7497, named Lien in place since v2.9141), one across.
     expect(lines).toHaveLength(13)
     expect(lines.some((l) => l.key === 'affidavit:filed>affidavit:served')).toBe(true)
     expect(lines[0]).toEqual({ key: 'notice:needs_owner>notice:to_send', kind: 'down', d: 'M 100 60 L 100 99' })

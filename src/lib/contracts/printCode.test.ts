@@ -19,7 +19,6 @@ import {
   printCodeDayBounds,
   printCodeDayWords,
   printCodeEndConfirm,
-  printCodeEndHold,
   printCodeEndsAt,
   printCodeLifeBody,
   printCodeLifeHold,
@@ -274,19 +273,20 @@ describe('the list of printed codes that still work', () => {
 })
 
 describe('ending a printed code', () => {
-  it('is the maker’s press, and anyone else reads who can', () => {
-    expect(printCodeEndHold({ mine: true, madeBy: 'Sam Rivers' })).toBeNull()
-    expect(printCodeEndHold({ mine: false, madeBy: 'Lena Park' })).toBe('Only Lena Park can end this code.')
-    expect(printCodeEndHold({ mine: false, madeBy: '' })).toBe('Only the person who made this code can end it.')
+  it('names the maker first when the code is someone else’s, and not for your own or a maker with no name (call 28)', () => {
+    const line = { paper: 'Vendor NDA', site: PRINT_CODE_NO_SITE }
+    expect(printCodeEndConfirm({ ...line, mine: false, madeBy: 'Lena Park' }).message).toMatch(/^Lena Park made this code\. Every printed sheet of this code stops working\./)
+    expect(printCodeEndConfirm({ ...line, mine: true, madeBy: 'Sam Rivers' }).message).toMatch(/^Every printed sheet/)
+    expect(printCodeEndConfirm({ ...line, mine: false, madeBy: '' }).message).toMatch(/^Every printed sheet/)
   })
 
   it('confirms with a button that names the act, and says what it stops', () => {
-    const confirm = printCodeEndConfirm({ paper: 'Vendor NDA', site: '118 Old Quarry Trl, Sampleton, TX' })
+    const confirm = printCodeEndConfirm({ paper: 'Vendor NDA', site: '118 Old Quarry Trl, Sampleton, TX', mine: true, madeBy: 'Sam Rivers' })
     expect(confirm.title).toBe('End the printed code: Vendor NDA')
     expect(confirm.confirmLabel).toBe('End the code')
     expect(confirm.message).toContain('for 118 Old Quarry Trl, Sampleton, TX stops working.')
     expect(confirm.message).toContain('keeps their own signing link')
-    expect(printCodeEndConfirm({ paper: 'Vendor NDA', site: PRINT_CODE_NO_SITE }).message).toMatch(/^Every printed sheet of this code stops working\./)
+    expect(printCodeEndConfirm({ paper: 'Vendor NDA', site: PRINT_CODE_NO_SITE, mine: true, madeBy: '' }).message).toMatch(/^Every printed sheet of this code stops working\./)
   })
 })
 
@@ -308,8 +308,7 @@ describe('the words', () => {
       sheet.ask,
       plainSentence(printCodeAlreadyWords(2)),
       plainSentence(printCodeMadeWords({ endsAt: '2027-01-01T05:59:59.999Z', paperCap: 40 })),
-      printCodeEndHold({ mine: false, madeBy: 'Lena Park' })!,
-      printCodeEndConfirm({ paper: 'Vendor NDA', site: PRINT_CODE_NO_SITE }).message,
+      printCodeEndConfirm({ paper: 'Vendor NDA', site: PRINT_CODE_NO_SITE, mine: false, madeBy: 'Lena Park' }).message,
     ]
     for (const line of lines) expect(plainWordsFailures(line), line).toEqual([])
   })

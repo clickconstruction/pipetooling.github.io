@@ -53,6 +53,9 @@ import { LIEN_DESK_DEFAULT_KIND, lienDeskFromSearch, lienDeskHref, type LienCopi
 import { lienWindowDeskDoorHref } from '../lib/lien/lienWindowDeskDoor'
 import LienDesk from '../components/jobs/LienDesk'
 import LienInstrumentsModal from '../components/jobs/LienInstrumentsModal'
+import { readLienPayoffFacts } from '../lib/jobs/lienPayoffIo'
+import { lienPayoffPlaces, type LienPayoffFacts } from '../lib/jobs/lienPayoff'
+import { lienFlowOf } from '../lib/jobs/lienInPlace'
 import { lienMailProofWindowTab, type LienMailProofLanding } from '../lib/jobs/lienMailProofDoor'
 import LienOwnerRecordsModal from '../components/jobs/LienOwnerRecordsModal'
 import GcOnNoticeModal from '../components/jobs/GcOnNoticeModal'
@@ -100,6 +103,22 @@ export default function LienDeskPage() {
   // The desk's own rows: the full read, as the open window read them.
   const hideZz = useZzTestJobsHidden(role)
   const { data, loading, refetch } = useLienDeskData(allowed, todayYmd, { light: false, hideZzTestJobs: hideZz })
+  // Payoffs' facts, read once for the strip and the Board (v2.9141): every lien on record, so the Board's bins past the
+  // filing and Payoffs count the same liens by the same rule (`lienInPlace.ts`).
+  const [payoffFacts, setPayoffFacts] = useState<LienPayoffFacts | null>(null)
+  // The Board's bins past the filing open Payoffs (v2.9142): a count that opens the window each time it rises.
+  const [payoffsSignal, setPayoffsSignal] = useState(0)
+  const readPayoffs = useCallback(async (ymd: string) => {
+    const facts = await readLienPayoffFacts(ymd)
+    setPayoffFacts(facts)
+    return facts
+  }, [])
+  const liens = useMemo(() => {
+    if (!payoffFacts || !data) return null
+    // The last day a job's affidavit could have been filed, where the desk reads one: the suit day hangs on it.
+    const deadlineByJob = new Map((data.affidavitRows ?? []).map((r) => [r.job_id, r.deadline] as const))
+    return lienFlowOf(lienPayoffPlaces(payoffFacts).flatMap((p) => p.rows), { todayYmd, filingDeadline: (jobId) => deadlineByJob.get(jobId) })
+  }, [payoffFacts, data, todayYmd])
   const deskJobs = useMemo(
     () => (data ? Object.values(data.jobsById).map((j) => ({ id: j.id, gc_customer_id: j.gc_customer_id, customer_address_id: j.customer_address_id })) : null),
     [data],
@@ -339,6 +358,8 @@ export default function LienDeskPage() {
           On a phone its strip is drawn at the top of the desk's list and scrolls away with it (punch list #428), so the row here is empty. */}
       <LienPayoffs
         todayYmd={todayYmd}
+        read={readPayoffs}
+        openSignal={payoffsSignal}
         refreshKey={data}
         isMobile={isMobile}
         role={role}
@@ -350,6 +371,8 @@ export default function LienDeskPage() {
         onOpenRelease={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record' }))}
       />
       <LienDesk
+        liens={liens}
+        onOpenPayoffs={() => setPayoffsSignal((n) => n + 1)}
         layout={isMobile ? 'stacked' : 'columns'}
         onListTop={isMobile ? setPayoffsHome : undefined}
         onOpenNotice={onOpenNotice}

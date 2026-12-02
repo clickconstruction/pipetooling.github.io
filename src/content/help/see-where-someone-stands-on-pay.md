@@ -1,8 +1,8 @@
 ---
-title: see where someone stands and share a pay statement
+title: see where someone stands and print a pay ledger
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: payments made, payments list, sort payments, pay run payments, payment method, how it was sent, cash app, mercury, apple pay, offsets, balance, settle up, backcharge, damage, credit, ledger, pay statement, payments, unpaid, unreported, jobs worked, share
+keywords: payments made, payments list, sort payments, pay run payments, payment method, how it was sent, cash app, mercury, apple pay, offsets, balance, settle up, backcharge, damage, credit, ledger, pay ledger, print ledger, pay statement, start day, counting from, payments, unpaid, unreported, jobs worked, share
 ---
 
 **People → Offsets** opens with the **Settle up** table. The table has one row per person, with the whole pay picture priced into columns.
@@ -14,7 +14,35 @@ The columns are these:
 - **Credits** and **Charges** are pending offsets, split by direction. An offset is an amount added to pay or taken off it.
 - **Settle up** is the answer. Settle up totals everything above into one figure, with charges taken off: {{chip:green|pay $1,499.82}} or {{chip:red|owes $3,082.49}}.
 
-Everything is **all-time**, so old charges can't hide behind a date filter. Rows needing the most attention sort first. Settled people sink to the bottom. A `*` means the person has unreported hours but no wage on file. So those hours aren't priced in. Archived people fold into a collapsed **Archived users** section below the table. Archived people are out of the way, but their balances don't vanish. The raw offset entry list lives under a collapsed **All offset entries** toggle at the bottom. The list has every backcharge, damage and credit, with its edit, apply and delete actions. Searching opens it automatically.
+Charges, credits and reports are **all-time**, so an old charge can't hide behind a date filter. Hours can have a start day, which the next section covers. Rows needing the most attention sort first. Settled people sink to the bottom. A `*` means the person has unreported hours but no wage on file. So those hours aren't priced in. Archived people fold into a collapsed **Archived users** section below the table. Archived people are out of the way, but their balances don't vanish. The raw offset entry list lives under a collapsed **All offset entries** toggle at the bottom. The list has every backcharge, damage and credit, with its edit, apply and delete actions. Searching opens it automatically.
+
+## The day pay is counted from
+
+Above the table one line says where the count begins.
+
+:::example The line above Settle up
+Counting pay from {{chip:blue|Apr 1, 2026}}. Hours before that are not counted.
+:::
+
+The firm began counting pay on one day. Hours worked before that day were paid outside the app. So they are not owed, and Settle up leaves them out of **No report yet**.
+
+A dev or the controller presses the date. The date turns into its own field with **Keep** and **Cancel**. A line under the field says what the change would do. It names the people, the weeks and the dollars it brings back or sets aside. You read that line, then press **Keep**.
+
+Everyone else reads the date as plain bold.
+
+Under the table a grey line says what the day set aside.
+
+:::example The grey line under the table
+Before Apr 1, 2026: 3 people, 11 weeks, 402.6 h. Not counted.
+:::
+
+A person's own ledger has the same line for that person alone.
+
+The day sets aside hours only. A loan, a charge or a payment dated before the day still counts.
+
+With no day set, the line reads *the first hour on file*. Then every hour on no pay report is counted as owed.
+
+The same line stands on **Payroll → Ledger**. There the date is plain bold. You change it on the Offsets tab.
 
 ## The person ledger
 
@@ -49,6 +77,24 @@ Beside the window chips, ***Flat · By week paid · By person*** choose the layo
 
 Nothing is recorded on this view. Record payment stays on the Pay run row and on Balances. One send can pay more than one week. Then each row's memo ends *· 1 of 2 from $1,067.23*. The ending shows the row's part and the whole send. So a $600.06 row is never mistaken for the whole payment.
 
-## Sharing a pay statement
+## Printing a pay ledger
 
-{{button:outline|Pay statement}} builds a printable statement of every recorded payment. The statement shows each payment's paid date and amount, and the period's job hours that earned it. The statement also shows the offsets applied to that report, like *Less: windshield damage*. The statement shows **hours and job names only**, never company revenue. So the statement is safe to hand to the person. You print or save as PDF from the dialog.
+{{button:outline|Print ledger…}} opens one person's pay ledger as a paper. The button is at the top of the person ledger. It is also on **Payroll → Ledger**, under the person's weeks.
+
+The ledger lists every pay report in the dates you pick. Each week shows what was earned, with the hours and the rate. Under it sits every Additional line and every Less line on that week. Then comes each payment, with its day and how it was sent. The last line says what is left on the week.
+
+A week with no payment is still on the paper. So a week that a Less line closed shows that line.
+
+A box at the end adds it up. It shows earned, taken out, paid and still owed.
+
+:::example The dates at the top of the window
+From {{chip:blue|Apr 1, 2026}} to {{chip:blue|Nov 30, 2026}}. Every pay report in those dates is on the paper.
+:::
+
+You press a date to change it. The first date cannot go before the day pay is counted from. The last date cannot go past today.
+
+The foot of the paper names any hours not yet on a pay report. Those hours are not in the totals.
+
+The ledger shows the person's own pay only. It never shows company revenue. A payment's memo is the office's note, so the paper leaves it off. So the ledger is safe to hand to the person. You press **Print**, then print or save as PDF.
+
+The ledger took the place of the Pay statement. The Pay statement listed payments, so it left out a week that had none.
