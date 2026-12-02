@@ -87,7 +87,7 @@ import type { JobWorkMonths } from '../../lib/jobs/forecastWorkMonths'
 import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets } from '../../lib/jobs/lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseFacts } from '../../lib/jobs/lienReleaseFacts'
 
@@ -922,7 +922,7 @@ export default function LienFilingTabs({
 
   /** Save the release of the lien the tab is on. It names its affidavit, and a lien that has a release takes no second one. */
   const recordRelease = () => {
-    if (!releaseTarget || releaseTarget.release || releaseGate.hold) return
+    if (!releaseTarget || releaseTarget.release || releaseGate.hold || releasePaymentDayCheck(releasePaymentDate, todayYmd())) return
     return insertFiling(
       {
         kind: 'release_of_record',
@@ -1709,7 +1709,10 @@ export default function LienFilingTabs({
   const releasedWords = savedRelease ? releaseRecordedSentence(savedRelease) : null
   // A saved release whose check the bank sent back (#435, piece 6): do not record it, or the county's record stands.
   const releaseMoneyBack = savedRelease ? releaseMoneyBackWords({ recorded: Boolean(savedRelease.filed_at), payments: job.payments ?? [], bank: bankChecks, todayYmd: todayYmd(), mark: releaseFacts(savedRelease.fields).moneyBack, open: claim.openBalance }) : null
-  const releaseHeld: CSSProperties = releaseGate.hold ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
+  // The paper's payment date, held before the print and the save (v2.9179): a saved release cannot be corrected.
+  const releaseDayWhy = savedRelease ? null : releasePaymentDayCheck(releasePaymentDate, todayYmd())
+  const releaseDead = releaseGate.hold || Boolean(releaseDayWhy)
+  const releaseHeld: CSSProperties = releaseDead ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   const releaseTone = { red: 'var(--text-red-700)', amber: 'var(--text-amber-800)', green: 'var(--text-green-700)' }[releaseGate.tone]
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
   return (
@@ -1816,15 +1819,20 @@ export default function LienFilingTabs({
                   <span style={isMobile ? recordSheetLabel : { display: 'block', fontWeight: 500, marginBottom: '0.2rem' }}>Payment / satisfaction date</span>
                   <input type="date" value={releasePaymentDate} onChange={(e) => setReleasePaymentDate(e.target.value)} style={isMobile ? recordSheetField : { padding: '0.4rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem' }} />
                 </label>
+                {releaseDayWhy ? (
+                  <p data-lien-release-day-why role="alert" style={{ margin: '-0.4rem 0 0.7rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
+                    {releaseDayWhy}
+                  </p>
+                ) : null}
                 {isMobile ? <div style={{ marginBottom: '0.8rem' }}>{sheetSavedCopy}</div> : savedCopyRow}
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={printDoc} disabled={releaseGate.hold} style={{ ...releaseOutline, ...releaseHeld }}>
+                  <button type="button" onClick={printDoc} disabled={releaseDead} style={{ ...releaseOutline, ...releaseHeld }}>
                     Print for notarization
                   </button>
-                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy || releaseGate.hold} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseHeld }}>
+                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy || releaseDead} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseHeld }}>
                     {pdfBusy ? 'Building…' : 'Download PDF'}
                   </button>
-                  <button type="button" onClick={() => void recordRelease()} disabled={busy || releaseGate.hold} style={{ padding: '0.45rem 1rem', fontSize: '0.8125rem', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, cursor: busy ? 'wait' : 'pointer', fontWeight: 600, ...releasePhoneButton, ...(isMobile ? { gridColumn: '1 / -1' } : {}), ...releaseHeld }}>
+                  <button type="button" onClick={() => void recordRelease()} disabled={busy || releaseDead} style={{ padding: '0.45rem 1rem', fontSize: '0.8125rem', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, cursor: busy ? 'wait' : 'pointer', fontWeight: 600, ...releasePhoneButton, ...(isMobile ? { gridColumn: '1 / -1' } : {}), ...releaseHeld }}>
                     {busy ? 'Saving…' : 'Save release record'}
                   </button>
                 </div>

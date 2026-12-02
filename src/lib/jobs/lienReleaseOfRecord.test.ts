@@ -3,7 +3,7 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releasePaymentDayCheck, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -292,5 +292,18 @@ describe('a saved release held on the case’s mark (punch list #435, the return
     expect(plainSentence(releaseMoneyBackWords({ recorded: true, payments: [], bank: undefined, todayYmd: '2026-11-29', mark: MARK, open: 7420 }) ?? '')).toBe('Check 1184 came back Nov 27. The county’s record stands. Ask counsel.')
     expect(releaseMoneyBackWords({ recorded: false, payments: [check({ paid_on: '2026-12-01', payment_type: 'Wire', reference_number: null })], bank: [], todayYmd: '2026-12-02', mark: MARK, open: 0 })).toBeNull()
     expect(releaseMoneyBackWords({ recorded: false, payments: [], bank: [], todayYmd: '2026-11-29', mark: null, open: 7420 })).toBeNull()
+  })
+})
+
+describe('releasePaymentDayCheck (v2.9179)', () => {
+  it('lets a day up to today go on the paper', () => {
+    expect(releasePaymentDayCheck('2026-11-20', '2026-11-24')).toBeNull()
+    expect(releasePaymentDayCheck('2026-11-24', '2026-11-24')).toBeNull()
+  })
+
+  it('holds a cleared date, which printed as a dash, and a day still to come', () => {
+    expect(releasePaymentDayCheck('', '2026-11-24')).toBe(RELEASE_OF_RECORD_WORDS.payDayMissing)
+    expect(releasePaymentDayCheck('  ', '2026-11-24')).toBe(RELEASE_OF_RECORD_WORDS.payDayMissing)
+    expect(releasePaymentDayCheck('2026-11-25', '2026-11-24')).toBe(RELEASE_OF_RECORD_WORDS.payDayFuture)
   })
 })

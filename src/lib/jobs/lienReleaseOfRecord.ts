@@ -66,6 +66,9 @@ export const RELEASE_OF_RECORD_WORDS = {
   stampFailed: 'The release did not take the change.',
   futureDay: 'The county cannot have recorded it on a day still to come.',
   beforeLien: 'A release cannot be recorded before its lien was filed.',
+  /** Under the payment date while it cannot go on the paper (R4 of the release road's read, v2.9179). */
+  payDayMissing: 'Set the payment date. It prints on the release.',
+  payDayFuture: 'The payment date cannot be a day still to come.',
 } as const
 
 export type ReleaseState = 'none' | 'made' | 'recorded'
@@ -209,6 +212,17 @@ export function releaseSaveFields(paper: Record<string, unknown>, affidavitId: s
     ...(reason && why ? { [why === 'check' ? 'releasedBeforeClearedReason' : 'releasedUnpaidReason']: reason } : {}),
     ...(funds ? { releasedOnConfirmedFunds: { by: funds.by, name: funds.name, at: funds.at, note: funds.note } } : {}),
   }
+}
+
+/**
+ * Why the paper's payment date cannot go out, or null (v2.9179). The release swears payment *as of* this day, and the
+ * tab printed and saved it unchecked: cleared, the paper read *as of —*, and a day still to come was taken. A saved
+ * release cannot be corrected, only voided and made again, so the date is held here before the print and the save.
+ */
+export function releasePaymentDayCheck(day: string, todayYmd: string): string | null {
+  const ymd = (day ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return RELEASE_OF_RECORD_WORDS.payDayMissing
+  return ymd > todayYmd ? RELEASE_OF_RECORD_WORDS.payDayFuture : null
 }
 
 /** Why a recorded day cannot be kept, or null. */
