@@ -36,6 +36,7 @@ import { PermitBuildingSheet } from './PermitBuildingSheet'
 import { WhoPulledItSheet } from './WhoPulledItSheet'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
 import { reachWords, recordsReach } from '../../lib/research/permitReach'
+import { BANDS, BAND_WORDS, bandCounts, bandEmptyWords, bandLineWords, permitBand, type BandKey, type PermitBand } from '../../lib/research/permitBand'
 
 /**
  * Permits, the skim (punch list #302): step one. One permit on one card, best first, with two
@@ -48,6 +49,11 @@ import { reachWords, recordsReach } from '../../lib/research/permitReach'
  *
  * In `second` mode the same deck deals what someone else passed (permitSecondLook): the card says
  * who passed and why, Investigate sends it to Investigating under this person's name, and Pass closes it for good.
+ *
+ * Three presses stand over the deck (punch list #464, step 1), one a band of what we want: We want it,
+ * Acceptable, Likely not a fit, each with its count. None is lit when the deck opens, so the order is
+ * the one it always was. A press narrows the deck to its band, and a second press shows every permit
+ * again. The card says its band on a chip, and what fits, what is missing and what to watch for.
  */
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8125rem' }
 const cardStyle: CSSProperties = { position: 'relative', touchAction: 'pan-y', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }
@@ -65,6 +71,10 @@ const pill = (tone: 'green' | 'grey' | 'blue' | 'amber'): CSSProperties => ({
   background: tone === 'green' ? 'var(--bg-green-tint)' : tone === 'blue' ? 'var(--bg-blue-tint)' : tone === 'amber' ? 'var(--bg-amber-tint)' : 'var(--bg-200)',
   color: tone === 'green' ? 'var(--text-green-700)' : tone === 'blue' ? 'var(--text-blue-800)' : tone === 'amber' ? 'var(--text-amber-800)' : 'var(--text-700)',
 })
+/** A band's mark: the edge of its press and the colour of its chip. Marks, so the three stay apart in both themes. */
+const BAND_EDGE: Record<BandKey, string> = { want: 'var(--text-green-700)', acceptable: 'var(--text-amber-700)', not_fit: 'var(--border-strong)' }
+const BAND_PILL: Record<BandKey, 'green' | 'amber' | 'grey'> = { want: 'green', acceptable: 'amber', not_fit: 'grey' }
+const bandLine: CSSProperties = { fontSize: '0.8125rem', lineHeight: 1.45, marginTop: 2 }
 const keyCap: CSSProperties = { font: 'inherit', fontSize: '0.6875rem', fontWeight: 600, border: '1px solid currentColor', borderRadius: 4, padding: '0 5px', opacity: 0.75 }
 
 type Pending = { card: SkimCard; answer: SkimAnswer; reasonCode: PassReasonCode | null; forUserId: string | null }
@@ -132,6 +142,8 @@ export function PermitSkimDeck({
   const cardRef = useRef<HTMLDivElement | null>(null)
   const drag = useRef<{ id: number; x: number; y: number; width: number; live: boolean } | null>(null)
   const [dx, setDx] = useState(0)
+  /** The band the deck is narrowed to. None when it opens: every permit, best first. */
+  const [bandOn, setBandOn] = useState<BandKey | null>(null)
 
   // Our history with the names in the deck alone, one read, fail-soft: the deck stands without it.
   const waitingKeys = useMemo(() => [...new Set(rowsAboveFloor(rows, floor).filter((r) => (mode === 'second' ? waitsOnSecondLook(r, authUserId) : placeOf(r).place === 'skim')).flatMap((r) => contactKeys(r.contact)))].sort().join('|'), [rows, floor, mode, authUserId])
@@ -149,14 +161,19 @@ export function PermitSkimDeck({
     }
   }, [waitingKeys])
 
-  const deck = useMemo(() => {
+  const { deck, bands } = useMemo(() => {
     const ctx = { todayYmd, office, history, scoreMiles: scoresMiles(city, office), ...skimBuilderContext(rows) }
-    return (mode === 'second' ? secondLookDeck(rows, ctx, floor, authUserId) : skimDeck(rows, ctx, floor)).filter((c) => !done.has(c.row.id))
+    const cards = (mode === 'second' ? secondLookDeck(rows, ctx, floor, authUserId) : skimDeck(rows, ctx, floor)).filter((c) => !done.has(c.row.id))
+    // Each card read against what we want. The order stays the score's.
+    return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx)])) }
   }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city])
+  const counts = useMemo(() => bandCounts(bands.values()), [bands])
+  /** The cards dealt: the whole deck, or the one band a person pressed. */
+  const dealt = useMemo(() => (bandOn ? deck.filter((c) => bands.get(c.row.id)?.band === bandOn) : deck), [deck, bands, bandOn])
   // How far back the builder's count can see (punch list #307): the day the records start, or a year.
   const recordsStart = usePermitRecordsStart(city)
   const reach = reachWords(recordsReach(recordsStart, todayYmd), todayYmd)
-  const top = deck[0] ?? null
+  const top = dealt[0] ?? null
   // A kept permit the tab has not yet been told about is still held here, so the press counts it.
   const keptCount = useMemo(() => placeCounts(rows, floor).kept + (pending?.answer === 'keep' ? 1 : 0), [rows, floor, pending])
 
@@ -390,6 +407,28 @@ export function PermitSkimDeck({
     </div>
   )
 
+  const bandPresses = deck.length > 0 && (
+    <div role="group" aria-label="What we want, in three bands" style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 } : { display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      {BANDS.map((b) => {
+        const on = bandOn === b
+        return (
+          <button
+            key={b}
+            type="button"
+            aria-pressed={on}
+            aria-label={`${counts[b]} ${BAND_WORDS[b]}`}
+            onClick={() => setBandOn(on ? null : b)}
+            title={on ? 'Show every permit again' : `Deal only ${BAND_WORDS[b]}`}
+            style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'baseline', gap: isMobile ? 0 : 8, minHeight: 44, minWidth: 0, padding: isMobile ? '5px 8px' : '6px 12px', borderRadius: 8, border: '1px solid var(--border)', borderLeft: `4px solid ${BAND_EDGE[b]}`, background: 'var(--surface)', color: 'var(--text)', fontFamily: 'inherit', fontSize: isMobile ? '0.75rem' : '0.875rem', textAlign: 'left', cursor: 'pointer', outline: on ? '2px solid #2563eb' : undefined, outlineOffset: on ? 1 : undefined }}
+          >
+            <b style={{ fontSize: '1.125rem', lineHeight: 1.2 }}>{counts[b]}</b>
+            <span style={{ whiteSpace: 'nowrap' }}>{BAND_WORDS[b]}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+
   if (loading) return <div style={muted}>Reading the permits…</div>
   if (error) {
     return (
@@ -398,6 +437,20 @@ export function PermitSkimDeck({
         <button type="button" onClick={onReload} style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px', fontSize: '0.8125rem', cursor: 'pointer' }}>
           Retry
         </button>
+      </div>
+    )
+  }
+
+  if (!top && bandOn && deck.length > 0) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {bandPresses}
+        <div style={{ maxWidth: 560, margin: '0 auto', width: '100%' }}>
+          <div style={{ ...cardStyle, padding: '1.5rem 1rem', textAlign: 'center' }}>
+            <EmptyState main={bandEmptyWords(bandOn, mode === 'second')} next={{ label: 'Show every permit', onPress: () => setBandOn(null) }} tail={`deals the ${deck.length} that still ${deck.length === 1 ? 'waits' : 'wait'}.`} compact />
+          </div>
+          {bar}
+        </div>
       </div>
     )
   }
@@ -432,6 +485,27 @@ export function PermitSkimDeck({
   const where = [row.address ?? row.permit_number, row.zip].filter(Boolean).join(', ')
   const far = milesWords(top.miles)
   const side = skimCardSidePadding(isMobile)
+  const band = bands.get(row.id) ?? null
+  const passPress = (
+    <button type="button" onClick={() => answer(top, 'pass')} style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10, minHeight: isMobile ? 52 : 44, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      {!isMobile && (
+        <kbd aria-hidden="true" style={keyCap}>
+          ←
+        </kbd>
+      )}
+      Pass
+    </button>
+  )
+  const keepPress = (
+    <button type="button" onClick={() => answer(top, 'keep')} style={{ background: '#15803d', color: '#ffffff', border: 0, borderRadius: 10, minHeight: isMobile ? 52 : 44, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      Investigate
+      {!isMobile && (
+        <kbd aria-hidden="true" style={keyCap}>
+          →
+        </kbd>
+      )}
+    </button>
+  )
   // A second-look card says the pass in its amber line, so its history starts one answer earlier.
   const past = cardHistory(histories.get(row.id) ?? [], 2, mode === 'second' ? 1 : 0)
   const earlier = earlierWords(past.earlier)
@@ -460,13 +534,40 @@ export function PermitSkimDeck({
       <PermitSkimLook row={row} milesWords={far} compact={isMobile} />
       {mode === 'second' && <div style={{ padding: `7px ${side}px`, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', fontSize: '0.8125rem', fontWeight: 600 }}>{passedByWords(row, todayYmd)}</div>}
       <div style={{ padding: `14px ${side}px 4px` }}>
-        <div style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
-          {row.work_type ?? 'Permit'} · {filedWords(row, todayYmd)}
+        {/* The head: what it is and its band, where, when and who, then the three lines. At a desk the two answers stand at its right. */}
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 150px', gap: '6px 14px', alignItems: 'center', marginBottom: 10 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>{row.work_type ?? 'Permit'}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
+              <h3 style={{ margin: 0, fontSize: '1.1875rem', lineHeight: 1.25 }}>{skimTitle(row)}</h3>
+              {band && <span style={pill(BAND_PILL[band.band])}>{BAND_WORDS[band.band]}</span>}
+            </div>
+            <div style={{ fontSize: '0.9375rem', marginTop: 2 }}>{skimMoney(row)}</div>
+            <div style={{ ...muted, marginTop: 6, overflowWrap: 'anywhere' }}>
+              <span style={{ color: 'var(--text)' }}>{where}</span>
+              {[filedWords(row, todayYmd), row.contact].filter(Boolean).map((w) => ` · ${w}`).join('')}
+            </div>
+            {band && (
+              <div style={{ marginTop: 4 }}>
+                <div style={bandLine}>
+                  <b style={{ color: 'var(--text-green-700)' }}>Fits.</b> {bandLineWords(band.fits)}
+                </div>
+                <div style={bandLine}>
+                  <b style={{ color: 'var(--text-amber-800)' }}>Missing.</b> {bandLineWords(band.missing)}
+                </div>
+                <div style={bandLine}>
+                  <b style={{ color: 'var(--text-red-700)' }}>Watch for.</b> {bandLineWords(band.watch)}
+                </div>
+              </div>
+            )}
+          </div>
+          {!isMobile && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {keepPress}
+              {passPress}
+            </div>
+          )}
         </div>
-        <h3 style={{ margin: '2px 0 0', fontSize: '1.1875rem', lineHeight: 1.25 }}>{skimTitle(row)}</h3>
-        <div style={{ fontSize: '0.9375rem', marginTop: 2 }}>{skimMoney(row)}</div>
-        <div style={{ fontSize: '0.875rem', marginTop: 6 }}>{where}</div>
-        <div style={{ fontSize: '0.75rem', color: 'var(--text-green-700)', margin: '4px 0 10px' }}>{top.why}</div>
 
         <div style={factRow}>
           <span style={factName}>Who</span>
@@ -537,24 +638,13 @@ export function PermitSkimDeck({
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: `12px ${side}px ${isMobile ? 12 : 16}px`, ...(isMobile ? stickyAnswers : null) }}>
-        <button type="button" onClick={() => answer(top, 'pass')} style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10, minHeight: 52, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          {!isMobile && (
-            <kbd aria-hidden="true" style={keyCap}>
-              ←
-            </kbd>
-          )}
-          Pass
-        </button>
-        <button type="button" onClick={() => answer(top, 'keep')} style={{ background: '#15803d', color: '#ffffff', border: 0, borderRadius: 10, minHeight: 52, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-          Investigate
-          {!isMobile && (
-            <kbd aria-hidden="true" style={keyCap}>
-              →
-            </kbd>
-          )}
-        </button>
-      </div>
+      {/* On a phone the two answers keep the foot of the screen, Pass at the left as a swipe left passes. */}
+      {isMobile && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, padding: `12px ${side}px 12px`, ...stickyAnswers }}>
+          {passPress}
+          {keepPress}
+        </div>
+      )}
     </div>
   )
 
@@ -567,12 +657,14 @@ export function PermitSkimDeck({
         </div>
       )}
 
+      {bandPresses}
+
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '220px minmax(0, 560px)', gap: 14, alignItems: 'start' }}>
         {!isMobile && (
           <div>
-            <div style={{ ...factName, marginBottom: 4 }}>Up next · best first</div>
+            <div style={{ ...factName, marginBottom: 4 }}>{bandOn ? `${BAND_WORDS[bandOn]} · best first` : 'Up next · best first'}</div>
             <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden', fontSize: '0.8125rem' }}>
-              {deck.slice(0, 6).map((c, i) => (
+              {dealt.slice(0, 6).map((c, i) => (
                 <div key={c.row.id} style={{ padding: '7px 10px', borderTop: i === 0 ? 0 : '1px solid var(--border)', background: i === 0 ? 'var(--bg-blue-tint)' : undefined }}>
                   <strong style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{skimTitle(c.row)}</strong>
                   <span style={{ ...muted, fontSize: '0.72rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -580,7 +672,7 @@ export function PermitSkimDeck({
                   </span>
                 </div>
               ))}
-              {deck.length > 6 && <div style={{ ...muted, padding: '7px 10px', borderTop: '1px solid var(--border)', fontSize: '0.72rem' }}>and {deck.length - 6} more</div>}
+              {dealt.length > 6 && <div style={{ ...muted, padding: '7px 10px', borderTop: '1px solid var(--border)', fontSize: '0.72rem' }}>and {dealt.length - 6} more</div>}
             </div>
             {answered > 0 && (
               <div style={{ ...muted, fontSize: '0.75rem', paddingTop: 6 }}>

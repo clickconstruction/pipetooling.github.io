@@ -401,6 +401,9 @@ Since v2.8776 **Hires** is one top tab where State roll and Hiring were two, so 
 Since v2.8778 a prospect's card has **Open their thread**, the door to their Messages thread: the contact on their row or one made through `contact_for_prospect`, then `/messages?thread=`, so a text, an email or a logged call puts the person in Follow up (`src/lib/prospects/threadDoor.ts`), and Overview's Contact step counts the ones who wait on us there.
 Since v2.8779 the Prospect List sits a called row with no touch in 30 days by whether it ever picked up: **Answered before**, first and open, and **Old list**, closed, where Going cold and Cold were (`prospectListGrouping.ts`).
 Since v2.8780 a call logged on the deck is written on the person's Messages thread too, once they have one: an Answered with words as a logged call (`log_call`), a call nobody picked up as a team note (`deckCallLine`).
+A permit's **band** (v2.9196, punch list #464, `permitBand.ts`) is how well it fits what we want: **We want it**, **Acceptable** or **Likely not a fit**.
+A permit lands in the lowest band any one line of the **sheet** puts it in, the sheet being what we want by kind of work, size, distance, builder and timing, a constant (`TODAYS_SHEET`) until it gets its table.
+The skim says a card's band on a chip and in three lines, **Fits**, **Missing** and **Watch for**, and three presses over the deck narrow it to one band.
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
@@ -5540,6 +5543,12 @@ a part may carry several.
 It is the first key the part matcher tries (`matchRow` in `src/lib/materials/partMatch.ts`), ahead of the model number and the words.
 Punch list #298 calls the same table the crosswalk.
 Not the **model number**, which is the maker's and is read out of the part's name.
+
+### Bundle price not in use
+A fixture on a bid's takeoff whose part lines match an assembly on file exactly, where a supply house has quoted that assembly whole (punch list #474, v2.9191).
+The Takeoffs tab lists them in one quiet row above both views, each with what its part lines add up to beside the house's price, and **Use** puts one bundle line in place of the part lines.
+The match is by parts and never by memory (`bundlePricesNotInUse` in `src/lib/bids/bundlePriceNotInUse.ts`), so a fixture whose lines changed since drops off the list.
+Nothing changes by itself, and a sent bid shows the figures with no press.
 
 ### Price sheet
 A supply house's quote read into rows (punch list #308): a `supply_papers` row of kind `quote` with `came_by = 'sheet'`, its fixtures in `supply_paper_groups` and its rows in `supply_paper_lines`.
