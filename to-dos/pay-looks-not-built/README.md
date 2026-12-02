@@ -2,7 +2,7 @@
 name: "Pay: three things the looks found and nobody built (a settled row that will not go, a Delete that asks nothing, a date's words with no year)"
 number: 481
 group: ready
-status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · step 1 built the same night (v2.9185) · steps 2 and 3 not started
+status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built · step 1 merged (v2.9185) · steps 2 and 3 open, not merged · none walked on the live site
 summary: >
   A walker made hours, a pay report and a part payment for a ZZ Test person, then deleted all
   three. It found three things. The person keeps a Settle up row that reads settled, with a dash
@@ -10,11 +10,10 @@ summary: >
   nothing. And when a day is too early, the field says to pick a day or later and names no year.
   Each was checked against the code. The first two are small and client only. The third is the
   sentence of a shared field that every date value in place across the app reads.
-next: Step 2, finding 805, once call 2 is answered. First read which of the three lists still carries the name after the deletes.
-ask: owner · decide · Two picks are on the card's table. When a day is too early, does the field always name the year?
-size: S as a train of three (XS · S · S); left: steps 2 and 3
-blocker: Step 1 is built. Step 2 waits on call 2. Step 3 waits on call 1.
-opinion: build — step 1 is done, and it was the one that could cost a real payment. Steps 2 and 3 are small once their calls are answered.
+next: The merges of PR #10682 and PR #10685. Then the three redeploys step 3 owes (`customer-portal`, `submit-portal-request`, `dev-mcp`), and the three looks under How to verify.
+size: S as a train of three (XS · S · S); left: two merges, three redeploys and the looks (XS)
+blocker: Nothing waits on a person's word. Steps 2 and 3 are open PRs. Step 3 owes three redeploys once it merges.
+opinion: build — every step is built and both calls are answered. What is left is two merges, three redeploys and the looks.
 mockup: not required — a confirm window of the house shape, a row that is no longer drawn, and one sentence.
 ---
 
@@ -57,10 +56,7 @@ opens. The desk held 763 and 806 together for one small PR and built neither.
 
 ## The calls left open
 
-| # | Question | Your pick | The other way |
-| --- | --- | --- | --- |
-| 1 | When a day is too early, does the field name the year? | **Only when the year differs.** *Pick Apr 1, 2026 or later.* when the day typed is in another year, and *Pick Apr 1 or later.* otherwise. This was the looking thread's pick too. | Always. One rule, and a longer sentence on every date field. |
-| 2 | Does a settled row with nothing under it go for everyone, or only when asked? | **It is not drawn.** Nothing is lost, since nothing is under it. | A press on the row, **Remove from Settle up**. It keeps the row until a person decides. |
+None. Both calls were answered on 2026-12-02 (UTC). They are under *The owner's answers*, below.
 
 ## How to verify
 
@@ -68,12 +64,28 @@ opens. The desk held 763 and 806 together for one small PR and built neither.
   window, cancel, and see the payment still there. Then delete it.
 - **Step 2.** The same ZZ Test person: delete the report and the hours. The row is gone. A
   person paid in full still shows as settled. One such row stands on a ZZ Test person today.
-- **Step 3.** A day in last year typed into a field whose floor is this year names the year.
+- **Step 3.** A day in last year typed into a field whose floor is this year names the year. A
+  day in the same year names none. A number value in place opens with its value selected.
 
 ## Where it stands
 
 Written on 2026-12-02 (UTC).
 
 - **Step 1, finding 807: built.** v2.9185, PR #10659, merged on 2026-12-02 (UTC). A payment's **Delete** opens a confirm window whose button says **Delete payment**. Its words name the amount, the day paid, the person and the week. Nothing is deleted before the press. Held by a kernel test and a render test of the real tab. Not yet walked on the live site: the check under *How to verify* is still to do.
-- **Step 2, finding 805: not started.** It waits on call 2.
-- **Step 3, findings 806 and 763: not started.** It waits on call 1.
+- **Step 2, finding 805: built.** v2.9198, PR #10682, open and not merged. `buildSettleUpBoard` leaves out a name with no offset, no pay report and no counted hours. The list that held the name was read: deleted hours leave day rows of zero hours behind, and the board made a row for every name on a day row. A person paid in full keeps their row. Client only. Not walked on the live site.
+- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, open and not merged. The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. Not walked on the live site.
+- **Step 3 owes three redeploys** once it merges: `customer-portal`, `submit-portal-request` and `dev-mcp`. The kernel is copied into the edge functions, so their copy changes. What they do does not change.
+- **Left:** the two merges, the three redeploys, and the three looks under *How to verify*.
+
+## The owner's answers, 2026-12-02 (UTC)
+
+The managing session of run 18 put both calls to the owner, each with its pick. The owner's words covered these two and calls on another card. They are quoted as that session relayed them:
+
+> every other A call is correct
+
+So each pick stands.
+
+| # | Question | The answer | The way not taken |
+| --- | --- | --- | --- |
+| 1 | When a day is too early, does the field name the year? | **Only when the year differs.** *Pick Apr 1, 2026 or later.* when the day typed is in another year, and *Pick Apr 1 or later.* otherwise. Step 3 builds it. | Always. One rule, and a longer sentence on every date field. |
+| 2 | Does a settled row with nothing under it go for everyone, or only when asked? | **It is not drawn.** Nothing is lost, since nothing is under it. Step 2 builds it. | A press on the row, **Remove from Settle up**. It keeps the row until a person decides. |

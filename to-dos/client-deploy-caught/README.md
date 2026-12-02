@@ -84,7 +84,22 @@ Times are UTC and were read on GitHub that night.
    thread which merges a client change reads the deploy, by step 5's check, and not the merge
    alone.
 
-## The calls left open
+## The owner's answers, 2026-12-02 (UTC)
+
+The managing session of run 18 put the card's four calls to the owner, each with its pick. The owner's words are quoted as that session relayed them:
+
+> e. all your picks
+
+So all four picks stand.
+
+1. **The build runs on the merge queue's build alone.** The pick was made on the condition that step 1 says it adds little.
+2. **One GitHub issue tells of a failed deploy.** A failed deploy opens it and the next green one closes it.
+3. **A failed deploy does not stop the merge queue.**
+4. **The live commit is read from a small file beside the page,** with the commit and the time.
+
+Steps 3, 4 and 5 wait on no call now.
+
+## The four calls as they were asked, all answered
 
 | # | Question | Your pick | The other way |
 | --- | --- | --- | --- |
