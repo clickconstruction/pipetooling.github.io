@@ -64,7 +64,7 @@ The list under the code fills in by itself. You press nothing.
 {{chip:green|Signed}} Lena Park signed.
 :::
 
-A line keeps the name the person typed on the code's page. Someone may sign with another name. Their line then adds *signed as* and that name.
+A line keeps the name the person typed on the code's page. Someone may sign with another name. Their line then adds *signed as* and that name. The paper's signed record shows both names too.
 
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
