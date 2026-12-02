@@ -4488,16 +4488,6 @@ A salaried estimator, who has no clock out, keeps the day's list there.
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
-### Break (the clock bar's press)
-One press on the Dashboard clock bar that stops a person's time, and **Back to work**, the press that starts it again (punch list #473, `to-dos/clock-break/`).
-A break is a clock out and a clock in with no window between them: Break ends the open session on its own job or bid, and Back to work starts the next one there with the same plan.
-The time between is off the clock, so it is not paid, and nothing new is stored on the server.
-The device that pressed Break remembers the break and draws **On a break** until a session opens or the company's day turns.
-Break is drawn wherever Clock Out is, so a salaried person has none.
-The card check, the review and the day's bids come once, at the Clock Out that ends the day.
-
-**Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx`
-
 ### Gap line (off the clock, between two sessions)
 The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).
 A gap is a minute or more with no session open, measured from the latest clock out of the day to the next clock in.
@@ -4509,6 +4499,16 @@ Where the line does not sit between its two sessions, it leads with the person's
 In the My Time day editor the strip between two groups of sessions reads the same words.
 
 **Code**: kernel `lib/clock/sessionGaps.ts` · `components/clock-sessions/ClockSessionsTable.tsx` (`gapsAmong`) · `components/my-time-day-editor/MyTimeDayTimelineBody.tsx`
+
+### Break (the clock bar's press)
+One press on the Dashboard clock bar that stops a person's time, and **Back to work**, the press that starts it again (punch list #473, `to-dos/clock-break/`).
+A break is a clock out and a clock in with no window between them: Break ends the open session on its own job or bid, and Back to work starts the next one there with the same plan.
+The time between is off the clock, so it is not paid, and nothing new is stored on the server.
+The device that pressed Break remembers the break and draws **On a break** until a session opens or the company's day turns.
+Break is drawn wherever Clock Out is, so a salaried person has none.
+The card check, the review and the day's bids come once, at the Clock Out that ends the day.
+
+**Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx`
 
 ### Utilization · hours you can work (People)
 The Utilization train (punch list #284, a design spike the owner ran on 2026-11-08): the hours each person said they can work against what the clock recorded, so a dev sees when to add people or use people more.
