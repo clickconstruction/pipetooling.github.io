@@ -78,6 +78,15 @@ export default function SigningCodePage() {
   const inPerson = codeInPersonFromSearch(search)
   const [lang, setLang] = useState<CodeLang>('en')
   const words = CODE_PAGE_WORDS[lang]
+  // The page says which language it reads in (finding 829), so a screen reader speaks Spanish words as Spanish.
+  // The next page reads in its own language, so leaving puts back what was there.
+  useEffect(() => {
+    const before = document.documentElement.lang
+    document.documentElement.lang = lang
+    return () => {
+      document.documentElement.lang = before
+    }
+  }, [lang])
   /** Each box is named by a label of its own, so a screen reader says the box's name and nothing else (finding 721). */
   const ids = useId()
 

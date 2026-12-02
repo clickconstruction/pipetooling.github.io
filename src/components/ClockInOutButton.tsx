@@ -39,6 +39,8 @@ import { bidDayPressLabel } from '../lib/clock/bidDay'
 import { saveMyBidDay } from '../lib/clock/bidDayIo'
 import { useClockOutBidDay } from '../hooks/useClockOutBidDay'
 import { useClockBreak } from '../hooks/useClockBreak'
+import { useClockBreakDoor } from '../contexts/ClockBreakDoorContext'
+import { NO_CLOCK_BREAK } from '../lib/clock/clockBreakDoor'
 import { BreakPress, OnBreakRow } from './clock/ClockBreakPresses'
 import ClockOutBidDay from './clock/ClockOutBidDay'
 import {
@@ -249,6 +251,7 @@ export default function ClockInOutButton({
   const { showToast } = useToastContext()
   const { notifyFirstClockInOfDay } = useDailyGoalsGate()
   const { registerUpdateFocusOpener, registerUpdateFocusApplyDirect, registerClockOutOpener, notifySessionChanged } = useUpdateFocusOpenerBridge()
+  const { register: registerClockBreakDoor, publish: publishClockBreak } = useClockBreakDoor()
   const [openSession, setOpenSession] = useState<OpenSession | null>(null)
   const [todaySessions, setTodaySessions] = useState<TodaySession[]>([])
   const [totalSecondsToday, setTotalSecondsToday] = useState(0)
@@ -1133,6 +1136,25 @@ export default function ClockInOutButton({
       await fetchSessions()
     },
   })
+
+  // The break's door (punch list #473, step 3): on Job Mode this bar is out of sight, so the card draws Break and
+  // the break in hand and asks here. The presses are handed over once and read the latest hook through the ref.
+  const clockBreakRef = useRef(clockBreak)
+  clockBreakRef.current = clockBreak
+  useEffect(() => {
+    registerClockBreakDoor({
+      takeBreak: (about) => void clockBreakRef.current.takeBreak(about),
+      backToWork: () => void clockBreakRef.current.backToWork(),
+      endBreak: () => clockBreakRef.current.endBreak(),
+    })
+    return () => {
+      registerClockBreakDoor(null)
+      publishClockBreak(NO_CLOCK_BREAK)
+    }
+  }, [registerClockBreakDoor, publishClockBreak])
+  useEffect(() => {
+    publishClockBreak({ offered: clockBreak.offered, inHand: clockBreak.inHand, sending: clockBreak.sending })
+  }, [publishClockBreak, clockBreak.offered, clockBreak.inHand, clockBreak.sending])
 
   function handleOpenClockInModal() {
     if (!userId || !userName?.trim() || openSession) return

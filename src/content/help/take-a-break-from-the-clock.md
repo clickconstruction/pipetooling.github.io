@@ -2,7 +2,7 @@
 title: take a break and stop my time in one press
 category: Field Work
 roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
-keywords: break, lunch, stop my time, pause, pause the clock, back to work, one click, one press, clock out for lunch, off the clock, done for the day, clock in again, same bid, same job
+keywords: break, lunch, job mode, stop my time, pause, pause the clock, back to work, one click, one press, clock out for lunch, off the clock, done for the day, clock in again, same bid, same job
 order: 44
 where: /dashboard
 ---
@@ -53,6 +53,28 @@ Your time already stopped when you pressed Break. **Done for the day** changes n
 :::fold What if I end my day from a break?
 Nothing is lost from your hours. The questions at clock out are not asked that day. If you list your bids at clock out, press **Back to work** first and then **Clock Out**.
 :::
+
+## On Job Mode
+
+Job Mode has the same two presses. Break and Back to work do the same thing there.
+
+:::cards
+
+:::card At a desk
+**Break** is a quiet press under the card, beside **Clock out**.
+:::
+
+:::card On a phone
+**Break** is on the row at the foot of the screen, before **Clock out**.
+:::
+
+:::
+
+While you are on a break the card says **On a break** near its top. At a desk {{button:green|Back to work}} is in that band. On a phone it is on the row at the foot of the screen.
+
+The day's big press still works on a break. Press it to go to a different job instead.
+
+Break is not offered while you are on the way to a job. Press **I'm here** first.
 
 ## With no signal
 

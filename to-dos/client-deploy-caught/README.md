@@ -2,7 +2,7 @@
 name: "A broken client deploy is caught before it merges, and seen within minutes when it is not"
 number: 480
 group: ready
-status: written 2026-12-02 (UTC), the night every client deploy failed for two hours and nobody saw it · read in the workflows on main the same night · the one mend of that night is merged · nothing else is built · step 1 is a measurement
+status: written 2026-12-02 (UTC), the night every client deploy failed for two hours and nobody saw it · read in the workflows on main the same night · the one mend of that night is merged · step 1, the measurement, made the same night · nothing else is built
 summary: >
   On 2026-12-02 a merged change put the words of a source file's name in a comment in the page's
   shell. The deploy's own check refuses a built page that holds those words. Every client deploy
@@ -11,10 +11,9 @@ summary: >
   after the merge, because only the deploy builds the client. This card moves that check to where
   a PR fails on it, makes a failed deploy on main reach a person or a session, and gives a way to
   read which commit is live. Step 1 measures what a build would add to the merge queue.
-next: Step 1, the measurement. How long a build and the deploy's own checks take on a runner, against the merge queue's time today.
-ask: owner · decide · Four picks are on the card's table. Who is told when a deploy on main fails, and how?
-size: M as a train of six (XS · S · S · S · S · XS); left: all six
-blocker: Step 1 has none. Step 3 waits on step 1's number and on call 1.
+next: Step 2, the deploy's checks as one script. Step 3 waits on call 1, which now has step 1's numbers under it.
+size: M as a train of six (XS · S · S · S · S · XS); left: steps 2 to 6
+blocker: Step 1 is made. Step 2 has none. Step 3 waits on call 1. Step 4 waits on calls 2 and 3. Step 5 waits on call 4.
 opinion: build — twenty-nine merges went unseen on the live site for two hours, and the same hole is open for any change to the page's shell
 mockup: not required — workflows and scripts. No screen changes.
 ---
@@ -84,7 +83,7 @@ Times are UTC and were read on GitHub that night.
    thread which merges a client change reads the deploy, by step 5's check, and not the merge
    alone.
 
-## The calls left open
+## The four calls as they were asked, all answered
 
 | # | Question | Your pick | The other way |
 | --- | --- | --- | --- |
@@ -92,6 +91,65 @@ Times are UTC and were read on GitHub that night.
 | 2 | Who is told when a deploy on `main` fails? | **One GitHub issue,** opened by the failed run and closed by the next green one. A session reads it with `gh`, and a person gets GitHub's own mail. | A push to the devs' phones from the app. Faster to a person, and it needs a function and a secret in the workflow. |
 | 3 | Does a failed deploy stop the merge queue? | **No.** The issue says how many merges wait. A stop would hold every thread for one red run. | Yes. Nothing more piles up behind a broken deploy. |
 | 4 | How is the live commit read? | **A small file beside the page,** with the commit and the time. | From the file names in the live `sw.js`. It changes nothing in the build, and it names no commit. |
+
+## The owner's answers, 2026-12-02 (UTC)
+
+The managing session of run 18 put the card's four calls to the owner, each with its pick. The owner's words are quoted as that session relayed them:
+
+> e. all your picks
+
+So all four picks stand.
+
+1. **The build runs on the merge queue's build alone.** The pick was made on the condition that step 1 says it adds little. *Step 1's measurement*, below, says it stands on its numbers.
+2. **One GitHub issue tells of a failed deploy.** A failed deploy opens it and the next green one closes it.
+3. **A failed deploy does not stop the merge queue.**
+4. **The live commit is read from a small file beside the page,** with the commit and the time.
+
+Steps 3, 4 and 5 wait on no call now.
+
+## Step 1's measurement, made 2026-12-02 (UTC)
+
+Read from GitHub's own record of finished runs, with `gh`. Nothing was run and nothing was built.
+The runs are the last twelve green deploys of `main` and the last twelve green builds of the merge
+queue, all from 2026-12-01 23:44 to 2026-12-02 18:36 UTC.
+
+**The build, on a runner.**
+
+| What | Time | From |
+| --- | --- | --- |
+| The deploy's **Build** step, `npm run build` | 6 min 26 s to 10 min 12 s. The middle of twelve is 7 min 40 s. | twelve runs |
+| Of that, the typecheck (`scripts/tsc-build.mjs`) | 4 min 32 s to 7 min 40 s | four runs' logs |
+| Of that, the `vite build` with the share pages and the worker | 1 min 55 s to 2 min 31 s | the same four |
+| The **Verify build output** step | under 1 second, every time | twelve runs |
+| The whole build job, with checkout, install and Chromium | 8 min 52 s to 13 min 34 s. The middle is 12 min 3 s. | twelve runs |
+
+**The merge queue's build today.**
+
+| What | Time | From |
+| --- | --- | --- |
+| A build with a code change in it, start to green | 12 min 48 s to 16 min 33 s. The middle of nine is 15 min 8 s. | nine runs |
+| Its longest job, a shard of the tests | about 16 minutes | one run read by job |
+| Its **typecheck, lint and the checks** job | about 5 min 20 s | two runs read by job |
+| A build with docs alone in it | about 5 min 25 s | two runs |
+
+**What the numbers say for call 1.**
+
+- Most of `npm run build` is a typecheck the queue's build already makes. The part only the deploy
+  makes today is the `vite build`, about 2 to 2.5 minutes, and the verify step, under a second.
+- **As a job of its own on the queue's build,** the `vite build` and the script of step 2 take
+  about 4 to 5 minutes with checkout and install. With Chromium for the share cards it is up to 3
+  minutes more on a cold runner. That is under the 15 minutes a code build waits on its tests. So
+  it adds nothing to the wait of a build with code in it. It costs one more runner for those
+  minutes. The queue's build already takes 4 runners of the org's 20.
+- **A build with docs alone** is green in about 5.5 minutes today. A build job beside it would be
+  about as long, so it adds little there, and nothing if such a build skips it.
+- **Inside the typecheck job instead,** the same work makes that job about 8 minutes, still under
+  the tests. It takes no runner more.
+- So the pick of call 1 stands on these numbers: the merge queue's build alone.
+
+Not measured: a `vite build` with no typecheck before it was never run alone on a runner, so the
+2 to 2.5 minutes is read from inside the deploy's logs. Whether the share cards' Chromium must be
+installed for the check, or the build can skip the cards there, was not read.
 
 ## How to verify
 
@@ -105,5 +163,9 @@ Times are UTC and were read on GitHub that night.
 
 ## Where it stands
 
-Written on 2026-12-02 (UTC). The comment is reworded and one test holds it. Nothing else on this
-card is started.
+Written on 2026-12-02 (UTC). The comment is reworded and one test holds it.
+
+- **Step 1, the measurement: made** on 2026-12-02 (UTC), from GitHub's record of finished runs.
+  It is under *Step 1's measurement*. Nothing was built.
+- **Steps 2 to 6: not started.** Step 2 needs no call. The four calls went to the owner's sheet
+  on 2026-12-02 (UTC).
