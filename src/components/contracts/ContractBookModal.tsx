@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { useWindowCursor } from '../../hooks/useWindowCursor'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
@@ -384,13 +384,21 @@ export function ContractBookModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once as a form opens: what it holds later is the change
   }, [formKey])
   const unsaved = open && libraryFormUnsaved(formStart, formKey, formMark)
-  useEffect(() => {
+  // Told as the draw lands, not after it (finding 771): a close pressed right after a letter reads this answer, so
+  // it has to be the one the letter made. A layout effect runs inside the draw's own commit.
+  const unsavedNow = useRef(false)
+  useLayoutEffect(() => {
+    unsavedNow.current = unsaved
     onUnsaved?.(unsaved)
-    return () => onUnsaved?.(false)
+    return () => {
+      unsavedNow.current = false
+      onUnsaved?.(false)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the window's handler is its own to keep steady
   }, [unsaved])
+  const readUnsaved = useCallback(() => unsavedNow.current, [])
   // Opened by itself, this window asks before it closes on a changed form. Inside the library the window round it asks.
-  const closeAsk = useLibraryCloseAsk(open && !embedded, unsaved, onClose)
+  const closeAsk = useLibraryCloseAsk(open && !embedded, readUnsaved, onClose)
 
   useEffect(() => {
     if (!open) return

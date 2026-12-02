@@ -1266,8 +1266,10 @@ export default function ClockInOutButton({
     setClockOutReviewFailure(null)
     setError(null)
     try {
-      // With a list, the note the office reads is the list, one line a bid, then what the person typed.
-      const notesTrim = clockOutListAnswers ? bidDay.noteWith(clockOutReviewNotes) : clockOutReviewNotes.trim()
+      // The note is what the person typed and nothing else. The list is kept as rows, and the office reads those as
+      // labels beside the hours (punch list #469). An empty box leaves the session the note it has, which is the
+      // plan typed at clock in: the server keeps a note it is given no words to put in its place.
+      const notesTrim = clockOutReviewNotes.trim()
       const bidDayToKeep = bidDay.show && bidDay.workDate ? { workDate: bidDay.workDate, entries: bidDay.entries() } : null
       // The job the press carries (punch list #228): the pick when the person picked a job or bid or pressed Clear, else
       // the session's own, which the clock knows with no signal. The window's read of that job may never have landed, and
@@ -1294,9 +1296,14 @@ export default function ClockInOutButton({
         localStorage.setItem(`clock_in_last_job_bid_${userId}`, JSON.stringify(selectedAssociation))
         setLastSelectedJobBid(selectedAssociation)
       }
-      // The list the person left, kept beside the session. Best effort: the note already carries its lines, so a
-      // save that fails costs the next clock out of the day its memory of a tick, and never the clock out.
-      if (bidDayToKeep && bidDayToKeep.entries.length > 0) void saveMyBidDay(bidDayToKeep.workDate, bidDayToKeep.entries).catch(() => {})
+      // The list the person left, kept beside the session. It never stands between a person and their clock out,
+      // so it is kept after the press lands. The note no longer carries its lines (punch list #469), so a save
+      // that fails is said: the hours are kept, and the list can be kept again from the next clock out of the day.
+      if (bidDayToKeep && bidDayToKeep.entries.length > 0) {
+        void saveMyBidDay(bidDayToKeep.workDate, bidDayToKeep.entries).catch((e: unknown) => {
+          showToast(`You are clocked out. Your list of bids was not kept: ${formatErrorMessage(e, 'the save did not go through')}`, 'warning')
+        })
+      }
       setClockOutReviewOpen(false)
       setOpenSession(null)
       if (outcome.kind === 'queued') {

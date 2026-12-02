@@ -2,7 +2,7 @@
 name: "Hours and My time: the bids of a day as labels, not as a description"
 number: 469
 group: ready
-status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · nothing on screen yet
+status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · asked the same day and not answered yet: may the office read when in the day each kept bid was in front, which step 2a's bar needs · step 2, the labels on People → Hours, is v2.9158
 summary: >
   An estimator's day is clocked to the office job, and the bids she worked on are written into that
   session's description. The owner wants the bids labelled on her time instead, in a way that
@@ -13,11 +13,11 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: Step 2a. The day's stretches kept with the list at clock out, one column on bid_day_entries and save_my_bid_day taking it, so the office's bar has times to draw. Then step 2, the labels on People → Hours.
-ask: owner · decide · When a day's bids are labels, should a session still say JP000 · Office beside them, or say Bids?
-size: M as a train of five (S · S · M · S · S); step 1 is built
-ver: v2.9153
-blocker: Nothing. The one call is how a word reads, and either answer is the same work.
+next: My time, which needs no answer. Step 2a, the day's stretches kept with the list so the Hours row can draw its bar, is written and waits on the owner's answer.
+ask: owner · decide · May the office read when in the day each kept bid was in front, for the bids a person kept and no others, so the Hours row can draw its bar?
+size: M as a train of five (S · S · M · S · S); steps 1 and 2 are built
+ver: v2.9158
+blocker: Step 2a and the bar wait on the owner's answer. The labels, My time and a bid's own page do not.
 opinion: build — the rows are saved already and read by the office already, and the line they are drawn as today tells a reader less than nothing
 ---
 
@@ -102,7 +102,7 @@ Three things this card does not claim.
 
 ## The calls, each with a pick
 
-1. **What the job reads beside the labels.** This is the card's `ask`. The pick: it still says *JP000 · Office*, since that is the job the hours are paid and costed under, and a reader checking hours needs it. The other answer: it says *Bids*, with the office job a hover away, which reads better and hides what pay reads.
+1. **What the job reads beside the labels.** Answered by the owner, 2026-12-02, in his words: *We have the option for a user to clock in and out of bids instead of officr, what I would like is their schedule to look more like all those bids they are working on instead of 000 office*. So the card's first pick, that the row still says *JP000 · Office*, is not what is built. A session that sits on the office job, or on no job, and whose day has kept bids says *Bids · 9* in the job's place, and its labels follow. The office job is a hover away. A session on a job in the field keeps its job, and one clocked onto a bid already names its bid. It is how the day looks: the session stays on the office job in the database, and pay, approval and cost read it as before. Whether the hours themselves should move onto the bids is asked back, with the pick that they do not, since the owner's answer on #445 was that a day's hours do not split.
 2. **A session written before this ships.** Its note already holds the list as words. The pick: where a session has rows in `bid_day_entries`, the row draws the labels and shows only the part of the note the list did not write. Nothing in the database is rewritten.
 3. **How many labels show.** The pick: three, most work first, then one press for the rest. A day of nine labels on every row would bury the hours.
 4. **Whether a lead sees them.** The pick: no, as today. `bid_day_entries` is read by the person, a dev, payroll and the office, the owner's answer on card #445.
@@ -129,7 +129,7 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 1. **The kernel (S). Built, v2.9153.** `bidDayLabels.ts` with tests. Nothing new on screen.
 2. **The stretches, kept with the list (S). Step 2a.** One column on `bid_day_entries` for where in the day each bid was seen, and `save_my_bid_day` taking it from the clock-out sheet. Nothing new on screen. A migration, pushed right after its merge.
-3. **The labels on People → Hours, and the note is a note again (M). Step 2.** The row's sentence, bar and labels, the pressed label's box, and a session written before this step drawn without its list of words. `bidDayNote` writes no list from here, so a new session's description is what the person typed.
+3. **The labels on People → Hours, and the note is a note again (M). Step 2. Built, v2.9158.** The row's sentence, bar and labels, the pressed label's box, and a session written before this step drawn without its list of words. `bidDayNote` writes no list from here, so a new session's description is what the person typed.
 4. **My time (S).** The bar and the bids on the Dashboard's card, and in the day editor.
 5. **A bid's own page (S).** The same rows read the other way: who had this bid in front, and on which days. It is the fourth way weighed above, and it is here so it is not lost.
 
@@ -153,7 +153,16 @@ Two things changed from the first plan while building it.
 - **The note changes with the labels, not before them.** The first plan stopped the clock out writing the list into the note in step 1. Between that and step 2 the office would have read an empty note with nothing in its place. So `bidDayNote` changes in the step that draws the labels.
 - **The bar needs the day's stretches kept.** The card said to check whether the bar could be drawn from the rows the office reads. It cannot: `bid_day_entries` holds a bid's rough seconds, its tabs and its count of changes, and no times. The times are in `user_bid_activity`, which the office does not read and this card leaves alone. So step 2a keeps the stretches with the list the person hands in at clock out. A day kept before step 2a draws its labels and no bar, and its sentence says *about … that day*.
 
-**Left, in order:** step 2a (the column, with its push), step 2 (People → Hours, and the note), My time, a bid's own page. The owner's call 1, what the job reads beside the labels, is asked and decides only the job's words on the Hours row.
+**Step 2 is built (v2.9158, 2026-12-02).** People → Hours draws a session's labels where its note was, in its Active, Pending and Approved lists: the sentence, the first three labels and the press for the rest, a pressed label's box with *Open the bid*, then the note as *Dana wrote:*. The mock-up says *She wrote:*, and the screen says the person's first name, since the app does not know a pronoun. On the office job the job's place says *Bids · 9*. The clock out writes no list into the note, and a failed save of the list now says so in a toast. The search of the list finds a session by a bid on its labels. A rejected session keeps its note as it was written.
+
+- **No bar yet.** The read behind the labels leaves the stretches out until step 2a's column is live, so a row draws its labels on the day's last session and its sentence says *about … that day*. One small change after 2a's push turns the bar on.
+- **One read, counted.** The section reads the kept rows once for its three lists together, then the bids' names and the office job's id, and only when a row came back.
+
+**Step 2a waits on the owner.** On 2026-11-25 he picked that the office reads the kept list and not the trace of when a bid was in front. A column of times on the kept list is a slice of that trace, for the bids a person kept and no others, handed in by the person at clock out. So it is asked before it is pushed: may the office read it? The step is written and held, with no pull request. If the answer is no, the Hours row keeps its labels and draws no bar, and My time can still draw the person's own bar from their own trace.
+
+**Left, in order:** My time, a bid's own page, and step 2a with the read that turns the bar on once it has its answer.
+
+**Other places that draw a session's note** still show a list written before v2.9158 as words: the pending cell's popover, the approvals queue, Align, the week's sessions window, the match window and the Dashboard's My Team. A follow-up, not this card's train.
 
 ## What this card leaves alone
 
