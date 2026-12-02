@@ -263,6 +263,8 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
 
   const selectedKey = searchParams.get('person') ? personKey(searchParams.get('person') ?? '') : null
   const selected: PersonLedger | null = selectedKey ? (ledgerByKey.get(selectedKey) ?? null) : null
+  /** The picked person's charges and credits, for the ledger paper: the ones not yet taken from pay go in line on it. */
+  const selectedOffsets = useMemo(() => (selected ? [...selected.offsetsById.values()] : []), [selected])
   const select = (key: string | null) => {
     const next = new URLSearchParams(searchParams)
     if (key) next.set('person', key)
@@ -988,7 +990,7 @@ export default function PeoplePayLedgerView({ payStubs, payStubPaymentsByStubId,
         />
       ) : null}
       {ledgerPrintOpen && selected ? (
-        <PayLedgerPrintWindow personName={selected.name} payStubs={stubsByKey.get(selected.key) ?? []} countFrom={countFrom} onClose={() => setLedgerPrintOpen(false)} />
+        <PayLedgerPrintWindow personName={selected.name} payStubs={stubsByKey.get(selected.key) ?? []} countFrom={countFrom} offsets={selectedOffsets} onClose={() => setLedgerPrintOpen(false)} />
       ) : null}
     </section>
   )

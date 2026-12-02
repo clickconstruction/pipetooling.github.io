@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLedgerPaperOffReport, buildPayLedgerPaper, ledgerPaperSequence, defaultLedgerRange, earnedLineWords, ledgerDayWords, ledgerRangeCheck, ledgerUnreportedWords, paymentSentWords } from './payLedgerPaper'
+import { buildLedgerPaperOffReport, buildPayLedgerPaper, ledgerBalanceWords, ledgerOffKindWords, ledgerOffMarkWords, ledgerPaperSequence, defaultLedgerRange, earnedLineWords, ledgerDayWords, ledgerRangeCheck, ledgerUnreportedWords, paymentSentWords } from './payLedgerPaper'
 
 const paidDay = (iso: string) => iso.slice(0, 10)
 const stubs = [
@@ -193,6 +193,23 @@ describe('charges and credits on no pay report', () => {
     const odd = buildLedgerPaperOffReport({ offsets: [{ id: 'y', type: 'tool_loss', amount: 10, occurred_date: '2026-07-01', description: null }], from: '2026-06-01', to: '2026-09-30', owed: 0 })
     expect(odd.lines[0]?.label).toBe('Tool loss · Jul 1')
     expect(odd.balance).toBe(-10)
+  })
+
+  it('rides on the paper with the balance worked from what its weeks owe, and is null with nothing open', () => {
+    const paper = buildPayLedgerPaper({ ...base, from: '2026-06-01', to: '2026-09-30', offsets })
+    expect(paper.off?.lines.map((l) => l.id)).toEqual(['o1', 'o2', 'o3'])
+    expect(paper.off?.balance).toBe(Math.round((paper.totals.owed - 185.3) * 100) / 100)
+    expect(buildPayLedgerPaper(base).off).toBeNull()
+    expect(buildPayLedgerPaper({ ...base, offsets: [] }).off).toBeNull()
+    expect(buildPayLedgerPaper({ ...base, offsets: offsets.filter((o) => o.id === 'taken') }).off).toBeNull()
+  })
+
+  it('words the mark, a kind’s count and the last line', () => {
+    expect(ledgerOffMarkWords(false)).toBe('Not yet taken from pay')
+    expect(ledgerOffMarkWords(true)).toBe('Not yet paid')
+    expect(ledgerOffKindWords({ kind: 'Damage', credit: false, count: 2 })).toBe('Damage, 2 not yet taken from pay')
+    expect(ledgerOffKindWords({ kind: 'Credit', credit: true, count: 1 })).toBe('Credit, 1 not yet paid')
+    expect([ledgerBalanceWords(12), ledgerBalanceWords(-12), ledgerBalanceWords(0)]).toEqual(['Balance, still owed', 'Balance, owed back', 'Balance, even'])
   })
 
   it('stands each one where its date falls among the weeks', () => {

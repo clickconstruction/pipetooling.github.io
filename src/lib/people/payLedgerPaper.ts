@@ -55,6 +55,11 @@ export type LedgerPaper = {
   totals: { earned: number; additional: number; takenOut: number; paid: number; payments: number; owed: number }
   /** Approved hours in the range on no pay report. Not in the totals. */
   unreported: { weeks: number; hours: number; dollars: number | null }
+  /**
+   * The charges and credits not yet taken from any pay, and the balance with them in it. Null when the paper was
+   * handed no offsets or the person has none open: the paper is then the weeks alone, as it was before.
+   */
+  off: LedgerPaperOffReport | null
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -122,6 +127,8 @@ export function buildPayLedgerPaper(args: {
   to: string
   countFrom: string | null
   paidDay: PaidDay
+  /** The person's `person_offsets` rows. Those not yet taken from a week are put in line by their own date. */
+  offsets?: readonly LedgerPaperOffset[]
 }): LedgerPaper {
   const year = Number(args.to.slice(0, 4))
   const inRange = args.stubs.filter((s) => s.period_end >= args.from && s.period_start <= args.to).sort((a, b) => a.period_start.localeCompare(b.period_start))
@@ -186,6 +193,7 @@ export function buildPayLedgerPaper(args: {
   }
   const unreportedHours = round2([...hoursByWeek.values()].reduce((a, h) => a + h, 0))
   const wage = args.hourlyWage != null && args.hourlyWage > 0 ? args.hourlyWage : null
+  const off = args.offsets ? buildLedgerPaperOffReport({ offsets: args.offsets, from: args.from, to: args.to, owed: round2(totals.owed) }) : null
 
   return {
     from: args.from,
@@ -194,6 +202,7 @@ export function buildPayLedgerPaper(args: {
     weeks,
     totals: { earned: round2(totals.earned), additional: round2(totals.additional), takenOut: round2(totals.takenOut), paid: round2(totals.paid), payments: totals.payments, owed: round2(totals.owed) },
     unreported: { weeks: hoursByWeek.size, hours: unreportedHours, dollars: wage == null ? null : round2(unreportedHours * wage) },
+    off: off && off.kinds.length > 0 ? off : null,
   }
 }
 
@@ -229,7 +238,7 @@ export function ledgerUnreportedWords(u: LedgerPaper['unreported']): string | nu
 // The paper above reads pay reports alone, so a back-charge, a damage or a credit shows only once it has been taken
 // from a week and is that week's Less line. One that has not been taken from any pay was on no paper, while
 // Payroll → Balances counted it. These kernels put it in line: by its own date between the weeks, with the kinds
-// added up, and a balance that agrees with Balances. They change nothing the paper draws until it reads them.
+// added up, and a balance that agrees with Balances. A paper handed no offsets is the weeks alone, as before.
 
 /** A row of `person_offsets` as the paper reads it. `pay_stub_id` is set once the charge was taken from a week. */
 export type LedgerPaperOffset = { id: string; type: string; amount: number; occurred_date: string; description: string | null; pay_stub_id?: string | null }
@@ -244,6 +253,8 @@ export type LedgerPaperOffLine = {
   credit: boolean
   /** `Damage · Mar 3 · the words written on it`. */
   label: string
+  /** The words as written on it, or an empty string. */
+  words: string
   /** Signed as it moves what is owed: a credit is +, a charge is −. */
   amount: number
 }
@@ -293,7 +304,7 @@ export function buildLedgerPaperOffReport(args: { offsets: readonly LedgerPaperO
       continue
     }
     const words = (o.description ?? '').trim()
-    lines.push({ id: o.id, date: o.occurred_date, type: o.type, kind, credit, label: [kind, ledgerDayWords(o.occurred_date, year), ...(words ? [words] : [])].join(' · '), amount: signed / 100 })
+    lines.push({ id: o.id, date: o.occurred_date, type: o.type, kind, credit, label: [kind, ledgerDayWords(o.occurred_date, year), ...(words ? [words] : [])].join(' · '), words, amount: signed / 100 })
   }
   return {
     lines,
@@ -320,4 +331,19 @@ export function ledgerPaperSequence(weeks: readonly LedgerPaperWeek[], lines: re
   }
   while (i < lines.length) out.push({ kind: 'offset', line: lines[i++]! })
   return out
+}
+
+/** How many of a kind are open, in words: `1 not yet taken from pay`, or for a credit `2 not yet paid`. */
+export function ledgerOffKindWords(k: { kind: string; credit: boolean; count: number }): string {
+  return `${k.kind}, ${k.count} ${ledgerOffMarkWords(k.credit).toLowerCase()}`
+}
+
+/** The mark on a line that sits on no pay report. A charge is taken from pay, and a credit is paid. */
+export function ledgerOffMarkWords(credit: boolean): string {
+  return credit ? 'Not yet paid' : 'Not yet taken from pay'
+}
+
+/** The last line of the totals box, by which way the balance stands. */
+export function ledgerBalanceWords(balance: number): string {
+  return balance > EPS ? 'Balance, still owed' : balance < -EPS ? 'Balance, owed back' : 'Balance, even'
 }
