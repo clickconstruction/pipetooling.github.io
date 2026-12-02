@@ -15,6 +15,8 @@
  */
 
 import { payDayCounts } from './payCountingStart'
+import { offsetTypeLabel } from './personLedger'
+import { POSITIVE_OFFSET_TYPES } from '../partnerLedger/partnerLedgerJournal'
 import { paySourceKindFromMemo, paySourceLabel, isPaySourceKind } from './paySources'
 
 export type LedgerPaperStub = { id: string; period_start: string; period_end: string; hours_total: number; gross_pay: number }
@@ -220,4 +222,102 @@ export function ledgerUnreportedWords(u: LedgerPaper['unreported']): string | nu
   const hours = `${u.hours.toLocaleString('en-US', { maximumFractionDigits: 2 })} h`
   const weeks = `${u.weeks} week${u.weeks === 1 ? '' : 's'}`
   return `Hours not yet on a pay report: ${weeks}, ${hours}${u.dollars != null ? `, about ${usd(u.dollars)}` : ''}. They are not in the totals above.`
+}
+
+// ── Charges and credits that sit on no pay report (the owner's ask of 2026-12-02) ──────────────────────────────
+//
+// The paper above reads pay reports alone, so a back-charge, a damage or a credit shows only once it has been taken
+// from a week and is that week's Less line. One that has not been taken from any pay was on no paper, while
+// Payroll → Balances counted it. These kernels put it in line: by its own date between the weeks, with the kinds
+// added up, and a balance that agrees with Balances. They change nothing the paper draws until it reads them.
+
+/** A row of `person_offsets` as the paper reads it. `pay_stub_id` is set once the charge was taken from a week. */
+export type LedgerPaperOffset = { id: string; type: string; amount: number; occurred_date: string; description: string | null; pay_stub_id?: string | null }
+
+export type LedgerPaperOffLine = {
+  id: string
+  date: string
+  type: string
+  /** `Damage`, `Back-charge`, `Credit`: the kind's own name. */
+  kind: string
+  /** A credit adds to what the person is owed. Every other kind takes off it. */
+  credit: boolean
+  /** `Damage · Mar 3 · the words written on it`. */
+  label: string
+  /** Signed as it moves what is owed: a credit is +, a charge is −. */
+  amount: number
+}
+
+export type LedgerPaperOffReport = {
+  /** The open charges and credits dated inside the paper's two dates, oldest first. */
+  lines: LedgerPaperOffLine[]
+  /** The open ones dated before the first date, as one sum. They are in `net` and `kinds`, not in `lines`. */
+  broughtForward: { count: number; amount: number }
+  /** One entry a kind that has any, in the order the kinds first appear: how many and their signed sum. */
+  kinds: { kind: string; credit: boolean; count: number; amount: number }[]
+  /** Everything open up to the last date, signed. */
+  net: number
+  /** What is still owed on the weeks, with `net` taken in: the figure Payroll → Balances shows for the same rows. */
+  balance: number
+}
+
+/**
+ * The charges and credits not yet taken from any pay, for a paper from `from` to `to`. One dated after `to` is
+ * left off. One dated before `from` is carried in as a sum, because the day pay is counted from is about hours
+ * and does not close a charge. Money is summed in cents.
+ */
+export function buildLedgerPaperOffReport(args: { offsets: readonly LedgerPaperOffset[]; from: string; to: string; owed: number }): LedgerPaperOffReport {
+  const year = Number(args.to.slice(0, 4))
+  const cents = (n: number) => Math.round((Number(n) || 0) * 100)
+  const open = args.offsets
+    .filter((o) => o.pay_stub_id == null && o.occurred_date <= args.to && Number.isFinite(o.amount) && cents(o.amount) !== 0)
+    .sort((a, b) => a.occurred_date.localeCompare(b.occurred_date) || a.id.localeCompare(b.id))
+  const lines: LedgerPaperOffLine[] = []
+  const kinds = new Map<string, { kind: string; credit: boolean; count: number; cents: number }>()
+  let netCents = 0
+  let forwardCents = 0
+  let forwardCount = 0
+  for (const o of open) {
+    const credit = POSITIVE_OFFSET_TYPES.has(o.type)
+    // Signed as Balances signs it (`pendingOffsetSignedAmount`), so the two always agree.
+    const signed = credit ? cents(o.amount) : -cents(o.amount)
+    const kind = offsetTypeLabel(o.type)
+    netCents += signed
+    const k = kinds.get(kind) ?? { kind, credit, count: 0, cents: 0 }
+    k.count += 1
+    k.cents += signed
+    kinds.set(kind, k)
+    if (o.occurred_date < args.from) {
+      forwardCents += signed
+      forwardCount += 1
+      continue
+    }
+    const words = (o.description ?? '').trim()
+    lines.push({ id: o.id, date: o.occurred_date, type: o.type, kind, credit, label: [kind, ledgerDayWords(o.occurred_date, year), ...(words ? [words] : [])].join(' · '), amount: signed / 100 })
+  }
+  return {
+    lines,
+    broughtForward: { count: forwardCount, amount: forwardCents / 100 },
+    kinds: [...kinds.values()].map((k) => ({ kind: k.kind, credit: k.credit, count: k.count, amount: k.cents / 100 })),
+    net: netCents / 100,
+    balance: (cents(args.owed) + netCents) / 100,
+  }
+}
+
+export type LedgerPaperBlock = { kind: 'week'; week: LedgerPaperWeek } | { kind: 'offset'; line: LedgerPaperOffLine }
+
+/**
+ * The paper's blocks in the order a reader meets them: the weeks by their first day, and each open charge or
+ * credit by its own date. One dated inside a week stands right after that week, and one dated between two weeks
+ * stands between them.
+ */
+export function ledgerPaperSequence(weeks: readonly LedgerPaperWeek[], lines: readonly LedgerPaperOffLine[]): LedgerPaperBlock[] {
+  const out: LedgerPaperBlock[] = []
+  let i = 0
+  for (const week of weeks) {
+    while (i < lines.length && lines[i]!.date < week.periodStart) out.push({ kind: 'offset', line: lines[i++]! })
+    out.push({ kind: 'week', week })
+  }
+  while (i < lines.length) out.push({ kind: 'offset', line: lines[i++]! })
+  return out
 }
