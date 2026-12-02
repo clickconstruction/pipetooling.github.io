@@ -21,11 +21,14 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
  * presses are sent by `useClockBreak`.
  */
 
-/** Break, in the bar's two sizes: the 48 px row, and the phone's one line. */
+/**
+ * Break, in the bar's two sizes: the 48 px row, and the phone's one line. In the 48 px row it starts narrower than
+ * Clock Out and Update Focus and grows with them, so on a narrow row it sits beside Clock Out or fills a row of its own.
+ */
 export function BreakPress({ compact, disabled, busy, onPress }: { compact: boolean; disabled: boolean; busy: boolean; onPress: () => void }) {
   const size: CSSProperties = compact
     ? { flexShrink: 0, minHeight: 40, padding: '0 0.75rem', fontSize: '0.875rem', border: '1px solid #b45309' }
-    : { flex: '0 1 150px', minWidth: 0, minHeight: 48, padding: '0.5rem 1rem', fontSize: '1rem', border: '2px solid #b45309' }
+    : { flex: '1 1 110px', minWidth: 0, minHeight: 48, padding: '0.5rem 1rem', fontSize: '1rem', border: '2px solid #b45309' }
   return (
     <button
       type="button"

@@ -2040,8 +2040,10 @@ export default function ClockInOutButton({
   // the time, Focus, Clock out — instead of two 48 px buttons that wrap to two rows at 375 px.
   const oneLineRow = (
     <div data-clock-one-line style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', minWidth: 0 }}>
-      <span style={{ flex: 1, minWidth: 0, fontSize: '0.9375rem', fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        <strong>Clocked in</strong> <span style={{ color: 'var(--text-muted)' }}>· {formatElapsed(totalSecondsToday)}</span>
+      {/* With Break in the row (punch list #473) the time goes under the words, so a 375 px phone still shows it whole. */}
+      <span style={{ flex: 1, minWidth: 0, fontSize: '0.9375rem', lineHeight: clockBreak.offered ? 1.25 : undefined, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <strong>Clocked in</strong>{' '}
+        <span style={{ color: 'var(--text-muted)', display: clockBreak.offered ? 'block' : undefined }}>{clockBreak.offered ? '' : '· '}{formatElapsed(totalSecondsToday)}</span>
       </span>
       {clockBreak.offered ? <BreakPress compact disabled={clockPressBusy} busy={clockBreak.sending === 'break'} onPress={() => void clockBreak.takeBreak()} /> : null}
       <button
