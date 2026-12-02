@@ -1316,6 +1316,7 @@ Each dossier says what the desk still holds, what is out, and what a next cut wo
 - **Coupling:** `kind` is written by the tabs, `actOnNextUp`, the calendar's `onDraft`, `openBookRow` and the panes' `onShowNotices`.
   `mobileListShown` is written by every list row, the way back, `openBookRow` and the selection effect.
 - **Next:** the bar's own line is built from the desk's nodes, so a component for it would only pass them through.
+- **The page's height:** `LienDeskPage`'s root is the window less its own top edge, the bottom chrome and the main area's foot pad ([`lienDeskPageHeight.ts`](../src/lib/jobs/lienDeskPageHeight.ts), v2.9155, punch list #462 step 2), so the document never scrolls on any view of the desk.
 
 ### B. Monthly notices list
 
