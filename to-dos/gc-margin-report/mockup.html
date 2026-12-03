@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock-up: a GC's margin report, printed on command (punch list #485)</title>
+<style>
+  /* Every name and figure on this page is made up. ZZ Test Builders is not a real company. */
+  @page { size: letter; margin: 0.5in; }
+  * { box-sizing: border-box; }
+  html { background: #eef0f3; }
+  body { margin: 0; color: #1b1f24; font: 9.6pt/1.33 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  .bar {
+    position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+    padding: 10px 16px; background: #fff; border-bottom: 1px solid #d5d9df;
+  }
+  .bar label { display: grid; gap: 2px; font-size: 8.5pt; color: #5b6470; }
+  .bar select, .bar input { font: inherit; font-size: 10pt; padding: 5px 8px; border: 1px solid #b9c0c9; border-radius: 6px; color: #1b1f24; background: #fff; }
+  .bar button { font: inherit; font-size: 10pt; font-weight: 600; padding: 7px 14px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; }
+  .bar .hint { font-size: 8.5pt; color: #5b6470; margin-left: auto; max-width: 3.2in; }
+  .sheet {
+    margin: 20px auto; padding: 0.45in 0.5in; width: 8.5in; min-height: 11in;
+    background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.15);
+  }
+  @media print {
+    html { background: #fff; }
+    .bar { display: none; }
+    .sheet { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
+    .sheet + .sheet { break-before: page; }
+  }
+  @media screen and (max-width: 880px) { ul { columns: 1; } .sheet { width: auto; margin: 12px; padding: 16px; min-height: 0; } .tiles, .cols { grid-template-columns: 1fr !important; } .scroll { overflow-x: auto; } }
+  h1 { font-size: 19pt; margin: 0; letter-spacing: -0.01em; }
+  .sub { color: #5b6470; margin: 2px 0 8px; font-size: 9.5pt; }
+  .lead { font-size: 12pt; line-height: 1.3; font-weight: 600; margin: 0 0 7px; }
+  .lead b { color: #a12622; }
+  h2 { font-size: 8.5pt; text-transform: uppercase; letter-spacing: .07em; color: #5b6470; margin: 8px 0 3px; padding-bottom: 2px; border-bottom: 1px solid #d5d9df; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .tile { border: 1px solid #d5d9df; border-radius: 6px; padding: 6px 10px; }
+  .tile.main { border-color: #a12622; background: #fdf5f4; }
+  .tile .label { font-size: 8.5pt; color: #5b6470; }
+  .tile .big { font-size: 20pt; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .tile.main .big { color: #a12622; }
+  .tile .note { font-size: 8.5pt; color: #3d4551; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 2px 6px; text-align: left; vertical-align: top; }
+  th { font-size: 8.5pt; color: #5b6470; font-weight: 600; border-bottom: 1px solid #d5d9df; }
+  td { border-bottom: 1px solid #eceef1; }
+  .num { text-align: right; white-space: nowrap; }
+  tr.total td { font-weight: 700; border-top: 1.5px solid #1b1f24; border-bottom: none; }
+  tr.key td { font-weight: 700; color: #a12622; border-bottom: none; }
+  tr.soft td { color: #5b6470; border-bottom: none; }
+  tr.grp td { font-weight: 700; background: #f4f5f7; }
+  .neg { color: #a12622; }
+  .ledger td:nth-child(-n+2), .ledger td:nth-child(9) { white-space: nowrap; }
+  .ledger tr.total td:first-child, .ledger tr.soft td:first-child { white-space: nowrap; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .small { font-size: 8.5pt; color: #3d4551; margin: 4px 0 0; }
+  ul { margin: 0; padding-left: 15px; columns: 2; column-gap: 22px; font-size: 9pt; }
+  ul li { break-inside: avoid; }
+  li { margin: 0 0 2px; }
+  footer { margin-top: 8px; padding-top: 4px; border-top: 1px solid #d5d9df; font-size: 8pt; color: #5b6470; }
+  .tag { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: 0 5px; border-radius: 8px; background: #eef0f3; color: #3d4551; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <label>General contractor
+    <select><option>ZZ Test Builders</option><option>ZZ Test Homes</option></select>
+  </label>
+  <label>Count jobs started on or after
+    <input type="text" value="1 April 2026">
+  </label>
+  <label>Margin we aim for
+    <input type="text" value="20%" size="4">
+  </label>
+  <button type="button">Print this report</button>
+  <span class="hint">This bar is the ask: pick a GC, pick the date, print. It does not print. Every name and figure below is made up.</span>
+</div>
+
+<div class="sheet">
+  <h1>ZZ Test Builders: our margin on their work</h1>
+  <p class="sub">All 5 jobs started on or after 1 April 2026, with their unpaid jobs and the cost of bidding. Read from the app on the day it is printed.</p>
+
+  <p class="lead">Our margin on this GC's work is <b>19.0%</b>, or <b>15.0%</b> if the unpaid bills are counted in full. Both are under the 20% we aim for.</p>
+
+  <div class="tiles">
+    <div class="tile main">
+      <div class="label">Margin, unpaid jobs counted at our cost</div>
+      <div class="big">19.0%</div>
+      <div class="note">$19,000.00 left of $100,000.00 billed</div>
+    </div>
+    <div class="tile main">
+      <div class="label">Margin, unpaid bills counted in full</div>
+      <div class="big">15.0%</div>
+      <div class="note">$15,000.00 left of $100,000.00 billed</div>
+    </div>
+    <div class="tile">
+      <div class="label">A 20% margin would leave</div>
+      <div class="big">$20,000.00</div>
+      <div class="note">We are short by $1,000.00 to $5,000.00</div>
+    </div>
+  </div>
+  <p class="small">Neither figure counts our own crew's wages on the jobs. Lines marked <span class="tag">estimate</span> are not measured.</p>
+
+  <h2>How we get there</h2>
+  <div class="scroll">
+  <table>
+    <tr><th></th><th class="num">Unpaid jobs counted at our cost</th><th class="num">Unpaid bills counted in full</th></tr>
+    <tr><td>Profit the app shows on the 5 jobs, a 30.0% margin</td><td class="num">$30,000.00</td><td class="num">$30,000.00</td></tr>
+    <tr><td>Two jobs with nothing paid</td><td class="num neg">− $6,000.00</td><td class="num neg">− $10,000.00</td></tr>
+    <tr><td>Bidding all 20 of their bids <span class="tag">estimate</span></td><td class="num neg">− $5,000.00</td><td class="num neg">− $5,000.00</td></tr>
+    <tr class="total"><td>What is left</td><td class="num">$19,000.00</td><td class="num">$15,000.00</td></tr>
+    <tr class="key"><td>Margin on $100,000.00 billed</td><td class="num">19.0%</td><td class="num">15.0%</td></tr>
+    <tr class="soft"><td>Short of a 20% margin by</td><td class="num">$1,000.00</td><td class="num">$5,000.00</td></tr>
+    <tr class="soft"><td>Counting only the $2,000.00 of bidding wages the app can show</td><td class="num">$22,000.00 · 22.0%</td><td class="num">$18,000.00 · 18.0%</td></tr>
+  </table>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h2>Their 5 jobs</h2>
+      <table>
+        <tr><td>Billed</td><td class="num">$100,000.00</td></tr>
+        <tr><td>Cost, sub labor and parts</td><td class="num">$70,000.00</td></tr>
+        <tr class="total"><td>Profit</td><td class="num">$30,000.00</td></tr>
+        <tr class="soft"><td>Paid so far</td><td class="num">$90,000.00</td></tr>
+        <tr class="soft"><td>Unpaid</td><td class="num">$10,000.00</td></tr>
+      </table>
+      <p class="small">Three jobs have this company as the customer. Two more name it as the GC only.</p>
+    </div>
+    <div>
+      <h2>Unpaid jobs</h2>
+      <table>
+        <tr><th>Job</th><th class="num">Unpaid</th><th class="num">Our cost</th></tr>
+        <tr><td>ZZ104, Plumbing</td><td class="num">$6,000.00</td><td class="num">$4,000.00</td></tr>
+        <tr><td>ZZ105, Electrical</td><td class="num">$4,000.00</td><td class="num">$2,000.00</td></tr>
+        <tr class="total"><td>Total</td><td class="num">$10,000.00</td><td class="num">$6,000.00</td></tr>
+      </table>
+      <p class="small">Each line carries what the job's own notes say, such as a lien filed or a bill past due.</p>
+    </div>
+  </div>
+
+  <h2>Bidding their work</h2>
+  <div class="cols">
+    <table>
+      <tr><th>Trade</th><th class="num">Bids</th><th class="num">With hours</th><th class="num">Hours</th><th class="num">Wages</th></tr>
+      <tr><td>Plumbing</td><td class="num">15</td><td class="num">6</td><td class="num">60.0</td><td class="num">$1,500.00</td></tr>
+      <tr><td>Electrical</td><td class="num">5</td><td class="num">2</td><td class="num">20.0</td><td class="num">$500.00</td></tr>
+      <tr class="total"><td>Both</td><td class="num">20</td><td class="num">8</td><td class="num">80.0</td><td class="num">$2,000.00</td></tr>
+    </table>
+    <table>
+      <tr><th>Outcome</th><th class="num">Bids</th><th class="num">Hours</th><th class="num">Wages</th></tr>
+      <tr><td>Won or started</td><td class="num">4</td><td class="num">10.0</td><td class="num">$250.00</td></tr>
+      <tr><td>Lost</td><td class="num">6</td><td class="num">30.0</td><td class="num">$750.00</td></tr>
+      <tr><td>No outcome recorded</td><td class="num">10</td><td class="num">40.0</td><td class="num">$1,000.00</td></tr>
+    </table>
+  </div>
+  <p class="small">The app holds time on 8 of the 20 bids. Those 8 average $250.00 each. Stretched across all 20 that is $5,000.00, the estimate used above.</p>
+
+  <h2>What these figures leave out</h2>
+  <ul>
+    <li><b>Crew wages.</b> The app's profit is the bill less sub labor and parts. The report says how many crew hours sit on the jobs with no cost counted.</li>
+    <li><b>Jobs with no cost or no price entered.</b> The report counts them and says what the profit is without them.</li>
+    <li><b>Jobs that lost money,</b> each by its number and its loss.</li>
+    <li><b>Bidding is wages only.</b> No payroll tax, burden or overhead is stored.</li>
+  </ul>
+
+  <footer>Read from the app's own records and not checked against the bank or the books. Every name and figure on this mock-up is made up.</footer>
+</div>
+
+<div class="sheet">
+  <h1>ZZ Test Builders: every job</h1>
+  <p class="sub">A ledger of all 5 jobs in dollars, largest price first in each group.</p>
+
+  <div class="scroll">
+  <table class="ledger">
+    <tr><th>Job</th><th>Started</th><th class="num">Price</th><th class="num">Sub labor</th><th class="num">Parts</th><th class="num">Left</th><th class="num">Paid</th><th class="num">Unpaid</th><th>Open bill</th><th>What the notes say</th></tr>
+    <tr class="grp"><td colspan="10">This company is the customer, 3 jobs</td></tr>
+    <tr><td>ZZ101</td><td>6 Apr</td><td class="num">40,000.00</td><td class="num">16,000.00</td><td class="num">12,000.00</td><td class="num">12,000.00</td><td class="num">40,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
+    <tr><td>ZZ102</td><td>18 May</td><td class="num">30,000.00</td><td class="num">12,000.00</td><td class="num">9,000.00</td><td class="num">9,000.00</td><td class="num">30,000.00</td><td class="num">0.00</td><td></td><td>Paid in full. About 40 crew hours</td></tr>
+    <tr><td>ZZ104</td><td>9 Jul</td><td class="num">6,000.00</td><td class="num">2,500.00</td><td class="num">1,500.00</td><td class="num">2,000.00</td><td class="num">0.00</td><td class="num neg">6,000.00</td><td>14 Sep</td><td>Past due. Lien notice sent</td></tr>
+    <tr class="soft"><td>3 jobs</td><td></td><td class="num">76,000.00</td><td class="num">30,500.00</td><td class="num">22,500.00</td><td class="num">23,000.00</td><td class="num">70,000.00</td><td class="num">6,000.00</td><td></td><td></td></tr>
+    <tr class="grp"><td colspan="10">This company is the GC only, 2 jobs</td></tr>
+    <tr><td>ZZ103</td><td>2 Jun</td><td class="num">20,000.00</td><td class="num">8,000.00</td><td class="num">7,000.00</td><td class="num">5,000.00</td><td class="num">20,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
+    <tr><td>ZZ105</td><td>3 Aug</td><td class="num">4,000.00</td><td class="num">1,500.00</td><td class="num">500.00</td><td class="num">2,000.00</td><td class="num">0.00</td><td class="num neg">4,000.00</td><td></td><td>Never invoiced, 90% complete</td></tr>
+    <tr class="soft"><td>2 jobs</td><td></td><td class="num">24,000.00</td><td class="num">9,500.00</td><td class="num">7,500.00</td><td class="num">7,000.00</td><td class="num">20,000.00</td><td class="num">4,000.00</td><td></td><td></td></tr>
+    <tr class="total"><td>All 5 jobs</td><td></td><td class="num">100,000.00</td><td class="num">40,000.00</td><td class="num">30,000.00</td><td class="num">30,000.00</td><td class="num">90,000.00</td><td class="num">10,000.00</td><td></td><td></td></tr>
+  </table>
+  </div>
+  <p class="small">"Left" is the price less sub labor and parts. It counts no crew wages. "Open bill" is the date of the invoice still open. "Started" is the date the report's rule gives the job, and the card's second call is what that rule is.</p>
+
+  <footer>Read from the app's own records and not checked against the bank or the books. Every name and figure on this mock-up is made up.</footer>
+</div>
+
+</body>
+</html>

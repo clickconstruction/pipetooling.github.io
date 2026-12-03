@@ -211,9 +211,29 @@ export function sheetMovedWords(moves: readonly SheetMove[]): string {
     .join(' ')
 }
 
-/** The line a person reads before Keep: what the number would change from and to, and what that moves. */
-export function sheetPreviewWords(sheet: FitSheet, key: SheetNumberKey, value: number, moves: readonly SheetMove[]): string {
-  return `Keep would change ${NUMBER[key].name} from ${val('was', sheetNumberWords(key, sheetNumber(sheet, key)))} to ${val('now', sheetNumberWords(key, value))}. ${sheetMoveWords(moves)}`
+/** The line a person reads before Keep: what the number would change from and to, and what that moves. `moves` null leaves the count out, while the skim is still being read. */
+export function sheetPreviewWords(sheet: FitSheet, key: SheetNumberKey, value: number, moves: readonly SheetMove[] | null): string {
+  const change = `Keep would change ${NUMBER[key].name} from ${val('was', sheetNumberWords(key, sheetNumber(sheet, key)))} to ${val('now', sheetNumberWords(key, value))}.`
+  return moves ? `${change} ${sheetMoveWords(moves)}` : change
+}
+
+/** What a field says while it holds the number it opened on. */
+export const SHEET_SAME_WORDS = 'Type a new number. Nothing moves until you press Keep.'
+
+/** A kind of work as a line of the sheet says it. */
+const KIND_NOUN: Record<string, string> = {
+  'new commercial': 'a new commercial building',
+  'commercial addition': 'an addition',
+  'commercial remodel': 'a remodel',
+  'commercial site work': 'site work alone',
+}
+
+/** The kinds of work in one band, as a line of the sheet: *An addition or a remodel*. Null when the band names none. */
+export function sheetKindsWords(kinds: readonly string[]): string | null {
+  const words = kinds.map((k) => KIND_NOUN[k]).filter((w): w is string => w != null)
+  if (words.length === 0) return null
+  const line = words.length === 1 ? words[0]! : `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}`
+  return line.charAt(0).toUpperCase() + line.slice(1)
 }
 
 /** What is written for a kept number: the key, the value, and the value it stood at. */

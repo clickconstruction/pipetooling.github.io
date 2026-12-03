@@ -1,0 +1,111 @@
+---
+name: "A GC's margin report: pick a general contractor, print what we made on their work"
+number: 485
+group: gated
+status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · nothing built · seven calls wait on the owner
+summary: >
+  Two reports were made by hand in one evening, one for each of two general contractors. Each
+  puts the bottom line first: our margin on that GC's work, set against the 20% we aim for,
+  with their unpaid jobs and the cost of bidding their work counted in. A second page lists
+  every job. Each took several read-only passes through the app and a page built by hand. The
+  ask is to make this a press in the app: pick a GC, pick the date jobs count from, print. The
+  app already holds most of the figures. It does not hold a job's start date, the crew's wages
+  on a job, or the hours on most bids, and those three gaps are this card's calls.
+next: The owner's answers to the seven calls, the first two before anything is built.
+size: L as a train of five (S · M · M · S · M)
+blocker: The owner's calls 1 and 2. Where the report lives, and which date makes a job "started".
+opinion: build, in steps — steps 1 to 3 give the printed report from figures the app already holds, and each gap is its own later step with its own line on the page
+mockup: "`mockup.html` in this folder. The report as it would print, with the bar that picks the GC and the date. Every name and figure on it is made up."
+---
+
+# A GC's margin report, printed on command (#485)
+
+## The ask
+
+The person running the managing session of run 18, 2026-12-03 (UTC), about the two reports made the evening before:
+
+> can you help me save these both to a punch list card that I want to think about how to make
+> these easy to access in the app and generatable on command so I could print a report about a
+> GC at any given time
+
+Earlier the same evening, on which jobs to count:
+
+> let's only count jobs started after april 1st, that's when we had enough information to
+> properly price jobs
+
+And on the first draft of the page:
+
+> I really want to put the bottom line up front of our margin on their jobs
+
+## What was made by hand
+
+Two reports, read from the app on 2026-12-02 through the dev seat, read only.
+
+- **One page each**, with the margin first, then how it is reached, the jobs, the unpaid jobs, the bidding and what the figures leave out.
+- **A second page for one of them**, a ledger of every job with its price, sub labor, parts, what is left, paid, unpaid, the open bill's date and what the notes say.
+- **A recount from 1 April** was worked out in figures and never drawn, because three jobs had dates that could be read two ways.
+
+**The real reports are not in this repository, and must not be.** The repository is public, and the reports carry real companies' names, prices, profit and pay. They are kept on the owner's side, off the repo. `mockup.html` shows the same page with a made-up company and made-up figures that add up.
+
+## What the report says
+
+1. **The bottom line, in one sentence and two tiles.** The margin with unpaid jobs counted at our cost, and the margin with unpaid bills counted in full. A third tile says what the margin we aim for would have left, and how short we are.
+2. **How we get there.** The profit the app shows, less the unpaid jobs, less the cost of bidding, to what is left and its share of what was billed.
+3. **Their jobs.** Billed, cost, profit, paid and unpaid. Jobs where the company is the customer are counted apart from jobs that name it as the GC only.
+4. **The unpaid jobs,** each with what is unpaid, our cost and what the job's notes say.
+5. **Bidding their work.** Bids by trade and by outcome, the hours clocked on them and the wages those hours cost.
+6. **What the figures leave out.** Named on the page, each with its size where the app can give one.
+7. **Every job,** on a second page.
+
+## Where each figure comes from
+
+Read on 2026-12-02. The names are the app's own.
+
+| Figure | Where it is |
+| --- | --- |
+| A GC's jobs | Jobs whose customer is the company, and jobs that name it as the GC and bill someone else. The two groups are kept apart on the page. |
+| Billed, cost, profit, paid, unpaid | `jobs_ledger`, and the money kernels the job's own screens draw from. Cost is sub labor and parts. |
+| The open bill's date, never invoiced | The job's bills and its notes. |
+| A GC's bids | `bids.customer_id`, and the GC named on a bid through `bids_gc_builders` and `bid_gcs`. |
+| Hours on a bid | `clock_sessions.bid_id`, and `list_bid_estimators_all_time_hours`. |
+| What an hour cost on the day | `pay_stub_days.rate_at_time`. |
+| A bid's date | `bid_date_sent`, else `created_at`. |
+
+## What the app cannot say today
+
+Each of these was a line of small print on the hand-made pages. Each is a call below.
+
+- **When a job started.** `jobs_ledger` has no start date. It has the first clocked day, the day the row was made and the last bill's date. A job brought in by an import carries the import's day. Three jobs in the hand count fell on either side of 1 April by which date was read.
+- **Crew wages on a job.** The app's profit is the bill less sub labor and parts. Our own crew's clocked hours are on the job and are not costed. One hand-made page had several hundred such hours behind its margin.
+- **Hours on most bids.** Time was clocked on about a third of one GC's bids and on one bid of the other's. The rest was an estimate stretched from the few.
+- **Pay behind an hour.** A salaried person has no hourly rate on the day, and one person's hours matched a pay record by first name alone.
+- **Jobs with a price and no cost, or no price.** They lift or sink the margin, and the page can only count them.
+- **Price against bills.** A job's price is not the sum of the invoices sent. Part of what is "unpaid" was never invoiced.
+
+## The calls, with a pick for each
+
+1. **Where does the report live?** *Pick:* on the company's own page, a press **Margin report** that opens the page ready to print, and the same press on a GC's row wherever GCs are listed. One home, linked from the other.
+2. **Which date makes a job "started", and from when do jobs count?** *Pick:* the first clocked day, else the first bill's date, else the day the row was made, shown on the ledger so a wrong one can be seen. The date jobs count from is a field on the page that opens at 1 April 2026, the owner's own line.
+3. **Are crew wages counted?** *Pick:* yes, as its own line under the app's profit, clocked hours at the pay of the day, so the old figure and the new one are both on the page.
+4. **Is the cost of bidding measured or estimated?** *Pick:* both, apart. The measured wages are a figure. The stretch across bids with no hours is a second line marked as an estimate.
+5. **Is 20% fixed?** *Pick:* a setting, opening at 20%.
+6. **Who can open it?** *Pick:* the owner and the dev seat alone at first. Pay is behind the bidding line.
+7. **One margin or two for unpaid jobs?** *Pick:* two, as the hand-made pages had: unpaid jobs at our cost, and unpaid bills in full.
+
+## The steps
+
+| Step | What | Size | Waits on |
+| --- | --- | --- | --- |
+| 1 | A kernel that takes a GC's jobs and bids as rows and gives the page's figures, with tests on made-up rows. No screen. | S | call 7 |
+| 2 | The read: one call that gathers a GC's jobs, both groups, and their money. Checked against the job screens' own figures. | M | calls 1, 6 |
+| 3 | The page and its print, on a light surface, with the ledger as page two. The bar that picks the GC. | M | call 1 |
+| 4 | The date jobs count from, and "Started" on the ledger. | S | call 2 |
+| 5 | Crew wages and bidding, each as its own line, with the estimate marked. | M | calls 3, 4 |
+
+Steps 1 to 3 print a report from what the app already holds. Steps 4 and 5 close the gaps.
+
+## Not in this card
+
+- Costing crew wages inside the app's own profit on the job screens. This card only shows them on the report.
+- A start date kept on the job itself. If call 2's rule proves wrong too often, that is its own card.
+- Sending the report to anyone. It prints, or saves as a PDF from the print window.

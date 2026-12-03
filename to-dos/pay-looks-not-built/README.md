@@ -2,7 +2,7 @@
 name: "Pay: three things the looks found and nobody built (a settled row that will not go, a Delete that asks nothing, a date's words with no year)"
 number: 481
 group: ready
-status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built · steps 1 and 2 merged (v2.9185, v2.9198) · step 3 in the merge queue, not merged · the looks on the live site not all made
+status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built and merged (v2.9185, v2.9198, v2.9200) · step 3's three redeploys made · the looks of steps 1 and 2 passed · step 3's look on the live site not made
 summary: >
   A walker made hours, a pay report and a part payment for a ZZ Test person, then deleted all
   three. It found three things. The person keeps a Settle up row that reads settled, with a dash
@@ -10,10 +10,10 @@ summary: >
   nothing. And when a day is too early, the field says to pick a day or later and names no year.
   Each was checked against the code. The first two are small and client only. The third is the
   sentence of a shared field that every date value in place across the app reads.
-next: The merge of PR #10685. Then the three redeploys step 3 owes (`customer-portal`, `submit-portal-request`, `dev-mcp`), and the three looks under How to verify.
-size: S as a train of three (XS · S · S); left: one merge, three redeploys and the looks (XS)
-blocker: Nothing waits on a person's word. Step 3 is an open PR in the merge queue. It owes three redeploys once it merges.
-opinion: build — every step is built and both calls are answered. What is left is one merge, three redeploys and the looks.
+next: Step 3's look under How to verify, and a second look for finding 847 with a charge standing first. Then the card is retired.
+size: S as a train of three (XS · S · S); left: the looks (XS)
+blocker: Nothing waits on a person's word. Every step is merged, and nothing is owed on prod.
+opinion: build — every step is built, merged and deployed, and both calls are answered. What is left is the looks.
 mockup: not required — a confirm window of the house shape, a row that is no longer drawn, and one sentence.
 ---
 
@@ -69,19 +69,19 @@ None. Both calls were answered on 2026-12-02 (UTC). They are under *The owner's 
 
 ## Where it stands
 
-Written on 2026-12-02 (UTC).
+Written on 2026-12-02 (UTC). Brought up to date on 2026-12-03 (UTC): each PR's state was read on GitHub, and the three functions' versions on prod.
 
-- **Step 1, finding 807: built.** v2.9185, PR #10659, merged on 2026-12-02 (UTC). A payment's **Delete** opens a confirm window whose button says **Delete payment**. Its words name the amount, the day paid, the person and the week. Nothing is deleted before the press. Held by a kernel test and a render test of the real tab. Not yet walked on the live site: the check under *How to verify* is still to do.
-- **Step 2, finding 805: built.** v2.9198, PR #10682, merged on 2026-12-02 (UTC). `buildSettleUpBoard` leaves out a name with no offset, no pay report and no counted hours. The list that held the name was read: deleted hours leave day rows of zero hours behind, and the board made a row for every name on a day row. A person paid in full keeps their row. Client only. A walker saw the row once more on the live site before this was live. The look after it is still to do.
-- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, in the merge queue when this was written, not merged. The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. Not walked on the live site.
-- **Step 3 owes three redeploys** once it merges: `customer-portal`, `submit-portal-request` and `dev-mcp`. The kernel is copied into the edge functions, so their copy changes. What they do does not change.
-- **Left:** the one merge, the three redeploys, and the looks under *How to verify*.
+- **Step 1, finding 807: built.** v2.9185, PR #10659, merged on 2026-12-02 (UTC). A payment's **Delete** opens a confirm window whose button says **Delete payment**. Its words name the amount, the day paid, the person and the week. Nothing is deleted before the press. Held by a kernel test and a render test of the real tab. A walker passed it on the live site on 2026-12-02 (UTC), on a ZZ Test payment: the window opened, **Cancel** kept the payment, and the press deleted it.
+- **Step 2, finding 805: built.** v2.9198, PR #10682, merged on 2026-12-02 (UTC). `buildSettleUpBoard` leaves out a name with no offset, no pay report and no counted hours. The list that held the name was read: deleted hours leave day rows of zero hours behind, and the board made a row for every name on a day row. A person paid in full keeps their row. Client only. A walker saw the row once more on the live site before this was live. A walker passed it on 2026-12-03 (UTC): Settle up holds no ZZ Test name. Two rows there still read *settled* with a dash in each column. The row does not say whether each is a person paid in full, and the names were not read.
+- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, merged on 2026-12-02 (UTC). The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. The look on the live site is not made.
+- **Step 3's three redeploys are made**, on 2026-12-02 (UTC) right after the merge: `customer-portal`, `submit-portal-request` and `dev-mcp`. The kernel is copied into the edge functions, so their copy changed. What they do did not change. Nothing is owed on prod.
+- **Left:** step 3's look under *How to verify*, on a ZZ Test person's **Print ledger…** window, and the second look for finding 847, below.
 
 ### More from run 18's looks on Pay
 
-- **Finding 845: built.** v2.9241, PR #10723, in the merge queue when this was written. On a phone, the five icon presses on Offsets and a payment's **Delete** take the 44 px floor. A desk takes none.
-- **Finding 847: read, nothing built.** A walker saw a count of weeks unreported that did not change after a charge. Read in the code: a charge never enters that count. The likely cause is that Balances keeps one scan a person and does not drop it when the pay reports change. A walker's look is asked first. The mend, if the look agrees, drops the scan when the pay reports change.
-- **Finding 854: mended.** One test of step 1 pressed **Delete** before the payment's window had drawn, and it dropped PRs from the merge queue. PR #10737 makes it wait for the window. Tests only.
+- **Finding 845: built.** v2.9241, PR #10723, merged on 2026-12-02 (UTC). On a phone, the five icon presses on Offsets and a payment's **Delete** take the 44 px floor. A desk takes none. A walker passed it on 2026-12-03 (UTC) at 390 wide and at a desk.
+- **Finding 847: read, nothing built.** A walker saw a count of weeks unreported that did not change after a charge. Read in the code: a charge never enters that count. The likely cause is that Balances keeps one scan a person and does not drop it when the pay reports change. A walker made the look on 2026-12-02 (UTC) and did not see it. The look as written cannot reach the case: a person with approved hours and no pay report has no row on Balances to pick. The first sighting had a charge standing and the person picked earlier in the same page. So the next look makes the charge first, picks the person, then makes the hours and the report. The mend, if that look agrees, drops the scan when the pay reports change.
+- **Finding 854: mended.** One test of step 1 pressed **Delete** before the payment's window had drawn, and it dropped PRs from the merge queue. PR #10737 makes it wait for the window, and PR #10744 does the same for the two phone tests. Tests only. Both are merged.
 
 ## The owner's answers, 2026-12-02 (UTC)
 
