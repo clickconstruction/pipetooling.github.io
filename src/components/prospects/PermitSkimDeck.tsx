@@ -27,7 +27,7 @@ import {
 import { lotWords, noParcelWords, scoresMiles } from '../../lib/research/permitCityDoors'
 import { cardHistory, earlierWords, type HistoryEvent } from '../../lib/research/permitHistory'
 import { loadContactHistory, loadPermitHistory, lookupParcel, recordVerdict } from '../../lib/research/permitResearchIo'
-import { skimInputsSettled, withAskedKeys, withHistoryRead } from '../../lib/research/skimSettled'
+import { sheetReadEnded, skimInputsSettled, withAskedKeys, withHistoryRead } from '../../lib/research/skimSettled'
 import { passedByWords, secondLookAnsweredWords, secondLookCaughtUpWords, secondLookCount, secondLookDeck, secondLookVerdict, waitsOnSecondLook } from '../../lib/research/permitSecondLook'
 import { swipeAnswer, swipeIsScroll, swipeMayStart, swipeProgress } from '../../lib/research/permitLook'
 import { skimCardSidePadding } from '../../lib/prospects/pagePadding'
@@ -169,10 +169,13 @@ export function PermitSkimDeck({
   }, [waitingKeys])
   // The order, the three counts and a card's band all read the history and the office point, so
   // the deck draws once both reads have ended and never says a count it then takes back (finding 853).
-  const settled = useMemo(() => skimInputsSettled(waitingKeys === '' ? [] : waitingKeys.split('|'), askedKeys, officeSettled), [waitingKeys, askedKeys, officeSettled])
+  // The sheet as the office has changed it (step 2) moves a band too, so the deck waits for its read as well.
+  // A sheet that cannot be read is today's rules and holds nothing up.
+  const permitSheet = usePermitSheet(authUserId)
+  const fitSheet = permitSheet.sheet
+  const sheetSettled = sheetReadEnded(permitSheet)
+  const settled = useMemo(() => skimInputsSettled(waitingKeys === '' ? [] : waitingKeys.split('|'), askedKeys, officeSettled, sheetSettled), [waitingKeys, askedKeys, officeSettled, sheetSettled])
 
-  // The sheet as the office has changed it (step 2). Today's rules until its read answers.
-  const { sheet: fitSheet } = usePermitSheet(authUserId)
   const { deck, bands } = useMemo(() => {
     const ctx = { todayYmd, office, history, scoreMiles: scoresMiles(city, office), ...skimBuilderContext(rows) }
     const cards = (mode === 'second' ? secondLookDeck(rows, ctx, floor, authUserId) : skimDeck(rows, ctx, floor)).filter((c) => !done.has(c.row.id))
