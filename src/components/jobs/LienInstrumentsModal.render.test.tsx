@@ -175,6 +175,88 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(document.querySelector('[data-lien-retainage-line="held"]')?.textContent?.replace(/\s/g, '')).toBe('$1,250.00')
   })
 
+  describe('the Retainage tab’s doors land where their words say (finding 873)', () => {
+    // The database's answer for one job, by the read's name. Any other read answers as the stub does.
+    const answerStanding = async (rows: Array<{ job_id: string; on_desk: boolean; why_off: string | null }>) => {
+      const { supabase } = await import('../../lib/supabase')
+      const asked: unknown[] = []
+      const plain = supabase.rpc.bind(supabase) as (...a: unknown[]) => unknown
+      const spy = vi.spyOn(supabase, 'rpc').mockImplementation(((name: string, args: unknown) => {
+        if (name !== 'lien_retainage_standing') return plain(name, args)
+        asked.push(args)
+        return Promise.resolve({ data: rows, error: null })
+      }) as never)
+      return { asked, restore: () => spy.mockRestore() }
+    }
+    const doors = () => [...document.querySelectorAll<HTMLElement>('[data-lien-retainage-door]')].map((d) => d.textContent)
+    const ENDED = { lien_contract_ended_on: '2099-01-05', lien_retainage_held: 1250 } as never
+
+    it('opened from the Pipeline, the desk door is drawn once the database says the desk lists the job, and it goes to the desk', async () => {
+      const { asked, restore } = await answerStanding([{ job_id: 'job-4102', on_desk: true, why_off: null }])
+      const onOpenLienDesk = vi.fn()
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(doors()).toEqual(['Open it on the Lien desk ›']))
+      // One job, read as far ahead as the desk reads its own list.
+      expect(asked).toEqual([{ p_job_id: 'job-4102', p_within_days: 180 }])
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="desk"]')!)
+      expect(onOpenLienDesk).toHaveBeenCalledWith('job-4102', 'retainage')
+      expect(onOpenEditJob).not.toHaveBeenCalled()
+      restore()
+    })
+
+    it('a job the desk does not list gets no desk door: with no retainage held the office sets it in Edit Job', async () => {
+      const { restore } = await answerStanding([{ job_id: 'job-4102', on_desk: false, why_off: 'no_retainage' }])
+      const onOpenLienDesk = vi.fn()
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2099-01-05', lien_retainage_held: 0 } as never)} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send'))
+      await settle()
+      expect(doors()).toEqual(['Set the retainage held ›'])
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="held"]')!)
+      expect(onOpenEditJob).toHaveBeenCalledWith('job-4102', 'lien-contract')
+      expect(onOpenLienDesk).not.toHaveBeenCalled()
+      restore()
+    })
+
+    it('no answer from the database means no desk door, on a job that would have had one', async () => {
+      const { restore } = await answerStanding([])
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" onOpenLienDesk={vi.fn()} onOpenEditJob={vi.fn()} />)
+      await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send'))
+      await settle()
+      expect(doors()).toEqual([])
+      restore()
+    })
+
+    it('no day on a job with a GC: the day’s door opens Edit Job on our contract, never the desk', async () => {
+      const onOpenLienDesk = vi.fn()
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(doors()).toEqual(['Set the day our contract ended ›']))
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="contract_end"]')!)
+      expect(onOpenEditJob).toHaveBeenCalledWith('job-4102', 'lien-contract')
+      expect(onOpenLienDesk).not.toHaveBeenCalled()
+    })
+
+    it('no GC over the job: the words say why, and the door opens Edit Job on the general contractor', async () => {
+      const onOpenEditJob = vi.fn()
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ gc_customer_id: null, gcCustomer: null, bill_to_party: 'customer' })} initialTab="retainage" onOpenLienDesk={vi.fn()} onOpenEditJob={onOpenEditJob} />)
+      await waitFor(() => expect(doors()).toEqual(['Add the general contractor ›']))
+      expect(document.querySelector('[data-lien-retainage-next]')?.textContent).toBe('A retainage notice goes to the owner and the general contractor. This job has no general contractor over it.')
+      fireEvent.click(document.querySelector('[data-lien-retainage-door="gc"]')!)
+      expect(onOpenEditJob).toHaveBeenCalledWith('job-4102', 'gc')
+    })
+
+    it('opened from the desk’s own row, the window knows the desk lists the job and does not ask', async () => {
+      const { asked, restore } = await answerStanding([])
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(ENDED)} initialTab="retainage" deskRetainagePile="awaiting" onOpenLienDesk={vi.fn()} onOpenEditJob={vi.fn()} />)
+      await waitFor(() => expect(doors()).toEqual(['Open it on the Lien desk ›']))
+      await settle()
+      expect(asked).toEqual([])
+      restore()
+    })
+  })
+
   it('opened on the Retainage tab with the desk’s word, a job whose contract ended reads where its notice stands', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2099-01-05' } as never)} initialTab="retainage" deskRetainagePile="awaiting" />)
     await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')).toBeTruthy())

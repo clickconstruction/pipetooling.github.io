@@ -4700,6 +4700,11 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
           setLienInstrumentsModal(null)
           navigate(lienWindowDeskDoorHref(jobId, deskKind))
         }}
+        // Finding 873: the Retainage tab's doors to Edit Job, on the row that holds the missing fact. The window closes first.
+        onOpenEditJob={(jobId, focus) => {
+          setLienInstrumentsModal(null)
+          tryOpenEditJob(jobId, { onSaved: () => { void loadJobs(); refetchLienDesk() }, ...lienFocusEditJobOptions(focus) })
+        }}
         onOpenRelease={openLienReleaseFromRow ? (job) => openLienReleaseFromRow({ job, invoice: null }) : undefined}
         onRecorded={() => {
           void loadDemandOutJobIds()

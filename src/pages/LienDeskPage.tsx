@@ -481,6 +481,11 @@ export default function LienDeskPage() {
           setLienWindow(null)
           navigate(lienWindowDeskDoorHref(jobId, deskKind), { replace: true, state: location.state })
         }}
+        // Finding 873: the Retainage tab's doors to Edit Job, on the row that holds the missing fact. The window closes first.
+        onOpenEditJob={(jobId, focus) => {
+          setLienWindow(null)
+          openEditJob(jobId, focus)
+        }}
         onRecorded={() => {
           // v2.7208: the row behind the window reads its notice, its filing and its service off the lien clocks: read them again.
           setClocksRefresh((k) => k + 1)

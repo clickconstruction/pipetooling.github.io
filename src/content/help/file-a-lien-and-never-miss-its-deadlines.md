@@ -134,11 +134,23 @@ The Lien window has a tab named **Retainage**. It is the third tab, after the no
 
 The tab says where the notice stands. Under that line it lists the day our contract ended, the last day to send and the days left. It also shows the retainage held and who the notice goes to.
 
-Press {{button:blue|Open it on the Lien desk ›}} to work on the notice. The notice is drafted, approved and mailed on the [Lien desk](/lien-desk).
+Press {{button:blue|Open it on the Lien desk ›}} to work on the notice. The notice is drafted, approved and mailed on the [Lien desk](/lien-desk). That press shows only while the Lien desk lists the job.
 
 A mailed notice shows the day it was mailed and each copy's mail number. Press **See the page as it was mailed ›** to read the paper.
 
-A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. The Lien desk opens, and you set the day on its Retainage list.
+A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. Edit Job opens on *Our contract on this job*, with a ring around it. Set the day there and save.
+
+### When the Lien desk does not list the job
+
+The Lien desk lists a job for a retainage notice only when four things are true. The job has a general contractor over it. Retainage held is recorded on it. It is not marked uncollectible. Its last day to send is no more than 7 days back.
+
+On any other job the tab offers the press that sets the missing fact. Each one opens Edit Job on the right row. Only the office sees these presses.
+
+- **Add the general contractor ›** shows on a job with no general contractor. A retainage notice goes to the owner and the general contractor.
+- **Set the retainage held ›** shows when the day is set and no retainage is recorded.
+- **Change the day our contract ended ›** shows once the desk has let the job go. Use it when the day was typed wrong.
+
+A job marked uncollectible says so and has no press.
 
 ## Step 2 — the affidavit, behind its gate
 
