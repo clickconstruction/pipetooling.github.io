@@ -2,7 +2,7 @@
 name: "Lien window: a tab for the retainage notice"
 number: 486
 group: gated
-status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · finding 873's six calls are with the owner
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`)
 summary: >
   A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
   retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
@@ -11,10 +11,10 @@ summary: >
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
   and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
   took each pick, and it is built.
-next: The owner answers the six calls on where each state's door lands (finding 873). Then the doors are mended, client only, and looked at.
-ask: owner · decide · Six calls on the Retainage tab's doors: where each state's door lands on a job the Lien desk does not list.
-size: S, built; left: the doors' mend (S) once the calls are answered
-blocker: The owner's answers on finding 873's six calls.
+next: The owner looks at the doors drawn in `doors.html` and answers its four calls. Then the doors are built, with one migration, and looked at live.
+ask: owner · look · The Retainage tab's doors, drawn in every state with where each lands. Four small calls are on the page.
+size: S, built; left: the doors' mend (S) once the drawing has the owner's word
+blocker: The owner's word on the doors' drawing.
 ver: v2.9276
 opinion: build — the tab is live and reads right, but its doors lead in a circle on a job the desk does not list
 mockup: to-dos/lien-window-retainage-tab/mockup.html
@@ -74,10 +74,24 @@ Three things on the page are for the owner to say. Each has the builder's pick.
 
 A walker read the live tab on a ZZ Test job. The tab stands third. The words for a job with no retainage, a notice still to send and a window that has closed are as drawn. The desk row's **Lien window ›** opens on the tab.
 
-- **Finding 873, open.** The tab's doors lead in a circle on a job the Lien desk does not list. **Set the day our contract ended ›** and **Open it on the Lien desk ›** both go to the desk's Retainage list. That list holds a job only with a GC, retainage held over 0 and a last day from 7 days back. Off the list the desk offers **Open its Lien window ›**, which is the window the person came from. A job with no GC has no place in the app to set the day. Six calls on where each state's door should land are with the owner.
+- **Finding 873, open.** The tab's doors lead in a circle on a job the Lien desk does not list. **Set the day our contract ended ›** and **Open it on the Lien desk ›** both go to the desk's Retainage list. That list holds a job only with a GC, retainage held over 0 and a last day from 7 days back. Off the list the desk offers **Open its Lien window ›**, which is the window the person came from. A job with no GC has no place in the app to set the day. The owner answered where each state's door lands, and asked to see it drawn first.
 - **Finding 874, mended (v2.9295).** Opened right after Edit Job kept the day and the retainage, the window still read *No retainage is recorded on this job.* until a page load. The window now counts from its own read of the job.
 - **Seen beside them, mended (v2.9295).** Opened from anywhere but the desk's row, a notice still to send said twice that it is made on the Lien desk.
 - In run 20 the person asked to be shown the live tab before the picks on the drawing's three calls stand.
+
+## The doors, answered and drawn (2026-12-03, finding 873)
+
+The owner answered two sheets through the managing session, then typed: "I wanna know what we're going to build and add, let me know when you have mockups or a draft page". The page is [`doors.html`](doors.html). Nothing of it is on the site.
+
+- **No retainage on record, a GC over the job:** "Edit Job, ringed". **Set the day our contract ended ›** opens Edit Job on *Our contract on this job*.
+- **No GC over the job:** "Add the GC door". The words say a retainage notice goes to the owner and the general contractor, and **Add the general contractor ›** opens Edit Job on that row.
+- **The last day has passed:** "Desk, then Edit Job". The desk door while the desk lists the job, then **Change the day our contract ended ›** for the office.
+- **Still to send, and the desk does not list the job:** "Set the retainage held". No desk door. The office gets **Set the retainage held ›**.
+- **Mailed:** "Only from the desk row". The desk door stays only when the window was opened from the desk's own row.
+- **How the tab knows:** the owner first picked "Widen the desk's list", then on the second sheet typed "a read for one job or we can do the other method instead of this, your call". The read for one job was taken, built on the desk's own list function. The desk's list, piles and counts are unchanged. It owes one migration and one push.
+- **A controller:** "Add the controller". The desk's list already answers a controller, so the read answers the same four: a dev, a leader, a controller, an assistant.
+
+Four calls are open on the page, each with the builder's pick: where you land after the save in Edit Job, a job marked uncollectible, the moment before the database answers, and a job whose GC was taken off after its day was set.
 
 ## What it would take
 
@@ -86,7 +100,7 @@ A walker read the live tab on a ZZ Test job. The tab stands third. The words for
 3. **The row's door.** `lienRowWindowDoor` already answers `paper: 'retainage'`. The opener passes `initialTab: 'retainage'` for it. The path's retainage stop opens the tab too.
 4. **The guide.** The guide for the Lien window gains the tab, and the guide for the Board's rows says where the door lands.
 
-Client only. No migration and no function. Size S.
+The tab itself was client only. The doors' mend adds one read-only function. Size S.
 
 ## Not in this card
 
