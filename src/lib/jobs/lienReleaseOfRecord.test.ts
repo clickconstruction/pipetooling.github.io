@@ -6,7 +6,7 @@ import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from '
 import type { BankCheck } from './checkCleared'
 import type { ReleaseOverrideRecord } from './lienReleaseOverride'
 import { releaseFactsPatch } from './lienReleaseFacts'
-import { ONE_LIVE_RELEASE_INDEX, RELEASE_OF_RECORD_WORDS, canOverrideRelease, canReleaseAnyway, isOneLiveReleaseRefusal, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { ONE_LIVE_RELEASE_INDEX, RELEASE_OF_RECORD_WORDS, canOverrideRelease, canReleaseAnyway, isOneLiveReleaseRefusal, pickReleaseTarget, releaseHasNoPayment, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -77,7 +77,31 @@ describe('releaseMoneyGate', () => {
   it('is green for money that needs no bank', () => {
     expect(gate({ payments: [check({ payment_type: 'Cash', reference_number: null })] })).toMatchObject({ hold: false, tone: 'green', why: null })
     expect(plainSentence(gate({ payments: [check({ payment_type: 'Cash', reference_number: null })] }).say)).toBe('Paid Nov 24 by cash.')
-    expect(plainSentence(gate().say)).toBe('The bills read paid.')
+  })
+
+  it('holds a job with nothing open and no payment, and gives it to the office’s override (punch list #477, finding 810)', () => {
+    const g = gate()
+    expect(g).toMatchObject({ hold: true, tone: 'red', why: 'open', anyway: 'boxed', who: 'The office can release it with no payment recorded.' })
+    expect(plainSentence(g.say)).toBe('No payment is recorded on this job. Record the payment first.')
+    expect(plainSentence(g.pressWhy ?? '')).toBe('Print, download and save open once the payment is recorded.')
+    // Someone outside the office is told whose it is, and a typed reason alone lifts nothing.
+    expect(gate({ mayOverride: false })).toMatchObject({ hold: true, anyway: 'not_yours' })
+    expect(gate({ anywayReason: 'the owner paid cash' })).toMatchObject({ hold: true, anyway: 'boxed' })
+    // The boxed prompt's record lifts it, and the save keeps the record under the reason, as with money open.
+    const over = gate({ override: OVERRIDE })
+    expect(over).toMatchObject({ hold: false, tone: 'amber', why: 'open', anyway: 'boxed' })
+    expect(plainSentence(over.say)).toBe('No payment is recorded on this job. The release goes out anyway.')
+    expect(gate({ override: OVERRIDE, mayOverride: false })).toMatchObject({ hold: true, anyway: 'not_yours' })
+    expect(releaseSaveFields({}, 'a1', '', over.why, null, OVERRIDE)).toEqual({ releasesFilingId: 'a1', releasedUnpaidReason: OVERRIDE.reason, releaseOverride: OVERRIDE })
+    for (const words of [g.say, over.say, g.who ?? '']) expect(plainWordsFailures(plainSentence(words))).toEqual([])
+  })
+
+  it('says for the Lien window’s head when a job keeps no payment (finding 810)', () => {
+    expect(releaseHasNoPayment(0, [])).toBe(true)
+    expect(releaseHasNoPayment(0, [check({ paid_on: null })])).toBe(true)
+    expect(releaseHasNoPayment(0, [check()])).toBe(false)
+    // Money still open is the other hold: the head reads unpaid.
+    expect(releaseHasNoPayment(7420, [])).toBe(false)
   })
 
   it('holds the release while the bank has not cleared the check', () => {
@@ -134,7 +158,7 @@ describe('releaseMoneyGate', () => {
     expect(why(gate({ payments: [check()], bank: undefined }))).toBe('Print, download and save open once the bank answers.')
     expect(why(gate({ payments: [check()], bank: null }))).toBe('Print, download and save open once the bank’s record can be read.')
     // Nothing holds it: no sentence.
-    expect(why(gate())).toBeNull()
+    expect(why(gate({ payments: [check({ payment_type: 'Cash', reference_number: null })] }))).toBeNull()
     expect(why(gate({ payments: [check()], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-02' }))).toBeNull()
     for (const g of [gate({ open: 7420 }), atBank, back]) expect(plainWordsFailures(plainSentence(g.pressWhy ?? ''))).toEqual([])
   })
@@ -223,7 +247,6 @@ describe('releaseMoneyGate', () => {
 
   it('offers nobody a press when nothing holds the release', () => {
     // Nothing holds a release on cleared money, cash or confirmed funds, so there is no press to offer anyone.
-    expect(gate({ mayReleaseAnyway: false }).anyway).toBeNull()
     expect(gate({ payments: [check({ payment_type: 'Cash', reference_number: null })], mayReleaseAnyway: false })).toMatchObject({ hold: false, anyway: null })
     expect(gate({ payments: [check()], bank: [bank()], funds: { by: 'u1', name: 'Alex Rivera', at: '2026-11-26T15:04:00Z', note: 'the funds are good' }, mayReleaseAnyway: false })).toMatchObject({ hold: false, anyway: null })
   })

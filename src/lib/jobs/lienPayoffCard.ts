@@ -70,6 +70,9 @@ export const PAYOFF_CARD_WORDS = {
   copies: 'Copies sent',
   copiesLabel: 'the day the stamped copies were sent',
   copiesBeforeRecorded: 'The copies cannot go before the county recorded the release.',
+  /** Nothing is open and no payment is on the job (#477, finding 810): the money stop and the card's line. */
+  noPayment: 'No payment is recorded here.',
+  noPaymentNext: 'Record the payment on the job’s bills.',
 } as const
 
 export type PayoffDue = { askedYmd: string; dueYmd: string; daysLeft: number }
@@ -185,14 +188,14 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
   const paidWords = paid ? `Paid ${day(paid.ymd)}${paid.way ? ` by ${val('way', paid.way)}` : ''}.` : 'The bills read paid.'
 
   // 1. Money recorded.
-  const stillOpen = money.reduce((s, r) => s + r.open, 0)
+  // A lien with nothing open and no payment is on the money too (#477, finding 810): it owes a payment row, not a sum.
+  const owing = money.filter((r) => !r.step.noPayment)
+  const none = money.length - owing.length
+  const stillOpen = owing.reduce((s, r) => s + r.open, 0)
+  const openWords = owing.length === n ? `${val('money', moneyWords(stillOpen))} is still open on the ${n === 1 ? 'lien’s' : 'liens’'} bills.` : `${val('money', moneyWords(stillOpen))} is still open on ${count(owing.length)} of ${count(n)} liens’ bills.`
+  const noneWords = none === n ? PAYOFF_CARD_WORDS.noPayment : `No payment is recorded on ${count(none)} of ${count(n)} liens’ jobs.`
   const s1: PayoffStop = money.length
-    ? {
-        key: 'money',
-        label: PAYOFF_CARD_WORDS.stops.money,
-        state: 'now',
-        say: money.length === n ? `${val('money', moneyWords(stillOpen))} is still open on the ${n === 1 ? 'lien’s' : 'liens’'} bills.` : `${val('money', moneyWords(stillOpen))} is still open on ${count(money.length)} of ${count(n)} liens’ bills.`,
-      }
+    ? { key: 'money', label: PAYOFF_CARD_WORDS.stops.money, state: 'now', say: [owing.length ? openWords : '', none ? noneWords : ''].filter(Boolean).join(' ') }
     : { key: 'money', label: PAYOFF_CARD_WORDS.stops.money, state: 'done', say: paidWords }
 
   // 2. Check clears.
@@ -244,7 +247,7 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
     line = 'The bank could not read the check. Deposit it again.'
     tone = 'amber'
   } else if (money.length) {
-    line = `${val('money', moneyWords(stillOpen))} is still open here. Record it on each bill, or type one check.`
+    line = owing.length ? `${val('money', moneyWords(stillOpen))} is still open here. Record it on each bill, or type one check.` : `${PAYOFF_CARD_WORDS.noPayment} ${PAYOFF_CARD_WORDS.noPaymentNext}`
     tone = 'plain'
   } else if (bank.length) {
     const wait = `The ${releases(bank.length)} ${bank.length === 1 ? 'waits' : 'wait'} for the check to clear${clearsYmd ? `, about ${day(clearsYmd)}` : ''}.`

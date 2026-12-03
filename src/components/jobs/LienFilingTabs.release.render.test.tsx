@@ -286,6 +286,35 @@ describe('Release of record: money holds the release', () => {
     expect(document.querySelector('[data-lien-release-save-first]')).toBeNull()
   })
 
+  /** Bills that read paid with no payment row on the job (finding 810). */
+  const noPayment = () => makeJob({ id: 'job-2041', hcp_number: '2041', job_name: 'Okafor main house', job_address: '212 Larkspur Court, Austin, TX', status: 'billed', revenue: 7420, payments_made: 7420, payments: [] })
+
+  it('holds a job with nothing open and no payment, and says who can release it (punch list #477, finding 810)', () => {
+    auth.role = 'estimator'
+    draw({ job: noPayment() })
+    expect(money().dataset.lienReleaseMoney).toBe('red')
+    expect(money().textContent).toContain('No payment is recorded on this job. Record the payment first.')
+    expect(document.querySelector('[data-lien-release-anyway]')).toBeNull()
+    expect(document.querySelector('[data-lien-release-anyway-who]')?.textContent).toBe('The office can release it with no payment recorded.')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    fireEvent.click(actions()[2]!)
+    expect(writes.inserts).toEqual([])
+  })
+
+  it('gives the office its prompt on a job with no payment, with no sum still open among the facts (finding 810)', () => {
+    draw({ job: noPayment() })
+    expect(money().dataset.lienReleaseMoney).toBe('red')
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    expect(document.querySelector('[data-lien-release-override-fact="paid"]')?.textContent).toBe('No payment is recorded.')
+    expect(document.querySelector('[data-lien-release-override-fact="open"]')).toBeNull()
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway' }))
+    expect(prompt()).toBeNull()
+    expect(money().dataset.lienReleaseMoney).toBe('amber')
+    expect(money().textContent).toContain('No payment is recorded on this job. The release goes out anyway.')
+    expect(document.querySelector('[data-lien-release-override-taken]')).not.toBeNull()
+  })
+
   it('is open on a paid job, with the payment date on the last payment’s day', async () => {
     draw({ job: paid() })
     expect(money().dataset.lienReleaseMoney).toBe('green')

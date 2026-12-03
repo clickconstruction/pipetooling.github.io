@@ -135,8 +135,9 @@ export type ReleaseOverrideFact = { key: 'job' | 'owed' | 'paid' | 'bank' | 'ope
 export type ReleaseOverrideRead = { facts: ReleaseOverrideFact[]; boxTwo: string }
 
 /**
- * The facts on top of the prompt and the second box's words, read off the job. The prompt opens only with money
- * still open and no check waiting at the bank (`releaseMoneyGate`), so the last line is always what is still open.
+ * The facts on top of the prompt and the second box's words, read off the job. The prompt opens with money still
+ * open and no check waiting at the bank, or with nothing open and no payment on the job (`releaseMoneyGate`). The
+ * last line is what is still open, and it is left out when nothing is.
  * *The bank shows it* is drawn only for a check, the one way of paying the bank is asked about. The second box
  * names a check's confirmation date only when the job was last paid by check (sheet 2, call 3).
  */
@@ -161,6 +162,7 @@ export function releaseOverrideRead(input: { job: string; owed: number | null; o
       facts.push({ key: 'bank', label: 'The bank shows it', text: answer.check ? (answer.cleared && day ? `Cleared ${day}` : 'Deposited. Not cleared.') : 'No deposit found for this check.' })
     }
   }
-  facts.push({ key: 'open', label: 'Still open', money: input.open })
+  // A job with nothing open and no payment (finding 810): the line above says it, and no sum is still open.
+  if (input.open > 0.004) facts.push({ key: 'open', label: 'Still open', money: input.open })
   return { facts, boxTwo: releaseOverrideBoxTwo(byCheck, confirmationDay) }
 }

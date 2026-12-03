@@ -51,6 +51,8 @@ describe('lienNextActFor — what pressing the band does (v2.7321)', () => {
     expect(lienNextActFor(facts({ next: { kind: 'release' } }))).toEqual({ kind: 'release', label: 'File the release ›' })
     // A release that is saved and not recorded (finding 809): the press is the stamp's.
     expect(lienNextActFor(facts({ next: { kind: 'release' }, releaseSaved: true }))).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    // Nothing open and no payment on the job (finding 810): no release is owed, so the press only opens the tab.
+    expect(lienNextActFor(facts({ next: { kind: 'release' }, releaseNoPayment: true }))).toEqual({ kind: 'release', label: 'Open the release of record ›' })
     expect(lienNextActFor(facts({ next: { kind: 'late_notice' } }))).toEqual({ kind: 'gate:notice', label: 'Send the late notice ›' })
     expect(lienNextActFor(facts({ next: { kind: 'retainage' } }))).toEqual({ kind: 'retainage', label: 'Send the retainage notice ›' })
   })

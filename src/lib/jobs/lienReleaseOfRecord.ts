@@ -55,6 +55,10 @@ export const RELEASE_OF_RECORD_WORDS = {
   anywayCheckWho: 'A leader, a controller or a dev can release it before the check clears.',
   /** Said in place of the press to someone who may not release with money still open (v2.8740). */
   anywayOpenWho: 'The office can release it with money still open.',
+  /** Nothing is open and the job keeps no payment (#477, finding 810): funds are known only from a payment row. */
+  noPayment: 'No payment is recorded on this job.',
+  /** Said beside the boxed press on a job with no payment. */
+  anywayNoPaymentWho: 'The office can release it with no payment recorded.',
   /** Money is open and the job's last check has not cleared too (punch list #477): said after the money, before what to do. */
   openCheckToo: 'Its last check has not cleared at the bank.',
   /** After the boxed prompt (#477): the override is kept only at the save, so the paper waits for it. */
@@ -219,7 +223,14 @@ export function releaseMoneyGate(input: {
       : { hold: true, tone: 'red', say: `${still} Record the payment first.`, why: 'open', anyway: input.mayOverride ? 'boxed' : 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayOpenWho, pressWhy: RELEASE_OF_RECORD_WORDS.pressWhyOpen }
   }
   const paid = lastPayment(input.payments)
-  if (!paid) return { hold: false, tone: 'green', say: 'The bills read paid.', why: null, anyway: null }
+  // Funds are known only from a payment row (#477, finding 810): bills that read paid with no payment on the job
+  // open nothing. The office's override covers it, behind the same prompt and under the same record as money open.
+  if (!paid) {
+    const none = RELEASE_OF_RECORD_WORDS.noPayment
+    return input.override && input.mayOverride
+      ? { hold: false, tone: 'amber', say: `${none} The release goes out anyway.`, why: 'open', anyway: 'boxed' }
+      : { hold: true, tone: 'red', say: `${none} Record the payment first.`, why: 'open', anyway: input.mayOverride ? 'boxed' : 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayNoPaymentWho, pressWhy: RELEASE_OF_RECORD_WORDS.pressWhyOpen }
+  }
   const ymd = (paid.paid_on ?? '').slice(0, 10)
   // The bank's deposit behind the payment, when its rows are read: its own check number names the check.
   const deposit = bankCheckForPayment(paid, input.bank ?? [])
@@ -262,6 +273,14 @@ function releasePressWhy(answer: CheckAnswer): string {
   if (answer.state === 'no_deposit') return `${opens} once the bank shows the check and its seven days pass.`
   if ((answer.state === 'posted' || answer.state === 'at_bank') && answer.clearsYmd) return `${opens} ${val('day', formatYmdMonthDay(answer.clearsYmd))}, once the check clears.`
   return `${opens} once the bank posts the check and it clears.`
+}
+
+/**
+ * For the Lien window's head (#477, finding 810): the release this job would owe is held because the job keeps no
+ * payment, with nothing open on its bills. The same rule as the tab's gate, so the head and the tab cannot disagree.
+ */
+export function releaseHasNoPayment(open: number, payments: ReadonlyArray<LienPayoffPayment>): boolean {
+  return !(Math.round((Number(open) || 0) * 100) / 100 > 0.004) && !lastPayment(payments)
 }
 
 /**

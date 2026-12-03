@@ -90,8 +90,23 @@ describe('lienPayoffStep', () => {
     expect(s.press).toEqual({ label: 'Open the bills ›', door: 'bill' })
   })
 
-  it('reads paid bills with no payment row', () => {
-    expect(plainSentence(step().say)).toBe('The bills read paid. The release is owed.')
+  it('never reads paid on bills alone: with nothing open and no payment the lien stays on the money (punch list #477, finding 810)', () => {
+    const s = step()
+    expect(s.step).toBe('money')
+    expect(s.noPayment).toBe(true)
+    expect(plainSentence(s.say)).toBe('No payment is recorded on this job.')
+    expect(s.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
+    expect(s.warn).toBeNull()
+    expect(plainWordsFailures(plainSentence(s.say))).toEqual([])
+    // A payment with no day or no amount is no payment: the last payment is the newest one that has both.
+    expect(step({ payments: [check({ paid_on: null })] }).step).toBe('money')
+    // Money still open reads as before, and does not carry the mark.
+    expect(step({ open: 7420 }).noPayment).toBeUndefined()
+  })
+
+  it('leaves a lien that already has a release where it was, payment or not (finding 810)', () => {
+    expect(step({ releases: [rel()] }).step).toBe('county')
+    expect(step({ releases: [rel({ filed_at: '2026-11-25' })] }).step).toBe('done')
   })
 
   it('sends a saved release to the county, and names money still owed in red', () => {
@@ -230,6 +245,18 @@ describe('lienPayoffPlaces and the strip', () => {
     expect(places[0]!.rows.map((r) => r.jobNumber)).toEqual(['2041', '2058', '2063'])
     expect(lienPayoffStrip(places)).toMatchObject({ owed: 0, county: 0, onRecord: 4, tone: 'plain' })
     expect(plainSentence(lienPayoffStrip(places).say ?? '')).toBe('4 filed liens on record.')
+  })
+
+  it('keeps a place with nothing open and no payment on the money, and names no sum that pays it off (punch list #477, finding 810)', () => {
+    const none = lienPayoffPlaces(facts({ openByJob: { j1: 0, j2: 0, j3: 0, j4: 900 } }))
+    const okafor = none.find((p) => p.payer === 'Marisol Okafor')!
+    expect(okafor.rows.map((r) => r.step.step)).toEqual(['money', 'money', 'money'])
+    expect(plainSentence(okafor.headline)).toBe('3 liens on record here. No payment is recorded.')
+    // No release is owed there, so the strip counts none and the place is not lifted over one that owes money.
+    expect(lienPayoffStrip(none)).toMatchObject({ owed: 0, onRecord: 4 })
+    const mixed = lienPayoffPlaces(facts({ openByJob: { j1: 7420, j2: 0, j3: 0, j4: 900 } })).find((p) => p.payer === 'Marisol Okafor')!
+    expect(plainSentence(mixed.headline)).toBe('1 lien on record here. $7,420.00 pays it off. 2 more have no payment recorded.')
+    for (const p of [okafor, mixed]) expect(plainWordsFailures(plainSentence(p.headline))).toEqual([])
   })
 
   it('lifts a paid place to the top and counts its releases owed', () => {

@@ -229,6 +229,18 @@ describe('buildLienTimeline — the tail after filing', () => {
     // Unpaid, the fact is not read.
     expect(buildLienTimeline({ ...served, paid: false, releaseWaits: { ymd: '2026-12-02' } }).next.kind).not.toBe('release')
   })
+  it('nothing open and no payment on the job: the path asks for the payment, and does not say to file the release (punch list #477, finding 810)', () => {
+    const served = { ...filed, paid: true, todayYmd: '2026-11-30', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    const none = buildLienTimeline({ ...served, releaseNoPayment: true })
+    expect(none.next).toMatchObject({ kind: 'release', words: 'No payment is recorded on this job. Record the payment first.', tone: 'amber', date: '', daysLeft: null })
+    expect(none.next.act).toEqual({ kind: 'release', label: 'Open the release of record ›' })
+    expect(none.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    const stop = none.steps.find((s) => s.kind === 'release')!
+    expect([stop.state, stop.dateWords, stop.words, stop.move]).toEqual(['later', 'when a payment is recorded', 'no payment recorded', 'ours'])
+    // A saved release is the county's to stamp, and money still open reads unpaid: the fact is not read for either.
+    expect(buildLienTimeline({ ...served, releaseNoPayment: true, releaseSavedAt: '2026-11-28' }).next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    expect(buildLienTimeline({ ...served, paid: false, releaseNoPayment: true }).next.kind).not.toBe('release')
+  })
   it('paid and filed asks for the release; released stops the clock', () => {
     const paid = buildLienTimeline({ ...filed, paid: true, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     expect(paid.next.kind).toBe('release')

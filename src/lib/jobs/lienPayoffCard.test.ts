@@ -81,6 +81,22 @@ describe('lienPayoffCard, the five stops', () => {
     expect(plainSentence(c.stops[0]!.say)).toBe('$5,160.50 is still open on 1 of 2 liens’ bills.')
   })
 
+  it('asks for a payment row, and names no sum, where nothing is open and no payment is recorded (punch list #477, finding 810)', () => {
+    const none = card({ openByJob: { j1: 0, j2: 0 } })
+    expect(states(none)).toEqual(['now', 'later', 'later', 'later', 'later'])
+    expect(says(none)[0]).toBe('No payment is recorded here.')
+    expect(plainSentence(none.line)).toBe('No payment is recorded here. Record the payment on the job’s bills.')
+    expect(none.tone).toBe('plain')
+    // One lien owes money and one has no payment: each is said, and the sum is the owing lien's alone.
+    const mixed = card({ openByJob: { j1: 0, j2: 5160.5 } })
+    expect(says(mixed)[0]).toBe('$5,160.50 is still open on 1 of 2 liens’ bills. No payment is recorded on 1 of 2 liens’ jobs.')
+    expect(plainSentence(mixed.line)).toBe('$5,160.50 is still open here. Record it on each bill, or type one check.')
+    // One lien paid and one with no payment: the paid one moves on, and the other still asks for its payment.
+    const onePaid = card({ openByJob: { j1: 0, j2: 0 }, paymentsByJob: { j1: [paid(7420)] }, bank: [CLEARED] })
+    expect(says(onePaid)[0]).toBe('No payment is recorded on 1 of 2 liens’ jobs.')
+    for (const c of [none, mixed, onePaid]) for (const words of [c.stops[0]!.say, c.line]) expect(plainWordsFailures(plainSentence(words))).toEqual([])
+  })
+
   it('waits for the bank with its day, says nothing is owed today, and offers the funds press', () => {
     const c = card({ ...bothPaid, bank: [AT_BANK] })
     expect(states(c)).toEqual(['done', 'now', 'later', 'later', 'later'])

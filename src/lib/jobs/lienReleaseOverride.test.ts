@@ -122,6 +122,14 @@ describe('the facts on top of the prompt', () => {
     expect(r.boxTwo).toBe(RELEASE_OVERRIDE_WORDS.boxFundsCleared)
   })
 
+  it('leaves out what is still open on a job with nothing open and no payment (finding 810)', () => {
+    expect(read({ open: 0 }).facts).toEqual([
+      { key: 'job', label: 'Job', text: 'Cedar Bend, Lot 7' },
+      { key: 'owed', label: 'Owed to us', money: 4820 },
+      { key: 'paid', label: 'Paid by', text: 'No payment is recorded.' },
+    ])
+  })
+
   it('reads the bank for a check, and the second box names its confirmation date', () => {
     const r = read({ payments: [{ amount: 4220, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1042' }], bank: [bank()] })
     expect(r.facts.map((f) => [f.key, f.text ?? f.money])).toEqual([
