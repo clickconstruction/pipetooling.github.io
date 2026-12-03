@@ -13,12 +13,23 @@ You open it with the {{button:blue|Contract library}} button on **People → Con
 
 There is one entry per library document. This is the Contract Book. Each entry shows its text, version date, tags, and now **how many people it's been sent to**. A {{button:blue|Send to…}} sits on every entry for one-off sends.
 
+**Send to…** is the one press on an entry written in words. Every other press there is an icon. Rest the pointer on an icon and its name shows under it. The Tab key shows the name too. On a phone each icon stands over its word.
+
+- An arrow leaving a box is **Preview**.
+- An eye is **View**.
+- A pencil is **Edit**.
+- Two sheets are **Make a copy**. On a phone its word is **Copy**.
+- A clock turning back is **History**.
+
+What each press does:
+
 - {{button:green|Add Contract}} creates a new library document.
-- {{button:outline|Make a copy}} starts a new paper from one you have. The first paper stays as it is.
-- {{button:outline|History}} opens the paper's own page. It lists every version and every copy sent.
-- {{button:outline|Preview}} opens the paper on a page of its own, in a new tab. A browser can hold a new tab back. The row then says so and offers **Open the preview here**.
+- **Make a copy** starts a new paper from one you have. The first paper stays as it is.
+- **History** opens the paper's own page. It lists every version and every copy sent.
+- **Preview** opens the paper on a page of its own, in a new tab. A browser can hold a new tab back. The row then says so and offers **Open the preview here**.
+- **View** opens the paper's words under its row. Press it again to close them.
 - A paper is kept in a packet. With no packet yet, **Add Contract** is not there. The tab says so and offers **Open Packets**. Make one packet there, then come back and add the paper.
-- {{button:outline|Edit}} changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
+- **Edit** changes the text. People who already **signed** keep their copy. A new unsent version is minted for them.
 - Every save keeps the wording it replaced. That is true for a staff paper, a sub's paper and a customer's paper. No screen shows a staff paper's earlier wording yet.
 
 ## Add a paper to the library
@@ -47,7 +58,7 @@ No packet fits? Pick **New packet…** at the foot of the **Packet** list. A box
 
 ## See what a save changes before you save
 
-Press {{button:outline|Edit}} on a paper and change its words. A line under the form then says how many paragraphs this save changes.
+Press the **Edit** icon on a paper and change its words. A line under the form then says how many paragraphs this save changes.
 
 {{button:outline|See what this save changes}} shows the change before you save. Words taken out are struck through, and words added are underlined.
 
@@ -59,7 +70,7 @@ Nothing is saved until you press **Save**.
 
 You want a paper like one in the library, with a few words changed. Do not press **Edit** for that. **Edit** changes the paper for everyone who gets it next.
 
-1. Press {{button:outline|Make a copy}} on the paper.
+1. Press the **Make a copy** icon on the paper.
 2. A form opens above the list. It holds the same words, in the same packet.
 3. Change the name under **Document name**. It starts as the first paper's name with the word copy after it.
 4. Change the words under **Library body**.
@@ -106,7 +117,7 @@ Type part of a paper's name, one of its tags or its packet's name. The list keep
 
 ## See every version of a paper and every copy sent
 
-Press {{button:outline|History}} on a paper. Its own page opens in place of the list.
+Press the **History** icon on a paper. Its own page opens in place of the list.
 
 The top says the paper's packet, the version that stands today and how many copies were sent.
 
@@ -134,7 +145,7 @@ A paper's history starts with the first save the app kept. Older wordings were n
 
 ## Delete a paper from the library
 
-Press {{button:outline|Edit}} on the paper, then **Delete…**. A window asks first.
+Press the **Edit** icon on the paper, then **Delete…**. A window asks first.
 
 The window says how many people and how many companies hold a copy of the paper. Their copies stay, signed or not. Only the library's entry goes.
 
@@ -148,7 +159,7 @@ A secret site asks its people to sign one paper. You say which papers can be tha
 
 A site's **Secrecy on this site** panel lists only the papers with this tick. A lien waiver or a tax form cannot be picked there by mistake.
 
-1. Press {{button:green|Add Contract}}, or {{button:outline|Edit}} on a paper.
+1. Press {{button:green|Add Contract}}, or the **Edit** icon on a paper.
 2. Tick **Secrecy agreement** under **Audience**.
 3. Press **Save**.
 
