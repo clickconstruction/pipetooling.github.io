@@ -113,6 +113,71 @@ describe('loadTeamLaborDataForBids', () => {
     expect(rows[0]!.manHours).toBe(5)
     expect(rows[0]!.bidCost).toBe(50)
   })
+
+  // Punch list #475: the office hours split onto a bid, as list_bid_hours answers them.
+  const splitRow = (over: Record<string, unknown>) => ({ kind: 'split', bid_id: 'bid-1', user_id: 'u1', person_id: 'p1', person_name: 'Al', work_date: '2026-12-02', seconds: 7200, basis: 'timed', ...over })
+
+  it('adds the split hours to a bid, costed at the office rate for a person paid two rates', async () => {
+    const supabase = makeFakeSupabase(
+      {
+        bids: [{ id: 'bid-1' }, { id: 'bid-2' }],
+        people_crew_bids: [{ work_date: isoDate(1200), person_name: 'Al', person_id: 'p1', bid_assignments: [{ bid_id: 'bid-1', pct: 100 }] }],
+        people_hours: [{ person_name: 'Al', person_id: 'p1', work_date: isoDate(1200), hours: 3 }],
+        people_pay_config: [{ person_name: 'Al', person_id: 'p1', hourly_wage: 10, office_hourly_wage: 8 }, { person_name: 'Bo', person_id: 'p2', hourly_wage: 20, office_hourly_wage: null }],
+      },
+      {
+        list_people_pay_flags: [...payFlagsRpc, { person_name: 'Bo', person_id: 'p2', is_salary: false }],
+        get_bids_by_ids: [{ id: 'bid-1', bid_number: 'B7', project_name: 'Proj', address: '2 Oak Ave' }, { id: 'bid-2', bid_number: 'B8', project_name: 'Mill', address: '' }],
+        list_bid_hours: [
+          splitRow({}),
+          splitRow({ person_id: 'p2', person_name: 'Bo', user_id: 'u2', seconds: 1800, basis: 'seen_only', work_date: '2026-11-20' }),
+          splitRow({ bid_id: 'bid-2', seconds: 3600 }),
+          // The clocked kind is the crew rows' own rule: a reader of crew rows does not take it twice.
+          { kind: 'clocked', bid_id: 'bid-1', user_id: 'u1', person_id: 'p1', person_name: 'Al', work_date: isoDate(1200), seconds: 10800, basis: 'clocked' },
+        ],
+      },
+    )
+    const rows = await loadTeamLaborDataForBids(supabase)
+    const one = rows.find((r) => r.bidId === 'bid-1')!
+    expect(one.manHours).toBeCloseTo(3 + 2 + 0.5, 6)
+    expect(one.bidCost).toBeCloseTo(3 * 10 + 2 * 8 + 0.5 * 20, 6)
+    expect(one.splitHours).toBeCloseTo(2.5, 6)
+    expect(one.splitCost).toBeCloseTo(26, 6)
+    expect(one.seenOnlyDays).toBe(1)
+    expect([...one.people].sort()).toEqual(['Al', 'Bo'])
+    const two = rows.find((r) => r.bidId === 'bid-2')!
+    expect([two.manHours, two.bidCost, two.splitHours, two.seenOnlyDays]).toEqual([1, 8, 1, 0])
+  })
+
+  it('gives a reader of no crew row and no wage both kinds of hours, with no dollars', async () => {
+    const supabase = makeFakeSupabase(
+      { bids: [{ id: 'bid-1' }], people_crew_bids: [], people_hours: [], people_pay_config: [] },
+      {
+        list_people_pay_flags: payFlagsRpc,
+        get_bids_by_ids: [{ id: 'bid-1', bid_number: 'B7', project_name: 'Proj', address: '2 Oak Ave' }],
+        list_bid_hours: [splitRow({}), { kind: 'clocked', bid_id: 'bid-1', user_id: null, person_id: 'p1', person_name: 'Al', work_date: '2026-11-10', seconds: 14400, basis: 'clocked' }],
+      },
+    )
+    const rows = await loadTeamLaborDataForBids(supabase)
+    expect(rows).toHaveLength(1)
+    expect([rows[0]!.manHours, rows[0]!.bidCost, rows[0]!.splitHours, rows[0]!.splitCost]).toEqual([6, 0, 2, 0])
+    expect(rows[0]!.breakdown).toEqual([{ personName: 'Al', hours: 6, cost: 0 }])
+  })
+
+  it('draws the clocked labor it drew before when the read of hours fails', async () => {
+    const base = makeFakeSupabase(
+      {
+        bids: [{ id: 'bid-1' }],
+        people_crew_bids: [{ work_date: isoDate(1200), person_name: 'Al', person_id: 'p1', bid_assignments: [{ bid_id: 'bid-1', pct: 50 }] }],
+        people_hours: [{ person_name: 'Al', person_id: 'p1', work_date: isoDate(1200), hours: 4 }],
+        people_pay_config: payConfigTable,
+      },
+      { list_people_pay_flags: payFlagsRpc, get_bids_by_ids: [{ id: 'bid-1', bid_number: 'B7', project_name: 'Proj', address: '2 Oak Ave' }] },
+    )
+    const supabase = { ...base, rpc: (name: string) => (name === 'list_bid_hours' ? Promise.resolve({ data: null, error: { message: 'function not found' } }) : (base as unknown as { rpc: (n: string) => unknown }).rpc(name)) } as unknown as SupabaseClient
+    const rows = await loadTeamLaborDataForBids(supabase)
+    expect([rows[0]!.manHours, rows[0]!.bidCost, rows[0]!.splitHours]).toEqual([2, 20, 0])
+  })
 })
 
 /**

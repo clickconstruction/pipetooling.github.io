@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { salariedFlatDayHours, salariedWeekOf } from '../lib/salariedEffectiveHours'
 import { fetchAllRows } from '../lib/supabasePaging'
+import { shouldUseDualRate } from '../lib/officeJobRateSplit'
+import { bidHoursByBid, bidHoursCalls, readBidHours, type BidHoursRow } from '../lib/bids/bidHours'
 import { localCalendarDayKey } from './dateUtils'
 
 /**
@@ -70,6 +72,12 @@ export type TeamLaborBidRow = {
   manHours: number
   bidCost: number
   breakdown: Array<{ personName: string; hours: number; cost: number }>
+  /** Of `manHours`, the office hours split onto the bid from the days it was kept (punch list #475). */
+  splitHours?: number
+  /** Of `bidCost`, the dollars of those split hours, at the rate they were paid at. 0 for a reader who reads no wage. */
+  splitCost?: number
+  /** Person-days of the split kept before 2 Dec 2026, which hold seen time only. */
+  seenOnlyDays?: number
 }
 
 /**
@@ -80,7 +88,16 @@ export type TeamLaborBidRow = {
  */
 /** One person's pay as the labor readers need it: the wage, the salaried flag and, for a salaried person, their week
  * (seven numbers, Sunday first, straight off `list_people_pay_flags`; `salariedWeekOf` reads it, 8 h Mon–Fri when missing). */
-export type LaborPayConfig = { hourly_wage: number; is_salary: boolean; salaried_week_hours?: readonly number[] | null }
+export type LaborPayConfig = { hourly_wage: number; is_salary: boolean; salaried_week_hours?: readonly number[] | null; office_hourly_wage?: number | null }
+
+/**
+ * The rate a person's office hours were paid at (punch list #475, the person's answer P8): the office rate for a
+ * person paid two rates, else the one rate. 0 where the reader reads no wage.
+ */
+export function officeHourRate(cfg: LaborPayConfig | undefined): number {
+  if (!cfg) return 0
+  return shouldUseDualRate(cfg) ? cfg.office_hourly_wage ?? 0 : cfg.hourly_wage ?? 0
+}
 
 /** A crew day's hours for cost: a salaried person's day in their own week, an hourly person's recorded hours. */
 export function laborDayHours(cfg: Pick<LaborPayConfig, 'is_salary' | 'salaried_week_hours'> | undefined, workDate: string, recordedHours: number): number {
@@ -91,7 +108,7 @@ export async function fetchLaborPayConfigMap(
   supabase: SupabaseClient,
   personNames?: string[],
 ): Promise<Record<string, LaborPayConfig>> {
-  const wageQuery = supabase.from('people_pay_config').select('person_name, person_id, hourly_wage')
+  const wageQuery = supabase.from('people_pay_config').select('person_name, person_id, hourly_wage, office_hourly_wage')
   const [flagsRes, wageRes] = await Promise.all([
     supabase.rpc('list_people_pay_flags'),
     personNames ? wageQuery.in('person_name', personNames) : wageQuery,
@@ -111,13 +128,15 @@ export async function fetchLaborPayConfigMap(
   // still matches. Name keys remain for flags + fallback. The merge preserves
   // an id-seeded is_salary from the flags loop (C1-2); the name-row flag is
   // only the default for wage rows whose person_id the RPC did not return.
-  for (const w of (wageRes.data ?? []) as Array<{ person_name: string; person_id: string | null; hourly_wage: number | null }>) {
+  for (const w of (wageRes.data ?? []) as Array<{ person_name: string; person_id: string | null; hourly_wage: number | null; office_hourly_wage?: number | null }>) {
     const cur: LaborPayConfig = map[w.person_name] ?? { hourly_wage: 0, is_salary: false }
     cur.hourly_wage = w.hourly_wage ?? 0
+    cur.office_hourly_wage = w.office_hourly_wage ?? null
     map[w.person_name] = cur
     if (w.person_id) {
       const viaId: LaborPayConfig = map[`id:${w.person_id}`] ?? { hourly_wage: 0, is_salary: cur.is_salary, salaried_week_hours: cur.salaried_week_hours ?? null }
       viaId.hourly_wage = w.hourly_wage ?? 0
+      viaId.office_hourly_wage = w.office_hourly_wage ?? null
       map[`id:${w.person_id}`] = viaId
     }
   }
@@ -330,6 +349,30 @@ export async function fetchTeamLaborBreakdownForJob(
   })
 }
 
+/**
+ * Every bid's hours as `list_bid_hours` answers them, for the bids the reader can open (punch list #475). The ids
+ * are read from `bids` under the reader's own rules and asked for a call at a time. A failed read answers none, so
+ * the pages draw the clocked labor they drew before.
+ */
+export async function loadBidHoursForOpenBids(supabase: SupabaseClient): Promise<BidHoursRow[]> {
+  try {
+    const ids = (await fetchAllRows(
+      (from, to) => supabase.from('bids').select('id').order('id').range(from, to),
+      'load the bids to read hours for',
+    )) as Array<{ id: string }>
+    const calls = bidHoursCalls(ids.map((b) => b.id))
+    const answered = await Promise.all(calls.map((p_bid_ids) => supabase.rpc('list_bid_hours', { p_bid_ids })))
+    return answered.flatMap((res) => (res.error ? [] : readBidHours(res.data)))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * A bid's clocked labor: the hours clocked straight onto it, and since punch list #475 the office hours split onto
+ * it from the days it was kept. The split's dollars are its hours at the rate they were paid at (`officeHourRate`).
+ * A reader who reads no crew row (an estimator) is given the clocked hours by `list_bid_hours` too, with no dollars.
+ */
 export async function loadTeamLaborDataForBids(
   supabase: SupabaseClient
 ): Promise<TeamLaborBidRow[]> {
@@ -339,7 +382,7 @@ export async function loadTeamLaborDataForBids(
   // Same 1000-row-cap hazard as loadTeamLaborData — the 2-year hours fetch is
   // well past the cap even when the crew-bids table itself is small.
   const hoursTable = await resolveRecordedHoursTable(supabase)
-  const [crewData, hoursData, configMap] = await Promise.all([
+  const [crewData, hoursData, configMap, bidHours] = await Promise.all([
     fetchAllRows(
       (from, to) => supabase.from('people_crew_bids').select('work_date, person_name, person_id, bid_assignments').order('work_date').order('person_name').range(from, to),
       'load bid labor crew days',
@@ -349,6 +392,7 @@ export async function loadTeamLaborDataForBids(
       'load bid labor hours',
     ),
     fetchLaborPayConfigMap(supabase),
+    loadBidHoursForOpenBids(supabase),
   ])
   const crewRows = crewData as Array<{
     work_date: string
@@ -370,22 +414,38 @@ export async function loadTeamLaborDataForBids(
   }
   const bidAgg: Record<
     string,
-    { people: Set<string>; hoursByPerson: Record<string, number>; costByPerson: Record<string, number> }
+    { people: Set<string>; hoursByPerson: Record<string, number>; costByPerson: Record<string, number>; splitHours: number; splitCost: number }
   > = {}
+  const aggFor = (bidId: string) => (bidAgg[bidId] ??= { people: new Set(), hoursByPerson: {}, costByPerson: {}, splitHours: 0, splitCost: 0 })
   for (const r of crewRows) {
     const assignments = getCrewBidAssignments(r.person_name, r.work_date)
     const cfg = ('person_id' in r && r.person_id ? configMap[`id:${r.person_id}`] : undefined) ?? configMap[r.person_name]
     const hours = laborDayHours(cfg, r.work_date, hoursForCrewRow(hoursMap, r))
     const rate = cfg?.hourly_wage ?? 0
     for (const a of assignments) {
-      if (!bidAgg[a.bid_id]) bidAgg[a.bid_id] = { people: new Set(), hoursByPerson: {}, costByPerson: {} }
-      const agg = bidAgg[a.bid_id]!
+      const agg = aggFor(a.bid_id)
       agg.people.add(r.person_name)
       const pctHrs = hours * (a.pct / 100)
       agg.hoursByPerson[r.person_name] = (agg.hoursByPerson[r.person_name] ?? 0) + pctHrs
       agg.costByPerson[r.person_name] = (agg.costByPerson[r.person_name] ?? 0) + pctHrs * rate
     }
   }
+  // The hours the database works out (punch list #475). The split is added for every reader. The clocked kind is
+  // the same rule as the loop above, so it is taken only by a reader who read no crew row and so has none yet.
+  const readsCrew = crewRows.length > 0
+  for (const h of bidHours) {
+    if (h.kind === 'clocked' && readsCrew) continue
+    const agg = aggFor(h.bidId)
+    const hrs = h.seconds / 3600
+    agg.people.add(h.personName)
+    agg.hoursByPerson[h.personName] = (agg.hoursByPerson[h.personName] ?? 0) + hrs
+    if (h.kind !== 'split') continue
+    const cost = hrs * officeHourRate((h.personId ? configMap[`id:${h.personId}`] : undefined) ?? configMap[h.personName])
+    agg.costByPerson[h.personName] = (agg.costByPerson[h.personName] ?? 0) + cost
+    agg.splitHours += hrs
+    agg.splitCost += cost
+  }
+  const seenOnlyByBid = bidHoursByBid(bidHours)
   const bidIds = Object.keys(bidAgg)
   if (bidIds.length === 0) return []
   const { data: bidsData } = await supabase.rpc('get_bids_by_ids', { p_bid_ids: bidIds })
@@ -419,6 +479,9 @@ export async function loadTeamLaborDataForBids(
       manHours,
       bidCost,
       breakdown,
+      splitHours: agg.splitHours,
+      splitCost: agg.splitCost,
+      seenOnlyDays: seenOnlyByBid.get(bidId)?.seenOnlyDays ?? 0,
     }
   })
 }
