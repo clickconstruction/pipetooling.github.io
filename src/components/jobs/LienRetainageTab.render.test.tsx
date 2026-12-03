@@ -11,7 +11,7 @@ import { buildLienRetainageTab, type LienRetainageTabInput } from '../../lib/job
 afterEach(cleanup)
 
 // Every name, number and day here is made up.
-const base: LienRetainageTabInput = { todayYmd: '2026-12-03', contractEndedOn: '2026-11-13', held: 4180, goesTo: 'The owner and ZZ Test Builder', pile: 'awaiting', canOpenDesk: true, canSetDay: true }
+const base: LienRetainageTabInput = { todayYmd: '2026-12-03', contractEndedOn: '2026-11-13', held: 4180, goesTo: 'The owner and ZZ Test Builder', pile: 'awaiting', hasGc: true, canOpenDesk: true, onDesk: true, fromDeskRow: true, canEditJob: true }
 const draw = (over: Partial<LienRetainageTabInput> = {}) => {
   const onDoor = vi.fn()
   render(<LienRetainageTab tab={buildLienRetainageTab({ ...base, ...over })} isMobile={false} onDoor={onDoor} />)
@@ -57,7 +57,21 @@ describe('LienRetainageTab', () => {
     fireEvent.click(q('[data-lien-retainage-door="contract_end"]')!)
     expect(onDoor).toHaveBeenCalledWith('contract_end')
     cleanup()
-    draw({ contractEndedOn: null, canSetDay: false })
+    draw({ contractEndedOn: null, canEditJob: false })
     expect(all('[data-lien-retainage-door]')).toEqual([])
+  })
+
+  it('off the desk’s list the tab draws the Edit Job door its state calls for, and never the desk’s (finding 873)', () => {
+    const held = draw({ pile: null, fromDeskRow: false, onDesk: false, held: 0 })
+    expect(all('[data-lien-retainage-door]').map((d) => [d.getAttribute('data-lien-retainage-door'), d.textContent])).toEqual([['held', 'Set the retainage held ›']])
+    expect(q('[data-lien-retainage-next]')!.textContent).toBe('Next: record the retainage held. The Lien desk lists this job once it is recorded.')
+    fireEvent.click(q('[data-lien-retainage-door="held"]')!)
+    expect(held).toHaveBeenCalledWith('held')
+    cleanup()
+    const gc = draw({ pile: null, fromDeskRow: false, onDesk: false, contractEndedOn: null, hasGc: false, goesTo: '' })
+    expect(all('[data-lien-retainage-door]').map((d) => d.textContent)).toEqual(['Add the general contractor ›'])
+    expect(q('[data-lien-retainage-next]')!.textContent).toContain('This job has no general contractor over it.')
+    fireEvent.click(q('[data-lien-retainage-door="gc"]')!)
+    expect(gc).toHaveBeenCalledWith('gc')
   })
 })

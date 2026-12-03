@@ -67,7 +67,8 @@ import LienWindowFoldedSteps from './LienWindowFoldedSteps'
 import DemandRecordSendSheet from './DemandRecordSendSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import { LIEN_RETAINAGE_TAB_LABEL, buildLienRetainageTab, retainageContractFacts, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
+import { LIEN_RETAINAGE_TAB_LABEL, LIEN_RETAINAGE_TAB_LANDING, buildLienRetainageTab, retainageContractFacts, retainageDeskStanding, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
+import { LIEN_DESK_STARTED_READ_DAYS } from '../../lib/jobs/lienDeskStarted'
 import type { LienRetainagePile } from '../../lib/jobs/lienDeskRetainage'
 import LienRetainageTab from './LienRetainageTab'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
@@ -168,6 +169,7 @@ export default function LienInstrumentsModal({
   releaseLienId = null,
   noticeMonths,
   onOpenLienDesk,
+  onOpenEditJob,
   onOpenRelease,
   openLastWork = false,
   onLastWorkSaved,
@@ -197,6 +199,8 @@ export default function LienInstrumentsModal({
   noticeMonths?: string[] | null
   /** The next step's door to the Lien desk on this job (punch list #82): notices and retainage are drafted, approved and sent there. Absent, the card has no desk button. */
   onOpenLienDesk?: (jobId: string, kind: 'notice' | 'retainage' | 'affidavit') => void
+  /** The Retainage tab's doors to Edit Job (finding 873): *Our contract on this job* or the general contractor's row, opened and ringed. The opener closes this window first. Absent, the tab has no such door. */
+  onOpenEditJob?: (jobId: string, focus: 'lien-contract' | 'gc') => void
   /** *Waivers on the bills* (punch list #82): the Release of Lien window for this job, opened over this one. */
   onOpenRelease?: (job: JobWithDetails) => void
   /** Open with the last day of work's line already editing (v2.4735): the By date grid's last-day label. */
@@ -573,6 +577,31 @@ export default function LienInstrumentsModal({
   // The day our contract ended and the retainage held, from the window's own read once it lands (finding 874): Edit
   // Job writes both straight to the job, so the opener's row can be a save behind.
   const contractFacts = useMemo(() => retainageContractFacts(fullJob && job && fullJob.id === job.id ? fullJob : null, job), [fullJob, job])
+  // Finding 873: whether the desk's Retainage list holds this job, asked of the database for this one job, so the tab
+  // draws its desk door only where the desk has a row to land on. The rule is the list's own (`lien_retainage_standing`
+  // asks `list_lien_retainage_windows`), read as far ahead as the desk reads. Opened from the desk's own row the window
+  // knows already. No answer, a failed read and a person outside the office all mean no desk door.
+  const retainageFromDeskRow = deskRetainagePile != null
+  const standingJobId = open && job && !retainageFromDeskRow && Boolean(onOpenLienDesk) && isLienOffice(authRole) ? job.id : null
+  const [retainageStandingRow, setRetainageStandingRow] = useState<{ jobId: string; on_desk: boolean | null; why_off: string | null } | null>(null)
+  useEffect(() => {
+    setRetainageStandingRow(null)
+    if (!standingJobId) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('lien_retainage_standing' as never, { p_job_id: standingJobId, p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never)
+        if (cancelled || error) return
+        const row = (Array.isArray(data) ? data[0] : data) as { on_desk?: boolean | null; why_off?: string | null } | null | undefined
+        if (row) setRetainageStandingRow({ jobId: standingJobId, on_desk: row.on_desk ?? null, why_off: row.why_off ?? null })
+      } catch {
+        // no answer: the tab offers no desk door
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [standingJobId])
   const demandable = useMemo(() => (effJob ? demandableInvoices(effJob) : []), [effJob])
 
   // What Stripe rendered for each hosted bill: the number the customer saw, the day it was due and the lines as they saw them —
@@ -1336,18 +1365,26 @@ export default function LienInstrumentsModal({
     todayYmd: todayYmdLocal(),
     contractEndedOn: contractFacts.contractEndedOn,
     held: contractFacts.held,
-    goesTo: retainageGoesTo(isSub, job?.gc_customer_id ? payerRows[job.gc_customer_id]?.name || (job.gcCustomer?.name ?? '') : ''),
+    // The GC as this window read the job, so one added a moment ago in Edit Job is named (finding 874's rule).
+    goesTo: retainageGoesTo(Boolean(effJob?.gc_customer_id), effJob?.gc_customer_id ? payerRows[effJob.gc_customer_id]?.name || (effJob.gcCustomer?.name ?? '') : ''),
     pile: deskRetainagePile ?? null,
     mailed: retainageFiling && retainageMailedYmd ? { ymd: retainageMailedYmd, copies: (lienStopProof(retainageFiling, { isSub })?.envelopes ?? []).map((e) => ({ who: e.who, line: e.line })), hasPage: retainageStop >= 0 && Boolean(filingSnapshotPage(retainageFiling, { issuer, jobNumber })) } : null,
+    // The job as this window read it, so a GC added a moment ago in Edit Job counts (finding 874's rule).
+    hasGc: Boolean(effJob?.gc_customer_id),
     canOpenDesk: Boolean(onOpenLienDesk),
-    canSetDay: Boolean(onOpenLienDesk) && isLienOffice(authRole),
+    ...retainageDeskStanding(retainageFromDeskRow, job && retainageStandingRow?.jobId === job.id ? retainageStandingRow : null),
+    fromDeskRow: retainageFromDeskRow,
+    canEditJob: Boolean(onOpenEditJob) && isLienOffice(authRole),
   })
   const onRetainageDoor = (key: LienRetainageTabDoorKey) => {
     if (!job) return
+    const landing = LIEN_RETAINAGE_TAB_LANDING[key]
     // The mailed page is the one the path's retainage stop already draws.
-    if (key === 'page') setStopOpen(Math.max(0, retainageStop))
-    // The day our contract ended is set where it sits, on the desk's Retainage list.
-    else onOpenLienDesk?.(job.id, 'retainage')
+    if (landing === 'page') setStopOpen(Math.max(0, retainageStop))
+    // The desk's Retainage list, drawn only while it holds the job (finding 873).
+    else if (landing === 'desk') onOpenLienDesk?.(job.id, 'retainage')
+    // A fact the job is missing is set where it sits: Edit Job, on its row.
+    else onOpenEditJob?.(job.id, landing)
   }
   const paperTabs = [
     ['demand', LIEN_WINDOW_TAB_LABEL.demand],

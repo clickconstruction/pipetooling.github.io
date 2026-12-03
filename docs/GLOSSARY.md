@@ -6895,6 +6895,8 @@ a notice already printed is not held for its signature (`CLAUDE.md` → *Do what
  **Retainage** (**v2.3753**, punch list #33 PR 1): the desk's third switch — the § 53.057 notice of claim for unpaid retainage, one per job, due 30 days after *our* contract on the job is complete, terminated or abandoned (`lien_retainage_deadline`;
  the reader is `list_lien_retainage_windows()`).
  Since v2.9276 (punch list #486, finding 848) the Lien window has a **Retainage** tab, third after Notice and on every job, which reads the notice (where it stands, its days, who it goes to, a mailed one's copies) and writes nothing, and a retainage row's **Lien window ›** opens it (`lienRetainageTab.ts`).
+ Since v2.9298 (finding 873) the tab's **Open it on the Lien desk ›** is drawn only while the desk's Retainage list holds the job, which the window asks of `lien_retainage_standing` for that one job or knows from the desk's own row.
+ On any other job the office gets a door to Edit Job on the row that holds the missing fact: **Set the day our contract ended ›**, **Set the retainage held ›**, **Change the day our contract ended ›** or **Add the general contractor ›**.
  The facts come from Edit Job → *Our contract on this job* (`jobs_ledger.lien_contract_ended_on / _how`, `lien_retainage_held`, `lien_payment_bond`);
  a job with retainage and no end date sits in *Clock not started*, and an open job with no answer whose bills were paid at exactly 90% or 95%, or whose notes say retainage, is listed above the piles as *Looks held · not on the job* (`retainageSuggested.ts`, v2.7509), with a To do row under Needs you now and a count on the Board's retainage line (v2.7535).
  Same piles and verbs as notices;
