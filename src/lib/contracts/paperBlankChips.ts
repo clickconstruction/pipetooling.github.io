@@ -56,6 +56,37 @@ export function blankSpans(body: string | null | undefined, format: string | nul
   return spans.sort((a, b) => a.start - b.start)
 }
 
+/** How a blank is coloured, in the strip and in the box: one the app fills, one it knows and nothing fills yet, one nobody fills. */
+export type BlankTint = 'app' | 'unfilled' | 'ruled'
+
+/** A run of a body's words as typed: plain words, or one blank with its colour. */
+export interface TintPiece {
+  text: string
+  tint: BlankTint | null
+  /** The chip the blank belongs to. Null for plain words. */
+  id: string | null
+}
+
+/**
+ * A body cut into its plain words and its blanks, in order, with nothing left out: the pieces joined are the body.
+ * The box draws them on a layer behind its words, so each blank is coloured where it is typed.
+ */
+export function tintPieces(body: string | null | undefined, format: string | null | undefined): TintPiece[] {
+  const words = body ?? ''
+  const pieces: TintPiece[] = []
+  let at = 0
+  for (const span of blankSpans(words, format)) {
+    // Two rules never claim the same letters, but a piece is never cut twice if they ever did.
+    if (span.start < at) continue
+    if (span.start > at) pieces.push({ text: words.slice(at, span.start), tint: null, id: null })
+    const blank = span.kind === 'app' ? plainBlank(span.key) : null
+    pieces.push({ text: words.slice(span.start, span.end), tint: span.kind === 'ruled' ? 'ruled' : blank && blankHasSource(blank) ? 'app' : 'unfilled', id: span.id })
+    at = span.end
+  }
+  if (at < words.length) pieces.push({ text: words.slice(at), tint: null, id: null })
+  return pieces
+}
+
 /**
  * One chip: a blank the paper holds, with how many places hold it. `from` is the few words the chip carries after its
  * name, and `says` the whole sentence, for a pointer that rests on it and for a screen reader.

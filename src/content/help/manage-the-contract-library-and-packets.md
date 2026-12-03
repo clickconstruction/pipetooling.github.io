@@ -186,6 +186,8 @@ The box shows the blank as a short key in braces, like `{code_name}`. **As the s
 
 Under the box, **Blanks in this paper** shows each blank as a chip. A chip appears the moment you finish typing its blank. A blue chip is a blank the app fills, and it says where the value comes from. Press a chip to see that blank in the words. Press it again to see the next place it stands.
 
+The box colours each blank where you typed it. The colour matches the blank's chip.
+
 The list offers the eight blanks that fill today.
 
 - **Our company:** `{company_name}` and `{outside_paper_goes_to}`.

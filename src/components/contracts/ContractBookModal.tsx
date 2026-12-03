@@ -33,6 +33,7 @@ import { CONTRACT_PREVIEW_WORDS, openContractBookEntryPreview } from '../../lib/
 import { ContractBodyDisplay } from './ContractBodyDisplay'
 import { PaperWordsWithRead } from './PaperWordsWithRead'
 import { AddABlank } from './AddABlank'
+import { PaperWordsBox } from './PaperWordsBox'
 import { useLibraryCloseAsk } from './LibraryCloseAsk'
 import { libraryFormChanges, libraryFormMark, libraryFormUnsaved, type LibraryFormChange, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
 import { SaveChangesNote } from './SaveChangesNote'
@@ -935,21 +936,8 @@ export function ContractBookModal({
                   Library body (optional)
                 </label>
                 <PaperWordsWithRead body={addBody} format={addBookFormat} name="add">
-                  <textarea id="contract-book-add-library-body"
-                    value={addBody}
-                    onChange={(e) => setAddBody(e.target.value)}
-                    disabled={addSaving}
-                    rows={narrowViewport ? PHONE_BOX_ROWS : 16}
-                    style={{
-                      width: '100%',
-                      padding: '0.5rem',
-                      border: '1px solid var(--border-strong)',
-                      borderRadius: 4,
-                      resize: 'vertical',
-                      fontFamily: 'inherit',
-                      boxSizing: 'border-box',
-                    }}
-                  />
+                  {/* The plain text box, with each blank coloured where it is typed (v2.9285). */}
+                  <PaperWordsBox id="contract-book-add-library-body" value={addBody} onChange={setAddBody} format={addBookFormat} disabled={addSaving} rows={narrowViewport ? PHONE_BOX_ROWS : 16} />
                   {/* A blank goes in with a press, where the cursor stood. Nobody types a key (punch list #459). */}
                   <AddABlank boxId="contract-book-add-library-body" body={addBody} format={addBookFormat} onChange={setAddBody} disabled={addSaving} />
                 </PaperWordsWithRead>
@@ -1469,20 +1457,7 @@ export function ContractBookModal({
                           Library body
                         </label>
                         <PaperWordsWithRead body={editBody} format={editBookFormat} name="edit">
-                          <textarea id="contract-book-edit-library-body"
-                            value={editBody}
-                            onChange={(e) => setEditBody(e.target.value)}
-                            rows={narrowViewport ? PHONE_BOX_ROWS : 18}
-                            style={{
-                              width: '100%',
-                              padding: '0.5rem',
-                              border: '1px solid var(--border-strong)',
-                              borderRadius: 4,
-                              resize: 'vertical',
-                              fontFamily: 'inherit',
-                              boxSizing: 'border-box',
-                            }}
-                          />
+                          <PaperWordsBox id="contract-book-edit-library-body" value={editBody} onChange={setEditBody} format={editBookFormat} rows={narrowViewport ? PHONE_BOX_ROWS : 18} />
                           <AddABlank boxId="contract-book-edit-library-body" body={editBody} format={editBookFormat} onChange={setEditBody} disabled={saving} />
                         </PaperWordsWithRead>
                       </div>
