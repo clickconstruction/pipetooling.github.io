@@ -188,6 +188,129 @@ button:focus-visible {
   outline-offset: 1px;
 }
 
+/* A press drawn as an icon (v2.9294, src/components/IconPress.tsx). At a desk it is a small outlined square,
+   and its name hangs under it on hover and on keyboard focus. Stacked, the icon stands over its word in a
+   press tall enough for a thumb, and fills its column. */
+.iconPress {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  color: var(--text-700);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.iconPress:disabled {
+  color: var(--text-faint);
+}
+.iconPress:disabled:hover {
+  background: var(--surface);
+}
+.iconPress[data-filled]:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+.iconPress > svg {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+}
+.iconPress[data-stacked] {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  padding: 7px 1px 5px;
+  font-size: 0.6875rem;
+}
+.iconPress[data-stacked] > svg {
+  width: 19px;
+  height: 19px;
+}
+.iconPressWord {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* The hover label. Its fill is the words' own grey, so it turns light in dark mode with dark words on it. */
+.iconPressTip {
+  display: none;
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 14rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--text-strong);
+  color: var(--surface);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+.iconPressTip::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  margin-left: -4px;
+  border: 4px solid transparent;
+  border-top: 0;
+  border-bottom-color: var(--text-strong);
+}
+.iconPressTipHint {
+  display: block;
+  font-weight: 400;
+}
+.iconPress:focus-visible > .iconPressTip {
+  display: block;
+}
+/* A finger leaves hover stuck on the last press it touched, so only a pointer that hovers opens the label. */
+@media (hover: hover) {
+  .iconPress:hover > .iconPressTip {
+    display: block;
+  }
+}
+/* A press at a window's edge hangs its label from its own edge, so the window cannot clip it. */
+.iconPress[data-tip-side='start'] > .iconPressTip,
+.iconPress[data-stacked]:first-child > .iconPressTip {
+  left: -1px;
+  transform: none;
+}
+.iconPress[data-tip-side='end'] > .iconPressTip,
+.iconPress[data-stacked]:last-child > .iconPressTip {
+  left: auto;
+  right: -1px;
+  transform: none;
+}
+.iconPress[data-tip-side='start'] > .iconPressTip::before {
+  left: 16px;
+}
+.iconPress[data-tip-side='end'] > .iconPressTip::before {
+  left: auto;
+  right: 12px;
+  margin-left: 0;
+}
+.iconPress[data-stacked]:first-child > .iconPressTip::before,
+.iconPress[data-stacked]:last-child > .iconPressTip::before {
+  display: none;
+}
+
 /* App layout spacing (desktop defaults) */
 :root {
   --app-nav-pad-y: 0.75rem;
