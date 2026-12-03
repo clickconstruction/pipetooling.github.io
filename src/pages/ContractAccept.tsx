@@ -682,7 +682,7 @@ export default function ContractAccept() {
                   <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem' }}>{CLAUSE_SIGN_WORDS[paperLang].full}</summary>
                   <div style={{ marginTop: '0.5rem' }}>
                     <PaperReadBox paperName={payload.document_name} lang={paperLang} testId="contract-accept-clause-words" boxStyle={PAPER_BOX}>
-                      <ContractBodyDisplay format={payload.signing_body_format} bodyHtml={payload.signing_body_html} />
+                      <ContractBodyDisplay format={payload.signing_body_format} bodyHtml={payload.signing_body_html} ruleBlanks />
                     </PaperReadBox>
                   </div>
                 </details>
@@ -697,6 +697,7 @@ export default function ContractAccept() {
                 <ContractBodyDisplay
                   format={payload.signing_body_format}
                   bodyHtml={payload.signing_body_html}
+                  ruleBlanks
                 />
               </PaperReadBox>
             </div>
