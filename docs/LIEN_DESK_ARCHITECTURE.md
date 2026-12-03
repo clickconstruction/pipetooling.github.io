@@ -275,6 +275,10 @@ last_updated: 2026-12-03
 > Under `LIEN_BOARD_STACK_UNDER_PX` it stacks as before.
 > `lienBoardArrowPaths` draws a down arrow whose next bin stands in the column to the right as a crossing one along the gutter between the two, so *Filed · copies to mail* crosses into *Lien in place* as *Sent* crosses into *Waiting on its notice*.
 > Two bins of a flow stand `LIEN_BOARD_BIN_GAP_PX` apart, 12 px (22 px until then), in every layout.
+> Since v2.9275 (punch list #483 step 2, finding 863, the owner's picks of 2026-12-03) a computer's Board folds to its tiles: `LienBoard` takes `foldFor`, the login, and draws **Fold ▴** (`data-lien-board-fold`) at the end of the last column head's line, or the first head's where the columns stack.
+> Folded, the grid (`data-folded`) holds one line (`data-lien-board-folded`) from `lienBoardFoldedLine` in [`lienBoardFold.ts`](../src/lib/jobs/lienBoardFold.ts) with **Show the flow ▾** (`data-lien-board-unfold`), and the tiles and the desk's lines stay.
+> `readLienBoardFolded` and `writeLienBoardFolded` keep the fold in the device's store, one entry a login, and the Board starts open.
+> A phone's Board and a Board with no `foldFor` never fold.
 > `buildLienBoard` takes `serve` (every filed affidavit whose copies are not mailed, from `lienServeJobsFromDesk`): a filed entry listed there stays in `filed` and races its serve-by day, one that is not moves to `served`, and a lien listed with no affidavit on the desk still gets a chip.
 > Neither bin counts in the tiles.
 > `lienBoardRowBin` gives `serve:` rows that bin;
