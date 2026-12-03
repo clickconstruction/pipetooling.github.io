@@ -6,7 +6,7 @@
  * payment. Every name and amount here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import PeoplePayStubsTab, { type PayStubRow, type PeoplePayStubsTabProps } from './PeoplePayStubsTab'
 import type { PayStubPaymentRow } from '../../lib/payStubPayments'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
@@ -103,9 +103,14 @@ const askWindow = () => screen.queryByRole('alertdialog', { name: 'Delete this p
 /** Open the tab, then the row's Payment details, and press Delete beside the one payment. */
 async function pressDelete() {
   renderWithProviders(<PeoplePayStubsTab {...props} />)
-  fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }))
+  // The tab reads as it mounts, and a loaded runner had drawn no window when this read it at once (the merge queue,
+  // 2026-12-02: *Unable to find … "Payment details"*). So the tab settles first, and each window is waited for.
+  await screen.findByRole('button', { name: 'View payment details' })
   await settle()
-  fireEvent.click(within(details()).getByRole('button', { name: 'Delete' }))
+  fireEvent.click(screen.getByRole('button', { name: 'View payment details' }))
+  const window = await screen.findByRole('dialog', { name: 'Payment details' }, { timeout: 5000 })
+  fireEvent.click(within(window).getByRole('button', { name: 'Delete' }))
+  await waitFor(() => expect(askWindow()).toBeTruthy(), { timeout: 5000 })
   await settle()
 }
 
@@ -152,7 +157,37 @@ describe("Pay run, a payment's Delete asks first", () => {
     await settle()
     await settle()
     expect(db.deletes).toEqual([{ table: 'pay_stub_payments', id: 'pay-1' }])
-    expect(loadPayStubs.mock.calls.length).toBe(readsBefore + 1)
+    // At least once: on a slow runner a read the tab's own mount started lands after `readsBefore` was counted, so an
+    // exact count failed a merge-queue build of a change that touched none of this (2026-12-02).
+    expect(loadPayStubs.mock.calls.length).toBeGreaterThan(readsBefore)
     expect(askWindow()).toBeNull()
   })
 })
+
+describe("Pay run, a payment's Delete on a phone (finding 845)", () => {
+  /** A window as wide as a phone, or a desk: the tab asks matchMedia once for 640 px and under. */
+  const atWidth = (narrow: boolean) =>
+    vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: () => {}, removeEventListener: () => {} }))
+  const openDetails = async () => {
+    renderWithProviders(<PeoplePayStubsTab {...props} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'View payment details' }))
+    await settle()
+    return within(details()).getByRole('button', { name: 'Delete' })
+  }
+
+  it('stands a fingertip tall on a phone', async () => {
+    atWidth(true)
+    const press = await openDetails()
+    expect(press.style.minHeight).toBe('44px')
+    expect(press.style.minWidth).toBe('44px')
+    vi.unstubAllGlobals()
+  })
+
+  it('takes no floor at a desk', async () => {
+    atWidth(false)
+    const press = await openDetails()
+    expect(press.style.minHeight).toBe('')
+    vi.unstubAllGlobals()
+  })
+})
+

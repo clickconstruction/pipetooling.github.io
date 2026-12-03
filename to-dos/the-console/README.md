@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · nothing built
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · nothing built · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -13,9 +13,8 @@ summary: >
   address. Then the Console is built a side at a time, the people's side first, since most of its
   counts exist on other pages today.
 next: Step 1. The row with The Bridge and The Punch list on both pages, and the Bridge's mark in the app's bar lit on both. Then step 2, the kernel that names the chain's steps.
-ask: owner · look · Open the Console's mock-up and say whether its steps are the chain as you see it, and what is missing.
 size: L as a train of seven (S · S · M · M · M · S · S)
-blocker: Nothing for steps 1 to 3. The steps drawn are a first reading of the chain, and the owner's look may change them.
+blocker: Nothing. Calls 1 to 6 are answered, and the forty-eight steps drawn are the chain.
 opinion: build — the app already counts most of what waits on a person, a page at a time, and nowhere shows those counts in the order the work flows or beside what the robots hold
 ---
 
@@ -280,10 +279,12 @@ None holds up steps 1 to 3. Each pick is client only and goes back with one reve
 2. **Which side is on the left.** The pick: robots on the left, people on the right. The right side holds the presses, and a hand reaches the right edge of a phone first.
 3. **What counts as a robot.** The pick: the digital twins and the computer's timed work, in one column. The other answer is two columns for them, which makes three with people.
 4. **Who opens the Console.** The pick: the owner and a dev, as the Bridge. The office may want it later. Then a person's side should show only the pages that login can open.
-5. **When the third tab appears.** Asked on 2026-12-01 and not yet answered. The pick: the row ships with two tabs, and *The Console* joins it with the Console's first screen, step 3. The app's own rule is that an empty page names the next press, and an empty Console has none.
+5. **When the third tab appears.** Asked on 2026-12-01 and answered on 2026-12-02, below. The pick: the row ships with two tabs, and *The Console* joins it with the Console's first screen, step 3. The app's own rule is that an empty page names the next press, and an empty Console has none.
 6. **The name.** The app already has a *Console*: Bids → Robots → Console (`/bids?tab=robot-console`, dev only), with its own entry in `docs/GLOSSARY.md`. The search answers to the word *console* for it. The pick: the new page is *The Console*, and the robots' page is written *Robot console* in full wherever a person reads it. The Console's Market and Sales bands link to it.
 7. **Hires and Subs.** Answered on 2026-12-01: *Bands of their own*. They are drawn so, under *Prospects, in the owner's four steps*.
 8. **How the page opens.** Asked on 2026-12-01, *How should the Console open the first time?*, with the answers *Every band open* and *Only the stuck band*. The owner's answer the same day: *Every band open*. So the page opens as one long chart, and the device remembers what a reader folds after that.
+
+**Answered on 2026-12-02.** Calls 1 to 6 were asked on one question card, each pick listed, and the answer was *Every pick*. Yes, the forty-eight steps are the chain. Robots are on the left and people on the right. The twins and the timed work share one column. The owner and a dev open the Console. The third tab joins the row with the Console's first screen, step 3. The page is *The Console*, and the robots' page reads *Robot console*, as card #466 settles its own clash.
 
 ## Where it plugs in
 

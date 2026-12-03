@@ -64,3 +64,21 @@ Each bundle price in **Edit Assembly** has a **Use for takeoff** radio. The mark
 When you add the only price, it goes on the line by itself. The line under the prices says that it did. A second price moves nothing. Pick its radio if you want it.
 
 Sometimes no radio is marked. Then the line is at a figure no supply house here quotes. Pick a price to use it.
+
+## Bundle prices that are not in use
+
+A fixture can hold part lines that match an assembly a supply house has quoted whole. The takeoff then adds up the parts, and the house's price sits unused. A row above the takeoff tells you when a bid has any.
+
+:::steps
+
+1. Open the bid's **Takeoffs** tab. Look for the row that says fixtures have a bundle price that is not in use.
+2. Press **See the fixtures**. Each fixture shows what its part lines add up to and what the supply house quotes.
+3. Press **Use** with the price beside a fixture. One bundle line at that price replaces its part lines.
+
+:::
+
+The press at the top of the list takes every fixture that has one bundle price. A fixture that two supply houses quote is held from it. Pick the price you want on that fixture's own row.
+
+Both figures are for one fixture. A house's price can be higher than the parts when a part line has no price yet. The row says so, and the choice is yours.
+
+Nothing changes until you press. A fixture drops off the list when its part lines no longer match the assembly. On a sent bid the list shows the figures only. Press **Revise** on Pricing first.

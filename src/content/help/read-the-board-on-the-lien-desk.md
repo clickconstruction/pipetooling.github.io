@@ -154,7 +154,7 @@ On a computer the list under the Board is sorted by what you do. Each section is
 - **Send for approval** holds drafted papers the leader has not seen. The heading names the leader those papers go to.
 - **Answer what the app found** holds papers stopped on one question, like a missing owner.
 - **Close out what passed** holds papers whose day went by.
-- **Follow up and release** holds the reminders on a mailed notice that is still unpaid. It also holds a paid lien whose release is owed, with **Make the release ›**. A release whose stamped copy has not gone out is there too, with **Mail the copy ›**. Each of those two opens Payoffs.
+- **Follow up and release** holds the reminders on a mailed notice that is still unpaid. It also holds a paid lien whose release is owed, with **Make the release ›**. A release whose stamped copy has not gone out is there too, with **Mail the copy ›**. Each of those two opens Payoffs. A lien that is still owed has a row from 90 days before its suit day, with **Call counsel ›**. Press it and pick the day counsel was called. Then press the blue button that starts with **Record the call on**. The row leaves the list.
 - **Waiting on someone else** comes last. It holds what you cannot move. A paid lien the bank has not cleared waits here.
 
 Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. The headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
@@ -183,9 +183,7 @@ A row in **Waiting on its notice** says where the notice stands in a sentence. I
 
 Each row says in one or two sentences why it is here and what happens next. The facts in the sentence are bold. A phone's row says the same sentence. On a computer, point at **Steps** after the sentence to read where that paper stands. It opens the card the four dots used to open. The card is only words. It holds no press, and the row keeps its own. Move the pointer away and the card goes. A row with no bin, like a retainage notice, keeps its dots.
 
-On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. The window opens on the row's own paper. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
-
-On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. The window opens on the row's own paper. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
+On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. For a notice or an affidavit, the window opens on that paper. A retainage notice has no paper in the window, because it is sent from the desk. Its row opens the window on the Demand letter. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
 
 A heading carries the day when every row under it shares that day. Then no row repeats it. A row with another day says its own.
 
@@ -309,7 +307,13 @@ This bin sits under **Sent**. Every month of the job passed its notice day and n
 
 :::card Lien day passed · not filed
 
-This bin sits at the foot of the column, under **Lien released**. A second one, *Suit day passed · lien lapsed*, holds a lien that is still owed after its suit day. It stays until someone records what was decided. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
+This bin sits at the foot of the column, under **Lien released**. The last day to file the lien passed and no filing is on record. A paper stands here whatever stage it had reached. An approved affidavit past its day leaves **Ready to file**, so the print no longer counts it.
+
+:::
+
+:::card Suit day passed · lien lapsed
+
+This bin sits beside it and holds a lien that is still owed after its suit day. The office presses **Answer 1 ›** to say what happened. A window opens with three answers. They are **Suit was filed**, **Released** and **Let it lapse, ask the attorney**. Your name and the day are kept on the lien with the answer. The lien then leaves the bin. An answer files nothing and releases nothing. The line under the bin counts the liens answered in the last 90 days. Press **Show ›** on that line to read an answer or to take it back.
 
 :::
 

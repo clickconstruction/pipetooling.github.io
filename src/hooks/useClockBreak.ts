@@ -89,8 +89,10 @@ export function useClockBreak({ userId, session, salaried, about, busy, turnedAs
     return () => window.clearInterval(t)
   }, [inHand])
 
-  const takeBreak = useCallback(async () => {
+  // `aboutFrom` is the job or bid in words from a screen that knows it better than the bar: Job Mode's card.
+  const takeBreak = useCallback(async (aboutFrom?: string) => {
     if (!userId || !session || salaried || busy || sending) return
+    const words = aboutFrom?.trim() || about
     setSending('break')
     onSending?.(true)
     try {
@@ -103,7 +105,7 @@ export function useClockBreak({ userId, session, salaried, about, busy, turnedAs
           userId,
           pressedAt: pressedAtMs,
           payload: { sessionId: pressId ? null : session.id, sessionPressId: pressId, ...breakClockOut(session) },
-          about,
+          about: words,
           door: '/dashboard',
           dependsOn: pressId,
         },
@@ -111,7 +113,7 @@ export function useClockBreak({ userId, session, salaried, about, busy, turnedAs
       )
       if (outcome.kind === 'refused') throw new Error(outcome.message)
       if (outcome.kind === 'failed') throw outcome.error
-      const brk = breakStarted(session, pressedAtMs, about)
+      const brk = breakStarted(session, pressedAtMs, words)
       writeKept(userId, brk)
       setNowMs(pressedAtMs)
       // The bar closes its session in the same turn the break is kept, so no draw reads a break beside an open session.

@@ -123,6 +123,8 @@ Take the notarized release to the county clerk. The clerk records it and stamps 
 
 Back on the Lien desk, press {{button:blue|Record the county’s stamp ›}} on the row. The tab shows **The county's stamp**. Press the value beside **Recorded on**, set the day and press **Keep**. Do the same beside **Instrument number**. The row then reads *Released*.
 
+Until that day is kept, nothing reads *Released*. The top of the Lien window says *The release was made* with its day. The job's row in Accounts Receivable reads *Release saved*. The lien stands on the county's record until the county records the release.
+
 The stamped copy goes on the release's line under **Filings on this job**. Press *link the saved copy* there and paste its Drive link.
 
 ## Print the releases in the run

@@ -75,6 +75,8 @@ export type LienBoardDestination =
   | { kind: 'lienWindow'; jobId: string }
   /** The window that says what closed and asks what to do (`lienClosedEnd.ts`): a chip at a closed end. */
   | { kind: 'closed'; jobId: string }
+  /** The window that answers a lien past its suit day (v2.9201, `lienLapsedAnswer.ts`): a chip at *Suit day passed · lien lapsed*. */
+  | { kind: 'lapsed'; jobId: string; affidavitId: string }
 
 export type LienBoardChip = {
   jobId: string
@@ -838,7 +840,7 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       stepsLeft: 0,
       urgency: l.tone === 'red' ? 'day' : l.tone === 'amber' ? 'week' : 'later',
       atRisk: false,
-      destination: { kind: 'lienWindow', jobId: l.jobId },
+      destination: l.bin === 'lapsed' ? { kind: 'lapsed', jobId: l.jobId, affidavitId: l.affidavitId } : { kind: 'lienWindow', jobId: l.jobId },
       tip: lienBoardTip({ jobName: input.jobName(l.jobId), gcName: '', openBalance: l.open }),
       pairKey: null,
       openBalance: l.open,
@@ -863,7 +865,7 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   const drawn = liens ? [...affidavits.filter((c) => c.stage !== 'served' || !flowJobs.has(c.jobId)), ...flow] : affidavits
   const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
     .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
-    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : b))
+    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : liens && b.stage === 'lapsed' && liens.lapsedFoot ? { ...b, foot: liens.lapsedFoot, ...(liens.lapsedDoor ? { footDoor: liens.lapsedDoor } : {}) } : b))
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,
@@ -878,9 +880,9 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   }
 }
 
-/** The bins the Board draws: the flow's, and the closed end only while a job is in it. */
+/** The bins the Board draws: the flow's, and the closed end only while a job is in it or its line has a door (v2.9201, the answered liens under *Suit day passed · lien lapsed*). */
 export function lienBoardBinsShown(bins: ReadonlyArray<LienBoardBin>): LienBoardBin[] {
-  return bins.filter((b) => !b.closed || b.chips.length > 0)
+  return bins.filter((b) => !b.closed || b.chips.length > 0 || Boolean(b.footDoor))
 }
 
 /** The four dots for the Dashboard's Needs you card: the tiles' figures and a word each. */
@@ -1004,10 +1006,22 @@ export type LienBoardPick = {
   words?: string
   /** The jobs in those bins. */
   jobIds: ReadonlySet<string>
-  /** The GCs whose notices stand in those bins, for a run row that names a GC and no job. */
+  /**
+   * The GCs whose approved notices, to sign or to print, are among the picked papers. A GC's run row names a GC and no
+   * job, and it stands for those notices alone, so it is listed only with one of them (finding 823: it was every
+   * picked chip's GC, and a pressed *Sent* listed a GC's *Print and mail* stack beside its two sent notices).
+   */
   gcIds: ReadonlySet<string>
   /** How many chips the bins hold. */
   count: number
+}
+
+/** The stages a GC's run row stands for (`run:<gc>` in `lienNextUp.ts`): its approved notices not yet printed, signed or not. */
+const LIEN_RUN_ROW_STAGES: ReadonlySet<LienBoardChip['stage']> = new Set<LienBoardChip['stage']>(['to_sign', 'to_print'])
+
+/** The GCs whose run row holds one of these chips: an approved notice of theirs still to sign or to print. */
+function lienRunRowGcIds(chips: ReadonlyArray<Pick<LienBoardChip, 'kind' | 'stage' | 'gcId'>>): Set<string> {
+  return new Set(chips.filter((c) => c.kind === 'notice' && LIEN_RUN_ROW_STAGES.has(c.stage)).map((c) => c.gcId).filter((g): g is string => Boolean(g)))
 }
 
 /** The bins whose liens a release row asks for (`lienBoardRowBin`): *Paid awaiting release* and *Lien released*. */
@@ -1021,13 +1035,13 @@ export function lienBoardPick(board: Pick<LienBoard, 'notices' | 'affidavits'>, 
   // A pressed bin narrows the list by paper (v2.9173, the owner's yes of 2026-12-02 to punch list #472's third call):
   // the papers standing in it, and no other paper of the same jobs. A lien past its payment is asked for by a release
   // row, so the two bins that hold such liens name that row as well.
-  const papers = new Set(picked.flatMap((b) => b.chips.flatMap((c) => [`${c.kind}:${c.jobId}`, ...(LIEN_RELEASE_ROW_BINS.has(b.key) ? [`release:${c.jobId}`] : [])])))
+  const papers = new Set(picked.flatMap((b) => b.chips.flatMap((c) => [`${c.kind}:${c.jobId}`, ...(LIEN_RELEASE_ROW_BINS.has(b.key) ? [`release:${c.jobId}`] : []), ...(b.key === 'affidavit:served' ? [`suit:${c.jobId}`] : [])])))
   return {
     bins: picked.map((b) => b.key),
     label: labels.join(' · '),
     papers,
     jobIds: new Set(chips.map((c) => c.jobId)),
-    gcIds: new Set(chips.map((c) => c.gcId).filter((g): g is string => Boolean(g))),
+    gcIds: lienRunRowGcIds(chips),
     count: chips.length,
   }
 }
@@ -1040,7 +1054,7 @@ export function lienBoardRiskPick(board: Pick<LienBoard, 'notices' | 'affidavits
     bins: [],
     label: phrase,
     jobIds: new Set(chips.map((c) => c.jobId)),
-    gcIds: new Set(chips.filter((c) => c.kind === 'notice').map((c) => c.gcId).filter((g): g is string => Boolean(g))),
+    gcIds: lienRunRowGcIds(chips),
     count: chips.length,
     papers: new Set(chips.map((c) => `${c.kind}:${c.jobId}`)),
     line: 'risk',
@@ -1078,10 +1092,11 @@ export function lienBoardStageBins(board: Pick<LienBoard, 'notices' | 'affidavit
 export function lienBoardRowInPick(pick: LienBoardPick, row: { jobId: string | null; gcId: string | null; kind?: string; jobs?: ReadonlyArray<{ jobId: string }> }): boolean {
   // A pick of papers (a bin, or the red line): the row's own paper, or a row that stands for several holding one of them.
   if (pick.papers) {
-    const paper = row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : 'notice'
+    const paper = row.kind === 'affidavit' ? 'affidavit' : row.kind === 'retainage' ? 'retainage' : row.kind === 'release' ? 'release' : row.kind === 'suit' ? 'suit' : 'notice'
     if (row.jobId) return pick.papers.has(`${paper}:${row.jobId}`)
     if (row.jobs?.some((j) => pick.papers!.has(`${paper}:${j.jobId}`))) return true
-    return Boolean(row.gcId && pick.gcIds.has(row.gcId))
+    // A GC's run row lists no job: it is in when one of the notices it stands for is picked (`gcIds`).
+    return Boolean(row.gcId && paper === 'notice' && pick.gcIds.has(row.gcId))
   }
   if (row.jobId) return pick.jobIds.has(row.jobId)
   if (row.jobs?.some((j) => pick.jobIds.has(j.jobId))) return true
@@ -1160,6 +1175,8 @@ export function lienBoardRowBin(board: Pick<LienBoard, 'notices' | 'affidavits'>
   // A filed lien's copies to mail (punch list #366) stand in their own bin, whether or not the job has an affidavit on the desk.
   if (row.key.startsWith('serve:')) return of(board.affidavits.find((b) => b.stage === 'filed'))
   // A filed lien past its payment (v2.9163): a release owed and a lien at the bank stand in *Paid awaiting release*, a copy to mail in *Lien released*.
+  // A lien counsel is due on (v2.9207) stands in *Lien in place*.
+  if (row.kind === 'suit') return of(board.affidavits.find((b) => b.key === 'affidavit:served'))
   if (row.kind === 'release') return of(board.affidavits.find((b) => b.key === (row.key.startsWith('release-copy:') ? 'affidavit:released' : 'affidavit:paid')))
   if (!row.jobId || (row.kind !== 'notice' && row.kind !== 'affidavit') || row.key !== `${row.kind}:${row.jobId}`) return null
   const chip = lienBoardChipFor(board, row.jobId, row.kind)
@@ -1180,5 +1197,7 @@ export function lienBoardDoorWords(d: LienBoardDestination): string {
       return 'Open the job’s Lien window'
     case 'closed':
       return 'See what closed and answer it'
+    case 'lapsed':
+      return 'See the lapsed lien and its answer'
   }
 }

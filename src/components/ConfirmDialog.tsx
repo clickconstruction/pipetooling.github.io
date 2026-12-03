@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { confirmPressSize } from '../lib/confirmDialogPress'
 
@@ -14,10 +14,14 @@ import { confirmPressSize } from '../lib/confirmDialogPress'
  *
  * The plain window's two presses take the shared confirm's size (`confirmPressSize`, v2.8429): 44 px
  * tall at a phone's width, the desk look unchanged. The `keep` window keeps its own 44 px at both.
+ *
+ * `details` (v2.9205) is content drawn under the body and over the presses, for a window that has to show what the
+ * act would take: a list of changes about to be lost. A window that passes none draws exactly as it did.
  */
 export default function ConfirmDialog({
   title,
   body,
+  details,
   confirmLabel,
   cancelLabel = 'Cancel',
   onConfirm,
@@ -27,6 +31,8 @@ export default function ConfirmDialog({
 }: {
   title: string
   body?: string
+  /** Content under the body, a list for one. The caller draws it and keeps it short: a long one brings its own scroll box. */
+  details?: ReactNode
   confirmLabel: string
   cancelLabel?: string
   onConfirm: () => void
@@ -81,6 +87,11 @@ export default function ConfirmDialog({
       >
         <h3 id={titleId} style={{ margin: '0 0 0.5rem', fontSize: '1.0625rem' }}>{title}</h3>
         {body && <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>{body}</p>}
+        {details ? (
+          <div data-confirm-details style={{ margin: '0 0 1rem' }}>
+            {details}
+          </div>
+        ) : null}
         <div style={keep ? { display: 'flex', flexDirection: 'column', gap: 8 } : { display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
           {keep ? (
             <button
