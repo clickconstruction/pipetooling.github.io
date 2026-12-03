@@ -49,11 +49,12 @@ const KEY = 'zz-test-key-not-a-real-one'
 type Call = { url: string; headers: Record<string, string>; body: { method: string; params: { name?: string; arguments?: Record<string, unknown> } } }
 
 /** A made-up seat: it lists `tools` and answers each call from `answer`. */
-function fakeSeat(opts: { tools?: Tool[]; answer?: (name: string, args: Record<string, unknown>) => { text: string; isError?: boolean } } = {}) {
+function fakeSeat(opts: { tools?: Tool[]; answer?: (name: string, args: Record<string, unknown>) => { text: string; isError?: boolean }; person?: boolean; typed?: string } = {}) {
   const calls: Call[] = []
   const out: string[] = []
   const err: string[] = []
   const written: Record<string, string> = {}
+  const asked: string[] = []
   const io = {
     env: { PT_DEV_MCP_TOKEN: KEY } as Record<string, string | undefined>,
     fetch: async (url: string, init: { headers: Record<string, string>; body: string; signal?: AbortSignal }): Promise<{ ok: boolean; status: number; text: () => Promise<string> }> => {
@@ -76,10 +77,15 @@ function fakeSeat(opts: { tools?: Tool[]; answer?: (name: string, args: Record<s
       written[path] = text
     },
     now: () => new Date('2026-12-02T21:00:00.000Z'),
+    person: opts.person ?? true,
+    ask: async (question: string): Promise<string> => {
+      asked.push(question)
+      return opts.typed ?? '3f9a'
+    },
     out: (line: string) => out.push(line),
     err: (line: string) => err.push(line),
   }
-  return { io, calls, out, err, written, sent: () => calls.filter((c) => c.body.method === 'tools/call') }
+  return { io, calls, out, err, written, asked, sent: () => calls.filter((c) => c.body.method === 'tools/call') }
 }
 
 describe('the command line as a command', () => {
@@ -484,12 +490,46 @@ describe('the whole command, against a made-up seat', () => {
     expect(await seat.runSeat(['write', path], s.io)).toBe(0)
     expect(s.sent()).toHaveLength(2)
     expect(s.sent()[1]?.body.params).toEqual({ name: 'apply_job', arguments: { job: { name: 'ZZ Test, 7 Juniper Lane' }, plan_hash: hash } })
-    expect(s.out).toEqual(['WRITTEN · apply_job · plan 3f9a…c21b', '  applied: true', '  job: 2 parts'])
+    expect(s.asked).toEqual([seat.WRITE_QUESTION])
+    expect(s.out).toEqual([`WRITE · apply_job · plan 3f9a…c21b · ${path}`, '  words: A new job', 'WRITTEN · apply_job · plan 3f9a…c21b', '  applied: true', '  job: 2 parts'])
     // The file is marked as spent, so the same line a second time sends nothing.
     expect(JSON.parse(s.written[path] ?? '{}')).toMatchObject({ verb: 'plan_job', plan_hash: hash, written_at: expect.any(String) })
     expect(await seat.runSeat(['write', path], s.io)).toBe(2)
     expect(s.sent()).toHaveLength(2)
     expect(s.err[s.err.length - 1]).toContain('Plan again to write again.')
+  })
+
+  it('is a person\'s: a line with no terminal is refused before anything is sent', async () => {
+    const hash = 'c'.repeat(64)
+    const s = fakeSeat({ person: false, typed: 'cccc' })
+    s.written['p.json'] = JSON.stringify({ verb: 'plan_job', arguments: { job: {} }, plan_hash: hash, plan: { plan_hash: hash } })
+    expect(await seat.runSeat(['write', 'p.json'], s.io)).toBe(2)
+    expect(s.calls).toHaveLength(0)
+    expect(s.asked).toEqual([])
+    expect(s.err).toEqual([seat.WRITE_NEEDS_A_PERSON_WORDS])
+    // A read needs no person.
+    expect(await seat.runSeat(['read', 'find_job', 'text=a'], s.io)).toBe(0)
+  })
+
+  it('writes only when the person types the first four of the hash', async () => {
+    const hash = 'd00d' + 'e'.repeat(60)
+    const file = JSON.stringify({ verb: 'plan_job', arguments: { job: {} }, plan_hash: hash, plan: { plan_hash: hash, words: 'A new job' } })
+    for (const typed of ['', 'yes', 'y', 'd00', 'd00de', 'eeee']) {
+      const s = fakeSeat({ typed })
+      s.written['p.json'] = file
+      expect(await seat.runSeat(['write', 'p.json'], s.io)).toBe(2)
+      expect(s.sent()).toHaveLength(0)
+      expect(s.out).toEqual(['WRITE · apply_job · plan d00d…eeee · p.json', '  words: A new job'])
+      expect(s.err[0]).toContain('Not written')
+      expect(JSON.parse(s.written['p.json'] ?? '{}')).not.toHaveProperty('written_at')
+    }
+    const s = fakeSeat({ typed: ' D00D ' })
+    s.written['p.json'] = file
+    expect(await seat.runSeat(['write', 'p.json'], s.io)).toBe(0)
+    expect(s.sent()).toHaveLength(1)
+    expect(seat.writeAnswerOk('d00d', hash)).toBe(true)
+    expect(seat.writeAnswerOk(undefined, hash)).toBe(false)
+    expect(seat.writeAnswerOk('', '')).toBe(false)
   })
 
   it('takes nothing but the file: an argument on a write line is refused before anything is sent', async () => {
@@ -513,11 +553,11 @@ describe('the whole command, against a made-up seat', () => {
 
   it("says the seat's own refusal when the plan has moved, and reports no write", async () => {
     const hash = 'b'.repeat(64)
-    const s = fakeSeat({ answer: () => ({ text: 'The plan no longer matches: plan again.', isError: true }) })
+    const s = fakeSeat({ typed: 'bbbb', answer: () => ({ text: 'The plan no longer matches: plan again.', isError: true }) })
     s.written['p.json'] = JSON.stringify({ verb: 'plan_job', arguments: { job: {} }, plan_hash: hash, plan: { plan_hash: hash } })
     expect(await seat.runSeat(['write', 'p.json'], s.io)).toBe(1)
     expect(s.err).toEqual(['The plan no longer matches: plan again.'])
-    expect(s.out).toEqual([])
+    expect(s.out).toEqual(['WRITE · apply_job · plan bbbb…bbbb · p.json'])
   })
 
   it('does not keep a plan on the server: keep is the connector\'s', async () => {

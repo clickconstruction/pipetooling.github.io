@@ -19,8 +19,10 @@
  *   its hash, and writes the verb, its arguments, the hash and the whole plan to a file a person can open.
  * - **A write takes a plan file and nothing else.** `write` reads the file `plan` wrote and sends the plan's
  *   own arguments with its hash to the verb's apply. It takes no argument of its own, so an agent cannot write
- *   what it did not plan, and the server still refuses a hash that is not the plan it runs again. The project's
- *   permission rules ask the person on every line that starts `node scripts/seat.mjs write`.
+ *   what it did not plan, and the server still refuses a hash that is not the plan it runs again.
+ * - **A write is a person's.** `write` runs only at a terminal. It prints the plan in outline and waits for
+ *   the person to type the first four of the hash. A line with no terminal, as an agent's is, is refused
+ *   before anything is sent, and a permission rule of the account's own denies an agent the line outright.
  * - **The key comes from the environment** (`PT_DEV_MCP_TOKEN`, the name `.mcp.json` already uses). A key on
  *   the command line is refused: a flag is kept in the transcript and in the shell's history. The key is
  *   never printed, and it is sent to an https address or to this machine only.
@@ -55,7 +57,8 @@ export const USAGE = [
   '  seat plan <verb> [name=value …]',
   '      --json <file>         the arguments as a JSON file. A name=value beside it wins',
   `      --out <file>          where the plan file goes. Default ${PLAN_DIR}/<verb>-<hash>.json`,
-  '  seat write <plan file>    apply a plan from the file `seat plan` wrote. It takes nothing else',
+  '  seat write <plan file>    apply a plan from the file `seat plan` wrote. It takes nothing else.',
+  '                            A person runs it at a terminal and types the first four of the hash',
   '',
   `The key is read from ${KEY_ENV}. A key on the command line is refused.`,
 ].join('\n')
@@ -69,6 +72,8 @@ export const KEY_ON_LINE_WORDS = `A key on the command line is refused: it would
 export const WRITE_VERB_WORDS = 'A write is run by `seat write <plan file>`, from the file `seat plan` wrote, and by no verb\'s name.'
 export const WRITE_TAKES_A_FILE_WORDS = 'write takes one plan file, the one `seat plan` wrote, and nothing else: no argument and no flag but --timeout. Nothing was sent.'
 export const KEPT_PLAN_WORDS = 'A plan kept for a yes is a row on the server, and it shows on People → HR. Keep it through the connector.'
+export const WRITE_NEEDS_A_PERSON_WORDS = 'write is run by a person at a terminal, who reads the plan and types the first four of its hash. This line has no terminal. Hand the line to the person. Nothing was sent.'
+export const WRITE_QUESTION = 'Type the first four of the hash to write it, or anything else to stop: '
 const NOT_CALLED = 'The verb was not called.'
 
 /**
@@ -364,6 +369,11 @@ export function writeFromPlanFile(file, tools) {
   return { ok: true, verb: applyVerb, args: { ...planned, plan_hash: hash }, hash }
 }
 
+/** Whether what the person typed is the first four of the plan's hash. Pure. */
+export function writeAnswerOk(answer, hash) {
+  return typeof answer === 'string' && typeof hash === 'string' && hash.length >= 4 && answer.trim().toLowerCase() === hash.slice(0, 4).toLowerCase()
+}
+
 /** One page of a count: the key column alone, in order, after the last value read. Pure. */
 export function countPageArgs(args, by, last) {
   const filters = Array.isArray(args.filters) ? [...args.filters] : []
@@ -446,6 +456,11 @@ export async function runSeat(argv, io) {
     io.out(USAGE)
     return 0
   }
+  // A write is a person's: with no terminal on the line nothing is sent, not even the question of who is asking.
+  if (command.command === 'write' && !(io.person && typeof io.ask === 'function')) {
+    io.err(WRITE_NEEDS_A_PERSON_WORDS)
+    return 2
+  }
   const url = io.env[URL_ENV]?.trim() || SEAT_URL_DEFAULT
   const urlRefusal = seatUrlRefusal(url)
   if (urlRefusal) {
@@ -478,6 +493,14 @@ export async function runSeat(argv, io) {
       const write = writeFromPlanFile(file, tools)
       if (!write.ok) {
         io.err(`${write.error} ${NOT_CALLED}`)
+        return 2
+      }
+      // The person reads what was planned, where they are asked, and types the hash's first four.
+      io.out(`WRITE · ${write.verb} · plan ${shortHash(write.hash)} · ${command.file}`)
+      for (const line of planOutline(file.plan)) io.out(line)
+      const typed = await io.ask(WRITE_QUESTION)
+      if (!writeAnswerOk(typed, write.hash)) {
+        io.err(`Not written: what was typed is not the first four of the hash. ${NOT_CALLED}`)
         return 2
       }
       const applied = await callVerb(io, url, key, write.verb, write.args, timeoutSec)
@@ -624,6 +647,27 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       writeFileSync(path, text)
     },
     now: () => new Date(),
+    // A person is a terminal at both ends. An agent's line, a pipe and a script have none.
+    person: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+    // A terminal that closes before an answer (Ctrl-D) answers nothing, which writes nothing.
+    ask: async (question) => {
+      const { createInterface } = await import('node:readline')
+      return new Promise((resolve) => {
+        const rl = createInterface({ input: process.stdin, output: process.stdout })
+        let answered = false
+        rl.on('close', () => {
+          if (!answered) {
+            process.stdout.write('\n')
+            resolve('')
+          }
+        })
+        rl.question(question, (answer) => {
+          answered = true
+          rl.close()
+          resolve(answer)
+        })
+      })
+    },
     out: (line) => process.stdout.write(`${line}\n`),
     err: (line) => process.stderr.write(`${line}\n`),
   })
