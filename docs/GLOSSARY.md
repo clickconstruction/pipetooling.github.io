@@ -4536,6 +4536,10 @@ Since v2.9165 the Dashboard's My Time section has **Your bids today** for the pe
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
 Since v2.9194 the My Time day editor draws a day's kept list above its timeline (`my-time-day-editor/MyTimeDayBids.tsx`): the same sentence and labels, with no **Open the bid** (`noBidDoor`), and no read on a person's own day unless their role works on bids.
+Since v2.9282 the Job Mode card's header counts the bids of the day so far while the clock is on the office job or on no job: **Bids · 3 ›** where the job's name was and *On JP000 · Office* under it (`lib/jobMode/jobModeBids.ts`, `hooks/useJobModeBids.ts`, `jobMode/JobModeBidsPress.tsx`, the person's answers of 2026-12-03).
+That count is the clock out's own, the bids the person changed with a kept list winning, read from the person's own day for the roles that work on bids, and a day with no bid yet keeps the job's header.
+A press on it opens **Your bids today** in a window, read when it opens, with **Keep my list · N bids** (`clock/BidDayKeepWindow.tsx`, the window *Done for the day* opens too).
+An empty list names a typed note only on the clock out's sheet, and everywhere else it names the next press that is there (`bidDayEmptyWords`).
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
@@ -4548,6 +4552,7 @@ A quick add and a rejected session are left out of the day, and a session still 
 On People → Hours the line sits beside the later session, measured in the active, pending and approved lists together, and a list sorted by length draws none.
 Where the line does not sit between its two sessions, it leads with the person's name.
 In the My Time day editor the strip between two groups of sessions reads the same words.
+My time's week list draws no gap line, since it is one row a job for the week and holds no two sessions side by side (the person, 2026-12-03).
 
 **Code**: kernel `lib/clock/sessionGaps.ts` · `components/clock-sessions/ClockSessionsTable.tsx` (`gapsAmong`) · `components/my-time-day-editor/MyTimeDayTimelineBody.tsx`
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   BID_DAY_COLORS,
+  bidDayEmptyWords,
   bidDayEntries,
   bidDayMarksFromKept,
   bidDayPressLabel,
@@ -327,5 +328,19 @@ describe('worksOnBids', () => {
     expect(worksOnBids('assistant')).toBe(true)
     expect(worksOnBids('helper')).toBe(false)
     expect(worksOnBids(null)).toBe(false)
+  })
+})
+
+describe('bidDayEmptyWords', () => {
+  it('names a note only where there is one to type', () => {
+    expect(bidDayEmptyWords({ opened: 2, board: 0, noteBelow: true })).toBe('Tick a bid below to add it, or say what you did.')
+    expect(bidDayEmptyWords({ opened: 2, board: 0, noteBelow: false })).toBe('Tick a bid below to add it.')
+    expect(bidDayEmptyWords({ opened: 0, board: 3, noteBelow: true })).toBe('Add the bids you worked on, or say what you did below.')
+    expect(bidDayEmptyWords({ opened: 0, board: 3, noteBelow: false })).toBe('Add the bids you worked on from your board below.')
+  })
+
+  it('away from the clock out, offers no press that is not there: no opened bid and no board', () => {
+    expect(bidDayEmptyWords({ opened: 0, board: 0, noteBelow: false })).toBe('A bid you change on the Bids page today shows here.')
+    expect(bidDayEmptyWords({ opened: 0, board: 0, noteBelow: true })).toBe('Add the bids you worked on, or say what you did below.')
   })
 })

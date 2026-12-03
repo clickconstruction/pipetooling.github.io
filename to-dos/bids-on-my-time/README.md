@@ -2,7 +2,7 @@
 name: "Hours and My time: the bids of a day as labels, not as a description"
 number: 469
 group: ready
-status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · his second answer the same day: the times of the kept bids may ride with the kept list · step 2, the labels on People → Hours, is v2.9158 · step 2a, the stretches kept with the list, is v2.9160 with its migration · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165 · step 2b, the bar of the day under a session on People → Hours, is v2.9189 · step 3's second piece, the day's bids in the day editor, is v2.9194
+status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · his second answer the same day: the times of the kept bids may ride with the kept list · step 2, the labels on People → Hours, is v2.9158 · step 2a, the stretches kept with the list, is v2.9160 with its migration · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165 · step 2b, the bar of the day under a session on People → Hours, is v2.9189 · step 3's second piece, the day's bids in the day editor, is v2.9194 · the person answered six calls on the rest of My time on 2026-12-03 · the Job Mode card's header counting the day's bids, with a press that opens the list, is v2.9282
 summary: >
   An estimator's day is clocked to the office job, and the bids she worked on are written into that
   session's description. The owner wants the bids labelled on her time instead, in a way that
@@ -13,9 +13,9 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: The rest of My time: the Job Mode card, and the week's office-job row reading as bids. Then a bid's own page, and the Schedule and Dispatch pages.
+next: The week's office-job row on My time reading as bids (answered, below). Then a bid's own page, and the Schedule and Dispatch pages, whose calls are not put yet.
 size: M as a train of six (S · S · M · S · S · not sized); steps 1, 2, 2a and 2b and the first piece of step 3 are built
-ver: v2.9194
+ver: v2.9282
 blocker: Nothing.
 opinion: build — the rows are saved already and read by the office already, and the line they are drawn as today tells a reader less than nothing
 ---
@@ -107,6 +107,19 @@ Three things this card does not claim.
 4. **Whether a lead sees them.** The pick: no, as today. `bid_day_entries` is read by the person, a dev, payroll and the office, the owner's answer on card #445.
 5. **A day in two sessions.** The picture has one day cut in two, and the same list on both rows. The pick: each session shows the bids that fell inside its own hours, from the same bar, and a bid the person added by hand shows on the day's last session.
 
+## The calls on the rest of My time (the person, 2026-12-03)
+
+The card drew none of the steps left, and its one rule was *kept* bids. Six calls were put to the person, each with a pick, and they pressed an answer to each.
+
+| The call | The answer |
+|---|---|
+| J1. What the Job Mode card's header shows while a person is on the clock on the office job. A list is kept at clock out, and the card then shows no session, so the *kept* rule would almost never change it. | **The bids of the day so far**, from the person's own list, kept or not. *Bids · 3* where the job's name was, and *On JP000 · Office* under it. With no bid yet it reads as before. |
+| J2. Which bids count in that number. | **The bids the person changed**, the number clock out offers to keep. A kept list wins once there is one. |
+| J3. A press on it. | **It opens the list**: *Your bids today* in a window over the card, with **Keep my list**. The pick put was no press. The person chose the press. |
+| W1. What the week's office-job row on My time says. It is one row a job for the whole week, opened to the notes typed that week. | **Its label reads *Bids · 7*** with the office job on hover. Opened, it shows the typed notes with their hours as today, and one line of labels above them. **No hours on a bid**: that is punch list #475's question. |
+| W2. A week where only some days kept a list. | **The row reads as bids when any of its days kept a list**, and counts the bids of those days. |
+| W3. Punch list #473's gap line on the week's list. | **Not drawn there.** The week's list holds no two sessions side by side. #473's line about it is closed. |
+
 ## Where it plugs in
 
 Almost all of it is client code. No table is new. The card first said one read might need a wider door, and step 1 checked it: the kept rows hold no times, so step 2a adds one column to `bid_day_entries` and `save_my_bid_day` takes it (*Where it stands*).
@@ -168,7 +181,23 @@ Two things changed from the first plan while building it.
 
 **Step 3's second piece is built (v2.9194, 2026-12-02).** The day editor, opened from My Time or from People → Hours, draws the day's kept list above its timeline: the sentence, the bar and the labels (`MyTimeDayBids`). A pressed label says what was done and has no *Open the bid*, since leaving the window would drop an edit. On a person's own day the read is made only for the roles that work on bids. The session's job still reads as the office job there, since the job is a field a person can change.
 
-**Left, in order:** the rest of My time (the Job Mode card, the week's office-job row reading as bids), a bid's own page, and the Schedule and Dispatch pages.
+**The Job Mode step is built (v2.9282, 2026-12-03).** While the clock is on the office job, or on no job, the Job Mode card's header reads *Bids · 3 ›* where the job's name was and *On JP000 · Office* under it, for the roles that work on bids (`lib/jobMode/jobModeBids.ts`, `useJobModeBids`, `JobModeBidsPress`). The number is the clock out's own count of the day so far. A press opens *Your bids today* in a window, read when it opens, with **Keep my list · N bids**. The window is the one *Done for the day* opens (`BidDayKeepWindow`), with its own words.
+
+- **What it reads.** The office job's id once, and the person's own day when the card draws, after a clock press and after the window closes. Nothing is read for a session on a job in the field or on a bid, or for a role that does not work on bids. A read that fails leaves the job's header.
+- **Chosen in the build, to be read by the owner.** The count is as fresh as the card's last read: it does not tick while the card sits open. The line *Not on today's schedule* stays under it where it stood before. A job whose papers are still owed keeps its masked header. The window takes the cursor when it opens and gives it back when it closes, and that now holds for *Done for the day*'s window too.
+- **A words mend that rode with it.** My time's *Your bids today* said *or say what you did below* on an empty day, and nothing is below there. An empty list now names a note only on the clock out's sheet (`bidDayEmptyWords`).
+
+**The looks owed, none made.** View as keeps no bid trace, so each needs a real sign-in as a ZZ Test person who works on bids. That sign-in is the person's call and is open with them.
+
+1. *The Job Mode header (v2.9282).* Job Mode on, at 375 wide and at a desk. Clock in on the office job. The header names the office job. Open a ZZ Test bid on the Bids page, change one thing, and go back to the Dashboard. The header reads *Bids · 1 ›* with *On* and the office job under it.
+2. Press it. *Your bids today* opens over the card with the ZZ Test bid ticked, and the cursor is in the window. **Close** closes it and the cursor is back on the press.
+3. Press it again, then **Keep my list · 1 bid**. A green note says the list is kept. `bid_day_entries` holds one row for the day.
+4. Clock in on a ZZ Test job in the field: the header names that job and no count shows.
+5. On the Dashboard's My Time, on a day with no bid, *Your bids today* no longer says *or say what you did below*.
+6. Delete the ZZ Test sessions and the kept row, or name them in the note.
+7. *Still owed from before:* the clock-out list with two bids (F469-2), step 2a's rows with `seen` pairs, step 2b's bar under a session on People → Hours (v2.9189), and the day editor's block (v2.9194).
+
+**Left, in order:** the week's office-job row on My time reading as bids (answered above as W1 and W2), a bid's own page, and the Schedule and Dispatch pages. The calls for the last two are not put yet.
 
 **Other places that draw a session's note** still show a list written before v2.9158 as words: the pending cell's popover, the approvals queue, Align, the week's sessions window, the match window and the Dashboard's My Team. A follow-up, not this card's train.
 
