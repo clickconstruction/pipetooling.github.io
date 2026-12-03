@@ -218,7 +218,7 @@ Never raise `max_rows` instead — it moves the cliff and hides it again.
 
 **Cause**: Rollup runs the `copy-404` plugin's `closeBundle` even after a failed bundle; before v2.5588 the plugin's `copyFileSync` threw on the missing `index.html` and replaced the build's own error. The real error on 2026-10-16 was every lesson `.md` parsed as JavaScript by a lazy `import.meta.glob` with no `?raw` (fixed in v2.5589).
 
-**Fix**: since v2.5588 the plugin returns when there is no `index.html` to copy, so the log shows the error that stopped the build; read that line. Run `npm run build` locally before merging a change to a glob, an asset import or `vite.config.ts` — only the deploy runs it.
+**Fix**: since v2.5588 the plugin returns when there is no `index.html` to copy, so the log shows the error that stopped the build; read that line. Run `npm run build` locally before arming a change to a glob, an asset import, `vite.config.ts` or `index.html` — a PR's own run never builds, and the merge queue's build leg turns a broken build back.
 
 ## Investigating errors under load (CLI + logs)
 
