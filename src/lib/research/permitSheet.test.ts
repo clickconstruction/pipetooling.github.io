@@ -10,6 +10,7 @@ import {
   sheetChangeWords,
   sheetField,
   sheetFromChanges,
+  sheetKindsWords,
   sheetMovedWords,
   sheetMoveWords,
   sheetMoves,
@@ -166,6 +167,15 @@ describe('the sheet as it is kept (punch list #464, step 2)', () => {
     const off: SkimContext = { ...ctx, scoreMiles: false }
     expect(sheetMoves([{ cards: skimDeck(rows, off, 25_000), ctx: off }], TODAYS_SHEET, after)).toEqual([])
     expect(sheetMovedWords([])).toBe('No permit on the skim moved.')
+    // While the skim is still being read the line says the change and leaves the count out.
+    expect(plainSentence(sheetPreviewWords(TODAYS_SHEET, 'want_usd', 300_000, null))).toBe('Keep would change the size for We want it from $250k to $300k.')
+  })
+
+  it('says the kinds of work of a band as a line of the sheet', () => {
+    expect(sheetKindsWords(TODAYS_SHEET.wantKinds)).toBe('A new commercial building')
+    expect(sheetKindsWords(TODAYS_SHEET.acceptableKinds)).toBe('An addition or a remodel')
+    expect(sheetKindsWords(TODAYS_SHEET.notFitKinds)).toBe('Site work alone')
+    expect(sheetKindsWords([])).toBeNull()
   })
 
   it('writes a kept number with what it went from, and an undo as one more row', () => {
