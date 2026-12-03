@@ -2,7 +2,7 @@
 title: invite someone to sign in
 category: Getting Started
 roles: dev
-keywords: invite, invite via email, new user, new hire, add user, manually add user, set a password, create login, role, choose a role, training mode, read only, accounts, attach a login, attach with a password, no email, no login, remove a login, take a login away
+keywords: invite, invite as user, preview the invite, what the invite email says, subject line, change the address, restore and invite, invite via email, new user, new hire, add user, manually add user, set a password, create login, role, choose a role, training mode, read only, accounts, attach a login, attach with a password, no email, no login, remove a login, take a login away
 order: 41
 ---
 You invite a new hire by email and they choose their own password. Or you set a password now and hand it over.
@@ -52,6 +52,38 @@ Use this when the person will not open an email. The same form asks *How they si
 No email goes out. You give them the password in person or by phone. They sign in with their email and that password.
 
 Only a dev can attach a login. An invite to that address from the Hire form is refused, and the refusal points you here. Nobody is made twice.
+
+## Invite someone on the roster who has no account
+
+Some people on the roster were never given an account. Their sheet shows a **No login** band with {{button:amber|Invite as user}}.
+
+1. Open their sheet. Or find their row on People → Users and press **⋯**.
+2. Press **Invite as user**. A window opens and nothing is sent yet.
+3. Read the email. The window shows **From**, **To** and **Subject**, then the words they will get.
+4. To use a different address, press the address on the **To** line. Type the new one and press **Keep**.
+5. Press {{button:blue|Send the invite}}.
+
+The link in the email is made when the invite is sent. The window shows a placeholder where the link will be.
+
+### What the button says
+
+The button names everything the press will do.
+
+- **Send the invite** sends the email and nothing else.
+- **Save the address and send the invite** saves the new address on their roster row first.
+- **Restore and send the invite** is for an archived person. It puts them back on the roster first.
+
+While it works, the button says which step is running. When the invite has gone, the window closes. A note says where the invite went.
+
+### If the invite does not go
+
+The window stays open and the reason shows in red. A step that already finished stays finished. Fix what the reason names, then press the button again.
+
+### If their employment ended
+
+The window sends nothing for an archived person whose employment has an end date. Press {{button:amber|Bring back…}} in the window. See [bring back a teammate](/help/bring-back-a-teammate). Send the invite after that.
+
+Only a dev sees the window. Everyone else sees **Ask a dev to invite**.
 
 ## Changing a role later
 

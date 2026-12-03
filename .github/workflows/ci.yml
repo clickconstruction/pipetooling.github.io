@@ -5,15 +5,17 @@ name: CI
 # same content: until 2026-10-27 it did, 28 minutes of runner time a merge, 60 merges a day. The typecheck and
 # lint caches the static job restores are saved on main by warm-caches.yml.
 #
-# Three jobs since 2026-11-25. Until then one `checks` job ran the typecheck (1 to 17 minutes) and then the
+# Three jobs since 2026-11-25, and the build leg beside them since 2026-12-02. Until then one `checks` job ran the typecheck (1 to 17 minutes) and then the
 # whole suite (22 to 37) on one runner, 27 to 59 minutes a run, and every code PR paid it twice.
 #   static  typecheck, lint, every check and the doc-reading tests. One runner, both events.
 #   test    the suite. In the merge queue, the whole of it in shards, a runner each. On a pull request, one
 #           runner with the tests near the change and every test that reads files (scripts/lib/nearTests.mjs).
+#   build   the page built by vite and the built page checked, in the merge queue alone (2026-12-02).
 #   checks  the gate, and the one name branch protection requires.
 # The queue is the only way onto main and still runs everything; a PR's own run is the quick answer first.
-# Runners: the org runs 20 jobs at once. A queue build takes 4 and the queue builds 6 at once, so 24 at its
-# fullest, past the cap (the owner's call, 2026-11-25, for the shorter build); a pull request's run takes 2.
+# Runners: the org runs 20 jobs at once. A queue build takes 5 and the queue builds 6 at once, so 30 at its
+# fullest, past the cap (the owner's calls, 2026-11-25 for the shorter build and 2026-12-02 for the build leg);
+# a pull request's run takes 2.
 # A leg waits for a runner when they are all out, it does not fail.
 on:
   pull_request:
@@ -309,20 +311,81 @@ jobs:
         if: github.event_name != 'pull_request' && steps.changed.outputs.docs_only != 'true'
         run: npx vitest run --shard=${{ matrix.part }}
 
+  build:
+    # The page, built and checked before the merge (punch list #480, the owner's pick of 2026-12-02). Until this
+    # job only deploy.yml built the client, after the merge: on 2026-12-02 a comment in index.html that named the
+    # page's source file passed every check here, failed the deploy's own check of the built page, and no deploy of
+    # main went out for two hours while twenty-nine merges waited. In the merge queue alone: every merge passes
+    # through it, and a pull request's own run stays the quick answer. A pull request reads this job as skipped,
+    # which the gate below takes on a pull request and nowhere else.
+    #
+    # `vite build` alone, not `npm run build`: that script's first half is the typecheck the static job already
+    # makes. src/lib/builtPage.test.ts holds the command here to the one in package.json's `build`. No Chromium:
+    # without a browser the help guides' share pages take the site card (helpSharePagesPlugin), and the check reads
+    # none of them. The values of the deploy's secrets are not needed to build, so made-up ones stand in.
+    name: build the page and check it
+    if: github.event_name == 'merge_group'
+    runs-on: ubuntu-latest
+    # On the deploy's runner the vite build takes 2 to 2.5 minutes of its Build step (read 2026-12-02), and the
+    # install under one. Under the 13 to 17 minutes the queue's build waits on its tests, so it adds no wait.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      # One commit, not the whole history the deploy fetches: the punch list's burndown then says it has no
+      # history to draw, and the page builds the same.
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # The test legs' question. A build of docs alone changes nothing the page is built from.
+      - name: Which files changed (a docs-only change builds nothing here)
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.merge_group.base_sha }}
+          HEAD: ${{ github.event.merge_group.head_sha }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE}...${HEAD}?per_page=300" > "$RUNNER_TEMP/compare.json" || true
+          node scripts/ci-docs-only.mjs < "$RUNNER_TEMP/compare.json"
+
+      - name: Setup Node.js
+        if: steps.changed.outputs.docs_only != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.changed.outputs.docs_only != 'true'
+        run: npm ci
+
+      - name: Build the page (vite build, as the deploy runs it after its typecheck)
+        if: steps.changed.outputs.docs_only != 'true'
+        run: node --max-old-space-size=8192 node_modules/vite/bin/vite.js build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-dummy-anon-key
+
+      # The deploy's own check of the built page, the same script (scripts/lib/builtPage.mjs has the rules).
+      - name: Check the built page (what the deploy refuses, refused here first)
+        if: steps.changed.outputs.docs_only != 'true'
+        run: node scripts/check-built-page.mjs dist
+
   # The one check branch protection requires, under the name it has always had. It runs only to fail, as
   # sql-beds.yml's gate does: a skipped job takes no runner and counts as passing, so a green build never
   # waits behind the backlog for a job of seconds. check-workflow-parity.mjs holds `needs` to every other job
   # of this file, so a leg added later cannot be left outside the gate.
   checks:
-    needs: [static, test]
+    needs: [static, test, build]
     # always() is what holds a red leg out: without a status function GitHub adds success(), a failed leg then
     # skips this job, and a skip passes. A cancelled or timed-out leg is not 'success' either, so it fails here.
-    if: always() && !(needs.static.result == 'success' && needs.test.result == 'success')
+    # The build leg runs in the merge queue alone, so on a pull request, and only there, its 'skipped' passes.
+    if: always() && !(needs.static.result == 'success' && needs.test.result == 'success' && (needs.build.result == 'success' || (github.event_name == 'pull_request' && needs.build.result == 'skipped')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: A leg did not pass
         shell: bash
         run: |
-          echo 'static: ${{ needs.static.result }} · test: ${{ needs.test.result }}'
+          echo 'static: ${{ needs.static.result }} · test: ${{ needs.test.result }} · build: ${{ needs.build.result }}'
           exit 1

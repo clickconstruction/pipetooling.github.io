@@ -17,7 +17,7 @@ import { lienVoidPaperStuck, lienVoidPaperWords } from '../../lib/jobs/lienFilin
 import { voidLienFiling } from '../../lib/jobs/lienFilingVoidIo'
 import LienRecordSheet from './LienRecordSheet'
 import { LienFiledScanPress } from './LienFiledScanPress'
-import { LIEN_CLERK_SCAN_NOTE } from '../../lib/jobs/lienScanFile'
+import { LIEN_CLERK_SCAN_NOTE, LIEN_RELEASE_SCAN_NOTE, LIEN_RELEASE_SCAN_WORDS } from '../../lib/jobs/lienScanFile'
 import { LIEN_SCANS_DOOR_FROM_FILING } from '../../lib/jobs/lienScanBatch'
 import { lienDeskHref } from '../../lib/lien/lienDeskRoute'
 import { recordSheetField, recordSheetLabel } from './lienRecordSheetStyles'
@@ -88,7 +88,7 @@ import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { plainSentence } from '../../lib/valuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseByNow, releaseFacts, releaseFactsPatch } from '../../lib/jobs/lienReleaseFacts'
 
@@ -1045,18 +1045,24 @@ export default function LienFilingTabs({
       <input type="text" value={docNote} onChange={(e) => setDocNote(e.target.value)} placeholder="note (optional)" aria-label="Saved copy — note" style={{ width: '100%', padding: '0.3rem 0.4rem', fontSize: '0.78rem', border: '1px solid var(--border-strong)', borderRadius: 4, background: 'var(--surface)', color: 'inherit' }} />
     </div>
   )
-  /** A scan uploaded on a filing already recorded (punch list #366) is its saved copy at once: the file is in Drive, so the link is written with no second press. */
+  /**
+   * A scan uploaded on a filing already recorded (punch list #366) is its saved copy at once: the file is in Drive, so
+   * the link is written with no second press. A release's stamped copy goes the same way under its own note (finding
+   * 821, v2.9232). The write names the two copy columns alone, so it leaves the release's other facts as they stand.
+   */
   const saveFilingScan = async (f: JobLienFilingRow, url: string) => {
+    const release = f.kind === 'release_of_record'
     try {
+      const copy = release ? filingDocumentPayload({ url, note: LIEN_RELEASE_SCAN_NOTE }, { clear: true }) : filingDocumentPayload({ url, note: LIEN_CLERK_SCAN_NOTE }, { clear: true })
       await withSupabaseRetry(
-        () => supabase.from('job_lien_filings').update(filingDocumentPayload({ url, note: LIEN_CLERK_SCAN_NOTE }, { clear: true }) as never).eq('id', f.id),
+        () => supabase.from('job_lien_filings').update(copy as never).eq('id', f.id),
         'save lien filing scan',
       )
-      showToast('Scan saved as the filing’s saved copy.', 'success')
+      showToast(release ? LIEN_RELEASE_SCAN_WORDS.kept : 'Scan saved as the filing’s saved copy.', 'success')
       setDocEditId(null)
       onChanged()
     } catch (e) {
-      showToast(formatErrorMessage(e, 'The scan is in the job’s Drive folder, but its link was not saved on the filing.'), 'error')
+      showToast(formatErrorMessage(e, release ? LIEN_RELEASE_SCAN_WORDS.linkFailed : 'The scan is in the job’s Drive folder, but its link was not saved on the filing.'), 'error')
     }
   }
   /** Add or change the saved copy on a recorded filing (v2.3763) — the run's link is often typed later, once the scan is in Drive. */
@@ -1226,6 +1232,12 @@ export default function LienFilingTabs({
                     {f.kind === 'affidavit' && f.filed_at ? (
                       <span style={{ gridColumn: '1 / -1' }}>
                         <LienFiledScanPress jobId={job.id} jobNumber={jobNumber} day={f.filed_at} url="" compact onSaved={(url) => void saveFilingScan(f, url)} />
+                      </span>
+                    ) : null}
+                    {/* A release's stamped copy from this computer too (finding 821, v2.9232): the stamp box sends the office to this line. */}
+                    {f.kind === 'release_of_record' ? (
+                      <span style={{ gridColumn: '1 / -1' }}>
+                        <LienFiledScanPress paper="release" jobId={job.id} jobNumber={jobNumber} day={f.filed_at ?? ''} url="" compact onSaved={(url) => void saveFilingScan(f, url)} />
                       </span>
                     ) : null}
                   </span>
@@ -1818,6 +1830,9 @@ export default function LienFilingTabs({
   const releaseDayAsk = savedRelease || releaseDayWhy ? null : releasePaymentDayAsk(releasePaymentDate, releaseTarget?.affidavit.filed_at, releaseDayIsKept)
   const releaseDayKeptNote = !savedRelease && !releaseDayWhy && releaseDayIsKept && releasePaymentDayBeforeLien(releasePaymentDate, releaseTarget?.affidavit.filed_at)
   const releaseDead = releaseGate.hold || Boolean(releaseDayWhy) || Boolean(releaseDayAsk)
+  // The property facts the paper would print blank, asked of a release still to save (finding 825, v2.9234).
+  const releaseBlanks = savedRelease ? [] : releasePaperBlanks(releaseFields)
+  const releaseBlanksWords = releasePaperBlanksWords(releaseBlanks)
   const releaseHeld: CSSProperties = releaseDead ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   const releaseTone = { red: 'var(--text-red-700)', amber: 'var(--text-amber-800)', green: 'var(--text-green-700)' }[releaseGate.tone]
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
@@ -1973,6 +1988,12 @@ export default function LienFilingTabs({
                   </p>
                 ) : null}
                 {isMobile ? <div style={{ marginBottom: '0.8rem' }}>{sheetSavedCopy}</div> : savedCopyRow}
+                {/* The facts the paper would print as blank lines, named before the save (finding 825, v2.9234). It names and does not hold. */}
+                {releaseBlanksWords ? (
+                  <p data-lien-release-blanks={releaseBlanks.join(' ')} role="note" style={{ margin: '0 0 0.7rem', padding: '0.5rem 0.7rem', border: '1px solid var(--border-amber)', borderRadius: 8, fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-amber-800)' }}>
+                    {releaseBlanksWords}
+                  </p>
+                ) : null}
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button type="button" onClick={printDoc} disabled={releaseDead} style={{ ...releaseOutline, ...releaseHeld }}>
                     Print for notarization
