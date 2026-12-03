@@ -3861,6 +3861,7 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 **Invite as user** on a People → Users row's ⋯ menu shows only to a dev since v2.4877 (`invite-user` refuses anyone else — *Only devs can invite users*);
 the person desk's *No login* gap reads *Ask a dev to invite* for every other role.
 Since v2.9262 both the row's press and a dev's *No login* banner on the person desk open the invite window (`InviteAsUserModal`), which draws the email before the send.
+Since v2.9293 the row's press is offered only on a roster row with no `users` row behind it (finding 871): a row whose account is archived is already a person, and an invite would make a second one.
 Its restore of an archived roster row and its save of a changed address are the Users tab's own writes on `people`, so no role gains anything.
 
 ### Data Export

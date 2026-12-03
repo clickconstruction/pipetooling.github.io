@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
+  INVITE_HAS_ACCOUNT_WORDS,
   INVITE_LINK_PLACEHOLDER,
   inviteAddressProblem,
   inviteButtonLabel,
   inviteFailedWords,
+  inviteIsTheirDoor,
   invitePlan,
   invitePreview,
   inviteRoleForKind,
@@ -16,7 +18,7 @@ import {
 } from './inviteWindow'
 import { TEAM_TEMPLATE_DEFAULTS } from '../teamTemplateDefaults'
 
-const person: InvitePerson = { personId: 'p-zz', name: 'ZZ Test Sub', email: 'zz.sub@example.com', kind: 'sub', archived: false, endDate: null }
+const person: InvitePerson = { personId: 'p-zz', name: 'ZZ Test Sub', email: 'zz.sub@example.com', kind: 'sub', archived: false, accountUserId: null, endDate: null }
 
 describe('invitePlan', () => {
   it('sends and nothing else for a person on the roster whose address stands', () => {
@@ -61,6 +63,33 @@ describe('invitePlan', () => {
     expect(plan.hold?.kind).toBe('ended')
     expect(plan.hold?.words).toContain('Mar 4, 2026')
     expect(plan.hold?.words).toContain('Bring back')
+  })
+
+  // Finding 871: a roster row linked to a users row is already a person, whichever of the two is archived.
+  it('sends nothing for a person who already has a users row, and says where their login is made', () => {
+    const plan = invitePlan({ ...person, accountUserId: 'u-zz' }, 'zz.sub@example.com')
+    expect(plan.steps).toEqual([])
+    expect(plan.hold?.kind).toBe('has_account')
+    expect(plan.hold?.words).toBe(INVITE_HAS_ACCOUNT_WORDS)
+    expect(plan.hold?.words).toContain('Attach a login')
+    expect(plan.hold?.words).toContain('second person')
+  })
+
+  it('restores nothing for a person with a users row, though their roster row is archived too', () => {
+    const plan = invitePlan({ ...person, archived: true, accountUserId: 'u-zz' }, 'zz.new@example.com')
+    expect(plan.steps).toEqual([])
+    expect(plan.hold?.kind).toBe('has_account')
+    expect(plan.buttonLabel).toBe('Send the invite')
+  })
+
+  it('keeps Bring back ahead of it where their employment ended', () => {
+    expect(invitePlan({ ...person, archived: true, endDate: '2026-03-04', accountUserId: 'u-zz' }, 'zz.sub@example.com').hold?.kind).toBe('ended')
+  })
+
+  it('is the door to a login for a roster row with no users row, and for no other', () => {
+    expect(inviteIsTheirDoor({ accountUserId: null })).toBe(true)
+    expect(inviteIsTheirDoor({ accountUserId: undefined })).toBe(true)
+    expect(inviteIsTheirDoor({ accountUserId: 'u-zz' })).toBe(false)
   })
 
   it('does not hold a person on the bench: an end date on a row that is not archived', () => {

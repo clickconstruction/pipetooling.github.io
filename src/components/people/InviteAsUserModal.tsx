@@ -154,7 +154,7 @@ export function InviteAsUserModal({
                 </button>
               ) : null}
             </div>
-          ) : current.archived ? (
+          ) : current.archived && plan.hold?.kind !== 'has_account' ? (
             <div role="status" style={NOTE}>
               <span>They are archived. The press below restores them to the roster first, then sends the invite.</span>
             </div>
