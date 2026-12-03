@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { RELEASE_OVERRIDE_EMPTY, RELEASE_OVERRIDE_WORDS, readReleaseOverride, releaseOverrideBoxTwo, releaseOverrideBoxesLeft, releaseOverrideKeptWords, releaseOverrideLeft, releaseOverrideNow, releaseOverrideReady, type ReleaseOverrideDraft } from './lienReleaseOverride'
+import { RELEASE_OVERRIDE_EMPTY, RELEASE_OVERRIDE_WORDS, readReleaseOverride, releaseOverrideBoxTwo, releaseOverrideBoxesLeft, releaseOverrideKeptLines, releaseOverrideKeptWords, releaseOverrideRead, releaseOverrideLeft, releaseOverrideNow, releaseOverrideReady, type ReleaseOverrideDraft } from './lienReleaseOverride'
 import { plainWordsFailures } from '../plainWords'
+import { plainSentence } from '../valuesInPlace'
+import type { BankCheck } from './checkCleared'
 
 // Every name, id and day here is made up.
 const all = { noReLien: true, fundsCleared: true, chainAgrees: true }
@@ -81,5 +83,60 @@ describe('the second box', () => {
 describe('the prompt’s words', () => {
   it('are plain words', () => {
     for (const text of [...Object.values(RELEASE_OVERRIDE_WORDS), releaseOverrideBoxTwo(true, 'December 9'), releaseOverrideLeft(RELEASE_OVERRIDE_EMPTY)]) expect(plainWordsFailures(text), text).toEqual([])
+  })
+})
+
+describe('what the saved release draws', () => {
+  it('marks who and when, and keeps the reason and the note on lines of their own', () => {
+    const kept = releaseOverrideNow(who, draft(), '2026-12-04T20:16:00Z')!
+    const lines = releaseOverrideKeptLines(kept, () => 'December 4, 2026 at 2:16 PM', () => 'assistant')
+    expect(plainSentence(lines.who)).toBe('R. Castellan, assistant, released this lien early on December 4, 2026 at 2:16 PM. All three boxes were ticked.')
+    expect(lines.who).not.toBe(plainSentence(lines.who))
+    expect(lines).toMatchObject({ reason: 'Counsel asked for it.', note: 'I spoke with the leader and counsel.' })
+  })
+})
+
+describe('the facts on top of the prompt', () => {
+  const TODAY = '2026-12-04'
+  const bank = (over: Partial<BankCheck> = {}): BankCheck => ({ id: 'b1', amount: 4220, status: 'sent', depositedYmd: '2026-11-24', postedYmd: '2026-11-25', bankDayYmd: '2026-12-02', checkNumber: '1042', failureReason: null, ...over })
+  const read = (over: Partial<Parameters<typeof releaseOverrideRead>[0]> = {}) => releaseOverrideRead({ job: ' Cedar Bend, Lot 7 ', owed: 4820, open: 600, payments: [], bank: [], todayYmd: TODAY, ...over })
+
+  it('names the job, what is owed, how it was paid and what is still open', () => {
+    const r = read({ payments: [{ amount: 4220, paid_on: '2026-12-03', payment_type: 'ACH', reference_number: null }] })
+    expect(r.facts).toEqual([
+      { key: 'job', label: 'Job', text: 'Cedar Bend, Lot 7' },
+      { key: 'owed', label: 'Owed to us', money: 4820 },
+      { key: 'paid', label: 'Paid by', text: 'Bank transfer, ', money: 4220 },
+      { key: 'open', label: 'Still open', money: 600 },
+    ])
+    // Not a check: the second box ends after its first sentence (sheet 2, call 3).
+    expect(r.boxTwo).toBe(RELEASE_OVERRIDE_WORDS.boxFundsCleared)
+  })
+
+  it('says so when no payment is recorded, and leaves out what it does not know', () => {
+    const r = read({ job: '', owed: null })
+    expect(r.facts).toEqual([
+      { key: 'paid', label: 'Paid by', text: 'No payment is recorded.' },
+      { key: 'open', label: 'Still open', money: 600 },
+    ])
+    expect(r.boxTwo).toBe(RELEASE_OVERRIDE_WORDS.boxFundsCleared)
+  })
+
+  it('reads the bank for a check, and the second box names its confirmation date', () => {
+    const r = read({ payments: [{ amount: 4220, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1042' }], bank: [bank()] })
+    expect(r.facts.map((f) => [f.key, f.text ?? f.money])).toEqual([
+      ['job', 'Cedar Bend, Lot 7'],
+      ['owed', 4820],
+      ['paid', 'Check 1042, '],
+      ['bank', 'Cleared Dec 2'],
+      ['open', 600],
+    ])
+    expect(r.boxTwo).toBe('I checked that the money actually cleared the account. For a check, today is past its confirmation date, Dec 2, because checks bounce.')
+    // A check the bank never matched to a deposit: the window says so.
+    expect(read({ payments: [{ amount: 4220, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1042' }] }).facts.find((f) => f.key === 'bank')?.text).toBe('No deposit found for this check.')
+  })
+
+  it('keeps its own words plain', () => {
+    for (const f of read({ payments: [{ amount: 4220, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1042' }] }).facts) if (f.text) expect(plainWordsFailures(f.text), f.text).toEqual([])
   })
 })

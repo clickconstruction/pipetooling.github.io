@@ -20,6 +20,12 @@
  * (`job_lien_filings_early_on_check_guard`). The app counts the days and does not judge the law.
  */
 
+import { val } from '../valuesInPlace'
+import { formatYmdMonthDay } from './billedExpectedPay'
+import { paymentCheckAnswer, bankCheckForPayment, type BankCheck } from './checkCleared'
+import { isCheckPayment } from './checkClearing'
+import { lastPayment, payWayWords, type LienPayoffPayment } from './lienPayoff'
+
 /** The three boxes, in the order they are drawn. */
 export type ReleaseOverrideBoxes = { noReLien: boolean; fundsCleared: boolean; chainAgrees: boolean }
 
@@ -110,4 +116,51 @@ export function releaseOverrideKeptWords(o: ReleaseOverrideRecord, when: (iso: s
   const who = [o.name || 'Someone', roleWords(o.role)].filter(Boolean).join(', ')
   const boxes = releaseOverrideBoxesLeft(o.boxes) === 0 ? 'All three boxes were ticked.' : 'Not every box was ticked.'
   return `${who}${roleWords(o.role) ? ',' : ''} released this lien early on ${when(o.at)}. ${boxes} Reason: ${o.reason} Note: ${o.note}`
+}
+
+/**
+ * The same, as the saved release draws it: the first line with its values marked, then the reason and the note, each
+ * on a line of its own as the drawing has them.
+ */
+export function releaseOverrideKeptLines(o: ReleaseOverrideRecord, when: (iso: string) => string, roleWords: (role: string) => string): { who: string; reason: string; note: string } {
+  const role = roleWords(o.role)
+  const boxes = releaseOverrideBoxesLeft(o.boxes) === 0 ? 'All three boxes were ticked.' : 'Not every box was ticked.'
+  return { who: `${val('who', o.name || 'Someone')}${role ? `, ${role},` : ''} released this lien early on ${val('day', when(o.at))}. ${boxes}`, reason: o.reason, note: o.note }
+}
+
+/** One fact on top of the prompt: a label, and its value as words, as an amount, or as words before an amount. */
+export type ReleaseOverrideFact = { key: 'job' | 'owed' | 'paid' | 'bank' | 'open'; label: string; text?: string; money?: number }
+
+/** What the prompt reads off the job before it draws: the facts on top, and the second box's words. */
+export type ReleaseOverrideRead = { facts: ReleaseOverrideFact[]; boxTwo: string }
+
+/**
+ * The facts on top of the prompt and the second box's words, read off the job. The prompt opens only with money
+ * still open and no check waiting at the bank (`releaseMoneyGate`), so the last line is always what is still open.
+ * *The bank shows it* is drawn only for a check, the one way of paying the bank is asked about. The second box
+ * names a check's confirmation date only when the job was last paid by check (sheet 2, call 3).
+ */
+export function releaseOverrideRead(input: { job: string; owed: number | null; open: number; payments: ReadonlyArray<LienPayoffPayment>; bank: ReadonlyArray<BankCheck> | null | undefined; todayYmd: string }): ReleaseOverrideRead {
+  const facts: ReleaseOverrideFact[] = []
+  const job = input.job.trim()
+  if (job) facts.push({ key: 'job', label: 'Job', text: job })
+  if (input.owed != null && input.owed > 0.004) facts.push({ key: 'owed', label: 'Owed to us', money: input.owed })
+  const paid = lastPayment(input.payments)
+  const byCheck = Boolean(paid && isCheckPayment(paid))
+  let confirmationDay = ''
+  if (!paid) {
+    facts.push({ key: 'paid', label: 'Paid by', text: 'No payment is recorded.' })
+  } else {
+    const checks = input.bank ?? []
+    const way = payWayWords(paid, bankCheckForPayment(paid, checks))
+    facts.push({ key: 'paid', label: 'Paid by', text: way ? `${way.charAt(0).toUpperCase()}${way.slice(1)}, ` : '', money: Number(paid.amount) || 0 })
+    if (byCheck) {
+      const answer = paymentCheckAnswer(paid, checks, input.todayYmd)
+      const day = answer.clearsYmd ? formatYmdMonthDay(answer.clearsYmd) : ''
+      confirmationDay = day
+      facts.push({ key: 'bank', label: 'The bank shows it', text: answer.check ? (answer.cleared && day ? `Cleared ${day}` : 'Deposited. Not cleared.') : 'No deposit found for this check.' })
+    }
+  }
+  facts.push({ key: 'open', label: 'Still open', money: input.open })
+  return { facts, boxTwo: releaseOverrideBoxTwo(byCheck, confirmationDay) }
 }

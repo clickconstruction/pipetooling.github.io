@@ -30,6 +30,7 @@
  * No migration: the link and the instrument number live in the `fields` the release already saves.
  * The app counts the days and does not judge the law.
  */
+import { isOfficeRole } from '../doorRoles'
 import { moneyWords } from '../moneyParts'
 import { val } from '../valuesInPlace'
 import { ymdAddDays } from '../../utils/dateUtils'
@@ -40,6 +41,7 @@ import { lastPayment, payWayWords, releaseForAffidavit, releaseOwnInstrument, ty
 import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
 import { releaseByYmd, releaseFacts, releasePaperChangedSincePrint, type ReleaseMoneyBackMark, type ReleasePaperKey } from './lienReleaseFacts'
 import { releaseMarkHolds, releaseMarkWords, releaseOnReturnedCheck } from './payoffReturned'
+import { RELEASE_OVERRIDE_FIELD, type ReleaseOverrideRecord } from './lienReleaseOverride'
 
 export const RELEASE_OF_RECORD_WORDS = {
   which: 'Which lien',
@@ -51,7 +53,13 @@ export const RELEASE_OF_RECORD_WORDS = {
   /** Said in place of the press to someone who may not release before a check clears (punch list #437, call 4). */
   anywayCheckWho: 'A leader, a controller or a dev can release it before the check clears.',
   /** Said in place of the press to someone who may not release with money still open (v2.8740). */
-  anywayOpenWho: 'A leader, a controller or a dev can release it with money still open.',
+  anywayOpenWho: 'The office can release it with money still open.',
+  /** Money is open and the job's last check has not cleared too (punch list #477): said after the money, before what to do. */
+  openCheckToo: 'Its last check has not cleared at the bank.',
+  /** After the boxed prompt (#477): the override is kept only at the save, so the paper waits for it. */
+  overrideSaveFirst: 'Save the release first. Print and download open once it is saved.',
+  overrideTaken: 'All three boxes are ticked, and the reason and the note are written. They are kept with the job when the release is saved.',
+  overrideBack: 'Keep waiting',
   asking: 'Asking the bank about it.',
   pressWhyOpen: 'Print, download and save open once the payment is recorded.',
   pressWhyAsking: 'Print, download and save open once the bank answers.',
@@ -126,11 +134,19 @@ export function releasePaymentDay(payments: ReadonlyArray<LienPayoffPayment>, to
 }
 
 /**
- * Who may press *Release it anyway…*, with money still open or before a check clears: a leader, a controller or a
- * dev. It is the one list every early press on a check reads (`checkCleared.ts`), on the person's answer of
- * 2026-11-27 that the press with money still open is held to the same three.
+ * Who may lift a hold with a typed reason and no boxes: a leader, a controller or a dev. It is the one list every
+ * early press on a check reads (`checkCleared.ts`). Since punch list #477 the typed reason is only for a check the
+ * bank has not cleared. Money still open, with no such check, is the office's override and its three boxes
+ * (`canOverrideRelease`).
  */
 export const canReleaseAnyway = canActBeforeCheckClears
+
+/**
+ * Who may override a release held by money still open (punch list #477, the owner's words of 2026-12-02: "the
+ * office should still be able to override and release a lien"): the office, the assistant included. The press opens
+ * the prompt with its three boxes, and the database asks for the same record (`lienReleaseOverride.ts`).
+ */
+export const canOverrideRelease = isOfficeRole
 
 export type ReleaseMoneyGate = {
   /** True while the tab holds its print and its save. */
@@ -141,20 +157,25 @@ export type ReleaseMoneyGate = {
   /** What holds it or held it: money still open, or a check that has not cleared. Null when nothing does. */
   why: 'open' | 'check' | null
   /**
-   * *Release it anyway…* on this tab: `offered` while a typed reason lifts or has lifted the hold, `not_yours` when
-   * money or a check holds it and this person is not one of the three who may release it anyway, and null when
-   * nothing holds the release.
+   * *Release it anyway…* on this tab: `offered` while a typed reason lifts or has lifted the hold, `boxed` while the
+   * prompt with its three boxes lifts or has lifted it (#477), `not_yours` when money or a check holds it and this
+   * person may not release it anyway, and null when nothing holds the release.
    */
-  anyway: 'offered' | 'not_yours' | null
+  anyway: 'offered' | 'boxed' | 'not_yours' | null
+  /** With `not_yours`: who can, in one sentence. */
+  who?: string
   /** While it holds: one sentence for under the dead presses, saying when they open, with its day marked (v2.9092). */
   pressWhy?: string
   /** While a check holds it: the day the check clears, when the bank names one or the app counts one. Null when none is known. */
   waitsUntilYmd?: string | null
 }
 
-/** True when the tab needs the bank's check deposits: the bills read paid, last by a check of the last sixty days. */
-export function releaseNeedsBank(open: number, payments: ReadonlyArray<LienPayoffPayment>, todayYmd: string): boolean {
-  if (Math.round((Number(open) || 0) * 100) / 100 > 0.004) return false
+/**
+ * True when the tab needs the bank's check deposits: the job was last paid by a check of the last sixty days. Since
+ * punch list #477 the bank is read with money still open too, since the office's override is not offered while that
+ * check has not cleared. `open` is kept for the callers and no longer decides.
+ */
+export function releaseNeedsBank(_open: number, payments: ReadonlyArray<LienPayoffPayment>, todayYmd: string): boolean {
   const paid = lastPayment(payments)
   return Boolean(paid && isCheckPayment(paid) && (paid.paid_on ?? '').slice(0, 10) >= ymdAddDays(todayYmd, -BANK_CHECK_WINDOW_DAYS))
 }
@@ -164,15 +185,37 @@ export function releaseNeedsBank(open: number, payments: ReadonlyArray<LienPayof
  * while they are being read and `null` when the read failed. Either holds a release that rests on a recent check,
  * so a slow or a failed read never lets one out early.
  */
-export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<LienPayoffPayment>; todayYmd: string; anywayReason: string; /** This person may lift the hold with a typed reason: a leader, a controller or a dev (`canReleaseAnyway`), whether money is still open or a check has not cleared. */ mayReleaseAnyway: boolean; bank?: ReadonlyArray<BankCheck> | null; funds?: FundsConfirmed | null }): ReleaseMoneyGate {
+export function releaseMoneyGate(input: {
+  open: number
+  payments: ReadonlyArray<LienPayoffPayment>
+  todayYmd: string
+  anywayReason: string
+  /** This person may lift the hold with a typed reason and no boxes: a leader, a controller or a dev (`canReleaseAnyway`). It serves a check that has not cleared. */
+  mayReleaseAnyway: boolean
+  /** This person may override money still open through the boxed prompt: the office (`canOverrideRelease`). */
+  mayOverride?: boolean
+  /** What the boxed prompt kept, once **Release it anyway** was pressed in it. */
+  override?: ReleaseOverrideRecord | null
+  bank?: ReadonlyArray<BankCheck> | null
+  funds?: FundsConfirmed | null
+}): ReleaseMoneyGate {
   const open = Math.round((Number(input.open) || 0) * 100) / 100
   const anyway = input.anywayReason.trim().length > 0
   if (open > 0.004) {
     const money = val('money', moneyWords(open))
-    // Money still open: the typed reason lifts the hold for the three who may release it anyway, and for no one else.
-    return anyway && input.mayReleaseAnyway
-      ? { hold: false, tone: 'amber', say: `${money} is still open on this job’s bills. The release goes out anyway.`, why: 'open', anyway: 'offered' }
-      : { hold: true, tone: 'red', say: `${money} is still open on this job’s bills. Record the payment first.`, why: 'open', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours', pressWhy: RELEASE_OF_RECORD_WORDS.pressWhyOpen }
+    const still = `${money} is still open on this job’s bills.`
+    // Money open and a check the bank has not cleared (#477, sheet 2 call 2): nobody can honestly tick that the money
+    // cleared, so the boxed prompt is not offered. The three keep their typed reason, as on any uncleared check.
+    if (lastCheckWaits(input)) {
+      const said = `${still} ${RELEASE_OF_RECORD_WORDS.openCheckToo}`
+      return anyway && input.mayReleaseAnyway
+        ? { hold: false, tone: 'amber', say: `${said} The release goes out anyway.`, why: 'open', anyway: 'offered' }
+        : { hold: true, tone: 'red', say: `${said} Record the payment first.`, why: 'open', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayCheckWho, pressWhy: RELEASE_OF_RECORD_WORDS.pressWhyOpen }
+    }
+    // Money still open and nothing waiting at the bank: the office's override, behind the prompt with its three boxes.
+    return input.override && input.mayOverride
+      ? { hold: false, tone: 'amber', say: `${still} The release goes out anyway.`, why: 'open', anyway: 'boxed' }
+      : { hold: true, tone: 'red', say: `${still} Record the payment first.`, why: 'open', anyway: input.mayOverride ? 'boxed' : 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayOpenWho, pressWhy: RELEASE_OF_RECORD_WORDS.pressWhyOpen }
   }
   const paid = lastPayment(input.payments)
   if (!paid) return { hold: false, tone: 'green', say: 'The bills read paid.', why: null, anyway: null }
@@ -185,7 +228,7 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
   const held = (words: string, waits: string, tone: 'red' | 'amber', pressWhy: string, waitsUntilYmd: string | null = null): ReleaseMoneyGate =>
     anyway && input.mayReleaseAnyway
       ? { hold: false, tone: 'amber', say: `${said} ${words} The release goes out anyway.`, why: 'check', anyway: 'offered' }
-      : { hold: true, tone, say: [said, words, waits].filter(Boolean).join(' '), why: 'check', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours', pressWhy, waitsUntilYmd }
+      : { hold: true, tone, say: [said, words, waits].filter(Boolean).join(' '), why: 'check', anyway: input.mayReleaseAnyway ? 'offered' : 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayCheckWho, pressWhy, waitsUntilYmd }
   if (!input.bank && releaseNeedsBank(open, input.payments, input.todayYmd)) return held(input.bank === null ? RELEASE_OF_RECORD_WORDS.bankUnread : RELEASE_OF_RECORD_WORDS.asking, '', 'amber', input.bank === null ? RELEASE_OF_RECORD_WORDS.pressWhyBankUnread : RELEASE_OF_RECORD_WORDS.pressWhyAsking)
   const answer = paymentCheckAnswer(paid, input.bank ?? [], input.todayYmd)
   if (answer.cleared) return { hold: false, tone: 'green', say: said, why: null, anyway: null }
@@ -193,6 +236,20 @@ export function releaseMoneyGate(input: { open: number; payments: ReadonlyArray<
   if (input.funds && answer.state !== 'came_back' && answer.state !== 'unread') return { hold: false, tone: 'green', say: `${said} ${fundsConfirmedWords(input.funds)}`, why: null, anyway: null }
   const words = checkAnswerWords(answer, checkName(paymentCheckNumber(paid, answer.check)))
   return held(words.say, `The release waits ${words.wait}.`, words.tone === 'red' ? 'red' : 'amber', releasePressWhy(answer), words.wait === 'until then' ? answer.clearsYmd : null)
+}
+
+/**
+ * True while the job's last payment is a check a release cannot rest on yet: the bank has not cleared it, or its
+ * deposits are still being read or could not be read. A confirmation of the funds stands for a check that has not
+ * come back, as it does in the gate.
+ */
+function lastCheckWaits(input: { open: number; payments: ReadonlyArray<LienPayoffPayment>; todayYmd: string; bank?: ReadonlyArray<BankCheck> | null; funds?: FundsConfirmed | null }): boolean {
+  const paid = lastPayment(input.payments)
+  if (!paid || !isCheckPayment(paid)) return false
+  if (!input.bank && releaseNeedsBank(input.open, input.payments, input.todayYmd)) return true
+  const answer = paymentCheckAnswer(paid, input.bank ?? [], input.todayYmd)
+  if (answer.cleared) return false
+  return !(input.funds && answer.state !== 'came_back' && answer.state !== 'unread')
 }
 
 /** Under the dead presses while a check holds the release (v2.9092): when they open, in one sentence. */
@@ -250,12 +307,14 @@ export function releaseSavedHold(input: { recorded: boolean; open: number; field
  * paid by a check the bank had not cleared. A release let go on a confirmation of the funds carries it as
  * `releasedOnConfirmedFunds`, so the paper's row says whose word it rested on.
  */
-export function releaseSaveFields(paper: Record<string, unknown>, affidavitId: string, anywayReason: string, why: 'open' | 'check' | null = 'open', funds: FundsConfirmed | null = null): Record<string, unknown> {
-  const reason = anywayReason.trim()
+export function releaseSaveFields(paper: Record<string, unknown>, affidavitId: string, anywayReason: string, why: 'open' | 'check' | null = 'open', funds: FundsConfirmed | null = null, override: ReleaseOverrideRecord | null = null): Record<string, unknown> {
+  // The office's override (#477) is kept whole beside its reason: the database asks for both, and for the same words.
+  const reason = override && why === 'open' ? override.reason : anywayReason.trim()
   return {
     ...paper,
     releasesFilingId: affidavitId,
     ...(reason && why ? { [why === 'check' ? 'releasedBeforeClearedReason' : 'releasedUnpaidReason']: reason } : {}),
+    ...(override && why === 'open' ? { [RELEASE_OVERRIDE_FIELD]: override } : {}),
     ...(funds ? { releasedOnConfirmedFunds: { by: funds.by, name: funds.name, at: funds.at, note: funds.note } } : {}),
   }
 }

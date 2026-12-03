@@ -69,7 +69,7 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useAuth } from '../../hooks/useAuth'
 import { LienVoidedByHandRecords } from './LienVoidedByHandRecords'
 import { LienVoidedRecords } from './LienVoidedRecords'
-import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
+import { calendarYmdInAppTzFromIso, formatDenverTimeOnly, todayYmdInAppTz } from '../../utils/dateUtils'
 import { homesteadStatementApplies } from '../../lib/jobs/lienNoticeDraft'
 import { contractorAddressGate, lienOwnerIsPublic } from '../../lib/jobs/lienDeskAffidavits'
 import { PUBLIC_OWNER_DESK_SENTENCE } from '../../lib/jobs/lienDesk'
@@ -87,9 +87,12 @@ import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import type { JobWorkMonths } from '../../lib/jobs/forecastWorkMonths'
 import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
+import LienReleaseOverrideWindow from './LienReleaseOverrideWindow'
+import { readReleaseOverride, releaseOverrideKeptLines, releaseOverrideRead, type ReleaseOverrideRecord } from '../../lib/jobs/lienReleaseOverride'
+import { humanRoleLabel } from '../../lib/roleLabels'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { plainSentence } from '../../lib/valuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, isOneLiveReleaseRefusal, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canOverrideRelease, canReleaseAnyway, pickReleaseTarget, isOneLiveReleaseRefusal, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { releaseLineWords } from '../../lib/jobs/lienReleaseLine'
 import { VOID_REFUSAL_WORDS, affidavitVoidRefusal, affidavitVoidRefusalWindow, filingVoidPressSelector, recordedReleaseVoidWindow, releaseVoidTakesWords } from '../../lib/jobs/lienVoidRefusal'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
@@ -261,6 +264,9 @@ export default function LienFilingTabs({
   const [releaseTargetId, setReleaseTargetId] = useState<string | null>(null)
   /** The reason a release goes out with money still open: null while the box is shut. */
   const [releaseAnyway, setReleaseAnyway] = useState<string | null>(null)
+  /** The office's override (punch list #477): what the boxed prompt kept, and the lien it was kept for. It is written with the release at its save. */
+  const [releaseOverride, setReleaseOverride] = useState<{ affidavitId: string; record: ReleaseOverrideRecord } | null>(null)
+  const [releaseOverrideOpen, setReleaseOverrideOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const property = useMemo(() => resolveLienProperty(linkedAddress, jobOwnerRow), [linkedAddress, jobOwnerRow])
@@ -337,7 +343,15 @@ export default function LienFilingTabs({
   const releaseFunds = useMemo(() => payoffNote(releaseTarget?.affidavit.fields).funds, [releaseTarget])
   // Only a leader, a controller or a dev lets a held release go: before a check clears (punch list #437, call 4, v2.8735), and with money still open (v2.8740).
   const mayReleaseAnyway = canReleaseAnyway(authRole)
-  const releaseGate = useMemo(() => releaseMoneyGate({ open: claim.openBalance, payments: job.payments ?? [], todayYmd: todayYmd(), anywayReason: releaseAnyway ?? '', mayReleaseAnyway, bank: bankChecks, funds: releaseFunds }), [claim.openBalance, job.payments, releaseAnyway, mayReleaseAnyway, bankChecks, releaseFunds])
+  // Money still open is the office's override, behind the prompt with its three boxes (punch list #477). It is kept for one lien.
+  const mayOverrideRelease = canOverrideRelease(authRole)
+  const releaseOverrideKept = releaseOverride && releaseOverride.affidavitId === releaseTarget?.affidavit.id ? releaseOverride.record : null
+  const releaseGate = useMemo(
+    () => releaseMoneyGate({ open: claim.openBalance, payments: job.payments ?? [], todayYmd: todayYmd(), anywayReason: releaseAnyway ?? '', mayReleaseAnyway, mayOverride: mayOverrideRelease, override: releaseOverrideKept, bank: bankChecks, funds: releaseFunds }),
+    [claim.openBalance, job.payments, releaseAnyway, mayReleaseAnyway, mayOverrideRelease, releaseOverrideKept, bankChecks, releaseFunds],
+  )
+  /** True once the boxed prompt has lifted the hold: the override is kept only at the save, so the paper waits for it. */
+  const releaseOverridden = !releaseGate.hold && releaseGate.anyway === 'boxed'
   // Under the claim on both tabs: where the figure came from, so nobody prints it blind.
   const claimNoteLines = claimNotes.map((n) => (
     <span key={n.key} data-lien-window-claim-note={n.key} style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: n.tone === 'red' ? 'var(--text-red-700)' : 'var(--text-amber-700)' }}>
@@ -1009,7 +1023,7 @@ export default function LienFilingTabs({
       {
         kind: 'release_of_record',
         amount: 0,
-        fields: releaseSaveFields(JSON.parse(JSON.stringify(releaseFields)) as Record<string, unknown>, releaseTarget.affidavit.id, releaseAnyway ?? '', releaseGate.why, releaseFunds),
+        fields: releaseSaveFields(JSON.parse(JSON.stringify(releaseFields)) as Record<string, unknown>, releaseTarget.affidavit.id, releaseAnyway ?? '', releaseGate.why, releaseFunds, releaseOverridden ? releaseOverrideKept : null),
         county: releaseFields.county,
         // The affidavit's number, as every older release row holds it. The release's own is `fields.releaseInstrument`.
         recording_number: releaseFields.recordingNumber,
@@ -1953,10 +1967,16 @@ export default function LienFilingTabs({
   const releaseDayAsk = savedRelease || releaseDayWhy ? null : releasePaymentDayAsk(releasePaymentDate, releaseTarget?.affidavit.filed_at, releaseDayIsKept)
   const releaseDayKeptNote = !savedRelease && !releaseDayWhy && releaseDayIsKept && releasePaymentDayBeforeLien(releasePaymentDate, releaseTarget?.affidavit.filed_at)
   const releaseDead = releaseGate.hold || Boolean(releaseDayWhy) || Boolean(releaseDayAsk)
+  // After the boxed prompt the print and the download wait for the save (#477, sheet 2 call 5): the override is kept only there.
+  const releasePaperDead = releaseDead || releaseOverridden
+  // What an override kept on the saved release, for anyone reading the lien later.
+  const savedOverride = savedRelease ? readReleaseOverride(savedRelease.fields) : null
+  const savedOverrideLines = savedOverride ? releaseOverrideKeptLines(savedOverride, (iso) => `${demandDate(calendarYmdInAppTzFromIso(iso))} at ${formatDenverTimeOnly(Date.parse(iso))}`, (role) => humanRoleLabel(role).toLowerCase()) : null
   // The property facts the paper would print blank, asked of a release still to save (finding 825, v2.9234).
   const releaseBlanks = savedRelease ? [] : releasePaperBlanks(releaseFields)
   const releaseBlanksWords = releasePaperBlanksWords(releaseBlanks)
   const releaseHeld: CSSProperties = releaseDead ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
+  const releasePaperHeld: CSSProperties = releasePaperDead ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   const releaseTone = { red: 'var(--text-red-700)', amber: 'var(--text-amber-800)', green: 'var(--text-green-700)' }[releaseGate.tone]
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
   return (
@@ -1998,6 +2018,20 @@ export default function LienFilingTabs({
                   <p data-lien-release-money-back role="alert" style={{ margin: '0 0 0.6rem', padding: '0.5rem 0.7rem', border: '1px solid var(--border-red)', borderRadius: 8, fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-red-700)' }}>
                     <ValueSentence text={releaseMoneyBack} />
                   </p>
+                ) : null}
+                {/* What the office's override kept (punch list #477): who released early, when, the boxes, the reason and the note. */}
+                {savedOverride && savedOverrideLines ? (
+                  <div data-lien-release-override-kept role="note" style={{ margin: '0 0 0.6rem', padding: '0.5rem 0.7rem', border: '1px solid var(--border-amber)', borderRadius: 8, fontSize: '0.8125rem', lineHeight: 1.45, display: 'grid', gap: '0.15rem' }}>
+                    <span>
+                      <ValueSentence text={savedOverrideLines.who} />
+                    </span>
+                    <span>
+                      Reason: <WorkedOutValue>{savedOverride.reason}</WorkedOutValue>
+                    </span>
+                    <span>
+                      Note: <WorkedOutValue>{savedOverride.note}</WorkedOutValue>
+                    </span>
+                  </div>
                 ) : null}
                 {/* The county's stamp, as two values changed where they sit (values in place): each Keep writes at once. */}
                 <div data-lien-release-stamp style={{ margin: '0 0 0.8rem', padding: '0.55rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--bg-subtle)', fontSize: '0.8125rem' }}>
@@ -2085,13 +2119,28 @@ export default function LienFilingTabs({
                       {RELEASE_OF_RECORD_WORDS.anyway}
                     </button>
                   ) : null}
-                  {/* Money or a check holds it and this person is not one of the three: who can, in place of the press. */}
-                  {releaseGate.hold && releaseGate.anyway === 'not_yours' ? (
-                    <span data-lien-release-anyway-who style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                      {releaseGate.why === 'check' ? RELEASE_OF_RECORD_WORDS.anywayCheckWho : RELEASE_OF_RECORD_WORDS.anywayOpenWho}
+                  {/* Money still open and nothing waiting at the bank: the office's override opens the prompt with its three boxes (#477). */}
+                  {releaseGate.hold && releaseGate.anyway === 'boxed' ? (
+                    <button type="button" data-lien-release-anyway="boxed" onClick={() => setReleaseOverrideOpen(true)} style={{ justifySelf: 'start', border: 'none', background: 'none', padding: 0, fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', minHeight: isMobile ? 44 : undefined }}>
+                      {RELEASE_OF_RECORD_WORDS.anyway}
+                    </button>
+                  ) : null}
+                  {/* The prompt was answered: what is kept at the save, and the way back to waiting. */}
+                  {releaseOverridden ? (
+                    <span data-lien-release-override-taken style={{ fontSize: '0.78rem', display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'center' }}>
+                      <span>{RELEASE_OF_RECORD_WORDS.overrideTaken}</span>
+                      <button type="button" data-lien-release-override-back onClick={() => setReleaseOverride(null)} style={{ border: 'none', background: 'none', padding: 0, fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', minHeight: isMobile ? 44 : undefined }}>
+                        {RELEASE_OF_RECORD_WORDS.overrideBack}
+                      </button>
                     </span>
                   ) : null}
-                  {releaseAnyway != null && releaseGate.anyway !== 'not_yours' ? (
+                  {/* Money or a check holds it and this person may not release it anyway: who can, in place of the press. */}
+                  {releaseGate.hold && releaseGate.anyway === 'not_yours' ? (
+                    <span data-lien-release-anyway-who style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      {releaseGate.who ?? (releaseGate.why === 'check' ? RELEASE_OF_RECORD_WORDS.anywayCheckWho : RELEASE_OF_RECORD_WORDS.anywayOpenWho)}
+                    </span>
+                  ) : null}
+                  {releaseAnyway != null && releaseGate.anyway === 'offered' ? (
                     <label style={{ display: 'grid', gap: '0.2rem', fontSize: '0.78rem' }}>
                       <span style={{ fontWeight: 600 }}>{releaseGate.why === 'check' ? RELEASE_OF_RECORD_WORDS.anywayCheckLabel : RELEASE_OF_RECORD_WORDS.anywayLabel}</span>
                       <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
@@ -2136,10 +2185,10 @@ export default function LienFilingTabs({
                   </p>
                 ) : null}
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={printDoc} disabled={releaseDead} style={{ ...releaseOutline, ...releaseHeld }}>
+                  <button type="button" onClick={printDoc} disabled={releasePaperDead} style={{ ...releaseOutline, ...releasePaperHeld }}>
                     Print for notarization
                   </button>
-                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy || releaseDead} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseHeld }}>
+                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy || releasePaperDead} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releasePaperHeld }}>
                     {pdfBusy ? 'Building…' : 'Download PDF'}
                   </button>
                   <button type="button" onClick={() => void recordRelease()} disabled={busy || releaseDead} style={{ padding: '0.45rem 1rem', fontSize: '0.8125rem', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, cursor: busy ? 'wait' : 'pointer', fontWeight: 600, ...releasePhoneButton, ...(isMobile ? { gridColumn: '1 / -1' } : {}), ...releaseHeld }}>
@@ -2152,6 +2201,11 @@ export default function LienFilingTabs({
                     <ValueSentence text={releaseGate.pressWhy} />
                   </p>
                 ) : null}
+                {releaseOverridden && !releaseDead ? (
+                  <p data-lien-release-save-first role="note" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, color: 'var(--text-700)' }}>
+                    {RELEASE_OF_RECORD_WORDS.overrideSaveFirst}
+                  </p>
+                ) : null}
                 {sheetNote}
               </>
             )}
@@ -2160,6 +2214,18 @@ export default function LienFilingTabs({
       </div>
       {releaseLien ? preview : null}
       </div>
+      {/* The window behind Release it anyway… with money still open (punch list #477). It writes nothing: the save does. */}
+      {releaseOverrideOpen && releaseTarget && !releaseTarget.release && releaseGate.hold && releaseGate.anyway === 'boxed' ? (
+        <LienReleaseOverrideWindow
+          read={releaseOverrideRead({ job: [jobNumber, job.job_name?.trim()].filter(Boolean).join(' · '), owed: Number(releaseTarget.affidavit.amount) || null, open: claim.openBalance, payments: job.payments ?? [], bank: bankChecks, todayYmd: todayYmd() })}
+          who={{ id: authUser?.id ?? '', name: profileName ?? '', role: authRole ?? '' }}
+          onKeep={() => setReleaseOverrideOpen(false)}
+          onRelease={(record) => {
+            setReleaseOverride({ affidavitId: releaseTarget.affidavit.id, record })
+            setReleaseOverrideOpen(false)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

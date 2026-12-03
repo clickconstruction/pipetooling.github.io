@@ -4,14 +4,16 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
+import type { ReleaseOverrideRecord } from './lienReleaseOverride'
 import { releaseFactsPatch } from './lienReleaseFacts'
-import { ONE_LIVE_RELEASE_INDEX, RELEASE_OF_RECORD_WORDS, canReleaseAnyway, isOneLiveReleaseRefusal, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { ONE_LIVE_RELEASE_INDEX, RELEASE_OF_RECORD_WORDS, canOverrideRelease, canReleaseAnyway, isOneLiveReleaseRefusal, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
 const aff = (over: Partial<LienPayoffAffidavit> = {}): LienPayoffAffidavit => ({ id: 'a1', job_id: 'j1', amount: 7420, county: 'Travis', recording_number: '2026-0412207', filed_at: '2026-11-09', ...over })
 const rel = (over: Partial<LienPayoffRelease> = {}): LienPayoffRelease => ({ id: 'r1', job_id: 'j1', created_at: '2026-11-24T18:00:00Z', filed_at: null, recording_number: '2026-0412207', fields: {}, ...over })
 const bank = (over: Partial<BankCheck> = {}): BankCheck => ({ id: 'b1', amount: 16455.5, status: 'pending', depositedYmd: '2026-11-24', postedYmd: null, bankDayYmd: '2026-12-02', checkNumber: '01184', failureReason: null, ...over })
+const OVERRIDE: ReleaseOverrideRecord = { by: 'u1', name: 'R. Castellan', role: 'assistant', at: '2026-11-24T20:16:00Z', boxes: { noReLien: true, fundsCleared: true, chainAgrees: true }, reason: 'Counsel settled the claim.', note: 'I spoke with the leader and counsel.' }
 const check = (over: Partial<LienPayoffPayment> = {}): LienPayoffPayment => ({ amount: 7420, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1184', ...over })
 
 describe('releaseTargets and the pick', () => {
@@ -56,7 +58,7 @@ describe('releaseTargets and the pick', () => {
 })
 
 describe('releaseMoneyGate', () => {
-  const gate = (over: Partial<Parameters<typeof releaseMoneyGate>[0]> = {}) => releaseMoneyGate({ open: 0, payments: [], todayYmd: TODAY, anywayReason: '', mayReleaseAnyway: true, bank: [], ...over })
+  const gate = (over: Partial<Parameters<typeof releaseMoneyGate>[0]> = {}) => releaseMoneyGate({ open: 0, payments: [], todayYmd: TODAY, anywayReason: '', mayReleaseAnyway: true, mayOverride: true, bank: [], ...over })
 
   it('holds the release while the bills still owe', () => {
     const g = gate({ open: 1455.5 })
@@ -64,11 +66,12 @@ describe('releaseMoneyGate', () => {
     expect(plainSentence(g.say)).toBe('$1,455.50 is still open on this job’s bills. Record the payment first.')
   })
 
-  it('lets it go with a reason, and still says what is open', () => {
-    const g = gate({ open: 1455.5, anywayReason: ' settled for less ' })
-    expect(g).toMatchObject({ hold: false, tone: 'amber' })
+  it('lets it go on the office’s override, and still says what is open (punch list #477)', () => {
+    const g = gate({ open: 1455.5, override: OVERRIDE })
+    expect(g).toMatchObject({ hold: false, tone: 'amber', why: 'open', anyway: 'boxed' })
     expect(plainSentence(g.say)).toBe('$1,455.50 is still open on this job’s bills. The release goes out anyway.')
-    expect(gate({ open: 1455.5, anywayReason: '   ' }).hold).toBe(true)
+    // A typed reason alone lifts nothing with money open: the boxes are the condition, for the three roles too.
+    expect(gate({ open: 1455.5, anywayReason: ' settled for less ' })).toMatchObject({ hold: true, anyway: 'boxed' })
   })
 
   it('is green for money that needs no bank', () => {
@@ -179,24 +182,48 @@ describe('releaseMoneyGate', () => {
     expect(gate({ payments: [check()], bank: [bank()], anywayReason: 'a cashier’s check' })).toMatchObject({ hold: false, anyway: 'offered' })
   })
 
-  it('only the same three let it go with money still open (the answer of 2026-11-27)', () => {
-    // Anyone else: the typed reason lifts nothing, and the tab says who can.
-    const typed = gate({ open: 1455.5, anywayReason: 'settled for less', mayReleaseAnyway: false })
-    expect(typed).toMatchObject({ hold: true, tone: 'red', why: 'open', anyway: 'not_yours' })
-    expect(plainSentence(typed.say)).toBe('$1,455.50 is still open on this job’s bills. Record the payment first.')
-    expect(gate({ open: 1455.5, mayReleaseAnyway: false })).toMatchObject({ hold: true, why: 'open', anyway: 'not_yours' })
-    // One of the three: the press is offered, and the reason lifts the hold.
-    expect(gate({ open: 1455.5 })).toMatchObject({ hold: true, why: 'open', anyway: 'offered' })
-    expect(gate({ open: 1455.5, anywayReason: 'settled for less' })).toMatchObject({ hold: false, why: 'open', anyway: 'offered' })
+  it('the office lets it go with money still open, behind the three boxes (punch list #477, the owner’s words of 2026-12-02)', () => {
+    // Outside the office: an override lifts nothing, and the tab says who can.
+    const outside = gate({ open: 1455.5, override: OVERRIDE, mayReleaseAnyway: false, mayOverride: false })
+    expect(outside).toMatchObject({ hold: true, tone: 'red', why: 'open', anyway: 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayOpenWho })
+    expect(plainSentence(outside.say)).toBe('$1,455.50 is still open on this job’s bills. Record the payment first.')
+    // The office, the assistant included: the press opens the prompt, and what the prompt kept lifts the hold.
+    expect(gate({ open: 1455.5, mayReleaseAnyway: false })).toMatchObject({ hold: true, why: 'open', anyway: 'boxed' })
+    expect(gate({ open: 1455.5, mayReleaseAnyway: false, override: OVERRIDE })).toMatchObject({ hold: false, why: 'open', anyway: 'boxed' })
+    // Money that reads paid by a transfer or cash, with more still open: the same prompt.
+    expect(gate({ open: 600, payments: [check({ payment_type: 'ACH', reference_number: null })], mayReleaseAnyway: false })).toMatchObject({ hold: true, anyway: 'boxed' })
+  })
+
+  it('offers no boxes while the job’s last check has not cleared (sheet 2, call 2)', () => {
+    // The second box says the money cleared, and nobody can tick it honestly. The assistant gets no press.
+    const office = gate({ open: 600, payments: [check()], bank: [bank()], mayReleaseAnyway: false, override: OVERRIDE })
+    expect(office).toMatchObject({ hold: true, tone: 'red', why: 'open', anyway: 'not_yours', who: RELEASE_OF_RECORD_WORDS.anywayCheckWho })
+    expect(plainSentence(office.say)).toBe('$600.00 is still open on this job’s bills. Its last check has not cleared at the bank. Record the payment first.')
+    // The three keep their typed reason, as on any check that has not cleared.
+    expect(gate({ open: 600, payments: [check()], bank: [bank()] })).toMatchObject({ hold: true, anyway: 'offered' })
+    const typed = gate({ open: 600, payments: [check()], bank: [bank()], anywayReason: 'a cashier’s check' })
+    expect(typed).toMatchObject({ hold: false, tone: 'amber', why: 'open', anyway: 'offered' })
+    expect(plainSentence(typed.say)).toBe('$600.00 is still open on this job’s bills. Its last check has not cleared at the bank. The release goes out anyway.')
+    // While the bank is being asked, and when its record could not be read, the check counts as not cleared.
+    expect(gate({ open: 600, payments: [check()], bank: undefined, mayReleaseAnyway: false })).toMatchObject({ hold: true, anyway: 'not_yours' })
+    expect(gate({ open: 600, payments: [check()], bank: null, mayReleaseAnyway: false })).toMatchObject({ hold: true, anyway: 'not_yours' })
+    // Once the bank clears it, or the funds are confirmed, the boxes are offered again.
+    expect(gate({ open: 600, payments: [check()], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-02', mayReleaseAnyway: false })).toMatchObject({ hold: true, anyway: 'boxed' })
+    expect(gate({ open: 600, payments: [check()], bank: [bank()], funds: { by: 'u1', name: 'Alex Rivera', at: '2026-11-26T15:04:00Z', note: 'the funds are good' }, mayReleaseAnyway: false })).toMatchObject({ hold: true, anyway: 'boxed' })
+  })
+
+  it('offers nobody a press when nothing holds the release', () => {
     // Nothing holds a release on cleared money, cash or confirmed funds, so there is no press to offer anyone.
     expect(gate({ mayReleaseAnyway: false }).anyway).toBeNull()
     expect(gate({ payments: [check({ payment_type: 'Cash', reference_number: null })], mayReleaseAnyway: false })).toMatchObject({ hold: false, anyway: null })
     expect(gate({ payments: [check()], bank: [bank()], funds: { by: 'u1', name: 'Alex Rivera', at: '2026-11-26T15:04:00Z', note: 'the funds are good' }, mayReleaseAnyway: false })).toMatchObject({ hold: false, anyway: null })
   })
 
-  it('reads one list for both presses, and the assistant is not on it', () => {
+  it('keeps the typed reason with the three, and gives the override to the office', () => {
     for (const role of ['dev', 'master_technician', 'controller']) expect(canReleaseAnyway(role), role).toBe(true)
     for (const role of ['assistant', 'estimator', 'primary', null, undefined]) expect(canReleaseAnyway(role), String(role)).toBe(false)
+    for (const role of ['dev', 'master_technician', 'controller', 'assistant']) expect(canOverrideRelease(role), role).toBe(true)
+    for (const role of ['estimator', 'primary', 'superintendent', 'subcontractor', 'helpers', null, undefined]) expect(canOverrideRelease(role), String(role)).toBe(false)
   })
 
   it('holds while the bank is being asked, and when the bank could not be read', () => {
@@ -206,13 +233,14 @@ describe('releaseMoneyGate', () => {
     const unread = gate({ payments: [check()], bank: null })
     expect(unread.hold).toBe(true)
     expect(plainSentence(unread.say)).toBe('Paid Nov 24 by check 1184. The bank’s record could not be read. Open this tab again.')
-    // Money that needs no bank, an old check, or bills still open: the bank is not asked.
+    // Money that needs no bank, or an old check: the bank is not asked. With bills still open it is asked too (#477).
     expect(gate({ payments: [check({ payment_type: 'Cash' })], bank: undefined }).hold).toBe(false)
     expect(gate({ payments: [check({ paid_on: '2026-08-01' })], bank: undefined }).hold).toBe(false)
     expect(releaseNeedsBank(0, [check()], TODAY)).toBe(true)
     expect(releaseNeedsBank(0, [check({ payment_type: 'Cash' })], TODAY)).toBe(false)
     expect(releaseNeedsBank(0, [check({ paid_on: '2026-08-01' })], TODAY)).toBe(false)
-    expect(releaseNeedsBank(300, [check()], TODAY)).toBe(false)
+    expect(releaseNeedsBank(300, [check()], TODAY)).toBe(true)
+    expect(releaseNeedsBank(300, [check({ payment_type: 'Cash' })], TODAY)).toBe(false)
     expect(releaseNeedsBank(0, [], TODAY)).toBe(false)
   })
 
@@ -236,6 +264,14 @@ describe('the paper’s date, its saved fields and the county’s stamp', () => 
     // Released before the check cleared: the reason is kept under its own name.
     expect(releaseSaveFields({}, 'a1', ' a cashier’s check ', 'check')).toEqual({ releasesFilingId: 'a1', releasedBeforeClearedReason: 'a cashier’s check' })
     expect(releaseSaveFields({}, 'a1', 'stale', null)).toEqual({ releasesFilingId: 'a1' })
+  })
+
+  it('saves the office’s override whole, with its reason under the name the database reads (punch list #477)', () => {
+    expect(releaseSaveFields({ county: 'Travis' }, 'a1', '', 'open', null, OVERRIDE)).toEqual({ county: 'Travis', releasesFilingId: 'a1', releasedUnpaidReason: OVERRIDE.reason, releaseOverride: OVERRIDE })
+    // The override's own reason wins over a stale typed one, and it is kept only when money was open.
+    expect(releaseSaveFields({}, 'a1', 'stale', 'open', null, OVERRIDE).releasedUnpaidReason).toBe(OVERRIDE.reason)
+    expect(releaseSaveFields({}, 'a1', '', null, null, OVERRIDE)).toEqual({ releasesFilingId: 'a1' })
+    expect(releaseSaveFields({}, 'a1', 'a cashier’s check', 'check', null, OVERRIDE)).toEqual({ releasesFilingId: 'a1', releasedBeforeClearedReason: 'a cashier’s check' })
   })
 
   it('patches the day and the instrument apart, and keeps the paper’s other fields', () => {
