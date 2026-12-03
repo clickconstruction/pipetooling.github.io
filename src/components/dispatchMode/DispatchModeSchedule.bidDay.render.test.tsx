@@ -42,7 +42,7 @@ vi.mock('../../hooks/useScheduleBidDays', () => ({
             workDate: '2026-12-01',
             title: 'Bids · 2',
             labels: [
-              { bidId: 'b-412', number: 'BP412', name: 'Ridgeway Clinic', kind: 'changed', did: 'priced', color: '#2563eb' },
+              { bidId: 'b-412', number: 'BP412', name: 'Ridgeway Clinic', kind: 'changed', did: 'priced', color: 'var(--text-link)' },
               { bidId: 'b-420', number: 'BP420', name: 'Mill Street', kind: 'added', did: 'added', color: '#0f766e' },
             ],
           }
