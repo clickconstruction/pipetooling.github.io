@@ -15,6 +15,8 @@ import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
 import { ContractPaperHistory } from './ContractPaperHistory'
 import { useToastContext } from '../../contexts/ToastContext'
 import { EmptyState } from '../EmptyState'
+import { IconPress } from '../IconPress'
+import { EditPencilIcon, LoadIntoFormIcon, MakeACopyIcon, PaperHistoryIcon, PreviewInNewTabIcon, ViewWordsIcon } from '../icons/LibraryRowIcons'
 import {
   bookVersionDateIsCustom,
   effectiveBookVersionLabel,
@@ -1152,182 +1154,142 @@ export function ContractBookModal({
                     ) : null}
                 </>
               )
-              const entryActions = !isEditing ? (
-                      <div
-                        style={
-                          narrowViewport
-                            ? { display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center', marginTop: '0.5rem' }
-                            : { justifySelf: 'end', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }
-                        }
-                      >
-                        {onQuickSend && hasLoadableContent ? (
-                          <button
-                            type="button"
-                            aria-label={pressName('Send to…', row)}
-                            onClick={() => onQuickSend(row.document_name)}
-                            title={`Send ${row.document_name} to a person`}
-                            style={{
-                              padding: '0.25rem 0.55rem',
-                              fontSize: '0.8125rem',
-                              fontWeight: 600,
-                              border: 'none',
-                              borderRadius: 6,
-                              background: SKY_UNDER_WORDS,
-                              color: WORDS_ON_SKY,
-                              cursor: 'pointer',
-                            }}
-                          >
-                            Send to…
-                          </button>
-                        ) : null}
-                        {onPickEntry ? (
-                          <button
-                            type="button"
-                            disabled={!hasLoadableContent}
-                            title={
-                              hasLoadableContent
-                                ? undefined
-                                : 'Add library body or canonical document URL to load into the form'
-                            }
-                            onClick={() => onPickEntry(row)}
-                            style={{
-                              padding: '0.25rem 0.55rem',
-                              fontSize: '0.8125rem',
-                              fontWeight: 600,
-                              border: 'none',
-                              borderRadius: 6,
-                              background: hasLoadableContent ? '#7c3aed' : 'var(--bg-200)',
-                              color: hasLoadableContent ? '#fff' : 'var(--text-faint)',
-                              cursor: hasLoadableContent ? 'pointer' : 'not-allowed',
-                            }}
-                          >
-                            Load into form
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          disabled={!canPreview}
-                          title={
-                            canPreview
-                              ? 'Open a full-page preview in a new tab'
-                              : 'Add a library body to enable preview'
-                          }
-                          aria-label={pressName('Preview', row)}
-                            onClick={() => {
-                              // A tab the browser held back drew nothing and said nothing (finding 667): the row now says so, with the link.
-                              const opened = openContractBookEntryPreview(row)
-                              setPreviewSaid(opened.kind === 'opened' ? null : { id: row.id, words: opened.kind === 'held-back' ? CONTRACT_PREVIEW_WORDS.heldBack : CONTRACT_PREVIEW_WORDS.noStorage, link: opened.kind === 'held-back' ? opened.url : undefined })
-                            }}
-                          style={{
-                            padding: '0.25rem 0.55rem',
-                            fontSize: '0.8125rem',
-                            fontWeight: 600,
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: 6,
-                            background: 'var(--surface)',
-                            color: canPreview ? 'var(--text-700)' : 'var(--text-faint)',
-                            cursor: canPreview ? 'pointer' : 'not-allowed',
-                          }}
-                        >
-                          Preview
-                        </button>
-                        {previewSaid?.id === row.id ? (
-                          <p role="status" data-testid="contract-book-preview-said" style={{ flexBasis: '100%', margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                            {previewSaid.words}
-                            {previewSaid.link ? (
-                              <>
-                                {' '}
-                                <a href={previewSaid.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
-                                  {CONTRACT_PREVIEW_WORDS.openHere}
-                                </a>
-                              </>
-                            ) : null}
-                          </p>
-                        ) : null}
-                        <button
-                          type="button"
-                          id={`contract-book-view-trigger-${row.id}`}
-                          aria-expanded={viewingId === row.id}
-                          aria-controls={`contract-book-view-${row.id}`}
-                          aria-label={pressName('View', row)}
-                            onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
-                          style={{
-                            padding: '0.25rem 0.55rem',
-                            fontSize: '0.8125rem',
-                            fontWeight: 600,
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: 6,
-                            background: 'var(--surface)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          View
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={pressName('Edit', row)}
-                          data-edit-press={row.id}
-                            onClick={() => beforeReplacing(() => startEdit(row))}
-                          style={{
-                            padding: '0.25rem 0.55rem',
-                            fontSize: '0.8125rem',
-                            fontWeight: 600,
-                            border: '1px solid var(--border-strong)',
-                            borderRadius: 6,
-                            background: 'var(--surface)',
-                            cursor: 'pointer',
-                          }}
-                        >
-                          Edit
-                        </button>
-                        {/* A new paper from this one, with this one left as it is. Never on a form or a built paper, and
-                            not in the window that loads a paper into another form. */}
-                        {!onPickEntry && copyRefusal(row) == null ? (
-                          <button
-                            type="button"
-                            aria-label={pressName(`${MAKE_A_COPY_PRESS} of`, row)}
-                            data-make-a-copy-press={row.id}
-                            onClick={() => beforeReplacing(() => openCopyPanel(row))}
-                            disabled={busy}
-                            title="Start a new paper with these words. This paper stays as it is."
-                            style={{
-                              padding: '0.25rem 0.55rem',
-                              fontSize: '0.8125rem',
-                              fontWeight: 600,
-                              border: '1px solid var(--border-strong)',
-                              borderRadius: 6,
-                              background: 'var(--surface)',
-                              cursor: busy ? 'not-allowed' : 'pointer',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {MAKE_A_COPY_PRESS}
-                          </button>
-                        ) : null}
-                        {/* The paper's own page: every version it has had and every copy sent. */}
-                        {!onPickEntry ? (
-                          <button
-                            type="button"
-                            aria-label={pressName(PAPER_HISTORY_PRESS, row)}
-                            data-paper-history-press={row.id}
-                            onClick={() => setHistoryId(row.id)}
-                            disabled={busy}
-                            title="Every version of this paper and every copy sent"
-                            style={{
-                              padding: '0.25rem 0.55rem',
-                              fontSize: '0.8125rem',
-                              fontWeight: 600,
-                              border: '1px solid var(--border-strong)',
-                              borderRadius: 6,
-                              background: 'var(--surface)',
-                              cursor: busy ? 'not-allowed' : 'pointer',
-                            }}
-                          >
-                            {PAPER_HISTORY_PRESS}
-                          </button>
-                        ) : null}
-                      </div>
-              ) : null
+              // The row's presses (v2.9294): **Send to…** keeps its words, and every other press is an icon with its
+              // name on hover and on keyboard focus. On a phone **Send to…** takes the row's width and each icon
+              // stands over its word, in one row of equal columns.
+              const sendPress =
+                onQuickSend && hasLoadableContent ? (
+                  <button
+                    type="button"
+                    aria-label={pressName('Send to…', row)}
+                    onClick={() => onQuickSend(row.document_name)}
+                    title={`Send ${row.document_name} to a person`}
+                    style={{
+                      padding: narrowViewport ? '0.5rem 0.75rem' : '0.25rem 0.55rem',
+                      fontSize: narrowViewport ? '0.9375rem' : '0.8125rem',
+                      fontWeight: 600,
+                      border: 'none',
+                      borderRadius: 6,
+                      background: SKY_UNDER_WORDS,
+                      color: WORDS_ON_SKY,
+                      cursor: 'pointer',
+                      ...(narrowViewport ? { display: 'block', width: '100%', minHeight: 44 } : { minHeight: 30 }),
+                    }}
+                  >
+                    Send to…
+                  </button>
+                ) : null
+              const tipSide = narrowViewport ? 'center' : 'end'
+              const iconPresses = (
+                <>
+                  {onPickEntry ? (
+                    <IconPress
+                      icon={<LoadIntoFormIcon />}
+                      label="Load into form"
+                      hint={hasLoadableContent ? undefined : 'Add library body or canonical document URL to load into the form'}
+                      filled="#7c3aed"
+                      stacked={narrowViewport}
+                      tipSide={tipSide}
+                      disabled={!hasLoadableContent}
+                      onClick={() => onPickEntry(row)}
+                    />
+                  ) : null}
+                  <IconPress
+                    icon={<PreviewInNewTabIcon />}
+                    label="Preview"
+                    hint={canPreview ? 'Open a full-page preview in a new tab' : 'Add a library body to enable preview'}
+                    stacked={narrowViewport}
+                    tipSide={tipSide}
+                    disabled={!canPreview}
+                    aria-label={pressName('Preview', row)}
+                    onClick={() => {
+                      // A tab the browser held back drew nothing and said nothing (finding 667): the row now says so, with the link.
+                      const opened = openContractBookEntryPreview(row)
+                      setPreviewSaid(opened.kind === 'opened' ? null : { id: row.id, words: opened.kind === 'held-back' ? CONTRACT_PREVIEW_WORDS.heldBack : CONTRACT_PREVIEW_WORDS.noStorage, link: opened.kind === 'held-back' ? opened.url : undefined })
+                    }}
+                  />
+                  <IconPress
+                    icon={<ViewWordsIcon />}
+                    label="View"
+                    stacked={narrowViewport}
+                    tipSide={tipSide}
+                    id={`contract-book-view-trigger-${row.id}`}
+                    aria-expanded={viewingId === row.id}
+                    aria-controls={`contract-book-view-${row.id}`}
+                    aria-label={pressName('View', row)}
+                    onClick={() => setViewingId((v) => (v === row.id ? null : row.id))}
+                  />
+                  <IconPress
+                    icon={<EditPencilIcon />}
+                    label="Edit"
+                    stacked={narrowViewport}
+                    tipSide={tipSide}
+                    aria-label={pressName('Edit', row)}
+                    data-edit-press={row.id}
+                    onClick={() => beforeReplacing(() => startEdit(row))}
+                  />
+                  {/* A new paper from this one, with this one left as it is. Never on a form or a built paper, and
+                      not in the window that loads a paper into another form. */}
+                  {!onPickEntry && copyRefusal(row) == null ? (
+                    <IconPress
+                      icon={<MakeACopyIcon />}
+                      label={MAKE_A_COPY_PRESS}
+                      hint="Start a new paper with these words. This paper stays as it is."
+                      word="Copy"
+                      stacked={narrowViewport}
+                      tipSide={tipSide}
+                      aria-label={pressName(`${MAKE_A_COPY_PRESS} of`, row)}
+                      data-make-a-copy-press={row.id}
+                      onClick={() => beforeReplacing(() => openCopyPanel(row))}
+                      disabled={busy}
+                    />
+                  ) : null}
+                  {/* The paper's own page: every version it has had and every copy sent. */}
+                  {!onPickEntry ? (
+                    <IconPress
+                      icon={<PaperHistoryIcon />}
+                      label={PAPER_HISTORY_PRESS}
+                      hint="Every version of this paper and every copy sent"
+                      stacked={narrowViewport}
+                      tipSide={tipSide}
+                      aria-label={pressName(PAPER_HISTORY_PRESS, row)}
+                      data-paper-history-press={row.id}
+                      onClick={() => setHistoryId(row.id)}
+                      disabled={busy}
+                    />
+                  ) : null}
+                </>
+              )
+              // What Preview says when its tab did not open: under the presses, so the icons keep their line.
+              const previewSaidLine =
+                previewSaid?.id === row.id ? (
+                  <p role="status" data-testid="contract-book-preview-said" style={{ flexBasis: '100%', margin: narrowViewport ? '0.5rem 0 0' : 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+                    {previewSaid.words}
+                    {previewSaid.link ? (
+                      <>
+                        {' '}
+                        <a href={previewSaid.link} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+                          {CONTRACT_PREVIEW_WORDS.openHere}
+                        </a>
+                      </>
+                    ) : null}
+                  </p>
+                ) : null
+              const entryActions = isEditing ? null : narrowViewport ? (
+                <div data-testid="contract-book-row-presses" style={{ marginTop: '0.55rem' }}>
+                  {sendPress}
+                  <div data-testid="contract-book-row-icons" style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap: 4, marginTop: sendPress ? 8 : 0 }}>
+                    {iconPresses}
+                  </div>
+                  {previewSaidLine}
+                </div>
+              ) : (
+                <div data-testid="contract-book-row-presses" style={{ justifySelf: 'end', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  {sendPress}
+                  {iconPresses}
+                  {previewSaidLine}
+                </div>
+              )
               // The version line (v2.2808): inline after the chips on desktop so it can flow under the
               // buttons; its own block on phones and while editing.
               const versionLabel = effectiveBookVersionLabel(row)
