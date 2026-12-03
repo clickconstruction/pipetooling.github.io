@@ -157,6 +157,15 @@ export function liveFilings(rows: JobLienFilingRow[]): JobLienFilingRow[] {
   return rows.filter((r) => r.voided_at == null)
 }
 
+/**
+ * A release row the county has recorded: its `filed_at` holds the county's day. A release saved with no county day is
+ * a paper still to record, and the lien stands until it is (v2.9213, finding 831: the suit watch, the billed clocks and
+ * the Legal packet each took any release row as a release).
+ */
+export function isRecordedRelease(f: { kind: string; filed_at?: string | null }): boolean {
+  return f.kind === 'release_of_record' && Boolean(f.filed_at)
+}
+
 export type LienWatchJob = {
   id: string
   isSub: boolean
@@ -230,7 +239,8 @@ export function assessLienWatch(
     if (j.openBalance < LIEN_WATCH_MIN_OPEN_BALANCE) continue
     const jobFilings = byJob.get(j.id) ?? []
     const filed = jobFilings.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (a.filed_at ?? '').localeCompare(b.filed_at ?? ''))[0]
-    if (!filed || jobFilings.some((f) => f.kind === 'release_of_record')) continue
+    // A release the county has not recorded yet stops no clock (v2.9213, finding 831): the lien stands, so the suit day still runs.
+    if (!filed || jobFilings.some(isRecordedRelease)) continue
     const clock = computeJobLienClock({ lastWorkYmd: j.lastWorkYmd, propertyKind: j.propertyKind, isSub: j.isSub })
     const suitDate = suitDeadlineFor(clock.filingDeadline)
     if (!suitDate) continue
