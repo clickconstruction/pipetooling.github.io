@@ -175,7 +175,7 @@ describe('ci.yml', () => {
   })
 
   it('builds with the vite command of package.json, the half of `npm run build` after the typecheck', () => {
-    const [typecheck, vite] = pkg.scripts.build.split(' && ')
+    const [typecheck, vite] = (pkg.scripts.build ?? '').split(' && ')
     expect(typecheck).toBe('node scripts/tsc-build.mjs')
     expect(vite).toContain('vite.js build')
     expect(job).toContain(`\n        run: ${vite}\n`)
