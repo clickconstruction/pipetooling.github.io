@@ -36,6 +36,15 @@ vi.mock('../../lib/sent/sentCopiesIo', async (orig) => ({
 }))
 
 /** Who is on the tab. The office's assistant unless a test says otherwise. */
+/** The job's Drive folder (finding 821): each file a scan press puts there, and the link it answers. */
+const folder = vi.hoisted(() => ({ puts: [] as Array<{ jobId: string; where: string; name: string }> }))
+vi.mock('../../lib/jobs/jobFolderAddFileIo', () => ({
+  putJobFolderFile: (jobId: string, where: string, file: File) => {
+    folder.puts.push({ jobId, where, name: file.name })
+    return Promise.resolve({ url: 'https://drive.google.com/file/d/zz-scan/view' })
+  },
+}))
+
 const auth = vi.hoisted(() => ({ role: 'assistant' }))
 
 vi.mock('../../hooks/useAuth', async () => {
@@ -83,6 +92,7 @@ afterEach(() => {
   reads.rows = {}
   printer.opens = true
   printer.papers.length = 0
+  folder.puts.length = 0
   bank.checks = []
   bank.asked.length = 0
 })
@@ -614,5 +624,41 @@ describe('Release of record: the payment date is held before the print and the s
     draw({ job: paid(), filings: [lien() as never, release({ fields: { releasesFilingId: 'a1', paymentDate: '' } }) as never] })
     expect(document.querySelector('[data-lien-release-day-why]')).toBeNull()
     expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+})
+
+describe('Release of record: the release’s line takes the county’s stamped copy as a scan (finding 821, v2.9232)', () => {
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-lien-filing-row="${id}"]`)!
+  const openCopy = (id: string) => fireEvent.click([...row(id).querySelectorAll('button')].find((b) => b.textContent === 'link the saved copy')!)
+
+  it('draws the scan press on the release’s line, named for a release, and the affidavit’s as before', () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    expect(document.querySelector('[data-lien-filed-scan]')).toBeNull()
+    openCopy('r1')
+    const press = row('r1').querySelector<HTMLElement>('[data-lien-filed-scan="release"]')!
+    expect(press.querySelector('button')!.textContent).toBe('Upload the scanned PDF')
+    expect(press.querySelector('button')!.title).toContain('the stamped release')
+    openCopy('a1')
+    expect(row('a1').querySelector('[data-lien-filed-scan="affidavit"]')).toBeTruthy()
+  })
+
+  it('puts the scan in the job’s folder under a release’s name and keeps its link on the release, the two copy columns alone', async () => {
+    const { onChanged } = draw({ job: paid(), filings: [lien() as never, release({ filed_at: '2026-11-24' }) as never] })
+    openCopy('r1')
+    const file = new File(['%PDF-1.4 zz'], 'SCAN0007.PDF', { type: 'application/pdf' })
+    fireEvent.change(row('r1').querySelector<HTMLInputElement>('[data-lien-filed-scan="release"] input[type="file"]')!, { target: { files: [file] } })
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    expect(folder.puts).toEqual([{ jobId: 'job-2041', where: 'sent', name: 'Lien release, Job 2041, the county’s stamped release, scanned, 2026-11-24.pdf' }])
+    expect(writes.updates[0]).toEqual({ id: 'r1', patch: { document_url: 'https://drive.google.com/file/d/zz-scan/view', document_note: 'the county’s stamped release, scanned' } })
+    expect(await screen.findByText('Scan saved as the release’s saved copy.')).toBeTruthy()
+    expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('takes a scan before the county’s day is typed, with no day in the name', async () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    openCopy('r1')
+    fireEvent.change(row('r1').querySelector<HTMLInputElement>('[data-lien-filed-scan="release"] input[type="file"]')!, { target: { files: [new File(['zz'], 'page.png', { type: 'image/png' })] } })
+    await waitFor(() => expect(folder.puts).toHaveLength(1))
+    expect(folder.puts[0]?.name).toBe('Lien release, Job 2041, the county’s stamped release, scanned.png')
   })
 })
