@@ -10,11 +10,11 @@ import { renderWithProviders, SMOKE_AUTH_USER_ID } from '../../test/renderSmokeM
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { DoneForTheDayBidDay } from './DoneForTheDayBidDay'
 
-const h = vi.hoisted(() => ({ fetchDay: vi.fn(), saveDay: vi.fn() }))
+const h = vi.hoisted(() => ({ fetchDay: vi.fn(), saveDay: vi.fn(), boardPicks: [] as Array<{ id: string; bid_number: string; project_name: string }> }))
 
 vi.mock('../../lib/clock/bidDayIo', () => ({ fetchMyBidDay: h.fetchDay, saveMyBidDay: h.saveDay }))
 vi.mock('../../lib/bids/bidJobsOpenedIo', () => ({ loadJobsOpenedFromBids: async () => [] }))
-vi.mock('../../lib/fetchWorkingBoardClockBidPicks', () => ({ fetchWorkingBoardClockBidPicks: async () => [] }))
+vi.mock('../../lib/fetchWorkingBoardClockBidPicks', () => ({ fetchWorkingBoardClockBidPicks: async () => h.boardPicks }))
 
 const B412 = '0b1d0000-0000-4000-8000-00000000b412'
 const clockIn = new Date(Date.now() - 3 * 60 * 60 * 1000)
@@ -47,6 +47,7 @@ afterEach(() => {
   cleanup()
   h.fetchDay.mockReset()
   h.saveDay.mockReset()
+  h.boardPicks = []
 })
 
 describe('DoneForTheDayBidDay', () => {
@@ -105,6 +106,31 @@ describe('DoneForTheDayBidDay', () => {
     const onClose = draw({ role: 'helpers' })
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  // Finding 866: the clock out draws an estimator its list on an empty day, beside the note it asks for. This window
+  // has no note, so an empty list here is a dead press and nothing else.
+  it('draws nothing for an estimator whose day holds no bid', async () => {
+    h.fetchDay.mockResolvedValue(emptyDay)
+    const onClose = draw({ role: 'estimator' })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('draws nothing for that day with a bid on the board either: My time adds a bid the app missed', async () => {
+    h.fetchDay.mockResolvedValue(emptyDay)
+    h.boardPicks = [{ id: B412, bid_number: '412', project_name: 'ZZ Test Ridgeway Clinic' }]
+    const onClose = draw({ role: 'estimator' })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('draws the window for a bid that was only opened, so it can be ticked onto the list', async () => {
+    h.fetchDay.mockResolvedValue({ ...day, changes: [] })
+    const onClose = draw({ role: 'helpers' })
+    const win = await screen.findByRole('dialog', { name: 'Your bids today' })
+    expect(win.textContent).toContain('Opened, nothing changed')
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('draws nothing and ends the ask when the day cannot be read', async () => {

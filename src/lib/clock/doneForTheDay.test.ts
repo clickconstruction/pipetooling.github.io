@@ -2,24 +2,25 @@ import { describe, expect, it } from 'vitest'
 import { doneListKeepLabel, doneListKeptToast, doneListLaterWords, doneListStep } from './doneForTheDay'
 
 describe('doneListStep', () => {
-  const read = { asked: true, failed: false, read: true, show: true }
+  const read = { asked: true, failed: false, read: true, empty: false }
 
   it('is idle until Done for the day is pressed', () => {
     expect(doneListStep({ ...read, asked: false })).toBe('idle')
   })
 
-  it('reads the day, then draws the list where the clock out would have', () => {
-    expect(doneListStep({ ...read, read: false, show: false })).toBe('reading')
+  it('reads the day, then draws the list of a day that holds a bid', () => {
+    expect(doneListStep({ ...read, read: false, empty: true })).toBe('reading')
     expect(doneListStep(read)).toBe('list')
   })
 
-  it('draws nothing for a day with no bid', () => {
-    expect(doneListStep({ ...read, show: false })).toBe('none')
+  // Finding 866: the rule takes no role, so an estimator's empty day opens no window either.
+  it('draws nothing for a day with no bid, whoever the person is', () => {
+    expect(doneListStep({ ...read, empty: true })).toBe('none')
   })
 
   it('draws nothing when the day cannot be read, read or not', () => {
     expect(doneListStep({ ...read, failed: true })).toBe('none')
-    expect(doneListStep({ asked: true, failed: true, read: false, show: false })).toBe('none')
+    expect(doneListStep({ asked: true, failed: true, read: false, empty: true })).toBe('none')
   })
 })
 

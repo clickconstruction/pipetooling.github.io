@@ -2,7 +2,7 @@
 name: "The clock: a break in one press"
 number: 473
 group: ready
-status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · the live looks of the four owed
+status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · the live looks of the four owed · finding 866 (the window on an estimator's empty day) mended in v2.9278, its look owed
 summary: >
   An estimator asked for a Break button that stops her time in one press. Today a lunch is a whole
   clock out and a whole clock in: about eight presses, a job or bid picked again and a plan typed
@@ -11,7 +11,7 @@ summary: >
   the clock, so it is not paid, and nothing new is stored: a break is the gap between two sessions.
   It needs no database change. People → Hours and My time then draw any gap between two sessions
   of a day as one quiet line.
-next: The four live looks, each in its fragment under *The look owed*. Then the owner reads what steps 2, 3 and 4 chose that the card did not say (under *Left to do*).
+next: The four live looks, each in its fragment under *The look owed*, and finding 866's look, under *Finding 866* on this card. Then the owner reads what steps 2, 3 and 4 chose that the card did not say (under *Left to do*).
 size: M as a train of four (M · S · S · S); left: none to build
 blocker: Nothing to build. My time's week list draws no gap line yet: its rows belong to punch list #469's next piece, so the line there waits for that thread.
 opinion: build — both presses already exist as clock out and clock in, so the first step is small and gives her what she asked for
@@ -122,8 +122,28 @@ Each step is one pull request with its release note, its fragment and its guide.
 - **The live looks** of step 1 (v2.9178), step 2 (PR #10699), step 3 (v2.9203) and step 4 (v2.9217). Each is in its fragment under *The look owed*. Steps 1, 3 and 4 are on a ZZ Test person with the live-write slot. Step 2 is read only unless a day has to be made.
 - **The gap line on My time's week list.** Step 2 drew the line on People → Hours and in the My Time day editor. The rows of the week's detail (`DashboardMyTimeSection.tsx`) belong to punch list #469's next piece, so the line there waits for that thread.
 - **What step 2 chose that the card did not say.** People → Hours draws a day in lists by status, so the gaps are measured in the active, pending and approved lists together and the line sits beside the later session, with the person's name where it is not between its two sessions. A salaried person's scheduled lunch draws the line too, since the card said *any gap*. A list sorted by length draws none.
-- **What step 4 chose that the card did not say.** *Done for the day* ends the break first, at once. The day is read after that, and the list opens in a window of its own only where a clock out would have drawn it: the day holds a bid, or the person is an estimator. A day with no bid and a read that fails draw nothing. The window can be closed without keeping, and My time still keeps the list later for the roles that have it there.
+- **What step 4 chose that the card did not say.** *Done for the day* ends the break first, at once. The day is read after that, and the list opens in a window of its own only when the day holds a bid. As built in v2.9217 an estimator got the window on an empty day too, by the clock out's rule. The walker met that on the live site (finding 866, below) and v2.9278 took the estimator's case out. A day with no bid and a read that fails draw nothing. The window can be closed without keeping, and My time still keeps the list later for the roles that have it there.
 - **What step 3 chose that the card did not say.** On Job Mode, Back to work is in a band under the card's header at a desk and on the bar's small row on a phone. Break is not offered there on the way to a job. A phone bar of six presses keeps two rows.
+
+## Finding 866, mended in v2.9278
+
+**What the walker saw (2026-12-03, on the live site, as the sample estimator).** A day with no bid. **Break**, then *Done for the day*. The bar went to plain Clock In, and a window opened all the same: **Your bids today**, *Bids you worked on today 0*, *The app saw no bid today*, and a dead **Keep my list**. Its words said *say what you did below* and there was nothing below. Step 8 of v2.9217's look says no window opens on such a day.
+
+**Why.** The window asked the clock out's own rule: the day holds a bid, or the person is an estimator. The clock out draws an estimator an empty list because its review is open anyway and asks for a typed note under it. This window has no note.
+
+**The mend.** The window's rule is its own now (`doneListStep` takes `empty`): a day with no bid opens nothing, for every role. A bid that was only opened still opens the window, since it can be ticked onto the list. The clock out's review is not changed.
+
+**Not picked.** Opening the window for an estimator whose board holds a bid to add, with other empty words. It would make the window wait on a second read, and My time's **Your bids today** already adds a bid the app missed.
+
+**The look, after the deploy.** As the sample estimator by View as, which keeps no bid trace, so the day holds no bid. It makes two short sessions on a ZZ Test bid, with the live-write slot.
+
+1. Clock in on a ZZ Test bid. Press **Break**, then *Done for the day*.
+2. The bar goes back to plain Clock In at once. **No window opens.** The cursor stays where it was.
+3. Do the same on Job Mode at 375 wide: no window opens there either.
+4. Open the Dashboard's My Time and press *Your bids today*. The block still opens with its empty list, as before.
+5. Delete the ZZ Test sessions, or name them in the note.
+
+The window on a day that holds a bid is steps 3 to 7 of v2.9217's look. Those need a real sign-in as a ZZ Test person who works on bids, since View as keeps no bid trace.
 
 ## How to verify
 

@@ -1,7 +1,7 @@
 /**
  * The day's list of bids at *Done for the day* (punch list #473, step 4). The break is already over when this is
- * asked: the bar ends it first. This reads the person's day and, where the clock out would have drawn the list of
- * the day's bids, draws the same list in a window with one press that keeps it. A day with no bid, a read that
+ * asked: the bar ends it first. This reads the person's day and, where the day holds a bid, draws the clock out's
+ * list in a window with one press that keeps it. A day with no bid (an estimator's too, finding 866), a read that
  * fails and a window closed unkept all end the ask with nothing drawn. The rule and the words are
  * `lib/clock/doneForTheDay.ts`; the list itself is the clock out's own (`ClockOutBidDay`, `useClockOutBidDay`).
  */
@@ -76,7 +76,7 @@ export function DoneForTheDayBidDay({ userId, role, prefixMap, asked, onClose }:
     }
   }, [asked, userId])
 
-  const step = doneListStep({ asked, failed: bidDay.failed, read: bidDay.workDate !== '', show: bidDay.show })
+  const step = doneListStep({ asked, failed: bidDay.failed, read: bidDay.workDate !== '', empty: bidDay.list.empty })
 
   // Nothing to draw: the day could not be read, or it holds no bid. The day is ended already, so the ask just ends.
   useEffect(() => {
