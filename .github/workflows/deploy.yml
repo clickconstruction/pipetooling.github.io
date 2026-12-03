@@ -107,6 +107,14 @@ jobs:
       - name: Verify build output
         run: node scripts/check-built-page.mjs dist
 
+      # Which commit is live (punch list #480): a small file beside the page with this build's commit and time.
+      # `npm run check:live` reads it from the site and says how many merges behind main the site is. Written
+      # after the build, so it is in no precache list and no browser keeps a copy. A nicety, not a gate: a build
+      # with no stamp still deploys, and check:live then says the site has none.
+      - name: Stamp the build with its commit
+        run: node scripts/write-build-stamp.mjs dist
+        continue-on-error: true
+
       # One release of asset overlap: a tab still running the just-superseded build can
       # keep fetching its hashed route chunks instead of 404ing (which triggers the
       # v2.811 auto-reload). The live site's sw.js embeds the precache manifest of the
