@@ -315,7 +315,7 @@ This bin sits at the foot of the lien affidavits. The last day to file the lien 
 
 :::card Suit day passed · lien lapsed
 
-This bin sits under **Lien released**. It holds a lien that is still owed after its suit day. The office presses **Answer 1 ›** to say what happened. A window opens with three answers. They are **Suit was filed**, **Released** and **Let it lapse, ask the attorney**. Your name and the day are kept on the lien with the answer. The lien then leaves the bin. An answer files nothing and releases nothing. The line under the bin counts the liens answered in the last 90 days. Press **Show ›** on that line to read an answer or to take it back.
+This bin sits under **Lien released**. It holds a lien that is still owed after its suit day. The office presses **Answer 1 ›** to say what happened. A window opens with three answers. They are **Suit was filed**, **Released** and **Let it lapse, ask the attorney**. Your name and the day are kept on the lien with the answer. The lien then leaves the bin. An answer files nothing and releases nothing. The line under the bin counts the answered liens, like *2 answered*. An answered lien stays there for good. Press **Show ›** on that line to read an answer or to take it back.
 
 :::
 

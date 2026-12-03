@@ -968,9 +968,9 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardDoorWords({ kind: 'lapsed', jobId: '51', affidavitId: 'a51' })).toBe('See the lapsed lien and its answer')
     expect(bin(flowBoard, 'affidavit:lapsed').foot).toBeUndefined()
     // Every lapsed lien answered: the closed end holds no chip and is still drawn, so the answers can be reached.
-    const answered = build({ liens: { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›' } })
+    const answered = build({ liens: { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered', lapsedDoor: 'Show ›' } })
     const end = bin(answered, 'affidavit:lapsed')
-    expect([end.chips.length, end.foot, end.footDoor]).toEqual([0, '1 answered in the last 90 days', 'Show ›'])
+    expect([end.chips.length, end.foot, end.footDoor]).toEqual([0, '1 answered', 'Show ›'])
     expect(lienBoardBinsShown(answered.affidavits).map((b) => b.stage)).toContain('lapsed')
     // With none answered and none lapsed the closed end is not drawn.
     expect(lienBoardBinsShown(build({ liens: { ...liens, lapsed: [] } }).affidavits).map((b) => b.stage)).not.toContain('lapsed')
