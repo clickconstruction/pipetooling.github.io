@@ -123,6 +123,26 @@ describe('SigningCodePress', () => {
     expect(seen.props[0]?.site).toBeNull()
   })
 
+  it('draws its press as the shared icon press when asked, and keeps its name, its hook and its window (v2.9296)', async () => {
+    const view = renderWithProviders(<SigningCodePress role="assistant" site={null} askSite bare iconPress="bar" testId="agreements-signing-code" />)
+    const press = screen.getByRole('button', { name: 'Show a signing code' })
+    expect(press).toBe(screen.getByTestId('agreements-signing-code'))
+    expect(press.className).toBe('iconPress')
+    expect(press.getAttribute('data-size')).toBe('bar')
+    // The name hangs under the icon on hover and on keyboard focus, and the drawing says nothing of its own.
+    expect(press.querySelector('.iconPressTip')!.textContent).toBe('Show a signing code')
+    expect(press.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+    expect(press.hasAttribute('title')).toBe(false)
+    fireEvent.click(press)
+    expect(await screen.findByRole('dialog', { name: 'Which site is the code for?' })).toBeTruthy()
+    view.unmount()
+    // Dead, the icon says why under its name, and a screen reader reads the reason as its description.
+    renderWithProviders(<SigningCodePress role="assistant" site={null} dead={JOB_CODE_NO_ADDRESS} bare iconPress="bar" testId="agreements-signing-code" />)
+    const dead = screen.getByRole('button', { name: 'Show a signing code' }) as HTMLButtonElement
+    expect(dead.disabled).toBe(true)
+    expect(document.getElementById(dead.getAttribute('aria-describedby')!)!.textContent).toBe(JOB_CODE_NO_ADDRESS)
+  })
+
   it('stands 44 px tall', () => {
     renderWithProviders(<SigningCodePress role="master_technician" site={SITE} />)
     expect(Number.parseFloat((screen.getByRole('button', { name: 'Show a signing code' }) as HTMLElement).style.minHeight)).toBeGreaterThanOrEqual(44)

@@ -1816,8 +1816,9 @@ export default function Documents() {
   // On a phone each of the page's tabs stands a thumb's 44 px (finding 463: Agreements was 126 by 42 at 375 px).
   const phoneTabs = useNarrowViewport640()
   const documentsTab = shownDocumentsPageTab(parseDocumentsPageTabFromSearch(location.search), { agreements: agreementsTabVisible, builder: builderTabVisible })
-  // A phone's Agreements header is five rows: Find by address… stands under its More, and opens the page's own picker.
-  const findUnderMore = phoneTabs && documentsTab === 'agreements' && agreementsTabVisible
+  // On the Agreements tab Find by address… stands in the tab's own header (v2.9296): an icon on its bar at a desk,
+  // a line under its More on a phone. Both open the page's own picker.
+  const findInAgreements = documentsTab === 'agreements' && agreementsTabVisible
   const [findByAddressKey, setFindByAddressKey] = useState(0)
   /** Company docs are office-only (matches company_documents RLS) — hide the tab for other roles. */
   const companyTabVisible =
@@ -1865,8 +1866,8 @@ export default function Documents() {
         phone={phoneTabs}
         onPick={setDocumentsTab}
       />
-      {/* On a phone's Agreements tab this press stands under the tab's own More, which opens the same picker. */}
-      <FindByAddressPress hidden={findUnderMore} openKey={findByAddressKey} onPick={(site) => setAddressSite(site?.kind === 'address' ? site : null)} />
+      {/* On the Agreements tab this press stands in the tab's own header, which opens the same picker. */}
+      <FindByAddressPress hidden={findInAgreements} openKey={findByAddressKey} onPick={(site) => setAddressSite(site?.kind === 'address' ? site : null)} />
 
       {addressSite ? <DocumentsAddressGather site={addressSite} onClear={() => setAddressSite(null)} /> : (<>
       {documentsTab === 'company' && companyTabVisible ? (
@@ -1888,7 +1889,7 @@ export default function Documents() {
       {documentsTab === 'jobs' ? <DocumentsJobsLedger /> : null}
       {documentsTab === 'supply-invoices' ? <DocumentsSupplyHouseInvoicesLedger /> : null}
       {documentsTab === 'sent' && sentTabVisible ? <DocumentsSentLedger /> : null}
-      {documentsTab === 'agreements' && agreementsTabVisible ? <DocumentsAgreementsTab onFindByAddress={findUnderMore ? () => setFindByAddressKey((n) => n + 1) : undefined} /> : null}
+      {documentsTab === 'agreements' && agreementsTabVisible ? <DocumentsAgreementsTab onFindByAddress={() => setFindByAddressKey((n) => n + 1)} /> : null}
       {documentsTab === 'where-files-go' && whereFilesGoVisible ? <DocumentsWhereFilesGo /> : null}
       {documentsTab === 'photos' ? <DocumentsPhotosTab /> : null}
       {documentsTab === 'painted-maps' ? <DocumentsPaintedMapsTab /> : null}

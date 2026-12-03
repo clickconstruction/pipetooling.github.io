@@ -359,7 +359,7 @@ describe('the site (punch list #439)', () => {
   })
 
   it('passes the plain-words rules', () => {
-    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
+    for (const line of [AGREEMENTS_SITE_WORDS.lead, AGREEMENTS_SITE_WORDS.hint, AGREEMENTS_SITE_WORDS.everyHint, plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX')), plainSentence(agreementsSiteSentence('118 Old Quarry Trl, Sampleton, TX', 'Old Quarry Ranch'))]) expect(plainWordsFailures(line), line).toEqual([])
     expect(AGREEMENTS_SITE_KEYS_MAX).toBe(40)
   })
 })

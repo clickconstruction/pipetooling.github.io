@@ -105,4 +105,26 @@ describe('IconPress', () => {
     render(<IconPress icon={<EditPencilIcon />} label="History" tipSide="end" />)
     expect(screen.getByRole('button', { name: 'History' }).getAttribute('data-tip-side')).toBe('end')
   })
+
+  it('takes a bar’s size when asked, and a row’s size carries no mark (v2.9296)', () => {
+    render(
+      <>
+        <IconPress icon={<EditPencilIcon />} label="Edit" />
+        <IconPress icon={<EditPencilIcon />} label="Contract library" size="bar" />
+      </>,
+    )
+    expect(screen.getByRole('button', { name: 'Edit' }).hasAttribute('data-size')).toBe(false)
+    const bar = screen.getByRole('button', { name: 'Contract library' })
+    expect(bar.getAttribute('data-size')).toBe('bar')
+    // The size is the stylesheet's, never a width and a height written on the press.
+    expect(bar.style.width).toBe('')
+    expect(bar.style.height).toBe('')
+    const css = readFileSync('src/index.css', 'utf8')
+    const rule = css.slice(css.indexOf(".iconPress[data-size='bar'] {"))
+    const body = rule.slice(0, rule.indexOf('}'))
+    expect(body).toContain('width: 38px;')
+    expect(body).toContain('min-height: 36px;')
+    // No height of its own: a bar stretches its presses to one height (finding 727).
+    expect(body).toContain('height: auto;')
+  })
 })
