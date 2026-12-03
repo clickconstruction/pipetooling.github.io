@@ -187,7 +187,7 @@ A row in **Waiting on its notice** says where the notice stands in a sentence. I
 
 Each row says in one or two sentences why it is here and what happens next. The facts in the sentence are bold. A phone's row says the same sentence. On a computer, point at **Steps** after the sentence to read where that paper stands. It opens the card the four dots used to open. The card is only words. It holds no press, and the row keeps its own. Move the pointer away and the card goes. A row with no bin, like a retainage notice, keeps its dots.
 
-On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. For a notice or an affidavit, the window opens on that paper. A retainage notice has no paper in the window, because it is sent from the desk. Its row opens the window on the Demand letter. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
+On a computer a row for one job ends its second line with **Lien window ›**. Press it to open the Lien window, which holds every lien paper on that job. For a notice or an affidavit, the window opens on that paper. A retainage row opens the window on its **Retainage** tab. That tab reads the notice. The notice is still sent from the desk. A row that stands for several jobs has no such door. Open its list and pick a job. On a phone the door is on the job's screen, as **Open the Lien window**.
 
 A heading carries the day when every row under it shares that day. Then no row repeats it. A row with another day says its own.
 
