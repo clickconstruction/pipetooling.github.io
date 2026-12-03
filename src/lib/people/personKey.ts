@@ -150,7 +150,7 @@ export function describePersonGap(
         : {
             label: 'No login',
             action: 'Invite as user',
-            detail: 'Without an account there are no clock sessions, schedule, vehicle or housing. Invite from the Users row.',
+            detail: 'Without an account there are no clock sessions, schedule, vehicle or housing. The invite shows you its email before it goes.',
           }
     case 'unlinked_email_match':
       return {
