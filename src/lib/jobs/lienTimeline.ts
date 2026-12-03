@@ -13,6 +13,7 @@ import type { LienAffidavitNoticeStanding } from './lienAffidavitNoticeStanding'
 import { LAST_DAY_BY_HAND_LATER_HOURS_WORDS, LAST_DAY_SET_BY_HAND_WORDS } from './lienLastWorkDay'
 import { workMonthShort } from './forecastWorkMonths'
 import { lienApprovalWaitWords, type LienApprover } from './lienApprovalWait'
+import { countyWords } from './countyWords'
 
 /**
  * The lien timeline (v2.3761, punch list #37): one job's Chapter 53 path as
@@ -573,7 +574,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
     if (filedAt) {
       state = 'done'
       dateWords = `filed ${lienDateWords(filedAt, todayYmd)}`
-      words = [input.affidavit?.recordingNumber ? `#${input.affidavit.recordingNumber}` : '', input.affidavit?.county ? `${input.affidavit.county} County` : ''].filter(Boolean).join(' · ') || 'on record'
+      words = [input.affidavit?.recordingNumber ? `#${input.affidavit.recordingNumber}` : '', countyWords(input.affidavit?.county)].filter(Boolean).join(' · ') || 'on record'
     } else if (lienGone) {
       state = 'blocked'
       words = 'blocked · no notice on record'

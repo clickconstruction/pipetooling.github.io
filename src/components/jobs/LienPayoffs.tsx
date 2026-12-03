@@ -34,6 +34,7 @@ import { readLienPayoffFacts } from '../../lib/jobs/lienPayoffIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { PAYOFF_CHECK_WORDS, checkBills, liensPayoffAmount } from '../../lib/jobs/lienPayoffCheck'
 import LienPayoffCheck from './LienPayoffCheck'
+import { countyWords } from '../../lib/jobs/countyWords'
 
 /**
  * Payoffs on the Lien desk (punch list #435, piece 1; the rule is `lienPayoff.ts`, the reads `lienPayoffIo.ts`).
@@ -279,7 +280,7 @@ function LienRow({ row, isMobile, onDoor }: { row: LienPayoffRow; isMobile: bool
           <Money amount={row.lienAmount} style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }} />
         </div>
         <div style={small}>
-          Filed lien{row.county ? `, ${row.county} County` : ''}
+          Filed lien{countyWords(row.county) ? `, ${countyWords(row.county)}` : ''}
           {row.instrument ? `, instrument ${row.instrument}` : ''}
           {row.filedYmd ? `, filed ${formatYmdMonthDay(row.filedYmd)}` : ''}
         </div>
