@@ -796,3 +796,34 @@ describe('Release of record: one live release a lien (finding 817, v2.9240)', ()
     expect(onChanged).toHaveBeenCalled()
   })
 })
+
+describe('Release of record: a release’s line names its lien, its day and where it stands (finding 816, punch list #479 step 7)', () => {
+  const line = (id: string) => document.querySelector<HTMLElement>(`[data-lien-release-line="${id}"]`)!
+
+  it('names the lien and says the county has not recorded it', () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    expect(line('r1').textContent).toBe('for instrument 2026-0412207 · saved November 21, 2026 · not yet recorded')
+  })
+
+  it('names the county’s day and the release’s own number, never the lien’s as its own', () => {
+    draw({ job: paid(), filings: [lien() as never, release({ filed_at: '2026-11-23', fields: { releasesFilingId: 'a1', releaseInstrument: '2026-0431955' } }) as never] })
+    expect(line('r1').textContent).toBe('for instrument 2026-0412207 · recorded November 23, 2026 · instrument 2026-0431955')
+  })
+
+  it('tells the two releases of a job with two liens apart', () => {
+    const second = lien({ id: 'a2', recording_number: '2026-0500001', filed_at: '2026-11-16' })
+    draw({ job: paid(), filings: [lien() as never, second as never, release() as never, release({ id: 'r2', fields: { releasesFilingId: 'a2' } }) as never] })
+    expect(line('r1').textContent).toContain('for instrument 2026-0412207')
+    expect(line('r2').textContent).toContain('for instrument 2026-0500001')
+  })
+
+  it('says its lien is voided when the affidavit under it was voided', () => {
+    draw({ job: paid(), filings: [lien({ voided_at: '2026-11-25T15:00:00Z' }) as never, release() as never] })
+    expect(line('r1').textContent).toBe('for instrument 2026-0412207, which is voided · saved November 21, 2026 · not yet recorded')
+  })
+
+  it('draws no such line on an affidavit', () => {
+    draw({ job: paid(), filings: [lien() as never] })
+    expect(document.querySelector('[data-lien-release-line]')).toBeNull()
+  })
+})

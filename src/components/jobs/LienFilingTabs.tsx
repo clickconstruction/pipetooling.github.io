@@ -89,6 +89,7 @@ import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { plainSentence } from '../../lib/valuesInPlace'
 import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, isOneLiveReleaseRefusal, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { releaseLineWords } from '../../lib/jobs/lienReleaseLine'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseByNow, releaseFacts, releaseFactsPatch, releasePaperChangedSincePrint } from '../../lib/jobs/lienReleaseFacts'
 import { countedLabel } from '../../lib/batchWords'
@@ -1267,6 +1268,12 @@ export default function LienFilingTabs({
               {f.kind === 'affidavit' && f.filed_at ? `filed ${demandDate(f.filed_at)} · #${f.recording_number || '—'} · ${f.served_at ? `served ${demandDate(f.served_at)}` : `serve by ${demandDate(f.serve_due ?? '')}`}` : ''}
               {f.kind === 'notice_53_056' || f.kind === 'retainage_53_057' ? <MoneyText text={demandMoney(String(f.amount ?? ''))} /> : ''}
             </span>
+            {/* A release names its lien, its day and where it stands (finding 816, v2.9255): two on one job are told apart, and one whose lien is voided says so. */}
+            {f.kind === 'release_of_record' ? (
+              <span style={{ color: 'var(--text-muted)' }} data-lien-release-line={f.id}>
+                {releaseLineWords({ fields: f.fields, created_at: f.created_at ?? '', filed_at: f.filed_at }, filings, demandDate)}
+              </span>
+            ) : null}
             {isLienAppliedRow(f as unknown as LienAppliedRow) ? (
               <span style={{ color: 'var(--text-muted)' }} data-lien-applied-row title={(f as unknown as LienAppliedRow).applied_reason || undefined}>
                 {lienAppliedRowWords(f as unknown as LienAppliedRow, calendarYmdInAppTzFromIso(f.created_at ?? ''))}
