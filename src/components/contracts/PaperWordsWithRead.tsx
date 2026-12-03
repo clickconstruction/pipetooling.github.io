@@ -4,13 +4,14 @@
  * the function the signing page's own display uses, on the light ground a signer's page stands on. Rules and words: `readBeside.ts`.
  *
  * A blank is drawn as its plain name in a pill (`blanksAsPills`, punch list #459): no signer reads braces, and the
- * library holds no signer or site to take a value from.
+ * library holds no signer or site to take a value from. A blank nobody fills, a name in square brackets, is drawn as
+ * the ruled line a signer reads, with its name riding on it here alone (`ruledLinesWithNames`).
  */
 import { useDeferredValue, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { contractBodyHasRenderableDisplay, type ContractBodyFormat } from '../../lib/contractBodyFormat'
 import { READ_BESIDE_WORDS, WORDS_VIEWS, pdfDiffersFromPage, type WordsView } from '../../lib/contracts/readBeside'
-import { ADD_A_BLANK_WORDS, blanksAsPills } from '../../lib/contracts/addABlank'
-import { hasBlanks } from '../../lib/contracts/plainPaperBlanks'
+import { blanksAsPills } from '../../lib/contracts/addABlank'
+import { blankChips, readNoteFor, ruledLinesWithNames } from '../../lib/contracts/paperBlankChips'
 import { renderContractBodyToSafeHtml } from '../../lib/renderContractBodyToSafeHtml'
 
 const press = (on: boolean): CSSProperties => ({
@@ -30,8 +31,8 @@ export function PaperWordsWithRead({ body, format, name, children }: { body: str
   const shown = useDeferredValue(body)
   const hasWords = contractBodyHasRenderableDisplay(shown, format)
   // The signing page's own cleaned HTML, with each blank as a pill in place of its braces.
-  const read = useMemo(() => blanksAsPills(renderContractBodyToSafeHtml(shown, format)), [shown, format])
-  const holdsBlank = hasBlanks(shown)
+  const read = useMemo(() => ruledLinesWithNames(blanksAsPills(renderContractBodyToSafeHtml(shown, format))), [shown, format])
+  const readNote = useMemo(() => readNoteFor(blankChips(shown, format)), [shown, format])
   return (
     <div data-words-view={view}>
       <div role="group" aria-label={READ_BESIDE_WORDS.group} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: '0.4rem' }}>
@@ -59,7 +60,7 @@ export function PaperWordsWithRead({ body, format, name, children }: { body: str
             ) : (
               <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-muted)' }}>{READ_BESIDE_WORDS.empty}</p>
             )}
-            {hasWords && holdsBlank ? <p data-testid={`contract-book-${name}-read-blanks`} style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ADD_A_BLANK_WORDS.readNote}</p> : null}
+            {hasWords && readNote ? <p data-testid={`contract-book-${name}-read-blanks`} style={{ margin: '0.5rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{readNote}</p> : null}
           </section>
         ) : null}
       </div>

@@ -13,6 +13,7 @@ import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import type { BidHistoryRow } from '../../lib/bids/bidHistory'
 import { BID_HISTORY_PUT_BACK_EVENT, type BidPutBackResult, type BidRemovedRow, type BidRestoreResult } from '../../lib/bids/bidHistoryPutBack'
 import { BID_UNDO_UNSEEN_NONE, type BidUndoUnseen } from '../../lib/bids/bidHistoryUndo'
+import type { BidOnTheClockRow } from '../../lib/bids/bidOnTheClock'
 
 afterEach(cleanup)
 
@@ -45,6 +46,7 @@ async function open(
     canEdit?: boolean
     removeAdded?: (table: string, ids: ReadonlyArray<string>) => Promise<number>
     loadUnseen?: (ids: ReadonlyArray<string>) => Promise<Map<string, BidUndoUnseen>>
+    loadOnClock?: (bidId: string) => Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string> }>
   } = {},
 ) {
   renderWithProviders(
@@ -58,6 +60,7 @@ async function open(
       loadCanEdit={async () => more.canEdit ?? false}
       removeAdded={more.removeAdded}
       loadUnseen={more.loadUnseen ?? (async () => new Map())}
+      loadOnClock={more.loadOnClock ?? (async () => ({ rows: [], names: {} }))}
       now={NOW}
     />,
   )
@@ -369,5 +372,48 @@ describe('BidHistoryWindow · Undo a whole action (punch list #73 PR 6)', () => 
     await settle()
     expect(within(d).getByRole('alert').textContent).toBe('Nothing was undone. WC-1: You cannot change this bid, so nothing was put back. 1 more step could not be undone.')
     expect(load).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('BidHistoryWindow · On the clock (punch list #469, step 5)', () => {
+  const kept = (over: Partial<BidOnTheClockRow>): BidOnTheClockRow => ({ userId: 'u-dana', workDate: '2026-10-06', source: 'app', seenSeconds: 3000, tabs: ['pricing'], changes: 4, ...over })
+  const onClock = async () => ({
+    rows: [kept({}), kept({ userId: 'u-ben', workDate: '2026-10-07', changes: 0, seenSeconds: 120, tabs: [] })],
+    names: { 'u-dana': 'Dana Whitlock', 'u-ben': 'Ben Arroyo' },
+  })
+
+  it('no kept day, no chip', async () => {
+    const d = await open()
+    expect(within(d).queryByRole('button', { name: 'On the clock' })).toBeNull()
+  })
+
+  it('the chip lists one line a person a day, newest first, in place of the changes', async () => {
+    const d = await open(undefined, undefined, undefined, undefined, { loadOnClock: onClock })
+    fireEvent.click(within(d).getByRole('button', { name: 'On the clock' }))
+    const list = within(d).getByRole('region', { name: 'On the clock' })
+    expect(within(list).getAllByRole('listitem').map((li) => [...li.children].map((c) => c.textContent).join(' | '))).toEqual([
+      'Ben Arroyo | Wed, Oct 7 | opened | ',
+      'Dana Whitlock | Tue, Oct 6 | priced | 50 minutes seen',
+    ])
+    expect(within(list).getByText('2 days kept by 2 people.')).toBeTruthy()
+    expect(within(list).queryByRole('button')).toBeNull()
+    expect(within(d).queryByText('Changed Lav-1 price')).toBeNull()
+    expect(within(d).queryByRole('searchbox')).toBeNull()
+    fireEvent.click(within(d).getByRole('button', { name: 'All' }))
+    expect(within(d).getByText('Changed Lav-1 price')).toBeTruthy()
+    expect(within(d).queryByRole('region', { name: 'On the clock' })).toBeNull()
+  })
+
+  it('a bid with kept days and no change yet still offers the chip', async () => {
+    const d = await open(async () => [], undefined, undefined, undefined, { loadOnClock: onClock })
+    expect(within(d).getByText('Nothing has changed on this bid since its history began.')).toBeTruthy()
+    fireEvent.click(within(d).getByRole('button', { name: 'On the clock' }))
+    expect(within(d).getByText('Dana Whitlock')).toBeTruthy()
+  })
+
+  it('a failed read of the kept days leaves the chip out and the history as it was', async () => {
+    const d = await open(undefined, undefined, undefined, undefined, { loadOnClock: async () => { throw new Error('refused') } })
+    expect(within(d).queryByRole('button', { name: 'On the clock' })).toBeNull()
+    expect(within(d).getByText('Changed Lav-1 price')).toBeTruthy()
   })
 })

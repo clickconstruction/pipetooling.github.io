@@ -71,3 +71,5 @@ The app does not see a takeoff in CountTooling, a call, or plans on paper. Add t
 ## Who sees your list
 
 The office reads your list beside your hours, on People → Hours. Each bid is a label that says what you did on it. Your note shows under the labels. See [A day spent on bids](/help/approve-my-teams-hours#a-day-spent-on-bids). The time behind each size is read by you, the owner and a dev.
+
+A bid shows your day too. Open the bid, press **History**, then press {{chip:gray|On the clock}}. Each line is a day a person kept that bid on their list. A line says the person, the day, what was done and a rough size. A size is never hours on the clock.
