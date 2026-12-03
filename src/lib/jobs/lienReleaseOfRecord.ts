@@ -314,6 +314,40 @@ export function releasePaymentDatePatch(fields: unknown, day: string): Record<st
   return base
 }
 
+/** A fact the release prints as a blank line when its record holds nothing (finding 825, v2.9234), in the paper's order. */
+export type ReleasePaperBlank = 'county' | 'owner' | 'legal' | 'address'
+
+const PAPER_BLANK_NAMES: Record<ReleasePaperBlank, string> = { county: 'the county', owner: 'the owner of record', legal: 'the legal description', address: 'the property address' }
+
+/**
+ * The property facts a release would print as a blank line. A saved release prints as it was saved, so the tab asks
+ * this of a release still to save, while the facts can still be fixed on their own records.
+ */
+export function releasePaperBlanks(paper: { county: string; ownerName: string; legalDescription: string; propertyAddress: string }): ReleasePaperBlank[] {
+  const blank = (v: string) => !(v ?? '').trim()
+  return [
+    ...(blank(paper.county) ? (['county'] as const) : []),
+    ...(blank(paper.ownerName) ? (['owner'] as const) : []),
+    ...(blank(paper.legalDescription) ? (['legal'] as const) : []),
+    ...(blank(paper.propertyAddress) ? (['address'] as const) : []),
+  ]
+}
+
+const wordList = (words: ReadonlyArray<string>): string => (words.length <= 2 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`)
+
+/**
+ * The blanks named above the presses, and where each is fixed. Null with none. It names and does not hold: the lien's
+ * instrument number is what the county releases against, and a release that is owed must not wait on an address book.
+ */
+export function releasePaperBlanksWords(blanks: ReadonlyArray<ReleasePaperBlank>): string | null {
+  if (blanks.length === 0) return null
+  const one = blanks.length === 1
+  const named = `The paper has a blank line for ${wordList(blanks.map((b) => PAPER_BLANK_NAMES[b]))}.`
+  const property = blanks.some((b) => b !== 'address') ? ' Property facts are fixed in the customer’s address book.' : ''
+  const address = blanks.includes('address') ? ' The property address is the job’s own address.' : ''
+  return `${named}${property}${address} Fix ${one ? 'it' : 'them'} before you print, or the release prints with ${one ? 'the line' : 'the lines'} blank.`
+}
+
 /** Why a recorded day cannot be kept, or null. */
 export function releaseStampDayCheck(day: string, lienFiledYmd: string, todayYmd: string): string | null {
   if (!day) return null
