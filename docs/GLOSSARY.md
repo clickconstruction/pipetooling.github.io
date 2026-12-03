@@ -2347,6 +2347,7 @@ Forty-eight **steps**, each with two **sides**: what waits on a robot, and what 
 A robot is anything that works with no person pressing, a digital twin or the computer's timed work.
 A side is a **line** (so many of a thing wait), a **note** (a robot that keeps no line), a **fact** (the crews out today) or nothing.
 A person's line has one **door**, the page where the work is done, and `consoleChain.routes.test.ts` holds each door to the router.
+Since v2.9280 a step worked on a Bridge desk opens the desk by its own address, `/bridge?desk=build`, `?desk=bill` or `?desk=collect` (`bridgeDeskHref`, `deskFromSearch` in `src/lib/bridge/doors.ts`), which the Bridge writes when a desk opens and drops when it shuts.
 A line names its **reader**, where its count comes from.
 A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
 Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.
@@ -4535,6 +4536,10 @@ Since v2.9165 the Dashboard's My Time section has **Your bids today** for the pe
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
 Since v2.9194 the My Time day editor draws a day's kept list above its timeline (`my-time-day-editor/MyTimeDayBids.tsx`): the same sentence and labels, with no **Open the bid** (`noBidDoor`), and no read on a person's own day unless their role works on bids.
+Since v2.9282 the Job Mode card's header counts the bids of the day so far while the clock is on the office job or on no job: **Bids · 3 ›** where the job's name was and *On JP000 · Office* under it (`lib/jobMode/jobModeBids.ts`, `hooks/useJobModeBids.ts`, `jobMode/JobModeBidsPress.tsx`, the person's answers of 2026-12-03).
+That count is the clock out's own, the bids the person changed with a kept list winning, read from the person's own day for the roles that work on bids, and a day with no bid yet keeps the job's header.
+A press on it opens **Your bids today** in a window, read when it opens, with **Keep my list · N bids** (`clock/BidDayKeepWindow.tsx`, the window *Done for the day* opens too).
+An empty list names a typed note only on the clock out's sheet, and everywhere else it names the next press that is there (`bidDayEmptyWords`).
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
@@ -4547,6 +4552,7 @@ A quick add and a rejected session are left out of the day, and a session still 
 On People → Hours the line sits beside the later session, measured in the active, pending and approved lists together, and a list sorted by length draws none.
 Where the line does not sit between its two sessions, it leads with the person's name.
 In the My Time day editor the strip between two groups of sessions reads the same words.
+My time's week list draws no gap line, since it is one row a job for the week and holds no two sessions side by side (the person, 2026-12-03).
 
 **Code**: kernel `lib/clock/sessionGaps.ts` · `components/clock-sessions/ClockSessionsTable.tsx` (`gapsAmong`) · `components/my-time-day-editor/MyTimeDayTimelineBody.tsx`
 
@@ -4561,7 +4567,8 @@ There **Break** is a quiet press beside the quiet Clock out at a desk and a smal
 On a break the card draws the bar's own row in a band under its header (`JobModeOnBreak`), and on a phone **Back to work** is the bar's small row.
 A phone bar that would hold six presses keeps its two rows, since six do not fit one row at 375 px (`ONE_ROW_MOST`).
 The card check and the review come once, at the Clock Out that ends the day.
-A day that ends on a break has no review, so since v2.9217 **Done for the day** ends the break and then offers the day's bids in a window, **Your bids today**, where a clock out would have drawn them (`lib/clock/doneForTheDay.ts`, `components/clock/DoneForTheDayBidDay.tsx`).
+A day that ends on a break has no review, so since v2.9217 **Done for the day** ends the break and then offers the day's bids in a window, **Your bids today**, when the day holds a bid (`lib/clock/doneForTheDay.ts`, `components/clock/DoneForTheDayBidDay.tsx`).
+Since v2.9278 a day with no bid opens no window for any role, an estimator's too, because the window has no note to type and an empty list there is one dead press (finding 866).
 The window keeps the list with **Keep my list** through `save_my_bid_day`, and it can be closed without keeping: the day is ended either way.
 
 **Code**: kernel `lib/clock/clockBreak.ts` · `hooks/useClockBreak.ts` · `components/clock/ClockBreakPresses.tsx` · the door `lib/clock/clockBreakDoor.ts`, `contexts/ClockBreakDoorContext.tsx` · Job Mode `lib/jobMode/pressBar.ts`, `components/jobMode/JobModeOnBreak.tsx`
@@ -7017,6 +7024,7 @@ since v2.9156 a paid lien whose release was asked for in writing counts the ten 
 since v2.9159 the line under Lien released ends with the door **Show all ›** while a released lien is older than the 90 days, which lists every one (`keepAll`), and **The last 90 days ›** goes back;
 since v2.9180 (finding 776) the card a chip shows when it is pointed at names the year of a day that is not this year, so a suit day a year off no longer reads as two weeks off;
 since v2.9244 (punch list #483, the owner's *Yes, third column* of 2026-12-02) a wide Board has a third column, **Liens on record**, which holds Lien in place, Paid awaiting release, Lien released and the lapsed end, with an arrow crossing into it from Filed · copies to mail, while a narrower Board keeps two columns with those bins under the filing (`lienBoardColumns`), and two bins stand 12 px apart;
+since v2.9275 (punch list #483 step 2, the owner's picks of 2026-12-03) a computer's Board has **Fold ▴** at the right end of the line that names the columns, which folds the bins away under the four tiles and leaves one line, *The flow is folded · 31 papers in 12 bins*, with **Show the flow ▾**, kept for the login on that device (`lienBoardFold.ts`);
 a lien still owed past its suit day stands at a second closed end, *Suit day passed · lien lapsed*;
 since v2.9201 the office answers a lapsed lien from that bin's press **Answer N ›** or from its chip, in **the lapsed window** (`LienLapsedWindow`): *Suit was filed*, *Released* or *Let it lapse, ask the attorney*, kept on the lien with who and when, after which the lien leaves the bin;
 the line under the bin counts the answered liens, which stay in reach for good since v2.9270, and its door **Show ›** opens each one with its answer and **Take the answer back**, and an answer files, releases and voids nothing;
@@ -7436,6 +7444,8 @@ A paper signed before v2.9096's deploy keeps its emptied link and still reads as
 Since v2.9110 that thank-you offers no way into the app to an outside signer or a customer, as the page says right after a signature (`signedLinkAudience`).
 Since v2.9113 (finding 722) the thank-you says that no copy was emailed and to ask the person who gave the paper for one when `accept-contract` answers `not_sent`, and nothing for `pending` (`signedCopyWords` in [`signerAfterSigning.ts`](../src/lib/contracts/signerAfterSigning.ts)).
 Since v2.9143 (finding 685) the signing page asks the public layout for its compact band in each of its five states, so on a phone the paper's name stands on the first screen, as the page a signing code opens has since it was built ([`ContractAccept.tsx`](../src/pages/ContractAccept.tsx)).
+Since v2.9279 the signing page's paper box carries **Full screen**: the press opens the same box over the whole window, **Back to signing** at its head and its foot or Escape puts it back, and the reader's place is kept both ways as a share of the way down ([`PaperReadBox.tsx`](../src/components/contracts/PaperReadBox.tsx), words and place in [`paperFullWindow.ts`](../src/lib/contracts/paperFullWindow.ts)).
+The signing page holds nobody to reading to the end before they sign, so the full window changes no rule of the signing.
 Since v2.9129 (punch list #458, call 15) a signed agreement's record carries **Email the signed copy…** for the four roles that send a paper ([`SignedCopyEmailPress.tsx`](../src/components/contracts/SignedCopyEmailPress.tsx), words and rules in [`signedCopyEmail.ts`](../src/lib/contracts/signedCopyEmail.ts)).
 It opens **Email it to** on the address the paper kept (`signer_email`), shows **Mobile they gave** when a walk-up off a signing code gave one (`signer_phone`), and says when a copy last went (`signed_copy_sent_at`).
 **Email the copy** asks `person-paper-pdf` with `email_to`, which sends the signature's own email and PDF to that address and changes nothing else on the paper.

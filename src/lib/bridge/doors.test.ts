@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { BRIDGE_DOORS, doorFromSearch, doorsToDraw, searchAfterDoor } from './doors'
+import { BRIDGE_DOORS, bridgeDeskHref, deskFromSearch, doorFromSearch, doorsToDraw, searchAfterDoor, searchWithoutDesk } from './doors'
 
 describe('the Bridge’s doors', () => {
   it('reads the open door from the address, and nothing from a word that is no door', () => {
@@ -33,5 +33,25 @@ describe('the Bridge’s doors', () => {
 
   it('writes plain words', () => {
     for (const d of BRIDGE_DOORS) for (const s of [d.name, d.holds, d.holdsShort]) expect(plainWordsFailures(s), s).toEqual([])
+  })
+})
+
+describe('a desk’s address (punch list #463, step 3)', () => {
+  it('reads the desk the address names, and nothing from a word that is no step', () => {
+    for (const id of ['market', 'sales', 'build', 'bill', 'collect'] as const) expect(deskFromSearch(id)).toBe(id)
+    expect(deskFromSearch('money')).toBeNull()
+    expect(deskFromSearch('')).toBeNull()
+    expect(deskFromSearch(null)).toBeNull()
+  })
+
+  it('writes an address the Bridge reads back as that desk', () => {
+    expect(bridgeDeskHref('build')).toBe('/bridge?desk=build')
+    expect(deskFromSearch(new URL(bridgeDeskHref('collect'), 'https://app.example').searchParams.get('desk'))).toBe('collect')
+  })
+
+  it('takes the desk off the address when it shuts, and keeps the rest', () => {
+    expect(searchWithoutDesk('desk=bill')).toBe('')
+    expect(searchWithoutDesk('door=flow&desk=bill&week=2026-11-08')).toBe('door=flow&week=2026-11-08')
+    expect(searchWithoutDesk('door=money')).toBe('door=money')
   })
 })

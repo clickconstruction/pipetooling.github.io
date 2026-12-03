@@ -123,6 +123,7 @@ On a phone the day's presses sit in a bar at the bottom of the screen, above the
 - {{button:outline|Clock out}} is for lunch, a parts run, or leaving early. See Clocking out below.
 - On a computer or a tablet the same buttons sit inside the card, under the day's list.
 - Under the card, each stage with a checklist is a press. A job whose stages have no questions shows no checklist rows there. The job window still lists them.
+- Do you work on bids? On the office job the card's top line reads {{chip:gray|Bids · 3}} once you change a bid. Press it to open your list. See [Keep the list without clocking out](/help/clock-out-with-the-bids-of-the-day#keep-the-list-without-clocking-out).
 
 ## Your day on the card
 

@@ -64,6 +64,8 @@ Nothing is lost from your hours. The questions at clock out are not asked that d
 If you worked on bids today, **Done for the day** opens a window named Your bids today. The window lists the bids of your day, as clock out does. Press {{button:green|Keep my list}} to keep the list for the office.
 
 You can press {{button:outline|Close without keeping}} instead. Your day is ended either way.
+
+No window opens on a day with no bid.
 :::
 
 ## On Job Mode

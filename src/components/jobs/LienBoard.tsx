@@ -9,6 +9,8 @@ import { LIEN_BOARD_CARD_WIDTH_PX, lienBoardCardHeight, lienBoardCardPlace, type
 import { lienBoardTileDoorWords, lienBoardTilePicked } from '../../lib/jobs/lienBoardTileDoor'
 import { lienBoardDayLabelParts, lienBoardTileLabelSplits } from '../../lib/jobs/lienBoardPhoneTile'
 import { lienFlowDayLine, lienFlowPickedStage, lienFlowRail, readLienFlowView, writeLienFlowView, type LienFlowView } from '../../lib/jobs/lienBoardFlow'
+import { LIEN_BOARD_FOLD_HINT, LIEN_BOARD_FOLD_PRESS, LIEN_BOARD_UNFOLD_HINT, LIEN_BOARD_UNFOLD_PRESS, lienBoardFoldedLine, readLienBoardFolded, writeLienBoardFolded } from '../../lib/jobs/lienBoardFold'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { LienBoardFlowDayLine, LienBoardFlowGrid, LienBoardFlowRail, LienBoardFlowSwitch } from './LienBoardPhoneFlow'
 
 /**
@@ -485,6 +487,7 @@ export default function LienBoard({
   prints,
   onRetainage,
   onPinned,
+  foldFor,
 }: {
   board: LienBoardModel
   isMobile: boolean
@@ -508,6 +511,8 @@ export default function LienBoard({
   underAffidavits?: ReactNode
   /** A press on a bin's title line, by the bin's key: *Print 12 liens’ copies ›* or *Enter mail numbers · 12 ›* on *Filed · copies to mail* (punch list #366, by stage since v2.7798), *Enter mail numbers · 6* on *Approved · to mail*, the leader's *Approve 2 affidavits* on his *Awaiting Master approval*, on *Approved · to sign* (v2.7712) the office's reminder or the leader's *Sign 7 notices ›*, and *Send 5 for approval ›* on the affidavits' *To send for Master approval* (v2.7714). */
   binPress?: Partial<Record<LienBoardBinKey, LienBoardBinPress>>
+  /** The login the Board's fold is kept for on this device (v2.9275, punch list #483 step 2). Absent, the Board draws no **Fold ▴** and is never folded. A phone's Board never folds. */
+  foldFor?: string | null
   /** The door at the end of a bin's line (v2.9159): *Show all ›* on *Lien released*. Absent, no bin draws one. */
   onFootDoor?: (key: LienBoardBinKey) => void
   /** The bins whose line's door this caller can open (v2.9201). Absent, every bin with a door. A bin left out draws its line with no door. */
@@ -548,6 +553,18 @@ export default function LienBoard({
   // the pointer cross to the next chip without a blink.
   const boardRef = useRef<HTMLElement | null>(null)
   const [cardShown, setCardShown] = useState<{ key: string; card: LienBoardChipCard; at: ChipCardAt } | null>(null)
+  // The Board folded to its tiles (v2.9275): open until a person folds it, then as that login left it on this device.
+  const canFold = !isMobile && Boolean(foldFor)
+  const [folded, setFolded] = useState<boolean>(() => canFold && readLienBoardFolded(flowViewStore(), foldFor))
+  useEffect(() => {
+    setFolded(canFold && readLienBoardFolded(flowViewStore(), foldFor))
+  }, [canFold, foldFor])
+  const fold = (next: boolean) => {
+    setFolded(next)
+    writeLienBoardFolded(flowViewStore(), foldFor, next)
+    // A chip's card has no chip to stand by once the bins are gone.
+    if (next) setCardShown(null)
+  }
   const hideTimer = useRef<number | null>(null)
   const cancelHide = () => {
     if (hideTimer.current != null) window.clearTimeout(hideTimer.current)
@@ -656,7 +673,7 @@ export default function LienBoard({
     const ro = new ResizeObserver(() => measure())
     ro.observe(grid)
     return () => ro.disconnect()
-  }, [board, isMobile, columnsOnly, notices.length, affidavits.length, binsOpen, three])
+  }, [board, isMobile, columnsOnly, notices.length, affidavits.length, binsOpen, three, folded])
 
   // A phone has no hover: its chips keep their press and draw no card.
   const cardHandler = cardFor && !isMobile ? onCard : undefined
@@ -677,6 +694,7 @@ export default function LienBoard({
   }
   // A phone's row over the fold: the two prints in their short words, side by side.
   const phonePrints = isMobile && printSides.length > 0
+  const foldHead = layout ? columns[0]?.key : columns[columns.length - 1]?.key
   const column = ({ key: kind, title, bins }: LienBoardColumn, under: ReactNode) => {
     const flow = bins.filter((b) => !b.closed)
     const closed = bins.filter((b) => b.closed)
@@ -686,6 +704,12 @@ export default function LienBoard({
         <div data-lien-board-heading={kind} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', minHeight: 24 }}>
           {/* Both headings are the muted grey (the owner's pick of 2026-11-18): blue and red until then, and red on the Board now only means late. */}
           <h3 style={{ margin: 0, flex: '1 1 auto', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: LIEN_BOARD_COLUMN_HEAD_COLOR }}>{title}</h3>
+          {/* The fold's press ends the line that names the columns (v2.9275): the last head side by side, the first where they stack. No line is added between the tiles and the bins. */}
+          {canFold && kind === foldHead ? (
+            <button type="button" className="lienJobDoor" data-lien-board-fold aria-expanded="true" onClick={() => fold(true)} title={LIEN_BOARD_FOLD_HINT} style={{ ...LINE_DOOR, fontSize: '0.78rem' }}>
+              {LIEN_BOARD_FOLD_PRESS}
+            </button>
+          ) : null}
         </div>
         <div data-lien-board-flow={kind} style={{ display: 'grid', gap: LIEN_BOARD_BIN_GAP_PX }}>
           {flow.map((b) => <Bin key={b.key} bin={b} picked={Boolean(pick?.bins.includes(b.key))} isMobile={isMobile} onPick={onPick} onChip={onChip} pairLit={pairLit} onHover={setPairLit} onCard={cardHandler} press={presses[b.key]} onFootDoor={onFootDoor} footDoorKeys={footDoorKeys} />)}
@@ -800,7 +824,19 @@ export default function LienBoard({
       {printsRow}
       {over}
       {emptyWords}
-      <div ref={gridRef} data-lien-board-grid style={{ position: 'relative', display: binsOpen ? 'grid' : 'none', gridTemplateColumns: layout ? '1fr' : `repeat(${columns.length}, minmax(0, 1fr))`, columnGap: 56, rowGap: 22, alignItems: 'start' }}>
+      {/* Folded, the grid keeps its place and its measure and holds one line: what the flow holds, and the press that opens it. */}
+      <div ref={gridRef} data-lien-board-grid data-folded={folded ? 'yes' : undefined} style={{ position: 'relative', display: binsOpen ? 'grid' : 'none', gridTemplateColumns: layout || folded ? '1fr' : `repeat(${columns.length}, minmax(0, 1fr))`, columnGap: 56, rowGap: 22, alignItems: 'start' }}>
+        {folded ? (
+          <div data-lien-board-folded style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '4px 12px', fontSize: '0.8125rem', color: 'var(--text-muted)', padding: '2px 4px' }}>
+            <span data-lien-board-folded-words>
+              <ValueSentence text={lienBoardFoldedLine([...notices, ...affidavits])} />
+            </span>
+            <button type="button" className="lienJobDoor" data-lien-board-unfold aria-expanded="false" onClick={() => fold(false)} title={LIEN_BOARD_UNFOLD_HINT} style={LINE_DOOR}>
+              {LIEN_BOARD_UNFOLD_PRESS}
+            </button>
+          </div>
+        ) : null}
+        {folded ? null : (
         <svg aria-hidden="true" data-lien-board-arrows style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', overflow: 'visible' }}>
           <defs>
             <marker id="lienBoardArrowHead" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -809,7 +845,8 @@ export default function LienBoard({
           </defs>
           {lines.map((l) => <path key={l.key} data-lien-board-arrow={l.key} data-kind={l.kind} d={l.d} fill="none" stroke={ARROW} strokeWidth="1.3" strokeDasharray={l.kind === 'cross' ? '4 3' : undefined} markerEnd="url(#lienBoardArrowHead)" />)}
         </svg>
-        {columns.map((c) => column(c, c.key === 'notice' ? retainage : c.key === 'affidavit' ? (underAffidavits ?? null) : null))}
+        )}
+        {folded ? null : columns.map((c) => column(c, c.key === 'notice' ? retainage : c.key === 'affidavit' ? (underAffidavits ?? null) : null))}
       </div>
       {pickLine}
       {foot}
