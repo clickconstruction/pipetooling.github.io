@@ -227,11 +227,11 @@ Four numbers come next. The first counts the jobs open now. The second is its sh
 
 **Working on now** lists every job with no plumbing permit yet. Each job has a chip that says where it stands with us. A job we passed stays on the list. Its chip says why we passed.
 
-**Who to ask for** shows what a lookup found about the company. It also names who files their permits. **Who they use** names their plumbers. **Us and them** has our bids and our mark.
+**Who to ask for** shows what a lookup found about the company. It also names who files their permits. **Who they use** names their plumbers. **Us and them** has our bids and our mark. It also names each customer a person tied the company to. Press a customer's name there to open its **Permits** tab.
 
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 
-Two more presses open the page. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders.
+Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page.
 
 ### Mark a builder
 

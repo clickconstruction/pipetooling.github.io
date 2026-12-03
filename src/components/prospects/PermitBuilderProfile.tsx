@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
 import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
 import { byWordWords } from '../../lib/research/builderAnswers'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
@@ -209,7 +210,25 @@ export function PermitBuilderProfile({
                     <ValueSentence text={ourBidsLine(row, todayYmd)} />
                   </div>
                   {byWord && <div style={muted}>{byWord}</div>}
-                  {tied.length > 0 && !byWord && <div style={muted}>Tied to {tied.map((c) => c.name).join(', ')} by a person’s word.</div>}
+                  {/* Each tied customer is a press to its record's Permits tab, which links back here (punch list #465, step 2). */}
+                  {tied.length > 0 && (
+                    <div style={muted} data-profile-tied="">
+                      {byWord ? 'Their record with us: ' : 'Tied to '}
+                      {tied.map((c, i) => (
+                        <Fragment key={c.key}>
+                          {i > 0 ? ', ' : ''}
+                          {c.ids[0] ? (
+                            <Link to={`/customers/${c.ids[0]}?tab=permits`} style={{ color: 'var(--text-link)' }}>
+                              {c.name}
+                            </Link>
+                          ) : (
+                            c.name
+                          )}
+                        </Fragment>
+                      ))}
+                      {byWord ? '.' : ' by a person’s word.'}
+                    </div>
+                  )}
                   <div>
                     <ValueSentence text={markLine(row)} />
                   </div>

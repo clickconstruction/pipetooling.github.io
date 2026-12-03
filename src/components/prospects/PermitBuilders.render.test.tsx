@@ -109,6 +109,10 @@ describe('Builders, Our bids', () => {
     // No builder's permits in this city name a plumber, so the sheet says nothing of one.
     expect(within(sheet).getByText('Our bids: 4 priced, 2 won, the last on Oct 14.')).toBeTruthy()
     expect(within(sheet).getByText('1 of them is with Ridgeway Builders, tied to this name by a person’s word.')).toBeTruthy()
+    // The page behind the sheet links to the tied customer's record, its Permits tab (punch list #465, step 2).
+    const tied = document.querySelector('[data-profile-tied]') as HTMLElement
+    expect(tied.textContent).toBe('Their record with us: Ridgeway Builders.')
+    expect(within(tied).getByRole('link', { name: 'Ridgeway Builders' }).getAttribute('href')).toMatch(/^\/customers\/c[12]\?tab=permits$/)
   })
 
   it('says it on a phone card too', async () => {
