@@ -13,7 +13,7 @@ summary: >
   of a day as one quiet line.
 next: The four live looks, each in its fragment under *The look owed*, and finding 866's look, under *Finding 866* on this card. Then the owner reads what steps 2, 3 and 4 chose that the card did not say (under *Left to do*).
 size: M as a train of four (M · S · S · S); left: none to build
-blocker: Nothing to build. My time's week list draws no gap line yet: its rows belong to punch list #469's next piece, so the line there waits for that thread.
+blocker: Nothing to build. My time's week list draws no gap line, by the person's answer of 2026-12-03 on punch list #469's call W3.
 opinion: build — both presses already exist as clock out and clock in, so the first step is small and gives her what she asked for
 ---
 
@@ -120,7 +120,7 @@ Each step is one pull request with its release note, its fragment and its guide.
 
 - **Nothing is left to build.** Step 2 is PR #10699 and step 4 is v2.9217.
 - **The live looks** of step 1 (v2.9178), step 2 (PR #10699), step 3 (v2.9203) and step 4 (v2.9217). Each is in its fragment under *The look owed*. Steps 1, 3 and 4 are on a ZZ Test person with the live-write slot. Step 2 is read only unless a day has to be made.
-- **The gap line on My time's week list.** Step 2 drew the line on People → Hours and in the My Time day editor. The rows of the week's detail (`DashboardMyTimeSection.tsx`) belong to punch list #469's next piece, so the line there waits for that thread.
+- **The gap line on My time's week list: closed, not drawn.** Step 2 drew the line on People → Hours and in the My Time day editor. The week's detail (`DashboardMyTimeSection.tsx`) is one row a job for the whole week, so no two sessions sit side by side there. Asked on 2026-12-03 as punch list #469's call W3, the person pressed *No, close the line*.
 - **What step 2 chose that the card did not say.** People → Hours draws a day in lists by status, so the gaps are measured in the active, pending and approved lists together and the line sits beside the later session, with the person's name where it is not between its two sessions. A salaried person's scheduled lunch draws the line too, since the card said *any gap*. A list sorted by length draws none.
 - **What step 4 chose that the card did not say.** *Done for the day* ends the break first, at once. The day is read after that, and the list opens in a window of its own only when the day holds a bid. As built in v2.9217 an estimator got the window on an empty day too, by the clock out's rule. The walker met that on the live site (finding 866, below) and v2.9278 took the estimator's case out. A day with no bid and a read that fails draw nothing. The window can be closed without keeping, and My time still keeps the list later for the roles that have it there.
 - **What step 3 chose that the card did not say.** On Job Mode, Back to work is in a band under the card's header at a desk and on the bar's small row on a phone. Break is not offered there on the way to a job. A phone bar of six presses keeps two rows.
