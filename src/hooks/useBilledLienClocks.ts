@@ -4,6 +4,7 @@ import { withSupabaseRetry } from '../utils/errorHandling'
 import { chunkIds, fetchAllRowsChunkedIn } from '../lib/supabasePaging'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 import type { BilledLienClockJob, BilledLienClock } from '../lib/jobs/billedLienClock'
+import { isRecordedRelease } from '../lib/jobs/lienDeadlines'
 
 /** A billed job as the lien clock reads it, and its clock. The types live in `src/lib/jobs/billedLienClock.ts`, so the lien calendar's kernel can name them without reading this hook (punch list #434). */
 export type { BilledLienClockJob, BilledLienClock }
@@ -121,7 +122,8 @@ export function useBilledLienClocks(jobs: ReadonlyArray<BilledLienClockJob> | nu
                 // served_at and serve_due are `date` columns.
                 serviceByJob.set(r.job_id, { servedYmd: r.served_at ? r.served_at.slice(0, 10) : null, serveDueYmd: r.serve_due ? r.serve_due.slice(0, 10) : null }) // tz-ok: job_lien_filings.served_at and serve_due are date columns
               }
-            } else if (r.kind === 'release_of_record') {
+            } else if (isRecordedRelease(r)) {
+              // The county's day alone (v2.9213, finding 831): a release saved with no county day is not a release yet, so its saved day stops no clock.
               const prev = releasedByJob.get(r.job_id)
               if (!prev || when > prev) releasedByJob.set(r.job_id, when)
             }

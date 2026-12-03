@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { PORTAL_COMPANY } from '../_shared/portalCompany.ts'
 import { linkOrigin, openSigningCode, readSigningCodeFacts, type SigningCodeAnswer, type SigningCodeDeps } from '../_shared/signingCodeOpen.ts'
 import { codeMissingBlanks, codePaperAsksTitle } from '../_shared/signingCodeBlanks.ts'
+import { fileSigningCodeCopyBestEffort } from '../_shared/signingCodeSentCopyFile.ts'
 import { randomCodeToken, randomUrlToken, sha256Hex } from '../_shared/signingCodeToken.ts'
 import type { WalkUpBody } from '../_shared/signingCode.ts'
 import { withOfficePhoneWhenEnded } from '../_shared/officePhone.ts'
@@ -22,6 +23,10 @@ import { withOfficePhoneWhenEnded } from '../_shared/officePhone.ts'
  * its limit, counted in the database. The
  * same name with the same email or mobile on the same code is handed the paper it started, and another name is
  * another person. The rules are `_shared/signingCode.ts`.
+ *
+ * A paper a person starts is filed under Sent copies, once, in the name of whoever showed the code (call S7-1, the
+ * owner's answer of 2026-12-02). It is filed after the open has answered a link and before the reply, best effort: the
+ * link is answered whether or not its copy was kept (`_shared/signingCodeSentCopyFile.ts`). No email goes.
  */
 
 const corsHeaders = {
@@ -66,7 +71,10 @@ serve(async (req) => {
 
     const body = (await req.json().catch(() => ({}))) as WalkUpBody & { token?: unknown; public_origin?: unknown }
     const origin = linkOrigin(body.public_origin, Deno.env.get('ESTIMATE_PUBLIC_ORIGIN') ?? 'https://pipetooling.github.io')
-    return json(await withOfficePhoneWhenEnded(admin, await openSigningCode(admin, deps, { token: body.token, body, origin })))
+    const answer = await openSigningCode(admin, deps, { token: body.token, body, origin })
+    // The sent copy of the paper this link opens: one a paper, and never a reason the link is not answered.
+    await fileSigningCodeCopyBestEffort(admin, { sha256Hex }, answer)
+    return json(await withOfficePhoneWhenEnded(admin, answer))
   } catch (e) {
     console.error(e)
     return json({ status: 500, body: { error: 'Internal error' } })
