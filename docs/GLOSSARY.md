@@ -2328,6 +2328,8 @@ The open tab is a blue pill (`pageTabStyle`), the page's name and its one top he
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
+The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
+Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
 ### The Console's chain
 The company's work from Prospects to Paid as one list, for the coming page *The Console* (v2.9268, punch list #463 step 2;
@@ -2340,8 +2342,6 @@ A person's line has one **door**, the page where the work is done, and `consoleC
 A line names its **reader**, where its count comes from.
 A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
 Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.
-The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
-Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;
@@ -2481,6 +2481,8 @@ the chip on their Users row, the *no login* fact on their rail, the Account lens
 since v2.6789 also the Hire form's end and the roster form's *Also attach a login* box) creates the sign-in on the same id, so nothing that points at the person moves;
 since v2.7901 the desk's form asks *How they sign in*, **Email them a link** (the sign-in email) or **Set a password now** (typed twice, **Attach with this password**, no email: `attachFormProblem` in `src/lib/people/attachLogin.ts`);
 deleting the sign-in detaches it (`on_auth_user_deleted`) and the person stays — the desk's Sign-in row's **Remove the login…** (dev, v2.6532, punch list #266, `detach-login` by the row's id) is the press, with *Attach a login…* the way back on the same id.
+A roster row with no `users` row at all is the other kind of *no login*: a dev's **Invite as user**, on the row's ⋯ or on the desk's *No login* banner, opens the **invite window** (v2.9262, `InviteAsUserModal` over `src/lib/people/inviteWindow.ts`).
+The invite window draws the email with its From, To and Subject before the send, takes a new address on its To line, and restores an archived roster row first.
 A person made by mistake is deleted, not archived, while nothing points at them yet: **Delete…** on the desk's Status row or the row's ⋯ (v2.6789, `delete_fresh_person`, [ACCESS_CONTROL.md](./ACCESS_CONTROL.md)).
 A deleted **test person**, one whose name or card name starts with ZZ, can be put back by a dev for 90 days: the delete keeps a copy of the users row and the workday template, its confirm says so, and **Preview restore** then **Restore** on the person's line in Recently deleted return the users row, the People record, the pay row and the workday template together (v2.8677, punch list #443 row 12, `restore_deleted_test_person`, `restoreFunctionFor`, `freshDeleteConfirmWords`).
 The three hide flags (sample, twin, walk tester) never cover a person with no login: every roster, crew, approval and pay list shows them;

@@ -3649,7 +3649,7 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 ### signing-code-open
 
-**Deployed** 2026-12-02 (UTC), version 3 on prod, with v2.9162, v2.9176 and v2.9182 in it (punch list #471, steps 2 to 4, one merge). `supabase functions list` read it active the same day. v2.9252 (call S7-1, the sent copy of a paper a person starts) **owes a deploy** of this function alone, right after its merge: no other function's bundle reaches its two new files.
+**Deployed** 2026-12-03 (UTC), version 4 on prod, with v2.9252 in it (call S7-1, the sent copy of a paper a person starts), right after its merge. `supabase functions list` read it active the same day, and `npm run check:edge-drift` read every function current. It was this function alone: no other function's bundle reaches its two new files. Version 3, of 2026-12-02 (UTC), held v2.9162, v2.9176 and v2.9182 (punch list #471, steps 2 to 4, one merge).
 
 **Purpose**: A signing code, opened by whoever scanned it (punch list #458, step 4, v2.9071). Public: the code's token is the only key, and the page that calls it has no session. The work is [`_shared/signingCodeOpen.ts`](../supabase/functions/_shared/signingCodeOpen.ts), and since v2.9252 the sent copy of a paper a person starts is filed by [`_shared/signingCodeSentCopyFile.ts`](../supabase/functions/_shared/signingCodeSentCopyFile.ts) over the pure [`_shared/signingCodeSentCopy.ts`](../supabase/functions/_shared/signingCodeSentCopy.ts).
 

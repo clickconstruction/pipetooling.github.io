@@ -93,6 +93,8 @@ A line at the top says what the money says. Green means the bills read paid. Amb
 
 The payment date is already the day of the last payment. It prints on the paper, so check it. The buttons wait while the date is empty or a day still to come. A date before the day the lien was filed asks you once. Press **Keep this date** if it is right. A saved release keeps its date. You can correct it under **The paper** until the county records the release. Press **Print for notarization**. Then press **Save release record**. A lien takes one release, so the save press goes away once it is saved.
 
+The paper names the county, the owner, the legal description and the property address. A line above the buttons says when the paper has a blank line for one of them. It reads like *The paper has a blank line for the owner of record.* Property facts are fixed in the customer's address book. Fix them before you print. The buttons do not wait on it.
+
 The leader signs the paper before a notary.
 
 You can print the release with the day's other releases. Read [Print the releases in the run](#print-the-releases-in-the-run) below.

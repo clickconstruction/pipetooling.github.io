@@ -662,3 +662,24 @@ describe('Release of record: the release’s line takes the county’s stamped c
     expect(folder.puts[0]?.name).toBe('Lien release, Job 2041, the county’s stamped release, scanned.png')
   })
 })
+
+describe('Release of record: the facts the paper would print blank are named before the save (finding 825, v2.9234)', () => {
+  const blanks = () => document.querySelector<HTMLElement>('[data-lien-release-blanks]')
+
+  it('says nothing on a job whose property facts are whole', () => {
+    draw({ job: paid() })
+    expect(blanks()).toBeNull()
+  })
+
+  it('names the owner and the legal description on a job with no property record, and leaves the presses live', () => {
+    draw({ job: paid(), linkedAddress: null })
+    expect(blanks()!.dataset.lienReleaseBlanks).toBe('owner legal')
+    expect(blanks()!.textContent).toBe('The paper has a blank line for the owner of record and the legal description. Property facts are fixed in the customer’s address book. Fix them before you print, or the release prints with the lines blank.')
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('is not asked of a saved release, which prints as it was saved', () => {
+    draw({ job: paid(), linkedAddress: null, filings: [lien() as never, release() as never] })
+    expect(blanks()).toBeNull()
+  })
+})
