@@ -2,7 +2,7 @@
 name: "A broken client deploy is caught before it merges, and seen within minutes when it is not"
 number: 480
 group: close
-status: built 2026-12-03 (UTC) · all six steps are on main · a broken page was read turned back on a runner, and the live site was read naming its merge 14 minutes after it · left: the by-hand proof that a failed deploy opens the issue and the next green one closes it
+status: built 2026-12-03 (UTC) · all six steps are on main and each proof is read · a broken page was turned back on a runner, the live site named its merge 14 minutes after it, and a deploy failed on purpose opened one issue that the next green deploy closed · left: the word that closes the card
 summary: >
   On 2026-12-02 a merged change put the words of a source file's name in a comment in the page's
   shell. The deploy's own check refuses a built page that holds those words. Every client deploy
@@ -11,10 +11,10 @@ summary: >
   after the merge, because only the deploy builds the client. This card moves that check to where
   a PR fails on it, makes a failed deploy on main reach a person or a session, and gives a way to
   read which commit is live. Step 1 measures what a build would add to the merge queue.
-next: The by-hand proof of step 4, on a yes, since GitHub mails the issue it opens. A throwaway branch fails a deploy on purpose, the issue is read opened, the next green deploy of main is read closing it, and the branch is deleted. Then this card closes on a word.
-ask: owner · decide · May a throwaway branch fail a deploy on purpose, to see the issue open and close? GitHub mails that issue.
-size: M as a train of six (XS · S · S · S · S · XS); left: the by-hand proof (XS)
-blocker: A yes for the by-hand proof. It opens a real GitHub issue, and GitHub mails it to whoever watches the repo.
+next: The card closes on a word. Nothing is left to build or to prove.
+ask: owner · decide · Every step is on main and each proof is read. Does the card close?
+size: M as a train of six (XS · S · S · S · S · XS); left: nothing to build
+blocker: None. It waits on the word that closes it.
 ver: v2.9211 · 9215 · 9253 · 9254
 opinion: build — twenty-nine merges went unseen on the live site for two hours, and the same hole is open for any change to the page's shell
 mockup: not required — workflows and scripts. No screen changes.
@@ -165,17 +165,16 @@ installed for the check, or the build can skip the cards there, was not read.
 
 ## Where it stands
 
-Read on `main` at `e5691aeb13`, 2026-12-03 (UTC). All six steps are on `main`. One proof is left, and it waits on a yes.
+Read on `main` on 2026-12-03 (UTC). All six steps are on `main`, and each proof the card names is read.
 
 - **Step 1, the measurement: made** on 2026-12-02 (UTC), from GitHub's record of finished runs. It is under *Step 1's measurement*. Nothing was built.
 - **The four calls: answered** on 2026-12-02 (UTC), each by the card's pick. They are under *The owner's answers*.
 - **Step 2, the deploy's checks as one script: on `main`** (v2.9211, pull request #10695, merged 2026-12-02 22:31 UTC). `scripts/check-built-page.mjs` over `scripts/lib/builtPage.mjs`, a test for each refusal, and `deploy.yml`'s **Verify build output** step runs it. Its first deploy was read green (run 46985831106): the step printed the page and the line *Build output verified*.
 - **Step 3, the build on the merge queue's build: on `main`** (v2.9253, pull request #10747, merged 2026-12-03 03:47 UTC). A fourth job in `ci.yml`, **build the page and check it**, runs `vite build` and step 2's script in the merge queue alone. Its first run was that pull request's own queue build (run 47028360142): green, 3 min 32 s for the whole job, the `vite build` 2 min 3 s, the page verified. Before the merge it was proven on a runner by a throwaway pull request (#10697, closed and never merged): a clean page read green (run 46961835437), and a page with the source file's name in a comment read red at the check, after a build that passed (run 46968509673).
-- **Step 4, one issue from a failed deploy: on `main`** (v2.9215, pull request #10700, merged 2026-12-02 22:36 UTC). It is a workflow of its own, `deploy-issue.yml`, started when a deploy run finishes, so the deploy never waits on it. Read on 2026-12-03 at 03:36 UTC: it had run 31 times, each green, and each planned nothing after a green deploy. No deploy has failed since, so no issue has ever been opened. **Its by-hand proof is not made.** It opens a real issue that GitHub mails, so it waits on a yes.
+- **Step 4, one issue from a failed deploy: on `main`** (v2.9215, pull request #10700, merged 2026-12-02 22:36 UTC). It is a workflow of its own, `deploy-issue.yml`, started when a deploy run finishes, so the deploy never waits on it. After a green deploy it plans nothing: read on 31 runs by 2026-12-03 03:36 UTC, each green. **Its by-hand proof is made,** on the yes of the person at the keyboard on 2026-12-03 (UTC). A throwaway branch held a `deploy.yml` of one job that fails on purpose, under a concurrency group of its own, and was started by hand (run 47033725937, failed at 04:14 UTC). The workflow made the label `deploy-failed` and opened issue #10758 at 04:14:43. The issue named the job, the run, the branch as started by hand, the commit, and that 5 merges on `main` were not live. `npm run check:live` named the issue while the site was behind. The next green deploy of `main` (run 47031224607) closed it at 04:15:54 with a line that named the run and its commit. The branch is deleted. No issue is open.
 - **Step 5, the live commit: on `main`** (v2.9254, pull request #10748, merged 2026-12-03 03:17 UTC). The deploy writes `build.json` beside the page, and `npm run check:live` reads it and says how many merges are not live. Read on the live site at 03:32 UTC: `npm run check:live -- 10748` exited 0, 14 minutes after the merge. The file named the deploy's commit and its run (47026471355).
 - **Step 6, the rule: on `main` with this card's own pull request.** `AGENTS.md` item 9 says a thread that merges a client change reads it on the live site with `npm run check:live`, never the merge alone. `docs/TROUBLESHOOTING.md` → *A deploy of `main` that failed* holds how the check, the issue and the queue's build job work. The hand-off prompts live outside the repo. Asked on 2026-12-03 (UTC) whether they may be amended to say the same, the person at the keyboard said yes, as the managing session of run 19 relayed it. That session amends them.
 
 ## Left to do
 
-1. The by-hand proof of step 4, on a yes. A throwaway branch whose `deploy.yml` is one job named `build` that runs `exit 1`, with its `concurrency` group renamed so it never holds the real one, started with `gh workflow run deploy.yml --ref <branch>`. The issue is read opened with the label `deploy-failed`. The next green deploy of `main` is read closing it. The branch is deleted.
-2. This card closes on a word, once that proof is read.
+Nothing to build and nothing to prove. The card closes on a word.
