@@ -590,9 +590,9 @@ export default function LienInstrumentsModal({
     let cancelled = false
     void (async () => {
       try {
-        const { data, error } = await supabase.rpc('lien_retainage_standing' as never, { p_job_id: standingJobId, p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never)
+        const { data, error } = await supabase.rpc('lien_retainage_standing', { p_job_id: standingJobId, p_within_days: LIEN_DESK_STARTED_READ_DAYS })
         if (cancelled || error) return
-        const row = (Array.isArray(data) ? data[0] : data) as { on_desk?: boolean | null; why_off?: string | null } | null | undefined
+        const row = Array.isArray(data) ? data[0] : null
         if (row) setRetainageStandingRow({ jobId: standingJobId, on_desk: row.on_desk ?? null, why_off: row.why_off ?? null })
       } catch {
         // no answer: the tab offers no desk door
