@@ -18,7 +18,7 @@ summary: >
   prompt was drawn for the owner first, and the owner said yes to the drawing. The override
   and its prompt are built (v2.9264), and so are the seven-day wait (v2.9265) and the job with
   no payment (v2.9267). None of the three is merged yet.
-next: merge the three PRs in order, and push migration `20261203033500` right after v2.9264 merges.
+next: merge the three PRs in order, and push migration `20261203044629` right after v2.9264 merges.
 size: S (client only)
 blocker: Nothing. v2.9264 owes one `supabase db push` right after its merge.
 opinion: draw first — the owner asked for a prompt strong enough for a person who is only clicking, and wants to see it before it is built; the change also moves three rules of theirs that the database enforces
