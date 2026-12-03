@@ -14,6 +14,7 @@
  * Pure: no React, no supabase.
  */
 import type { QuickSendPlan } from '../contractsQuickSend'
+import { andList } from './assemble'
 
 export const READ_THE_PAPER = {
   press: 'Read the paper',
@@ -28,6 +29,16 @@ export const READ_THE_PAPER = {
   failed: 'The paper could not be read.',
   tryAgain: 'Try again',
 } as const
+
+/**
+ * What the window says under a paper that holds blanks nobody fills (v2.9281). The signer reads each as a line to
+ * write on, and so does this window, so the note keeps the names the lines stand for. Null when there is none.
+ */
+export function ruledBlanksNote(names: readonly string[]): string | null {
+  if (names.length === 0) return null
+  if (names.length === 1) return `The signer reads a line to write on where the paper says ${names[0]}. Nothing fills it.`
+  return `The signer reads a line to write on for each of these ${names.length} blanks: ${andList(names)}. Nothing fills them.`
+}
 
 /** A paper's words and the format they are written in. */
 export type PaperWordsToRead = { body: string; format: string }

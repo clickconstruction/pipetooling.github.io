@@ -9,6 +9,7 @@
  * stood in the page so they run in the order they ran. The page keeps the trade that is
  * picked, its loading and error lines, and the role load's own effect.
  */
+import { BID_LIST_SELECT } from '../lib/bids/bidListSelect'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { supabase } from '../lib/supabase'
 import { loadBidEntryRecency } from '../lib/bids/bidEntryRecency'
@@ -22,14 +23,6 @@ import type { Bid } from '../types/bids'
 import type { Database } from '../types/database'
 import { withSupabaseRetry } from '../utils/errorHandling'
 
-/**
- * The board's bid row with its joins. Typed as a plain string: the literal grew past what
- * supabase-js's select parser will walk ("Type instantiation is excessively deep", TS2589, on
- * CI's tsc once `development:development_id(id, name)` joined it); the rows are cast to `Raw`
- * below either way.
- */
-const BID_LIST_SELECT: string =
-  '*, customers(*), bids_gc_builders(*), estimator:users!bids_estimator_id_fkey(id, name, email), account_manager:users!bids_account_manager_id_fkey(id, name, email), service_type:service_types(id, name, color), development:development_id(id, name)'
 
 type GcBuilder = Database['public']['Tables']['bids_gc_builders']['Row']
 type Customer = Database['public']['Tables']['customers']['Row']

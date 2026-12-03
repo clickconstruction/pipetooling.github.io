@@ -1935,6 +1935,8 @@ export default function Settings() {
           active={activeSettingsTab === 'settings-advanced-tools'}
           isDev={myRole === 'dev'}
           onRoleMaybeChanged={() => { void loadData() }}
+          userId={authUser?.id ?? null}
+          role={myRole}
         />
       )}
 

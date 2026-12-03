@@ -241,6 +241,7 @@
     "../supabase/functions/_shared/paintedMapLink.ts",
     "../supabase/functions/_shared/paperBlankValues.ts",
     "../supabase/functions/_shared/paperChecks.ts",
+    "../supabase/functions/_shared/paperRuledBlanks.ts",
     "../supabase/functions/_shared/paperSignedNotice.ts",
     "../supabase/functions/_shared/paperSigner.ts",
     "../supabase/functions/_shared/paperSitePrint.ts",

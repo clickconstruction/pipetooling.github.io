@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { bidDayRowLine, type BidDayList, type BidDayRow } from '../../lib/clock/bidDay'
+import { BID_DAY_EMPTY_LEAD, bidDayEmptyWords, bidDayRowLine, type BidDayList, type BidDayRow } from '../../lib/clock/bidDay'
 import { formatDenverTimeOnly } from '../../utils/dateUtils'
 
 /**
@@ -74,12 +74,15 @@ export default function ClockOutBidDay({
   list,
   board,
   disabled = false,
+  noteBelow = false,
   onToggle,
   onAddFromBoard,
 }: {
   list: BidDayList
   board: ReadonlyArray<{ id: string; name: string }>
   disabled?: boolean
+  /** True on the clock out's sheet, which asks for a typed note under the list. The empty words name it only there. */
+  noteBelow?: boolean
   onToggle: (bidId: string) => void
   onAddFromBoard: (bidId: string) => void
 }) {
@@ -122,8 +125,8 @@ export default function ClockOutBidDay({
           </>
         ) : (
           <div style={{ marginTop: 6, padding: 14, border: '1px dashed var(--border-strong)', borderRadius: 8, background: 'var(--bg-muted)' }}>
-            <strong style={{ display: 'block' }}>The app saw no bid today.</strong>
-            {list.opened.length > 0 ? 'Tick a bid below to add it, or say what you did.' : 'Add the bids you worked on, or say what you did below.'}
+            <strong style={{ display: 'block' }}>{BID_DAY_EMPTY_LEAD}</strong>
+            {bidDayEmptyWords({ opened: list.opened.length, board: board.length, noteBelow })}
           </div>
         )}
       </div>

@@ -227,8 +227,8 @@ export type OverviewStep = {
   empty: EmptyWords | null
   facts: Array<{ value: string; words: string }>
   press: OverviewPress | null
-  /** A second, quieter press under the facts: the Identify box opens the sheet the three counts are read against. */
-  also?: OverviewPress | null
+  /** Quieter presses under the facts: the Identify box opens the sheet the three counts are read against, and Builders, who is building (punch list #465). */
+  also?: readonly OverviewPress[]
   /** The step's own address, which the step row over a funnel's tabs opens. */
   home: string
   /** What carries a row to the next step. */
@@ -289,6 +289,8 @@ export const OVERVIEW_DOORS = {
   skim: '/prospects?tab=permits',
   /** The skim with the sheet of what we want open over it (punch list #464, step 2). */
   sheet: '/prospects?tab=permits&sheet=1',
+  /** Builders: every company on the permits, each a press from its page (punch list #465, step 2). */
+  builders: '/prospects?tab=permits&view=builders',
   deck: '/prospects?tab=follow-up',
   convert: '/prospects?tab=convert',
   roll: '/prospects?tab=roll&roll=everyone',
@@ -325,7 +327,10 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
       empty: p && p.onFile === 0 ? emptyWords({ kind: 'data', noun: 'permits on file', page: { label: 'Permits', tail: 'reads the cities each morning.' } }) : null,
       facts: p ? identifyFacts(p.waiting, c.bands ?? null) : [],
       press: { label: 'Skim permits', to: OVERVIEW_DOORS.skim },
-      also: { label: 'What we want', to: OVERVIEW_DOORS.sheet },
+      also: [
+        { label: 'What we want', to: OVERVIEW_DOORS.sheet },
+        { label: 'See who is building', to: OVERVIEW_DOORS.builders },
+      ],
       then: `Then: Investigate keeps one. ${val('n', n(p?.skimmed ?? 0))} skimmed so far.`,
     }),
     step('jobs', 'permits', doors.permits, 'The office and the estimators decide on the permits kept.', {

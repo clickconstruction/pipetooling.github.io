@@ -37,6 +37,14 @@ Open a day that kept a list, and its bids show above the day's hours. Each bid i
 
 You can keep the list more than once a day. If you are on salary and never clock out, keep the list here before you stop. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
 
+## Read the week job by job
+
+Under the picture, press **This week detail**. Each row is one job with its time for the week. Press a row to see the notes you typed.
+
+Did you keep a list of bids on a day at the office? Then the office row reads {{chip:gray|Bids · 7}}. The number is the bids you kept that week. Hold the pointer on the row to see the office job.
+
+Open that row to see the bids as labels above your notes. A label says what was done on the bid. A label has no hours.
+
 ## When a day is marked
 
 A day with an amber mark is a day nobody clocked out of. The clock stopped itself at midnight, so the time on it is too long.

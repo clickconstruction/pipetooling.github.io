@@ -2,6 +2,7 @@ import { useEffect, useMemo, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { parseContractPreviewEntry } from '../lib/contractBookPreviewHandoff'
 import { renderContractBodyToSafeHtml } from '../lib/renderContractBodyToSafeHtml'
+import { ruleBlanksInHtml } from '../../supabase/functions/_shared/paperRuledBlanks'
 import { buildContractRichTextDocument, type ContractBookExportEntry } from '../lib/contractRichTextDocument'
 
 /**
@@ -99,7 +100,8 @@ export default function ContractBookPreview() {
     )
   }
 
-  const bodyHtml = renderContractBodyToSafeHtml(entry.book_body_html, entry.book_body_format)
+  // The page that prints: a blank nobody fills is a line to write on (v2.9281). Download keeps the name, to edit.
+  const bodyHtml = ruleBlanksInHtml(renderContractBodyToSafeHtml(entry.book_body_html, entry.book_body_format))
 
   return (
     <div data-theme="light" style={pageBgStyle}>
