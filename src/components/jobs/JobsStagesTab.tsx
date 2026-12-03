@@ -169,6 +169,7 @@ import { moveAsks, moveMoment } from '../../lib/tellCustomer/moveOffer'
 import type { MoveMoment } from '../../lib/tellCustomer/tellCustomer'
 import GcOnNoticeModal from './GcOnNoticeModal'
 import { useLienDeskData } from '../../hooks/useLienDeskData'
+import { useLienWindowReturn } from '../../hooks/useLienWindowReturn'
 import { buildLienDeskMoneyCard, lienDeskCount as lienDeskCountOf } from '../../lib/jobs/lienDeskMoneyCard'
 import { syncLienDeskAfterRecord } from '../../lib/jobs/lienDeskIo'
 import LienReleaseModal from './LienReleaseModal'
@@ -851,7 +852,7 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
     job: JobWithDetails
     invoice: JobsLedgerInvoice | null
     /** The forecast's Send notice… door lands on the § 53.056 tab. */
-    initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'
+    initialTab?: 'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'
     /** The Lien desk's months for the notice (v2.3405). */
     noticeMonths?: string[] | null
     /** Open with the last day of work's line editing (v2.4735). */
@@ -1542,6 +1543,9 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
     }
   })
   const jobDetailModal = useJobDetailModal()
+  // Finding 873, call 1: a Retainage tab door closes the Lien window for Edit Job. Once Edit Job closes after a save,
+  // the window opens again on the Retainage tab, which reads the job as it is now.
+  const lienWindowReturn = useLienWindowReturn<JobWithDetails>(Boolean(jobDetailModal?.isOpen), (job) => setLienInstrumentsModal({ job, invoice: null, initialTab: 'retainage' }))
   // Jobs on a map (v2.3398): the board fetches a section's rows only while that section is open,
   // so with the sections folded the map drew one pin. The card flags that it is showing; the
   // effect asks for every live section's scope and re-asks as the snapshot / merged set changes —
@@ -4701,9 +4705,11 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
           navigate(lienWindowDeskDoorHref(jobId, deskKind))
         }}
         // Finding 873: the Retainage tab's doors to Edit Job, on the row that holds the missing fact. The window closes first.
+        // Once Edit Job closes after a save, the window opens again on the Retainage tab (`useLienWindowReturn`).
         onOpenEditJob={(jobId, focus) => {
+          if (lienInstrumentsModal) lienWindowReturn.arm(lienInstrumentsModal.job)
           setLienInstrumentsModal(null)
-          tryOpenEditJob(jobId, { onSaved: () => { void loadJobs(); refetchLienDesk() }, ...lienFocusEditJobOptions(focus) })
+          tryOpenEditJob(jobId, { onSaved: () => { lienWindowReturn.saved(); void loadJobs(); refetchLienDesk() }, ...lienFocusEditJobOptions(focus) })
         }}
         onOpenRelease={openLienReleaseFromRow ? (job) => openLienReleaseFromRow({ job, invoice: null }) : undefined}
         onRecorded={() => {

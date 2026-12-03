@@ -1,4 +1,4 @@
-# 20261203221600_lien_retainage_standing.sql (2026-12-03, v2.9298)
+# 20261203230200_lien_retainage_standing.sql (2026-12-03, v2.9298)
 
 For one job, whether the Lien desk's Retainage list holds it, and when it does not, why. Punch list #486, finding 873. The owner's answer of 2026-12-03 on how the Lien window's Retainage tab should know: "a read for one job or we can do the other method instead of this, your call".
 

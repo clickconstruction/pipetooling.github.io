@@ -1,4 +1,4 @@
--- For one job, whether the Lien desk's Retainage list holds it, and why not (20261203221600, punch list #486,
+-- For one job, whether the Lien desk's Retainage list holds it, and why not (20261203230200, punch list #486,
 -- finding 873): lien_retainage_standing. Here six made-up jobs, one for each answer the read can give, and each of
 -- the nine roles through RLS: the office (a dev, a leader, a controller, an assistant) is answered, anyone else gets
 -- no row, and a caller with no sign-in cannot call it. The read is held to the desk's own list: every job it calls

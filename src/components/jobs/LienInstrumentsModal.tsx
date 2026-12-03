@@ -1365,7 +1365,8 @@ export default function LienInstrumentsModal({
     todayYmd: todayYmdLocal(),
     contractEndedOn: contractFacts.contractEndedOn,
     held: contractFacts.held,
-    goesTo: retainageGoesTo(isSub, job?.gc_customer_id ? payerRows[job.gc_customer_id]?.name || (job.gcCustomer?.name ?? '') : ''),
+    // The GC as this window read the job, so one added a moment ago in Edit Job is named (finding 874's rule).
+    goesTo: retainageGoesTo(Boolean(effJob?.gc_customer_id), effJob?.gc_customer_id ? payerRows[effJob.gc_customer_id]?.name || (effJob.gcCustomer?.name ?? '') : ''),
     pile: deskRetainagePile ?? null,
     mailed: retainageFiling && retainageMailedYmd ? { ymd: retainageMailedYmd, copies: (lienStopProof(retainageFiling, { isSub })?.envelopes ?? []).map((e) => ({ who: e.who, line: e.line })), hasPage: retainageStop >= 0 && Boolean(filingSnapshotPage(retainageFiling, { issuer, jobNumber })) } : null,
     // The job as this window read it, so a GC added a moment ago in Edit Job counts (finding 874's rule).

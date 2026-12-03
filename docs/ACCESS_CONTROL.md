@@ -1080,7 +1080,7 @@ While the job's last check has not cleared the prompt is not offered: an assista
 The money-still-open press is held on the server too: since migration `20261203044629` the trigger of v2.8742 takes a new `release_of_record` row that gains `releasedUnpaidReason` from the office (`is_office_staff`) only when `fields.releaseOverride` carries the caller's own id, the three boxes true, a note, and a reason equal to `releasedUnpaidReason`, and refuses anyone but the three who writes or changes `fields.releaseOverride` any other way.
 A leader, a controller and a dev pass the trigger with or without the record, and the screen asks them for it too.
 
-**Whether the Lien desk lists a job for retainage** (v2.9298, `20261203221600_lien_retainage_standing.sql`, finding 873): `lien_retainage_standing(job, days ahead)` is `SECURITY DEFINER` and answers the office alone (`is_office_staff()`: a dev, a leader, a controller, an assistant), the same four `list_lien_retainage_windows` answers.
+**Whether the Lien desk lists a job for retainage** (v2.9298, `20261203230200_lien_retainage_standing.sql`, finding 873): `lien_retainage_standing(job, days ahead)` is `SECURITY DEFINER` and answers the office alone (`is_office_staff()`: a dev, a leader, a controller, an assistant), the same four `list_lien_retainage_windows` answers.
 It hands back the job's id, whether the list holds it and one of five words for why not, and no name, address or amount.
 Anyone else gets no row, and the Lien window's Retainage tab then draws no desk door.
 The tab's doors to Edit Job are drawn for those four alone (`isLienOffice`).

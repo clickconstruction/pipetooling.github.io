@@ -138,13 +138,13 @@ Press {{button:blue|Open it on the Lien desk ›}} to work on the notice. The no
 
 A mailed notice shows the day it was mailed and each copy's mail number. Press **See the page as it was mailed ›** to read the paper.
 
-A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. Edit Job opens on *Our contract on this job*, with a ring around it. Set the day there and save.
+A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. Edit Job opens on *Our contract on this job*, with a ring around it. Set the day there and save. Then close Edit Job. The Lien window opens again on the **Retainage** tab, and the tab counts the days.
 
 ### When the Lien desk does not list the job
 
 The Lien desk lists a job for a retainage notice only when four things are true. The job has a general contractor over it. Retainage held is recorded on it. It is not marked uncollectible. Its last day to send is no more than 7 days back.
 
-On any other job the tab offers the press that sets the missing fact. Each one opens Edit Job on the right row. Only the office sees these presses.
+On any other job the tab offers the press that sets the missing fact. Each one opens Edit Job on the right row. Only the office sees these presses. After you save and close Edit Job, the Lien window opens again on the **Retainage** tab.
 
 - **Add the general contractor ›** shows on a job with no general contractor. A retainage notice goes to the owner and the general contractor.
 - **Set the retainage held ›** shows when the day is set and no retainage is recorded.

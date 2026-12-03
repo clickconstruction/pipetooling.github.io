@@ -14,7 +14,7 @@ summary: >
 next: Push the one migration right after v2.9298 merges. Then the owner looks at the live tab on a ZZ Test job, with its doors.
 ask: owner · look · Look at the live Retainage tab on a ZZ Test job: each door lands where its words say.
 size: S, built; left: the push and the look
-blocker: The push of `20261203221600`, then the owner's look.
+blocker: The push of `20261203230200`, then the owner's look.
 ver: v2.9298
 opinion: close out — the tab is live and its doors are mended; the push and the owner's look are left
 mockup: to-dos/lien-window-retainage-tab/mockup.html
@@ -91,7 +91,7 @@ Two sheets, answered the same day through the managing session.
 - **How the tab knows:** the owner first picked "Widen the desk's list", then on the second sheet typed "a read for one job or we can do the other method instead of this, your call". The read for one job was taken: `lien_retainage_standing`, built on the desk's own list function. The desk's list, piles and counts are unchanged.
 - **A controller:** "Add the controller". The desk's list already answers a controller, so the read answers the same four: a dev, a leader, a controller, an assistant.
 
-It owes one migration, `20261203221600_lien_retainage_standing.sql`, pushed right after the merge.
+It owes one migration, `20261203230200_lien_retainage_standing.sql`, pushed right after the merge.
 
 ## What it would take
 
