@@ -134,7 +134,7 @@ export function PartnershipJobReviewTab({
               threshold_pct: threshold,
               jobs: eligible.map((r) => ({ job_id: r.job_id, label: r.label, share_pct: shareOfHours(r.partner_hours, r.total_hours) })),
             },
-          } as unknown as Json,
+          } as unknown as NonNullable<Json>,
           actor_user_id: authUser?.id ?? null,
         })
         setAutoAddedNote(
@@ -208,7 +208,7 @@ export function PartnershipJobReviewTab({
     await supabase.from('partnership_events').insert({
       partnership_id: partnershipId,
       event_type: 'config_changed',
-      patch: { auto_threshold_pct: { from: autoThresholdPct, to: next } } as unknown as Json,
+      patch: { auto_threshold_pct: { from: autoThresholdPct, to: next } } as unknown as NonNullable<Json>,
       actor_user_id: authUser?.id ?? null,
     })
     setThresholdEditing(false)
@@ -311,7 +311,7 @@ export function PartnershipJobReviewTab({
           session_ids: ids,
           hours: summary.hours,
         },
-      } as unknown as Json,
+      } as unknown as NonNullable<Json>,
       actor_user_id: authUser?.id ?? null,
     })
     setMovedNote(`Moved ${summary.count} session(s) · ${summary.hours.toFixed(1)} h to ${moveTarget.label}`)

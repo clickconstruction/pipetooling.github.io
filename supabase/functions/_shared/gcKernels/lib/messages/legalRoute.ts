@@ -101,7 +101,7 @@ type LienFilingRow = {
   created_by: string | null
   document_note: string
   document_url: string
-  fields: Json
+  fields: NonNullable<Json>
   filed_at: string | null
   id: string
   invoice_ids: string[]
@@ -111,10 +111,11 @@ type LienFilingRow = {
   packet_id: string | null
   printed_claim: number | null
   recording_number: string
-  sends: Json
+  sends: NonNullable<Json>
   serve_due: string | null
   served_at: string | null
   voided_at: string | null
+  job_activity_line_lien_notice: undefined | null
 }
 type LienDeskItemRow = {
   approval_mode: string | null
@@ -124,7 +125,7 @@ type LienDeskItemRow = {
   created_at: string
   drafted_at: string
   drafted_by: string | null
-  fields: Json
+  fields: NonNullable<Json>
   held_at: string | null
   held_by: string | null
   hold_reason: string
@@ -132,7 +133,7 @@ type LienDeskItemRow = {
   id: string
   job_id: string
   kind: string
-  mailed_copies: Json
+  mailed_copies: NonNullable<Json>
   months: string[]
   offer_by: string | null
   offer_pct: number
@@ -163,6 +164,8 @@ type LienDeskItemRow = {
   voided_at: string | null
   word_channel: string
   word_note: string
+  job_activity_line_lien_closed_paid: undefined | null
+  job_activity_line_lien_courtesy: undefined | null
 }
 type DemandLetterTableRow = {
   amount: number
@@ -170,8 +173,8 @@ type DemandLetterTableRow = {
   created_by: string | null
   deadline_date: string | null
   debtor_party: string
-  exhibits: Json
-  fields: Json
+  exhibits: NonNullable<Json>
+  fields: NonNullable<Json>
   id: string
   invoice_ids: string[]
   job_id: string
@@ -182,6 +185,7 @@ type DemandLetterTableRow = {
   sent_method: string
   tracking_number: string
   voided_at: string | null
+  job_activity_line_demand_letter: undefined | null
 }
 type FilingRow = Pick<LienFilingRow, 'id' | 'job_id' | 'kind' | 'created_at' | 'filed_at' | 'served_at' | 'voided_at' | 'sends'>
 type DeskItemRow = Pick<LienDeskItemRow, 'sent_filing_id' | 'fields' | 'voided_at'>

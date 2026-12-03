@@ -17,7 +17,7 @@ ask: owner · decide · A look at one drawing, still to be made. The window that
 size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: steps 2 and 4 to 14
 blocker: Steps 2, 4 to 6 and 10 to 14 have none. Step 7 waits on the owner's look at its drawing. Step 8 is built and owes one push after its merge. Step 9 is built after card #477.
 opinion: build — step 2 next. With step 1 it is the pair that can mislead on a real lien, and a release cannot be taken back once the county records it.
-mockup: not required — each step mends a press, a line or a guard on a screen that is already drawn. A step that redraws a screen draws it then.
+mockup: mockup.html — the window that refuses the void of an affidavit with a live release, and where Take me there lands (call 2, step 7). Every other step mends a press, a line or a guard on a screen that is already drawn.
 ---
 
 # The release road: the faults, and the ones left to mend (#479)
@@ -128,8 +128,9 @@ Lien desk lane's note of run 17 and are not on this card.
    print does. Either press marks the release as out for the notary.
 7. **Voids that leave nothing behind (M). 816.** The void of an affidavit with a live release
    is refused by a window with a **Take me there** press, which brings the person to the release
-   and shows where to press (call 2). The window and its flow are drawn first, and the owner
-   looks at the drawing before this half is built. The other half does not wait: a release's line
+   and shows where to press (call 2). The window and its flow are drawn in
+   [`mockup.html`](mockup.html), *Now* beside the suggestion, and the owner looks at the drawing
+   before this half is built. The other half does not wait: a release's line
    under **Filings on this job** names its lien, its number and its day, and voiding a release
    the county recorded takes words.
 8. **Built, v2.9240. One release a lien (M). 817.** The save is guarded in the client. A rule in the database
@@ -160,6 +161,10 @@ The owner answered on 2026-12-02 (UTC), relayed by the managing session of run 1
 | 1 | May a saved release be corrected in place? | **Yes, until the county's day is kept.** After that it is the county's record. |
 | 2 | What happens when a person voids an affidavit that has a live release? | **The void is refused, by a window with a Take me there press.** The press brings the person to the release and shows where to press. The window and its flow are to be drawn and looked at before they are built. |
 | 3 | A payment day before the day the lien was filed: refused, or asked about? | **Asked once, then taken.** The app counts days and does not judge the law. |
+
+**Call 2, the window once the county has recorded the release (asked as S5-1, answered 2026-12-02).** The owner pressed *Offer a press*, not Close alone. Asked where it leads, the owner typed: *Either the lane draws it first, or The press opens the lien and its release so the person sees the county's record. I'm not sure.* So it is drawn first: [`mockup.html`](mockup.html) gives that window the press **Go to the release of record ›**, which opens the lien's release with the county's day and number lit and voids nothing. Nothing of the window is built until the owner answers on the drawing.
+
+**Answered on the drawing, 2026-12-02.** Asked *Card #479: is the release of record the right place for the press to lead?*, the owner pressed *Yes, build it*. So the window for a release the county has already recorded carries **Go to the release of record ›** beside Close, it leads where the drawing's step 4 shows, and it voids nothing. The whole drawing is the build: the refused void, **Take me there ›**, the lit **Void**, the way back, and this window.
 
 ## Where each lives
 

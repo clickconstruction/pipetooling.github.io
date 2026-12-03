@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordWitnessLine } from './signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordTypedOnCodeName, signedRecordWitnessLine } from './signedRecordWords'
 import { plainSentence } from '../valuesInPlace'
 
 describe('the Signed contract window’s words about its reads', () => {
@@ -112,5 +112,36 @@ describe('the signed record’s Signed and Recorded (finding 788)', () => {
     expect(signedRecordRecordedDay('2026-13-01')).toBe('')
     expect(signedRecordRecordedDay('2026-02-30')).toBe('')
     expect(signedRecordRecordedDay('last week')).toBe('')
+  })
+})
+
+describe('the name typed on a signing code’s page (finding 792)', () => {
+  const CODE = '33333333-3333-4333-8333-333333333333'
+
+  it('is given when the paper came off a code and the signature’s name differs', () => {
+    expect(signedRecordTypedOnCodeName({ signing_code_id: CODE, signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park' })).toBe('Lena Park')
+    // Spaces are closed up, as the code's window closes them.
+    expect(signedRecordTypedOnCodeName({ signing_code_id: CODE, signer_name: '  Lena   Park ', signer_printed_name: 'Lena M. Park' })).toBe('Lena Park')
+  })
+
+  it('is not given when the two names are the same, whatever the case or the spacing', () => {
+    expect(signedRecordTypedOnCodeName({ signing_code_id: CODE, signer_name: 'Lena Park', signer_printed_name: 'Lena Park' })).toBe('')
+    expect(signedRecordTypedOnCodeName({ signing_code_id: CODE, signer_name: 'Lena Park', signer_printed_name: ' lena  PARK ' })).toBe('')
+  })
+
+  it('is not given when the paper keeps one of the two names alone', () => {
+    expect(signedRecordTypedOnCodeName({ signing_code_id: CODE, signer_name: null, signer_printed_name: 'Lena M. Park' })).toBe('')
+    expect(signedRecordTypedOnCodeName({ signing_code_id: CODE, signer_name: 'Lena Park', signer_printed_name: '  ' })).toBe('')
+  })
+
+  it('is never given for a paper that did not come off a code: its signer’s name is one the office wrote', () => {
+    expect(signedRecordTypedOnCodeName({ signing_code_id: null, signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park' })).toBe('')
+    expect(signedRecordTypedOnCodeName({ signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park' })).toBe('')
+    expect(signedRecordTypedOnCodeName({ signing_code_id: '  ', signer_name: 'Lena Park', signer_printed_name: 'Lena M. Park' })).toBe('')
+  })
+
+  it('has a label in plain words that says where the name was typed', () => {
+    expect(SIGNED_RECORD_TYPED_ON_CODE_LABEL).toBe('Typed on the signing code’s page:')
+    expect(plainWordsFailures(SIGNED_RECORD_TYPED_ON_CODE_LABEL)).toEqual([])
   })
 })

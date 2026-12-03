@@ -92,7 +92,7 @@ const usd = (n: number): string => val('amount', `$${Math.round(n).toLocaleStrin
 const on = (ymd: string | null | undefined): string => (dayOf(ymd) ? ` on ${dayOf(ymd)}` : '')
 /** *, 2 days ago* after the day a paper was sent for approval; '' on the day itself or when the day is not known. */
 const ago = (f: Pick<LienRowWhyInput, 'sentOn' | 'waitedDays'>): string => (dayOf(f.sentOn) && f.waitedDays != null && f.waitedDays > 0 ? `, ${val('count', `${f.waitedDays} ${f.waitedDays === 1 ? 'day' : 'days'} ago`)}` : '')
-const PAPER: Record<LienNextUpKind, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice', release: 'release' }
+const PAPER: Record<LienNextUpKind, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice', release: 'release', suit: 'lien' }
 
 /** Where the paper stands in `lienActWords.ts`'s own words, for an act this file adds nothing to. */
 function standing(f: LienRowWhyInput): string {
@@ -210,6 +210,9 @@ export function lienRowWhy(f: LienRowWhyInput): string {
       if (due) return `${waits} The release they asked for in writing is due ${due}.`
       return `${waits} The release waits on the bank.`
     }
+    case 'call_counsel':
+      // The mock-up's own words (punch list #472): the day, then what has not happened.
+      return due ? `The last day to file suit is ${due}. Counsel has not been called.` : 'The last day to file suit is near. Counsel has not been called.'
     case 'note_missed':
       return 'A notice window closed with nothing sent and nothing on record. A notice can no longer cover that month.'
     case 'mail_needs_you':

@@ -19,6 +19,8 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { usePartTies } from '../../hooks/usePartTies'
 import { useSiteMultiplier } from '../../hooks/useSiteMultiplier'
 import SiteLedgerValueTile from './SiteLedgerValueTile'
+import OurPricePaperModal from './OurPricePaperModal'
+import { buildOurPricePaper, OUR_PRICE_DOOR_LABEL, OUR_PRICE_DOOR_TITLE, ourPriceBlockedWords } from '../../lib/materials/ourPricePaper'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { recoveryFailureFromError } from '../../lib/offlineRecoveryState'
 import { TIES_NOT_LOADED_WORDS } from '../../lib/materials/onSiteReadFailed'
@@ -177,6 +179,9 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   // The ledger value (v2.9127): Worth times the site's multiplier. Read only for the readers Worth is drawn for.
   const multiplier = useSiteMultiplier(showMoney ? scope : null)
   const today = todayYmdInAppTz()
+  // The paper a customer sees (punch list #461, step 2): the same rows, prices and multiplier the tile reads, so the paper adds up to it.
+  const [ourPriceOpen, setOurPriceOpen] = useState(false)
+  const ourPricePaper = ourPriceOpen && worth ? buildOurPricePaper(rows, priceFor, multiplier.current?.multiplier, (r) => isLeftOut(r, sitePrices)) : null
   // Same part? is asked of the roles that may answer, and only once the answers so far were read.
   const asks = canTie && ties.available ? samePartAsks(rows, ties.ties, sameWordsKey) : []
   const askOf = new Map(asks.map((a) => [a.row.key, a] as const))
@@ -326,6 +331,21 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
           </span>
         </div>
         {developmentHref ? <Link to={`${developmentHref}?report=materials`} style={{ ...btn, fontWeight: 500 }} title="One Letter paper of every cage and box on the site, by job, by location or by part. It opens on the site’s Development page.">Print the material location report</Link> : null}
+        {/* For the readers of the money alone, once the multiplier is read: the paper is drawn from it. */}
+        {showMoney && worth && multiplier.available ? (
+          <button type="button" style={{ ...btn, fontWeight: 500 }} title={OUR_PRICE_DOOR_TITLE} onClick={() => setOurPriceOpen(true)} data-testid="site-our-price-door">
+            {OUR_PRICE_DOOR_LABEL}
+          </button>
+        ) : null}
+        {ourPriceOpen && worth ? (
+          <OurPricePaperModal
+            site={site}
+            paper={ourPricePaper}
+            blocked={ourPriceBlockedWords({ hasMultiplier: multiplier.current != null, pricedLines: worth.pricedLines })}
+            todayYmd={today}
+            onClose={() => setOurPriceOpen(false)}
+          />
+        ) : null}
       </div>
 
       {/* The names joined here did not load (v2.7175): the rows still add up, each spelling apart, and the screen says so. */}

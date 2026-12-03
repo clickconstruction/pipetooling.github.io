@@ -9,6 +9,7 @@ import { UPDATE_PILL_DOUBLE_PRESS_MS, UPDATE_PILL_WARNED_PRESS_MIN_HEIGHT, UPDAT
 import { AUTO_RELOAD_KEY } from '../lib/autoReload'
 import { __resetUnsavedWorkForTests, holdUnsavedWork, wrapFetchCountingWrites } from '../lib/unsavedWork'
 import { markPhoneSheetOpen, markPhoneWindowOpen, resetPhoneSheetOpenForTests, UPDATE_PILL_BOTTOM, UPDATE_PILL_TOP } from '../lib/phoneSheetOpen'
+import { holdUpdatePillForSigning, resetUpdatePillSigningHoldForTests } from '../lib/updatePillSigningHold'
 import { acquireBodyScrollLock, resetBodyScrollLockForTests } from '../lib/bodyScrollLock'
 
 type SWOpts = { onNeedRefresh?: () => void; onRegisteredSW?: (url: string, reg: unknown) => void }
@@ -204,6 +205,36 @@ describe('UpdatePrompt auto-reload (v2.3740)', () => {
       expect(screen.getByRole('status').getAttribute('data-update-pill')).toBe('bottom')
       act(() => close())
     })
+  })
+
+  it('waits while a paper is open to be signed, and shows the moment it is signed or the page is left (finding 836)', () => {
+    resetPhoneSheetOpenForTests()
+    resetUpdatePillSigningHoldForTests()
+    mount()
+    fireEvent.pointerDown(window)
+    // A signer has the paper open before the new version lands: no pill is drawn over their page.
+    let release = () => {}
+    act(() => {
+      release = holdUpdatePillForSigning()
+    })
+    act(() => swOpts.current?.onNeedRefresh?.())
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.queryByText('A new version is ready.')).toBeNull()
+    expect(updateSW).not.toHaveBeenCalled()
+    // The paper is signed, or the page is left: the pill is there at once, at the bottom, with both presses.
+    act(() => release())
+    const pill = screen.getByRole('status')
+    expect(pill.getAttribute('data-update-pill')).toBe('bottom')
+    expect(screen.getByText('A new version is ready.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+    // A paper opened under a pill already up takes it away until that paper is signed too.
+    act(() => {
+      release = holdUpdatePillForSigning()
+    })
+    expect(screen.queryByRole('status')).toBeNull()
+    act(() => release())
+    expect(screen.getByRole('status')).toBeTruthy()
+    resetUpdatePillSigningHoldForTests()
   })
 
   it('waits while a window that fills a phone is open, and shows at the bottom the moment it closes (finding 351)', () => {

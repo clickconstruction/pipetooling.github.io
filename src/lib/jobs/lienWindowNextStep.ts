@@ -60,6 +60,12 @@ export const LIEN_RELEASE_TAB_SPOT_SELECTOR: Record<LienReleaseTabSpot, string> 
   actions: '[data-lien-release-actions]',
 }
 
+/**
+ * Where **Go to the affidavit ›** lands on the Lien affidavit tab (v2.9230, finding 820): the paper's own presses. On a
+ * tab already picked the press only picked the tab again, the dead press finding 804 mended for the release.
+ */
+export const LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR = '[data-lien-paper-actions]'
+
 export function lienNextStepDaysWords(daysLeft: number | null): string {
   if (daysLeft == null) return ''
   if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? 'day' : 'days'} late`
