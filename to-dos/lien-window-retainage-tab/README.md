@@ -1,21 +1,22 @@
 ---
 name: "Lien window: a tab for the retainage notice"
 number: 486
-group: gated
-status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · nothing is built
+group: close
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276)
 summary: >
   A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
   retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
   a retainage row lands on another paper. The owner was asked what a retainage tab would hold
   and picked the small one. The tab reads the notice: where it stands, its days and who it
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
-  and mailed today. Nothing moves off the desk. The tab is drawn in three states for the
-  owner's look. Nothing is built.
-next: The owner looks at the drawing and answers its three calls. Then the tab is built, client only.
-ask: owner · look · Open the drawing of the Retainage tab and say whether its three states and its place in the tabs are right.
-size: S once the drawing is approved (one tab that reads, a kernel for its lines, the row's door, a guide)
-blocker: The owner's look at the drawing.
-opinion: build — the door on a retainage row lands on the wrong paper today, and the tab only reads what the desk already holds
+  and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
+  took each pick, and it is built.
+next: A look on the live desk at a retainage row's door on a ZZ Test job, in each state.
+ask: owner · look · Press Lien window on a retainage row of the live Lien desk and say whether the Retainage tab reads right.
+size: S, built; left: none to build
+blocker: None to build. The live look is left.
+ver: v2.9276
+opinion: close out — the tab is built as drawn, and the card closes once the live look is taken
 mockup: to-dos/lien-window-retainage-tab/mockup.html
 ---
 
@@ -46,6 +47,8 @@ The tab is drawn in [mockup.html](mockup.html), on 2026-12-03 (UTC). Every name,
 
 ## The calls on the drawing
 
+**Answered 2026-12-03.** The owner took each pick: the tab third, kept on a job with no retainage, and a door to the mailed page.
+
 Three things on the page are for the owner to say. Each has the builder's pick.
 
 1. **The tab's place.** The drawing puts **Retainage** third, after **Notice** and before **Affidavit**. That is the order the papers come due in. *Pick: third, as drawn.*
@@ -58,6 +61,14 @@ Three things on the page are for the owner to say. Each has the builder's pick.
 - The Lien window's path already has a retainage stop. Its card says the notice is drafted and sent on the Lien desk and offers **Open it on the Lien desk ›** (`LienInstrumentsModal.tsx`).
 - The window's tabs are `demand`, `notice`, `affidavit` and `release_record`. The opener's `initialTab` takes one of those four.
 - A mailed retainage notice is a filing of the kind `retainage_53_057` on the job. The window lists it under **Filings on this job**.
+
+## What was built (v2.9276)
+
+- `lienRetainageTab.ts` answers the tab, and `LienRetainageTab.tsx` draws it. It writes nothing.
+- The tab stands third in the Lien window, on every job. A retainage row's **Lien window ›** opens it, with where the notice stands on the desk.
+- The path's retainage stop offers **Open the Retainage tab ›**.
+- **Set the day our contract ended ›** goes to the desk's Retainage list, where the day is set in place. The window's path had no such door wired.
+- Opened from anywhere but the desk's row, the tab does not know the desk's pile and says only that the notice is still to send.
 
 ## What it would take
 

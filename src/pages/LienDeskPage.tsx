@@ -61,6 +61,7 @@ import { lienMailProofWindowTab, type LienMailProofLanding } from '../lib/jobs/l
 import LienOwnerRecordsModal from '../components/jobs/LienOwnerRecordsModal'
 import GcOnNoticeModal from '../components/jobs/GcOnNoticeModal'
 import type { JobWithDetails } from '../types/jobWithDetails'
+import type { LienRetainagePile } from '../lib/jobs/lienDeskRetainage'
 import type { LienDeskPile } from '../lib/jobs/lienDesk'
 import { lienDeskRowFromState, lienDeskStageFromState, lienDeskStateForView, lienDeskStateWithRow, lienDeskStateWithStage } from '../lib/jobs/lienPhoneJobScreen'
 
@@ -69,7 +70,7 @@ const DESK_USER_ROLES = ['assistant', 'controller', 'master_technician', 'subcon
 
 const BACK_DOOR: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6, height: 30, padding: '0 10px', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', borderRadius: 8, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flex: 'none', marginRight: 8 }
 
-type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null; /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on it. */ releaseLienId?: string | null }
+type LienWindow = { job: JobWithDetails; initialTab?: 'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'; /** Where the job's retainage notice stands on the desk, for the Retainage tab (punch list #486). */ retainagePile?: LienRetainagePile | null; noticeMonths?: string[] | null; openLastWork?: boolean; /** The copy to land on, from a stop window's card. */ land?: LienMailProofLanding | null; /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on it. */ releaseLienId?: string | null }
 
 export default function LienDeskPage() {
   const { user, role, loading: authLoading, profileName } = useAuth()
@@ -422,6 +423,7 @@ export default function LienDeskPage() {
         onOpenLegalDesk={() => navigate(LEGAL_DESK_PATH)}
         legalSignoff={legalSignoff}
         onOpenLienAffidavit={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'affidavit' }))}
+        onOpenLienRetainage={(jobId, pile) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'retainage', retainagePile: pile }))}
         // The releases on the run (punch list #435, piece 5): printed for the notary, notarized, recorded and sent, under Out the door.
         runReleases={
           <LienRunReleases
@@ -453,6 +455,7 @@ export default function LienDeskPage() {
         job={lienWindow?.job ?? null}
         invoice={null}
         initialTab={lienWindow?.initialTab}
+        deskRetainagePile={lienWindow?.retainagePile ?? null}
         land={lienWindow?.land ?? null}
         releaseLienId={lienWindow?.releaseLienId ?? null}
         noticeMonths={lienWindow?.noticeMonths ?? null}
