@@ -7,9 +7,9 @@ import { LIEN_RETAINAGE_TAB_DAY_DOOR, LIEN_RETAINAGE_TAB_DESK_DOOR, LIEN_RETAINA
 const TODAY = '2026-12-03'
 const ENDED = '2026-11-13'
 const DEADLINE = retainageDeadlineFor(ENDED)
-const base: LienRetainageTabInput = { todayYmd: TODAY, contractEndedOn: ENDED, held: 4180, heldWords: '$4,180.00', goesTo: 'The owner and ZZ Test Builder', canOpenDesk: true, canSetDay: true }
+const base: LienRetainageTabInput = { todayYmd: TODAY, contractEndedOn: ENDED, held: 4180, goesTo: 'The owner and ZZ Test Builder', canOpenDesk: true, canSetDay: true }
 const tab = (over: Partial<LienRetainageTabInput> = {}) => buildLienRetainageTab({ ...base, ...over })
-const lines = (t: ReturnType<typeof tab>) => t.lines.map((l) => [l.label, l.value, l.tone ?? ''])
+const lines = (t: ReturnType<typeof tab>) => t.lines.map((l) => [l.label, l.amount != null ? l.amount : l.value, l.tone ?? ''])
 
 describe('the Lien window’s Retainage tab (punch list #486, finding 848)', () => {
   it('the last day to send is the lien kernel’s own day', () => {
@@ -24,7 +24,7 @@ describe('the Lien window’s Retainage tab (punch list #486, finding 848)', () 
       ['Our contract ended', 'Nov 13', ''],
       ['Last day to send', 'Dec 14', ''],
       ['Days left', '11 days', ''],
-      ['Retainage held', '$4,180.00', ''],
+      ['Retainage held', 4180, ''],
       ['Goes to', 'The owner and ZZ Test Builder', ''],
     ])
     expect(t.next).toBe('Next: the leader approves it on the Lien desk. Then the office mails it.')
@@ -42,7 +42,7 @@ describe('the Lien window’s Retainage tab (punch list #486, finding 848)', () 
 
   it('leaves out a line the window cannot say, and says the last day and no retainage plainly', () => {
     expect(lines(tab({ held: null, goesTo: '' })).map((l) => l[0])).toEqual(['Our contract ended', 'Last day to send', 'Days left'])
-    expect(lines(tab({ held: 0, heldWords: '$0.00' }))[3]).toEqual(['Retainage held', 'none recorded', ''])
+    expect(lines(tab({ held: 0 }))[3]).toEqual(['Retainage held', 'none recorded', ''])
     expect(lines(tab({ todayYmd: DEADLINE }))[2]).toEqual(['Days left', 'today is the last day', ''])
     expect(lines(tab({ todayYmd: '2026-12-13' }))[2]).toEqual(['Days left', '1 day', ''])
     expect(tab({ canOpenDesk: false }).doors).toEqual([])

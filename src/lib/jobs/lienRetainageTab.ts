@@ -31,8 +31,8 @@ export const LIEN_RETAINAGE_TAB_DONE = 'Nothing waiting on this notice.'
 export type LienRetainageTabState = 'none' | 'to_send' | 'closed' | 'mailed'
 export type LienRetainageTabDoorKey = 'desk' | 'page' | 'contract_end'
 export type LienRetainageTabDoor = { key: LienRetainageTabDoorKey; label: string; primary: boolean }
-/** One fact a line: the label, then its value. A red value is a day that has passed. */
-export type LienRetainageTabLine = { key: string; label: string; value: string; tone?: 'red' }
+/** One fact a line: the label, then its value. A red value is a day that has passed. `amount` is money the screen draws itself, with `value` empty. */
+export type LienRetainageTabLine = { key: string; label: string; value: string; tone?: 'red'; amount?: number }
 
 export type LienRetainageTabInput = {
   todayYmd: string
@@ -40,8 +40,6 @@ export type LienRetainageTabInput = {
   contractEndedOn: string | null | undefined
   /** Retainage the GC holds, as the job has it; null when the window does not hold it. */
   held: number | null | undefined
-  /** `held` written as money by the screen's own formatter; absent, the line is left out. */
-  heldWords?: string | null
   /** Who a notice still to send goes to, when the window can say; absent, the line is left out. */
   goesTo?: string | null
   /** Where the notice stands on the Lien desk, when the opener knows; absent, the tab says only that it is still to send. */
@@ -126,7 +124,7 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
     }
   }
   const left = daysBetweenYmd(today, deadline)
-  const heldLine: LienRetainageTabLine[] = input.held != null && input.heldWords ? [{ key: 'held', label: 'Retainage held', value: input.held > 0 ? input.heldWords : 'none recorded' }] : []
+  const heldLine: LienRetainageTabLine[] = input.held == null ? [] : input.held > 0 ? [{ key: 'held', label: 'Retainage held', value: '', amount: input.held }] : [{ key: 'held', label: 'Retainage held', value: 'none recorded' }]
   if (left != null && left < 0) {
     return {
       state: 'closed',
