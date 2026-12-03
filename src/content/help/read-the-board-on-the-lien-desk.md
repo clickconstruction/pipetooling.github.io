@@ -156,7 +156,7 @@ On a computer the list under the Board is sorted by what you do. Each section is
 - **Send for approval** holds drafted papers the leader has not seen. The heading names the leader those papers go to.
 - **Answer what the app found** holds papers stopped on one question, like a missing owner.
 - **Close out what passed** holds papers whose day went by.
-- **Follow up and release** holds the reminders on a mailed notice that is still unpaid. It also holds a paid lien whose release is owed, with **Make the release ›**. A release whose stamped copy has not gone out is there too, with **Mail the copy ›**. Each of those two opens Payoffs. A lien that is still owed has a row from 90 days before its suit day, with **Call counsel ›**. Press it and pick the day counsel was called. Then press the blue button that starts with **Record the call on**. The row leaves the list.
+- **Follow up and release** holds the reminders on a mailed notice that is still unpaid. It also holds a paid lien whose release is owed, with **Make the release ›**. A release whose stamped copy has not gone out is there too, with **Mail the copy ›**. Each of those two opens Payoffs. A lien that is still owed has a row from 90 days before its suit day, with **Call counsel ›**. Press it and pick the day counsel was called. Then press the blue button that starts with **Record the call on**. The row leaves the list. To undo a call, read [Take a call to counsel back](#take-a-call-to-counsel-back).
 - **Waiting on someone else** comes last. It holds what you cannot move. A paid lien the bank has not cleared waits here.
 
 Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. The headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
@@ -172,6 +172,16 @@ A paper the office waits on sits under **Waiting on someone else**. The office c
 The leader's own rows stay on top, under **Approve and sign**. A paper due later than a week is in the list too, under its own act. Its row says its day.
 
 A phone reads the same sections in the same order. Each heading says its section, its first day and the money its jobs still owe. Each row says its own day. Each row has its words at the left and one button at the right.
+
+## Take a call to counsel back
+
+A call may be recorded on the wrong lien. The office can take it back.
+
+Look at the line under *Lien in place*. It reads like *counsel is due on 2 · called on 1*. Press **Show ›** at the end of that line. A window named **Counsel was called** opens. It lists each lien with a call on record. Each line says the day of the call and who recorded it.
+
+Press {{button:outline|Take the call back}} on the lien. The lien goes back to **To do** with **Call counsel ›**. Taking a call back files nothing.
+
+The line has no **Show ›** when no call is on record. Someone outside the office can open the window and read it.
 
 ## What a row says
 
