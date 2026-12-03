@@ -2,7 +2,7 @@
 name: "Lien release: what opens it once a payment is in"
 number: 477
 group: ready
-status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) and waits for the owner's look · nothing built
+status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · nothing built
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -14,11 +14,12 @@ summary: >
   knows funds have landed, and what a check waits for. The owner then decided the override. The
   office, the assistant included, keeps a press that overrides anything. That press opens a
   strong prompt that says to wait, and going on takes a typed note and a reason saved with the
-  job. The owner then took the picks on calls 1, 2, 3 and 5. Every call is answered. Nothing is
-  built yet, and the prompt is drawn for the owner first.
-next: The owner's look at the mock-up of the override's prompt, and their word on its two readings and its one question. Then build the calls as answered, the migration and the client together.
+  job. The owner then took the picks on calls 1, 2, 3 and 5. Every call is answered. The
+  prompt was drawn for the owner first, and the owner said yes to the drawing. Nothing is built
+  yet.
+next: Build the calls as answered, the migration and the client together, with the override's prompt as drawn. The owner said *Yes, build it* on the mock-up.
 size: M once answered (one migration for the roles and the wait, the tab and Payoffs in the client)
-blocker: The owner's yes on the prompt's mock-up, before the build. The mock-up is drawn.
+blocker: Nothing. The owner said *Yes, build it* on the prompt's mock-up on 2026-12-02.
 opinion: draw first — the owner asked for a prompt strong enough for a person who is only clicking, and wants to see it before it is built; the change also moves three rules of theirs that the database enforces
 mockup: to-dos/lien-release-opens-when-funds-land/mockup.html
 ---
@@ -76,22 +77,22 @@ And on what the warning holds:
   2. They checked that the money actually cleared the account. For a check, the day is past its confirmation date, because checks bounce.
   3. Everyone in their chain of command agrees to the override, and they have spoken with all of them. The owner named the leader, the dev, the controller or *Council*.
 
-  The owner wrote *Council* and *conformation date*. This card reads them as counsel, the attorney, and the day the bank confirms the funds. Ask the owner if either reading is wrong.
+  The owner wrote *Council* and *conformation date*. This card reads them as counsel, the attorney, and the day the bank confirms the funds. The owner confirmed both readings on 2026-12-02 (*every other A call is correct*).
 - **Calls 1, 2, 3 and 5 stand at their picks.** The owner, 2026-12-02: "R1-4 your picks are good" and "r5 your pick too". Funds in open the three presses with no word from anyone, and a To do row *Make the release ›* appears. Funds are known only from a payment row, and a job with nothing open and no payment stops reading paid. A check waits seven days from the day the bank shows the deposit, and a check marked as come back holds the release. A leader, a controller or a dev may still open a check sooner with a typed reason. The seven-day wait is kept against the ten days, and Payoffs says so in one line when the wait ends within three days of the release's due day.
 
 ## The mock-up
 
-The override's prompt is drawn in [mockup.html](mockup.html), on 2026-12-02 (UTC). It waits for the owner's look. Nothing of the feature is built. Every name, number and day on it is made up.
+The override's prompt is drawn in [mockup.html](mockup.html), on 2026-12-02 (UTC). The owner looked at it on 2026-12-02 and said *Yes, build it*. Nothing of the feature is built. Every name, number and day on it is made up.
 
 - **The window as it opens.** A lien whose check has not cleared. The warning says to wait until the funds land, and to release early only when there is a legal reason. The three boxes are the owner's. **Release it anyway** is dead until all three are ticked and the reason and the note are written. **Keep waiting** is the filled blue press. A line over the presses counts what is left. On the page this window works.
 - **The same window, filled in.** A lien with money still open on the job, every box ticked, both fields written, and **Release it anyway** red and live.
 - **What the job keeps.** One line with who released early, when, the three boxes, the reason and the note.
 
-Three things on the page are for the owner to say:
+Three things on the page were for the owner to say. All three are answered, on 2026-12-02. The first and the third are in the owner's words *every other A call is correct*. The second is their *Yes, build it* on the page.
 
-1. **The two readings.** *Conformation date* is read as the day the bank confirms the funds, and *Council* as counsel, the attorney. Both are marked on the page as this card's reading, not yet the owner's.
-2. **The drawing's own picks.** Two fields, a reason and a note, where one would also do. The safe press is the blue one. The facts sit on top.
-3. **A question the boxes raise.** While a check has not cleared, a person cannot honestly tick the second box, that the money cleared. So the boxes stop an early release on a check, and the override then serves a job with money left open. The page asks the owner whether that is what they mean.
+1. **The two readings.** *Conformation date* is read as the day the bank confirms the funds, and *Council* as counsel, the attorney. Both were marked on the page as this card's reading. **Answered: both readings are right.**
+2. **The drawing's own picks.** Two fields, a reason and a note, where one would also do. The safe press is the blue one. The facts sit on top. **Answered: *Yes, build it*. The drawing's picks stand.**
+3. **A question the boxes raise.** While a check has not cleared, a person cannot honestly tick the second box, that the money cleared. So the boxes stop an early release on a check, and the override then serves a job with money left open. The page asks the owner whether that is what they mean. **Answered: yes. The boxes are meant to stop an early release on a check.**
 
 ## What the app does today
 

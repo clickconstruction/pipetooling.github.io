@@ -86,7 +86,7 @@ In this order. Every call each one leans on is answered.
 5. **Start here (M).** The band above either view. It holds the rows this login can move whose last day is today or has passed, lifted into the band and not drawn again below. With none there is no band. It has no kernel yet.
 6. **Take out what is left (S).** The dots on a row, the three colours of counts, the grouping by bin that still sits in `LienDeskNextUp.tsx` behind `byAct` being off with its tests, a phone's grouping by the day (`lienPhoneGroups`), the unused styles, and the docs' map.
 
-Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Also left from step E: a phone has no folds, so three affidavits ready to file are three rows, and its head keeps its own look.
+Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Also left from step E: a phone has no folds, so three affidavits ready to file are three rows, and its head keeps its own look. Also left, from finding 848: a retainage tab in the Lien window, told under the calls below.
 
 ## The calls of 2026-12-01, answered
 
@@ -98,6 +98,8 @@ Four calls were asked on 2026-12-01, each with a pick. The owner's answer the sa
 4. **Date, as call 10 picks.** **Date** shows the to-do rows by the day on top and keeps its three levels under them.
 
 A fifth came from the walk: a row on the Lien desk has no door to its job's Lien window. Pick: a quiet blue link on the row. The owner: *Yes to the Lien window door*.
+
+A sixth came from finding 848 on 2026-12-02. A retainage row's **Lien window ›** opens the window on the Demand letter, because the window holds no paper for a retainage notice. Asked whether the window should gain one, the owner pressed *A retainage tab*. It is a surface of its own and no step of this card: it is drawn first as a mock-up for the owner, then built. Until then the guide says where the door opens (v2.9245).
 
 ## The surface when the card was written
 

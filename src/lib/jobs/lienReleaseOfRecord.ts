@@ -69,6 +69,23 @@ export const RELEASE_OF_RECORD_WORDS = {
   /** Under the payment date while it cannot go on the paper (R4 of the release road's read, v2.9179). */
   payDayMissing: 'Set the payment date. It prints on the release.',
   payDayFuture: 'The payment date cannot be a day still to come.',
+  /** The press that takes a payment date before the lien was filed (v2.9216, the owner's answer: asked once, then taken). */
+  payDayKeep: 'Keep this date',
+  payDayKept: 'Kept. This date is before the lien was filed.',
+  /** A saved release's paper, corrected where it stands until the county records it (v2.9219, the owner's answer of 2026-12-02). */
+  paperHead: 'The paper',
+  payDayLabel: 'Payment / satisfaction date',
+  paperHint: 'You can correct this date until the county records the release.',
+  paperCorrected: 'The release has the new payment date.',
+  countyRecordTag: 'the county’s record',
+  countyRecord: 'The county recorded this release. Its paper stays as it was saved.',
+  releaseGone: 'This release is no longer open to a change. Close the window and read the job again.',
+  /** A saved release that is held (v2.9222, finding 814): the line above its dead presses, in place of *Sign it before a notary*. */
+  savedHeld: 'This release is saved and held. Do not sign it or record it yet.',
+  heldCameBack: 'Held. The check behind it came back.',
+  heldShortNext: 'Record the payment first.',
+  /** The paper went out and its mark did not take (v2.9224): the run would offer the same release to print again. */
+  markFailed: 'The paper went out. The release did not take its printed mark.',
 } as const
 
 export type ReleaseState = 'none' | 'made' | 'recorded'
@@ -84,9 +101,17 @@ export function releaseTargets<A extends LienPayoffAffidavit, R extends LienPayo
   })
 }
 
-/** The lien the tab opens on: the one picked, else the first whose release the county has not recorded, else the first. */
-export function pickReleaseTarget<T extends { affidavit: { id: string }; state: ReleaseState }>(targets: ReadonlyArray<T>, pickedId: string | null): T | null {
-  return targets.find((t) => t.affidavit.id === pickedId) ?? targets.find((t) => t.state !== 'recorded') ?? targets[0] ?? null
+/**
+ * The lien the tab is on. First the one the tab holds: the one picked under *Which lien*, or the one it already
+ * stands on. Then the one the door named (`doorId`): a press on a lien's own row in Payoffs or on the day's run
+ * opens the tab on that lien. Then the first whose release the county has not recorded, else the first.
+ *
+ * The tab holds the lien it stands on (v2.9190), so a kept **Recorded on** no longer moves it. The last rule alone
+ * chose before, and a release the county had just recorded handed the tab to the job's other lien, where the
+ * instrument number was then typed onto the wrong release.
+ */
+export function pickReleaseTarget<T extends { affidavit: { id: string }; state: ReleaseState }>(targets: ReadonlyArray<T>, pickedId: string | null, doorId: string | null = null): T | null {
+  return targets.find((t) => t.affidavit.id === pickedId) ?? (doorId ? targets.find((t) => t.affidavit.id === doorId) : undefined) ?? targets.find((t) => t.state !== 'recorded') ?? targets[0] ?? null
 }
 
 /** The payment date the paper starts on: the day of the last payment, or today when the job has none. */
@@ -199,6 +224,21 @@ export function releaseMoneyBackWords(input: { recorded: boolean; payments: Read
 }
 
 /**
+ * Why a saved release's print is held, or null (v2.9222, finding 814). It is the hold Payoffs' row and the day's run
+ * already keep (`lienReleaseRun.ts`), which the tab did not read: its print stayed live and its line still said to
+ * sign and record. A check that came back holds it, and so do bills that owe again, unless the release went out with
+ * money open on a reason. The county's record stands whatever the money does, so a recorded release is never held.
+ */
+export function releaseSavedHold(input: { recorded: boolean; open: number; fields: unknown; cameBack: boolean }): { kind: 'came_back' | 'short'; why: string } | null {
+  if (input.recorded) return null
+  if (input.cameBack) return { kind: 'came_back', why: RELEASE_OF_RECORD_WORDS.heldCameBack }
+  const f = input.fields && typeof input.fields === 'object' && !Array.isArray(input.fields) ? (input.fields as Record<string, unknown>) : {}
+  const anyway = typeof f.releasedUnpaidReason === 'string' && f.releasedUnpaidReason.trim() !== ''
+  if (input.open > 0.004 && !anyway) return { kind: 'short', why: `Held. ${val('money', moneyWords(input.open))} is open on this job’s bills again. ${RELEASE_OF_RECORD_WORDS.heldShortNext}` }
+  return null
+}
+
+/**
  * The fields a release saves: the paper's own, the affidavit it releases, and the reason it went out anyway. The
  * reason is `releasedUnpaidReason` when money was still open, and `releasedBeforeClearedReason` when the bills read
  * paid by a check the bank had not cleared. A release let go on a confirmation of the funds carries it as
@@ -223,6 +263,55 @@ export function releasePaymentDayCheck(day: string, todayYmd: string): string | 
   const ymd = (day ?? '').trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return RELEASE_OF_RECORD_WORDS.payDayMissing
   return ymd > todayYmd ? RELEASE_OF_RECORD_WORDS.payDayFuture : null
+}
+
+/**
+ * The payment date the tab shows (v2.9216, finding 811's rest): the day a person typed, or else the last payment's own
+ * day read from the job as it stands now. Until then the date was set once when the window opened, so a payment
+ * recorded with the window open left it on today while the money line named the real day.
+ */
+export function releasePaymentDateShown(typed: string | null, payments: ReadonlyArray<LienPayoffPayment>, todayYmd: string): string {
+  return typed ?? releasePaymentDay(payments, todayYmd)
+}
+
+/** What marks a payment date as kept for one lien: the question is asked once for a lien and a day. */
+export function releasePaymentDayKey(affidavitId: string, day: string): string {
+  return `${affidavitId}:${(day ?? '').trim()}`
+}
+
+/**
+ * The question a payment date before the lien was filed owes, or null (v2.9216). The owner's answer of 2026-12-02:
+ * asked once, then taken, because the app counts days and does not judge the law. A date the check above refuses
+ * asks nothing, and a date already kept for this lien asks nothing more.
+ */
+export function releasePaymentDayAsk(day: string, lienFiledYmd: string | null | undefined, kept: boolean): string | null {
+  const ymd = (day ?? '').trim()
+  const filed = (lienFiledYmd ?? '').slice(0, 10)
+  if (kept || !filed || !/^\d{4}-\d{2}-\d{2}$/.test(ymd) || ymd >= filed) return null
+  return `This date is before the lien was filed, ${val('day', formatYmdMonthDay(filed))}. Keep it if it is right.`
+}
+
+/** Whether a payment date stands before its lien's filed day, kept or not: the tab says so under a kept date. */
+export function releasePaymentDayBeforeLien(day: string, lienFiledYmd: string | null | undefined): boolean {
+  return releasePaymentDayAsk(day, lienFiledYmd, false) != null
+}
+
+/** Whether a saved release's paper may still be corrected: until the county's day is kept on its row (v2.9219). */
+export function releaseCorrectable(release: { filed_at?: string | null; voided_at?: string | null }): boolean {
+  return !release.filed_at && !release.voided_at
+}
+
+/** The payment date a saved release's paper swears, as its row keeps it. */
+export function releaseSavedPaymentDay(fields: unknown): string {
+  const kept = fields && typeof fields === 'object' && !Array.isArray(fields) ? (fields as Record<string, unknown>).paymentDate : null
+  return typeof kept === 'string' ? kept.slice(0, 10) : ''
+}
+
+/** A corrected payment date as the row's new `fields`: every other fact the row keeps is left as it is. */
+export function releasePaymentDatePatch(fields: unknown, day: string): Record<string, unknown> {
+  const base = fields && typeof fields === 'object' && !Array.isArray(fields) ? { ...(fields as Record<string, unknown>) } : {}
+  base.paymentDate = day.trim()
+  return base
 }
 
 /** Why a recorded day cannot be kept, or null. */

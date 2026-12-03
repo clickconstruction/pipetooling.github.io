@@ -49,6 +49,8 @@ describe('lienNextActFor — what pressing the band does (v2.7321)', () => {
     expect(lienNextActFor(facts({ next: { kind: 'serve' } }))).toEqual({ kind: 'serve', label: 'Print the copies to mail ›' })
     expect(lienNextActFor(facts({ next: { kind: 'serve' }, serveStage: 'record' }))).toEqual({ kind: 'serve', label: 'Enter mail numbers ›' })
     expect(lienNextActFor(facts({ next: { kind: 'release' } }))).toEqual({ kind: 'release', label: 'File the release ›' })
+    // A release that is saved and not recorded (finding 809): the press is the stamp's.
+    expect(lienNextActFor(facts({ next: { kind: 'release' }, releaseSaved: true }))).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
     expect(lienNextActFor(facts({ next: { kind: 'late_notice' } }))).toEqual({ kind: 'gate:notice', label: 'Send the late notice ›' })
     expect(lienNextActFor(facts({ next: { kind: 'retainage' } }))).toEqual({ kind: 'retainage', label: 'Send the retainage notice ›' })
   })

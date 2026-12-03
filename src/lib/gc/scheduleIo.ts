@@ -635,7 +635,7 @@ export async function startWhatIf(state: GcState, projectId: string, version: nu
 export async function tryInWhatIf(state: GcState, projectId: string, whatIf: ScheduleWhatIf): Promise<ScheduleRead | null> {
   const by = await signedIn()
   changedOne(
-    await supabase.from('gc_schedule_what_ifs').update({ copy: whatIf.schedule as unknown as Json, updated_at: new Date().toISOString() }).eq('project_id', projectId).eq('user_id', by).select('project_id'),
+    await supabase.from('gc_schedule_what_ifs').update({ copy: whatIf.schedule as unknown as NonNullable<Json>, updated_at: new Date().toISOString() }).eq('project_id', projectId).eq('user_id', by).select('project_id'),
     'try it in the what-if',
     'There is no what-if open.',
   )

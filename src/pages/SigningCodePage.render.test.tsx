@@ -13,6 +13,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 vi.mock('../lib/supabase', async () => ({ supabase: (await import('../test/renderSmokeMocks')).makeSupabaseStub() }))
 
 import SigningCodePage from './SigningCodePage'
+import { isUpdatePillHeldForSigning } from '../lib/updatePillSigningHold'
 import { nextPersonPath } from '../lib/contracts/codeNextPerson'
 import { installDomShims } from '../test/renderSmokeMocks'
 import { SIGNING_DEVICE_KEY } from '../lib/contracts/signingDevice'
@@ -143,6 +144,15 @@ describe('a code that works', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Español' }))
     unmount()
     expect(document.documentElement.lang).toBe('en')
+  })
+
+  it('holds the app’s new-version pill while the paper’s facts show, and lets go on leaving (finding 836)', async () => {
+    expect(isUpdatePillHeldForSigning()).toBe(false)
+    const { unmount } = mount()
+    await screen.findByTestId('signing-code-form')
+    expect(isUpdatePillHeldForSigning()).toBe(true)
+    unmount()
+    expect(isUpdatePillHeldForSigning()).toBe(false)
   })
 
   it('sends who they are and goes on to the signing page', async () => {

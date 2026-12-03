@@ -110,11 +110,19 @@ export function codeNeedsYouSum(lines: ReadonlyArray<CodeNeedsYouLine>): { signe
   }
 }
 
+/**
+ * The number beside the line: every person the line names, so the number and the words agree (finding 761). The title
+ * names who signed after the code closed and the detail who started and has not signed, so the number is both groups.
+ */
+export function codeNeedsYouFigure(line: Pick<CodeNeedsYouLine, 'signedAfter' | 'waiting'>): string {
+  return String(line.signedAfter + line.waiting)
+}
+
 /** The line as Needs you prints it, or null when no code has one. */
 export function codeNeedsYouItem(lines: ReadonlyArray<CodeNeedsYouLine>): { title: string; detail: string; figure: string } | null {
   const sum = codeNeedsYouSum(lines)
   if (!sum) return null
-  return { title: codeNeedsYouTitle(sum), detail: codeNeedsYouDetail(sum), figure: String(sum.signedAfter > 0 ? sum.signedAfter : sum.waiting) }
+  return { title: codeNeedsYouTitle(sum), detail: codeNeedsYouDetail(sum), figure: codeNeedsYouFigure(sum) }
 }
 
 /** Where the line's press leads: the Agreements list. */

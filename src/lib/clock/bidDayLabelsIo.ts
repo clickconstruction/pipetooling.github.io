@@ -17,6 +17,8 @@ export type BidDayKeptDbRow = {
   seen_seconds: number | null
   tabs: string[] | null
   changes: number | null
+  /** Pairs of [start of a five-minute stretch in seconds since 1970, seconds seen]. Null on a row kept before the column. */
+  seen: unknown
 }
 
 export type BidDayBidNameRow = { id: string; bid_number: string | null; project_name: string | null; service_type_id: string | null }
@@ -44,7 +46,7 @@ export async function fetchKeptBidDays(userIds: readonly string[], fromYmd: stri
         async () =>
           supabase
             .from('bid_day_entries')
-            .select('user_id, work_date, bid_id, state, source, seen_seconds, tabs, changes')
+            .select('user_id, work_date, bid_id, state, source, seen_seconds, tabs, changes, seen')
             .in('user_id', part)
             .eq('state', 'kept')
             .gte('work_date', fromYmd)
@@ -55,7 +57,9 @@ export async function fetchKeptBidDays(userIds: readonly string[], fromYmd: stri
             .range(from, from + PAGE - 1),
         'read the bids of the days on screen',
       )
-      const rows = (data ?? []) as BidDayKeptDbRow[]
+      // Through `unknown` until the generated types name `seen` (the column of 20261202123544; the types PR of finding
+      // 791 carries it). The cast comes out then.
+      const rows = (data ?? []) as unknown as BidDayKeptDbRow[]
       out.push(...rows)
       if (rows.length < PAGE) break
     }

@@ -245,8 +245,14 @@ export interface LienTimelineInput {
   } | null
   /** The § 53.101 clock: null until the job carries the fact (#33 §3). */
   originalContractCompletedOn: string | null
-  /** 'YYYY-MM-DD': the release's `filed_at`, else the day its row was made in the company calendar. */
+  /** 'YYYY-MM-DD': the day the county recorded the release (its `filed_at`), or null. Until v2.9195 the day its row was made stood in, and a release that was only saved read released. */
   releasedAt: string | null
+  /**
+   * 'YYYY-MM-DD': a release is saved and the county has not recorded it (`lienReleaseStanding.ts`): the day its row
+   * was made, in the company calendar. The lien stands on the county's record until then, so the suit stop keeps
+   * counting and the path's next step is to record the release. Absent or null with no such release.
+   */
+  releaseSavedAt?: string | null
   paid: boolean
   /**
    * The bills read paid by a check the bank has not cleared (v2.9092): the release waits, so the path does not say
@@ -535,6 +541,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
   const lateNoticeOpen = noNoticeAllClosed && Boolean(filingDeadline) && filingDeadline >= todayYmd
   const lienGone = noNoticeAllClosed && !lateNoticeOpen
   const releasedAt = input.releasedAt ? input.releasedAt.slice(0, 10) : '' // tz-ok: a release filing's filed_at (date) or a day already on Chicago's calendar
+  const releaseSavedAt = !releasedAt && input.releaseSavedAt ? input.releaseSavedAt.slice(0, 10) : '' // tz-ok: a day already on Chicago's calendar
 
   // 4 · § 53.057 retainage — before the affidavit; drawn undated until the contract-end date exists
   if (!filedAt) {
@@ -642,6 +649,9 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
   if (filedAt) {
     if (releasedAt) {
       steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: releasedAt, dateWords: `released ${lienDateWords(releasedAt, todayYmd)}`, state: 'done', words: 'the clock stopped', daysLeft: null, door: null })
+    } else if (releaseSavedAt) {
+      // Saved is not released (finding 809): the paper is made, and the county's day is still owed.
+      steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: '', dateWords: 'now', state: 'due', words: `saved ${lienDateWords(releaseSavedAt, todayYmd)} · record it at the county`, daysLeft: 0, door: null })
     } else if (input.paid && input.releaseWaits) {
       // Paid by a check that can still come back: the stop reads the day it clears, and is nobody's to file yet.
       const clears = input.releaseWaits.ymd ?? ''
@@ -675,7 +685,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
 
   // Whose move each live step is (v2.3877).
   const paidBy: LienTimelineMove = input.isSub ? 'gc' : 'owner'
-  for (const s of steps) s.move = s.kind === 'release' && s.state === 'later' && input.paid && input.releaseWaits ? 'bank' : moveFor(s, input.paid, paidBy)
+  for (const s of steps) s.move = s.kind === 'release' && releaseSavedAt ? 'ours' : s.kind === 'release' && s.state === 'later' && input.paid && input.releaseWaits ? 'bank' : moveFor(s, input.paid, paidBy)
 
   // Fold consecutive closed months into one node (v2.4111) — the strip draws `folded`; next and waitingOn read the unfolded steps.
   const folded = foldClosedNoticeSteps(steps)
@@ -705,6 +715,12 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       daysLeft: a.daysLeft,
       tone: (a.daysLeft ?? 99) <= 7 ? 'red' : (a.daysLeft ?? 99) <= 14 ? 'amber' : 'quiet',
     }
+  } else if (filedAt && releaseSavedAt) {
+    // Payoffs' own sentence for a release that is made and not recorded (`lienPayoff.ts`), so the path and the row agree.
+    const made = `The release was made ${lienDateWords(releaseSavedAt, todayYmd)}.`
+    next = input.paid
+      ? { kind: 'release', words: `${made} Sign it before a notary. Then record it at the county.`, aside: 'The lien stands on the county’s record until the release is recorded there.', date: '', daysLeft: 0, tone: 'green' }
+      : { kind: 'release', words: `${made} The bills show money still open.`, aside: 'Read Payoffs before the release is recorded at the county.', date: '', daysLeft: 0, tone: 'amber' }
   } else if (filedAt && input.paid && input.releaseWaits) {
     const clears = input.releaseWaits.ymd ?? ''
     next = { kind: 'release', words: clears ? `Paid. The release waits for the check to clear ${lienDateWords(clears, todayYmd)}.` : 'Paid. The release waits for the check to clear.', aside: 'A check can still come back until the bank clears it. A leader, a controller or a dev can release it sooner.', date: clears, daysLeft: clears ? days(todayYmd, clears) : null, tone: 'amber' }
@@ -758,7 +774,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
 
   const waitingOn = waitingOnFor(steps, next, input, paidBy, todayYmd)
   // The band's press (v2.7321): decided from the same facts as the words, so the two cannot part.
-  const act = lienNextActFor({ next, waitingOn, noticeState: input.noticeState, missingKeys: input.affidavit?.missingKeys ?? [], noticeStanding: input.affidavit?.noticeStanding ?? null, serveStage: input.affidavit?.serveStage ?? null, paid: input.paid })
+  const act = lienNextActFor({ next, waitingOn, noticeState: input.noticeState, missingKeys: input.affidavit?.missingKeys ?? [], noticeStanding: input.affidavit?.noticeStanding ?? null, serveStage: input.affidavit?.serveStage ?? null, paid: input.paid, releaseSaved: Boolean(releaseSavedAt) })
 
   return { steps: folded, next: { ...next, act }, kindUnknown, lienGone, suitDate, affidavitDay: filedAt ? '' : filingDeadline, todayIndex, windowsAside, todayYmd, waitingOn }
 }
@@ -899,6 +915,7 @@ function waitingOnFor(steps: ReadonlyArray<LienTimelineStep>, next: Omit<LienTim
     case 'serve':
       return { who: 'ours', words: 'the filed affidavit to be served' }
     case 'release':
+      if (!input.releasedAt && input.releaseSavedAt) return { who: 'ours', words: 'the release to be recorded at the county' }
       return input.paid && input.releaseWaits ? { who: 'bank', words: 'the check to clear' } : { who: 'ours', words: 'the release of record to be filed' }
     case 'suit':
       return next.tone === 'red' ? { who: 'counsel', words: 'the suit — the year has run' } : { who: paidBy, words: `payment · counsel on the suit by ${next.date ? lienDateWords(ymdAddDays(next.date, -LIEN_SUIT_COUNSEL_LEAD_DAYS), todayYmd) : 'the lead date'}` }

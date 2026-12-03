@@ -154,6 +154,8 @@ Each is a card of its own once this one has run. They are here so the idea is no
 6. **Who changes the sheet.** Asked on 2026-12-01, *Who should be able to change the sheet's values?*, the owner answered *All office staff*. Asked then, *Should estimators be able to change the sheet too?*, he answered *Yes, them too*. So the office and every estimator change it. That is the same set that reads the permits today, one rule the database already has (`user_can_research_permits()`: a dev, the owner, an assistant, the controller and every estimator). Everyone who can read the sheet can change it. With this many hands on it, the record of who changed what, and the undo, are part of step 2 and not an extra.
 7. **Which robot.** The digital twins are estimators' seats today. The pick: the research is a timed job of the computer's own, as the permit read is, with a log of each run. Whether a twin's seat is the better home is for whoever builds step 4.
 
+**Answered on 2026-12-02.** Calls 2, 3, 4, 5 and 7 were asked on one question card, each pick listed, and the answer was *Every pick*. The bands' names are *We want it*, *Acceptable* and *Likely not a fit*. One press may pass the last band, by a person, with what it holds back named and an undo. A robot reads public records and our own, and nothing about a private person. It reads the first band whole each morning, and the second only when the first is done. The research is a timed job of the computer's own, with a log of each run.
+
 ## Where it plugs in
 
 | File | What it holds | What changes |
@@ -191,6 +193,7 @@ Kept current by whoever builds. Read this first.
 - **Step 3: waits on call 3.** Steps 4 and 6 wait on calls 4, 5 and 7. Step 5 needs step 2's record of changes.
 - **Two of the sheet's lines read nothing yet.** *The plumber* needs which plumbers a builder uses, which a skim row does not hold. *A payer the Collect desk reads as doubtful* needs a read the skim does not make. Whoever builds step 2 or step 4 gives each its read.
 - **Call 2, the bands' names, has a pick and no answer.** Step 1 is built on the pick. The names are three words in `BAND_WORDS`.
+- **Step 2's table: written** (v2.9223, 2026-12-02). `permit_sheet_changes`, append-only, the newest row of a key is the sheet's value and a key with no row reads `TODAYS_SHEET`. It owes a `supabase db push` after its merge. The screen is the next pull request: `sheetFromChanges` beside `permitBand`, then the mock-up's section 2.
 
 ## How we will know
 
