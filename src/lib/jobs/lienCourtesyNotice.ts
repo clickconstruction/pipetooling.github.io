@@ -5,6 +5,7 @@ import { countedLabel } from '../batchWords'
 import type { LetterTwoStatus } from './lienLetterTwo'
 import { lienOfferSentence, type LienPayOffer } from './lienPayOffer'
 import { LIEN_MONTH_RULE, type LienMonthRule } from './lienMonthRhythm'
+import { countyWords } from './countyWords'
 
 /**
  * The courtesy notice (punch list #231, PR 1): the plain reminder a supply house sends before it
@@ -468,7 +469,7 @@ export function courtesyEmailText(f: CourtesyFacts, who: CourtesyWho, greeting: 
   const job = `${f.jobNumber.trim()}${f.jobName.trim() ? `, ${f.jobName.trim()}` : ''}`
   const sent = demandDate(f.noticeSentOn)
   const lien = demandDate(f.lienDay)
-  const county = f.county.trim() ? ` in ${f.county.trim()} County` : ''
+  const county = countyWords(f.county) ? ` in ${countyWords(f.county)}` : ''
   // The affidavit lands on the property, so the sentence names it (the owner's ask, 2026-11-01).
   const onWhere = where ? ` on ${where}` : ''
   const sign = `${f.contactPerson.trim()}${f.phone.trim() ? ` · ${f.phone.trim()}` : ''}\n${us} · Job ${f.jobNumber.trim()}`

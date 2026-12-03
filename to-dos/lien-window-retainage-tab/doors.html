@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Draft · the Retainage tab's doors · punch list #486, finding 873</title>
+<style>
+  :root {
+    --page: #f3f4f6; --surface: #ffffff; --ink: #111827; --ink-2: #374151; --muted: #6b7280;
+    --line: #d1d5db; --line-soft: #e5e7eb; --blue: #2563eb; --value: #1d4ed8; --ok: #15803d; --red: #b91c1c;
+    --amber-fill: #fffbeb; --amber-line: #fcd34d; --amber-ink: #92400e; --tag-fill: #fef3c7; --tag-ink: #92400e;
+    --tab-on: #111827; --ask-fill: #eff6ff; --ask-line: #bfdbfe;
+    --new-fill: #dcfce7; --new-ink: #166534; --chg-fill: #e0e7ff; --chg-ink: #3730a3; --same-fill: #e5e7eb; --same-ink: #374151;
+    --ring: #2563eb; --ring-fill: #eff6ff; --gone: #9ca3af;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b1220; --surface: #111827; --ink: #f3f4f6; --ink-2: #d1d5db; --muted: #9ca3af;
+      --line: #4b5563; --line-soft: #374151; --value: #93c5fd; --ok: #4ade80; --red: #fca5a5;
+      --amber-fill: #2a1f05; --amber-line: #854d0e; --amber-ink: #fcd34d; --tag-fill: #422006; --tag-ink: #fcd34d;
+      --tab-on: #f3f4f6; --ask-fill: #0f1f3d; --ask-line: #1e3a8a;
+      --new-fill: #052e16; --new-ink: #86efac; --chg-fill: #1e1b4b; --chg-ink: #c7d2fe; --same-fill: #1f2937; --same-ink: #d1d5db;
+      --ring: #60a5fa; --ring-fill: #0f1f3d; --gone: #6b7280;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.45; }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 56px; }
+  h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  h2 { font-size: 1.05rem; margin: 34px 0 6px; }
+  h3.sub { font-size: 0.9375rem; margin: 0 0 4px; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--ink-2); max-width: 760px; }
+  .small { font-size: 0.875rem; color: var(--muted); max-width: 760px; }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--tag-fill); color: var(--tag-ink); font-size: 0.75rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .tag.new { background: var(--new-fill); color: var(--new-ink); }
+  .tag.chg { background: var(--chg-fill); color: var(--chg-ink); }
+  .tag.same { background: var(--same-fill); color: var(--same-ink); }
+
+  /* The three lists at the top. */
+  .sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0 4px; }
+  .sum > div { background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px 14px; }
+  .sum ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.9375rem; }
+  .sum li { margin-bottom: 6px; }
+
+  /* One state: the window, and beside it where each door lands. */
+  .state { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 16px; align-items: start; margin: 10px 0 6px; }
+  .stage { background: rgba(0,0,0,0.38); border-radius: 10px; padding: 14px 10px; }
+  .window { background: var(--surface); border-radius: 10px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.25); overflow: hidden; }
+  .head { padding: 12px 16px 8px; }
+  .head h3 { margin: 0; font-size: 1.05rem; }
+  .head div { font-size: 0.8125rem; color: var(--muted); }
+  .tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs span { padding: 8px 10px; font-size: 0.875rem; color: var(--muted); white-space: nowrap; border-bottom: 3px solid transparent; }
+  .tabs .on { color: var(--tab-on); font-weight: 700; border-bottom-color: var(--blue); }
+  .pane { padding: 14px 16px 16px; display: grid; gap: 12px; }
+  .stands { font-size: 1rem; font-weight: 700; margin: 0; }
+  .stands.ok { color: var(--ok); }
+  .lines { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 0.9375rem; }
+  .lines dt { color: var(--muted); }
+  .lines dd { margin: 0; font-weight: 700; }
+  .lines dd.soft { font-weight: 400; color: var(--ink-2); }
+  .lines dd.red { color: var(--red); }
+  .next { background: var(--amber-fill); border: 1px solid var(--amber-line); color: var(--amber-ink); border-radius: 8px; padding: 9px 12px; font-size: 0.9375rem; }
+  .quiet { border: 1px solid var(--line-soft); border-radius: 8px; padding: 9px 12px; font-size: 0.9375rem; color: var(--ink-2); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .btn { display: inline-block; padding: 9px 14px; border-radius: 6px; font-size: 0.875rem; font-weight: 600; min-height: 40px; }
+  .btn.blue { background: var(--blue); color: #ffffff; }
+  .btn.line { border: 1px solid var(--line); color: var(--value); background: var(--surface); }
+  .btn.gone { border: 1px dashed var(--gone); color: var(--gone); background: transparent; text-decoration: line-through; }
+  .nodoor { font-size: 0.8125rem; color: var(--muted); font-style: italic; }
+
+  /* Where a door lands. */
+  .lands { display: grid; gap: 10px; }
+  .land { background: var(--surface); border: 1px solid var(--line-soft); border-left: 4px solid var(--blue); border-radius: 8px; padding: 10px 12px; font-size: 0.9375rem; }
+  .land.none { border-left-color: var(--gone); }
+  .land b.door { color: var(--value); }
+  .land .to { display: block; margin-top: 2px; }
+  .land .who { display: block; margin-top: 4px; font-size: 0.8125rem; color: var(--muted); }
+
+  /* The Edit Job landings. */
+  .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 10px 0 6px; align-items: start; }
+  .form { padding: 12px 16px 16px; display: grid; gap: 8px; font-size: 0.9375rem; }
+  .fact { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; border: 1px solid var(--line-soft); border-radius: 8px; padding: 8px 12px; }
+  .fact span { color: var(--muted); }
+  .fact.ring { border: 2px solid var(--ring); background: var(--ring-fill); display: grid; gap: 8px; box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.18); }
+  .fact.ring > b { display: block; }
+  .field { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .field label { color: var(--muted); min-width: 150px; }
+  .box { display: inline-block; min-width: 140px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); }
+
+  /* Who sees which door. */
+  .tablewrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line-soft); border-radius: 10px; margin: 10px 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.9375rem; min-width: 520px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+  th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td.yes { color: var(--ok); font-weight: 700; }
+  td.no { color: var(--muted); }
+
+  .ask { background: var(--ask-fill); border: 1px solid var(--ask-line); border-radius: 8px; padding: 10px 14px; margin: 10px 0; max-width: 820px; }
+  .ask b.t { display: block; margin-bottom: 2px; }
+  ol { padding-left: 20px; margin: 6px 0; }
+  li { margin-bottom: 8px; }
+
+  @media (max-width: 820px) {
+    .sum, .state, .pair { grid-template-columns: minmax(0, 1fr); }
+    .field label { min-width: 0; width: 100%; }
+    /* The glance table reads as one card a state on a phone, with nothing to scroll sideways. */
+    table.glance { min-width: 0; }
+    table.glance, table.glance tbody, table.glance tr, table.glance td { display: block; }
+    table.glance tr.h { display: none; }
+    table.glance tr { padding: 10px 12px; border-bottom: 1px solid var(--line-soft); }
+    table.glance tr:last-child { border-bottom: none; }
+    table.glance td { padding: 0 0 3px; border-bottom: none; }
+    table.glance td:first-child { font-size: 0.8125rem; color: var(--muted); }
+    table.glance td:nth-child(3)::before { content: "Lands on: "; color: var(--muted); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Retainage tab's doors <span class="tag">draft · none of this is on the site</span></h1>
+  <p class="lead">Punch list #486, finding 873, drawn 2026-12-03 (UTC). The Retainage tab is live and reads right. Its doors are the trouble: on a job the Lien desk does not list, a door sends you to the desk, and the desk sends you back to the window. This page draws each state with its door, and says where the door lands.</p>
+  <p class="small">The doors are drawn as you answered them on 2026-12-03. Every name, number and day here is made up. Today on this page is Thursday, Dec 3.</p>
+
+  <div class="sum">
+    <div>
+      <span class="tag new">added</span>
+      <ul>
+        <li><b>One question the app asks the database:</b> does the Lien desk list this one job for retainage, and if not, why. It only reads.</li>
+        <li><b>Three doors to Edit Job:</b> <i>Add the general contractor ›</i>, <i>Set the retainage held ›</i> and <i>Change the day our contract ended ›</i>.</li>
+        <li><b>Three lines of words:</b> for a job with no general contractor, for a job with no retainage held, and for a job marked uncollectible.</li>
+      </ul>
+    </div>
+    <div>
+      <span class="tag chg">changes</span>
+      <ul>
+        <li><b>Open it on the Lien desk ›</b> shows only while the desk lists the job.</li>
+        <li><b>Set the day our contract ended ›</b> opens Edit Job on the right row. It used to open the desk.</li>
+        <li><b>A mailed notice</b> keeps its desk door only when you came from the desk's own row.</li>
+      </ul>
+    </div>
+    <div>
+      <span class="tag same">stays</span>
+      <ul>
+        <li>The Lien desk's Retainage list, its piles, its counts and To do.</li>
+        <li>The tab writes nothing. The notice is still drafted, approved and mailed on the desk.</li>
+        <li>The tab's place, its lines, and its words for a notice that is drafted, approved or mailed.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>The doors at a glance</h2>
+  <p class="small">One row a state. The drawings under it show each one.</p>
+  <div class="tablewrap">
+    <table class="glance">
+      <tr class="h"><th>The tab reads</th><th>The door it shows</th><th>Where the door lands</th><th></th></tr>
+      <tr><td>1. No retainage on record, a general contractor over the job</td><td><b>Set the day our contract ended ›</b></td><td>Edit Job, <i>Our contract on this job</i>, ringed</td><td><span class="tag chg">changes</span></td></tr>
+      <tr><td>2. No general contractor over the job</td><td><b>Add the general contractor ›</b></td><td>Edit Job, the general contractor's row, ringed</td><td><span class="tag new">new</span></td></tr>
+      <tr><td>3. Still to send, the desk lists the job</td><td><b>Open it on the Lien desk ›</b></td><td>The Lien desk's Retainage list, on the job's row</td><td><span class="tag same">stays</span></td></tr>
+      <tr><td>4. Still to send, no retainage held recorded</td><td><b>Set the retainage held ›</b></td><td>Edit Job, <i>Our contract on this job</i>, ringed</td><td><span class="tag new">new</span></td></tr>
+      <tr><td>5. The last day passed, up to 7 days ago</td><td><b>Open it on the Lien desk ›</b></td><td>The Lien desk's Retainage list, in <i>Missed</i></td><td><span class="tag same">stays</span></td></tr>
+      <tr><td>5. The last day passed, more than 7 days ago</td><td><b>Change the day our contract ended ›</b></td><td>Edit Job, <i>Our contract on this job</i>, ringed</td><td><span class="tag new">new</span></td></tr>
+      <tr><td>6. Mailed, opened from the desk's own row</td><td><b>See the page as it was mailed ›</b> and <b>Open it on the Lien desk ›</b></td><td>The mailed page in this window, and the row you came from</td><td><span class="tag same">stays</span></td></tr>
+      <tr><td>6. Mailed, opened from anywhere else</td><td><b>See the page as it was mailed ›</b></td><td>The mailed page in this window</td><td><span class="tag chg">changes</span></td></tr>
+    </table>
+  </div>
+
+  <h2>1. No retainage on record, on a job with a general contractor</h2>
+  <p class="small">Your answer: "Edit Job, ringed". One landing for every such job, whether or not the desk lists it.</p>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1232</h3><div>ZZ Test Pine Rd · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">No retainage is recorded on this job.</p>
+        <div class="quiet">A retainage notice is due 30 days after our contract ends. Set that day and the tab counts the days.</div>
+        <div class="row"><span class="btn blue">Set the day our contract ended ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <div class="land"><b class="door">Set the day our contract ended ›</b> <span class="tag chg">changes</span>
+        <span class="to">Lands on Edit Job, on <i>Our contract on this job</i>, open with a ring around it. Picture A below.</span>
+        <span class="who">The office sees it. Anyone else sees the words and no door.</span></div>
+    </div>
+  </div>
+
+  <h2>2. No general contractor over the job</h2>
+  <p class="small">Your answer: "Add the GC door". The words say why no notice is counted. Edit Job has no row for the day until the job has a general contractor.</p>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1240</h3><div>ZZ Test Birch Ln · ZZ Test Owner</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">No retainage is recorded on this job.</p>
+        <div class="quiet">A retainage notice goes to the owner and the general contractor. This job has no general contractor over it. <span class="tag new">new words</span></div>
+        <div class="row"><span class="btn blue">Add the general contractor ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <div class="land"><b class="door">Add the general contractor ›</b> <span class="tag new">new</span>
+        <span class="to">Lands on Edit Job, on the general contractor's row, open with a ring around it. Picture B below.</span>
+        <span class="who">The office sees it. Anyone else sees the words and no door.</span></div>
+    </div>
+  </div>
+
+  <h2>3. Still to send, and the Lien desk lists the job</h2>
+  <p class="small">As it is today. This is the one case where the desk door always had a row to land on.</p>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1203</h3><div>ZZ Test Oak St · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">The retainage notice is still to send.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Nov 14</dd>
+          <dt>Last day to send</dt><dd>Dec 14</dd>
+          <dt>Days left</dt><dd>11 days</dd>
+          <dt>Retainage held</dt><dd>$4,180.<small>00</small></dd>
+          <dt>Goes to</dt><dd class="soft">The owner and ZZ Test Builder</dd>
+        </dl>
+        <div class="next">Next: it is drafted, approved and mailed on the Lien desk.</div>
+        <div class="row"><span class="btn blue">Open it on the Lien desk ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <div class="land"><b class="door">Open it on the Lien desk ›</b> <span class="tag same">stays</span>
+        <span class="to">Lands on the Lien desk, on the Retainage list, with this job's row ringed.</span>
+        <span class="who">Shown only after the database says the desk lists the job. Opened from the desk's own row, it shows at once.</span></div>
+    </div>
+  </div>
+
+  <h2>4. Still to send, and the Lien desk does not list the job</h2>
+  <p class="small">Your answer: "Set the retainage held". The day is set, and no retainage held is recorded, so the desk has no row for the job. The desk door is gone.</p>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1218</h3><div>ZZ Test Cedar Way · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">The retainage notice is still to send.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Nov 20</dd>
+          <dt>Last day to send</dt><dd>Dec 21</dd>
+          <dt>Days left</dt><dd>18 days</dd>
+          <dt>Retainage held</dt><dd class="soft">none recorded</dd>
+          <dt>Goes to</dt><dd class="soft">The owner and ZZ Test Builder</dd>
+        </dl>
+        <div class="next">Next: record the retainage held. The Lien desk lists this job once it is recorded. <span class="tag new">new words</span></div>
+        <div class="row"><span class="btn blue">Set the retainage held ›</span><span class="btn gone">Open it on the Lien desk ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <div class="land"><b class="door">Set the retainage held ›</b> <span class="tag new">new</span>
+        <span class="to">Lands on Edit Job, on <i>Our contract on this job</i>, open with a ring around it. Picture A below.</span>
+        <span class="who">The office sees it. Anyone else sees the words and no door.</span></div>
+      <div class="land none"><b>Open it on the Lien desk ›</b> is not drawn. <span class="tag chg">changes</span>
+        <span class="to">It is crossed out here only to show what goes. This was the circle.</span></div>
+      <div class="land none"><b>A job marked uncollectible</b> <span class="tag new">new words</span>
+        <span class="to">It reads <i>This job is marked uncollectible. The Lien desk does not list it.</i> It has no door. Call 2 below.</span></div>
+    </div>
+  </div>
+
+  <h2>5. The last day has passed</h2>
+  <p class="small">Your answer: "Desk, then Edit Job". The desk keeps a job for 7 days past its last day. After that the day itself is the one fact left to mend.</p>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1176</h3><div>ZZ Test Maple Ave · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">The last day to send the retainage notice was Nov 30. No mailed notice is on record.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Oct 30</dd>
+          <dt>Last day to send</dt><dd>Nov 30</dd>
+          <dt>Days left</dt><dd class="red">3 days past</dd>
+          <dt>Retainage held</dt><dd>$2,650.<small>00</small></dd>
+        </dl>
+        <div class="quiet">The app counts days. It does not give legal advice. Ask counsel what is left.</div>
+        <div class="row"><span class="btn blue">Open it on the Lien desk ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <h3 class="sub">Up to 7 days past</h3>
+      <div class="land"><b class="door">Open it on the Lien desk ›</b> <span class="tag same">stays</span>
+        <span class="to">Lands on the Lien desk, on the Retainage list, in <i>Missed</i>, with this job's row ringed.</span>
+        <span class="who">Shown only while the desk still lists the job.</span></div>
+    </div>
+  </div>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1151</h3><div>ZZ Test Aspen Ct · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">The last day to send the retainage notice was Nov 2. No mailed notice is on record.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Oct 2</dd>
+          <dt>Last day to send</dt><dd>Nov 2</dd>
+          <dt>Days left</dt><dd class="red">31 days past</dd>
+          <dt>Retainage held</dt><dd>$1,900.<small>00</small></dd>
+        </dl>
+        <div class="quiet">The app counts days. It does not give legal advice. Ask counsel what is left.</div>
+        <div class="row"><span class="btn blue">Change the day our contract ended ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <h3 class="sub">More than 7 days past</h3>
+      <div class="land"><b class="door">Change the day our contract ended ›</b> <span class="tag new">new</span>
+        <span class="to">Lands on Edit Job, on <i>Our contract on this job</i>, open with a ring around it. Picture A below.</span>
+        <span class="who">For a day typed wrong. The office sees it. Anyone else sees no door.</span></div>
+    </div>
+  </div>
+
+  <h2>6. A notice that was mailed</h2>
+  <p class="small">Your answer: "Only from the desk row". A mailed notice leaves the desk's list 30 days after it is sent, so from anywhere else the desk door has no sure landing.</p>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1187</h3><div>ZZ Test Elm Ct · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands ok">The retainage notice was mailed Nov 21.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Nov 3</dd>
+          <dt>Last day to send</dt><dd>Dec 3</dd>
+          <dt>Mailed</dt><dd>Nov 21, 12 days early</dd>
+          <dt>To the owner of record</dt><dd class="soft">Certified mail ending 4417</dd>
+          <dt>To the original contractor</dt><dd class="soft">Certified mail ending 4424</dd>
+        </dl>
+        <div class="quiet">Nothing waiting on this notice.</div>
+        <div class="row"><span class="btn blue">See the page as it was mailed ›</span><span class="btn line">Open it on the Lien desk ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <h3 class="sub">Opened from the desk's own Retainage row</h3>
+      <div class="land"><b class="door">See the page as it was mailed ›</b> <span class="tag same">stays</span>
+        <span class="to">Opens the mailed page in this window. Everyone who can open the window sees it.</span></div>
+      <div class="land"><b class="door">Open it on the Lien desk ›</b> <span class="tag same">stays</span>
+        <span class="to">Lands back on the row you came from, on the desk's Retainage list.</span></div>
+    </div>
+  </div>
+  <div class="state">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Liens · 1187</h3><div>ZZ Test Elm Ct · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands ok">The retainage notice was mailed Nov 21.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Nov 3</dd>
+          <dt>Last day to send</dt><dd>Dec 3</dd>
+          <dt>Mailed</dt><dd>Nov 21, 12 days early</dd>
+          <dt>To the owner of record</dt><dd class="soft">Certified mail ending 4417</dd>
+          <dt>To the original contractor</dt><dd class="soft">Certified mail ending 4424</dd>
+        </dl>
+        <div class="quiet">Nothing waiting on this notice.</div>
+        <div class="row"><span class="btn blue">See the page as it was mailed ›</span><span class="btn gone">Open it on the Lien desk ›</span></div>
+      </div>
+    </div></div>
+    <div class="lands">
+      <h3 class="sub">Opened from anywhere else</h3>
+      <div class="land"><b class="door">See the page as it was mailed ›</b> <span class="tag same">stays</span>
+        <span class="to">Opens the mailed page in this window.</span></div>
+      <div class="land none"><b>Open it on the Lien desk ›</b> is not drawn. <span class="tag chg">changes</span>
+        <span class="to">It is crossed out here only to show what goes.</span></div>
+    </div>
+  </div>
+
+  <h2>Where the Edit Job doors land</h2>
+  <p class="small">Edit Job opens on the row, with the row open and a ring around it for a moment. This is the door the Lien desk's own panes already use. Nothing new is drawn in Edit Job.</p>
+  <div class="pair">
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Picture A · Edit Job · 1232</h3><div>From <i>Set the day our contract ended ›</i>, <i>Set the retainage held ›</i> and <i>Change the day our contract ended ›</i></div></div>
+      <div class="form">
+        <div class="fact"><span>General contractor</span><b>ZZ Test Builder</b></div>
+        <div class="fact ring">
+          <b>Our contract on this job</b>
+          <div class="field"><label>Day our contract ended</label><span class="box">pick a day</span></div>
+          <div class="field"><label>Retainage held</label><span class="box">$ 0.00</span></div>
+        </div>
+        <div class="fact"><span>Status</span><b>Billed</b></div>
+      </div>
+    </div></div>
+    <div class="stage"><div class="window">
+      <div class="head"><h3>Picture B · Edit Job · 1240</h3><div>From <i>Add the general contractor ›</i></div></div>
+      <div class="form">
+        <div class="fact ring">
+          <b>General contractor</b>
+          <div class="field"><label>Who is over this job</label><span class="box">pick a customer</span></div>
+        </div>
+        <div class="fact"><span>Status</span><b>Billed</b></div>
+        <p class="small" style="margin:0">Once a general contractor is saved, <i>Our contract on this job</i> appears under it.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <h2>Who sees which door</h2>
+  <p class="small">Your answer on the controller: "Add the controller". The Lien desk's list already answers a controller today, so the new question answers the same four people the desk does.</p>
+  <div class="tablewrap">
+    <table>
+      <tr><th>Who</th><th>Open it on the Lien desk ›</th><th>The three Edit Job doors</th><th>See the page as it was mailed ›</th></tr>
+      <tr><td>Dev</td><td class="yes">Yes, while the desk lists the job</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Leader</td><td class="yes">Yes, while the desk lists the job</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td><b>Controller</b></td><td class="yes">Yes, while the desk lists the job</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Assistant</td><td class="yes">Yes, while the desk lists the job</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
+      <tr><td>Anyone else who can open the window</td><td class="no">No. The desk shows them no list.</td><td class="no">No</td><td class="yes">Yes</td></tr>
+    </table>
+  </div>
+
+  <h2>What is behind it</h2>
+  <p class="small">One new read in the database, named <code>lien_retainage_standing</code>. You asked for a read for one job in place of a wider desk list. It asks the desk's own list whether it holds the job, so the rule lives in one place. It makes no table and changes no row. It goes to the live database with one push, right after its change merges. Until that push the tab shows no desk door from the Pipeline and says nothing wrong.</p>
+
+  <h2>What is yours to say</h2>
+  <div class="ask">
+    <b class="t">Four calls. Each has the builder's pick.</b>
+    <ol>
+      <li><b>After you save in Edit Job.</b> The door closes the Lien window to open Edit Job. When you save, the Lien window can open again on the Retainage tab, now counting the days. The other way leaves you on the page behind it. <i>Pick: come back to the Retainage tab after the save.</i></li>
+      <li><b>A job marked uncollectible.</b> It gets a line and no door, as in drawing 4. The other way adds a door to where that mark is taken off. <i>Pick: a line and no door.</i></li>
+      <li><b>The moment before the database answers.</b> The desk door is not drawn until the answer lands, then it appears. The other way draws a grey line, <i>Checking the Lien desk…</i>, for that moment. <i>Pick: no grey line. The door appears when the answer lands.</i></li>
+      <li><b>A day is set, and the general contractor was taken off since.</b> Edit Job has no row for the day on such a job. The tab offers <i>Add the general contractor ›</i> there too, in place of the day's door. <i>Pick: yes.</i></li>
+    </ol>
+  </div>
+  <p class="small">Already answered on 2026-12-03: where each state's door lands, the read for one job, and the controller. The Lien desk's own list is not widened.</p>
+  <p class="small">Where the work stands: a first cut of this page's doors is built on a branch and parked. Nothing is merged, pushed to the database or on the site. It waits on your word.</p>
+</main>
+</body>
+</html>

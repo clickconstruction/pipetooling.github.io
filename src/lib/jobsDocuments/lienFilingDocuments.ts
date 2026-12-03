@@ -5,6 +5,7 @@ import { JURAT_COURTESY_LINES, JURAT_NOTARY_TITLE, JURAT_PRINTED_NAME_LINE, JURA
 import type { LienNoticeFields } from './lienNoticeFieldsType'
 import type { LienAffidavitFields } from './lienAffidavitFieldsType'
 import type { FilingSignature } from './filingSignatureType'
+import { countyBare } from '../jobs/countyWords'
 
 /**
  * The three statutory lien instruments (v2.2645, Lien Instruments phase 3):
@@ -217,7 +218,7 @@ export function filingDocHtml(blocks: FilingDocBlock[], opts?: FilingDocHtmlOpti
         parts.push(`<p style="text-align:center;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;margin:0 0 1em">${b.lines.map(esc).join('<br/>')}</p>`)
         break
       case 'jurisdiction':
-        parts.push(`<p style="margin:0 0 0.9em"><strong>STATE OF TEXAS</strong><br/><strong>COUNTY OF ${esc(b.county.toUpperCase() || '___________')}</strong></p>`)
+        parts.push(`<p style="margin:0 0 0.9em"><strong>STATE OF TEXAS</strong><br/><strong>COUNTY OF ${esc(countyBare(b.county).toUpperCase() || '___________')}</strong></p>`)
         break
       case 'windowAddress':
         // The window zone, kept as a box so the preview shows where the envelope's window falls.
@@ -342,7 +343,7 @@ export function filingDocText(blocks: FilingDocBlock[]): string {
         out.push(b.lines.map((l) => (l.startsWith('(') ? l : l.toUpperCase())).join('\n'))
         break
       case 'jurisdiction':
-        out.push(`STATE OF TEXAS\nCOUNTY OF ${b.county.toUpperCase() || '___________'}`)
+        out.push(`STATE OF TEXAS\nCOUNTY OF ${countyBare(b.county).toUpperCase() || '___________'}`)
         break
       case 'windowAddress':
         out.push(b.lines.join('\n'))
@@ -670,7 +671,7 @@ function drawFilingDocPdf(JsPDF: Awaited<ReturnType<typeof loadJsPDF>>, blocks: 
         break
       case 'jurisdiction':
         write('STATE OF TEXAS', 6, { bold: true })
-        write(`COUNTY OF ${b.county.toUpperCase() || '___________'}`, 6, { bold: true })
+        write(`COUNTY OF ${countyBare(b.county).toUpperCase() || '___________'}`, 6, { bold: true })
         y += 3
         break
       case 'windowAddress': {
@@ -1108,10 +1109,10 @@ function buildShortLienAffidavitBlocks(f: LienAffidavitFields, extras?: FilingDo
   const claim = demandMoney(f.unpaidAmount)
   const isSub = f.isSub !== false
   // The venue, printed when the company's signing county is known (punch list #314): a word like "Travis" or "Travis County".
-  const signingCounty = (f.signingCounty ?? '').trim().replace(/\s+county$/i, '')
+  const signingCounty = countyBare(f.signingCounty)
   const texts: string[] = [
     `I am authorized to make this affidavit for ${company} ("Claimant"). Claimant's mailing address is ${mailing || AFFIDAVIT_BLANK}.${physical && !sameParty(physical, mailing) ? ` Its physical address is ${physical}.` : ''}`,
-    `Claimant furnished ${midSentence(f.workDescription) || AFFIDAVIT_BLANK} to improve this property in ${f.county.trim() || '_______'} County, Texas: ${f.legalDescription.trim() || AFFIDAVIT_BLANK}, ${f.propertyAddress.trim() || AFFIDAVIT_BLANK}.`,
+    `Claimant furnished ${midSentence(f.workDescription) || AFFIDAVIT_BLANK} to improve this property in ${countyBare(f.county) || '_______'} County, Texas: ${f.legalDescription.trim() || AFFIDAVIT_BLANK}, ${f.propertyAddress.trim() || AFFIDAVIT_BLANK}.`,
   ]
   if (isSub) {
     const hirer = f.contractedWithName.trim()
@@ -1162,7 +1163,7 @@ export function buildLienAffidavitBlocks(f: LienAffidavitFields, extras?: Filing
     {
       kind: 'numbered',
       n: 2,
-      text: `Claimant furnished labor and/or materials for the improvement of the following described property in ${f.county.trim() || '_______'} County, Texas — Legal description: ${f.legalDescription.trim() || '_______________'}; Property address: ${f.propertyAddress.trim() || '_______________'}.`,
+      text: `Claimant furnished labor and/or materials for the improvement of the following described property in ${countyBare(f.county) || '_______'} County, Texas — Legal description: ${f.legalDescription.trim() || '_______________'}; Property address: ${f.propertyAddress.trim() || '_______________'}.`,
     },
     { kind: 'numbered', n: 3, text: `The labor and/or materials were furnished under a contract with ${f.contractedWithName.trim() || '_______________'}.` },
     { kind: 'numbered', n: 4, text: `The kind of work and/or materials furnished by Claimant was: ${f.workDescription.trim() || '_______________'}.` },
@@ -1228,7 +1229,7 @@ export function buildReleaseOfRecordBlocks(f: ReleaseOfRecordFields, extras?: Fi
     { kind: 'jurisdiction', county: f.county },
     {
       kind: 'paragraph',
-      text: `${f.claimantCompany.trim() || '_______________'} ("Claimant") is the holder of a mechanic's and materialman's lien recorded under instrument number ${f.recordingNumber.trim() || '_______________'}, filed on ${demandDate(f.filedDate)} in the Official Public Records of ${f.county.trim() || '_______'} County, Texas, against the property of ${f.ownerName.trim() || '_______________'} described as: ${f.legalDescription.trim() || '_______________'} (${f.propertyAddress.trim() || '_______________'}).`,
+      text: `${f.claimantCompany.trim() || '_______________'} ("Claimant") is the holder of a mechanic's and materialman's lien recorded under instrument number ${f.recordingNumber.trim() || '_______________'}, filed on ${demandDate(f.filedDate)} in the Official Public Records of ${countyBare(f.county) || '_______'} County, Texas, against the property of ${f.ownerName.trim() || '_______________'} described as: ${f.legalDescription.trim() || '_______________'} (${f.propertyAddress.trim() || '_______________'}).`,
     },
     {
       kind: 'paragraph',

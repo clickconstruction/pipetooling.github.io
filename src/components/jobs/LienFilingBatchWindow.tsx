@@ -21,6 +21,7 @@ import { voidLienFiling } from '../../lib/jobs/lienFilingVoidIo'
 import { LIEN_DOC_NUMBER_WORDS, lienDocNumberClean, type LienDocKnown } from '../../lib/jobs/lienDocNumber'
 import { LIEN_SERVE_STAGE_WORDS } from '../../lib/jobs/lienServeStage'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { countyWords } from '../../lib/jobs/countyWords'
 
 type Props = {
   /** Every lien in Ready to file (`lienFilingTargets`). */
@@ -271,7 +272,7 @@ export default function LienFilingBatchWindow({ targets, known, todayYmd, isMobi
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) minmax(0, 16rem)', gap: '0.35rem 0.6rem', alignItems: 'center' }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'center', minWidth: 0 }}>
             <span style={{ fontWeight: 700, fontSize: '0.8125rem' }}>{t.jobLabel}</span>
-            {t.county ? <span style={small}>{t.county} County Clerk</span> : null}
+            {countyWords(t.county) ? <span style={small}>{countyWords(t.county)} Clerk</span> : null}
             {!done && by ? <span style={chipStyle(by.tone)}>{by.words}</span> : null}
           </div>
           {done ? (

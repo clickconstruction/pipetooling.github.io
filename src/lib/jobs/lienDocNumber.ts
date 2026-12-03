@@ -16,6 +16,7 @@
  * Pure: the numbers on record come in, words come out.
  */
 import { formatYmdMonthDay } from './billedExpectedPay'
+import { countyWords } from './countyWords'
 
 export const LIEN_DOC_NUMBER_WORDS = {
   label: 'Document number',
@@ -80,7 +81,7 @@ export function lienDocCheck(input: { number: string; county: string; filedYmd: 
   if (!number) return { kind: 'empty' }
   const twin = input.known.find((k) => k.filingId !== (input.selfId ?? '') && sameCounty(k.county, input.county) && key(k.number) !== '' && key(k.number) === key(number))
   if (twin) return { kind: 'twin', words: `${twin.jobLabel.trim() || 'Another lien'} holds this number too. Two liens cannot share one. Check both stamps.` }
-  const county = input.county.trim() ? `${input.county.trim()} County’s` : 'This county’s'
+  const county = countyWords(input.county) ? `${countyWords(input.county)}’s` : 'This county’s'
   const count = digitsOf(number).length
   const shape = lienDocShape(input.known.filter((k) => k.filingId !== (input.selfId ?? '')), input.county)
   if (!shape) {
@@ -95,9 +96,9 @@ export function lienDocCheck(input: { number: string; county: string; filedYmd: 
 
 /** What follows the number on a card: *Alder County · filed Nov 16*. The parts not known are left out. */
 export function lienDocFiledWords(input: { county?: string | null; filedYmd?: string | null }): string {
-  const county = (input.county ?? '').trim()
+  const county = countyWords(input.county)
   const day = (input.filedYmd ?? '').trim()
-  return [county ? `${county} County` : '', day ? `filed ${formatYmdMonthDay(day)}` : ''].filter(Boolean).join(' · ')
+  return [county, day ? `filed ${formatYmdMonthDay(day)}` : ''].filter(Boolean).join(' · ')
 }
 
 /** Under a number that did not save: the reason, and that the box still holds what was typed. */

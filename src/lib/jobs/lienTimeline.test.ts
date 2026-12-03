@@ -186,6 +186,11 @@ describe('buildLienTimeline — the tail after filing', () => {
     noticeState: '',
     affidavit: { deadline: '2026-07-15', filedAt: '2026-07-14', recordingNumber: '2026-0412', county: 'Comal', servedAt: null, serveDue: '2026-07-20', missingGates: [] },
   })
+  it('names the filing’s county once, however it was typed (finding 877)', () => {
+    const words = (county: string) => buildLienTimeline({ ...filed, affidavit: { ...filed.affidavit!, county } }).steps.find((st) => st.kind === 'affidavit')?.words
+    expect(words('Comal')).toBe('#2026-0412 · Comal County')
+    expect(words('Comal County')).toBe('#2026-0412 · Comal County')
+  })
   it('asks for service first when the copy has not gone', () => {
     const t = buildLienTimeline(filed)
     expect(kinds(t)).toEqual(['last_work=done', 'notice:2026-02=done', 'notice:2026-03=done', 'affidavit=done', 'serve=missed', 'hold=undated', 'suit=later', 'release=later'])
