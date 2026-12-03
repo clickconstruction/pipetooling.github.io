@@ -7,6 +7,8 @@ where: /documents?tab=agreements
 ---
 The Agreements tab lists every agreement in one place. It holds job contracts, warranties, a GC's own paper, staff and sub agreements, partner agreements and sub work orders. It also holds a paper sent to a customer or a supply house.
 
+On a computer the presses stand beside the find box. **Send a paper** is in words, and the others are icons. See [the icons beside the find box](#the-icons-beside-the-find-box).
+
 On a phone the top of the tab is short. Press **Filters** for the kind, the state and the sort. Press **More** for **Contract library**, **Upload a document**, **Find by address…** and **Find by site…**. One line over the list says what the list shows. Press **Change** beside it to pick again.
 
 The newest is on top. A press opens the window each agreement already has. A paper that waits on a signature can be sent again from its own line. A new paper can be sent from here too.
@@ -17,6 +19,24 @@ The newest is on top. A press opens the window each agreement already has. A pap
 2. Press **Signatures**, then **Agreements**.
 
 The list sits under one band per month, each with its count.
+
+## The icons beside the find box
+
+On a computer five presses beside the find box are icons. Rest the pointer on an icon and its name shows under it. The **Tab** key shows the name too.
+
+- The small squares of a code are **Show a signing code**.
+- The book is **Contract library**.
+- The arrow pointing up is **Upload a document**.
+- The pin is **Find by site…**. The list then shows the papers for one site.
+- The house is **Find by address…**. The page then shows everything filed at one address.
+
+**Send a paper** keeps its words and stands first.
+
+The kinds are a row of chips under the find box. The states are the next row, with **Sort** at its end.
+
+In a narrow window the find box takes its own row. The presses stand in one row under it.
+
+On a phone these presses are words. They stand under **More**.
 
 ## Read a line
 
@@ -373,7 +393,7 @@ The same tab has **Outside companies on this site**, for the office. Its press a
 
 The Agreements tab can show one site's papers alone.
 
-1. Press **Find by site…**, beside the find box.
+1. Press **Find by site…**, beside the find box. On a computer it is the pin icon.
 2. Type three letters or more of the address.
 3. Press the address.
 
@@ -472,7 +492,7 @@ Someone you typed in has no page of their own. This list is where their papers a
 
 ## Write or change a paper
 
-Press **Contract library**, beside **Send a paper**. The library opens over the list.
+Press **Contract library**, beside **Send a paper**. On a computer it is the book icon. The library opens over the list.
 
 The library is the same one People has under Contracts. Write a paper there, change one, or build a packet.
 

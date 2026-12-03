@@ -27,7 +27,7 @@ The same press is in two more places.
 
 A development's page has **Signing code** too. The papers then name the development as their site.
 
-Documents → Signatures → Agreements has {{button:outline|Show a signing code}} beside **Send a paper**. No job is open there, so the app asks **Which site is the code for?** first. Pick an address on file, or press **It is not for a site**.
+Documents → Signatures → Agreements has {{button:outline|Show a signing code}} beside **Send a paper**. On a computer it is an icon, and its name shows when the pointer rests on it. No job is open there, so the app asks **Which site is the code for?** first. Pick an address on file, or press **It is not for a site**.
 
 ## What each person does
 

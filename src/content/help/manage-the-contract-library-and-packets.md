@@ -7,7 +7,7 @@ order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
 
-You open it with the {{button:blue|Contract library}} button on **People → Contracts**. The same button is on **Documents → Signatures → Agreements**. A development's **Secrecy on this site** opens it too, from its Turn on panel.
+You open it with the {{button:blue|Contract library}} button on **People → Contracts**. On **Documents → Signatures → Agreements** it is the book icon beside **Send a paper**. A development's **Secrecy on this site** opens it too, from its Turn on panel.
 
 ## Documents: the library itself
 

@@ -12,7 +12,7 @@ The app keeps the page as it is. The other side fills in the real page.
 ## Upload the document
 
 1. Open **Documents**, then **Agreements**.
-2. Press {{button:outline|Upload a document}}.
+2. Press {{button:outline|Upload a document}}. On a computer it is the icon of an arrow pointing up, beside **Send a paper**.
 3. Drop the file on the window, or press {{button:outline|Choose a file}}.
 4. Read what the window says. A PDF says how many pages it read. A photo is made into one page.
 5. Check the **Name**. The name starts as the file's name. A photo from a camera has no name, so type one.
