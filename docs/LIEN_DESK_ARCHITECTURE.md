@@ -760,6 +760,7 @@ last_updated: 2026-12-02
 > A recorded release is never held.
 > **v2.9224 (a download is a copy, and a print is marked, finding 815):** the tab's **Download PDF** of a release files a sent copy with `how: 'download'` under the kind the print files, `lien_release_of_record`.
 > A saved release's print or download from the tab keeps `printedForNotary` on its row through `markReleaseOut`, read fresh first, as the day's run does, so the run stops offering it to print.
+> **v2.9229 (keeping one fact writes one fact, finding 819):** `keepReleaseStamp` reads the release's row fresh and builds `releaseStampPatch` on its facts as they stand, and refuses a row voided since (`releaseGone`).
 > **v2.9190 (a door names its lien, findings 808 and 813):** `pickReleaseTarget` takes a third value, the lien the door named, read after the lien the tab holds and before the rule.
 > The doors are a lien's row in Payoffs and a release's line on the day's run: each `onOpenRelease` hands the job and its `affidavitId`, `LienDeskPage` keeps it as `releaseLienId` on the window it opens, and `LienInstrumentsModal` hands it to `LienFilingTabs`.
 > The tab holds the lien it stands on: an effect writes the picked lien's id into `releaseTargetId`, so a release the county has just recorded no longer hands the tab to the job's other lien.
