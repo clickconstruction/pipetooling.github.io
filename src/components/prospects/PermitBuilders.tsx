@@ -32,15 +32,16 @@ import { byWordWords, openLookAlikes, throughWords, withAnsweredBids } from '../
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import { BuilderNameTies } from './BuilderNameTies'
 import { PermitLookAlikes } from './PermitLookAlikes'
-import { permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
+import { permitsLinkWithBuilder, permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
 import { loadBuildersOf, loadPermitsOfBuilder, markBuilder, pullPermitsBack, saveBuilder } from '../../lib/research/permitResearchIo'
 import { BUILDER_OURS, BUILDER_OURS_WORDS, DEFAULT_BUILDER_SORT, ariaSortOf, barWidth, builderShares, buildersOfOurs, drawnWords, longestShare, oursCounts, pressSort, recordsStartWords, shareWords, sortBuilders, sortMark, type BuilderOurs, type BuilderShare, type BuilderSort, type BuilderSortBy } from '../../lib/research/builderShare'
 import { Money } from '../Money'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { GoogleSearchPress } from './GoogleSearchPress'
 import { PermitAskFor } from './PermitAskFor'
-import { foldLookups, lookupPressedWords, type BuilderLookup, type LookupStanding, type LookupVerdict } from '../../lib/research/builderLookups'
-import { loadBuilderLookupOf, recordLookupCheck } from '../../lib/research/permitMarketIo'
+import { MarkPill, OursPill } from './BuilderPills'
+import { PermitBuilderProfile } from './PermitBuilderProfile'
+import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
 
 /**
  * Permits, Builders (punch list #302, PR 6): every name that pulled a commercial building permit
@@ -55,6 +56,9 @@ import { loadBuilderLookupOf, recordLookupCheck } from '../../lib/research/permi
  * one row a name. Each name has two bars, its share of the dollars declared and its share of the permits, green
  * for a name that is ours and grey for one that is not yet. A press on a heading sorts, and three chips narrow
  * the list to everyone, ours or not ours yet (`builderShare.ts`).
+ *
+ * A company's profile (punch list #465, step 2): a press on a name opens its page in place of the list, on an
+ * address of its own (`builder=<key>`), and the page opens the builder's sheet for the mark, the kind and the ties.
  */
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.78rem' }
 const chip = (on: boolean): CSSProperties => ({ padding: '5px 11px', borderRadius: 999, fontSize: '0.78rem', border: `1px solid ${on ? '#2563eb' : 'var(--border)'}`, background: on ? 'var(--bg-blue-tint)' : 'var(--surface)', color: on ? 'var(--text-blue-800)' : 'var(--text)', fontWeight: on ? 600 : 400, minHeight: 32, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' })
@@ -63,20 +67,7 @@ const td: CSSProperties = { padding: '9px 10px', borderBottom: '1px solid var(--
 const num: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
 const smallPress: CSSProperties = { background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px', fontSize: '0.8125rem', minHeight: 34, cursor: 'pointer', fontFamily: 'inherit' }
 
-function MarkPill({ mark }: { mark: BuilderMarkValue | null }) {
-  const base: CSSProperties = { display: 'inline-block', borderRadius: 999, padding: '1px 8px', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap' }
-  if (mark === 'good') return <span style={{ ...base, background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>Good</span>
-  if (mark === 'avoid') return <span style={{ ...base, background: 'var(--bg-red-tint)', color: 'var(--text-red-700)' }}>Avoid</span>
-  return <span style={{ ...base, background: 'var(--bg-200)', color: 'var(--text-700)' }}>{BUILDER_SHOWING_WORDS.unmarked}</span>
-}
-
 const SHOWING: BuilderShowing[] = ['all', 'never_bid', 'good', 'avoid', 'unmarked']
-
-/** Ours, or not ours yet: the chip at the end of a row. */
-function OursPill({ ours }: { ours: boolean }) {
-  const base: CSSProperties = { display: 'inline-block', borderRadius: 999, padding: '1px 8px', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap' }
-  return ours ? <span style={{ ...base, background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>{BUILDER_OURS_WORDS.ours}</span> : <span style={{ ...base, background: 'var(--bg-200)', color: 'var(--text-700)' }}>{BUILDER_OURS_WORDS.not_ours}</span>
-}
 
 /**
  * One share as a bar and its number. The dollars' bar is the dark one and the permits' the light one, green for a
@@ -201,6 +192,12 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
   // Where no builder's permits name a plumber the column would say one thing on every row: left out.
   const namesPlumbers = useMemo(() => cityNamesPlumbers(all), [all])
   const open = useMemo(() => all.find((r) => r.key === openKey) ?? null, [all, openKey])
+  // A company's profile rides the address, so it has a link of its own and the browser's Back leaves it.
+  const profileKey = readPermitsLink(searchParams).builder
+  const profile = useMemo(() => (profileKey ? (all.find((r) => r.key === profileKey) ?? null) : null), [all, profileKey])
+  const openProfile = (key: string) => setSearchParams(permitsLinkWithBuilder(searchParams, key))
+  const closeProfile = () => setSearchParams(permitsLinkWithBuilder(searchParams, null))
+  const [sheetKept, setSheetKept] = useState(0)
 
   if (loading && rows == null) return <div style={muted}>Reading the builders…</div>
   if (error) {
@@ -214,6 +211,40 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
     )
   }
   if (notYet) return <div style={muted}>Builders opens once tonight’s database change is in. Nothing is lost: every permit already carries who pulled it.</div>
+
+  const sheet = open && (
+    <BuilderSheet
+      row={open}
+      city={everyCity ? (open.cities?.[0] ?? city) : city}
+      permitCities={everyCity ? open.cities : undefined}
+      authUserId={authUserId}
+      todayYmd={todayYmd}
+      reach={reach}
+      namesPlumbers={namesPlumbers}
+      ground={ground}
+      onAnswered={answers.reload}
+      onLookupChecked={() => setSheetKept((n) => n + 1)}
+      onClose={() => setOpenKey(null)}
+      onSaved={() => {
+        void load()
+        onChanged()
+        setSheetKept((n) => n + 1)
+      }}
+    />
+  )
+
+  if (profileKey) {
+    return (
+      <>
+        {profile ? (
+          <PermitBuilderProfile row={profile} share={shareOf(profile)} city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} ground={ground} readAgain={sheetKept} onBack={closeProfile} onOpenSheet={() => setOpenKey(profile.key)} />
+        ) : (
+          <EmptyState main="No permit under this name in the last twelve months." next={{ label: 'Back to Builders', onPress: closeProfile }} tail="A company has a page while a commercial building permit of the last year names it." compact />
+        )}
+        {sheet}
+      </>
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -303,7 +334,7 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
       ) : isMobile ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden' }}>
           {list.map((r, i) => (
-            <button key={r.key} type="button" onClick={() => setOpenKey(r.key)} style={{ display: 'grid', gap: 3, width: '100%', textAlign: 'left', padding: '11px 14px', border: 0, borderTop: i === 0 ? 0 : '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', font: 'inherit', cursor: 'pointer' }}>
+            <button key={r.key} type="button" onClick={() => openProfile(r.key)} style={{ display: 'grid', gap: 3, width: '100%', textAlign: 'left', padding: '11px 14px', border: 0, borderTop: i === 0 ? 0 : '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', font: 'inherit', cursor: 'pointer' }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
                 <strong style={{ fontSize: '0.9375rem' }}>{builderName(r)}</strong>
                 <span style={{ display: 'inline-flex', gap: 4, flex: '0 0 auto' }}>
@@ -368,7 +399,7 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
                 return (
                   <tr key={r.key}>
                     <td style={td}>
-                      <button type="button" onClick={() => setOpenKey(r.key)} style={{ background: 'transparent', border: 0, padding: 0, fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 700, color: 'var(--text-link)', textAlign: 'left', cursor: 'pointer' }}>
+                      <button type="button" onClick={() => openProfile(r.key)} style={{ background: 'transparent', border: 0, padding: 0, fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 700, color: 'var(--text-link)', textAlign: 'left', cursor: 'pointer' }}>
                         {builderName(r)}
                       </button>
                       {r.mark && (
@@ -429,24 +460,7 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
         </div>
       )}
 
-      {open && (
-        <BuilderSheet
-          row={open}
-          city={everyCity ? (open.cities?.[0] ?? city) : city}
-          permitCities={everyCity ? open.cities : undefined}
-          authUserId={authUserId}
-          todayYmd={todayYmd}
-          reach={reach}
-          namesPlumbers={namesPlumbers}
-          ground={ground}
-          onAnswered={answers.reload}
-          onClose={() => setOpenKey(null)}
-          onSaved={() => {
-            void load()
-            onChanged()
-          }}
-        />
-      )}
+      {sheet}
     </div>
   )
 }
@@ -483,35 +497,8 @@ export function BuilderSheet({ row, city, permitCities, authUserId, todayYmd, re
     }
   }, [city, permitsIn, row.key, todayYmd])
 
-  // What was looked up about this one name. Null until the read lands; `unread` when it could not be read.
-  const [askFor, setAskFor] = useState<{ lookup: BuilderLookup | null; unread: boolean } | null>(null)
-  const [askForAsked, setAskForAsked] = useState(0)
-  const [checkingId, setCheckingId] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    loadBuilderLookupOf(row.key)
-      .then((read) => live && setAskFor({ lookup: read ? (foldLookups(read.rows, read.checks).get(row.key) ?? null) : null, unread: false }))
-      // A read after a press that fails keeps what the sheet already drew.
-      .catch(() => live && setAskFor((held) => held ?? { lookup: null, unread: true }))
-    return () => {
-      live = false
-    }
-  }, [row.key, askForAsked])
-
-  /** Checked, Wrong, Not right or Put back on one looked-up fact, kept as the call list keeps it. */
-  const checkFact = async (standing: LookupStanding, verdict: LookupVerdict) => {
-    setCheckingId(standing.row.id)
-    try {
-      await recordLookupCheck({ lookupId: standing.row.id, verdict })
-      showToast(lookupPressedWords(verdict, standing.row.fact, name), 'success')
-      setAskForAsked((n) => n + 1)
-      onLookupChecked?.()
-    } catch (e) {
-      showToast(formatErrorMessage(e), 'error')
-    } finally {
-      setCheckingId(null)
-    }
-  }
+  // What was looked up about this one name, and the presses on each fact. Null until the read lands.
+  const { askFor, checkingId, checkFact } = useBuilderAskFor(row.key, name, onLookupChecked)
 
   const hold = markHold(mark, reason)
   const markChanged = mark !== (row.mark ?? 'none') || (mark !== 'none' && reason.trim() !== (row.mark_reason ?? '').trim())

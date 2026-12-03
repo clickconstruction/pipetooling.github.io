@@ -2,7 +2,8 @@
  * Prospects → Permits on the address (punch list #307): the Needs you line *names on permits look
  * like a customer* opens Builders with the **Looks like a customer** chip already on, in the city
  * that has some. Builders and the chip ride the address, so a reload comes back to them. Market
- * rides it the same way (punch list #405). The
+ * rides it the same way (punch list #405). A company's profile rides it on Builders (punch list #465):
+ * `builder` is the name's key, so a profile has an address of its own and Back leaves it. The
  * city is taken once when the tab opens and remembered by the browser from there, as every city
  * a person picks is. No React, no Supabase.
  */
@@ -11,6 +12,7 @@ import { permitCity } from '../../../supabase/functions/_shared/permitCities'
 const VIEW = 'view'
 const LOOKS = 'looks'
 const CITY = 'city'
+const BUILDER = 'builder'
 
 /**
  * The views of the Permits tab that ride the address. Every other view opens from Skim. The three places an
@@ -39,11 +41,13 @@ export type PermitsLink = {
   looks: boolean
   /** The city to open in, when it is one the pull reads. */
   city: string | null
+  /** The key of the name whose profile is open. Only on Builders. */
+  builder: string | null
 }
 
 export function readPermitsLink(params: URLSearchParams): PermitsLink {
   const builders = params.get(VIEW) === 'builders'
-  return { builders, market: params.get(VIEW) === 'market', place: PLACE_OF[params.get(VIEW) ?? ''] ?? null, looks: builders && params.get(LOOKS) === '1', city: permitCity(params.get(CITY))?.name ?? null }
+  return { builders, market: params.get(VIEW) === 'market', place: PLACE_OF[params.get(VIEW) ?? ''] ?? null, looks: builders && params.get(LOOKS) === '1', city: permitCity(params.get(CITY))?.name ?? null, builder: builders ? (params.get(BUILDER) ?? '').trim() || null : null }
 }
 
 /** Builders with the **Looks like a customer** chip on, in a city when one is named. */
@@ -52,6 +56,11 @@ export function lookAlikesHref(city: string | null | undefined): string {
   const named = permitCity(city)?.name
   if (named) params.set(CITY, named)
   return `/prospects?${params.toString()}`
+}
+
+/** A company's profile: Builders, with the name's key. It reads every city, so it names none. */
+export function builderProfileHref(builderKey: string): string {
+  return `/prospects?${new URLSearchParams({ tab: 'permits', [VIEW]: 'builders', [BUILDER]: builderKey }).toString()}`
 }
 
 /** Market, in a city when one is named. */
@@ -64,15 +73,18 @@ export function marketHref(city: string | null | undefined): string {
 
 /**
  * The address for the view on screen: Builders and Market say so, and any other view (`null`)
- * drops the key. The chip stays only on Builders. The city is dropped either way: the tab took
- * it when it opened.
+ * drops the key. The chip and an open profile stay only on Builders. The city is dropped either
+ * way: the tab took it when it opened.
  */
 export function permitsLinkForView(params: URLSearchParams, view: PermitsLinkView | null): URLSearchParams {
   const next = new URLSearchParams(params)
   next.delete(CITY)
   if (view) next.set(VIEW, view)
   else next.delete(VIEW)
-  if (view !== 'builders') next.delete(LOOKS)
+  if (view !== 'builders') {
+    next.delete(LOOKS)
+    next.delete(BUILDER)
+  }
   return next
 }
 
@@ -84,9 +96,23 @@ export function permitsLinkWithLooks(params: URLSearchParams, on: boolean): URLS
   return next
 }
 
+/**
+ * The address with a company's profile open, or with it closed (`null`). A profile lives on Builders, so opening
+ * one says so. The chip is the list's, so an open profile drops it.
+ */
+export function permitsLinkWithBuilder(params: URLSearchParams, builderKey: string | null): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if (builderKey) {
+    next.set(VIEW, 'builders')
+    next.set(BUILDER, builderKey)
+    next.delete(LOOKS)
+  } else next.delete(BUILDER)
+  return next
+}
+
 /** The address with nothing of the Permits tab's own on it: the tab opens on Skim when its name is pressed. */
 export function permitsLinkCleared(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params)
-  for (const key of [VIEW, LOOKS, CITY]) next.delete(key)
+  for (const key of [VIEW, LOOKS, CITY, BUILDER]) next.delete(key)
   return next
 }
