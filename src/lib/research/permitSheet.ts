@@ -239,6 +239,94 @@ export function sheetKindsWords(kinds: readonly string[]): string | null {
 /** What is written for a kept number: the key, the value, and the value it stood at. */
 export type SheetChangeInsert = { key: string; value: unknown; previous: unknown; undoes: string | null }
 
+// ---------- The picks: a kind of work's band, and the Never line ----------
+
+const LIST_OF_BAND: Record<BandKey, SheetListKey> = { want: 'want_kinds', acceptable: 'acceptable_kinds', not_fit: 'not_fit_kinds' }
+
+/** A kind of work as a sentence names it: *a remodel*. The kind itself when the sheet has no word for it. */
+export const sheetKindNoun = (kind: string): string => KIND_NOUN[kind] ?? kind
+
+/** The band a kind of work sits in, as `permitBand` reads it: the best band that lists it. Null when no band does. */
+export function sheetKindBand(sheet: FitSheet, kind: string): BandKey | null {
+  for (const band of BANDS) if (sheet[LIST_FIELD[LIST_OF_BAND[band]]].includes(kind)) return band
+  return null
+}
+
+/** The kinds of work a band holds, each once, in the sheet's own order. A kind two lists name is the better band's. */
+export function sheetKindsOf(sheet: FitSheet, band: BandKey | null): string[] {
+  return SHEET_KINDS.filter((kind) => sheetKindBand(sheet, kind) === band)
+}
+
+/** A sheet with one kind of work moved to a band: in that band's list, and in no other. */
+export function withSheetKind(sheet: FitSheet, kind: string, band: BandKey): FitSheet {
+  const next = { ...sheet }
+  for (const b of BANDS) {
+    const field = LIST_FIELD[LIST_OF_BAND[b]]
+    const without = sheet[field].filter((k) => k !== kind)
+    next[field] = b === band ? [...without, kind] : without
+  }
+  return next
+}
+
+/** Why a kind of work cannot be moved to a band, or null when it can. */
+export function sheetKindRefusal(sheet: FitSheet, kind: string, band: BandKey): string | null {
+  if (!SHEET_KINDS.includes(kind)) return 'The sheet does not read that kind of work.'
+  const from = sheetKindBand(sheet, kind)
+  if (from === 'want' && band !== 'want' && sheetKindsOf(sheet, 'want').length === 1) return 'We want it must name a kind of work. Move another kind there first.'
+  return null
+}
+
+/** What is written for a moved kind: one row for each list that changes, each with the list it stood at. */
+export function sheetKindInserts(sheet: FitSheet, kind: string, band: BandKey): SheetChangeInsert[] {
+  const after = withSheetKind(sheet, kind, band)
+  const inserts: SheetChangeInsert[] = []
+  for (const key of SHEET_LISTS) {
+    const was = sheet[LIST_FIELD[key]]
+    const now = after[LIST_FIELD[key]]
+    if (was.length !== now.length || was.some((k, i) => k !== now[i])) inserts.push({ key, value: [...now], previous: [...was], undoes: null })
+  }
+  return inserts
+}
+
+const bandOrNone = (band: BandKey | null): string => (band ? BAND_WORDS[band] : 'no band')
+
+/** The line a person reads before Keep on a kind of work. `moves` null leaves the count out. */
+export function sheetKindPreviewWords(sheet: FitSheet, kind: string, band: BandKey, moves: readonly SheetMove[] | null): string {
+  const change = `Keep would move ${sheetKindNoun(kind)} from ${val('was', bandOrNone(sheetKindBand(sheet, kind)))} to ${val('now', BAND_WORDS[band])}.`
+  return moves ? `${change} ${sheetMoveWords(moves)}` : change
+}
+
+/** What a kept move of a kind did: *A remodel moved from Acceptable to Likely not a fit.* */
+export function sheetKindMovedWords(kind: string, from: BandKey | null, to: BandKey | null): string {
+  const noun = sheetKindNoun(kind)
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)} moved from ${val('was', bandOrNone(from))} to ${val('now', bandOrNone(to))}.`
+}
+
+/** What a pick's field says while it holds the pick it opened on. */
+export const SHEET_SAME_PICK_WORDS = 'Pick another. Nothing moves until you press Keep.'
+
+/** The Never line's two picks, as the field offers them. */
+export const SHEET_NEVER_CHOICES = [
+  { value: 'on', label: 'Never a fit' },
+  { value: 'off', label: 'Read like any other' },
+] as const
+
+/** A sheet with its Never line for a name that only files for others switched on or off. */
+export function withSheetNever(sheet: FitSheet, on: boolean): FitSheet {
+  return { ...sheet, neverFilesForOthers: on }
+}
+
+/** What is written for the Never line switched. */
+export function sheetNeverInsert(sheet: FitSheet, on: boolean): SheetChangeInsert {
+  return { key: SHEET_NEVER_FILES_FOR_OTHERS, value: on, previous: sheet.neverFilesForOthers, undoes: null }
+}
+
+/** The line a person reads before Keep on the Never line. `moves` null leaves the count out. */
+export function sheetNeverPreviewWords(on: boolean, moves: readonly SheetMove[] | null): string {
+  const change = on ? 'Keep would put a name that only files permits for others in the last band.' : 'Keep would read a name that only files permits for others like any other.'
+  return moves ? `${change} ${sheetMoveWords(moves)}` : change
+}
+
 export function sheetNumberInsert(sheet: FitSheet, key: SheetNumberKey, value: number): SheetChangeInsert {
   return { key, value, previous: sheetNumber(sheet, key), undoes: null }
 }

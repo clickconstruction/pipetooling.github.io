@@ -7,6 +7,7 @@ import { RESEARCH_CITIES, shortDay, ymdPlusDays, type ResearchPermitRow } from '
 import { reachDay } from '../../lib/research/permitReach'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { resetPermitSheet } from '../../lib/research/permitSheetStore'
+import { isUpdatePillHeldForSigning, resetUpdatePillSigningHoldForTests } from '../../lib/updatePillSigningHold'
 
 const io = vi.hoisted(() => ({
   loadResearchPermits: vi.fn(),
@@ -41,7 +42,7 @@ vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(async () => ({ rows: [], checks: [] })), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 // The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
-const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
+const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
 vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
@@ -315,6 +316,28 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ledger' }))
       await waitFor(() => expect(io.loadResearchPermits).toHaveBeenCalledTimes(2))
       expect(io.loadResearchPermits).toHaveBeenLastCalledWith('San Antonio', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), false)
+    })
+
+    it('keeps the answer bar at the foot of the window at a desk, and the new-version pill waits while it is up (findings 864 and 865)', async () => {
+      resetUpdatePillSigningHoldForTests()
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      expect(isUpdatePillHeldForSigning()).toBe(false)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pass' }))
+      const bar = document.querySelector<HTMLElement>('[data-skim-answer-bar]')!
+      // The reasons and Undo are on the bar, and the bar holds the foot of the window however long the card is.
+      expect(within(bar).getByRole('button', { name: 'Undo' })).toBeTruthy()
+      expect(within(bar).getByRole('button', { name: 'Too far' })).toBeTruthy()
+      expect(bar.style.position).toBe('sticky')
+      expect(bar.style.bottom).toBe('16px')
+      expect(isUpdatePillHeldForSigning()).toBe(true)
+
+      // The answer taken back: the bar goes, and the pill is free to show again.
+      fireEvent.click(within(bar).getByRole('button', { name: 'Undo' }))
+      expect(document.querySelector('[data-skim-answer-bar]')).toBeNull()
+      expect(isUpdatePillHeldForSigning()).toBe(false)
+      expect(io.recordVerdict).not.toHaveBeenCalled()
     })
 
     it('opens on one card, best first, and holds an answer until the next one so Undo can take it back', async () => {

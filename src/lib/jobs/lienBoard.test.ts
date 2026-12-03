@@ -968,9 +968,9 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardDoorWords({ kind: 'lapsed', jobId: '51', affidavitId: 'a51' })).toBe('See the lapsed lien and its answer')
     expect(bin(flowBoard, 'affidavit:lapsed').foot).toBeUndefined()
     // Every lapsed lien answered: the closed end holds no chip and is still drawn, so the answers can be reached.
-    const answered = build({ liens: { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›' } })
+    const answered = build({ liens: { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered', lapsedDoor: 'Show ›' } })
     const end = bin(answered, 'affidavit:lapsed')
-    expect([end.chips.length, end.foot, end.footDoor]).toEqual([0, '1 answered in the last 90 days', 'Show ›'])
+    expect([end.chips.length, end.foot, end.footDoor]).toEqual([0, '1 answered', 'Show ›'])
     expect(lienBoardBinsShown(answered.affidavits).map((b) => b.stage)).toContain('lapsed')
     // With none answered and none lapsed the closed end is not drawn.
     expect(lienBoardBinsShown(build({ liens: { ...liens, lapsed: [] } }).affidavits).map((b) => b.stage)).not.toContain('lapsed')
@@ -1004,6 +1004,13 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(bin(withDoor, 'affidavit:released').footDoor).toBe('Show all ›')
     expect(withDoor.affidavits.filter((b) => b.footDoor).map((b) => b.key)).toEqual(['affidavit:released'])
     expect(bin(flowBoard, 'affidavit:released').footDoor).toBeUndefined()
+  })
+
+  it('Lien in place carries a door when a call to counsel is on record, and none without one (v2.9271)', () => {
+    const called = build({ liens: { ...liens, inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 1 · called on 1', inPlaceDoor: 'Show ›' } })
+    expect([bin(called, 'affidavit:served').foot, bin(called, 'affidavit:served').footDoor]).toEqual(['Next suit day Dec 3 · counsel is due on 1 · called on 1', 'Show ›'])
+    expect(bin(build({ liens: { ...liens, inPlaceDoor: '' } }), 'affidavit:served').footDoor).toBeUndefined()
+    expect(bin(flowBoard, 'affidavit:served').footDoor).toBeUndefined()
   })
 
   it('the tiles do not count a lien past its filing: nothing there is still to file or send', () => {
