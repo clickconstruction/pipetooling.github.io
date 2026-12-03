@@ -156,6 +156,8 @@ Was the lien filed without this tab, by counsel or on paper from elsewhere? The 
 
 Was a filing recorded on the wrong job, or with the wrong day? Open that job's Lien window. Find the record under **Filings on this job**. Press **Void** on it, then **Confirm void**. The lien's paper goes back to the Lien desk by itself. A paper the leader approved is approved again, so nobody asks him twice. The Board shows it in **Ready to file**, or in **Held** when a fact holds it. A paper nobody had approved goes back to a draft. Then record the lien again with the right facts.
 
+Does the lien have a release of record? The app does not void the affidavit. A window says *Void the release first*. Press {{button:blue|Take me there ›}}. The release's **Void** lights up on its line. Press it, then **Confirm void**. The affidavit's line then says it can be voided now. Has the county already recorded the release? The window says so instead. Press {{button:blue|Go to the release of record ›}} to read the county's day and number. Ask counsel before either paper is voided.
+
 ### Several liens back from the clerk
 
 Did a stack of liens come back from the County Clerk together? Record them in one sitting. Open the Lien desk's To do. On the Board, find the bin **Ready to file**. Under its print a line reads *Back from the clerk?* Press {{button:outline|Enter document numbers · 3 ›}} beside it. The press counts the liens in the bin. One window opens. It is named **Back from the clerk: record the filings**.

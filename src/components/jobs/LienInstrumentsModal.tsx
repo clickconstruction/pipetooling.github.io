@@ -2099,6 +2099,11 @@ export default function LienInstrumentsModal({
             landRelease={landRelease}
             landAffidavit={landAffidavit}
             releaseLienId={releaseLienId}
+            // The window that refuses an affidavit's void leads here (finding 816): the release's paper, landed on the county's stamp. The tab has picked the lien.
+            onGoToRelease={() => {
+              setActiveTab('release_record')
+              setLandRelease({ at: Date.now() })
+            }}
             headSlotRef={setHeadSlot}
             // The copies went to the printer here: this window's card reads the next stage at once, and the opener reads again once the print is filed.
             onServePrinted={(id) => {

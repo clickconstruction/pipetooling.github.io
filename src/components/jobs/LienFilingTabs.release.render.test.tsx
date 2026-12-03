@@ -5,7 +5,7 @@
  * save, and a job with two filed liens picks which one. The rules are held by `lienReleaseOfRecord.test.ts`.
  * Wiring only: the writes go to a stub and are read back off it.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { makeJob, renderWithProviders } from '../../test/renderSmokeMocks'
 import type { BankCheck } from '../../lib/jobs/checkCleared'
@@ -825,5 +825,116 @@ describe('Release of record: a release’s line names its lien, its day and wher
   it('draws no such line on an affidavit', () => {
     draw({ job: paid(), filings: [lien() as never] })
     expect(document.querySelector('[data-lien-release-line]')).toBeNull()
+  })
+})
+
+const voids = vi.hoisted(() => ({ ids: [] as string[] }))
+vi.mock('../../lib/jobs/lienFilingVoidIo', () => ({
+  voidLienFiling: vi.fn(async (f: { id: string }) => {
+    voids.ids.push(f.id)
+    return 'none'
+  }),
+}))
+
+describe('Filings on this job: the void of an affidavit with a live release is refused (finding 816, punch list #479 step 7)', () => {
+  const row = (id: string) => document.querySelector<HTMLElement>(`[data-lien-filing-row="${id}"]`)!
+  const voidPress = (id: string) => row(id).querySelector<HTMLButtonElement>('[data-lien-filing-void]')!
+  beforeEach(() => {
+    voids.ids = []
+  })
+
+  it('opens a window, voids nothing, and Cancel leaves the line as it was', async () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(voidPress('a1'))
+    const dialog = await screen.findByRole('alertdialog', { name: 'Void the release first' })
+    expect(dialog.textContent).toContain('This lien has a release of record, saved November 21, 2026. A release needs its lien.')
+    expect(dialog.textContent).toContain('Void the release. Then void the affidavit.')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Void the release first' })).toBeNull())
+    expect(voidPress('a1').textContent).toBe('Void')
+    expect(document.querySelector('[data-lien-void-coach]')).toBeNull()
+    expect(voids.ids).toEqual([])
+  })
+
+  it('takes the person to the release’s Void, then back to the affidavit once the release is voided', async () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(voidPress('a1'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Take me there ›' }))
+    await waitFor(() => expect(row('r1').querySelector('[data-lien-void-coach]')!.textContent).toBe('Press Void here, then Confirm void. Then void the affidavit.'))
+    expect(voidPress('r1').getAttribute('data-landed')).toBe('yes')
+    expect(voids.ids).toEqual([])
+    fireEvent.click(voidPress('r1'))
+    expect(voidPress('r1').textContent).toBe('Confirm void')
+    fireEvent.click(voidPress('r1'))
+    await waitFor(() => expect(voids.ids).toEqual(['r1']))
+    await waitFor(() => expect(row('a1').querySelector('[data-lien-void-way-back]')!.textContent).toBe('The release is voided. The affidavit can be voided now.'))
+    expect(document.querySelector('[data-lien-void-coach]')).toBeNull()
+    expect(voidPress('a1').getAttribute('data-landed')).toBe('yes')
+  })
+
+  it('says the county’s record stands for a recorded release, and its press opens the release of record and voids nothing', async () => {
+    const onGoToRelease = vi.fn()
+    draw({ job: paid(), activeTab: 'affidavit', onGoToRelease, filings: [lien() as never, release({ filed_at: '2026-11-23', fields: { releasesFilingId: 'a1', releaseInstrument: '2026-0431955' } }) as never] })
+    fireEvent.click(voidPress('a1'))
+    const dialog = await screen.findByRole('alertdialog', { name: 'The county recorded this lien’s release' })
+    expect(dialog.textContent).toContain('The release was recorded November 23, 2026 as 2026-0431955. The county’s record stands.')
+    expect(dialog.textContent).toContain('Ask counsel before either paper is voided.')
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Go to the release of record ›' }))
+    await waitFor(() => expect(onGoToRelease).toHaveBeenCalledWith('a1'))
+    expect(voids.ids).toEqual([])
+    expect(document.querySelector('[data-lien-void-coach]')).toBeNull()
+  })
+
+  it('voids an affidavit with no release with the same two presses as before', async () => {
+    draw({ job: paid(), filings: [lien() as never] })
+    fireEvent.click(voidPress('a1'))
+    expect(voidPress('a1').textContent).toBe('Confirm void')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    fireEvent.click(voidPress('a1'))
+    await waitFor(() => expect(voids.ids).toEqual(['a1']))
+  })
+
+  it('refuses only the lien the release names on a job with two', async () => {
+    const second = lien({ id: 'a2', recording_number: '2026-0500001', filed_at: '2026-11-16' })
+    draw({ job: paid(), filings: [lien() as never, second as never, release() as never] })
+    fireEvent.click(voidPress('a2'))
+    expect(voidPress('a2').textContent).toBe('Confirm void')
+    fireEvent.click(voidPress('a1'))
+    expect(await screen.findByRole('alertdialog', { name: 'Void the release first' })).toBeTruthy()
+  })
+})
+
+describe('Filings on this job: voiding a release the county recorded takes words (finding 816)', () => {
+  const voidPress = (id: string) => document.querySelector<HTMLButtonElement>(`[data-lien-filing-row="${id}"] [data-lien-filing-void]`)!
+  const recorded = () => release({ filed_at: '2026-11-23', fields: { releasesFilingId: 'a1', releaseInstrument: '2026-0431955' } })
+  beforeEach(() => {
+    voids.ids = []
+  })
+
+  it('asks in a window, and Keep the release voids nothing', async () => {
+    draw({ job: paid(), filings: [lien() as never, recorded() as never] })
+    fireEvent.click(voidPress('r1'))
+    const dialog = await screen.findByRole('alertdialog', { name: 'The county recorded this release' })
+    expect(dialog.textContent).toContain('It was recorded November 23, 2026 as 2026-0431955. Voiding it here does not undo the county’s record.')
+    expect(dialog.textContent).toContain('Ask counsel first.')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep the release' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(voidPress('r1').textContent).toBe('Void')
+    expect(voids.ids).toEqual([])
+  })
+
+  it('voids on the red press that names the act', async () => {
+    draw({ job: paid(), filings: [lien() as never, recorded() as never] })
+    fireEvent.click(voidPress('r1'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Void the release anyway' }))
+    await waitFor(() => expect(voids.ids).toEqual(['r1']))
+  })
+
+  it('leaves a release that is only saved to the two presses', () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    fireEvent.click(voidPress('r1'))
+    expect(voidPress('r1').textContent).toBe('Confirm void')
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 })

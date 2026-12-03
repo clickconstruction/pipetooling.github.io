@@ -167,6 +167,14 @@ The office takes a returned check off its job in Accounts Receivable. The check'
 
 Accounts Receivable shows the liens too. The check's case has a box named **Liens on this money**. Read [the liens on a check that came back](/help/match-bank-deposits-to-bills#the-liens-on-a-check-that-came-back).
 
+## Void a release
+
+A release is voided on its line under **Filings on this job**. Press **Void**, then **Confirm void**. You can then make the release again.
+
+Has the county already recorded the release? **Void** opens a window first. It says that voiding the release here does not undo the county's record. Press {{button:blue|Keep the release}} to leave it as it is. Press {{button:red|Void the release anyway}} only after you ask counsel.
+
+A lien that has a release is not voided first. The app sends you to the release. Read [file a lien and never miss its deadlines](/help/file-a-lien-and-never-miss-its-deadlines).
+
 ## What the window does not do
 
 The window does not make the paper. The Lien window's **Release of record** tab does that. A single payment is recorded on the job's Bill tab. The window says which one to open and when.

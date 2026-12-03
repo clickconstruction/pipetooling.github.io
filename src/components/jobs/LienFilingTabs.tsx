@@ -65,6 +65,7 @@ import { lienServeHasContractor } from '../../lib/jobs/lienServeNumbers'
 import { LienServeCopiesPress } from './LienServeCopiesPress'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { useToastContext } from '../../contexts/ToastContext'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useAuth } from '../../hooks/useAuth'
 import { LienVoidedByHandRecords } from './LienVoidedByHandRecords'
 import { LienVoidedRecords } from './LienVoidedRecords'
@@ -90,6 +91,7 @@ import { ChangeableValue, ValueLine, ValueLines, ValueSentence, WorkedOutValue }
 import { plainSentence } from '../../lib/valuesInPlace'
 import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, isOneLiveReleaseRefusal, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { releaseLineWords } from '../../lib/jobs/lienReleaseLine'
+import { VOID_REFUSAL_WORDS, affidavitVoidRefusal, affidavitVoidRefusalWindow, filingVoidPressSelector, recordedReleaseVoidWindow, releaseVoidTakesWords } from '../../lib/jobs/lienVoidRefusal'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseByNow, releaseFacts, releaseFactsPatch, releasePaperChangedSincePrint } from '../../lib/jobs/lienReleaseFacts'
 import { countedLabel } from '../../lib/batchWords'
@@ -157,6 +159,7 @@ export default function LienFilingTabs({
   landRelease = null,
   landAffidavit = null,
   releaseLienId = null,
+  onGoToRelease,
   headSlotRef,
   onServePrinted,
   onClose,
@@ -191,6 +194,8 @@ export default function LienFilingTabs({
   landAffidavit?: { at: number } | null
   /** The filed lien the opener's press was made on (finding 808): the Release of record tab opens on that lien, not on the job's first. Absent, the tab picks. */
   releaseLienId?: string | null
+  /** The window that refuses an affidavit's void sends the person to that lien's release of record (finding 816): the window picks the paper and lands on the county's stamp. */
+  onGoToRelease?: (affidavitId: string) => void
   /** The Lien window's slot at the top of each paper's pane (Way 2 of finding 803): on a computer the window draws its steps' band and the papers' bar there, inside the paper's own scroll. */
   headSlotRef?: (el: HTMLElement | null) => void
   /** The filed lien's copies went to the printer from this window's press. */
@@ -222,10 +227,14 @@ export default function LienFilingTabs({
   const isMobile = useIsMobile()
   const { user: authUser, role: authRole, profileName } = useAuth()
   const { showToast } = useToastContext()
+  const confirmDialog = useConfirmDialog()
   const [pdfBusy, setPdfBusy] = useState(false)
   const [encloseInvoice, setEncloseInvoice] = useState(true)
   const enclosedDocs = useMemo(() => (encloseInvoice ? invoiceDocs : []), [encloseInvoice, invoiceDocs])
   const [voidPendingId, setVoidPendingId] = useState<string | null>(null)
+  // The refused void's way (finding 816, v2.9260): the release whose **Void** is lit for the affidavit that was pressed, then the affidavit once that release is voided.
+  const [voidCoach, setVoidCoach] = useState<{ releaseId: string; affidavitId: string } | null>(null)
+  const [voidWayBackId, setVoidWayBackId] = useState<string | null>(null)
   const [recordStep, setRecordStep] = useState<'notice_sends' | 'notice_by_hand' | 'affidavit_filing' | 'affidavit_service' | null>(null)
   const [ownerSend, setOwnerSend] = useState<SendDraft>({ method: 'certified_mail', tracking: '', sentOn: todayYmd(), receiptUrl: '' })
   const [ocSend, setOcSend] = useState<SendDraft>({ method: 'certified_mail', tracking: '', sentOn: todayYmd(), receiptUrl: '' })
@@ -1192,10 +1201,47 @@ export default function LienFilingTabs({
       const outcome = await voidLienFiling({ id: f.id, kind: f.kind })
       showToast(lienVoidPaperWords(outcome, f.kind), lienVoidPaperStuck(outcome) ? 'error' : 'success')
       setVoidPendingId(null)
+      // The release the refused void sent the person to is voided: the affidavit's line says so and its Void is lit.
+      if (voidCoach?.releaseId === f.id) {
+        const affidavitId = voidCoach.affidavitId
+        setVoidCoach(null)
+        setVoidWayBackId(affidavitId)
+        landUndo.current?.()
+        landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(filingVoidPressSelector(affidavitId)))
+      }
+      if (voidWayBackId === f.id) setVoidWayBackId(null)
       onChanged()
     } catch (e) {
       showToast(formatErrorMessage(e, 'Could not void the record.'), 'error')
     }
+  }
+
+  /**
+   * **Void** on a filing's line (finding 816, v2.9260). An affidavit with a live release is not voided: a window
+   * refuses it and its blue press leads to the release (`lienVoidRefusal.ts`). A release the county recorded asks
+   * in a confirm window first. Every other record turns its press into **Confirm void**, as before.
+   */
+  const pressVoid = async (f: JobLienFilingRow) => {
+    const refusal = affidavitVoidRefusal(f, live)
+    if (refusal) {
+      if (!(await confirmDialog(affidavitVoidRefusalWindow(refusal, demandDate)))) return
+      if (refusal.kind === 'saved') {
+        setVoidWayBackId(null)
+        setVoidCoach({ releaseId: refusal.releaseId, affidavitId: f.id })
+        landUndo.current?.()
+        landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(filingVoidPressSelector(refusal.releaseId)))
+      } else {
+        // The county's record: the release's own paper, on this lien, with the stamp lit. Nothing is voided.
+        setReleaseTargetId(f.id)
+        onGoToRelease?.(f.id)
+      }
+      return
+    }
+    if (releaseVoidTakesWords(f)) {
+      if (await confirmDialog(recordedReleaseVoidWindow(f, demandDate))) await voidFiling(f)
+      return
+    }
+    setVoidPendingId(f.id)
   }
 
   // ---------- render helpers ----------
@@ -1331,15 +1377,26 @@ export default function LienFilingTabs({
                 View
               </button>
               {voidPendingId === f.id ? (
-                <button type="button" onClick={() => void voidFiling(f)} style={{ background: 'none', border: 'none', color: 'var(--text-red-700)', fontWeight: 700, cursor: 'pointer', padding: 0, fontSize: '0.72rem' }}>
+                <button type="button" data-lien-filing-void onClick={() => void voidFiling(f)} style={{ background: 'none', border: 'none', color: 'var(--text-red-700)', fontWeight: 700, cursor: 'pointer', padding: 0, fontSize: '0.72rem' }}>
                   {isLienAppliedRow(f as unknown as LienAppliedRow) ? 'Confirm undo' : 'Confirm void'}
                 </button>
               ) : (
-                <button type="button" onClick={() => setVoidPendingId(f.id)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: '0.72rem' }}>
+                <button type="button" data-lien-filing-void onClick={() => void pressVoid(f)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: '0.72rem' }}>
                   {isLienAppliedRow(f as unknown as LienAppliedRow) ? 'Undo' : 'Void'}
                 </button>
               )}
             </span>
+            {/* The refused void's way (finding 816): what to press on the release's line, then the way back on the affidavit's. */}
+            {voidCoach?.releaseId === f.id ? (
+              <div data-lien-void-coach role="status" style={{ flexBasis: '100%', color: 'var(--text-amber-800)', fontWeight: 600 }}>
+                {VOID_REFUSAL_WORDS.pressVoidHere}
+              </div>
+            ) : null}
+            {voidWayBackId === f.id ? (
+              <div data-lien-void-way-back role="status" style={{ flexBasis: '100%', color: 'var(--text-amber-800)', fontWeight: 600 }}>
+                {VOID_REFUSAL_WORDS.wayBack}
+              </div>
+            ) : null}
             {/* What went out (`lienMailProof.ts`): every mailed file with its own link, each envelope's number and receipt, and the receipt press. */}
             <div style={{ flexBasis: '100%', minWidth: 0 }}>
               <LienFilingMailProof
