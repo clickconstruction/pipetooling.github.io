@@ -2342,6 +2342,7 @@ Forty-eight **steps**, each with two **sides**: what waits on a robot, and what 
 A robot is anything that works with no person pressing, a digital twin or the computer's timed work.
 A side is a **line** (so many of a thing wait), a **note** (a robot that keeps no line), a **fact** (the crews out today) or nothing.
 A person's line has one **door**, the page where the work is done, and `consoleChain.routes.test.ts` holds each door to the router.
+Since v2.9280 a step worked on a Bridge desk opens the desk by its own address, `/bridge?desk=build`, `?desk=bill` or `?desk=collect` (`bridgeDeskHref`, `deskFromSearch` in `src/lib/bridge/doors.ts`), which the Bridge writes when a desk opens and drops when it shuts.
 A line names its **reader**, where its count comes from.
 A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
 Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.

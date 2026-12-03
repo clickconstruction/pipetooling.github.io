@@ -17,7 +17,7 @@
  * the list of what is counted is plain. `reader: null` on a line means the app keeps no count of it yet. The
  * side then says so, and step 7 of the card gives each such line its count.
  */
-import { DOOR_PARAM } from '../bridge/doors'
+import { DOOR_PARAM, bridgeDeskHref } from '../bridge/doors'
 import { BID_BOARD_PATH, ESTIMATES_PATH } from '../bridge/sales/salesDesk'
 import type { StageId } from '../bridge/stageFlow'
 import { CODE_NEEDS_YOU_HREF } from '../contracts/codeNeedsYou'
@@ -127,11 +127,10 @@ const line = (one: string, many: string, reader: ConsoleReader | null, door: Con
 const note = (words: string, reader: ConsoleReader | null = null): Side => ({ kind: 'note', words, reader })
 const door = (label: string, to: string): ConsoleDoor => ({ label, to })
 
-/** The Bridge with its *Flow* door open: the nearest address to a desk, which opens from a press there. */
-const BRIDGE_FLOW = `${BRIDGE_PATH}?${DOOR_PARAM}=flow`
-const BUILD_DESK = door('Open the Bridge, then Build', BRIDGE_FLOW)
-const BILL_DESK = door('Open the Bridge, then Bill', BRIDGE_FLOW)
-const COLLECT_DESK = door('Open the Bridge, then Collect', BRIDGE_FLOW)
+/** A step's desk on the Bridge, which has an address of its own since v2.9280 (`bridgeDeskHref`). */
+const BUILD_DESK = door('Open the Build desk', bridgeDeskHref('build'))
+const BILL_DESK = door('Open the Bill desk', bridgeDeskHref('bill'))
+const COLLECT_DESK = door('Open the Collect desk', bridgeDeskHref('collect'))
 const BID_BOARD = door('Open the Bid board', BID_BOARD_PATH)
 const ESTIMATES = door('Open Estimates', ESTIMATES_PATH)
 const RECEIVABLE = door('Open Accounts receivable', '/accounts-receivable')
