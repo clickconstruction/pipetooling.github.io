@@ -44,10 +44,14 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
       { affidavitId: 'a-1164', jobId: '1164', jobNumber: '1164', jobName: 'ZZ Test 1164', suitYmd: suitDeadlineFor('2026-02-25'), daysLeft: 86 },
     ])
     expect(f.inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 2 · called on 1')
+    // The called lien is on the list behind the line's door, where the call is taken back (v2.9271). The early call is not.
+    expect(f.inPlaceDoor).toBe('Show ›')
+    expect(f.counselCalled).toEqual([{ affidavitId: 'a-1187', jobId: '1187', jobNumber: '1187', jobName: 'ZZ Test 1187', call: { ymd: '2026-11-30', by: 'u1', name: 'Alex Rivera', at: '2026-11-30T15:00:00.000Z' } }])
     // The called lien keeps its chip and its days: only the row and the count leave.
     expect(f.inPlace.map((l) => [l.jobId, l.note])).toEqual([['1203', '20 days'], ['1187', '58 days'], ['1164', '86 days'], ['1232', '']])
-    // With no call on record the line is as it was.
+    // With no call on record the line is as it was, and it ends with no door.
     expect(flow([row('1203', 'money')]).inPlaceFoot).toBe('Next suit day Dec 21 · counsel is due on 1')
+    expect([flow([row('1203', 'money')]).inPlaceDoor, flow([row('1203', 'money')]).counselCalled]).toEqual(['', []])
     expect(flow([row('1232', 'money')]).counsel).toEqual([])
   })
 

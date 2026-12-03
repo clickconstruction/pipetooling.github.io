@@ -267,6 +267,8 @@ last_updated: 2026-12-03
 > `buildLienNextUp` makes each a To do row of a kind of its own, `suit`, with the action `call_counsel` and the target `{ open: 'counsel', affidavitId }`, which `LienDesk` answers with `LienCounselWindow`.
 > `keepCounselCalled` writes through `patchAffidavitFields` (`lienLapsedAnswerIo.ts`), the one fresh-read write a stated fact on a filed lien goes through.
 > The line under *Lien in place* counts the liens with no call and says the called ones beside it, *counsel is due on 2 · called on 1*.
+> Since v2.9271 (step 8's rule, the owner's word of 2026-12-03) `lienFlowOf` answers `counselCalled`, those called liens with their call, and `inPlaceDoor`, which the `served` bin carries as its `footDoor`.
+> `LienDesk` answers that door with `LienCounselCalledWindow`, where **Take the call back** is `keepCounselCalled(id, null)` on one lien and the lien is back in `counsel`.
 > Since v2.9244 (punch list #483, the owner's *Yes, third column* of 2026-12-02) a wide Board draws three columns: `lienBoardColumns` in `lienBoard.ts` puts the bins of `LIEN_BOARD_RECORD_STAGES` (`served`, `paid`, `released` and the closed end `lapsed`) in a column `record`, *Liens on record*, and leaves the affidavit column ending at *Filed · copies to mail*.
 > A bin keeps its key there (`affidavit:served` and the rest), so `lienBoardPick`, the presses and every door read it as before, and `board.affidavits` is unchanged.
 > `LienBoard` draws three from a grid as wide as `LIEN_BOARD_THREE_COLUMNS_FROM_PX`, 1,100 px, measured with the arrows, and two under it with those bins under the filing as before (`data-lien-board-columns`, `data-lien-board-column="record"`).

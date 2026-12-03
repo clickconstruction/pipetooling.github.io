@@ -2,7 +2,7 @@
 name: "Lien desk Board: the flow after a lien is filed"
 number: 472
 group: ready
-status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163), a pressed bin narrows by paper (v2.9173) · the owner answered every call on 2026-12-02 (*Yes, every pick on B1 to B3 and L1 to L4*) · the lapsed lien's three answers (v2.9201), the counsel row (v2.9207) · every step is built · the owner's word on the two builder's rules, 2026-12-03 (*Every pick, both*): an answered lien stays in reach for good (built, v2.9270), and a recorded call to counsel gets a way back (not built yet) · left: that way back, and the looks
+status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163), a pressed bin narrows by paper (v2.9173) · the owner answered every call on 2026-12-02 (*Yes, every pick on B1 to B3 and L1 to L4*) · the lapsed lien's three answers (v2.9201), the counsel row (v2.9207) · every step is built · the owner's word on the two builder's rules, 2026-12-03 (*Every pick, both*): an answered lien stays in reach for good (built, v2.9270), and a recorded call to counsel gets a way back (built, v2.9271) · left: the looks
 summary: >
   The Board's last affidavit bin, *Served*, held a lien only for the 30 days after the desk marked
   it filed, so two chips stood beside ten filed liens on Payoffs. The owner renamed it *Lien in
@@ -12,7 +12,7 @@ summary: >
   and live. So are the ten days on a paid lien's chip, **Show all** on *Lien released*, the To do
   rows for a release owed and a copy to mail, the three answers on a lapsed lien, and the To do
   row for a lien counsel is due on. Every step is built. Left: the looks on a ZZ Test lien.
-next: The way back for a recorded call to counsel (step 8's rule). Then the looks: a ZZ Test lien past its suit day for the answer window, and a lien inside its 90 days for the counsel row. Then the card retires.
+next: The looks: a ZZ Test lien past its suit day for the answer window, and a lien inside its 90 days for the counsel row and the list where a call is taken back. Then the card retires.
 ask: owner · look · Look at a lapsed lien's answer window and the counsel row on a ZZ Test lien.
 size: L as a train of eight (M · S · XS · S · S · M · S · S); all eight built
 blocker: Nothing. Both calls are answered.
@@ -84,7 +84,7 @@ Every step is built. No call is open.
 5. **Show all on *Lien released* (S). Built, v2.9159.** `lienFlowOf` already counts `releasedOlder`. It needs a `keepAll` option, a state on the desk, and a door on the bin's line. A bin's line can carry a door with no button (`LienBoardBinPress.lines` with `linesOnly`).
 6. **Two To do rows (M). Built, v2.9163.** A release owed, with **Make the release ›**, and a recorded release whose stamped copy has not gone out, with **Mail the copy ›**. Each opens Payoffs. Each counts in the tab's number, as punch list #460's call 3 says. New values of `LienNextUpAction` touch every table that lists them all: `BUTTON` in [`lienNextUp.ts`](../../src/lib/jobs/lienNextUp.ts), `ACT_OF` in [`lienNextUpViews.ts`](../../src/lib/jobs/lienNextUpViews.ts), [`lienRowWhy.ts`](../../src/lib/jobs/lienRowWhy.ts) with its test of every action, and the row's step. This step is also punch list #460's *Releases in the list*, so it is built once, there or here. The section's name becomes *Follow up and release*.
 7. **The lapsed lien's answer (S). Built, v2.9201.** The press **Answer N ›** on *Suit day passed · lien lapsed* opens a window with the three answers. The answer is kept in the affidavit row's `fields` with who and when, so the step owed no migration. An answered lien leaves the bin and stays in reach from the bin's line, where the answer can be read, changed or taken back. It stayed 90 days at first, which was the builder's rule. The owner's word of 2026-12-03 is for good, built as v2.9270: the line reads *N answered* and lists the newest answer first.
-8. **The counsel row (S). Built, v2.9207.** A To do row for a lien inside the 90 days, with **Call counsel ›**. The window takes the day counsel was called, and the day and who recorded it are kept in the affidavit row's `fields`, so it owed no migration. The row then leaves, and the line under *Lien in place* says *called on N*. A recorded call has no way back in the app yet.
+8. **The counsel row (S). Built, v2.9207.** A To do row for a lien inside the 90 days, with **Call counsel ›**. The window takes the day counsel was called, and the day and who recorded it are kept in the affidavit row's `fields`, so it owed no migration. The row then leaves, and the line under *Lien in place* says *called on N*. A recorded call had no way back at first. The owner's word of 2026-12-03 gave it one, built as v2.9271: the line ends with **Show ›**, which lists the called liens, each with **Take the call back**.
 
 ## The calls
 
