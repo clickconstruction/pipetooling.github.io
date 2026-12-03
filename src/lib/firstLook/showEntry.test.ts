@@ -44,9 +44,11 @@ describe('a First look’s page as an entry of its own (punch list #319 PR 4)', 
   })
 
   it('the build makes it, and the service worker leaves it to the network', () => {
-    // The app's entry must be keyed `index`: its script is then `assets/index-<hash>.js`, which the deploy's own check greps for.
+    // The app's entry must be keyed `index`: its script is then `assets/index-<hash>.js`, which the deploy's own check
+    // of the built page looks for (scripts/lib/builtPage.mjs, run by deploy.yml).
     expect(read('vite.config.ts')).toMatch(/input: \{ index: resolve\(__dirname, 'index\.html'\), show: resolve\(__dirname, 'show\.html'\) \}/)
-    expect(read('.github/workflows/deploy.yml')).toContain('grep -q "assets/index-" dist/index.html')
+    expect(read('scripts/lib/builtPage.mjs')).toContain("export const BUILT_ASSET_MARK = 'assets/index-'")
+    expect(read('.github/workflows/deploy.yml')).toContain('run: node scripts/check-built-page.mjs dist')
     expect(read('src/sw.ts')).toContain('/^\\/show\\.html$/')
   })
 })

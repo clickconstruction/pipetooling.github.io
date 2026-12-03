@@ -393,8 +393,10 @@ export type ContactHistory = { key: string; bids: number; won: number; last_bid_
 export type HintTone = 'warm' | 'cold' | 'new' | 'seen'
 export type Hint = { tone: HintTone; word: string; detail: string }
 
-/** The hint beside who pulled it, from every key the contact matched folded together. Never the verdict. */
-export function hintFor(contact: string | null | undefined, history: ReadonlyMap<string, ContactHistory>): Hint {
+/** Our record with a contact's names, every key it matched folded together: the most bids and wins any one key holds. */
+export type ContactRecord = { bids: number; won: number; onDeck: boolean; lastBidOn: string | null }
+
+export function contactRecord(contact: string | null | undefined, history: ReadonlyMap<string, ContactHistory>): ContactRecord {
   const keys = contactKeys(contact)
   let bids = 0
   let won = 0
@@ -410,6 +412,12 @@ export function hintFor(contact: string | null | undefined, history: ReadonlyMap
     onDeck = onDeck || h.on_deck
     if (h.last_bid_on && (!last || h.last_bid_on > last)) last = h.last_bid_on
   }
+  return { bids, won, onDeck, lastBidOn: last }
+}
+
+/** The hint beside who pulled it, from every key the contact matched folded together. Never the verdict. */
+export function hintFor(contact: string | null | undefined, history: ReadonlyMap<string, ContactHistory>): Hint {
+  const { bids, won, onDeck } = contactRecord(contact, history)
   const deck = onDeck ? ' · on a calling deck' : ''
   if (won > 0) return { tone: 'warm', word: 'warm', detail: `we won ${won} of ${bids} bids with this name${deck}` }
   if (bids >= 3) return { tone: 'cold', word: 'cold', detail: `${bids} bids priced, nothing won${deck}` }

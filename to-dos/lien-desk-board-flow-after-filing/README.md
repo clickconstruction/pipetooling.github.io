@@ -2,21 +2,21 @@
 name: "Lien desk Board: the flow after a lien is filed"
 number: 472
 group: ready
-status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163), a pressed bin narrows by paper (v2.9173) · the owner answered every call on 2026-12-02 (*Yes, every pick on B1 to B3 and L1 to L4*) · left: the lapsed lien's three answers (step 7) and the counsel row (step 8), both now clear to build
+status: asked 2026-12-01 by the owner, who approved the drawing the same day · built: the three bins, the closed end and the suit-day chips (v2.9141), one press a bin (v2.9142), the year on the suit-day line (v2.9145), the ten days on a paid chip (v2.9156), Show all (v2.9159), the To do rows (v2.9163), a pressed bin narrows by paper (v2.9173) · the owner answered every call on 2026-12-02 (*Yes, every pick on B1 to B3 and L1 to L4*) · the lapsed lien's three answers (v2.9201), the counsel row (v2.9207) · every step is built · left: the looks, and the owner's word on the 90 days an answered lien stays in reach
 summary: >
   The Board's last affidavit bin, *Served*, held a lien only for the 30 days after the desk marked
   it filed, so two chips stood beside ten filed liens on Payoffs. The owner renamed it *Lien in
   place* and asked for two sections under it, *Paid awaiting release* and *Lien released*, as part
   of the flow chart with arrows going to them. A drawing was approved the same day. The three bins,
   a closed end for a lien whose suit day passed, the suit-day chips and one press a bin are built
-  and live. Left: a paid lien's chip counts the ten days from a written request, *Lien released*
-  gets **Show all**, a release owed and a copy to mail become To do rows, and two calls wait on the
-  owner: what a person may answer on a lapsed lien, and what **Call counsel ›** records.
-next: Step 4. A paid lien's chip counts the ten days from a written request for a release, and the line under Lien in place always says how many liens counsel is due on.
-ask: owner · decide · On a lien past its suit day, may a person record one of three answers (suit was filed, released, let it lapse), or nothing?
-size: L as a train of eight (M · S · XS · S · S · M · S · S); left: steps 4 to 8
-blocker: Nothing for steps 4 to 6. Steps 7 and 8 each wait on a call.
-ver: v2.9141 · 9142 · 9145
+  and live. So are the ten days on a paid lien's chip, **Show all** on *Lien released*, the To do
+  rows for a release owed and a copy to mail, the three answers on a lapsed lien, and the To do
+  row for a lien counsel is due on. Every step is built. Left: the looks on a ZZ Test lien.
+next: The looks. A ZZ Test lien past its suit day for the answer window, and a lien inside its 90 days for the counsel row. Then the card retires.
+ask: owner · look · Look at a lapsed lien's answer window and the counsel row on a ZZ Test lien, and at the two builder's rules in step 7 and step 8.
+size: L as a train of eight (M · S · XS · S · S · M · S · S); all eight built
+blocker: Nothing. Both calls are answered.
+ver: v2.9141 · 9142 · 9145 · 9156 · 9159 · 9163 · 9173 · 9201 · 9207
 opinion: build — the owner asked for it by name, and what is left reads facts Payoffs already holds
 ---
 
@@ -78,19 +78,19 @@ One check the first step left open is answered by the code. A chip's door opens 
 
 ## Left to do
 
-In this order. Steps 4 to 6 lean on no open call.
+Every step is built. No call is open.
 
-4. **The ten days, and counsel's count (S).** A paid lien whose release was asked for in writing says its days on its chip, like *release due in 4 days*, amber, and red once the day has passed. The request's day is `askedYmd` on a Payoffs row, and `releaseDue` in [`lienPayoffCard.ts`](../../src/lib/jobs/lienPayoffCard.ts) already counts the ten days (`RELEASE_DUE_DAYS`). The same step mends a finding of the first look: the line under *Lien in place* says how many liens counsel is due on only when that is one or more. It should say so when it is none too.
-5. **Show all on *Lien released* (S).** `lienFlowOf` already counts `releasedOlder`. It needs a `keepAll` option, a state on the desk, and a door on the bin's line. A bin's line can carry a door with no button (`LienBoardBinPress.lines` with `linesOnly`).
+4. **The ten days, and counsel's count (S). Built, v2.9156.** A paid lien whose release was asked for in writing says its days on its chip, like *release due in 4 days*, amber, and red once the day has passed. The request's day is `askedYmd` on a Payoffs row, and `releaseDue` in [`lienPayoffCard.ts`](../../src/lib/jobs/lienPayoffCard.ts) already counts the ten days (`RELEASE_DUE_DAYS`). The same step mends a finding of the first look: the line under *Lien in place* says how many liens counsel is due on only when that is one or more. It should say so when it is none too.
+5. **Show all on *Lien released* (S). Built, v2.9159.** `lienFlowOf` already counts `releasedOlder`. It needs a `keepAll` option, a state on the desk, and a door on the bin's line. A bin's line can carry a door with no button (`LienBoardBinPress.lines` with `linesOnly`).
 6. **Two To do rows (M). Built, v2.9163.** A release owed, with **Make the release ›**, and a recorded release whose stamped copy has not gone out, with **Mail the copy ›**. Each opens Payoffs. Each counts in the tab's number, as punch list #460's call 3 says. New values of `LienNextUpAction` touch every table that lists them all: `BUTTON` in [`lienNextUp.ts`](../../src/lib/jobs/lienNextUp.ts), `ACT_OF` in [`lienNextUpViews.ts`](../../src/lib/jobs/lienNextUpViews.ts), [`lienRowWhy.ts`](../../src/lib/jobs/lienRowWhy.ts) with its test of every action, and the row's step. This step is also punch list #460's *Releases in the list*, so it is built once, there or here. The section's name becomes *Follow up and release*.
-7. **The lapsed lien's answer (S).** The press on *Suit day passed · lien lapsed*. Waits on call 1.
-8. **The counsel row (S).** A To do row for a lien inside the 90 days. Waits on call 2.
+7. **The lapsed lien's answer (S). Built, v2.9201.** The press **Answer N ›** on *Suit day passed · lien lapsed* opens a window with the three answers. The answer is kept in the affidavit row's `fields` with who and when, so the step owed no migration. An answered lien leaves the bin and stays in reach from the bin's line for 90 days, where the answer can be read, changed or taken back. That 90 days is the builder's rule, not the owner's pick, and is put to the owner as the card's ask.
+8. **The counsel row (S). Built, v2.9207.** A To do row for a lien inside the 90 days, with **Call counsel ›**. The window takes the day counsel was called, and the day and who recorded it are kept in the affidavit row's `fields`, so it owed no migration. The row then leaves, and the line under *Lien in place* says *called on N*. A recorded call has no way back in the app yet.
 
 ## The calls
 
-Two are open. Each is on the sheet put to the owner on 2026-12-02, with a pick.
+Both are answered. The owner said *Yes, every pick* on 2026-12-02, so each pick below stands.
 
-1. **What a person may answer on a lapsed lien.** An answer is a write on a real lien, and the app counts the days and does not judge the law. Pick: three answers, kept on the lien with who and when: *Suit was filed*, *Released*, *Let it lapse, ask the attorney*. Until one is recorded the bin has its chips and no press. A recorded answer needs a place to be kept, so this step would be the first of the card to owe a migration.
+1. **What a person may answer on a lapsed lien.** An answer is a write on a real lien, and the app counts the days and does not judge the law. Pick: three answers, kept on the lien with who and when: *Suit was filed*, *Released*, *Let it lapse, ask the attorney*. Until one is recorded the bin has its chips and no press. A recorded answer needs a place to be kept. It is kept in the affidavit row's `fields`, so the step owed no migration (v2.9201).
 2. **What **Call counsel ›** records.** The drawing's row says *Counsel has not been called*. Nothing records a call today. Pick: the day counsel was called and who called, kept on the lien, after which the row leaves the list. The other answers are a row that records nothing and opens the Lien window, or no row. This too would owe a migration, and one could carry both.
 
 ## Where it plugs in

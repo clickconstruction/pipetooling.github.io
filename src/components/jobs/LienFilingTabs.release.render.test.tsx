@@ -420,6 +420,14 @@ describe('Release of record: the head’s release step lands on the tab’s own 
     expect(lit()).toEqual([['lienReleaseStamp']])
   })
 
+  it('lands the affidavit step on the affidavit’s own presses, and only on its tab (v2.9230, finding 820)', () => {
+    draw({ job: paid(), activeTab: 'affidavit', landAffidavit: { at: 1 } })
+    expect([...document.querySelectorAll<HTMLElement>('[data-landed]')].map((el) => el.hasAttribute('data-lien-paper-actions'))).toEqual([true])
+    cleanup()
+    draw({ job: paid(), landAffidavit: { at: 1 } })
+    expect(document.querySelectorAll('[data-landed]')).toHaveLength(0)
+  })
+
   it('stays off the other papers’ tabs', () => {
     draw({ job: paid(), activeTab: 'affidavit', landRelease: { at: 1 } })
     expect(lit()).toEqual([])

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * The My Time day editor's timeline body (map step 8b) with the real Visual and Form editors: an
- * Off clock strip for each gap, one editor per cluster wired to the shell's callbacks by cluster id,
+ * off the clock strip for each gap, one editor per cluster wired to the shell's callbacks by cluster id,
  * Loading editor… until every cluster is seeded, the punch actions behind their gate, and the
  * + Add session tail behind its own.
  */
@@ -118,10 +118,10 @@ function props(over: Partial<MyTimeDayTimelineBodyProps> = {}): MyTimeDayTimelin
 afterEach(cleanup)
 
 describe('MyTimeDayTimelineBody', () => {
-  it('draws an Off clock strip for the gap and a Visual strip per cluster, each wired by its cluster id', () => {
+  it('draws an off the clock strip for the gap and a Visual strip per cluster, each wired by its cluster id', () => {
     const p = props()
     renderWithProviders(<MyTimeDayTimelineBody {...p} />)
-    expect(screen.getByText('Off clock · 1.0 h')).toBeTruthy()
+    expect(screen.getByTestId('my-time-gap-line').textContent).toMatch(/^off the clock \d+:\d\d [AP]M to \d+:\d\d [AP]M · 1 hr$/)
     const strips = screen.getAllByRole('slider')
     expect(strips).toHaveLength(2)
     expect(Object.keys(p.stripRefs.current).sort()).toEqual(['a|b', 'c'])
@@ -137,7 +137,7 @@ describe('MyTimeDayTimelineBody', () => {
 
   it('the Form layout draws the same clusters with a Split per segment and no strips', () => {
     renderWithProviders(<MyTimeDayTimelineBody {...props({ layoutMode: 'form' })} />)
-    expect(screen.getByText('Off clock · 1.0 h')).toBeTruthy()
+    expect(screen.getByTestId('my-time-gap-line').textContent).toMatch(/^off the clock \d+:\d\d [AP]M to \d+:\d\d [AP]M · 1 hr$/)
     expect(screen.queryAllByRole('slider')).toHaveLength(0)
     expect(screen.getAllByRole('button', { name: 'Split' })).toHaveLength(3)
     expect(screen.getAllByText(/Smith remodel/).length).toBeGreaterThan(0)
@@ -147,7 +147,7 @@ describe('MyTimeDayTimelineBody', () => {
     renderWithProviders(<MyTimeDayTimelineBody {...props({ editorInitialized: false })} />)
     expect(screen.getByText('Loading editor…')).toBeTruthy()
     expect(screen.queryAllByRole('slider')).toHaveLength(0)
-    expect(screen.queryByText('Off clock · 1.0 h')).toBeNull()
+    expect(screen.queryByTestId('my-time-gap-line')).toBeNull()
   })
 
   it('offers Reject session only while punch actions are allowed and nothing is saving', () => {

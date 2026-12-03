@@ -8,7 +8,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen } from '@testing-library/react'
 
-const db = vi.hoisted(() => ({ form: false, layout: null as unknown, imageOpens: true, values: {} as Record<string, unknown>, hints: null as Record<string, string> | null, body: '<p>The terms.</p>', blanks: null as Record<string, string> | null }))
+const db = vi.hoisted(() => ({ form: false, layout: null as unknown, imageOpens: true, values: {} as Record<string, unknown>, hints: null as Record<string, string> | null, body: '<p>The terms.</p>', blanks: null as Record<string, string> | null, scan: false }))
 
 // The record's own press to email a copy reads the role (punch list #458, call 15). A reader sees none.
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ role: 'estimator', readOnly: false, user: { id: 'u1' } }) }))
@@ -35,6 +35,7 @@ vi.mock('../../lib/supabase', () => {
     form_values: db.values,
     form_hints: db.hints,
     form_pdf_storage_path: db.form ? 'pcd-9/form.pdf' : null,
+    form_scan_storage_path: db.form && db.scan ? 'pcd-9/scan.pdf' : null,
   })
   const answer = (table: string, columns: string) => {
     if (table === 'contract_form_templates') return { data: db.layout, error: null }
@@ -65,6 +66,7 @@ beforeEach(() => {
   db.hints = null
   db.body = '<p>The terms.</p>'
   db.blanks = null
+  db.scan = false
 })
 
 const box = (key: string, type: string, order: number, label: string, more: Record<string, unknown> = {}) => ({ key, type, page: 1, rect: { x: 1, y: 1, w: 1, h: 1 }, order, label, ...more })
@@ -145,6 +147,47 @@ describe('PersonContractSignedRecordModal · the form’s layout and the signatu
     renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
     expect((await screen.findByRole('button', { name: 'Open the PDF' })).style.minHeight).toBe('')
     expect(screen.getByRole('button', { name: 'Close' }).style.minHeight).toBe('')
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia
+  })
+
+  it('on a phone Add to a list stands a fingertip tall, and at a desk it takes no height (finding 837)', async () => {
+    const media = (narrow: boolean) => {
+      window.matchMedia = ((query: string) => ({ matches: narrow && query === '(max-width: 640px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+    }
+    media(true)
+    const phone = renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} onAddToList={() => {}} />)
+    const add = await screen.findByRole('button', { name: 'Add to a list' })
+    expect(add.style.minHeight).toBe('44px')
+    // It is still drawn as words in its line: no box, no padding of its own.
+    expect(add.style.padding).toBe('0px')
+    expect(add.style.background).toBe('none')
+    phone.unmount()
+
+    media(false)
+    renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} onAddToList={() => {}} />)
+    expect((await screen.findByRole('button', { name: 'Add to a list' })).style.minHeight).toBe('')
+    delete (window as unknown as { matchMedia?: unknown }).matchMedia
+  })
+
+  it('on a phone a form’s three presses stand a fingertip tall, and at a desk they take no height (finding 837)', async () => {
+    const media = (narrow: boolean) => {
+      window.matchMedia = ((query: string) => ({ matches: narrow && query === '(max-width: 640px)', media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+    }
+    // A form with a box the office fills, and the paper's scan beside its PDF.
+    db.form = true
+    db.scan = true
+    db.layout = { schema: { ...W9_LAYOUT.schema, boxes: [...W9_LAYOUT.schema.boxes, box('received', 'text', 50, 'Received by', { party: 'office' })] } }
+    const names = ['Open the PDF so far', 'Open the paper scan', 'Complete the office section']
+    media(true)
+    const phone = renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
+    await screen.findByRole('button', { name: 'Complete the office section' })
+    for (const name of names) expect(screen.getByRole('button', { name }).style.minHeight, name).toBe('44px')
+    phone.unmount()
+
+    media(false)
+    renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
+    await screen.findByRole('button', { name: 'Complete the office section' })
+    for (const name of names) expect(screen.getByRole('button', { name }).style.minHeight, name).toBe('')
     delete (window as unknown as { matchMedia?: unknown }).matchMedia
   })
 })

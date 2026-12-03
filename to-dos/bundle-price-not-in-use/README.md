@@ -2,7 +2,7 @@
 name: "Takeoffs: a bundle price that is not in use"
 number: 474
 group: ready
-status: asked 2026-12-02 by an estimator · the first piece, a lone bundle price starting as Use for takeoff, built apart the same day · the person asked for these two pieces after it and answered both of their calls · the card and the mock-up written · nothing here built
+status: asked 2026-12-02 by an estimator · the person answered every call that day · the first piece is live as v2.9161, step 1 as v2.9183 · step 2, the list, built as v2.9191 · left: the three looks on the live site
 summary: >
   An estimator asked for Use for takeoff to be the default in the Add Assembly window. The first
   piece does that for a lone bundle price in the window opened by Save as Assembly. Asked what else
@@ -10,13 +10,22 @@ summary: >
   so the window says which price a line uses and can change it. And the bid should list the
   fixtures whose assembly has a bundle price that is not in use, each with a press. Neither moves
   a price by itself. Both are client only.
-next: Step 1. Edit Assembly's radio, once the first piece is on main, since both edit the same window.
-size: M as a train of two (S · M)
-blocker: Nothing. Both calls are answered.
+next: The looks. F9161, F9183 and the look of v2.9191 are on the routing desk's sheet. The card is retired when they pass.
+size: M as a train of two (S · M); left: none to build
+blocker: Nothing. The looks wait for a walker with the live-write slot.
 opinion: build — the writes exist already, and the list finds money a bid is leaving on the table or adding to it without saying
 ---
 
 # Takeoffs: a bundle price that is not in use (#474)
+
+## Left to do
+
+Read on `main` on 2026-12-02.
+
+- **Nothing is left to build.** The first piece is v2.9161, step 1 is v2.9183 and step 2 is v2.9191.
+- **Three looks on the live site**, each with the live-write slot on a ZZ Test bid: F9161 (`docs/recent-features/v2.9161.md`), F9183 (`v2.9183.md`) and the list (`v2.9191.md`, *The look owed*). One walk can make all three in that order, since each leaves what the next needs.
+- **Where step 2 differs from the mock-up** is in `docs/recent-features/v2.9191.md`. A held fixture has a press for each price on its own row, because a fixture on part lines has no breakdown to pick in.
+- **Not built, by this card's own word:** remembering the pick. The match is by parts.
 
 ## The ask, in the estimator's words
 
@@ -90,8 +99,8 @@ Made up in the drawing, and not to be copied: the bid, every fixture, every supp
 
 | Step | What | Size |
 |---|---|---|
-| 1 | Edit Assembly's radio and its line, a render test, the guide's *Editing an assembly later* section. | S |
-| 2 | The kernel for which fixtures qualify, with tests. The replace lifted into the hook. The row, the list, its presses and the batch press. A render test. The guide. | M |
+| 1 | Edit Assembly's radio and its line, a render test, the guide's *Editing an assembly later* section. **Done, v2.9183.** | S |
+| 2 | The kernel for which fixtures qualify, with tests. The replace lifted into the hook. The row, the list, its presses and the batch press. A render test. The guide. **Done, v2.9191.** | M |
 
 Each step is one pull request with its release note and its fragment.
 
