@@ -132,6 +132,7 @@ import { useFixMode } from '../hooks/useFixMode'
 import { PartnerStatementNavLink } from './partner/PartnerStatementNavLink'
 import { canOpenMessages } from '../lib/gc/access'
 import { isOwnerOrDev } from '../lib/doorRoles'
+import { isSisterPath } from '../lib/bridge/sisterPages'
 import { canOpenMoneyfill } from '../lib/quickfill/closeWeekChip'
 import { MessagesBadge } from './MessagesBadge'
 import { JobsTagsBadge } from './JobsTagsBadge'
@@ -836,6 +837,9 @@ export default function Layout() {
     )
   }
 
+  // The Bridge's mark is lit on the Bridge and on every sister page under its row of tabs (punch list #463, step 1).
+  const bridgeMarkLit = isSisterPath(location.pathname)
+
   function renderNavLinks(onNavClick?: () => void, excludeHeaderLinks?: boolean) {
     const linkStyle = onNavClick ? dropdownLinkStyle : navStyle
     const dashboardContent = dashboardIcon
@@ -951,7 +955,7 @@ export default function Layout() {
           </NavLink>
         )}
         {!excludeHeaderLinks && isOwnerOrDev(role) && (
-          <NavLink to="/bridge" style={({ isActive }) => ({ ...linkStyle({ isActive }), display: onNavClick ? 'flex' : 'inline-flex', alignItems: 'center', ...(onNavClick && { width: '100%', boxSizing: 'border-box' }) })} onClick={onNavClick} title="The Bridge" aria-label="The Bridge">
+          <NavLink to="/bridge" style={() => ({ ...linkStyle({ isActive: bridgeMarkLit }), display: onNavClick ? 'flex' : 'inline-flex', alignItems: 'center', ...(onNavClick && { width: '100%', boxSizing: 'border-box' }) })} onClick={onNavClick} title="The Bridge" aria-label="The Bridge">
             {bridgeIcon}
           </NavLink>
         )}
@@ -1207,8 +1211,8 @@ export default function Layout() {
                     <NavLink
                       to="/bridge"
                       onClick={() => setMenuOpen(false)}
-                      style={({ isActive }) => ({
-                        ...dropdownLinkStyle({ isActive }),
+                      style={() => ({
+                        ...dropdownLinkStyle({ isActive: bridgeMarkLit }),
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.35rem',

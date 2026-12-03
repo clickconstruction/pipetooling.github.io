@@ -6,8 +6,9 @@
  */
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { TODAYS_SHEET, type FitSheet } from './permitBand'
-import { sheetFromChanges, sheetNumberInsert, sheetUndoInsert, type SheetChangeRow, type SheetNumberKey } from './permitSheet'
-import { keepSheetChange, loadSheetChanges } from './permitSheetIo'
+import { sheetFromChanges, sheetKindInserts, sheetNeverInsert, sheetNumberInsert, sheetUndoInsert, type SheetChangeRow, type SheetNumberKey } from './permitSheet'
+import type { BandKey } from './permitBand'
+import { keepSheetChange, keepSheetChanges, loadSheetChanges } from './permitSheetIo'
 
 export type PermitSheetSnapshot = {
   /** Every change kept, newest first. */
@@ -85,6 +86,36 @@ export async function keepSheetNumber(key: SheetNumberKey, value: number): Promi
   const row = await keepSheetChange(sheetNumberInsert(snapshot.sheet, key, value))
   lay(row)
   return row
+}
+
+/** Several kept rows laid on what is held as one change of the sheet, so no screen draws the sheet between them. */
+function layAll(kept: readonly SheetChangeRow[]): void {
+  if (kept.length === 0) return
+  const ids = new Set(kept.map((r) => r.id))
+  const rows = [...[...kept].reverse(), ...snapshot.rows.filter((r) => !ids.has(r.id))]
+  set({ ...snapshot, rows, sheet: sheetFromChanges(rows), ready: true })
+}
+
+/** Move a kind of work to a band: one row for each list that changes, kept as one write. Throws with the reason when the database refuses. */
+export async function keepSheetKind(kind: string, band: BandKey): Promise<SheetChangeRow[]> {
+  const rows = await keepSheetChanges(sheetKindInserts(snapshot.sheet, kind, band))
+  layAll(rows)
+  return rows
+}
+
+/** Switch the Never line for a name that only files permits for others. */
+export async function keepSheetNever(on: boolean): Promise<SheetChangeRow> {
+  const row = await keepSheetChange(sheetNeverInsert(snapshot.sheet, on))
+  lay(row)
+  return row
+}
+
+/** Undo several rows kept as one change: one more row each, kept as one write. Rows the sheet could not put back are left out. */
+export async function undoSheetChanges(changes: readonly SheetChangeRow[]): Promise<SheetChangeRow[]> {
+  const inserts = changes.map(sheetUndoInsert).filter((i): i is NonNullable<typeof i> => i != null)
+  const rows = await keepSheetChanges(inserts)
+  layAll(rows)
+  return rows
 }
 
 /** Undo a kept change: one more row that puts back what it went from. Null when there is nothing the sheet could put back. */

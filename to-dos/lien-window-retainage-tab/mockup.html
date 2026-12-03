@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock-up · the Retainage tab in the Lien window · punch list #486</title>
+<style>
+  :root {
+    --page: #f3f4f6; --surface: #ffffff; --ink: #111827; --ink-2: #374151; --muted: #6b7280;
+    --line: #d1d5db; --line-soft: #e5e7eb; --blue: #2563eb; --value: #1d4ed8; --ok: #15803d;
+    --amber-fill: #fffbeb; --amber-line: #fcd34d; --amber-ink: #92400e; --tag-fill: #fef3c7; --tag-ink: #92400e;
+    --tab-on: #111827; --ask-fill: #eff6ff; --ask-line: #bfdbfe;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b1220; --surface: #111827; --ink: #f3f4f6; --ink-2: #d1d5db; --muted: #9ca3af;
+      --line: #4b5563; --line-soft: #374151; --value: #93c5fd; --ok: #4ade80;
+      --amber-fill: #2a1f05; --amber-line: #854d0e; --amber-ink: #fcd34d; --tag-fill: #422006; --tag-ink: #fcd34d;
+      --tab-on: #f3f4f6; --ask-fill: #0f1f3d; --ask-line: #1e3a8a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.45; }
+  main { max-width: 780px; margin: 0 auto; padding: 20px 16px 56px; }
+  h1 { font-size: 1.3rem; margin: 0 0 6px; }
+  h2 { font-size: 1.05rem; margin: 34px 0 6px; }
+  p { margin: 0 0 10px; }
+  .lead { color: var(--ink-2); }
+  .small { font-size: 0.875rem; color: var(--muted); }
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 999px; background: var(--tag-fill); color: var(--tag-ink); font-size: 0.75rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+  .stage { background: rgba(0,0,0,0.38); border-radius: 10px; padding: 16px 10px; margin: 10px 0 6px; }
+  .window { background: var(--surface); border-radius: 10px; max-width: 620px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.25); overflow: hidden; }
+  .head { padding: 12px 16px 8px; }
+  .head h3 { margin: 0; font-size: 1.05rem; }
+  .head div { font-size: 0.8125rem; color: var(--muted); }
+  .tabs { display: flex; gap: 2px; padding: 0 10px; border-bottom: 1px solid var(--line); overflow-x: auto; }
+  .tabs span { padding: 8px 10px; font-size: 0.875rem; color: var(--muted); white-space: nowrap; border-bottom: 3px solid transparent; }
+  .tabs .on { color: var(--tab-on); font-weight: 700; border-bottom-color: var(--blue); }
+  .tabs .new::after { content: "new"; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--tag-fill); color: var(--tag-ink); font-size: 0.6875rem; font-weight: 700; }
+  .pane { padding: 14px 16px 16px; display: grid; gap: 12px; }
+  .stands { font-size: 1rem; font-weight: 700; margin: 0; }
+  .stands.ok { color: var(--ok); }
+  .lines { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; font-size: 0.9375rem; }
+  .lines dt { color: var(--muted); }
+  .lines dd { margin: 0; font-weight: 700; }
+  .lines dd.soft { font-weight: 400; color: var(--ink-2); }
+  .next { background: var(--amber-fill); border: 1px solid var(--amber-line); color: var(--amber-ink); border-radius: 8px; padding: 9px 12px; font-size: 0.9375rem; }
+  .quiet { border: 1px solid var(--line-soft); border-radius: 8px; padding: 9px 12px; font-size: 0.9375rem; color: var(--ink-2); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+  .btn { display: inline-block; padding: 9px 14px; border-radius: 6px; font-size: 0.875rem; font-weight: 600; min-height: 40px; }
+  .btn.blue { background: var(--blue); color: #ffffff; }
+  .btn.line { border: 1px solid var(--line); color: var(--ink-2); background: var(--surface); }
+  .door { color: var(--value); font-size: 0.875rem; font-weight: 600; }
+  .note { font-size: 0.8125rem; color: var(--muted); margin: 0; }
+  .ask { background: var(--ask-fill); border: 1px solid var(--ask-line); border-radius: 8px; padding: 10px 14px; margin: 10px 0; }
+  .ask b { display: block; margin-bottom: 2px; }
+  ol { padding-left: 20px; margin: 6px 0; }
+  li { margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The Retainage tab in the Lien window <span class="tag">mock-up · nothing is built</span></h1>
+  <p class="lead">Punch list #486, drawn 2026-12-03 (UTC). A retainage row on the Lien desk ends with <b>Lien window ›</b>. Today that door opens the window on the Demand letter, because the window has no tab for a retainage notice. This page draws that tab.</p>
+  <p class="small">The tab only reads. The notice is still drafted, approved and mailed on the Lien desk. Every name, number and day here is made up.</p>
+
+  <h2>1. A notice still to send</h2>
+  <p class="small">The row's door lands here. The person sees where the notice stands and the days it runs on. One door goes to the desk.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="head"><h3>Liens · 1203</h3><div>ZZ Test Oak St · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on new">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">The retainage notice is drafted. It waits for approval.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Nov 14</dd>
+          <dt>Last day to send</dt><dd>Dec 14</dd>
+          <dt>Days left</dt><dd>11 days</dd>
+          <dt>Retainage held</dt><dd>$4,180.<small>00</small></dd>
+          <dt>Goes to</dt><dd class="soft">The owner and ZZ Test Builder</dd>
+        </dl>
+        <div class="next">Next: the leader approves it on the Lien desk. Then the office mails it.</div>
+        <div class="row"><span class="btn blue">Open it on the Lien desk ›</span></div>
+        <p class="note">The notice is drafted, approved and mailed on the Lien desk, under Retainage. This tab reads it.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>2. A notice that was mailed</h2>
+  <p class="small">Nothing is left to do. The tab says so, and it keeps the facts of the mailing.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="head"><h3>Liens · 1187</h3><div>ZZ Test Elm Ct · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on new">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands ok">The retainage notice was mailed Nov 21.</p>
+        <dl class="lines">
+          <dt>Our contract ended</dt><dd>Nov 3</dd>
+          <dt>Last day to send</dt><dd>Dec 3</dd>
+          <dt>Mailed</dt><dd>Nov 21, 12 days early</dd>
+          <dt>To the owner</dt><dd class="soft">Certified mail ending 4417</dd>
+          <dt>To ZZ Test Builder</dt><dd class="soft">Certified mail ending 4424</dd>
+        </dl>
+        <div class="quiet">Nothing waiting on this notice.</div>
+        <div class="row"><span class="btn line">See the page as it was mailed ›</span><span class="door">Open it on the Lien desk ›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>3. A job with no retainage on record</h2>
+  <p class="small">The tab stays, so the tabs are the same on every job. It says what is missing and what fills it.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="head"><h3>Liens · 1232</h3><div>ZZ Test Pine Rd · ZZ Test Builder</div></div>
+      <div class="tabs"><span>Demand letter</span><span>Notice</span><span class="on new">Retainage</span><span>Affidavit</span><span>Release of record</span></div>
+      <div class="pane">
+        <p class="stands">No retainage is recorded on this job.</p>
+        <div class="quiet">A retainage notice is due 30 days after our contract ends. Set that day and the tab counts the days.</div>
+        <div class="row"><span class="btn line">Set the day our contract ended ›</span></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>What is yours to say</h2>
+  <div class="ask">
+    <b>Three calls. Each has the builder's pick.</b>
+    <ol>
+      <li><b>The tab's place.</b> It is drawn third, after Notice and before Affidavit. That is the order the papers come due in. <i>Pick: third, as drawn.</i></li>
+      <li><b>A job with no retainage.</b> The tab stays and says so, as in drawing 3. The other way hides the tab on such a job. <i>Pick: keep it.</i></li>
+      <li><b>The mailed page.</b> A mailed notice gets a door to the page as it was mailed, as in drawing 2. <i>Pick: yes.</i></li>
+    </ol>
+  </div>
+  <p class="small">Already answered on 2026-12-03: the tab reads the notice and has a door to the desk. The notice's print and mail steps do not move into the window.</p>
+</main>
+</body>
+</html>
