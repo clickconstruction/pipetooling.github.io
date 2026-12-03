@@ -68,14 +68,17 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
     expect(flow([row('1098', 'release')]).lapsed).toEqual([])
   })
 
-  it('an answered lapsed lien leaves the closed end, stays in reach ninety days with its answer, and the line counts it (v2.9201)', () => {
+  it('an answered lapsed lien leaves the closed end, stays in reach for good with its answer, and the line counts it (v2.9201, v2.9270)', () => {
     const answered = (jobId: string, answer: string, at: string): LienPayoffRow => ({ ...row(jobId, 'money'), fields: { lapsedAnswer: { answer, by: 'u1', name: 'Alex Rivera', at } } }) as LienPayoffRow
     const DAYS = { ...DEADLINES, '1097': '2025-10-01', '1096': '2025-09-01' }
     const f = lienFlowOf([row('1098', 'money'), answered('1097', 'suit_filed', '2026-11-20T15:00:00.000Z'), answered('1096', 'let_lapse', '2026-08-01T15:00:00.000Z')], { todayYmd: TODAY, filingDeadline: (jobId) => DAYS[jobId as keyof typeof DAYS] })
     expect(f.lapsed.map((l) => [l.jobId, l.jobName, l.answer])).toEqual([['1098', 'ZZ Test 1098', undefined]])
-    // The older answer is past the ninety days and off the Board for good.
-    expect(f.lapsedAnswered!.map((l) => [l.jobId, l.note, l.answer?.answer, l.answer?.name])).toEqual([['1097', 'Suit was filed', 'suit_filed', 'Alex Rivera']])
-    expect([f.lapsedFoot, f.lapsedDoor]).toEqual(['1 answered in the last 90 days', 'Show ›'])
+    // An answer four months old is still in reach (the owner, 2026-12-03): the newest answer first.
+    expect(f.lapsedAnswered!.map((l) => [l.jobId, l.note, l.answer?.answer, l.answer?.name])).toEqual([
+      ['1097', 'Suit was filed', 'suit_filed', 'Alex Rivera'],
+      ['1096', 'Let it lapse, ask the attorney', 'let_lapse', 'Alex Rivera'],
+    ])
+    expect([f.lapsedFoot, f.lapsedDoor]).toEqual(['2 answered', 'Show ›'])
     // With none answered the line and its door are empty.
     const none = flow([row('1098', 'money')])
     expect([none.lapsedAnswered, none.lapsedFoot, none.lapsedDoor]).toEqual([[], '', ''])

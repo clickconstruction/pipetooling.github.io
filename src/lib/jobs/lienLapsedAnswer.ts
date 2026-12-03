@@ -10,8 +10,9 @@
  * The answer lives in the `fields` the affidavit row already saves (`job_lien_filings`, kind `affidavit`), one per
  * lien, beside the two facts a payoff keeps there (`lienPayoffFields.ts`). No migration.
  *
- * An answered lien leaves the closed end. It is still reachable for ninety days from the line under the bin, so a
- * wrong answer can be taken back (`LAPSED_ANSWER_KEEP_DAYS`, the days *Lien released* keeps a lien).
+ * An answered lien leaves the closed end. It stays reachable from the line under the bin for good, so a wrong
+ * answer can always be read, changed or taken back. Until v2.9270 it was reachable for ninety days, which was the
+ * builder's rule. The owner's word of 2026-12-03 is for good (punch list #472, step 7).
  *
  * Pure; tested beside it. The write is `lienLapsedAnswerIo.ts`, the reader `lienInPlace.ts`, the window
  * `LienLapsedWindow.tsx`.
@@ -19,7 +20,7 @@
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { countedLabel } from '../batchWords'
 import { val } from '../valuesInPlace'
-import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
+import { formatYmdMonthDay } from './billedExpectedPay'
 
 export type LapsedAnswerKey = 'suit_filed' | 'released' | 'let_lapse'
 
@@ -27,9 +28,6 @@ export type LapsedAnswerKey = 'suit_filed' | 'released' | 'let_lapse'
 export type LapsedAnswer = { answer: LapsedAnswerKey; by: string; name: string; at: string }
 
 export const LAPSED_ANSWER_FIELD = 'lapsedAnswer'
-
-/** An answered lien can be reached from the closed end's line for this many days after its answer. */
-export const LAPSED_ANSWER_KEEP_DAYS = 90
 
 const KEYS: ReadonlyArray<LapsedAnswerKey> = ['suit_filed', 'released', 'let_lapse']
 
@@ -59,18 +57,6 @@ export function lapsedAnswerNow(answer: LapsedAnswerKey, who: { id: string; name
   return { answer, by: who.id, name: who.name.trim(), at: atIso }
 }
 
-/** Whole days since the answer was given, by the app's calendar; null when its day does not read. */
-export function lapsedAnswerAgeDays(answer: LapsedAnswer, todayYmd: string): number | null {
-  const day = calendarYmdInAppTzFromIso(answer.at)
-  return day ? daysBetweenYmd(day, todayYmd) : null
-}
-
-/** Whether an answered lien is still reachable from the closed end's line. An answer whose day does not read is kept in reach. */
-export function lapsedAnswerInReach(answer: LapsedAnswer, todayYmd: string): boolean {
-  const age = lapsedAnswerAgeDays(answer, todayYmd)
-  return age == null || age <= LAPSED_ANSWER_KEEP_DAYS
-}
-
 const TITLE: Record<LapsedAnswerKey, string> = {
   suit_filed: 'Suit was filed',
   released: 'Released',
@@ -82,9 +68,9 @@ export function lapsedAnswerTitle(key: LapsedAnswerKey): string {
   return TITLE[key]
 }
 
-/** The line under the closed end while an answered lien is in reach: *2 answered in the last 90 days*. '' with none. */
+/** The line under the closed end while a lapsed lien is answered: *2 answered*. '' with none. */
 export function lapsedAnsweredFoot(n: number): string {
-  return n > 0 ? `${n} answered in the last ${LAPSED_ANSWER_KEEP_DAYS} days` : ''
+  return n > 0 ? `${n} answered` : ''
 }
 
 /** The door at the end of that line. */
