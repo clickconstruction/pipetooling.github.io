@@ -2,7 +2,7 @@
 name: "Lien release: what opens it once a payment is in"
 number: 477
 group: ready
-status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days (PR B) and finding 810 (PR C) not built
+status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days from the deposit and the line on the ten days built as v2.9265 (PR B) · finding 810 (PR C) not built
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -16,9 +16,10 @@ summary: >
   strong prompt that says to wait, and going on takes a typed note and a reason saved with the
   job. The owner then took the picks on calls 1, 2, 3 and 5. Every call is answered. The
   prompt was drawn for the owner first, and the owner said yes to the drawing. The override
-  and its prompt are built (v2.9264). The seven-day wait and the job with no payment are not.
-next: PR B, the seven days counted from the bank's deposit day and Payoffs' line on the ten days. Then PR C, a job with nothing open and no payment stops reading paid (finding 810).
-size: S for each of the two PRs left (client only)
+  and its prompt are built (v2.9264), and so is the seven-day wait (v2.9265). The job with no
+  payment is not.
+next: PR C, a job with nothing open and no payment stops reading paid (finding 810).
+size: S (client only)
 blocker: Nothing. v2.9264 owes one `supabase db push` right after its merge.
 opinion: draw first — the owner asked for a prompt strong enough for a person who is only clicking, and wants to see it before it is built; the change also moves three rules of theirs that the database enforces
 mockup: to-dos/lien-release-opens-when-funds-land/mockup.html
@@ -102,7 +103,7 @@ One reading the build made, for the owner to keep or change: with money still op
 ## Where it stands
 
 - **PR A, built as v2.9264:** the override with its prompt, the gate, the tab, the kept record, and migration `20261203033500`. It owes one `supabase db push` right after its merge.
-- **PR B, not built:** a check waits seven days from the day the bank shows the deposit, a check the bank never matched never clears by the calendar, and Payoffs says so in one line when the wait ends within three days of the release's due day.
+- **PR B, built as v2.9265:** a check waits seven days from the day the bank shows the deposit, or until the bank's own day when that is later. A check the bank never matched never clears by the calendar. Payoffs says so in one line when the wait ends within three days of the release's due day. One case reads as before, for the owner to keep or change: a check paid before the sixty days the bank is read back still counts as cleared, since the app cannot ask the bank about it.
 - **PR C, not built:** a job with nothing open and no payment stops reading paid (finding 810). It moves such a lien on the Board from *Paid awaiting release* back to *Lien in place*.
 - **Already there:** the To do row *Make the release ›* (v2.9163), and the three presses opening with no word once the funds are in.
 

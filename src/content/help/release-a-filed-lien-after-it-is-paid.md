@@ -61,9 +61,9 @@ The check pane has the same field. Type the day there when the request comes wit
 
 ## Wait for the bank to clear a check
 
-A check is not money until the bank clears it. The bank posts a check first. It also names a later day, about a week out. The check has cleared when that day comes.
+A check is not money until the bank clears it. Checks have come back before. So a check waits seven days from the day the bank shows the deposit. The bank may name a later day. The later of the two days is the day the wait ends. The check has cleared once the bank has posted it and that day has come.
 
-After you deposit a check, look at the place in Payoffs. A line may read *Check 1184 for $16,455.50 is at the bank.* It names the day the bank says the check clears. There is nothing to record until then.
+After you deposit a check, look at the place in Payoffs. A line may read *Check 1184 for $16,455.50 is at the bank.* It names the day the wait ends. There is nothing to record until then.
 
 Press {{button:outline|One check for this place ›}} to see the check. The amount, the number and the day are already filled in from the bank. The green button waits, and a line says the day you can record it.
 
@@ -71,7 +71,11 @@ On that day the Payoffs line on the Lien desk turns amber. It reads *1 check has
 
 A row may read {{chip:yellow|Waits for the bank}}. Its bills read paid by a check that has not cleared. The row has no button until the bank clears the check.
 
-A line may say the bank shows no deposit of the check. The release then waits seven days from the day the check was received.
+A line may say the bank shows no deposit of the check. The seven days start when the bank shows the deposit. A check in a drawer starts no clock. So the release waits, however many days pass. Deposit the check and the wait begins.
+
+Is the check good and the bank will never show it here? A leader, a controller or a dev has two ways out. One is {{button:outline|The bank confirmed the funds ›}} on the place's card. The other is **Release it anyway…** on the **Release of record** tab. Both are below.
+
+The wait can run close to a release's due day. Payoffs then adds a line under the place's stops. It reads like *The check's wait ends Dec 2. That leaves 2 days before the release is due. Ask the bank or counsel.* It shows when the wait ends within three days of the due day, or after it.
 
 A line may say the check came back. Press {{button:blue|Open the bills ›}} and take the payment off the bill.
 

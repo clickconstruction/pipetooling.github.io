@@ -7085,7 +7085,7 @@ A lien whose bills read paid by a check that has not cleared stands on a fourth 
 Since v2.8735 (punch list #437, call 4) only a leader, a controller or a dev is offered that press on a check that has not cleared (`canActBeforeCheckClears` in `checkCleared.ts`), and anyone else reads who can.
 Since v2.9264 the press with money still open is the office's, the assistant included (`canOverrideRelease`), and it opens the override's window, while the typed reason on a check that has not cleared stays with the three.
 The check pane does not record a check the bank holds and has not cleared, and a place says when **a check for exactly what pays its liens off** is at the bank and when it is ready to record.
-A check the bank shows no deposit of waits seven days from the day typed, as before.
+Since v2.9265 (punch list #477) a deposited check's **wait** ends seven days from the day the bank shows the deposit, or on the bank's own day when that is later (`checkWaitEndsYmd`), and a check the bank shows no deposit of never clears by the calendar.
 Since **v2.8632** (punch list #435, piece 4) each open place carries the **payoff card**: five **stops**, *Money recorded*, *Check clears*, *Releases*, *Recorded at the county* and *Copies sent*, each done, now, later or in red, over one line that says what to do today (`lienPayoffCard.ts`).
 **Asked for a release in writing** is the day of a payer's written request, kept on each lien's affidavit row (`fields.releaseAskedYmd`) and changed where it sits, and **Release due** is ten days after it.
 **The bank confirmed the funds** is a leader's, a controller's or a dev's word, with a note, that a check not yet cleared is good (`fields.fundsConfirmed`, `lienPayoffFields.ts`).
