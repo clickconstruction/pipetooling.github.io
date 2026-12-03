@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -403,8 +403,15 @@ Since v2.8778 a prospect's card has **Open their thread**, the door to their Mes
 Since v2.8779 the Prospect List sits a called row with no touch in 30 days by whether it ever picked up: **Answered before**, first and open, and **Old list**, closed, where Going cold and Cold were (`prospectListGrouping.ts`).
 Since v2.8780 a call logged on the deck is written on the person's Messages thread too, once they have one: an Answered with words as a logged call (`log_call`), a call nobody picked up as a team note (`deckCallLine`).
 A permit's **band** (v2.9196, punch list #464, `permitBand.ts`) is how well it fits what we want: **We want it**, **Acceptable** or **Likely not a fit**.
-A permit lands in the lowest band any one line of the **sheet** puts it in, the sheet being what we want by kind of work, size, distance, builder and timing, a constant (`TODAYS_SHEET`) until it gets its table.
+A permit lands in the lowest band any one line of the **sheet** puts it in, the sheet being what we want by kind of work, size, distance, builder and timing: today's rules (`TODAYS_SHEET`) with the newest kept value of each key in `permit_sheet_changes` laid over them (v2.9231, `permitSheet.ts`).
 The skim says a card's band on a chip and in three lines, **Fits**, **Missing** and **Watch for**, and three presses over the deck narrow it to one band.
+Since v2.9199 the Overview's Identify box says the same three counts under its count, when they add up to the count that waits (`loadPermitBandCounts`, `identifyFacts`, `readFunnelBands`).
+Since v2.9249 (finding 853) the skim says *Reading the permits…* until the office point and our history with every waiting name are read, and since v2.9231 the sheet too, so its three counts are said once (`skimInputsSettled`, `sheetReadEnded` in `skimSettled.ts`).
+Since v2.9223 the sheet has its table, `permit_sheet_changes`, which is append-only, and since v2.9226 its fold and its refusals (`sheetFromChanges`, `sheetRefusal` in `permitSheet.ts`), read by the skim, the sheet's own panel and the Overview since v2.9231 through one shared read (`permitSheetStore.ts`).
+**What we want** (v2.9231) is the press over the skim that opens the sheet, where the office and the estimators change a number in place, read how many permits on the skim it would move before it is kept, and undo it, with **Changes** as the record of who changed what.
+The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
+A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
+Our place among the plumbers the permits name has its working in a kernel no screen reads yet (v2.9235, punch list #466, `src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
@@ -2314,6 +2321,18 @@ Until then the mail counted everything.
 Since v2.7214 the mail draws the page's cash balance beside its accrual balance with their runway, through the page's own `moneyCard.ts` copied to the kernels (`WeekMail.money`;
 the tile *Cash low point, 8 weeks* until then, and the subject names the cash balance), and from v2.7230 until v2.8630, when the mail's step tile took its two pace lines in place of the wait, the slowest step's wait read as one figure when its range's two rounded ends agreed (`stageFlow.ts`).
 
+### Sister pages · the Bridge's row of tabs
+The pages that share one row of tabs with the Bridge (v2.9256, punch list #463 step 1;
+kernel `src/lib/bridge/sisterPages.ts`, row `BridgeSisterTabs.tsx`).
+The row is **The Bridge** (`/bridge`) and **The Punch list** (`/punch-list`), in that order.
+Each tab is a link to a page with its own address and its own door, and a tab the login cannot open is not drawn.
+The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so neither page says its name under the row.
+The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
+The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
+On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
+The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
+Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
+
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;
 the owner's and a dev's like the page): one row per field person, one cell per day of a month, **green when the day's field hours earned more than they cost, red when less**, the shade by dollars per hour;
@@ -2452,6 +2471,8 @@ the chip on their Users row, the *no login* fact on their rail, the Account lens
 since v2.6789 also the Hire form's end and the roster form's *Also attach a login* box) creates the sign-in on the same id, so nothing that points at the person moves;
 since v2.7901 the desk's form asks *How they sign in*, **Email them a link** (the sign-in email) or **Set a password now** (typed twice, **Attach with this password**, no email: `attachFormProblem` in `src/lib/people/attachLogin.ts`);
 deleting the sign-in detaches it (`on_auth_user_deleted`) and the person stays — the desk's Sign-in row's **Remove the login…** (dev, v2.6532, punch list #266, `detach-login` by the row's id) is the press, with *Attach a login…* the way back on the same id.
+A roster row with no `users` row at all is the other kind of *no login*: a dev's **Invite as user**, on the row's ⋯ or on the desk's *No login* banner, opens the **invite window** (v2.9262, `InviteAsUserModal` over `src/lib/people/inviteWindow.ts`).
+The invite window draws the email with its From, To and Subject before the send, takes a new address on its To line, and restores an archived roster row first.
 A person made by mistake is deleted, not archived, while nothing points at them yet: **Delete…** on the desk's Status row or the row's ⋯ (v2.6789, `delete_fresh_person`, [ACCESS_CONTROL.md](./ACCESS_CONTROL.md)).
 A deleted **test person**, one whose name or card name starts with ZZ, can be put back by a dev for 90 days: the delete keeps a copy of the users row and the workday template, its confirm says so, and **Preview restore** then **Restore** on the person's line in Recently deleted return the users row, the People record, the pay row and the workday template together (v2.8677, punch list #443 row 12, `restore_deleted_test_person`, `restoreFunctionFor`, `freshDeleteConfirmWords`).
 The three hide flags (sample, twin, walk tester) never cover a person with no login: every roster, crew, approval and pay list shows them;
@@ -2590,6 +2611,7 @@ guide `run-the-pay-week`.
 The salaried chip names the person's own set week (`salaryFlatHoursShortChip`, v2.7829): *salary 8h* on the default week, *salary 6h* when every paid day is that long and *salary 36h wk* when the days differ.
 Unit = the pay report, clock = the week.
 Since v2.9185 (punch list #481, finding 807) **Delete** beside a payment in a row's **Payment details** asks first: the confirm window *Delete this payment?* names the amount, the day paid, the person and the week, opens on **Cancel**, and its button reads **Delete payment** (`payStubPaymentDeleteAsk` in `lib/pay/payStubPaymentDeleteAsk.ts`).
+Since v2.9241 (finding 845) that **Delete**, and each icon press on a row of Offsets' **All offset entries**, takes a floor of 44 px tall and wide at 640 px wide and under, and a desk takes none (`PHONE_PRESS_MIN_HEIGHT`).
 Sibling view: **Balances**.
 
 ### Balances (People → Pay → Payroll)
@@ -2624,6 +2646,7 @@ Since v2.8250 the amber note on **Your write-ups** (*Kept on this phone at …*)
 Since v2.8507 the press sits above the Job Mode card in Job Mode and under the greeting on the short Dashboard, where a tall job card or the lines that wait can no longer push it under the phone's bottom strip.
 Since v2.8507 the app's *A new version is ready* pill draws at the top of the screen while a phone sheet is open (`phoneSheetOpen.ts`, marked by `PhoneSheet`), so it no longer covers a sheet's bottom press.
 Since v2.8798 a window that fills a phone marks the same store as its own kind (`markPhoneWindowOpen`: the task window's `TaskWindowShell`, the On site tab's `Sheet` and a thread's `ThreadWindow`), and the pill waits until it closes (`updatePillStands`).
+Since v2.9243 (finding 836) the pill also waits while a paper is open to be signed, on the signing code's page and on the signer's own page, and shows again on the thank-you page (`useSigningHoldsUpdatePill` over `updatePillSigningHold.ts`).
 Since v2.8875 on a phone the pill also waits while the page is held still by the app's one scroll lock (`subscribeBodyScrollLock` in `bodyScrollLock.ts`), which is while any window is open, hand-made or not, and a phone sheet keeps its own rule.
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
@@ -6231,6 +6254,7 @@ The kernel is `src/lib/people/payLedgerPaper.ts` and the page is `src/lib/people
 ### Pay counting start
 The day the firm began counting pay (`app_settings.pay_counting_start`, migration **`20261201231000`**, punch list #467).
 Approved hours on no pay report that fall before it are not owed, so **Settle up** and a person's ledger leave them out of **No report yet** and say how many were set aside in one quiet line.
+Since v2.9198 (punch list #481, finding 805) Settle up draws no row for a name with no offset, no pay report and no counted hours, so the zero-hour day rows that deleted hours leave, and hours before that day, leave no *settled* row behind (`buildSettleUpBoard`).
 It sets aside hours only: a charge or a payment dated before it still counts.
 A dev or the controller changes it in place, in the sentence that begins *Counting pay from* above Settle up.
 On Payroll → Balances the day stands in the header's one line as a link to Offsets (`PayCountingStartShort`, v2.9151).
@@ -6530,6 +6554,7 @@ A sentence with other readers is marked without being rewritten: on the Lien des
 Since v2.8858 the Lien desk's affidavit pane draws every value it prints as a `WorkedOutValue`, the kernels' own sentences marked by `lienNoticeValues`, `lienDayValues` and `correctionSetValues`, and since v2.8870 each gate row hands back `factValues` beside `fact`, built from the same pieces, so the pane draws the fact with `ValueSentence` ([`lienGateRow.ts`](../src/lib/jobs/lienGateRow.ts)).
 Since v2.8876 a Plans by date card draws each piece of a fact's value as a `WorkedOutValue` (`pbdFactValues` in `lib/plans/plansByDateCards.ts`) and leaves a person's own sentence as words (`pbdFactIsWords`), and since v2.8880 an open trip draws who went, their hours, who asked and a job's hours the same way (`OpenTrip` in `DevelopmentTripsLook.tsx`).
 `keepVerdict` says what Keep means for a draft: nothing changed, a finished value, or the reason the field stays open.
+Since v2.9200 (punch list #481, findings 806 and 763) the reason under a date field names the year of its first or last day only when the day typed is in another year, *Pick Apr 1, 2026 or later*, and a number field opens with its value selected, so the first key replaces it.
 Since v2.8299 a value handed `startOpen` draws its field at once, for a fact a screen asks for right after another: the Lien desk's retainage pane asks how our contract ended, then opens its day.
 A screen a firm or a read-only account reads sits inside `ValuesInPlaceOff` and draws every value with no press.
 Since v2.8374 an amount in a worked-out or a changeable value draws its cents smaller, through the door **Small cents** names.
@@ -7077,6 +7102,12 @@ The rule is `lienPayoff.ts`, the screen `LienPayoffs.tsx`.
 Since **v2.8508** (piece 2) the Release of record tab is the other half: **the county's stamp** is the day the clerk recorded a release (the release row's `filed_at`) and the release's own instrument number (`fields.releaseInstrument`), each changed where it sits.
 A saved release names its affidavit (`fields.releasesFilingId`), and **the money hold** keeps the tab's print and save dead while the job's sent bills still owe, until a reason is typed under *Release it anyway…* (`lienReleaseOfRecord.ts`).
 Since v2.9179 the tab checks the **Payment / satisfaction date** before the paper goes out: while it is cleared or a day still to come, **Print for notarization**, **Download PDF** and **Save release record** are dead and the reason stands under the date (`releasePaymentDayCheck` in `lienReleaseOfRecord.ts`).
+Since v2.9190 (punch list #479, findings 808 and 813) **Record the county's stamp ›** opens the tab on its own row's lien and the tab holds the lien it stands on, where a job with two filed liens opened on the first (`pickReleaseTarget`).
+Since v2.9195 (finding 809) a release reads *Released* only from the county's day, and until then the Lien window's head reads *The release was made* with its day, the suit stop keeps counting and the Accounts Receivable chip reads *Release saved Dec 2 · record it* (`jobReleaseStanding` in `lienReleaseStanding.ts`).
+Since v2.9216 (finding 811) the date shown follows the job's last payment until a person types one, and a day before the lien was filed asks once, with **Keep this date** (`releasePaymentDateShown`, `releasePaymentDayAsk`).
+Since v2.9219 (finding 812) a saved release draws **The paper**, where its payment date is corrected in place until the county's day is kept, after which it is locked as *the county's record* (`releaseCorrectable`).
+Since v2.9222 (finding 814) a saved release on a job whose bills owe again, or whose check came back, holds its print and its download on the tab as the day's run holds it (`releaseSavedHold`).
+Since v2.9224 (finding 815) the tab's **Download PDF** of a release files a sent copy as the print does, and either press marks a saved release as printed for the notary (`printedForNotary`), so both presses write.
 Since **v2.8510** (piece 3) a place has **One check for this place ›**, the **check pane**: one check's amount, number and day typed once, placed on the liened bills first and oldest first, with three totals, *The check*, *Placed* and *Left to place*.
 A **held line** there pays part of a Stripe bill and goes through the bill's own window, and **money open with no lien** is a job at the place with open bills and no filed lien, shown under the place and never part of what pays the liens off (`lienPayoffCheck.ts`).
 Since **v2.8525** (punch list #437, piece 1) a release waits for the bank: a check has **cleared** once the bank has posted it and the day the bank names for it has come (`checkCleared.ts`, over the bank's own row).
@@ -7377,6 +7408,8 @@ Since v2.9102 (finding 716) the **Signing link** window opened from the Send win
 Either one ends the link sent before, and the app says so first.
 Since v2.9086 (finding 691) a signing page whose link was replaced since it opened says at **Submit signature** that the link no longer works and to ask the office for a new one, where it said to try again later (`contractLinkErrorWords` in [`contractAcceptLink.ts`](../src/lib/contractAcceptLink.ts)).
 Since v2.9250 (finding 829) the signing page with no paper to show, a dead or expired link, a paper not ready, an address with no token or a load that failed, has **Español** at its top right, which turns its heading, its sentence, **Call the office** and **Try again** to Spanish and back with **English** (`contractDeadLinkWords` in `contractAcceptLink.ts`, `useDocumentLang`).
+Since v2.9193 (finding 829's first half) the signing code's page writes its own language to the document's `lang` and puts back what was there when the page is left, so a screen reader reads its Spanish as Spanish.
+Since v2.9192 (finding 828) **Call the office** stands 44 px tall on every public page that offers it, since one component draws it (`PortalFailureNote`).
 Since v2.9089 (finding 715) the signing page sends a signature once more by itself when the first send got no answer, and after an unanswered send a 404 or a 409 with no code of its own reads that the signature may already be on file (`sendOnceMore`, `signGoneWords` in [`contractSignResend.ts`](../src/lib/contractSignResend.ts)).
 Since v2.9097 (finding 714) the signing page draws **Reload** under the form when `accept-contract` answers `409 paper_changed`: the press reads the paper again in place, keeps the link, the language and the typed name, and brings **I agree** back unticked (`reloadKey` in `ContractAccept.tsx`, `CLAUSE_SIGN_WORDS.reload`).
 Since v2.9096 (finding 698) a signature keeps the link on its row, so a signed paper's link opened again reads *Thank you* and a signature sent twice answers `alreadySigned`.
@@ -7387,6 +7420,7 @@ Since v2.9143 (finding 685) the signing page asks the public layout for its comp
 Since v2.9129 (punch list #458, call 15) a signed agreement's record carries **Email the signed copy…** for the four roles that send a paper ([`SignedCopyEmailPress.tsx`](../src/components/contracts/SignedCopyEmailPress.tsx), words and rules in [`signedCopyEmail.ts`](../src/lib/contracts/signedCopyEmail.ts)).
 It opens **Email it to** on the address the paper kept (`signer_email`), shows **Mobile they gave** when a walk-up off a signing code gave one (`signer_phone`), and says when a copy last went (`signed_copy_sent_at`).
 **Email the copy** asks `person-paper-pdf` with `email_to`, which sends the signature's own email and PDF to that address and changes nothing else on the paper.
+Since v2.9188 (punch list #482, finding 790) **Close** on that part puts the cursor back on **Email the signed copy…**, the press that opened it.
 Since v2.9070 (finding 681) the signing page's **Draw** pad sizes its picture to its box, so the ink lands under a finger on a phone ([`signatureCanvasSize.ts`](../src/lib/signatureCanvasSize.ts), in `SignatureTypeOrDrawInput.tsx`, which the Bid Room and a checklist's signature sheet draw too).
 A job contract that waits opens its Contract window from the line ([`agreementsActs.ts`](../src/lib/documents/agreementsActs.ts)).
 Since v2.9064 the **Send for signature** window makes a new paper's link the same way from **Show a code to scan**, beside **Send email**, with nothing emailed.
@@ -7420,6 +7454,7 @@ Since v2.9106 (finding 728) an empty list reads *Nobody has typed in yet*, where
 Since v2.9100 that press names the person when one signed paper waits for it, **I saw Lena Park sign**, and with several it says which lines it marks when the list holds others (`witnessPress`).
 Since v2.9124 each signed line that nobody has marked carries its own press, **I saw them sign**, which marks that one paper, and **I saw these N sign** stays under the list once two or more wait (`witnessListPress`, finding 734).
 Since v2.9187 that press's own words carry the person's name, **I saw Lena Park sign** (`witnessLineName`), and after a witness press the cursor stands on the note that says what was kept, never on the next person's press (findings 785 and 786).
+Since v2.9227 (finding 838) after **End the code** the cursor stands on the note that says the code has ended, never on **Show a new code**, and the same holds when a code ends by its clock or from another tab.
 Since v2.9138 a line of that list keeps the name typed on the code's page when the paper is signed and adds *signed as …* when the signature's name differs, where it changed to the signature's name (`codeLineSignedAsWords`, finding 743).
 A signing code ends when its window closes, at **End the code** or after one hour, and everyone who already typed in keeps a signing link of their own.
 Since v2.9171 (finding 798) the window's end is signed by the code's maker, so a **View as** that changes who the tab is still ends the code (`makers` in [`signingCodeIo.ts`](../src/lib/contracts/signingCodeIo.ts)).
@@ -7430,7 +7465,10 @@ Since v2.9082 **Show a signing code** is also on a development's page, where the
 Since v2.9108 (finding 726) the thank-you of a paper signed off a code's page that was opened on our own device, by **Sign on this phone** or **Sign on this computer**, has **Next person**, which opens the code's page again with its boxes empty, from a pair the tab keeps in its own session storage ([`codeNextPerson.ts`](../src/lib/contracts/codeNextPerson.ts)), and the handed-over page says *device*, not *phone*.
 Since v2.9107 the *Signed contract* record of a paper handed over on our own device reads *Signed in person, on our own device.*, from the method on the paper's consent row (`signedInPersonLine`, finding 725).
 Since v2.9140 the *Signed contract* record says who saw a paper signed and when, *Dana Ruiz saw it signed, Nov 30, 2026 at 2:18 PM.*, from `witnessed_by` and `witnessed_at` on the paper's row (`signedRecordWitnessLine` in [`signedRecordWords.ts`](../src/lib/contracts/signedRecordWords.ts), finding 748).
+Since v2.9186 (punch list #482, finding 788) the record's *Signed:* reads the day with its year and the time to the minute on the company's clock, and *Recorded:* reads the day alone from the day's own parts, with no time (`signedRecordSignedWhen`, `signedRecordRecordedDay`).
 Since v2.9204 the *Signed contract* record shows the name typed on a signing code's page as **Typed on the signing code's page:** beside **Signed as:**, when the paper came off a code and the two names differ (`signer_name` beside `signer_printed_name`, `signedRecordTypedOnCodeName`, finding 792).
+Since v2.9221 (finding 837) the record's **Add to a list** and a signed form's three presses take the Agreements presses' phone floor, 44 px at 640 px wide and under (`paperPressFloor`).
+Since v2.9228 (finding 840) a paper filed by hand reads its day in the words *Recorded:* uses, on People → Contracts and in the record's own sentence, *Signed on paper on Dec 1, 2026 by Lena Park* (`paperSignedDay`, `signedOnPaperSentence` in [`paperSignedDay.ts`](../src/lib/contracts/paperSignedDay.ts)).
 Since v2.9015 (punch list #439, finding 513) a paper that waits, whose *Please sign* email did not go and whose link nobody has opened, reads *Made* with its day and *email did not go* where it read *Sent* and *never opened* (`emailDidNotGoOnRow` in [`agreementsLedger.ts`](../src/lib/documents/agreementsLedger.ts), `readPapersWhoseEmailDidNotGo` in `agreementsLedgerIo.ts`, over `person_contract_documents.email_failed_at`, which `send-contract-for-signature` writes).
 Since v2.9121 a waiting paper whose working link was made by hand, with nothing emailed, reads *Made* with its day too, from `link_made_at` on the paper's row (`linkMadeByHandOnRow`, finding 692), and its **Send again** says it is the first email (finding 695).
 Since v2.9077 (finding 645) a company's own record and **Papers for this site** say the same of that paper, *email did not go* with *Made* and its day, from the mark read with the papers (`paperEmailDidNotGo` in [`partyPapers.ts`](../src/lib/contracts/partyPapers.ts)).

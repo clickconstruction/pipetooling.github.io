@@ -10,7 +10,7 @@ covers:
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
 sections: What this surface is; Shared substrate; Master summary table; DashboardTeamActiveClockStrip regions; ClockInOutButton regions; Stage-A pure-logic inventory; Test coverage; Preserve-quirks list; Recommended extraction order
-last_updated: 2026-11-26
+last_updated: 2026-12-03
 ---
 
 ## What this surface is
@@ -198,7 +198,7 @@ Because they are components, regions are gated by **state/props**, not an `activ
 ### B6 — Button row + My Time preview
 
 - **Location:** 1670–1852 (`loading` early return 1670–1676, `canClockIn` / `hasOpenSession` / `showMyTimeDayPreview` 1678–1681, `myTimePreviewButton` 1683–1717, `topRowContent` 1755–1841, wrapper 1843–1852).
-- **Behavior:** open session → red `formatElapsed(totalSecondsToday) Clock Out` (hidden when `salaryUiActive`; "Checking…" while the tally gate loads) + **Break** (`BreakPress`, offered by `breakOffered` wherever Clock Out is; one press sends the clock out with no window and the row becomes `OnBreakRow` with **Back to work**, **Clock In…** and *Done for the day* until a session opens or the day turns; the rule is `lib/clock/clockBreak.ts`, the two presses `hooks/useClockBreak.ts`, the break in hand one `localStorage` entry by person) + blue Update Focus; no session and salaried → only the My Time preview clock icon (it needs `onOpenMyTimeDayEditor`, which Dashboard withholds when `dashboardSelfIsSalary`, so there the row renders nothing); otherwise orange Clock In (`CLOCK_IN_ACCENT_UNDER_WORDS` under `CLOCK_IN_ACCENT_TEXT` — since v2.6186 the deep safety orange `#c75000` under white words in both themes, `lib/orangeUnderWords.ts`; v2.5981 had near-black words on `#ff6600` — as on Complete Clock In, the Job Mode card's and the press bar's orange press, `DAY_PRESS_TEXT`, and the strip's three orange headers) + B7's quick-time door + preview icon when `todaySessions` exist. Clock Out and Update Focus disable on any of `actionLoading || updateFocusLoading || clockOutSaving || clockOutTallyGateLoading`; Clock In on `!canClockIn || actionLoading`. `embedded` drops the wrapper's bottom margin.
+- **Behavior:** open session → red `formatElapsed(totalSecondsToday) Clock Out` (hidden when `salaryUiActive`; "Checking…" while the tally gate loads) + **Break** (`BreakPress`, offered by `breakOffered` wherever Clock Out is; one press sends the clock out with no window and the row becomes `OnBreakRow` with **Back to work**, **Clock In…** and *Done for the day* until a session opens or the day turns; the rule is `lib/clock/clockBreak.ts`, the two presses `hooks/useClockBreak.ts`, the break in hand one `localStorage` entry by person; since v2.9203 the bar also tells **the break's door** what is true and hands it its three presses (`lib/clock/clockBreakDoor.ts`, `contexts/ClockBreakDoorContext.tsx`, inside the clock's bridge), so the Job Mode card, where this bar is mounted out of sight, draws Break and its *On a break* band itself (`jobModeBreakOffered` in `lib/jobMode/pressBar.ts`, `components/jobMode/JobModeOnBreak.tsx`); since v2.9217 *Done for the day* ends the break and then asks for the day's bids, **Your bids today**, where a clock out would have drawn them (`lib/clock/doneForTheDay.ts`, `components/clock/DoneForTheDayBidDay.tsx`, kept through `save_my_bid_day`)) + blue Update Focus; no session and salaried → only the My Time preview clock icon (it needs `onOpenMyTimeDayEditor`, which Dashboard withholds when `dashboardSelfIsSalary`, so there the row renders nothing); otherwise orange Clock In (`CLOCK_IN_ACCENT_UNDER_WORDS` under `CLOCK_IN_ACCENT_TEXT` — since v2.6186 the deep safety orange `#c75000` under white words in both themes, `lib/orangeUnderWords.ts`; v2.5981 had near-black words on `#ff6600` — as on Complete Clock In, the Job Mode card's and the press bar's orange press, `DAY_PRESS_TEXT`, and the strip's three orange headers) + B7's quick-time door + preview icon when `todaySessions` exist. Clock Out and Update Focus disable on any of `actionLoading || updateFocusLoading || clockOutSaving || clockOutTallyGateLoading`; Clock In on `!canClockIn || actionLoading`. `embedded` drops the wrapper's bottom margin.
 - **Tests:** none (no render smoke for the component).
 - **Extraction status:** stays with the parent; it is the component.
 
@@ -252,7 +252,7 @@ Neither component has a render smoke (`*.render.test.tsx`) and no test imports e
 | B3 | `offlineRecoveryState.test.ts`, `OfflineRetryPanel.render.test.tsx` | punch INSERT + timeout copy |
 | B4 | `bridgeFocusOpener.test.ts` | **close-and-insert punch (two copies)** |
 | B5 | `teamFeedback`, `trialVerdicts` tests, `TrialVerdictCards.render.test.tsx` | tally min-posted normalizer + unlinked filter, missing-reports bucketing, trial → crew sequencing |
-| B6 | `clockBreak.test.ts`, `ClockInOutButton.break.render.test.tsx` | the other row states |
+| B6 | `clockBreak.test.ts`, `ClockInOutButton.break.render.test.tsx`, `doneForTheDay.test.ts`, `DoneForTheDayBidDay.render.test.tsx`, `DashboardJobModeCard.break.render.test.tsx` (the door, from the card's side) | the other row states |
 | B7 | `quickTimeAdd.test.ts`, `QuickTimeAddSheet.render.test.tsx` | `fetchQuickAddSettings` |
 
 ---

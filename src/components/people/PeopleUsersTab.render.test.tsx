@@ -97,7 +97,6 @@ function renderTab(extra: { setTrainingMode?: (userId: string, on: boolean) => v
       restorePerson={() => {}}
       restoringId={null}
       isAlreadyUser={() => false}
-      invitingId={null}
       inviteAsUser={() => {}}
       {...extra}
     />
