@@ -683,3 +683,60 @@ describe('Release of record: the facts the paper would print blank are named bef
     expect(blanks()).toBeNull()
   })
 })
+
+describe('Release of record: a saved release takes the records’ facts again, and says when it changed after its print (finding 812, v2.9238)', () => {
+  // A release saved while the job had no property record: its paper keeps two blank lines.
+  const blankPaper = { releasesFilingId: 'a1', paymentDate: '2026-11-20', county: 'Travis', ownerName: '', legalDescription: '', propertyAddress: '212 Larkspur Court, Austin, TX' }
+  const drift = () => [...document.querySelectorAll<HTMLElement>('[data-lien-release-drift]')]
+  const take = () => document.querySelector<HTMLButtonElement>('[data-lien-release-take-record]')
+  const reprint = () => document.querySelector<HTMLElement>('[data-lien-release-reprint]')
+
+  it('shows nothing when the paper and the records agree', () => {
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    expect(drift()).toEqual([])
+    expect(take()).toBeNull()
+    expect(reprint()).toBeNull()
+  })
+
+  it('names each fact the records now give, the paper’s own beside the record’s, and counts them on the press', () => {
+    draw({ job: paid(), filings: [lien() as never, release({ fields: blankPaper }) as never] })
+    expect(drift().map((d) => d.dataset.lienReleaseDrift)).toEqual(['ownerName', 'legalDescription'])
+    expect(drift()[0]!.textContent).toBe('blank on the paper · the record says Marisol Okafor')
+    expect(take()!.textContent).toBe('Use 2 facts from the record')
+  })
+
+  it('takes them over the row as it is now, and leaves every other fact', async () => {
+    reads.fresh = { filed_at: null, voided_at: null, fields: { ...blankPaper, notarizedYmd: '2026-11-22' } }
+    const { onChanged } = draw({ job: paid(), filings: [lien() as never, release({ fields: blankPaper }) as never] })
+    fireEvent.click(take()!)
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    expect(writes.updates[0]).toEqual({ id: 'r1', patch: { fields: { ...blankPaper, notarizedYmd: '2026-11-22', ownerName: 'Marisol Okafor', legalDescription: 'LOT 1 BLK 2 LARKSPUR SUBD' } } })
+    expect(await screen.findByText('The paper has the record’s facts.')).toBeTruthy()
+    expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('takes nothing onto a release the county recorded in the meantime, and offers nothing on one it has', async () => {
+    reads.fresh = { filed_at: '2026-11-24', voided_at: null, fields: blankPaper }
+    draw({ job: paid(), filings: [lien() as never, release({ fields: blankPaper }) as never] })
+    fireEvent.click(take()!)
+    expect(await screen.findByText('This release is no longer open to a change. Close the window and read the job again.')).toBeTruthy()
+    expect(writes.updates).toEqual([])
+    cleanup()
+    draw({ job: paid(), filings: [lien() as never, release({ filed_at: '2026-11-24', fields: blankPaper }) as never] })
+    expect(drift()).toEqual([])
+    expect(take()).toBeNull()
+  })
+
+  it('says to print again when the paper changed after its print, and the next print keeps the paper as it stands', async () => {
+    const printedThen = { by: 'u1', name: 'Alex Rivera', at: '2026-12-02T18:00:00Z' }
+    const row = { releasesFilingId: 'a1', paymentDate: '2026-11-21', printedForNotary: printedThen, printedPaper: { paymentDate: '2026-11-20' } }
+    reads.fresh = { filed_at: null, voided_at: null, fields: row }
+    draw({ job: paid(), filings: [lien() as never, release({ fields: row }) as never] })
+    expect(reprint()!.textContent).toBe('The payment date changed after this release was printed Dec 2. Print it again before the notary signs.')
+    fireEvent.click(screen.getByRole('button', { name: 'Print for notarization' }))
+    await waitFor(() => expect(writes.updates).toHaveLength(1))
+    const kept = writes.updates[0]!.patch.fields as Record<string, unknown>
+    expect((kept.printedPaper as Record<string, unknown>).paymentDate).toBe('2026-11-21')
+    expect((kept.printedForNotary as Record<string, unknown>).at).not.toBe(printedThen.at)
+  })
+})

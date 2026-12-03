@@ -38,7 +38,7 @@ import { BANK_CHECK_WINDOW_DAYS, bankCheckForPayment, canActBeforeCheckClears, c
 import { isCheckPayment } from './checkClearing'
 import { lastPayment, payWayWords, releaseForAffidavit, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
 import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
-import type { ReleaseMoneyBackMark } from './lienReleaseFacts'
+import { releaseByYmd, releaseFacts, releasePaperChangedSincePrint, type ReleaseMoneyBackMark, type ReleasePaperKey } from './lienReleaseFacts'
 import { releaseMarkHolds, releaseMarkWords, releaseOnReturnedCheck } from './payoffReturned'
 
 export const RELEASE_OF_RECORD_WORDS = {
@@ -77,6 +77,10 @@ export const RELEASE_OF_RECORD_WORDS = {
   payDayLabel: 'Payment / satisfaction date',
   paperHint: 'You can correct this date until the county records the release.',
   paperCorrected: 'The release has the new payment date.',
+  /** A saved release takes the records' facts again, and says when it changed after its print (v2.9238). */
+  recordSays: 'the record says',
+  recordBlank: 'blank on the paper',
+  recordTaken: 'The paper has the record’s facts.',
   countyRecordTag: 'the county’s record',
   countyRecord: 'The county recorded this release. Its paper stays as it was saved.',
   releaseGone: 'This release is no longer open to a change. Close the window and read the job again.',
@@ -314,6 +318,64 @@ export function releasePaymentDatePatch(fields: unknown, day: string): Record<st
   return base
 }
 
+/** The facts a release draws from the records, which a saved release can take again until the county records it (finding 812, v2.9238). */
+export const RELEASE_RECORD_FACTS = ['county', 'ownerName', 'legalDescription', 'propertyAddress'] as const
+export type ReleaseRecordFact = (typeof RELEASE_RECORD_FACTS)[number]
+
+const PAPER_FACT_NAMES: Record<ReleasePaperKey, string> = {
+  county: 'the county',
+  claimantCompany: 'the claimant',
+  claimantPersonName: 'the signer',
+  recordingNumber: 'the lien’s instrument number',
+  filedDate: 'the day the lien was filed',
+  legalDescription: 'the legal description',
+  propertyAddress: 'the property address',
+  ownerName: 'the owner of record',
+  paymentDate: 'the payment date',
+}
+
+/** A record fact's label on its line: *Owner of record*. */
+export const RELEASE_RECORD_FACT_LABELS: Record<ReleaseRecordFact, string> = { county: 'County', ownerName: 'Owner of record', legalDescription: 'Legal description', propertyAddress: 'Property address' }
+
+export type ReleaseRecordDrift = { key: ReleaseRecordFact; saved: string; record: string }
+
+/**
+ * Where the records now say something else than the saved paper. A record that holds nothing never counts: taking
+ * it would put a blank line on a paper that has the fact. A fact the row does not keep at all never counts either:
+ * the print draws that one from the record already.
+ */
+export function releaseRecordDrift(savedFields: unknown, record: Record<ReleaseRecordFact, string>): ReleaseRecordDrift[] {
+  const saved = savedFields && typeof savedFields === 'object' && !Array.isArray(savedFields) ? (savedFields as Record<string, unknown>) : {}
+  const out: ReleaseRecordDrift[] = []
+  for (const key of RELEASE_RECORD_FACTS) {
+    const now = (record[key] ?? '').trim()
+    if (typeof saved[key] !== 'string') continue
+    const kept = (saved[key] as string).trim()
+    if (now && now !== kept) out.push({ key, saved: kept, record: now })
+  }
+  return out
+}
+
+/** The saved paper with the records' facts taken, as the row's new `fields`: every other fact the row keeps is left as it is. */
+export function releaseRecordFactsPatch(fields: unknown, record: Record<ReleaseRecordFact, string>): Record<string, unknown> {
+  const base = fields && typeof fields === 'object' && !Array.isArray(fields) ? { ...(fields as Record<string, unknown>) } : {}
+  for (const d of releaseRecordDrift(base, record)) base[d.key] = d.record
+  return base
+}
+
+/**
+ * The line under **The paper** when it changed after its last print: *The payment date changed after this release
+ * was printed Dec 2. Print it again before the notary signs.* Null when the print and the row agree.
+ */
+export function releaseReprintWords(fields: unknown): string | null {
+  const changed = releasePaperChangedSincePrint(fields)
+  const facts = releaseFacts(fields)
+  if (changed.length === 0 || !facts.printed) return null
+  const named = wordList(changed.map((k) => PAPER_FACT_NAMES[k]))
+  const then = facts.notarizedYmd ? 'Print it again and have it notarized again.' : 'Print it again before the notary signs.'
+  return `${named.charAt(0).toUpperCase()}${named.slice(1)} changed after this release was printed ${val('day', formatYmdMonthDay(releaseByYmd(facts.printed)))}. ${then}`
+}
+
 /** A fact the release prints as a blank line when its record holds nothing (finding 825, v2.9234), in the paper's order. */
 export type ReleasePaperBlank = 'county' | 'owner' | 'legal' | 'address'
 
@@ -333,7 +395,9 @@ export function releasePaperBlanks(paper: { county: string; ownerName: string; l
   ]
 }
 
-const wordList = (words: ReadonlyArray<string>): string => (words.length <= 2 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`)
+function wordList(words: ReadonlyArray<string>): string {
+  return words.length <= 2 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
 
 /**
  * The blanks named above the presses, and where each is fixed. Null with none. It names and does not hold: the lien's
