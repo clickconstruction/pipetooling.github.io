@@ -102,7 +102,7 @@ One reading the build made, for the owner to keep or change: with money still op
 
 ## Where it stands
 
-- **PR A, built as v2.9264:** the override with its prompt, the gate, the tab, the kept record, and migration `20261203033500`. It owes one `supabase db push` right after its merge.
+- **PR A, built as v2.9264:** the override with its prompt, the gate, the tab, the kept record, and migration `20261203044629`. It owes one `supabase db push` right after its merge.
 - **PR B, built as v2.9265:** a check waits seven days from the day the bank shows the deposit, or until the bank's own day when that is later. A check the bank never matched never clears by the calendar. Payoffs says so in one line when the wait ends within three days of the release's due day. One case reads as before, for the owner to keep or change: a check paid before the sixty days the bank is read back still counts as cleared, since the app cannot ask the bank about it.
 - **PR C, built as v2.9267:** a job with nothing open and no payment stops reading paid (finding 810). Payoffs keeps such a lien on its first step with *No payment is recorded on this job.* and **Record the payment ›**. The Board moves it from *Paid awaiting release* back to *Lien in place*. The Release of record tab holds it in red, and the office's prompt covers it under the same record as money still open. The Lien window's head says to record the payment first. A lien that already has a release is left where it was. The desk's own path still reads the open balance alone, which is punch list #479 step 9.
 - **Already there:** the To do row *Make the release ›* (v2.9163), and the three presses opening with no word once the funds are in.

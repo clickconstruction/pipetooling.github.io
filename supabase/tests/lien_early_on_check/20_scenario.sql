@@ -11,7 +11,7 @@
 \set ON_ERROR_STOP 1
 BEGIN;
 
--- Since 20261202211100 a lien holds one live release (job_lien_filings_one_live_release_idx). This bed asks who may
+-- Since 20261203043643 a lien holds one live release (job_lien_filings_one_live_release_idx). This bed asks who may
 -- save a release and with which reason, not which lien it releases, and the trigger does not read the lien by that
 -- id. So each release this scenario saves names a made-up lien of its own, 437901 upward, and none meets the index.
 CREATE SCHEMA leo;

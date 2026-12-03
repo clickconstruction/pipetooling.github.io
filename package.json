@@ -22,6 +22,7 @@
     "check:css-tokens": "node scripts/check-css-tokens.mjs",
     "check:edge-drift": "node scripts/check-edge-function-drift.mjs",
     "check:built-page": "node scripts/check-built-page.mjs",
+    "check:live": "node scripts/check-live.mjs",
     "check:edge-bundles": "node scripts/check-edge-bundles.mjs",
     "check:edge-archived-guard": "node scripts/check-edge-archived-guard.mjs",
     "check:workflow-parity": "node scripts/check-workflow-parity.mjs",

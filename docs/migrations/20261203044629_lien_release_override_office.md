@@ -1,4 +1,4 @@
-# 20261203033500_lien_release_override_office.sql (2026-12-03, v2.9264)
+# 20261203044629_lien_release_override_office.sql (2026-12-03, v2.9264)
 
 The database takes a lien release with money still open from the whole office, on one condition: the row carries the record of the prompt with its three boxes. Punch list #477. The owner's words of 2026-12-02: "the office should still be able to override and release a lien", and the warning "should have checkboxes in it forcing the person overriding it to mark" three things. The owner's *Yes, build it* on the drawing is of the same day.
 
