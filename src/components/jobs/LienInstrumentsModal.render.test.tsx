@@ -153,6 +153,26 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect([...row.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute('aria-selected'))).toEqual(tabs.map((_, i) => String(i === 2)))
   })
 
+  it('Retainage is the third paper tab, and it opens the tab that reads the notice (punch list #486, v2.9276)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-papers-row]')).toBeTruthy())
+    const row = document.querySelector<HTMLElement>('[data-lien-window-papers-row]')!
+    const tabs = [...row.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
+    expect(tabs.slice(0, 4).map((t) => t.textContent)).toEqual(['Demand letter', '§ 53.056 notice', 'Retainage', 'Lien affidavit'])
+    fireEvent.click(tabs[2]!)
+    // The job keeps no day our contract ended, so the tab says so. It is on every job.
+    expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('none')
+    expect(document.querySelector('[data-lien-retainage-standing]')?.textContent).toBe('No retainage is recorded on this job.')
+  })
+
+  it('opened on the Retainage tab with the desk’s word, a job whose contract ended reads where its notice stands', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2099-01-05' } as never)} initialTab="retainage" deskRetainagePile="awaiting" />)
+    await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')).toBeTruthy())
+    expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send')
+    expect(document.querySelector('[data-lien-retainage-standing]')?.textContent).toBe('The retainage notice is drafted. It waits for approval.')
+    expect(document.querySelector('[data-lien-retainage-line="ended"]')?.textContent).toBe('Jan 5, 2099')
+  })
+
   it('§ Rules names this job with its notice and lien dates from its last work day (v2.4829)', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ last_work_date: '2026-07-20' })} />)
     // Settle on the timeline the window's load paints, as the cases above do, before pressing the door.
@@ -183,7 +203,7 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
       expect(document.querySelector('[data-lien-window-timeline]')).toBeNull()
       expect(document.querySelector('[data-lien-window-fold-strip]')!.textContent).toMatch(/^Next /)
       const bar = document.querySelector('[data-lien-window-papers]')!
-      expect([...bar.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Demand letter', '§ 53.056 notice', 'Lien affidavit'])
+      expect([...bar.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Demand letter', '§ 53.056 notice', 'Retainage', 'Lien affidavit'])
       expect(bar.querySelector('[aria-selected="true"]')?.textContent).toBe('Demand letter')
       fireEvent.click(screen.getByRole('tab', { name: '§ 53.056 notice' }))
       expect(bar.querySelector('[aria-selected="true"]')?.textContent).toBe('§ 53.056 notice')

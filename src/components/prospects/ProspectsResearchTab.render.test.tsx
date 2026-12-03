@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { installDomShims, renderWithProviders } from '../../test/renderSmokeMocks'
 import { RESEARCH_CITIES, shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
 import { reachDay } from '../../lib/research/permitReach'
@@ -77,6 +77,20 @@ loadAhead(() => import('../map/PinsMapImageryCanvas'))
 /** The address as the router holds it, for the deep link's tests. */
 function Address() {
   return <span data-testid="address">{useLocation().search}</span>
+}
+
+/** The browser's Back, and two links a page outside the tab could hold, for the tests of a link followed (finding 870). */
+function Back() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        Back
+      </button>
+      <Link to="/prospects?tab=permits&view=market">to Market</Link>
+      <Link to="/prospects?tab=permits&x=1">to Skim’s address</Link>
+    </>
+  )
 }
 
 /** The records in these tests start thirty days back, so every count says the day and not a year (punch list #307). */
@@ -282,6 +296,44 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     expect(link.getAttribute('href')).toBe('/prospects?tab=permits&view=builders&builder=ridgewaybuilders')
     fireEvent.click(link)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  describe('a link pressed inside the tab is followed (finding 870)', () => {
+    const draw = (route: string) =>
+      renderWithProviders(
+        <>
+          <ProspectsResearchTab authUserId="u1" />
+          <Address />
+          <Back />
+        </>,
+        { route },
+      )
+
+    it('the card’s press ends on the company’s page, and Back returns to the view it left', async () => {
+      io.loadResearchPermits.mockResolvedValue([row({ builder_key: 'ridgewaybuilders' })])
+      io.loadBuilders.mockResolvedValue([{ key: 'ridgewaybuilders', name: null, sample_contact: 'Ridgeway Builders', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 4, open: 2, last_permit_on: '2026-11-06', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
+      draw('/prospects?tab=permits')
+      fireEvent.click(await screen.findByRole('button', { name: 'Ledger' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Ridgeway Builders' }))
+      fireEvent.click(await screen.findByRole('link', { name: 'Everything they are working on' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Builders' }).getAttribute('aria-pressed')).toBe('true'))
+      expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&builder=ridgewaybuilders')
+      expect(screen.queryByRole('dialog')).toBeNull()
+      // The page itself is drawn, read for the name's key.
+      await waitFor(() => expect(io.loadBuilderStanding).toHaveBeenCalledWith(expect.anything(), 'ridgewaybuilders', expect.anything()))
+      // Back leaves the page for the tab as its address says it, and the address is not written over.
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Builders' }).getAttribute('aria-pressed')).toBe('false'))
+      expect(screen.getByTestId('address').textContent).toBe('?tab=permits')
+    })
+
+    it('a view that does not ride the address stays when the address changes under it', async () => {
+      draw('/prospects?tab=permits')
+      fireEvent.click(await screen.findByRole('button', { name: 'Ledger' }))
+      fireEvent.click(screen.getByRole('link', { name: 'to Skim’s address' }))
+      await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&x=1'))
+      expect(screen.getByRole('button', { name: 'Ledger' }).getAttribute('aria-pressed')).toBe('true')
+    })
   })
 
   it('the address opens The building: the county, every field the city sent, the permits on the address, and a Google search', async () => {
@@ -968,6 +1020,41 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders'))
       })
 
+      it('a link to Market pressed on another view opens Market (finding 870)', async () => {
+        renderWithProviders(
+          <>
+            <ProspectsResearchTab authUserId="u1" />
+            <Address />
+            <Back />
+          </>,
+          { route: '/prospects?tab=permits&view=builders' },
+        )
+        await screen.findByRole('button', { name: 'Builders' })
+        fireEvent.click(screen.getByRole('link', { name: 'to Market' }))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Market' }).getAttribute('aria-pressed')).toBe('true'))
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=market')
+      })
+
+      it('the builder’s sheet over Market opens the company’s page, and Back returns to Market (finding 870)', async () => {
+        renderWithProviders(
+          <>
+            <ProspectsResearchTab authUserId="u1" />
+            <Address />
+            <Back />
+          </>,
+          { route: '/prospects?tab=permits&view=market' },
+        )
+        fireEvent.click(await screen.findByRole('button', { name: 'San Antonio 5' }))
+        const sheet = await screen.findByRole('dialog')
+        fireEvent.click(within(sheet).getByRole('link', { name: 'Everything they are working on' }))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Builders' }).getAttribute('aria-pressed')).toBe('true'))
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&builder=tallpinedevelopment')
+        expect(screen.queryByRole('dialog')).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+        await waitFor(() => expect(screen.getByRole('button', { name: 'Market' }).getAttribute('aria-pressed')).toBe('true'))
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=market')
+      })
+
       it('opens on Market in the city the address names', async () => {
         window.localStorage.removeItem('permits.lastCity')
         renderWithProviders(
@@ -1013,6 +1100,24 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         expect(io.loadBuilders).toHaveBeenCalledWith('Austin')
         expect(io.loadBuilders).not.toHaveBeenCalledWith('San Antonio')
         // Builders and the chip stay on the address for a reload; the city is taken once and remembered by the browser.
+        await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&looks=1'))
+        expect(window.localStorage.getItem('permits.lastCity')).toBe('Austin')
+      })
+
+      it('a link to the chip pressed while the tab is open on another view is followed, city and all (finding 870)', async () => {
+        renderWithProviders(
+          <>
+            <ProspectsResearchTab authUserId="u1" />
+            <Address />
+            <Link to="/prospects?tab=permits&view=builders&looks=1&city=Austin">names that look like a customer</Link>
+          </>,
+          { route: '/prospects?tab=permits' },
+        )
+        await screen.findByRole('button', { name: /^Skim/ })
+        fireEvent.click(screen.getByRole('link', { name: 'names that look like a customer' }))
+        expect(await screen.findByText('One name begins the other')).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'Looks like a customer 1' }).getAttribute('aria-pressed')).toBe('true')
+        expect(io.loadBuilders).toHaveBeenCalledWith('Austin')
         await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders&looks=1'))
         expect(window.localStorage.getItem('permits.lastCity')).toBe('Austin')
       })

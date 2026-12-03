@@ -63,7 +63,7 @@ import { cityPickerTitle, cityPickerWords, isQuiet } from '../../lib/research/pe
 import { EVERY_CITY, everyCityWords } from '../../lib/research/builderShare'
 import { keepFromPassedReason } from '../../lib/research/permitHistory'
 import { readLastCity, writeLastCity } from '../../lib/research/permitCityDoors'
-import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithSheet, readPermitsLink } from '../../lib/research/permitsLink'
+import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithSheet, permitsViewAsked, readPermitsLink } from '../../lib/research/permitsLink'
 import { secondLookCount, secondLookSegmentWords, showsSecondLookSegment } from '../../lib/research/permitSecondLook'
 import { notPursuingVerdict, placeCounts, pursueReason, stripCounts, type SkimLive } from '../../lib/research/permitBuilders'
 import { GoogleSearchPress } from './GoogleSearchPress'
@@ -132,10 +132,6 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
   const [searchParams, setSearchParams] = useSearchParams()
   const [door] = useState(() => readPermitsLink(searchParams))
   const [view, setView] = useState<'skim' | 'kept' | 'pursuing' | 'closed' | 'second' | 'find' | 'builders' | 'market' | 'ledger' | 'map'>(door.builders ? 'builders' : door.market ? 'market' : (door.place ?? (step === 'decide' ? 'kept' : 'skim')))
-  useEffect(() => {
-    const next = permitsLinkForView(searchParams, permitsLinkViewOf(view))
-    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
-  }, [view, searchParams, setSearchParams])
   // The sheet of what we want rides the address too (punch list #464, step 2): the Overview's press opens the skim with it open.
   const sheetOpen = permitsLinkSheetOpen(searchParams)
   const wide = view === 'ledger' || view === 'map'
@@ -171,6 +167,34 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
   // picker's first choice on that view, and the one the list opens on unless the address asked for a city, or for
   // the **Looks like a customer** chip, which is one city's.
   const [buildersEveryCity, setBuildersEveryCity] = useState<boolean>(() => !door.city && !door.looks)
+  // The address this tab last read or wrote. One that differs was moved from outside the view's own presses:
+  // a link pressed inside the tab, or the browser's Back (finding 870).
+  const addressSeen = useRef(searchParams.toString())
+  const home = step === 'decide' ? 'kept' : 'skim'
+  useEffect(() => {
+    const now = searchParams.toString()
+    if (now !== addressSeen.current) {
+      addressSeen.current = now
+      // The address moved under the open tab: the view follows it, as it would on opening there.
+      const link = readPermitsLink(searchParams)
+      if (link.city) {
+        writeLastCity(link.city)
+        setCityState(link.city)
+      }
+      // The chip and a named city are one city's, so the list leaves *All five cities* for it.
+      if (link.builders && (link.city || link.looks)) setBuildersEveryCity(false)
+      const asked = permitsViewAsked(link, view, home)
+      if (asked !== view) {
+        setView(asked)
+        return
+      }
+    }
+    const next = permitsLinkForView(searchParams, permitsLinkViewOf(view))
+    if (next.toString() !== now) {
+      addressSeen.current = next.toString()
+      setSearchParams(next, { replace: true })
+    }
+  }, [view, home, searchParams, setSearchParams])
   // A company's profile covers every city (call 4), so the list behind it reads them all while one is open.
   const profileOpen = readPermitsLink(searchParams).builder != null
   const buildersOfEveryCity = (buildersEveryCity || profileOpen) && view === 'builders'

@@ -2512,7 +2512,14 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **The owner's answer** (2026-12-02, relayed whole by the managing session): asked on 2026-12-02 whether the office may read when in the day each kept bid was in front, and shown the pick *Yes: the times of the kept bids ride with the kept list* beside his answer of 2026-11-25, the owner typed "h3 its pick" in the managing session.
 - It narrows his pick of 2026-11-25 for kept bids alone: the office still does not read the trace, and reads the times of the bids a person kept, as the person handed them in.
 - **Asked again before the migration merged** (2026-12-02, typed in the next run's managing session): to *may the office read what time of day each kept bid was in front?* the person typed "Yes, H3 stands".
+- **Read by whoever can read the bid** (v2.9287, `20261203080345_bid_day_read_by_bid.sql`): a second read rule, `bid_day_entries_select_by_bid`, lets anyone who can read a row's bid read that row, whole, with its times of day.
+- It asks `bids` under the caller's own policies, so a primary reads only the rows of their own bids, and a lead, a helper and a superintendent, who read no bid, read no row by it.
+- Writes are unchanged, and the trace (`user_bid_activity`) is read by nobody new.
+- **The person's answers** (2026-12-03, pressed in the `hours` thread's question windows): to *who should see another person's bids on a bid's page and the Schedule?* they pressed "Everyone who opens the page", and to *should the new read keep the times of day a bid was open with the office only?* they pressed "No, show everyone".
+- These widen the picks of 2026-11-25 and 2026-12-02 above, which kept the list and its times of day to the person, a dev, payroll access and the office.
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
+- **The Schedule's read** (v2.9289, `20261203173245_schedule_bid_days.sql`, punch list #469 step 6): `list_schedule_bid_days()` is `SECURITY DEFINER` and answers, to the five roles the Schedule page opens for and never to a person who has left, the kept bids of a person with an office block that day as a number, a name, changed or added, and one tab.
+- It hands out no size and no time of day, and through it a superintendent reads those numbers and names though they open no bid (the person's answer *Count and labels*, 2026-12-03).
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
@@ -3854,6 +3861,7 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 **Invite as user** on a People → Users row's ⋯ menu shows only to a dev since v2.4877 (`invite-user` refuses anyone else — *Only devs can invite users*);
 the person desk's *No login* gap reads *Ask a dev to invite* for every other role.
 Since v2.9262 both the row's press and a dev's *No login* banner on the person desk open the invite window (`InviteAsUserModal`), which draws the email before the send.
+Since v2.9293 the row's press is offered only on a roster row with no `users` row behind it (finding 871): a row whose account is archived is already a person, and an invite would make a second one.
 Its restore of an archived roster row and its save of a changed address are the Users tab's own writes on `people`, so no role gains anything.
 
 ### Data Export

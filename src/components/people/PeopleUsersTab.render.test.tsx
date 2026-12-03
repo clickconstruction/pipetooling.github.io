@@ -152,6 +152,17 @@ describe('PeopleUsersTab', () => {
     expect(within(menu).queryByText('Open their HR file') !== null).toBe(isDev)
   })
 
+  // Finding 871 (v2.9293): Archive on a desk's Access section archives the account alone, so the roster row stays in
+  // this list. It is already a person, and an invite would make them a second one.
+  it('a roster row whose account is archived is not offered Invite as user, even to a dev', async () => {
+    const linked: Person = { ...ROSTER_ONLY, id: 'p2', name: 'ZZ Test Papers Helper', email: null, account_user_id: 'u-archived' }
+    renderTab({ isDev: true, people: [linked] })
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Actions for ZZ Test Papers Helper' }))[0]!)
+    const menu = await screen.findByRole('menu')
+    expect(within(menu).getByText('Edit')).toBeTruthy()
+    expect(within(menu).queryByText('Invite as user')).toBeNull()
+  })
+
   // v2.6789: a users row with no login offers Delete… to the people who may archive, and never on your own row.
   const RIO_ROW: UserRow = { id: 'u-rio', email: null, name: 'Rio Vance', role: 'helpers', notes: null, phone: null, last_sign_in_at: null, read_only: false, login_attached_at: null }
   it('a users row with no login offers Delete… when the page hands the press, and a login row never does', async () => {

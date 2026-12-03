@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // jsdom, since the signer's view is made safe by the browser's own parser.
 import { describe, expect, it } from 'vitest'
-import { BLANK_CHIP_WORDS, blankChips, blankSpans, nextPlaceOf, readNoteFor, ruledLinesWithNames } from './paperBlankChips'
+import { BLANK_CHIP_WORDS, blankChips, blankSpans, nextPlaceOf, readNoteFor, ruledLinesWithNames, tintPieces } from './paperBlankChips'
 import { blanksAsPills } from './addABlank'
 import { renderContractBodyToSafeHtml } from '../renderContractBodyToSafeHtml'
 import { plainWordsFailures } from '../plainWords'
@@ -114,5 +114,40 @@ describe('the signer’s view in the form', () => {
   it('counts a place for a screen reader', () => {
     expect(BLANK_CHIP_WORDS.show(1)).toBe('Show it in the words.')
     expect(BLANK_CHIP_WORDS.show(3)).toBe('In 3 places. Show the next one in the words.')
+  })
+})
+
+describe('the box’s tint: each blank coloured where it is typed', () => {
+  it('cuts the words into plain runs and blanks, and the pieces joined are the words', () => {
+    const body = 'Company: [Company legal name]\nProject {code_name}, signed {base_signed_on}. Section 4. [Reserved]'
+    const pieces = tintPieces(body, 'plain')
+    expect(pieces.map((p) => p.text).join('')).toBe(body)
+    expect(pieces.filter((p) => p.tint).map((p) => [p.text, p.tint, p.id])).toEqual([
+      ['[Company legal name]', 'ruled', 'ruled:company legal name'],
+      ['{code_name}', 'app', 'app:code_name'],
+      ['{base_signed_on}', 'unfilled', 'app:base_signed_on'],
+    ])
+  })
+
+  it('words with no blank are one plain piece, and no words are none', () => {
+    expect(tintPieces('No blank here.', 'plain')).toEqual([{ text: 'No blank here.', tint: null, id: null }])
+    expect(tintPieces('', 'plain')).toEqual([])
+    expect(tintPieces(null, 'plain')).toEqual([])
+  })
+
+  it('a blank at the very start and the very end leaves no empty piece', () => {
+    expect(tintPieces('[one]{code_name}', 'plain').map((p) => p.text)).toEqual(['[one]', '{code_name}'])
+  })
+
+  it('follows the format: a tag’s own bracket and a Markdown link are plain words', () => {
+    const html = '<a href="?q=[address]">x</a> [address]'
+    const pieces = tintPieces(html, 'html')
+    // One blank: the one in the words, after the link. The one in the link's address is part of a plain piece.
+    expect(pieces.map((p) => [p.tint, p.text])).toEqual([
+      [null, '<a href="?q=[address]">x</a> '],
+      ['ruled', '[address]'],
+    ])
+    expect(tintPieces(html, 'html').map((p) => p.text).join('')).toBe(html)
+    expect(tintPieces('[our site](https://example.com)', 'markdown').every((p) => p.tint === null)).toBe(true)
   })
 })

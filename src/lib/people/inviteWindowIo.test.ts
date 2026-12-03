@@ -51,7 +51,7 @@ function fakeClient(answers: { taken?: Answer; restore?: Answer; address?: Answe
   return { client: client as never, calls }
 }
 
-const person: InvitePerson = { personId: 'p-zz', name: 'ZZ Test Sub', email: 'zz.sub@example.com', kind: 'sub', archived: true, endDate: null }
+const person: InvitePerson = { personId: 'p-zz', name: 'ZZ Test Sub', email: 'zz.sub@example.com', kind: 'sub', archived: true, accountUserId: null, endDate: null }
 const REDIRECT = 'http://localhost:5173/accept-invite'
 
 describe('runInvitePlan', () => {

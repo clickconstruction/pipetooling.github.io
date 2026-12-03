@@ -67,6 +67,9 @@ import LienWindowFoldedSteps from './LienWindowFoldedSteps'
 import DemandRecordSendSheet from './DemandRecordSendSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { LIEN_RETAINAGE_TAB_LABEL, buildLienRetainageTab, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
+import type { LienRetainagePile } from '../../lib/jobs/lienDeskRetainage'
+import LienRetainageTab from './LienRetainageTab'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
 import { LIEN_WINDOW_HELD_WORDS, lienWindowBackdropAction, lienWindowEscapeAction } from '../../lib/jobs/lienWindowEscape'
 import { lienWindowFoldPressBox, lienWindowHeadFolded, lienWindowHeadFoldWords, lienWindowBandInPaper, lienWindowHeadStartsFolded, lienWindowScrollFoldsHead, lienWindowScrollIsPaper } from '../../lib/jobs/lienPhoneWindows'
@@ -160,6 +163,7 @@ export default function LienInstrumentsModal({
   authEmail,
   onRecorded,
   initialTab,
+  deskRetainagePile,
   land: landOnOpen = null,
   releaseLienId = null,
   noticeMonths,
@@ -182,7 +186,9 @@ export default function LienInstrumentsModal({
   /** Fired after a letter is recorded so openers can refresh badges/watches. */
   onRecorded?: () => void
   /** Land on this tab when the window opens (the forecast's Send notice… door opens on 'notice'). */
-  initialTab?: 'demand' | 'notice' | 'affidavit' | 'release_record'
+  initialTab?: 'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'
+  /** Where the job's retainage notice stands on the Lien desk, when the opener knows (v2.9276): the Retainage tab says it. Absent, the tab says only that the notice is still to send. */
+  deskRetainagePile?: LienRetainagePile | null
   /** Open landed on one copy of one filing (`lienMailProofDoor.ts`): the press on a stop window's card on the Lien desk. The opener sets `initialTab` to the paper's tab. */
   land?: LienMailProofLanding | null
   /** The filed lien a release's door was pressed on (finding 808): the Release of record tab opens on that lien. Absent, the tab picks. */
@@ -210,7 +216,7 @@ export default function LienInstrumentsModal({
 }) {
   const { role: authRole, user: authUser } = useAuth()
   const { showToast } = useToastContext()
-  const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'affidavit' | 'release_record'>('demand')
+  const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'>('demand')
   const [filings, setFilings] = useState<JobLienFilingRow[]>([])
   // A stop's paper (v2.4793): the timeline stop whose window is open; null when closed, and closed with the window.
   const [stopOpen, setStopOpen] = useState<number | null>(null)
@@ -1009,7 +1015,7 @@ export default function LienInstrumentsModal({
         : null
       return { ...none, pages: page ? [page] : [], record: { words, href: f.document_url || null, proof, proofDoor }, note: page ? 'The paper as it went out, from the record.' : null, ...extra }
     }
-    const tab = (t: 'notice' | 'affidavit' | 'release_record', label: string) => ({ label, onPress: () => { setStopOpen(null); setActiveTab(t) } })
+    const tab = (t: 'notice' | 'retainage' | 'affidavit' | 'release_record', label: string) => ({ label, onPress: () => { setStopOpen(null); setActiveTab(t) } })
     const kind = lienStopPaperKind(step)
     if (kind === 'notice') {
       const sent = step.monthKey ? live.find((f) => f.kind === 'notice_53_056' && (f.months_covered ?? []).includes(step.monthKey!)) : undefined
@@ -1020,7 +1026,8 @@ export default function LienInstrumentsModal({
     if (kind === 'retainage') {
       const sent = live.find((f) => f.kind === 'retainage_53_057')
       if (sent) return asSent(sent, `Mailed ${when(sent.filed_at, sent.created_at)}`)
-      return { ...none, act: onOpenLienDesk ? { label: 'Open it on the Lien desk ›', onPress: () => { setStopOpen(null); onOpenLienDesk(job.id, 'retainage') } } : null, note: 'The § 53.057 retainage notice is drafted and sent on the Lien desk, under Retainage.' }
+      // The stop opens the Retainage tab (v2.9276, punch list #486), which reads the notice and keeps the door to the desk.
+      return { ...none, act: tab('retainage', 'Open the Retainage tab ›'), note: 'The § 53.057 retainage notice is drafted and sent on the Lien desk, under Retainage.' }
     }
     if (kind === 'affidavit' || kind === 'serve') {
       const filed = live.filter((f) => f.kind === 'affidavit' && f.filed_at).sort((a, b) => (b.filed_at ?? '').localeCompare(a.filed_at ?? ''))[0]
@@ -1318,9 +1325,33 @@ export default function LienInstrumentsModal({
         {nextStep.button.label} ›
       </button>
     ) : null
+  // The Retainage tab (v2.9276, punch list #486): the § 53.057 notice read from what this window holds. It writes nothing.
+  const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
+  const retainageStop = timeline ? timeline.steps.findIndex((st) => st.kind === 'retainage') : -1
+  const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
+  const retainageHeld = (job as { lien_retainage_held?: number | null } | null)?.lien_retainage_held
+  const retainageTab = buildLienRetainageTab({
+    todayYmd: todayYmdLocal(),
+    contractEndedOn: (job as { lien_contract_ended_on?: string | null } | null)?.lien_contract_ended_on ?? null,
+    held: retainageHeld ?? null,
+    goesTo: retainageGoesTo(isSub, job?.gc_customer_id ? payerRows[job.gc_customer_id]?.name || (job.gcCustomer?.name ?? '') : ''),
+    pile: deskRetainagePile ?? null,
+    mailed: retainageFiling && retainageMailedYmd ? { ymd: retainageMailedYmd, copies: (lienStopProof(retainageFiling, { isSub })?.envelopes ?? []).map((e) => ({ who: e.who, line: e.line })), hasPage: retainageStop >= 0 && Boolean(filingSnapshotPage(retainageFiling, { issuer, jobNumber })) } : null,
+    canOpenDesk: Boolean(onOpenLienDesk),
+    canSetDay: Boolean(onOpenLienDesk) && isLienOffice(authRole),
+  })
+  const onRetainageDoor = (key: LienRetainageTabDoorKey) => {
+    if (!job) return
+    // The mailed page is the one the path's retainage stop already draws.
+    if (key === 'page') setStopOpen(Math.max(0, retainageStop))
+    // The day our contract ended is set where it sits, on the desk's Retainage list.
+    else onOpenLienDesk?.(job.id, 'retainage')
+  }
   const paperTabs = [
     ['demand', LIEN_WINDOW_TAB_LABEL.demand],
     ['notice', LIEN_WINDOW_TAB_LABEL.notice],
+    // Third, in the order the papers come due, and on every job so the tabs do not move (the owner's picks of 2026-12-03).
+    ['retainage', LIEN_RETAINAGE_TAB_LABEL],
     ['affidavit', LIEN_WINDOW_TAB_LABEL.affidavit],
     ...(hasFiledAffidavit ? ([['release_record', LIEN_WINDOW_TAB_LABEL.release_record]] as const) : []),
   ] as const
@@ -1328,7 +1359,8 @@ export default function LienInstrumentsModal({
   const recordSheetOpen = isMobile && recordOpen && activeTab === 'demand'
   // A foot button on a phone: half the row, its name on up to two lines.
   const phoneFootButton: CSSProperties = isMobile ? { padding: '0.35rem 0.5rem', fontSize: '0.8125rem', lineHeight: 1.25, minHeight: 44 } : {}
-  const rulesWhere = activeTab === 'demand' ? 'window_demand' : activeTab === 'notice' ? 'window_notice' : activeTab === 'affidavit' ? 'window_affidavit' : 'window_release'
+  // The rules guide has no row for § 53.057, so the Retainage tab's door lands on the notices' row.
+  const rulesWhere = activeTab === 'demand' ? 'window_demand' : activeTab === 'notice' || activeTab === 'retainage' ? 'window_notice' : activeTab === 'affidavit' ? 'window_affidavit' : 'window_release'
   // v2.4829: the § Rules window names this job with its two dates and lights its month — the clock's month, or the day set by hand (v2.4676).
   const rulesLastWork = (lastWorkJob?.lien_last_work_on ?? lastWorkJob?.last_work_date ?? '').slice(0, 7)
   const rulesJob = job && property ? lienRulesJobFrom({ label: `${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`, propertyKind, isSub, months: rulesLastWork ? [{ key: rulesLastWork }] : [], earliestDeadline: clock.noticeDeadline || null }, todayYmdLocal()) : null
@@ -2093,6 +2125,8 @@ export default function LienInstrumentsModal({
           <div data-lien-window-form-reading style={{ padding: '1rem 1.25rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
             Reading the affidavit’s draft…
           </div>
+        ) : activeTab === 'retainage' ? (
+          <LienRetainageTab tab={retainageTab} isMobile={isMobile} onDoor={onRetainageDoor} />
         ) : (
           <LienFilingTabs
             affidavitForm={affidavitFormRead.form}

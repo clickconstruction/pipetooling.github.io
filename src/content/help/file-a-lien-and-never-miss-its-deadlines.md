@@ -128,6 +128,18 @@ The property record then reads *Public property, answered Nov 16.* To undo it, p
 
 A private answer can be cleared too. Press **Ask again**, and the property asks once more.
 
+## The Retainage tab
+
+The Lien window has a tab named **Retainage**. It is the third tab, after the notice. It reads the job's retainage notice. It does not make the paper.
+
+The tab says where the notice stands. Under that line it lists the day our contract ended, the last day to send and the days left. It also shows the retainage held and who the notice goes to.
+
+Press {{button:blue|Open it on the Lien desk ›}} to work on the notice. The notice is drafted, approved and mailed on the [Lien desk](/lien-desk).
+
+A mailed notice shows the day it was mailed and each copy's mail number. Press **See the page as it was mailed ›** to read the paper.
+
+A job may read *No retainage is recorded on this job.* The day our contract ended is not set on that job. Press **Set the day our contract ended ›**. The Lien desk opens, and you set the day on its Retainage list.
+
 ## Step 2 — the affidavit, behind its gate
 
 The **Lien affidavit** tab refuses to generate until the paper trail is real. It needs the owner of record with mailing address ✓. The owner cannot be a city, a county, a school district or the State. A lien does not attach to public property, and the line says to ask the attorney about the payment bond. It needs the county and legal description ✓, from the property record. It needs the notice recorded ✓ on sub jobs. On a job with a GC, it needs the GC's address ✓. That address is on the GC's customer record. And it needs **not a homestead**. A homestead lien needs a pre-work contract signed by both spouses and recorded with the county. That is attorney territory the app will not paper over. A house also needs an answer to the homestead question. An unanswered question is not a no. Open the property record and pick **Yes** or **No** under *Is this the owner's homestead?*

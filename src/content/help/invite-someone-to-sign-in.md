@@ -83,6 +83,12 @@ The window stays open and the reason shows in red. A step that already finished 
 
 The window sends nothing for an archived person whose employment has an end date. Press {{button:amber|Bring back…}} in the window. See [bring back a teammate](/help/bring-back-a-teammate). Send the invite after that.
 
+### If they are already a person here
+
+A person whose account is archived can still show a row on People → Users. That row has no **Invite as user**. An invite would make them a second person.
+
+Open their desk and press **Restore** under *Access & account*. Then press {{button:blue|Attach a login…}}. See [Attach a login to someone already on the roster](#attach-a-login-to-someone-already-on-the-roster).
+
 Only a dev sees the window. Everyone else sees **Ask a dev to invite**.
 
 ## Changing a role later

@@ -50,6 +50,20 @@ export function readPermitsLink(params: URLSearchParams): PermitsLink {
   return { builders, market: params.get(VIEW) === 'market', place: PLACE_OF[params.get(VIEW) ?? ''] ?? null, looks: builders && params.get(LOOKS) === '1', city: permitCity(params.get(CITY))?.name ?? null, builder: builders ? (params.get(BUILDER) ?? '').trim() || null : null }
 }
 
+/**
+ * The view an address asks of a tab that is already open (finding 870). The tab reads its view from the address
+ * once, when it opens, and writes the address from the view after that, so a link pressed inside it, or the
+ * browser's Back, moved the address and the tab wrote it straight back. A view the address names is the view.
+ * An address that names none leaves alone a view that never rides it (the skim, the ledger, the map), and sends
+ * one that does ride it `home`, since the address no longer says it.
+ */
+export function permitsViewAsked<V extends string>(link: PermitsLink, view: V, home: V): V | 'builders' | 'market' | PermitsLinkPlace {
+  if (link.builders) return 'builders'
+  if (link.market) return 'market'
+  if (link.place) return link.place
+  return permitsLinkViewOf(view) ? home : view
+}
+
 /** Builders with the **Looks like a customer** chip on, in a city when one is named. */
 export function lookAlikesHref(city: string | null | undefined): string {
   const params = new URLSearchParams({ tab: 'permits', [VIEW]: 'builders', [LOOKS]: '1' })
