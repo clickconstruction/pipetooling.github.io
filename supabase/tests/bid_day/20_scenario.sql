@@ -3,13 +3,14 @@
 -- a person in training mode, a twin and nobody write none; no client writes the beat's table; the beat is read by
 -- the person, the owner, a dev and an app activity viewer and by nobody else; the day's read holds the person's own
 -- changes and not another's, counts the app's own writes apart and leaves yesterday out; the list is kept, changed
--- and read back, is refused for an old day, and is read by whoever reads the person's clock sessions.
+-- and read back, is refused for an old day, and is read by whoever reads the person's clock sessions and by whoever
+-- can read the row's bid (punch list #469, migration *_bid_day_read_by_bid).
 -- Everything rolls back. Raises on the first failed assertion; ends with "bid_day PASSED". See scripts/pgtest-bid-day.sh. Never against prod.
 \set ON_ERROR_STOP 1
 BEGIN;
 
 -- Wendi and Kim (estimators), Rosa (assistant), Marcus (helper), Mo (the master), Dee (dev), Tess (an estimator in
--- training mode), Robo (a twin with the estimator role).
+-- training mode), Robo (a twin with the estimator role), Pat (a primary who manages the second bid and no other).
 INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-0000-0000-0000000bda01', 'wendi@bidday.test'),
   ('00000000-0000-0000-0000-0000000bda02', 'kim@bidday.test'),
@@ -18,7 +19,8 @@ INSERT INTO auth.users (id, email) VALUES
   ('00000000-0000-0000-0000-0000000bda05', 'mo@bidday.test'),
   ('00000000-0000-0000-0000-0000000bda06', 'dee@bidday.test'),
   ('00000000-0000-0000-0000-0000000bda07', 'tess@bidday.test'),
-  ('00000000-0000-0000-0000-0000000bda08', 'robo@bidday.test');
+  ('00000000-0000-0000-0000-0000000bda08', 'robo@bidday.test'),
+  ('00000000-0000-0000-0000-0000000bda09', 'pat@bidday.test');
 INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VALUES
   ('00000000-0000-0000-0000-0000000bda01', 'wendi@bidday.test', 'Bidday Wendi', 'estimator', false, false),
   ('00000000-0000-0000-0000-0000000bda02', 'kim@bidday.test', 'Bidday Kim', 'estimator', false, false),
@@ -27,14 +29,15 @@ INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VAL
   ('00000000-0000-0000-0000-0000000bda05', 'mo@bidday.test', 'Bidday Mo', 'master_technician', false, false),
   ('00000000-0000-0000-0000-0000000bda06', 'dee@bidday.test', 'Bidday Dee', 'dev', false, false),
   ('00000000-0000-0000-0000-0000000bda07', 'tess@bidday.test', 'Bidday Tess', 'estimator', true, false),
-  ('00000000-0000-0000-0000-0000000bda08', 'robo@bidday.test', 'Bidday Robo', 'estimator', false, true)
+  ('00000000-0000-0000-0000-0000000bda08', 'robo@bidday.test', 'Bidday Robo', 'estimator', false, true),
+  ('00000000-0000-0000-0000-0000000bda09', 'pat@bidday.test', 'Bidday Pat', 'primary', false, false)
   ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, name = EXCLUDED.name, read_only = EXCLUDED.read_only, is_digital_twin = EXCLUDED.is_digital_twin;
 
 INSERT INTO public.service_types (id, name) VALUES ('00000000-0000-0000-0000-0000000bdb01', 'Bidday Plumbing');
 INSERT INTO public.customers (id, master_user_id, name) VALUES ('00000000-0000-0000-0000-0000000bdc01', '00000000-0000-0000-0000-0000000bda05', 'Ridgeway Builders');
-INSERT INTO public.bids (id, created_by, estimator_id, service_type_id, project_name, bid_number, customer_id) VALUES
-  ('00000000-0000-0000-0000-0000000bdd01', '00000000-0000-0000-0000-0000000bda03', '00000000-0000-0000-0000-0000000bda01', '00000000-0000-0000-0000-0000000bdb01', 'Ridgeway Clinic', '412', '00000000-0000-0000-0000-0000000bdc01'),
-  ('00000000-0000-0000-0000-0000000bdd02', '00000000-0000-0000-0000-0000000bda03', '00000000-0000-0000-0000-0000000bda02', '00000000-0000-0000-0000-0000000bdb01', 'Harbor Lofts', '398', '00000000-0000-0000-0000-0000000bdc01');
+INSERT INTO public.bids (id, created_by, estimator_id, account_manager_id, service_type_id, project_name, bid_number, customer_id) VALUES
+  ('00000000-0000-0000-0000-0000000bdd01', '00000000-0000-0000-0000-0000000bda03', '00000000-0000-0000-0000-0000000bda01', NULL, '00000000-0000-0000-0000-0000000bdb01', 'Ridgeway Clinic', '412', '00000000-0000-0000-0000-0000000bdc01'),
+  ('00000000-0000-0000-0000-0000000bdd02', '00000000-0000-0000-0000-0000000bda03', '00000000-0000-0000-0000-0000000bda02', '00000000-0000-0000-0000-0000000bda09', '00000000-0000-0000-0000-0000000bdb01', 'Harbor Lofts', '398', '00000000-0000-0000-0000-0000000bdc01');
 
 -- The ledger, written here as the trigger would write it. The bids rows above made rows of their own (changed_by
 -- null, since nobody is signed in yet), which belong to nobody's day.
@@ -221,9 +224,20 @@ SELECT bdt.refused('a twin keeping a list', $$SELECT public.save_my_bid_day(publ
 SELECT bdt.as_user(NULL);
 SELECT bdt.refused('nobody keeping a list', $$SELECT public.save_my_bid_day(public.app_today(), '[]'::jsonb)$$, 'Sign in');
 
--- Who reads a kept list: whoever reads the person's clock sessions.
+-- Who reads a kept list: whoever reads the person's clock sessions, and whoever can read the row's bid (punch list
+-- #469, step 5). Her list holds three rows: the first bid today and yesterday, the second bid today.
 SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda02');
-SELECT bdt.same('another estimator reads none of her list', bdt.lists(), 'none');
+SELECT bdt.same('another estimator, who reads every bid, reads her whole list', (SELECT count(*)::text FROM public.bid_day_entries), '3');
+SELECT bdt.same('... with the times of day a bid was seen', bdt.seen_of('00000000-0000-0000-0000-0000000bdd01'), '3600:300 3900:120');
+-- The write rules are as they were: her rows are not his to change, so the statement finds none.
+UPDATE public.bid_day_entries SET state = 'off' WHERE user_id = '00000000-0000-0000-0000-0000000bda01';
+SELECT bdt.same('... and changes none of it', (SELECT count(*)::text FROM public.bid_day_entries WHERE state = 'kept'), '3');
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda05');
+SELECT bdt.same('the master reads it by its bids, with or without pay access', (SELECT count(*)::text FROM public.bid_day_entries), '3');
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda09');
+SELECT bdt.same('a primary reads the rows of the bid they manage and no other', (SELECT coalesce(string_agg('B' || right(k.bid_id::text, 1), ',' ORDER BY k.bid_id), 'none') FROM public.bid_day_entries k), 'B2');
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda04');
+SELECT bdt.same('a helper, who reads no bid, still reads none', (SELECT count(*)::text FROM public.bid_day_entries), '0');
 SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda03');
 SELECT bdt.same('the office reads it', (SELECT count(*)::text FROM public.bid_day_entries), '3');
 SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda06');

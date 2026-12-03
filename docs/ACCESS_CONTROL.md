@@ -2512,6 +2512,11 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **The owner's answer** (2026-12-02, relayed whole by the managing session): asked on 2026-12-02 whether the office may read when in the day each kept bid was in front, and shown the pick *Yes: the times of the kept bids ride with the kept list* beside his answer of 2026-11-25, the owner typed "h3 its pick" in the managing session.
 - It narrows his pick of 2026-11-25 for kept bids alone: the office still does not read the trace, and reads the times of the bids a person kept, as the person handed them in.
 - **Asked again before the migration merged** (2026-12-02, typed in the next run's managing session): to *may the office read what time of day each kept bid was in front?* the person typed "Yes, H3 stands".
+- **Read by whoever can read the bid** (v2.9287, `20261203080345_bid_day_read_by_bid.sql`): a second read rule, `bid_day_entries_select_by_bid`, lets anyone who can read a row's bid read that row, whole, with its times of day.
+- It asks `bids` under the caller's own policies, so a primary reads only the rows of their own bids, and a lead, a helper and a superintendent, who read no bid, read no row by it.
+- Writes are unchanged, and the trace (`user_bid_activity`) is read by nobody new.
+- **The person's answers** (2026-12-03, pressed in the `hours` thread's question windows): to *who should see another person's bids on a bid's page and the Schedule?* they pressed "Everyone who opens the page", and to *should the new read keep the times of day a bid was open with the office only?* they pressed "No, show everyone".
+- These widen the picks of 2026-11-25 and 2026-12-02 above, which kept the list and its times of day to the person, a dev, payroll access and the office.
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
