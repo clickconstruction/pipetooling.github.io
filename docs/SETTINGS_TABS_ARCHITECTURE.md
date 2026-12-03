@@ -9,7 +9,7 @@ covers:
   - src/components/settings/SettingsDashboardTab.tsx
 mapped_at: 871e06336
 audience: Developers, AI Agents
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 ---
 
 > **Line numbers are exact as of `871e06336`** (from `npm run map -- <file>` fact sheets) and rot with the next edit — search the symbol; the range is only a hint. Re-run `npm run map -- src/pages/Settings.tsx` (or the tab file) before trusting a range.
@@ -251,7 +251,7 @@ Emails & reports (`SettingsEmailStreamsSection`, `focus` prop from `emailStreamF
 
 ### 13. Advanced
 
-- **Render:** 1749–1755, gate `!isSubcontractorLikeRole(myRole)`; props `active`, `isDev`, `onRoleMaybeChanged → loadData`. Self-contained and folded: "Fix app" help, then for a dev `GlobalReloadSettingsCard` (`#settings-global-reload`, whose link opens the fold; out of the gear menu since v2.8527, a signal a dev alone may send since v2.8532) and **Email domain monitoring**, then the claim-code form (`#settings-claim-code`, `claim-dev` fn).
+- **Render:** 1749–1755, gate `!isSubcontractorLikeRole(myRole)`; props `active`, `isDev`, `onRoleMaybeChanged → loadData`. Self-contained and folded: "Fix app" help with **Check my connection** in its box since v2.9273 (`ConnectionCheckCard`, `#settings-connection-check`, over `lib/connectionCheck.ts` and `connectionCheckIo.ts`, reads only and keeps nothing), then for a dev `GlobalReloadSettingsCard` (`#settings-global-reload`, whose link opens the fold; out of the gear menu since v2.8527, a signal a dev alone may send since v2.8532) and **Email domain monitoring**, then the claim-code form (`#settings-claim-code`, `claim-dev` fn).
 
 ---
 
