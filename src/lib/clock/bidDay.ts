@@ -435,6 +435,21 @@ export function worksOnBids(role: string | null | undefined): boolean {
   return role != null && BID_DAY_ROLES.has(role)
 }
 
+export const BID_DAY_EMPTY_LEAD = 'The app saw no bid today.'
+
+/**
+ * What an empty list says under its lead. The clock out's sheet has a note to type under the list, and its words
+ * are as they were. Elsewhere the words name the next press, and only a press that is there. My time and the windows that keep a list have none, so they never say *below* of
+ * a note (seen on My time in a look of punch list #469).
+ */
+export function bidDayEmptyWords(input: { opened: number; board: number; noteBelow: boolean }): string {
+  // The clock out's own words, as they were: its sheet has the note, and its own way to add a bid.
+  if (input.noteBelow) return input.opened > 0 ? 'Tick a bid below to add it, or say what you did.' : 'Add the bids you worked on, or say what you did below.'
+  if (input.opened > 0) return 'Tick a bid below to add it.'
+  if (input.board > 0) return 'Add the bids you worked on from your board below.'
+  return 'A bid you change on the Bids page today shows here.'
+}
+
 /** The press says what it keeps: 'Complete clock out · 4 bids'. With no bid it is the verb alone. */
 export function bidDayPressLabel(verb: string, kept: number): string {
   if (!(kept > 0)) return verb

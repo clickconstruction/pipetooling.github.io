@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · step 1's migration written 2026-12-02 (v2.9261, `research_builders_v2`), its push owed, its client next
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · step 1 built 2026-12-02 in two PRs: the migration (v2.9261, `research_builders_v2`, pushed to prod on 2026-12-03) and the client (v2.9263, the two shares as bars, headings that sort, the three chips, *All five cities*) · step 2's page built 2026-12-02 (v2.9266): a company's profile on an address of its own, opened from a name on Builders, with the other five ways in still to build
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -12,7 +12,7 @@ summary: >
   own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
   share, none is sorted by the person, and a call is logged against one job. This card gathers
   them into one page a name, one call for every job, and a share for every company.
-next: Step 1's client. The migration of step 1 is written (v2.9261, `research_builders_v2`, the dollars and every city in one read) and owes its push. After the push: `builderShare.ts`, the two shares beside each name as bars, sorting on any column, the three chips Everyone, Ours and Not ours yet, and *All five cities* on the picker.
+next: The other five ways into a profile (step 2's last piece), then step 3. Step 1's migration (v2.9261) is on prod, its client (v2.9263) merges first, and step 2's page (v2.9266) after that client. Each owes a look after its deploy: time the first draw on *All five cities* and of a profile, and hold three names' dollars to the Ledger.
 size: L as a train of six (M · M · M · M · S · M)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
@@ -147,8 +147,12 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 1. **Dollars, the two shares and sorting on Builders (M).** The value and the every-city read, `builderShare.ts`, the two bars, any column sorts, and the three chips. Useful alone: it is the second purpose in its plainest form.
    - **The migration is written** (v2.9261, 2026-12-02): `research_builders_v2(p_cities text[])`, which gives a name one row over every city asked for, with `declared`, `declared_permits` and `cities` beside what `research_builders` gives. The old function stands until the client leaves it. Two things the list's words must respect: an application and the permit issued from it are two rows and both add their dollars, and the read uses no value floor, as Builders never has.
-   - **Left to do:** the push, then the client.
+   - **The client is written** (v2.9263, 2026-12-02): `builderShare.ts`, the two bars, the headings that sort, the chips *Everyone*, *Ours* and *Not ours yet*, the count drawn, the line of where the records start, and *All five cities* on the picker. Where it differs from the drawing is said in `docs/recent-features/v2.9263.md`: the old chips and the search are kept, the mark and the last permit moved into the name's cell, and over every city *Looks like a customer* and *Read back to* wait for a city to be picked.
+   - **The migration is pushed** (2026-12-03, 04:21 UTC), read back by `npm run check:migration-drift`.
+   - **Left to do:** the client's look after its deploy. The *Companies or People* switch is step 4's.
 2. **A company's profile (M).** `builderProfile.ts`, the page and its address, opened from a row on Builders, from a name wherever it is drawn, from the search, from the Overview and from a tied customer's record.
+   - **The page is written** (v2.9266, 2026-12-02): `builderProfile.ts`, `PermitBuilderProfile`, the address `view=builders&builder=<key>`, and the first way in, a name on Builders. Where it differs from the drawing is said in `docs/recent-features/v2.9266.md`: a job is open while no plumbing permit sits on it, the chips use the tab's own words, plumbers are counted on the jobs that name one, and the press *Call about all 5 jobs*, *Never called* and *Also files for 2 other companies* wait for steps 3 and 4.
+   - **Left to do:** the other five ways in. Each is a link to `builderProfileHref`.
 3. **One call, every job (M).** The call's screen, the four answers, and the one save. The calling deck's press on a lead that came from a permit.
 4. **People (M).** The *People* side of the list, and a person's page.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.

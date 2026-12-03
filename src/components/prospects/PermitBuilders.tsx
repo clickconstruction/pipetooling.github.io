@@ -25,19 +25,23 @@ import {
 } from '../../lib/research/permitBuilders'
 import { googleAskForCompany, sitePermitLines, type SitePermit } from '../../lib/research/permitPublic'
 import { historyAsk, historyDoneWords, permitsColumnWords, reachWords, recordsReach, recordsStartLine, theirPermitsTitle, type RecordsReach } from '../../lib/research/permitReach'
-import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
+import { usePermitRecordsStarts } from '../../hooks/usePermitRecordsStart'
 import { usePermitLookAlikes } from '../../hooks/usePermitLookAlikes'
 import { useBuilderAnswers } from '../../hooks/useBuilderAnswers'
 import { byWordWords, openLookAlikes, throughWords, withAnsweredBids } from '../../lib/research/builderAnswers'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import { BuilderNameTies } from './BuilderNameTies'
 import { PermitLookAlikes } from './PermitLookAlikes'
-import { permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
-import { loadBuilders, loadPermitsOfBuilder, markBuilder, pullPermitsBack, saveBuilder } from '../../lib/research/permitResearchIo'
+import { permitsLinkWithBuilder, permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
+import { loadBuildersOf, loadPermitsOfBuilder, markBuilder, pullPermitsBack, saveBuilder } from '../../lib/research/permitResearchIo'
+import { BUILDER_OURS, BUILDER_OURS_WORDS, DEFAULT_BUILDER_SORT, ariaSortOf, barWidth, builderShares, buildersOfOurs, drawnWords, longestShare, oursCounts, pressSort, recordsStartWords, shareWords, sortBuilders, sortMark, type BuilderOurs, type BuilderShare, type BuilderSort, type BuilderSortBy } from '../../lib/research/builderShare'
+import { Money } from '../Money'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { GoogleSearchPress } from './GoogleSearchPress'
 import { PermitAskFor } from './PermitAskFor'
-import { foldLookups, lookupPressedWords, type BuilderLookup, type LookupStanding, type LookupVerdict } from '../../lib/research/builderLookups'
-import { loadBuilderLookupOf, recordLookupCheck } from '../../lib/research/permitMarketIo'
+import { MarkPill, OursPill } from './BuilderPills'
+import { PermitBuilderProfile } from './PermitBuilderProfile'
+import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
 
 /**
  * Permits, Builders (punch list #302, PR 6): every name that pulled a commercial building permit
@@ -47,6 +51,14 @@ import { loadBuilderLookupOf, recordLookupCheck } from '../../lib/research/permi
  * company it is, and its permits. Our bids are the customer of the same name plus the customers
  * someone tied the name to (punch list #307): the answers are read once for the list, and the
  * builder's sheet shows each tie with whose word it is and takes it back.
+ *
+ * Who holds the work (punch list #465, step 1): the list reads every city at once when the tab's picker says so,
+ * one row a name. Each name has two bars, its share of the dollars declared and its share of the permits, green
+ * for a name that is ours and grey for one that is not yet. A press on a heading sorts, and three chips narrow
+ * the list to everyone, ours or not ours yet (`builderShare.ts`).
+ *
+ * A company's profile (punch list #465, step 2): a press on a name opens its page in place of the list, on an
+ * address of its own (`builder=<key>`), and the page opens the builder's sheet for the mark, the kind and the ties.
  */
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.78rem' }
 const chip = (on: boolean): CSSProperties => ({ padding: '5px 11px', borderRadius: 999, fontSize: '0.78rem', border: `1px solid ${on ? '#2563eb' : 'var(--border)'}`, background: on ? 'var(--bg-blue-tint)' : 'var(--surface)', color: on ? 'var(--text-blue-800)' : 'var(--text)', fontWeight: on ? 600 : 400, minHeight: 32, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' })
@@ -55,16 +67,42 @@ const td: CSSProperties = { padding: '9px 10px', borderBottom: '1px solid var(--
 const num: CSSProperties = { ...td, textAlign: 'right', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }
 const smallPress: CSSProperties = { background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '6px 10px', fontSize: '0.8125rem', minHeight: 34, cursor: 'pointer', fontFamily: 'inherit' }
 
-function MarkPill({ mark }: { mark: BuilderMarkValue | null }) {
-  const base: CSSProperties = { display: 'inline-block', borderRadius: 999, padding: '1px 8px', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap' }
-  if (mark === 'good') return <span style={{ ...base, background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>Good</span>
-  if (mark === 'avoid') return <span style={{ ...base, background: 'var(--bg-red-tint)', color: 'var(--text-red-700)' }}>Avoid</span>
-  return <span style={{ ...base, background: 'var(--bg-200)', color: 'var(--text-700)' }}>{BUILDER_SHOWING_WORDS.unmarked}</span>
-}
-
 const SHOWING: BuilderShowing[] = ['all', 'never_bid', 'good', 'avoid', 'unmarked']
 
-export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged }: { city: string; authUserId: string; todayYmd: string; isMobile: boolean; /** A mark or a kind changed: the deck's rows carry them, so they read again. */ onChanged: () => void }) {
+/**
+ * One share as a bar and its number. The dollars' bar is the dark one and the permits' the light one, green for a
+ * name that is ours and grey for one that is not. The greens are literals, as every status colour is, and the
+ * greys are the theme's.
+ */
+function ShareBar({ share, longest, ours, light, label }: { share: number | null; longest: number; ours: boolean; light: boolean; label: string }) {
+  const width = barWidth(share, longest)
+  const background = ours ? (light ? '#86efac' : '#15803d') : light ? 'var(--border-strong)' : 'var(--text-faint)'
+  return (
+    <span role="img" aria-label={`${label}: ${shareWords(share)}`} style={{ whiteSpace: 'nowrap' }}>
+      {width > 0 && <span aria-hidden="true" data-share-bar={light ? 'permits' : 'dollars'} style={{ display: 'inline-block', width, height: 8, borderRadius: 4, verticalAlign: 'middle', marginRight: 6, background }} />}
+      <span style={share == null ? muted : { fontVariantNumeric: 'tabular-nums' }}>{shareWords(share)}</span>
+    </span>
+  )
+}
+
+/** A heading that sorts. The lit one says which way with its mark. */
+function SortHead({ by, sort, onSort, right, children }: { by: BuilderSortBy; sort: BuilderSort; onSort: (by: BuilderSortBy) => void; right?: boolean; children: string }) {
+  const on = sort.by === by
+  return (
+    <th style={right ? { ...th, textAlign: 'right' } : th} aria-sort={ariaSortOf(sort, by)}>
+      <button type="button" onClick={() => onSort(by)} style={{ background: 'transparent', border: 0, padding: 0, fontFamily: 'inherit', fontSize: 'inherit', fontWeight: on ? 700 : 600, color: on ? 'var(--text-blue-800)' : 'var(--text-muted)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
+        {children}
+        {sortMark(sort, by)}
+      </button>
+    </th>
+  )
+}
+
+/** What a phone's sort picker offers, since a phone has no headings to press. */
+const SORT_WORDS: Record<BuilderSortBy, string> = { dollars: 'Share of dollars', permit_share: 'Share of permits', permits: 'Permits', open: 'Open now', name: 'Name', plumber: 'Their plumber', bids: 'Our bids' }
+const NO_ROWS: BuilderRow[] = []
+
+export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, onChanged }: { city: string; /** The cities the list reads at once: every city the pull reads, or the picker's one. The picker's one when left out. */ cities?: readonly string[]; authUserId: string; todayYmd: string; isMobile: boolean; /** A mark or a kind changed: the deck's rows carry them, so they read again. */ onChanged: () => void }) {
   const [rows, setRows] = useState<BuilderRow[] | null>(null)
   const [notYet, setNotYet] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -72,22 +110,31 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
   const [showing, setShowing] = useState<BuilderShowing>('all')
   const [search, setSearch] = useState('')
   const [openKey, setOpenKey] = useState<string | null>(null)
+  const [ours, setOurs] = useState<BuilderOurs>('everyone')
+  const [sort, setSort] = useState<BuilderSort>(DEFAULT_BUILDER_SORT)
+  // One city, or every city at once (punch list #465). The list is keyed by the cities' names, so a new array of the same cities reads nothing again.
+  const citiesKey = (cities && cities.length > 0 ? cities : [city]).join('|')
+  const reads = useMemo(() => citiesKey.split('|'), [citiesKey])
+  const everyCity = reads.length > 1
   // How far back every count here can see (punch list #307): the day the records start, or a year.
   const { showToast } = useToastContext()
   const [readBacks, setReadBacks] = useState(0)
   const [reading, setReading] = useState(false)
-  const recordsStart = usePermitRecordsStart(city, readBacks)
+  const starts = usePermitRecordsStarts(reads, readBacks)
+  // Over every city no one day is where the records start: the column says Permits and the line under the list names each city's day.
+  const recordsStart = everyCity ? null : (starts[city] ?? null)
   const reach = useMemo(() => recordsReach(recordsStart, todayYmd), [recordsStart, todayYmd])
   // One step further back as history, while the records are short of the goal (punch list #307).
-  const ask = historyAsk(city, recordsStart, todayYmd)
+  const ask = everyCity ? null : historyAsk(city, recordsStart, todayYmd)
   const reachSays = reachWords(reach, todayYmd)
   const startLine = recordsStartLine(city, reach, todayYmd)
+  const everyCityLine = useMemo(() => (everyCity ? recordsStartWords(reads.map((c) => ({ city: c, startYmd: starts[c] ?? null })), todayYmd) : null), [everyCity, reads, starts, todayYmd])
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
-      const list = await loadBuilders(city)
+      const list = await loadBuildersOf(reads)
       setNotYet(list == null)
       setRows(list ?? [])
     } catch (e) {
@@ -95,7 +142,7 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
     } finally {
       setLoading(false)
     }
-  }, [city])
+  }, [reads])
   useEffect(() => {
     void load()
   }, [load])
@@ -121,9 +168,10 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
   const ground = answers.ground
   const all = useMemo(() => (ground ? withAnsweredBids(rows ?? [], ground.book, ground.bids, todayYmd) : (rows ?? [])), [rows, ground, todayYmd])
   // Names that may be one of our customers (punch list #307): a chip with its count, and the list behind it.
-  const lookAlikes = usePermitLookAlikes(city, all)
+  // The worklist is one city's: over every city the chip is not drawn, and a city picked brings it back.
+  const lookAlikes = usePermitLookAlikes(city, everyCity ? NO_ROWS : all)
   // A pair answered from a builder's sheet leaves the worklist at once.
-  const pairs = useMemo(() => (lookAlikes.pairs == null ? null : ground ? openLookAlikes(lookAlikes.pairs, ground.book) : lookAlikes.pairs), [lookAlikes.pairs, ground])
+  const pairs = useMemo(() => (everyCity || lookAlikes.pairs == null ? null : ground ? openLookAlikes(lookAlikes.pairs, ground.book) : lookAlikes.pairs), [everyCity, lookAlikes.pairs, ground])
   // The chip rides the address (`looks=1`), so the Needs you line opens on it and a reload comes back to it.
   const [searchParams, setSearchParams] = useSearchParams()
   const [looking, setLooking] = useState(() => readPermitsLink(searchParams).looks)
@@ -132,10 +180,24 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
     setSearchParams(permitsLinkWithLooks(searchParams, on), { replace: true })
   }
   const counts = useMemo(() => builderChipCounts(all), [all])
-  const list = useMemo(() => buildersShowing(all, showing, search), [all, showing, search])
+  // The two shares are parts of the whole list, whatever is drawn, so every name's shares add up to the whole (punch list #465).
+  const tiedKeys = useMemo(() => new Set(ground ? ground.book.tied.keys() : []), [ground])
+  const shares = useMemo(() => builderShares(all, tiedKeys), [all, tiedKeys])
+  const found = useMemo(() => buildersShowing(all, showing, search), [all, showing, search])
+  const oursOf = useMemo(() => oursCounts(found, shares), [found, shares])
+  const list = useMemo(() => sortBuilders(buildersOfOurs(found, shares, ours), shares, sort), [found, shares, ours, sort])
+  const longest = useMemo(() => longestShare(list.map((r) => shares.get(r.key)).filter((x): x is BuilderShare => x != null)), [list, shares])
+  const shareOf = (r: BuilderRow): BuilderShare => shares.get(r.key) ?? { dollars: null, dollarsShare: null, permitsShare: 0, dollarsRank: null, permitsRank: 1, ours: false }
+  const onSort = (by: BuilderSortBy) => setSort((now) => pressSort(now, by))
   // Where no builder's permits name a plumber the column would say one thing on every row: left out.
   const namesPlumbers = useMemo(() => cityNamesPlumbers(all), [all])
   const open = useMemo(() => all.find((r) => r.key === openKey) ?? null, [all, openKey])
+  // A company's profile rides the address, so it has a link of its own and the browser's Back leaves it.
+  const profileKey = readPermitsLink(searchParams).builder
+  const profile = useMemo(() => (profileKey ? (all.find((r) => r.key === profileKey) ?? null) : null), [all, profileKey])
+  const openProfile = (key: string) => setSearchParams(permitsLinkWithBuilder(searchParams, key))
+  const closeProfile = () => setSearchParams(permitsLinkWithBuilder(searchParams, null))
+  const [sheetKept, setSheetKept] = useState(0)
 
   if (loading && rows == null) return <div style={muted}>Reading the builders…</div>
   if (error) {
@@ -149,6 +211,40 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
     )
   }
   if (notYet) return <div style={muted}>Builders opens once tonight’s database change is in. Nothing is lost: every permit already carries who pulled it.</div>
+
+  const sheet = open && (
+    <BuilderSheet
+      row={open}
+      city={everyCity ? (open.cities?.[0] ?? city) : city}
+      permitCities={everyCity ? open.cities : undefined}
+      authUserId={authUserId}
+      todayYmd={todayYmd}
+      reach={reach}
+      namesPlumbers={namesPlumbers}
+      ground={ground}
+      onAnswered={answers.reload}
+      onLookupChecked={() => setSheetKept((n) => n + 1)}
+      onClose={() => setOpenKey(null)}
+      onSaved={() => {
+        void load()
+        onChanged()
+        setSheetKept((n) => n + 1)
+      }}
+    />
+  )
+
+  if (profileKey) {
+    return (
+      <>
+        {profile ? (
+          <PermitBuilderProfile row={profile} share={shareOf(profile)} city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} ground={ground} readAgain={sheetKept} onBack={closeProfile} onOpenSheet={() => setOpenKey(profile.key)} />
+        ) : (
+          <EmptyState main="No permit under this name in the last twelve months." next={{ label: 'Back to Builders', onPress: closeProfile }} tail="A company has a page while a commercial building permit of the last year names it." compact />
+        )}
+        {sheet}
+      </>
+    )
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -165,6 +261,30 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
         )}
         <input type="search" aria-label="Search builders" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search a builder or a plumber" style={{ flex: '1 1 200px', minWidth: 0, border: '1px solid var(--border)', borderRadius: 8, padding: '7px 11px', font: 'inherit', fontSize: '0.875rem', minHeight: 36, background: 'var(--surface)', color: 'var(--text)' }} />
       </div>
+
+      {all.length > 0 && !(looking && pairs != null) && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div role="group" aria-label="Whose work" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {BUILDER_OURS.map((o) => (
+              <button key={o} type="button" aria-pressed={ours === o} onClick={() => setOurs(o)} style={chip(ours === o)}>
+                {BUILDER_OURS_WORDS[o]} {oursOf[o]}
+              </button>
+            ))}
+          </div>
+          {isMobile && (
+            <select aria-label="Sort by" value={sort.by} onChange={(e) => onSort(e.target.value as BuilderSortBy)} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '6px 8px', fontFamily: 'inherit', fontSize: '0.8125rem', minHeight: 34, background: 'var(--surface)', color: 'var(--text)' }}>
+              {(Object.keys(SORT_WORDS) as BuilderSortBy[]).map((by) => (
+                <option key={by} value={by}>
+                  {SORT_WORDS[by]}
+                </option>
+              ))}
+            </select>
+          )}
+          <span style={muted}>
+            <ValueSentence text={drawnWords(list.length, all.length)} />
+          </span>
+        </div>
+      )}
 
       {(startLine || ask) && all.length > 0 && (
         <div style={{ ...muted, background: 'var(--bg-200)', color: 'var(--text-700)', borderRadius: 8, padding: '8px 12px', display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -205,6 +325,7 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
               onPress: () => {
                 setSearch('')
                 setShowing('all')
+                setOurs('everyone')
               },
             })}
             compact
@@ -213,12 +334,25 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
       ) : isMobile ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', overflow: 'hidden' }}>
           {list.map((r, i) => (
-            <button key={r.key} type="button" onClick={() => setOpenKey(r.key)} style={{ display: 'grid', gap: 3, width: '100%', textAlign: 'left', padding: '11px 14px', border: 0, borderTop: i === 0 ? 0 : '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', font: 'inherit', cursor: 'pointer' }}>
+            <button key={r.key} type="button" onClick={() => openProfile(r.key)} style={{ display: 'grid', gap: 3, width: '100%', textAlign: 'left', padding: '11px 14px', border: 0, borderTop: i === 0 ? 0 : '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', font: 'inherit', cursor: 'pointer' }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'baseline' }}>
                 <strong style={{ fontSize: '0.9375rem' }}>{builderName(r)}</strong>
-                <MarkPill mark={r.mark} />
+                <span style={{ display: 'inline-flex', gap: 4, flex: '0 0 auto' }}>
+                  {r.mark && <MarkPill mark={r.mark} />}
+                  <OursPill ours={shareOf(r).ours} />
+                </span>
               </span>
               <span style={{ fontSize: '0.8125rem' }}>{builderCountWords(r, reachSays)}</span>
+              <span style={{ display: 'grid', gap: 2, fontSize: '0.8125rem' }}>
+                <span>
+                  <ShareBar share={shareOf(r).dollarsShare} longest={longest} ours={shareOf(r).ours} light={false} label="Share of dollars" />
+                  <span style={muted}>{shareOf(r).dollarsShare == null ? '' : ' of the dollars'}</span>
+                </span>
+                <span>
+                  <ShareBar share={shareOf(r).permitsShare} longest={longest} ours={shareOf(r).ours} light label="Share of permits" />
+                  <span style={muted}> of the permits</span>
+                </span>
+              </span>
               <span style={muted}>
                 Our bids: {ourBidsWords(r)}
                 {namesPlumbers ? ` · Plumber: ${plumberUsedWords(r)}` : ''}
@@ -228,72 +362,105 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
         </div>
       ) : (
         <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 760 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 880 }}>
             <thead>
               <tr>
-                <th style={th}>Builder</th>
-                <th style={th}>Mark</th>
-                <th style={{ ...th, textAlign: 'right' }}>{permitsColumnWords(reach, todayYmd)}</th>
-                <th style={{ ...th, textAlign: 'right' }}>Without a plumber</th>
-                <th style={th}>Last permit</th>
-                <th style={th}>Our bids</th>
-                {namesPlumbers && <th style={th}>Plumber they use</th>}
+                <SortHead by="name" sort={sort} onSort={onSort}>
+                  Builder
+                </SortHead>
+                <SortHead by="permits" sort={sort} onSort={onSort} right>
+                  {permitsColumnWords(reach, todayYmd)}
+                </SortHead>
+                <SortHead by="open" sort={sort} onSort={onSort} right>
+                  Open now
+                </SortHead>
+                <SortHead by="dollars" sort={sort} onSort={onSort}>
+                  Share of dollars
+                </SortHead>
+                <SortHead by="permit_share" sort={sort} onSort={onSort}>
+                  Share of permits
+                </SortHead>
+                {namesPlumbers && (
+                  <SortHead by="plumber" sort={sort} onSort={onSort}>
+                    Their plumber
+                  </SortHead>
+                )}
+                <SortHead by="bids" sort={sort} onSort={onSort}>
+                  Our bids
+                </SortHead>
+                <th style={th}>
+                  <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Ours or not</span>
+                </th>
               </tr>
             </thead>
             <tbody>
-              {list.map((r) => (
-                <tr key={r.key}>
-                  <td style={td}>
-                    <button type="button" onClick={() => setOpenKey(r.key)} style={{ background: 'transparent', border: 0, padding: 0, font: 'inherit', fontWeight: 700, color: 'var(--text-link)', textAlign: 'left', cursor: 'pointer' }}>
-                      {builderName(r)}
-                    </button>
-                    {isBuilderKind(r.kind) && (
-                      <>
-                        <br />
-                        <span style={muted}>{BUILDER_KIND_WORDS[r.kind]}</span>
-                      </>
-                    )}
-                  </td>
-                  <td style={td}>
-                    <MarkPill mark={r.mark} />
-                  </td>
-                  <td style={num}>{r.permits}</td>
-                  <td style={num}>{r.open}</td>
-                  <td style={td}>{shortDay(r.last_permit_on)}</td>
-                  <td style={td}>
-                    {ourBidsWords(r)}
-                    {throughWords(r) && (
-                      <>
-                        <br />
-                        <span style={muted}>{throughWords(r)}</span>
-                      </>
-                    )}
-                  </td>
-                  {namesPlumbers && <td style={td}>{plumberUsedWords(r)}</td>}
-                </tr>
-              ))}
+              {list.map((r) => {
+                const sh = shareOf(r)
+                return (
+                  <tr key={r.key}>
+                    <td style={td}>
+                      <button type="button" onClick={() => openProfile(r.key)} style={{ background: 'transparent', border: 0, padding: 0, fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 700, color: 'var(--text-link)', textAlign: 'left', cursor: 'pointer' }}>
+                        {builderName(r)}
+                      </button>
+                      {r.mark && (
+                        <>
+                          {' '}
+                          <MarkPill mark={r.mark} />
+                        </>
+                      )}
+                      <br />
+                      <span style={muted}>
+                        {isBuilderKind(r.kind) ? `${BUILDER_KIND_WORDS[r.kind]} · ` : ''}
+                        last permit {shortDay(r.last_permit_on)}
+                        {everyCity && r.cities && r.cities.length > 0 ? ` · ${r.cities.join(', ')}` : ''}
+                      </span>
+                    </td>
+                    <td style={num}>{r.permits}</td>
+                    <td style={num} title="With no plumbing permit yet">
+                      {r.open}
+                    </td>
+                    <td style={td}>
+                      <ShareBar share={sh.dollarsShare} longest={longest} ours={sh.ours} light={false} label="Share of dollars" />
+                      {sh.dollars != null && (
+                        <>
+                          <br />
+                          <span style={muted}>
+                            <Money amount={sh.dollars} cents={false} /> declared
+                          </span>
+                        </>
+                      )}
+                    </td>
+                    <td style={td}>
+                      <ShareBar share={sh.permitsShare} longest={longest} ours={sh.ours} light label="Share of permits" />
+                    </td>
+                    {namesPlumbers && <td style={td}>{plumberUsedWords(r)}</td>}
+                    <td style={td}>
+                      {ourBidsWords(r)}
+                      {throughWords(r) && (
+                        <>
+                          <br />
+                          <span style={muted}>{throughWords(r)}</span>
+                        </>
+                      )}
+                    </td>
+                    <td style={td}>
+                      <OursPill ours={sh.ours} />
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
       )}
 
-      {open && (
-        <BuilderSheet
-          row={open}
-          city={city}
-          authUserId={authUserId}
-          todayYmd={todayYmd}
-          reach={reach}
-          namesPlumbers={namesPlumbers}
-          ground={ground}
-          onAnswered={answers.reload}
-          onClose={() => setOpenKey(null)}
-          onSaved={() => {
-            void load()
-            onChanged()
-          }}
-        />
+      {everyCityLine && list.length > 0 && !(looking && pairs != null) && (
+        <div style={muted}>
+          <ValueSentence text={everyCityLine} />
+        </div>
       )}
+
+      {sheet}
     </div>
   )
 }
@@ -307,7 +474,7 @@ export function PermitBuilders({ city, authUserId, todayYmd, isMobile, onChanged
  * **Put back** kept the same way. Until that read lands the sheet shows the Google press alone, as it did, so
  * it never says nobody looked before it knows.
  */
-export function BuilderSheet({ row, city, authUserId, todayYmd, reach, namesPlumbers, ground, onAnswered, onLookupChecked, onClose, onSaved }: { row: BuilderRow; city: string; authUserId: string; todayYmd: string; reach: RecordsReach; /** False where no builder's permits in the city name a plumber: the sheet says nothing of one. */ namesPlumbers: boolean; /** The answers on names. Null before they are read, and before the table is on the database: the section is not drawn. */ ground: BuilderAnswersGround | null; onAnswered: () => void; /** A press on a looked-up fact was kept: a list behind the sheet reads its lookups again. */ onLookupChecked?: () => void; onClose: () => void; onSaved: () => void }) {
+export function BuilderSheet({ row, city, permitCities, authUserId, todayYmd, reach, namesPlumbers, ground, onAnswered, onLookupChecked, onClose, onSaved }: { row: BuilderRow; city: string; /** The cities the name's permits are read in, when the list read more than one. The one city when left out. */ permitCities?: readonly string[]; authUserId: string; todayYmd: string; reach: RecordsReach; /** False where no builder's permits in the city name a plumber: the sheet says nothing of one. */ namesPlumbers: boolean; /** The answers on names. Null before they are read, and before the table is on the database: the section is not drawn. */ ground: BuilderAnswersGround | null; onAnswered: () => void; /** A press on a looked-up fact was kept: a list behind the sheet reads its lookups again. */ onLookupChecked?: () => void; onClose: () => void; onSaved: () => void }) {
   const { showToast } = useToastContext()
   const name = builderName(row)
   const [mark, setMark] = useState<BuilderMarkValue | 'none'>(row.mark ?? 'none')
@@ -317,46 +484,21 @@ export function BuilderSheet({ row, city, authUserId, todayYmd, reach, namesPlum
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [permits, setPermits] = useState<SitePermit[] | null>(null)
+  const permitsInKey = (permitCities ?? []).join('|')
+  const permitsIn = useMemo(() => (permitsInKey === '' ? [] : permitsInKey.split('|')), [permitsInKey])
 
   useEffect(() => {
     let live = true
-    loadPermitsOfBuilder(city, row.key, todayYmd)
+    loadPermitsOfBuilder(permitsIn.length > 1 ? permitsIn : city, row.key, todayYmd)
       .then((list) => live && setPermits(list))
       .catch(() => live && setPermits([]))
     return () => {
       live = false
     }
-  }, [city, row.key, todayYmd])
+  }, [city, permitsIn, row.key, todayYmd])
 
-  // What was looked up about this one name. Null until the read lands; `unread` when it could not be read.
-  const [askFor, setAskFor] = useState<{ lookup: BuilderLookup | null; unread: boolean } | null>(null)
-  const [askForAsked, setAskForAsked] = useState(0)
-  const [checkingId, setCheckingId] = useState<string | null>(null)
-  useEffect(() => {
-    let live = true
-    loadBuilderLookupOf(row.key)
-      .then((read) => live && setAskFor({ lookup: read ? (foldLookups(read.rows, read.checks).get(row.key) ?? null) : null, unread: false }))
-      // A read after a press that fails keeps what the sheet already drew.
-      .catch(() => live && setAskFor((held) => held ?? { lookup: null, unread: true }))
-    return () => {
-      live = false
-    }
-  }, [row.key, askForAsked])
-
-  /** Checked, Wrong, Not right or Put back on one looked-up fact, kept as the call list keeps it. */
-  const checkFact = async (standing: LookupStanding, verdict: LookupVerdict) => {
-    setCheckingId(standing.row.id)
-    try {
-      await recordLookupCheck({ lookupId: standing.row.id, verdict })
-      showToast(lookupPressedWords(verdict, standing.row.fact, name), 'success')
-      setAskForAsked((n) => n + 1)
-      onLookupChecked?.()
-    } catch (e) {
-      showToast(formatErrorMessage(e), 'error')
-    } finally {
-      setCheckingId(null)
-    }
-  }
+  // What was looked up about this one name, and the presses on each fact. Null until the read lands.
+  const { askFor, checkingId, checkFact } = useBuilderAskFor(row.key, name, onLookupChecked)
 
   const hold = markHold(mark, reason)
   const markChanged = mark !== (row.mark ?? 'none') || (mark !== 'none' && reason.trim() !== (row.mark_reason ?? '').trim())

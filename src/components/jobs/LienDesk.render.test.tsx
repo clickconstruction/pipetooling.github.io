@@ -1908,10 +1908,37 @@ describe('LienDesk', () => {
     expect(screen.queryByTestId('lien-counsel-window')).toBeNull()
   })
 
+  it('the line under Lien in place ends with a door when a call is on record, and it opens the list where the call is taken back (v2.9271)', async () => {
+    const inPlace = { affidavitId: 'a21', jobId: '21', jobNumber: 'P21', bin: 'in_place' as const, suitYmd: '2026-10-01', daysLeft: 12, tone: 'red' as const, note: '12 days', open: 900 }
+    const called = { affidavitId: 'a21', jobId: '21', jobNumber: 'P21', jobName: 'ZZ Test Oak St', call: { ymd: '2026-09-18', by: 'u2', name: 'Sam Lee', at: '2026-09-18T15:00:00.000Z' } }
+    const liens: LienFlow = { inPlace: [inPlace], paid: [], released: [], lapsed: [], releasedOlder: 0, inPlaceFoot: 'Next suit day Oct 1 · counsel is due on none · called on 1', inPlaceDoor: 'Show ›', counselCalled: [called], releasedFoot: '', toRelease: 0, copiesToMail: 0 }
+    const door = () => document.querySelector('[data-lien-board-bin-foot-door="affidavit:served"]') as HTMLButtonElement | null
+    const win = () => screen.queryByTestId('lien-counsel-called-window')
+    const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    expect(door()!.textContent).toBe('Show ›')
+    fireEvent.click(door()!)
+    expect(document.querySelector('[data-lien-counsel-called-say]')!.textContent).toBe('Called Sep 18. Sam Lee recorded it.')
+    expect(document.querySelector('[data-lien-counsel-take-back="a21"]')!.textContent).toBe('Take the call back')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(win()).toBeNull()
+    desk.unmount()
+    // Someone outside the office reads the list and has no press. With no call on record the line has no door.
+    const reader = renderWithProviders(<LienDesk {...baseProps} authRole="estimator" data={data(J650, [], true)} initialKind="next" liens={liens} />)
+    await settle()
+    fireEvent.click(door()!)
+    expect(win()).toBeTruthy()
+    expect(document.querySelectorAll('[data-lien-counsel-take-back]').length).toBe(0)
+    reader.unmount()
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={{ ...liens, inPlaceFoot: 'Next suit day Oct 1 · counsel is due on 1', inPlaceDoor: '', counselCalled: [] }} />)
+    await settle()
+    expect(door()).toBeNull()
+  })
+
   it('the lapsed end: the office’s press and a chip open the answer window, the answered line opens the answers, and someone outside the office only reads (v2.9201)', async () => {
     const lapsed = (jobId: string, over: Partial<LienFlow['lapsed'][number]> = {}): LienFlow['lapsed'][number] => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, jobName: `ZZ Test ${jobId}`, bin: 'lapsed', suitYmd: '2026-08-01', daysLeft: -40, tone: 'quiet', note: '', open: 900, ...over })
     const answer = { answer: 'suit_filed' as const, by: 'u2', name: 'Sam Lee', at: '2026-09-01T15:00:00.000Z' }
-    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed('51'), lapsed('52')], lapsedAnswered: [lapsed('53', { note: 'Suit was filed', answer })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›', releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0, copiesToMail: 0 }
+    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed('51'), lapsed('52')], lapsedAnswered: [lapsed('53', { note: 'Suit was filed', answer })], lapsedFoot: '1 answered', lapsedDoor: 'Show ›', releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0, copiesToMail: 0 }
     const pressOfLapsed = () => document.querySelector('[data-lien-board-lapsed-press]') as HTMLButtonElement | null
     const win = () => screen.queryByTestId('lien-lapsed-window')
     const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)

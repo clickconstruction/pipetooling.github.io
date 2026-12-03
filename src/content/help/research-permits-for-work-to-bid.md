@@ -106,6 +106,10 @@ The sheet has a line for each subject and a column for each band. An underlined 
 
 The count covers the permits that wait in every city. The sheet refuses a number that makes no sense, and says why. *Acceptable* must reach farther than *We want it*.
 
+A kind of work is changed the same way. Press **a remodel** on the sheet and pick the band it belongs in. The line under the box says how many permits would move. Press {{button:blue|Keep}}. The sheet keeps one kind of work in We want it at all times.
+
+The **Never** line names what is never a fit, whatever else is true. Press **A name that only files permits for others** to switch the line off or on.
+
 A kept change shows under the sheet with **Undo**. **Changes** lists every change with who made it and when. Press **Undo** beside a change to put the number back.
 
 A change is for everyone. The deck, the three presses and the counts on the Overview all read the new number.
@@ -193,11 +197,43 @@ Press **Builders**. The list shows every name on a commercial permit we can see.
 
 Press **3 or more permits and never bid** to see who to get to know.
 
+### See each builder's share of the work
+
+Builders opens on **All five cities**. A company's whole book is on one row. Pick a city in the picker to see that city alone.
+
+Each name has two bars. The dark bar is its share of the dollars declared on the permits we hold. The light bar is its share of the permits. A long dark bar beside a short light bar means a few big jobs.
+
+A green bar is a name that is ours. A grey bar is a name that is not ours yet. A name is ours when we priced a job for it in the last two years. A name someone tied to one of our customers is ours too.
+
+Press **Ours** or **Not ours yet** to see one side. Press **Everyone** to see both.
+
+Press a heading to sort by that column. Press the same heading again to turn the order round. The list opens with the most dollars on top. **Open now** counts the permits with no plumbing permit yet.
+
+The dollars are what each filer wrote on the permit. Some filers leave the value blank. Such a name reads *none declared* and has the light bar alone. A share is a part of the permits we hold. No share here is a share of the whole market.
+
+Over every city the list leaves out **Looks like a customer** and **Read back to**. Pick a city to get them back. A line under the list names each city whose records start less than a year ago.
+
 Press **Looks like a customer** to see names that may be one of our customers. Each row says why. A name that shares a phone or a web domain with a customer is on the list too. Press **Same company** or **Not them**. Nothing is tied until you press.
 
 The Dashboard's **Needs you** card says how many names wait on that answer. The line adds up the number on the chip in every city. Press **Answer them** there to open this list. That line goes away once every name is answered.
 
-Press a builder's name. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
+### Open a company's page
+
+Press a builder's name on the list. Its page opens in place of the list. The page covers every city the company files in.
+
+The top line has the name and its chips. It also names the other spellings the company files under.
+
+Four numbers come next. The first counts the jobs open now. The second is its share of the dollars, with its rank. The third counts the plumbers its permits name. The fourth counts our bids in two years.
+
+**Working on now** lists every job with no plumbing permit yet. Each job has a chip that says where it stands with us. A job we passed stays on the list. Its chip says why we passed.
+
+**Who to ask for** shows what a lookup found about the company. It also names who files their permits. **Who they use** names their plumbers. **Us and them** has our bids and our mark.
+
+The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
+
+### Mark a builder
+
+Open the company's page and press **Mark, kind and ties**. The builder's sheet opens. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
 
 Pick **Files for others** under what kind of company for a name that pulls permits for other people. Its cards then lead with the county's owner.
 

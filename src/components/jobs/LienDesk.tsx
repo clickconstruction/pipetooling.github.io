@@ -87,6 +87,7 @@ import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
 import LienClosedWindow, { type LienClosedPaper } from './LienClosedWindow'
 import LienLapsedWindow from './LienLapsedWindow'
 import LienCounselWindow from './LienCounselWindow'
+import LienCounselCalledWindow from './LienCounselCalledWindow'
 import { lapsedAnswerPress } from '../../lib/jobs/lienLapsedAnswer'
 import { buildLienClosedWindow, lienClosedAnswerPress, lienClosedFacts } from '../../lib/jobs/lienClosedEnd'
 import { LIEN_BOARD_USUAL_STACK, lienBoardAffidavitPrint, lienBoardMailNumbersPress, lienBoardNoticePrint, lienBoardSendDoor, lienBoardSignDoor, type LienBoardPrintSide } from '../../lib/jobs/lienBoardPrints'
@@ -1150,6 +1151,9 @@ export default function LienDesk({
   // The lien whose call to counsel is being recorded (v2.9207, `LienCounselWindow`), by affidavit; null with the window shut.
   const [counselFor, setCounselFor] = useState<string | null>(null)
   const counselLien = counselFor ? (liens?.counsel ?? []).find((c) => c.affidavitId === counselFor) ?? null : null
+  // The liens with a call to counsel on record (v2.9271): the list behind the door on the line under *Lien in place*, where a call is taken back.
+  const [counselCalledOpen, setCounselCalledOpen] = useState(false)
+  const counselCalledLiens = liens?.counselCalled ?? []
   const actOnNextUp = (row: LienNextUpRow) => {
     const t = row.target
     setMobileListShown(false)
@@ -1239,7 +1243,7 @@ export default function LienDesk({
   const lapsedAnsweredIds = (liens?.lapsedAnswered ?? []).map((l) => l.affidavitId)
   const lapsedLienFor = (affidavitId: string) => [...(liens?.lapsed ?? []), ...(liens?.lapsedAnswered ?? [])].find((l) => l.affidavitId === affidavitId) ?? null
   // The doors on a bin's line the desk can open: Show all on Lien released when the page keeps that state, and the answered liens under the lapsed end.
-  const boardFootDoors: LienBoardBinKey[] = [...(onToggleReleasedAll ? (['affidavit:released'] as const) : []), ...(lapsedAnsweredIds.length > 0 ? (['affidavit:lapsed'] as const) : [])]
+  const boardFootDoors: LienBoardBinKey[] = [...(onToggleReleasedAll ? (['affidavit:released'] as const) : []), ...(lapsedAnsweredIds.length > 0 ? (['affidavit:lapsed'] as const) : []), ...(counselCalledLiens.length > 0 ? (['affidavit:served'] as const) : [])]
   const closedBinJobs = (bin: LienBoardBinKey): string[] => (board ? [...board.notices, ...board.affidavits].find((b) => b.key === bin)?.chips.map((c) => c.jobId) ?? [] : [])
   /** One job as the window needs it, off the rows the desk holds; null once the job is at no closed end. */
   const closedPaperFor = (jobId: string): LienClosedPaper | null => {
@@ -3205,6 +3209,7 @@ export default function LienDesk({
               onOpenLien={(jobId) => (onOpenLienAffidavit ?? onOpenLienInstruments)(jobId)}
             />
           ) : null}
+          {counselCalledOpen ? <LienCounselCalledWindow liens={counselCalledLiens} todayYmd={todayYmd} canTakeBack={Boolean(office && authUserId)} zIndex={805} onClose={() => setCounselCalledOpen(false)} onChanged={onChanged} /> : null}
           {counselFor ? (
             <LienCounselWindow
               key={counselFor}
@@ -3235,7 +3240,7 @@ export default function LienDesk({
           {kind === 'next' ? (
             <div ref={doNowRef} data-lien-do-now={doNow.mode} style={pinnedTop > 0 ? { ...doNow.frame, ['--lien-pinned-top' as string]: `${pinnedTop}px` } : doNow.frame}>
             {underLine.top ? listTop : null}
-            {board ? <LienBoard board={board} isMobile={isMobile} binPress={boardBinPress} onFootDoor={(key) => { if (key === 'affidavit:released') onToggleReleasedAll?.(); else if (key === 'affidavit:lapsed' && lapsedAnsweredIds.length > 0) setLapsedWalk({ ids: lapsedAnsweredIds, start: lapsedAnsweredIds[0]! }) }} footDoorKeys={boardFootDoors} onLayout={setBoardStacked} onChip={zoomTo} cardFor={chipCardFor} pick={boardPick} shown={nextUpRowsShown.length} onPick={pickBoardBin} onPinned={setPinnedTop} onTile={openBoardTile} onRetainage={openRetainageList} prints={boardPrints ? { ...boardPrints, onPress: onBoardPrint, onLeft: onBoardPrintLeft, onNote: onBoardPrintNote } : null} over={publicLine ? <LienPublicBoardLineView line={publicLine} isMobile={isMobile} onReview={office && publicLine.addressIds.length ? () => setPublicReview(publicLine.addressIds) : null} /> : null} underAffidavits={publicBin || offPathBin ? <div style={{ display: 'grid', gap: 10 }}>{publicBin ? <LienPublicBinView bin={publicBin} isMobile={isMobile} onPutBack={office ? setPublicPutBack : null} /> : null}{offPathBin ? <LienOffPathBinView bin={offPathBin} isMobile={isMobile} onOpenJob={onOpenJob} onPutBack={office ? setJobPath : null} /> : null}</div> : null} /> : <div />}
+            {board ? <LienBoard board={board} isMobile={isMobile} foldFor={authUserId} binPress={boardBinPress} onFootDoor={(key) => { if (key === 'affidavit:released') onToggleReleasedAll?.(); else if (key === 'affidavit:served' && counselCalledLiens.length > 0) setCounselCalledOpen(true); else if (key === 'affidavit:lapsed' && lapsedAnsweredIds.length > 0) setLapsedWalk({ ids: lapsedAnsweredIds, start: lapsedAnsweredIds[0]! }) }} footDoorKeys={boardFootDoors} onLayout={setBoardStacked} onChip={zoomTo} cardFor={chipCardFor} pick={boardPick} shown={nextUpRowsShown.length} onPick={pickBoardBin} onPinned={setPinnedTop} onTile={openBoardTile} onRetainage={openRetainageList} prints={boardPrints ? { ...boardPrints, onPress: onBoardPrint, onLeft: onBoardPrintLeft, onNote: onBoardPrintNote } : null} over={publicLine ? <LienPublicBoardLineView line={publicLine} isMobile={isMobile} onReview={office && publicLine.addressIds.length ? () => setPublicReview(publicLine.addressIds) : null} /> : null} underAffidavits={publicBin || offPathBin ? <div style={{ display: 'grid', gap: 10 }}>{publicBin ? <LienPublicBinView bin={publicBin} isMobile={isMobile} onPutBack={office ? setPublicPutBack : null} /> : null}{offPathBin ? <LienOffPathBinView bin={offPathBin} isMobile={isMobile} onOpenJob={onOpenJob} onPutBack={office ? setJobPath : null} /> : null}</div> : null} /> : <div />}
             {underLine.find ? (
             <LienDoNowBar pins={doNowBarPins} scrollerRef={doNowRef} parts={doNowBarParts} onPart={openBoardTile} pick={boardPick ? lienBoardPickWords(boardPick, nextUpRowsShown.length) : null} onClearPick={() => pickBoardBins(null)} prints={boardPrints ? [boardPrints.notice, boardPrints.affidavit].flatMap((side) => (side ? [{ key: side.kind, label: side.short.label, left: side.short.left, dead: side.dead, onPress: () => onBoardPrint(side) }] : [])) : undefined}>
               <LienDeskFindBox value={find} onChange={setFind} matched={nextUpRowsShown.length} isMobile={isMobile} />

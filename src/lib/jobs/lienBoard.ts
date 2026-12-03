@@ -893,7 +893,7 @@ export function buildLienBoard(input: LienBoardInput): LienBoard {
   const drawn = liens ? [...affidavits.filter((c) => c.stage !== 'served' || !flowJobs.has(c.jobId)), ...flow] : affidavits
   const affidavitBins = binsFor('affidavit', LIEN_BOARD_AFFIDAVIT_STAGES, drawn)
     .filter((b) => liens || !LIEN_FLOW_ONLY_STAGES.has(b.stage as LienBoardAffidavitStage))
-    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : liens && b.stage === 'lapsed' && liens.lapsedFoot ? { ...b, foot: liens.lapsedFoot, ...(liens.lapsedDoor ? { footDoor: liens.lapsedDoor } : {}) } : b))
+    .map((b) => (liens && b.stage === 'served' && liens.inPlaceFoot ? { ...b, foot: liens.inPlaceFoot, ...(liens.inPlaceDoor ? { footDoor: liens.inPlaceDoor } : {}) } : liens && b.stage === 'released' && liens.releasedFoot ? { ...b, foot: liens.releasedFoot, ...(liens.releasedDoor ? { footDoor: liens.releasedDoor } : {}) } : liens && b.stage === 'lapsed' && liens.lapsedFoot ? { ...b, foot: liens.lapsedFoot, ...(liens.lapsedDoor ? { footDoor: liens.lapsedDoor } : {}) } : b))
   const t = tiles(input, notices, affidavits)
   return {
     notices: noticeBins,

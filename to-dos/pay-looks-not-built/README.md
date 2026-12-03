@@ -2,7 +2,7 @@
 name: "Pay: three things the looks found and nobody built (a settled row that will not go, a Delete that asks nothing, a date's words with no year)"
 number: 481
 group: ready
-status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built and merged (v2.9185, v2.9198, v2.9200) · step 3's three redeploys made · the looks of steps 1 and 2 passed · step 3's look on the live site not made
+status: found 2026-12-02 (UTC) by a walker on a ZZ Test person · each checked in the code on main the same night · both calls answered by the owner the same day · all three steps built and merged (v2.9185, v2.9198, v2.9200) · step 3's three redeploys made · the looks of all three steps passed on the live site · finding 847's second look not made
 summary: >
   A walker made hours, a pay report and a part payment for a ZZ Test person, then deleted all
   three. It found three things. The person keeps a Settle up row that reads settled, with a dash
@@ -10,10 +10,10 @@ summary: >
   nothing. And when a day is too early, the field says to pick a day or later and names no year.
   Each was checked against the code. The first two are small and client only. The third is the
   sentence of a shared field that every date value in place across the app reads.
-next: Step 3's look under How to verify, and a second look for finding 847 with a charge standing first. Then the card is retired.
-size: S as a train of three (XS · S · S); left: the looks (XS)
+next: A second look for finding 847 with a charge standing first. Then the card is retired.
+size: S as a train of three (XS · S · S); left: one look (XS)
 blocker: Nothing waits on a person's word. Every step is merged, and nothing is owed on prod.
-opinion: build — every step is built, merged and deployed, and both calls are answered. What is left is the looks.
+opinion: build — every step is built, merged and deployed, and both calls are answered. What is left is one look, for finding 847.
 mockup: not required — a confirm window of the house shape, a row that is no longer drawn, and one sentence.
 ---
 
@@ -73,9 +73,9 @@ Written on 2026-12-02 (UTC). Brought up to date on 2026-12-03 (UTC): each PR's s
 
 - **Step 1, finding 807: built.** v2.9185, PR #10659, merged on 2026-12-02 (UTC). A payment's **Delete** opens a confirm window whose button says **Delete payment**. Its words name the amount, the day paid, the person and the week. Nothing is deleted before the press. Held by a kernel test and a render test of the real tab. A walker passed it on the live site on 2026-12-02 (UTC), on a ZZ Test payment: the window opened, **Cancel** kept the payment, and the press deleted it.
 - **Step 2, finding 805: built.** v2.9198, PR #10682, merged on 2026-12-02 (UTC). `buildSettleUpBoard` leaves out a name with no offset, no pay report and no counted hours. The list that held the name was read: deleted hours leave day rows of zero hours behind, and the board made a row for every name on a day row. A person paid in full keeps their row. Client only. A walker saw the row once more on the live site before this was live. A walker passed it on 2026-12-03 (UTC): Settle up holds no ZZ Test name. Two rows there still read *settled* with a dash in each column. The row does not say whether each is a person paid in full, and the names were not read.
-- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, merged on 2026-12-02 (UTC). The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. The look on the live site is not made.
+- **Step 3, findings 806 and 763: built.** v2.9200, PR #10685, merged on 2026-12-02 (UTC). The field's sentence names the year only when the day typed is in another year, *Pick Apr 1, 2026 or later.* It is the same for the first day and the last day. The in-place number field selects its value when it opens. A walker passed it on the live site on 2026-12-03 (UTC). On a ZZ Test person's **Print ledger…** window a day in another year named the year, for the first day and the last day, and a day in the same year named none. A number value in place opened with its value selected, and one key typed over it.
 - **Step 3's three redeploys are made**, on 2026-12-02 (UTC) right after the merge: `customer-portal`, `submit-portal-request` and `dev-mcp`. The kernel is copied into the edge functions, so their copy changed. What they do did not change. Nothing is owed on prod.
-- **Left:** step 3's look under *How to verify*, on a ZZ Test person's **Print ledger…** window, and the second look for finding 847, below.
+- **Left:** the second look for finding 847, below. Every look under *How to verify* passed.
 
 ### More from run 18's looks on Pay
 
