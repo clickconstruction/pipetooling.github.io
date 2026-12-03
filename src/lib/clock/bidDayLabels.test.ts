@@ -6,6 +6,7 @@ import {
   bidDayJobWords,
   bidDayLabelSize,
   bidDayMoreLabel,
+  bidDaySeenFromDb,
   bidDaySeenWords,
   bidDayTypedNote,
   buildSessionBidLabels,
@@ -84,6 +85,16 @@ describe('the words a label is made of', () => {
     expect(bidDayMoreLabel(9, false)).toBe('All 9 bids')
     expect(bidDayMoreLabel(9, true)).toBe('Fewer')
     expect(bidDayMoreLabel(3, false)).toBe('')
+  })
+  it('reads the stretches the table holds, seconds to ms, and leaves a bad pair out', () => {
+    expect(bidDaySeenFromDb(null)).toBeNull()
+    expect(bidDaySeenFromDb('x')).toBeNull()
+    expect(bidDaySeenFromDb([])).toEqual([])
+    expect(bidDaySeenFromDb([[1795600800, 300], [1795601100, 120], ['x', 5], [1795601400], [1795601700, 0], [1795602000, 900]])).toEqual([
+      [1795600800000, 300],
+      [1795601100000, 120],
+      [1795602000000, 300],
+    ])
   })
   it('says Bids in the place of the office job, and leaves a bid or a job in the field alone', () => {
     const office = 'job-office'

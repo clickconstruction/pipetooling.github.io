@@ -101,36 +101,11 @@ jobs:
           # Optional (v2.3145): Maps JavaScript API browser key for the Dashboard jobs map; unset → OpenStreetMap.
           VITE_GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.VITE_GOOGLE_MAPS_BROWSER_KEY }}
 
+      # What a built page must hold is scripts/lib/builtPage.mjs, with a test for each refusal (punch list #480):
+      # .nojekyll, index.html and 404.html at the top, a built asset named in the page, and no source file named
+      # in it. Until 2026-12-02 the rules were shell in this step and nothing ran them before a merge.
       - name: Verify build output
-        run: |
-          echo "Verifying build output..."
-          echo "Contents of dist directory:"
-          ls -la dist/ || true
-          echo ""
-          if [ ! -f dist/.nojekyll ]; then
-            echo "::error::.nojekyll file is missing from dist directory"
-            exit 1
-          fi
-          if [ ! -f dist/index.html ]; then
-            echo "::error::index.html is missing from dist directory"
-            exit 1
-          fi
-          if [ ! -f dist/404.html ]; then
-            echo "::error::404.html is missing — vite copy-404 plugin should copy index.html for GitHub Pages SPA paths"
-            exit 1
-          fi
-          echo "Contents of dist/index.html:"
-          cat dist/index.html
-          echo ""
-          if ! grep -q "assets/index-" dist/index.html; then
-            echo "::error::index.html does not reference built assets correctly"
-            exit 1
-          fi
-          if grep -q "main.tsx" dist/index.html; then
-            echo "::error::index.html still references source file main.tsx"
-            exit 1
-          fi
-          echo "✓ Build output verified: .nojekyll present, index.html references built assets"
+        run: node scripts/check-built-page.mjs dist
 
       # One release of asset overlap: a tab still running the just-superseded build can
       # keep fetching its hashed route chunks instead of 404ing (which triggers the

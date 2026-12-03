@@ -43,7 +43,11 @@ export function PortalFailureNote({ failure, lang = 'en', onTryAgain, busy = fal
         </button>
       ) : null}
       {failure.phone != null ? (
-        <a href={telHrefFor(failure.phone)} style={{ color: INK, fontSize: 13, fontWeight: 600, textDecoration: 'underline' }}>
+        // A finger's press like Try again beside it (finding 828): the words alone stood 20 px tall on a phone.
+        <a
+          href={telHrefFor(failure.phone)}
+          style={{ display: 'inline-flex', alignItems: 'center', minHeight: PHONE_PRESS_MIN_HEIGHT, color: INK, fontSize: 13, fontWeight: 600, textDecoration: 'underline' }}
+        >
           {pt(lang, 'failCallOffice')}
         </a>
       ) : null}

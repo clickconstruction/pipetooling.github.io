@@ -308,6 +308,9 @@ describe('LienLastWorkDayLine', () => {
       openField()
       keep('2026-12-01')
       expect(screen.getByRole('alert').textContent).toBe('Pick Oct 6 or earlier.')
+      // A day in the year after names the year of the last day (punch list #481, finding 806).
+      keep('2027-01-04')
+      expect(screen.getByRole('alert').textContent).toBe('Pick Oct 6, 2026 or earlier.')
       expect(screen.queryByTestId('lien-last-work-confirm')).toBeNull()
       // A good day, kept with Enter.
       fireEvent.change(screen.getByLabelText(FIELD), { target: { value: '2026-10-01' } })

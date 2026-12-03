@@ -212,6 +212,18 @@ describe('the AR row’s lien chip (v2.5488)', () => {
     expect(unserved).toMatchObject({ tone: 'amber', words: 'Lien filed Oct 2 · serve by Oct 7' })
     const released = lienArChipFor(input({ jobId: 'j867', filings: [filing({ id: 'a1', job_id: 'j867', kind: 'affidavit', filed_at: '2026-10-02' }), filing({ id: 'r1', job_id: 'j867', kind: 'release_of_record', filed_at: '2026-10-10', created_at: '2026-10-10T12:00:00Z' })] }))!
     expect(released).toMatchObject({ tone: 'muted', paper: 'release', words: 'Released Oct 10' })
+    // The sentence gives the release's own number, never the lien's (finding 809).
+    expect(released.sentence).toBe('Release of record recorded Oct 10 · the clock stopped')
+    const numbered = lienArChipFor(input({ jobId: 'j867', filings: [filing({ id: 'a1', job_id: 'j867', kind: 'affidavit', filed_at: '2026-10-02', recording_number: '2026-0412' }), filing({ id: 'r1', job_id: 'j867', kind: 'release_of_record', filed_at: '2026-10-10', created_at: '2026-10-08T12:00:00Z', recording_number: '2026-0412', fields: { releasesFilingId: 'a1', releaseInstrument: '2026-0555' } as never })] }))!
+    expect(numbered.sentence).toBe('Release of record recorded Oct 10, instrument no. 2026-0555 · the clock stopped')
+    // Saved is not released: the chip says the release is saved and still to record, on the day its row was made.
+    const saved = lienArChipFor(input({ jobId: 'j867', filings: [filing({ id: 'a1', job_id: 'j867', kind: 'affidavit', filed_at: '2026-10-02', recording_number: '2026-0412' }), filing({ id: 'r1', job_id: 'j867', kind: 'release_of_record', filed_at: null, created_at: '2026-10-08T12:00:00Z', recording_number: '2026-0412' })] }))!
+    expect(saved).toMatchObject({ tone: 'amber', state: 'out', paper: 'release', words: 'Release saved Oct 8 · record it' })
+    expect(saved.sentence).toBe('Release of record saved Oct 8 · not yet recorded at the county · the lien stands until it is')
+    expect(saved.door).toEqual({ to: 'window', jobId: 'j867', tab: 'release_record' })
+    // Two liens, one released: the job reads its other lien, not released.
+    const twoLiens = lienArChipFor(input({ jobId: 'j867', filings: [filing({ id: 'a1', job_id: 'j867', kind: 'affidavit', filed_at: '2026-10-02', served_at: '2026-10-06', recording_number: '2026-0412' }), filing({ id: 'a2', job_id: 'j867', kind: 'affidavit', filed_at: '2026-10-05', served_at: '2026-10-07', recording_number: '2026-0500' }), filing({ id: 'r1', job_id: 'j867', kind: 'release_of_record', filed_at: '2026-10-10', created_at: '2026-10-08T12:00:00Z', recording_number: '2026-0412', fields: { releasesFilingId: 'a1' } as never })] }))!
+    expect(twoLiens).toMatchObject({ paper: 'affidavit', words: 'Lien filed Oct 5 · served Oct 7' })
     const letter = lienArChipFor(input({ jobId: 'j858', nextUp: [row({ key: 'letter-two:j858', jobId: 'j858', action: 'letter_two', sub: 'day 12 · the attorney’s letter', dueOn: null, daysLeft: null, severity: 'amber', group: 'coming', target: { open: 'notices', jobId: 'j858', pile: 'sent' } })], entry: entry({ jobId: 'j858', pile: 'sent' }), filings: [filing()], piecesByFiling: { f1: [piece()] }, letterTwo: two({ state: 'due', day: 12 }) }))!
     expect(letter).toMatchObject({ tone: 'amber', state: 'due', paper: 'letter_two', words: 'Delivered Sep 16 · day 12 · the attorney’s letter' })
     expect(letter.door).toEqual({ to: 'desk', jobId: 'j858', kind: 'notice', pile: 'sent' })

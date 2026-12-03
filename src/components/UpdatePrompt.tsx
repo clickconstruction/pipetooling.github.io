@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { useLocation } from 'react-router-dom'
 import { shouldResurfaceUpdatePill } from '../lib/updatePillResurface'
 import { isPhoneSheetOpen, isPhoneWindowOpen, subscribePhoneSheetOpen, updatePillPlace, updatePillStands } from '../lib/phoneSheetOpen'
+import { isUpdatePillHeldForSigning, subscribeUpdatePillSigningHold } from '../lib/updatePillSigningHold'
 import { isBodyScrollLockHeld, subscribeBodyScrollLock } from '../lib/bodyScrollLock'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import {
@@ -133,6 +134,8 @@ export function UpdatePrompt() {
   const sheetOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneSheetOpen, () => false)
   // A window that fills a phone leaves no band free, top or foot, so the pill waits until it closes (finding 351).
   const windowOpen = useSyncExternalStore(subscribePhoneSheetOpen, isPhoneWindowOpen, () => false)
+  // Finding 836: a paper open to be signed on a public signing page. The pill waits until it is signed or the page is left.
+  const signing = useSyncExternalStore(subscribeUpdatePillSigningHold, isUpdatePillHeldForSigning, () => false)
   // Any other window on a phone holds the page still while it is open, and may stand its last press where the pill is:
   // there the pill waits too (findings 408 and 440). At a desk a window leaves the foot of the screen free.
   const phone = useNarrowViewport640()
@@ -423,7 +426,7 @@ export function UpdatePrompt() {
 
   const view = updatePillView(warn, stake)
   // The warning over typed words and *Updating…* are a pill the person is in the middle of: those never wait.
-  const stands = updatePillStands({ sheetOpen, windowOpen, pageHeld, held: view.warned || autoUpdating })
+  const stands = updatePillStands({ sheetOpen, windowOpen, pageHeld, signing, held: view.warned || autoUpdating })
   if (stands === 'wait') return null
 
   return (

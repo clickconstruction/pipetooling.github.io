@@ -35,6 +35,7 @@ import { lienActFor, type LienAct } from './lienActWords'
 import { lienAffidavitNoticeStanding } from './lienAffidavitNoticeStanding'
 import type { LienAffidavitGateKey } from './lienDeskAffidavits'
 import { LIEN_RUN_STEP } from './lienRunWords'
+import { jobReleaseStanding } from './lienReleaseStanding'
 
 export type LienArTone = 'red' | 'amber' | 'green' | 'blue' | 'muted'
 
@@ -119,6 +120,7 @@ const MOVE_WORDS: Record<LienNextUpAction, string> = {
   make_release: 'Release owed',
   mail_release_copy: 'Release copy to mail',
   await_bank: 'Paid, at the bank',
+  call_counsel: 'Suit day near · call counsel',
 }
 
 const SENT_BY: Record<string, string> = {
@@ -202,6 +204,9 @@ function doorFor(row: LienNextUpRow, jobId: string): LienArDoor {
     // *Not lienable…* (v2.7526) is a quiet door beside a held affidavit's row, never the row's own target; the job's Lien window holds the same press.
     case 'job_path':
       return { to: 'window', jobId, tab: 'affidavit' }
+    // A counsel row (v2.9207) is the Lien desk's own too; the job's Lien window holds the lien.
+    case 'counsel':
+      return { to: 'window', jobId, tab: 'affidavit' }
   }
 }
 
@@ -209,7 +214,8 @@ function paperOf(row: LienNextUpRow): LienArPaper {
   if (row.action === 'letter_two') return 'letter_two'
   // The promise press while they pay it down (PR 3 of #274) rides the courtesy's paper: the same sent notice, the same door.
   if (row.action === 'courtesy' || row.action === 'promise') return 'courtesy'
-  return row.kind
+  // A lien counsel is due on (v2.9207) is the filed affidavit's own matter.
+  return row.kind === 'suit' ? 'affidavit' : row.kind
 }
 
 function heldWhy(entry: LienDeskEntry | null): string {
@@ -374,13 +380,18 @@ function mailState(pieces: ReadonlyArray<LienMailPieceRow>): { tone: LienArTone;
 
 function fromPaperOut(input: LienArJobInput, fmt: (ymd: string) => string): ChipDraft | null {
   const live = input.filings.filter((f) => !f.voided_at)
-  const newest = <T extends JobLienFilingRow>(rows: T[]): T | null => rows.sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0))[0] ?? null
-  const release = newest(live.filter((f) => f.kind === 'release_of_record'))
-  if (release) {
-    const day = dayOf(release.filed_at ?? release.created_at)
-    return { tone: 'muted', state: 'out', paper: 'release', words: `Released${day ? ` ${fmt(day)}` : ''}`, sentence: `Release of record filed${day ? ` ${fmt(day)}` : ''}${release.recording_number?.trim() ? `, recording no. ${release.recording_number.trim()}` : ''} · the clock stopped`, title: 'Open the job’s Lien window', door: { to: 'window', jobId: input.jobId, tab: 'release_record' }, dueOn: null, daysLeft: null }
+  // Where the job's release stands (`lienReleaseStanding.ts`, finding 809). Any live release row read *Released* here, on
+  // the day its row was made, and the sentence gave the lien's own number as the release's.
+  const standing = jobReleaseStanding(live)
+  if (standing.state === 'recorded') {
+    const day = fmt(standing.recordedYmd)
+    return { tone: 'muted', state: 'out', paper: 'release', words: `Released ${day}`, sentence: `Release of record recorded ${day}${standing.instrument ? `, instrument no. ${standing.instrument}` : ''} · the clock stopped`, title: 'Open the job’s Lien window', door: { to: 'window', jobId: input.jobId, tab: 'release_record' }, dueOn: null, daysLeft: null }
   }
-  const affidavit = newest(live.filter((f) => f.kind === 'affidavit' && f.filed_at))
+  if (standing.state === 'saved' && standing.lien) {
+    const day = fmt(standing.savedYmd)
+    return { tone: 'amber', state: 'out', paper: 'release', words: `Release saved ${day} · record it`, lead: 'record it', sentence: `Release of record saved ${day} · not yet recorded at the county · the lien stands until it is`, title: 'Open the job’s Lien window', door: { to: 'window', jobId: input.jobId, tab: 'release_record' }, dueOn: null, daysLeft: null }
+  }
+  const affidavit = standing.lien
   if (affidavit) {
     const filed = dayOf(affidavit.filed_at)
     const served = dayOf(affidavit.served_at)

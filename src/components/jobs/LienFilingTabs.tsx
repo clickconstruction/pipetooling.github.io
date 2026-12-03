@@ -33,7 +33,7 @@ import {
 import { openHtmlPreviewWindow, openHtmlPrintWindow } from '../../lib/jobsDocuments/printWindow'
 import { fileSentCopy, printAndFile } from '../../lib/sent/sentCopiesIo'
 import { lienAffidavitPrintPaper, lienNoticePrintFields, lienPrintSourceSnapshot } from '../../lib/jobs/lienPrintSworn'
-import { LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
+import { LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
 import { lienWindowPrintNote } from '../../lib/jobs/lienWindowPrintNote'
 import type { LienTimelineNoticeState } from '../../lib/jobs/lienTimeline'
 import { LIEN_HELP_STYLES, lienHelpCoverSheetHtml, lienHelpGuideCopyHtml, lienHelpNoticeMailBy, lienHelpNoticeSheetHtml, lienHelpPaperFromFields, lienHelpPrintHtml, type LienHelpNotice } from '../../lib/jobs/lienHelpSheet'
@@ -153,6 +153,7 @@ export default function LienFilingTabs({
   onOpenDeskNotice,
   land = null,
   landRelease = null,
+  landAffidavit = null,
   releaseLienId = null,
   headSlotRef,
   onServePrinted,
@@ -184,6 +185,8 @@ export default function LienFilingTabs({
   land?: (LienMailProofLanding & { at: number }) | null
   /** The head's release step was pressed (finding 804): land on the Release of record tab's own work, once for each press. `at` tells one press from the next. */
   landRelease?: { at: number } | null
+  /** The head's affidavit step was pressed (finding 820): land on the paper's own presses, a second press included. */
+  landAffidavit?: { at: number } | null
   /** The filed lien the opener's press was made on (finding 808): the Release of record tab opens on that lien, not on the job's first. Absent, the tab picks. */
   releaseLienId?: string | null
   /** The Lien window's slot at the top of each paper's pane (Way 2 of finding 803): on a computer the window draws its steps' band and the papers' bar there, inside the paper's own scroll. */
@@ -349,12 +352,14 @@ export default function LienFilingTabs({
   const landedWhen = useRef(0)
   const landUndo = useRef<(() => void) | null>(null)
   const releaseLandedAt = useRef(0)
+  const affidavitLandedAt = useRef(0)
   // The undo also forgets the press, so a second mount of the same tabs (React's strict mode draws twice) lands again.
   useEffect(
     () => () => {
       landUndo.current?.()
       landedAt.current = 0
       releaseLandedAt.current = 0
+      affidavitLandedAt.current = 0
     },
     [],
   )
@@ -396,6 +401,13 @@ export default function LienFilingTabs({
     landUndo.current?.()
     landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_RELEASE_TAB_SPOT_SELECTOR[releaseSpot]))
   }, [landRelease, activeTab, releaseSpot])
+  // The head's affidavit step (v2.9230, finding 820) lands the same way, on the paper's own presses.
+  useEffect(() => {
+    if (!landAffidavit || activeTab !== 'affidavit' || affidavitLandedAt.current === landAffidavit.at) return
+    affidavitLandedAt.current = landAffidavit.at
+    landUndo.current?.()
+    landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR))
+  }, [landAffidavit, activeTab])
 
   // The desk holds this job's approved notice (v2.7516): this tab's print is a new, unsigned copy, and the tab says which paper to print.
   const deskPrintNote = useMemo(() => lienWindowPrintNote(deskNoticeState), [deskNoticeState])
@@ -1717,7 +1729,7 @@ export default function LienFilingTabs({
               ) : recordStep === 'affidavit_service' && filedAffidavit && !isMobile ? (
                 serviceRecordBox
               ) : (
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div data-lien-paper-actions style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button type="button" onClick={printDoc} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer' }}>
                     Print for notarization
                   </button>

@@ -66,6 +66,8 @@ import { EmptyState } from '../EmptyState'
 import { searchEmptyWords } from '../../lib/people/peopleEmptyWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import type { PayStubRow } from '../../lib/pay/payStubsData'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 /** Compact "7/2" (local month/day, no year) for the ledger's Created / Last Paid cells; full date stays in the title tooltip. */
 function shortMonthDay(timestamp: string): string {
@@ -179,6 +181,8 @@ export default function PeoplePayStubsTab({
   draftPayrollDisabled,
   headerSlot,
 }: PeoplePayStubsTabProps) {
+  // Finding 845: a payment's Delete stood 19 px at every width. On a phone it stands a fingertip tall. A desk takes none.
+  const narrow640 = useNarrowViewport640()
   /** True when the header stands on the switch's line: the title is the switch's lit part, and nothing sits over the count. */
   const headerInLine = headerSlot !== undefined
   /** The header's row: on the switch's line when the page hands in the place, where it always stood otherwise. */
@@ -1281,7 +1285,7 @@ export default function PeoplePayStubsTab({
                         type="button"
                         onClick={() => void askDeletePayStubPayment(payStubNoteDetail, p)}
                         disabled={deletingPayStubPaymentId === p.id}
-                        style={{ marginLeft: '0.5rem', padding: '1px 6px', fontSize: '0.75rem', border: '1px solid #fecaca', background: 'var(--surface)', color: 'var(--text-red-600)', borderRadius: 4, cursor: deletingPayStubPaymentId === p.id ? 'not-allowed' : 'pointer' }}
+                        style={{ ...(narrow640 ? { minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT } : null), marginLeft: '0.5rem', padding: '1px 6px', fontSize: '0.75rem', border: '1px solid #fecaca', background: 'var(--surface)', color: 'var(--text-red-600)', borderRadius: 4, cursor: deletingPayStubPaymentId === p.id ? 'not-allowed' : 'pointer' }}
                       >
                         {deletingPayStubPaymentId === p.id ? '…' : 'Delete'}
                       </button>
