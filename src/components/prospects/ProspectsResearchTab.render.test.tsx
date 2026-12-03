@@ -268,6 +268,22 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     expect(io.approachFromPermit).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }), 'gc', 'u1', expect.objectContaining({ phone: '(210) 555-0199', website: 'https://example.com', ownerOfRecord: 'SAMPLE HOLDINGS LLC' }))
   })
 
+  it('the card of who pulled it offers the company’s page, and closes on the way (punch list #465, step 2)', async () => {
+    // A row the older read returned carries no key: the card offers no page.
+    await openLedger()
+    fireEvent.click(screen.getByRole('button', { name: 'Ridgeway Builders' }))
+    await waitFor(() => expect(screen.getByText('(210) 555-0199')).toBeTruthy())
+    expect(screen.queryByRole('link', { name: 'Everything they are working on' })).toBeNull()
+    cleanup()
+    io.loadResearchPermits.mockResolvedValue([row({ builder_key: 'ridgewaybuilders' })])
+    await openLedger()
+    fireEvent.click(screen.getByRole('button', { name: 'Ridgeway Builders' }))
+    const link = await screen.findByRole('link', { name: 'Everything they are working on' })
+    expect(link.getAttribute('href')).toBe('/prospects?tab=permits&view=builders&builder=ridgewaybuilders')
+    fireEvent.click(link)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('the address opens The building: the county, every field the city sent, the permits on the address, and a Google search', async () => {
     await openLedger()
     fireEvent.click(screen.getByRole('button', { name: '100 SAMPLE ST' }))

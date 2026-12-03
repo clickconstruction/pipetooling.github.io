@@ -553,6 +553,8 @@ describe('A company’s profile (punch list #465, step 2)', () => {
   it('opens the builder’s sheet for the mark, and reads the jobs again once it is kept', async () => {
     everyCity()
     const sheet = await openSheet('Sable Creek Construction')
+    // The sheet is over the company's own page here, so it offers no press to it.
+    expect(within(sheet).queryByRole('link', { name: 'Everything they are working on' })).toBeNull()
     fireEvent.click(within(sheet).getByRole('button', { name: 'Good' }))
     fireEvent.change(within(sheet).getByLabelText('Why, in a line'), { target: { value: 'Pays on time.' } })
     fireEvent.click(within(sheet).getByRole('button', { name: 'Mark as Good' }))

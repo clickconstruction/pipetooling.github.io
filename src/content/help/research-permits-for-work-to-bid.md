@@ -231,6 +231,8 @@ Four numbers come next. The first counts the jobs open now. The second is its sh
 
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 
+Two more presses open the page. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders.
+
 ### Mark a builder
 
 Open the company's page and press **Mark, kind and ties**. The builder's sheet opens. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
@@ -261,7 +263,7 @@ Five names show, so one person can call them all. A name with a building word co
 
 {{chip:gray|May file for others}} marks a name that reads like a permit service or a design firm. {{chip:gray|Could be a person}} marks a name with no company in it. Those names wait behind the builders. Say what a name is on its builder's sheet to settle it.
 
-Press an address after **Open now** to open the building. Press **Open builder** to open the builder's sheet.
+Press an address after **Open now** to open the building. Press **Open builder** to open the builder's sheet. On the sheet, press **Everything they are working on** to open [the company's page](#open-a-company-s-page).
 
 Press {{button:blue|Pursue}} to go after a builder. Say what for, who follows up and what they are. The lead goes on a calling deck, as a pursue on the skim does. Press **Not for us** to pass on the name. Say why in one press, or leave it unsaid.
 
@@ -428,7 +430,7 @@ Press **Google the address** to search Google for it. Press the name beside **Pu
 
 ## Find out who pulled it
 
-Press the name under **Who pulled it**. A card opens with six parts.
+Press the name under **Who pulled it**. A card opens with six parts. Under the name, **Everything they are working on** opens [the company's page](#open-a-company-s-page).
 
 :::cards
 
