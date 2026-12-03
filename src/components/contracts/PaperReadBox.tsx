@@ -5,6 +5,9 @@
  *
  * It is one box that changes its shape, never a second copy of the paper, so what the signer reads in the window is
  * the paper they sign. The page is pinned light, and the window stands inside the page, so it is light too.
+ *
+ * The window is a column: its head, which never scrolls, over the box, which does. So the head stays under a phone's
+ * status bar while the words run, and the window's own top keeps clear of it (`--app-top-chrome`).
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
@@ -34,24 +37,25 @@ const fullWindow: CSSProperties = {
   position: 'fixed',
   inset: 0,
   zIndex: 9000,
-  overflow: 'auto',
-  overscrollBehavior: 'contain',
+  display: 'flex',
+  flexDirection: 'column',
   background: 'var(--surface)',
   color: 'var(--text-base)',
   outline: 'none',
+  paddingTop: 'var(--app-top-chrome, 0px)',
 }
 const head: CSSProperties = {
-  position: 'sticky',
-  top: 0,
-  zIndex: 1,
+  flex: '0 0 auto',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
   gap: '0.75rem',
-  padding: 'calc(0.5rem + env(safe-area-inset-top, 0px)) 1rem 0.5rem',
+  padding: '0.5rem 1rem',
   borderBottom: '1px solid var(--border)',
   background: 'var(--surface)',
 }
+/** The box while the window is open: the rest of the window, scrolling. */
+const fullBox: CSSProperties = { flex: '1 1 auto', minHeight: 0, overflow: 'auto', overscrollBehavior: 'contain', fontSize: '0.95rem' }
 const headName: CSSProperties = { minWidth: 0, fontSize: '1rem', fontWeight: 700, color: 'var(--text-strong)', overflowWrap: 'anywhere' }
 const words: CSSProperties = { maxWidth: '46rem', margin: '0 auto', padding: '1rem 1rem 1.25rem' }
 const foot: CSSProperties = { maxWidth: '46rem', margin: '0 auto', padding: '0 1rem calc(1.5rem + env(safe-area-inset-bottom, 0px))' }
@@ -85,6 +89,7 @@ export function PaperReadBox({
   children: ReactNode
 }) {
   const [full, setFull] = useState(false)
+  const win = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const open = useRef<HTMLButtonElement>(null)
   const back = useRef<HTMLButtonElement>(null)
@@ -120,8 +125,8 @@ export function PaperReadBox({
         turn(false)
         return
       }
-      if (e.key !== 'Tab' || !box.current) return
-      const stops = Array.from(box.current.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])'))
+      if (e.key !== 'Tab' || !win.current) return
+      const stops = Array.from(win.current.querySelectorAll<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])'))
       const to = tabWrap(stops.length, stops.indexOf(document.activeElement as HTMLElement), e.shiftKey)
       if (to == null) return
       e.preventDefault()
@@ -140,12 +145,11 @@ export function PaperReadBox({
         </button>
       </div>
       <div
-        ref={box}
-        lang={lang}
+        ref={win}
         {...(full ? { role: 'dialog', 'aria-modal': true, 'aria-label': w.windowName(paperName), tabIndex: -1 } : {})}
         data-paper-full={full ? '' : undefined}
-        data-testid={`${testId}-paper`}
-        style={full ? fullWindow : boxStyle}
+        data-testid={`${testId}-window`}
+        style={full ? fullWindow : undefined}
       >
         {full ? (
           <div style={head}>
@@ -156,14 +160,16 @@ export function PaperReadBox({
             </button>
           </div>
         ) : null}
-        <div style={full ? words : undefined}>{children}</div>
-        {full ? (
-          <div style={foot}>
-            <button type="button" style={footPress} onClick={() => turn(false)} data-testid={`${testId}-back-foot`}>
-              {w.back}
-            </button>
-          </div>
-        ) : null}
+        <div ref={box} lang={lang} data-testid={`${testId}-paper`} style={full ? fullBox : boxStyle}>
+          <div style={full ? words : undefined}>{children}</div>
+          {full ? (
+            <div style={foot}>
+              <button type="button" style={footPress} onClick={() => turn(false)} data-testid={`${testId}-back-foot`}>
+                {w.back}
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   )

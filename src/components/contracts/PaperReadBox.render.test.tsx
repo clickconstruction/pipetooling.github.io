@@ -41,6 +41,9 @@ describe('PaperReadBox: the paper over the whole window (v2.9279)', () => {
     expect(screen.getAllByTestId('words')).toHaveLength(1)
     expect(screen.getByTestId('words')).toBe(words)
     expect(win.contains(words)).toBe(true)
+    // The window's top keeps clear of a phone's status bar, and its head stands over the box that scrolls.
+    expect(win.style.paddingTop).toBe('var(--app-top-chrome, 0px)')
+    expect(screen.getByTestId('paper-paper').style.overflow).toBe('auto')
     // A press at the head and one at the foot, and the cursor on the head's.
     expect(screen.getAllByRole('button', { name: 'Back to signing' })).toHaveLength(2)
     expect(document.activeElement).toBe(screen.getByTestId('paper-back'))
@@ -81,7 +84,7 @@ describe('PaperReadBox: the paper over the whole window (v2.9279)', () => {
     mount()
     const box = screen.getByTestId('paper-paper')
     // The box is 420 tall over 1,420 of words. The window is 900 tall, and wider, so the same words run 1,700.
-    const isFull = () => box.style.position === 'fixed'
+    const isFull = () => document.querySelector('[data-paper-full]') !== null
     let top = 250
     Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => top, set: (v: number) => { top = v } })
     Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => (isFull() ? 1700 : 1420) })
