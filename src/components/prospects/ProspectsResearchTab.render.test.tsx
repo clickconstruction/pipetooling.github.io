@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 import { installDomShims, renderWithProviders } from '../../test/renderSmokeMocks'
-import { shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
+import { RESEARCH_CITIES, shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
 import { reachDay } from '../../lib/research/permitReach'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 
@@ -26,6 +26,7 @@ const io = vi.hoisted(() => ({
   putBackPermit: vi.fn(),
   loadPermitHistory: vi.fn(),
   loadBuilders: vi.fn(),
+  loadBuildersOf: vi.fn(),
   markBuilder: vi.fn(),
   saveBuilder: vi.fn(),
   loadPermitsOfBuilder: vi.fn(),
@@ -151,6 +152,8 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     io.putBackPermit.mockReset().mockResolvedValue(undefined)
     io.loadPermitHistory.mockReset().mockResolvedValue([])
     io.loadBuilders.mockReset().mockResolvedValue([])
+    // Builders reads `research_builders_v2` for the cities it is given. Each case sets what a city's read gives, as before.
+    io.loadBuildersOf.mockReset().mockImplementation((cities: string[]) => io.loadBuilders(cities[0]))
     io.markBuilder.mockReset().mockResolvedValue(undefined)
     io.saveBuilder.mockReset().mockResolvedValue(undefined)
     io.loadPermitsOfBuilder.mockReset().mockResolvedValue([])
@@ -749,13 +752,45 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       })
     })
 
+    /** Builders opens on every city (punch list #465). These cases read one city's own lines, so they pick it. */
+    async function openBuildersIn(city: string) {
+      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: city } })
+    }
+
+    it('Builders opens on All five cities and reads them in one call, and a city picked reads it alone', async () => {
+      io.loadBuildersOf.mockResolvedValue([
+        { key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null, declared: 400000, declared_permits: 3, cities: ['Austin', 'San Antonio'] },
+      ])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      // Off Builders the picker holds one city, and every city is not a choice.
+      const picker = (await screen.findByLabelText('City')) as HTMLSelectElement
+      expect(within(picker).queryByRole('option', { name: 'All five cities' })).toBeNull()
+      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Tall Pine Development' })).toBeTruthy())
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('*')
+      expect(within(screen.getByLabelText('City')).getByRole('option', { name: 'All five cities' })).toBeTruthy()
+      expect(io.loadBuildersOf).toHaveBeenCalledWith([...RESEARCH_CITIES])
+      expect(screen.getByLabelText('Share of dollars: 100.0%')).toBeTruthy()
+      expect(document.body.textContent).toContain('1 drawn here of 1 company')
+      // A city picked reads that city alone, and the browser remembers it as it does any picked city.
+      io.loadBuildersOf.mockClear()
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Austin' } })
+      await waitFor(() => expect(io.loadBuildersOf).toHaveBeenCalledWith(['Austin']))
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('Austin')
+      // And every city is one pick away again.
+      fireEvent.change(screen.getByLabelText('City'), { target: { value: '*' } })
+      await waitFor(() => expect(io.loadBuildersOf).toHaveBeenCalledWith([...RESEARCH_CITIES]))
+      window.localStorage.removeItem('permits.lastCity')
+    })
+
     it('Builders lists who is building, and a mark needs its reason', async () => {
       io.loadBuilders.mockResolvedValue([
         { key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: 'Copperline Mechanical', plumber_jobs: 4, bids: 0, won: 0, last_bid_on: null },
         { key: 'ridgewaybuilders', name: null, sample_contact: 'Dana Whitlock, Ridgeway Builders', kind: 'gc', mark: 'good', mark_reason: 'Pays on time.', mark_by_name: 'Eve', mark_at: '2026-03-03T15:00:00Z', permits: 4, open: 2, last_permit_on: '2026-11-06', plumber: 'Blue Heron Plumbing', plumber_jobs: 2, bids: 5, won: 3, last_bid_on: '2026-06-01' },
       ])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       await waitFor(() => expect(screen.getByRole('button', { name: 'Tall Pine Development' })).toBeTruthy())
       expect(screen.getByRole('button', { name: '3 or more permits and never bid 1' })).toBeTruthy()
       expect(screen.getByText('5 priced, 3 won')).toBeTruthy()
@@ -784,7 +819,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       siteIo.loadAllNameAnswers.mockResolvedValue({ rows: [], me: 'u1' })
       siteIo.loadCustomerNames.mockResolvedValue([{ id: 'c7', name: 'Tall Pine Development' }, { id: 'c8', name: 'Larkspur Dental' }])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       fireEvent.click(await screen.findByRole('button', { name: 'Looks like a customer 1' }))
       expect(await screen.findByText('One name begins the other')).toBeTruthy()
       expect(screen.getByText('Tall Pine Development', { selector: 'strong' })).toBeTruthy()
@@ -932,14 +967,18 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         expect(screen.getByTestId('address').textContent).toBe('?tab=permits')
         fireEvent.click(screen.getByRole('button', { name: 'Builders' }))
         await waitFor(() => expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders'))
+        // Opened by its press the list reads every city, and the chip is one city's: a city picked draws it, off.
+        expect(screen.queryByRole('button', { name: /^Looks like a customer/ })).toBeNull()
+        fireEvent.change(screen.getByLabelText('City'), { target: { value: 'San Antonio' } })
         expect((await screen.findByRole('button', { name: 'Looks like a customer 1' })).getAttribute('aria-pressed')).toBe('false')
+        expect(screen.getByTestId('address').textContent).toBe('?tab=permits&view=builders')
       })
     })
 
     it('draws no look-alike chip before the answers table is on the database', async () => {
       io.loadBuilders.mockResolvedValue([{ key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       await waitFor(() => expect(screen.getByRole('button', { name: 'Tall Pine Development' })).toBeTruthy())
       expect(screen.queryByRole('button', { name: /^Looks like a customer/ })).toBeNull()
     })
@@ -947,7 +986,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     it('reads one step further back on the press, and reads where the records start again', async () => {
       io.loadBuilders.mockResolvedValue([{ key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
-      fireEvent.click(await screen.findByRole('button', { name: 'Builders' }))
+      await openBuildersIn('San Antonio')
       const since = ymdPlusDays(RECORDS_START, -92)
       const press = await screen.findByRole('button', { name: `Read back to ${reachDay(since, todayYmdInAppTz())}` })
       const reads = io.loadRecordsStart.mock.calls.length

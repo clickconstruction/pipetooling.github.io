@@ -13,7 +13,7 @@ import type { LookupCheckRow, LookupRow } from '../../lib/research/builderLookup
  * is, takes it back, asks *Same company?* of a customer whose name begins this one, and ties
  * any other through a search. Every name here is made up.
  */
-const research = vi.hoisted(() => ({ loadBuilders: vi.fn(), loadPermitsOfBuilder: vi.fn(), markBuilder: vi.fn(), saveBuilder: vi.fn(), pullPermitsBack: vi.fn(), loadRecordsStart: vi.fn() }))
+const research = vi.hoisted(() => ({ loadBuilders: vi.fn(), loadBuildersOf: vi.fn(), loadPermitsOfBuilder: vi.fn(), markBuilder: vi.fn(), saveBuilder: vi.fn(), pullPermitsBack: vi.fn(), loadRecordsStart: vi.fn() }))
 const siteIo = vi.hoisted(() => ({ loadAllNameAnswers: vi.fn(), loadAllNameContactMatches: vi.fn(), loadCustomerNames: vi.fn(), loadRecentBidsWithCustomer: vi.fn(), loadPermitsByHouseNumber: vi.fn(), recordNameAnswer: vi.fn() }))
 const answersIo = vi.hoisted(() => ({ loadBuilderAnswersGround: vi.fn() }))
 const marketIo = vi.hoisted(() => ({ loadBuilderLookupOf: vi.fn(), recordLookupCheck: vi.fn() }))
@@ -56,6 +56,8 @@ async function openSheet(name: string) {
 
 beforeEach(() => {
   research.loadBuilders.mockReset().mockResolvedValue([builder(), copperline])
+  // The list reads `research_builders_v2` for the cities it is given. Each case sets what a city's read gives, as before.
+  research.loadBuildersOf.mockReset().mockImplementation((cities: string[]) => research.loadBuilders(cities[0]))
   research.loadPermitsOfBuilder.mockReset().mockResolvedValue([])
   research.markBuilder.mockReset().mockResolvedValue(undefined)
   research.saveBuilder.mockReset().mockResolvedValue(undefined)
@@ -109,13 +111,13 @@ describe('Builders, Our bids', () => {
     // Nobody named: no column on the desk, and the phone card and the sheet say nothing of a plumber.
     draw()
     await screen.findByText('Ridgeway Builders of Texas LLC')
-    expect(screen.queryByRole('columnheader', { name: 'Plumber they use' })).toBeNull()
+    expect(screen.queryByRole('columnheader', { name: 'Their plumber' })).toBeNull()
     expect(screen.queryByText(/not named on the permits/)).toBeNull()
     cleanup()
     // One builder's permits name a plumber: the column is back, and the other builder reads not named.
     research.loadBuilders.mockResolvedValue([builder(), builder({ key: 'tallpine', sample_contact: 'Tall Pine Development', plumber: 'Blue Heron Plumbing', plumber_jobs: 2 })])
     draw()
-    expect(await screen.findByRole('columnheader', { name: 'Plumber they use' })).toBeTruthy()
+    expect(await screen.findByRole('columnheader', { name: 'Their plumber' })).toBeTruthy()
     expect(screen.getByText('Blue Heron Plumbing on 2')).toBeTruthy()
     expect(screen.getByText('not named on the permits')).toBeTruthy()
   })
@@ -135,6 +137,106 @@ describe('Builders, Our bids', () => {
     expect(await screen.findByText('The network dropped.')).toBeTruthy()
     expect(screen.getByText('Until the answers on names read, Our bids counts the same name only.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Copperline Mechanical' })).toBeTruthy()
+  })
+})
+
+describe('Builders, who holds the work (punch list #465, step 1)', () => {
+  const halden = builder({ key: 'haldencommercial', sample_contact: 'Halden Commercial', permits: 6, open: 3, declared: 600_000, declared_permits: 5, bids: 4, won: 1, cities: ['Austin', 'San Antonio'] })
+  const sable = builder({ key: 'sablecreek', sample_contact: 'Sable Creek Construction', permits: 3, open: 2, declared: 300_000, declared_permits: 3, cities: ['Austin'] })
+  const bexley = builder({ key: 'bexleygroup', sample_contact: 'Bexley Group', permits: 1, open: 1, declared: null, declared_permits: 0, cities: ['Seguin'] })
+  const names = () => screen.getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('button')[0]?.textContent)
+  const everyCity = (isMobile = false) => renderWithProviders(<PermitBuilders city="San Antonio" cities={['San Antonio', 'Austin', 'Seguin']} authUserId="u1" todayYmd="2026-11-11" isMobile={isMobile} onChanged={() => {}} />)
+
+  it('gives each name its share of the dollars and of the permits, each a bar, and says the dollars', async () => {
+    research.loadBuilders.mockResolvedValue([halden, sable, bexley])
+    draw()
+    const row = (await screen.findByRole('button', { name: 'Halden Commercial' })).closest('tr') as HTMLElement
+    expect(within(row).getByLabelText('Share of dollars: 66.7%')).toBeTruthy()
+    expect(within(row).getByLabelText('Share of permits: 60.0%')).toBeTruthy()
+    expect(row.querySelectorAll('[data-share-bar]')).toHaveLength(2)
+    expect(row.textContent).toContain('$600,000 declared')
+    expect(within(row).getByText('Ours')).toBeTruthy()
+    // A name whose permits declare nothing has the permits' bar alone, and is not ours yet.
+    const none = screen.getByRole('button', { name: 'Bexley Group' }).closest('tr') as HTMLElement
+    expect(within(none).getByLabelText('Share of dollars: none declared')).toBeTruthy()
+    expect(none.querySelectorAll('[data-share-bar]')).toHaveLength(1)
+    expect(within(none).getByText('Not ours yet')).toBeTruthy()
+  })
+
+  it('opens on the most dollars, and a press on a heading sorts and says which way', async () => {
+    research.loadBuilders.mockResolvedValue([sable, bexley, halden])
+    draw()
+    await screen.findByRole('button', { name: 'Halden Commercial' })
+    expect(names()).toEqual(['Halden Commercial', 'Sable Creek Construction', 'Bexley Group'])
+    expect(screen.getByRole('columnheader', { name: 'Share of dollars ▾' }).getAttribute('aria-sort')).toBe('descending')
+    fireEvent.click(screen.getByRole('button', { name: 'Builder' }))
+    expect(names()).toEqual(['Bexley Group', 'Halden Commercial', 'Sable Creek Construction'])
+    expect(screen.getByRole('columnheader', { name: 'Builder ▴' }).getAttribute('aria-sort')).toBe('ascending')
+    fireEvent.click(screen.getByRole('button', { name: 'Builder ▴' }))
+    expect(names()).toEqual(['Sable Creek Construction', 'Halden Commercial', 'Bexley Group'])
+    fireEvent.click(screen.getByRole('button', { name: 'Open now' }))
+    expect(names()).toEqual(['Halden Commercial', 'Sable Creek Construction', 'Bexley Group'])
+  })
+
+  it('narrows to ours or not ours yet, counts each, and says how many are drawn', async () => {
+    research.loadBuilders.mockResolvedValue([halden, sable, bexley])
+    draw()
+    await screen.findByRole('button', { name: 'Halden Commercial' })
+    const whose = screen.getByRole('group', { name: 'Whose work' })
+    expect(within(whose).getByRole('button', { name: 'Everyone 3' }).getAttribute('aria-pressed')).toBe('true')
+    expect(whose.parentElement?.textContent).toContain('3 drawn here of 3 companies')
+    fireEvent.click(within(whose).getByRole('button', { name: 'Not ours yet 2' }))
+    expect(names()).toEqual(['Sable Creek Construction', 'Bexley Group'])
+    expect(whose.parentElement?.textContent).toContain('2 drawn here of 3 companies')
+    fireEvent.click(within(whose).getByRole('button', { name: 'Ours 1' }))
+    expect(names()).toEqual(['Halden Commercial'])
+  })
+
+  it('counts a name a person tied to a customer as ours, with no bid of its own', async () => {
+    research.loadBuilders.mockResolvedValue([builder({ declared: 100, declared_permits: 1 }), sable])
+    answersIo.loadBuilderAnswersGround.mockResolvedValue(ground([tie()]))
+    draw()
+    const row = (await screen.findByRole('button', { name: 'Ridgeway Builders of Texas LLC' })).closest('tr') as HTMLElement
+    expect(within(row).getByText('Ours')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Ours 1' })).toBeTruthy()
+  })
+
+  it('reads every city in one call, says a name’s cities, and leaves out what is one city’s', async () => {
+    research.loadBuildersOf.mockResolvedValue([halden, sable, bexley])
+    research.loadRecordsStart.mockImplementation(async (c: string) => (c === 'Austin' ? '2025-01-01' : c === 'Seguin' ? '2026-08-26' : null))
+    siteIo.loadAllNameAnswers.mockResolvedValue([])
+    everyCity()
+    const row = (await screen.findByRole('button', { name: 'Halden Commercial' })).closest('tr') as HTMLElement
+    expect(research.loadBuildersOf).toHaveBeenCalledWith(['San Antonio', 'Austin', 'Seguin'])
+    expect(research.loadBuildersOf).toHaveBeenCalledTimes(1)
+    expect(row.textContent).toContain('Austin, San Antonio')
+    // No one day is where every city's records start: the column says Permits, and the line under the list names the short city.
+    expect(screen.getByRole('columnheader', { name: 'Permits' })).toBeTruthy()
+    await waitFor(() => expect(document.body.textContent).toContain('The records here start in Seguin on Aug 26. A count covers a year at most, and less where the records start later.'))
+    expect(screen.queryByRole('button', { name: /Looks like a customer/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Read back to/ })).toBeNull()
+    // The sheet reads the name's permits in every city it is in.
+    await openSheet('Halden Commercial')
+    expect(research.loadPermitsOfBuilder).toHaveBeenCalledWith(['Austin', 'San Antonio'], 'haldencommercial', '2026-11-11')
+  })
+
+  it('draws the two shares and the chip on a phone card, with a picker to sort', async () => {
+    research.loadBuilders.mockResolvedValue([sable, halden])
+    draw(true)
+    const first = await screen.findByRole('button', { name: /Halden Commercial/ })
+    expect(within(first).getByLabelText('Share of dollars: 66.7%')).toBeTruthy()
+    expect(within(first).getByText('Ours')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'name' } })
+    const cards = screen.getAllByRole('button', { name: /Halden Commercial|Sable Creek Construction/ })
+    expect(cards[0]?.textContent).toContain('Halden Commercial')
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'open' } })
+    expect(screen.getAllByRole('button', { name: /Halden Commercial|Sable Creek Construction/ })[0]?.textContent).toContain('Halden Commercial')
+  })
+
+  it('says the database change is not in yet when the read of every city is not on the database', async () => {
+    research.loadBuildersOf.mockResolvedValue(null)
+    draw()
+    expect(await screen.findByText(/Builders opens once tonight’s database change is in/)).toBeTruthy()
   })
 })
 
