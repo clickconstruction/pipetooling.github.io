@@ -11,7 +11,7 @@ file: PROJECT_DOCUMENTATION.md
 type: Technical Reference
 purpose: Deep technical reference — schema, RLS, auth, DB functions, client patterns, gotchas; feature surfaces route to specialist docs
 audience: Developers, AI Agents, Technical Staff
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 key_sections:
   - name: "Database Schema"
   - name: "Authentication & Authorization"
@@ -2916,7 +2916,7 @@ The page behind any modal, sheet, or dialog is frozen **app-wide without per-mod
    - **Solution**: Centralized error handling/toast system
 3. **Styling**: Inline styles make maintenance difficult
    - **Solution**: Consider CSS modules or Tailwind
-4. **Testing**: ~6,350 `*.test.ts(x)` files run via vitest (`npm test`), every run pointed at a stand-in Supabase address by `test.env` in `vite.config.ts` so an unmocked call never reaches the live database (v2.7018); repo convention is to extract logic into pure `.ts` kernels with unit tests as the primary pattern, plus ~1,950 component render smokes (`*.render.test.tsx`, jsdom + `renderWithProviders` from `src/test/renderSmokeMocks.tsx`)
+4. **Testing**: ~6,400 `*.test.ts(x)` files run via vitest (`npm test`), every run pointed at a stand-in Supabase address by `test.env` in `vite.config.ts` so an unmocked call never reaches the live database (v2.7018); repo convention is to extract logic into pure `.ts` kernels with unit tests as the primary pattern, plus ~1,950 component render smokes (`*.render.test.tsx`, jsdom + `renderWithProviders` from `src/test/renderSmokeMocks.tsx`)
 5. **Edge Function Error Messages**: Inconsistent error format
    - **Solution**: Standardize error response format
 6. **Layers**: a file under `src/lib`, `src/utils`, `src/types`, `src/constants` or `src/content` imports nothing from the hooks, contexts, components or pages above it, a type included, a hook nothing from the components or pages, and since v2.8867 a component or a context nothing from the pages, the tests or a file straight under `src`, because the type check is cut into programs by layer (`npm run check:layers` fails a PR on a new import that reaches up, against `scripts/layers-allowed.txt`, which is empty since 2026-11-29 and held empty by `src/lib/layers.test.ts`). Punch list #434 built it in steps: v2.8749 drew the rule and its list, v2.8757 moved `UserRole` under `src/types`, and v2.8788, v2.8793, v2.8804 and v2.8814 gave the lowest layer's 86 upward reads of types and values a home under `src/lib` (the upper file exports each again, so no caller changed), leaving 54 rows, all the hooks', which #10333 mended on 2026-11-29 (what a hook read of a component got a home under `src/lib`, two hooks moved to `src/hooks`, and the four hooks that draw a component moved beside it), so the list is empty. v2.8867 turned the last three imports that left the components for a page or for `src/content` round (`UserRow` and `Person` now live in `src/lib/jobs/jobsPageRows.ts`, and Settings → Release notes takes its notes as a prop), and the check's third rule starts with no row on the list.
