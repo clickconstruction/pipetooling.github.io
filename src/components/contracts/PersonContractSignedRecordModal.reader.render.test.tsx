@@ -109,6 +109,14 @@ describe('PersonContractSignedRecordModal · the form’s layout and the signatu
     expect(document.body.textContent).not.toContain('{code_name}')
   })
 
+  it('shows a blank nobody filled as the line the signer read, beside a blank the signature kept (v2.9281)', async () => {
+    db.body = '<p>Project {code_name}. Vendor: [Vendor legal name].</p>'
+    db.blanks = { code_name: 'Sample Site A' }
+    renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === 'Project Sample Site A. Vendor: __________________.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('[Vendor legal name]')
+  })
+
   it('draws the signature’s image when it opens', async () => {
     renderWithProviders(<PersonContractSignedRecordModal open documentId="pcd-9" onClose={() => {}} />)
     const image = await screen.findByAltText('Signer signature')
