@@ -188,6 +188,8 @@ Under the box, **Blanks in this paper** shows each blank as a chip. A chip appea
 
 The box colours each blank where you typed it. The colour matches the blank's chip.
 
+A chip's press also opens a menu under the chips. **Change what fills it…** lets you pick another blank from the list. **Take it out** removes the blank from the paper. It asks first and says how many places the blank stands in. Every place the blank stands follows.
+
 The list offers the eight blanks that fill today.
 
 - **Our company:** `{company_name}` and `{outside_paper_goes_to}`.
@@ -233,6 +235,8 @@ The line shows in four places.
 **Read the paper** in the send window draws the lines as the signer reads them. Under the paper it names each blank that nothing fills.
 
 In the form, a blank nobody fills gets a grey chip with a dashed edge. The chip appears when you type the closing bracket. **As the signer reads it** draws the ruled line with the blank's name on it. The signer reads the line alone.
+
+Press that chip for its menu. **Fill it from…** turns the blank into one the app fills. **Rename** turns the chip into a field. Type the new name and press **Keep**. **Take it out** removes the blank and keeps the words around it.
 
 A name is short and starts with a letter. It holds letters, numbers and spaces. These stay as typed, since they are the paper's own words.
 

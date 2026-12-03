@@ -204,7 +204,8 @@ describe('a paper’s blanks as chips, in Edit', () => {
     fireEvent.click(press('Edit ZZ Test site rules'))
     fireEvent.change(editBox(), { target: { value: PAPER } })
     const chip = press('Company legal name, filled by pen. In 2 places. Show the next one in the words.')
-    fireEvent.click(chip)
+    // A press with a pointer carries its click count. One with the keyboard carries none, and goes to the chip's menu.
+    fireEvent.click(chip, { detail: 1 })
     expect(document.activeElement).toBe(editBox())
     expect(PAPER.slice(editBox().selectionStart, editBox().selectionEnd)).toBe('[Company legal name]')
     expect(editBox().selectionStart).toBe(9)
