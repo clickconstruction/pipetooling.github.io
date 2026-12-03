@@ -178,14 +178,15 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
   describe('the Retainage tab’s doors land where their words say (finding 873)', () => {
     // The database's answer for one job, by the read's name. Any other read answers as the stub does.
     const answerStanding = async (rows: Array<{ job_id: string; on_desk: boolean; why_off: string | null }>) => {
-      const { supabase } = await import('../../lib/supabase')
+      // The client's own type for `rpc` is too deep for a spy's signature, so the stub is read through a plain shape.
+      const sb = (await import('../../lib/supabase')).supabase as unknown as { rpc: (name: string, args?: unknown) => unknown }
       const asked: unknown[] = []
-      const plain = supabase.rpc.bind(supabase) as (...a: unknown[]) => unknown
-      const spy = vi.spyOn(supabase, 'rpc').mockImplementation(((name: string, args: unknown) => {
+      const plain = sb.rpc.bind(sb)
+      const spy = vi.spyOn(sb, 'rpc').mockImplementation((name: string, args?: unknown) => {
         if (name !== 'lien_retainage_standing') return plain(name, args)
         asked.push(args)
         return Promise.resolve({ data: rows, error: null })
-      }) as never)
+      })
       return { asked, restore: () => spy.mockRestore() }
     }
     const doors = () => [...document.querySelectorAll<HTMLElement>('[data-lien-retainage-door]')].map((d) => d.textContent)
