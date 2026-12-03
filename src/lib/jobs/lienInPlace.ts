@@ -64,6 +64,18 @@ export type LienFlowLien = {
   jobName?: string
   /** What the office answered on a lapsed lien, with who and when (v2.9201, `lienLapsedAnswer.ts`). On `lapsedAnswered` alone. */
   answer?: LapsedAnswer
+  /** How many of the job's liens stand in this bin, on the job's one chip, when there is more than one (v2.9269). */
+  liens?: number
+}
+
+/** The words a chip adds after its own when its job has more than one lien in the bin: *release owed · 2 liens*. */
+export function liensInBinWords(count: number): string {
+  return count > 1 ? `${count} liens` : ''
+}
+
+/** A chip's words past the job's number: the lien's own, then the count of the job's liens in the bin when over one. */
+export function lienChipNote(lien: Pick<LienFlowLien, 'note' | 'liens'>): string {
+  return [lien.note, liensInBinWords(lien.liens ?? 0)].filter(Boolean).join(' · ')
 }
 
 /**
@@ -241,9 +253,15 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   // The soonest suit day first, then the liens with no day, by job number.
   const byNumber = (a: LienFlowLien, b: LienFlowLien) => a.jobNumber.localeCompare(b.jobNumber, undefined, { numeric: true })
   const byDay = (a: LienFlowLien, b: LienFlowLien) => (a.daysLeft != null && b.daysLeft != null && a.daysLeft !== b.daysLeft ? a.daysLeft - b.daysLeft : (a.daysLeft == null ? 1 : 0) - (b.daysLeft == null ? 1 : 0) || byNumber(a, b))
+  // The job's one chip says how many of its liens stand in the bin when there is more than one (the owner's pick, 2026-12-03).
+  const counted = (list: ReadonlyArray<LienFlowLien>, shown: LienFlowLien[]): LienFlowLien[] => {
+    const count = new Map<string, number>()
+    for (const l of list) count.set(l.jobId, (count.get(l.jobId) ?? 0) + 1)
+    return shown.map((l) => ((count.get(l.jobId) ?? 0) > 1 ? { ...l, liens: count.get(l.jobId) } : l))
+  }
   const onePerJob = (list: LienFlowLien[], order: (a: LienFlowLien, b: LienFlowLien) => number): LienFlowLien[] => {
     const seen = new Set<string>()
-    return [...list].sort(order).filter((l) => (seen.has(l.jobId) ? false : (seen.add(l.jobId), true)))
+    return counted(list, [...list].sort(order).filter((l) => (seen.has(l.jobId) ? false : (seen.add(l.jobId), true))))
   }
   const placed = onePerJob(inPlace, byDay)
   const next = placed.find((l) => l.suitYmd)
@@ -260,7 +278,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
       const has = best.get(l.jobId)
       if (!has || rank(l) < rank(has)) best.set(l.jobId, l)
     }
-    return [...best.values()]
+    return counted(list, [...best.values()])
   }
   const allReleased = [...released].sort(byNumber)
   const kept = firstPerJob(released, (l) => (l.note === COPY_TO_MAIL ? 0 : 1)).sort(byNumber)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, lienReleaseHoldOf, paidLienNote, suitDayWords } from './lienInPlace'
+import { LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienChipNote, liensInBinWords, lienFlowOf, lienFlowPresses, lienReleaseHoldOf, paidLienNote, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -148,6 +148,26 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
     const copies = flow([row('1122', 'done', { recordedYmd: '2026-11-18' }), second('done', { recordedYmd: '2026-11-20', copiesOwed: true })])
     expect(copies.released.map((l) => [l.affidavitId, l.note])).toEqual([['a-1122-second', 'copy to mail']])
     expect(copies.copiesToMail).toBe(1)
+  })
+
+  it('the job’s one chip says how many of its liens stand in the bin, and a job with one says nothing (the owner’s pick, 2026-12-03)', () => {
+    const second = (step: LienPayoffStep['step'], over: Partial<LienPayoffStep> = {}): LienPayoffRow => ({ ...row('1122', step, over), affidavitId: 'a-1122-second' })
+    expect([liensInBinWords(0), liensInBinWords(1), liensInBinWords(2), liensInBinWords(3)]).toEqual(['', '', '2 liens', '3 liens'])
+    expect(lienChipNote({ note: 'release owed', liens: 2 })).toBe('release owed · 2 liens')
+    expect(lienChipNote({ note: '', liens: 2 })).toBe('2 liens')
+    expect(lienChipNote({ note: 'release owed' })).toBe('release owed')
+    expect(lienChipNote({ note: '' })).toBe('')
+    // Two owed on one job: the chip counts both. The lien's own words stay as they were, so *copy to mail* is still read.
+    const both = flow([row('1122', 'release'), second('release'), row('1140', 'release')])
+    expect(both.paid.map((l) => [l.jobNumber, l.note, l.liens ?? null, lienChipNote(l)])).toEqual(expect.arrayContaining([['1122', 'release owed', 2, 'release owed · 2 liens'], ['1140', 'release owed', null, 'release owed']]))
+    // One saved and one owed stand in the same bin, so the chip counts two there as well.
+    expect(flow([row('1122', 'county'), second('release')]).paid.map((l) => lienChipNote(l))).toEqual(['release owed · 2 liens'])
+    // Two liens of one job in different bins are one each, and neither chip counts.
+    const apart = flow([row('1122', 'release'), second('done', { recordedYmd: '2026-11-20' })])
+    expect([...apart.paid, ...apart.released].map((l) => l.liens ?? null)).toEqual([null, null])
+    // Two in place on one job, and two recorded with one copy to mail.
+    expect(flow([row('1203', 'money'), { ...row('1203', 'money'), affidavitId: 'a-second' }]).inPlace.map((l) => l.liens)).toEqual([2])
+    expect(flow([row('1122', 'done', { recordedYmd: '2026-11-18' }), second('done', { recordedYmd: '2026-11-20', copiesOwed: true })]).released.map((l) => lienChipNote(l))).toEqual(['copy to mail · 2 liens'])
   })
 
   it('hands the desk what holds each job’s release, as Payoffs reads it (finding 818)', () => {
