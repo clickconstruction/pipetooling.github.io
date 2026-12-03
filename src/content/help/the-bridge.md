@@ -305,6 +305,8 @@ Behind **The flow**, the desk of the pressed stage sits under the three resource
 
 The red sits on the step the page reads as narrowest today. No step is held for the week.
 
+A step's **Break it down** window has an address of its own. Open the window and copy the address from the browser. The address opens the Bridge with that window up. Closing the window takes it off the address.
+
 ## Money owed and Crew hours, opened
 
 **Money owed** sits behind Money. The card reads owed to you, owed by you, finished work not yet billed, and the collections balance. Owed to you leaves collections out. The collections balance is written off for planning.

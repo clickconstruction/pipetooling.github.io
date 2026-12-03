@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { countWorkablePendingAudits, pairTwinReferences } from '../lib/bids/bidAudits'
+import { countWorkablePendingAudits, pairTwinReferences, PENDING_PRICED_SELECT, PENDING_PRICED_TABLE, pendingPricedChunks, unpricedPendingBidIds } from '../lib/bids/bidAudits'
 import { openEstimatorQuestions, type OpenQuestionShape } from '../lib/bids/standingRulings'
 import { effectiveTwinQuestionKind } from '../../supabase/functions/_shared/twinQuestionKind'
 import type { RobotBlocked } from '../lib/bids/robotSilence'
@@ -68,14 +68,16 @@ export function useBidAuditsPendingCount(enabled: boolean): { pending: number; a
             // Seal check is best-effort — fall back to the raw pending count.
           }
           try {
-            // One HEAD count per pending bid (cheap, indexed) instead of pulling every row.
-            const counts = await Promise.all(
-              pendingIds.map(async (bidId) => {
-                const { count } = await auditDb.from('bids_count_rows').select('id', { count: 'exact', head: true }).eq('bid_id', bidId)
-                return [bidId, count ?? 0] as const
-              }),
-            )
-            unpricedBidIds = new Set(counts.filter(([, n]) => n === 0).map(([id]) => id))
+            // One read for all the pending bids, each with at most one of its count rows (v2.9274). It was one HEAD
+            // count for each bid: 74 requests at once on every open of Bids and of Needs you, the largest load the
+            // app put on the database.
+            const priced: Array<{ id: string; bids_count_rows: Array<{ id: string }> | null }> = []
+            for (const chunk of pendingPricedChunks(pendingIds)) {
+              const res = await auditDb.from('bids').select(PENDING_PRICED_SELECT).in('id', chunk).limit(1, { referencedTable: PENDING_PRICED_TABLE })
+              if (res.error) throw new Error(res.error.message)
+              priced.push(...((res.data ?? []) as unknown as Array<{ id: string; bids_count_rows: Array<{ id: string }> | null }>))
+            }
+            unpricedBidIds = unpricedPendingBidIds(pendingIds, priced)
           } catch {
             // Best-effort too — an unpriced audit then counts as pending, as before.
           }

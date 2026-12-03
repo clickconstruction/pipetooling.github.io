@@ -124,11 +124,13 @@ function StepBox({ funnel, step, index, isMobile, ready, failed, ratio }: { funn
           ))}
         </div>
       )}
-      {step.also && (
-        <div style={{ margin: '0 0 8px' }}>
-          <Link to={step.also.to} style={{ color: 'inherit', textDecoration: 'underline', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', minHeight: isMobile ? 44 : undefined }}>
-            {step.also.label}
-          </Link>
+      {step.also && step.also.length > 0 && (
+        <div style={{ margin: '0 0 8px', display: 'flex', flexWrap: 'wrap', columnGap: 14 }}>
+          {step.also.map((a) => (
+            <Link key={a.to} to={a.to} style={{ color: 'inherit', textDecoration: 'underline', fontSize: '0.8125rem', display: 'inline-flex', alignItems: 'center', minHeight: isMobile ? 44 : undefined }}>
+              {a.label}
+            </Link>
+          ))}
         </div>
       )}
       {step.press && (

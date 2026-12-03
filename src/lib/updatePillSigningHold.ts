@@ -7,6 +7,10 @@
  * A page says its paper is open with `holdUpdatePillForSigning`, and lets go when the paper is signed or the page is
  * left. While any page holds, the pill waits (`updatePillStands`). The pill a person is in the middle of answering,
  * the warning over typed words or *Updating…*, never waits. Module state, as the phone sheet's store is.
+ *
+ * A second holder since finding 865: the permit skim's answer bar, for the few seconds an answer is held with its
+ * reasons and **Undo** at the foot of the window (`useAnswerBarHoldsUpdatePill`). One store, since the pill asks one
+ * question of it: is the foot of this page taken by something a person is in the middle of?
  */
 let holds = 0
 const listeners = new Set<() => void>()

@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { sentenceParts } from '../valuesInPlace'
 import {
   LAPSED_ANSWER_FIELD,
-  LAPSED_ANSWER_KEEP_DAYS,
   LAPSED_OFFICE_ONLY,
   buildLapsedWindow,
-  lapsedAnswerInReach,
   lapsedAnswerKeptWords,
   lapsedAnswerNow,
   lapsedAnswerPatch,
@@ -14,7 +12,6 @@ import {
   lapsedAnsweredFoot,
   lapsedTakeBackToast,
   readLapsedAnswer,
-  type LapsedAnswer,
 } from './lienLapsedAnswer'
 
 // Every name, job and day here is made up. Today is 2026-12-02.
@@ -43,21 +40,11 @@ describe('a lapsed lien’s answer, kept on the lien (v2.9201, punch list #472 s
     for (const fields of [null, undefined, 'x', [], {}, { [LAPSED_ANSWER_FIELD]: null }, { [LAPSED_ANSWER_FIELD]: { answer: 'paid', at: AT } }, { [LAPSED_ANSWER_FIELD]: { answer: 'released' } }]) expect(readLapsedAnswer(fields)).toBeNull()
   })
 
-  it('an answered lien stays in reach for ninety days from its answer', () => {
-    expect(LAPSED_ANSWER_KEEP_DAYS).toBe(90)
-    const on = (at: string): LapsedAnswer => ({ answer: 'released', by: 'u1', name: 'Alex', at })
-    expect(lapsedAnswerInReach(on('2026-12-02T15:00:00.000Z'), TODAY)).toBe(true)
-    expect(lapsedAnswerInReach(on('2026-09-03T15:00:00.000Z'), TODAY)).toBe(true)
-    expect(lapsedAnswerInReach(on('2026-09-02T15:00:00.000Z'), TODAY)).toBe(false)
-    // A day that does not read is kept in reach, so the answer can still be taken back.
-    expect(lapsedAnswerInReach(on('not a day'), TODAY)).toBe(true)
-  })
-
   it('the bin’s press and its line count their liens', () => {
     expect(lapsedAnswerPress(1)).toBe('Answer 1 ›')
     expect(lapsedAnswerPress(3)).toBe('Answer 3 ›')
     expect(lapsedAnsweredFoot(0)).toBe('')
-    expect(lapsedAnsweredFoot(2)).toBe('2 answered in the last 90 days')
+    expect(lapsedAnsweredFoot(2)).toBe('2 answered')
   })
 })
 

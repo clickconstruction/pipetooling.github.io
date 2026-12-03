@@ -194,7 +194,7 @@ describe('questionContextLine', () => {
 })
 
 // v2.2796: unpriced audits + the shadow-seal pairing.
-import { isUnpricedAudit, pairTwinReferences, countWorkablePendingAudits } from './bidAudits'
+import { isUnpricedAudit, pairTwinReferences, countWorkablePendingAudits, PENDING_PRICED_SELECT, pendingPricedChunks, unpricedPendingBidIds } from './bidAudits'
 
 describe('isUnpricedAudit', () => {
   it('true only when the draft loaded with zero active rows', () => {
@@ -243,5 +243,37 @@ describe('countWorkablePendingAudits', () => {
     ]
     expect(countWorkablePendingAudits(audits, new Set(['sealed']), new Set(['unpriced']))).toBe(1)
     expect(countWorkablePendingAudits(audits, new Set(), new Set())).toBe(3)
+  })
+})
+
+// v2.9274: one read says which pending bids are priced, where a count for each bid did.
+describe('unpricedPendingBidIds', () => {
+  it('calls a bid unpriced when it came back with no count row, or did not come back', () => {
+    const rows = [
+      { id: 'priced', bids_count_rows: [{ id: 'r1' }] },
+      { id: 'empty', bids_count_rows: [] },
+      { id: 'null', bids_count_rows: null },
+    ]
+    expect([...unpricedPendingBidIds(['priced', 'empty', 'null', 'hidden'], rows)].sort()).toEqual(['empty', 'hidden', 'null'])
+  })
+
+  it('feeds the pending count as the old counts did', () => {
+    const audits = [
+      { status: 'pending' as const, bid_id: 'priced' },
+      { status: 'pending' as const, bid_id: 'empty' },
+      { status: 'done' as const, bid_id: 'priced' },
+    ]
+    const unpriced = unpricedPendingBidIds(['priced', 'empty'], [{ id: 'priced', bids_count_rows: [{ id: 'r1' }] }, { id: 'empty', bids_count_rows: [] }])
+    expect(countWorkablePendingAudits(audits, new Set(), unpriced)).toBe(1)
+  })
+
+  it('names the relationship, since bids reaches its count rows two ways', () => {
+    expect(PENDING_PRICED_SELECT).toBe('id, bids_count_rows!bids_count_rows_bid_id_fkey(id)')
+  })
+
+  it('cuts the pending bids into reads of at most a hundred', () => {
+    const ids = Array.from({ length: 205 }, (_, i) => `b${i}`)
+    expect(pendingPricedChunks(ids).map((c) => c.length)).toEqual([100, 100, 5])
+    expect(pendingPricedChunks([])).toEqual([])
   })
 })

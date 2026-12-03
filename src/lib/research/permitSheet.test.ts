@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import type { ContactHistory, ResearchPermitRow } from './permitResearch'
 import { skimDeck, type SkimContext } from './permitSkim'
-import { TODAYS_SHEET } from './permitBand'
+import { TODAYS_SHEET, type FitSheet } from './permitBand'
 import {
   SHEET_NUMBERS,
   newestSheetRows,
@@ -10,7 +10,17 @@ import {
   sheetChangeWords,
   sheetField,
   sheetFromChanges,
+  sheetKindBand,
+  sheetKindInserts,
+  sheetKindMovedWords,
+  sheetKindPreviewWords,
+  sheetKindRefusal,
+  sheetKindsOf,
   sheetKindsWords,
+  sheetNeverInsert,
+  sheetNeverPreviewWords,
+  withSheetKind,
+  withSheetNever,
   sheetMovedWords,
   sheetMoveWords,
   sheetMoves,
@@ -176,6 +186,49 @@ describe('the sheet as it is kept (punch list #464, step 2)', () => {
     expect(sheetKindsWords(TODAYS_SHEET.acceptableKinds)).toBe('An addition or a remodel')
     expect(sheetKindsWords(TODAYS_SHEET.notFitKinds)).toBe('Site work alone')
     expect(sheetKindsWords([])).toBeNull()
+  })
+
+  it('moves a kind of work to another band as one row a list that changes (the picks)', () => {
+    expect(sheetKindBand(TODAYS_SHEET, 'commercial remodel')).toBe('acceptable')
+    expect(sheetKindsOf(TODAYS_SHEET, 'acceptable')).toEqual(['commercial addition', 'commercial remodel'])
+    const after = withSheetKind(TODAYS_SHEET, 'commercial remodel', 'not_fit')
+    expect(sheetKindsOf(after, 'acceptable')).toEqual(['commercial addition'])
+    expect(sheetKindsOf(after, 'not_fit')).toEqual(['commercial remodel', 'commercial site work'])
+    expect(sheetKindInserts(TODAYS_SHEET, 'commercial remodel', 'not_fit')).toEqual([
+      { key: 'acceptable_kinds', value: ['commercial addition'], previous: ['commercial addition', 'commercial remodel'], undoes: null },
+      { key: 'not_fit_kinds', value: ['commercial site work', 'commercial remodel'], previous: ['commercial site work'], undoes: null },
+    ])
+    // A move to the band it is in writes nothing.
+    expect(sheetKindInserts(TODAYS_SHEET, 'commercial remodel', 'acceptable')).toEqual([])
+    expect(plainSentence(sheetKindPreviewWords(TODAYS_SHEET, 'commercial remodel', 'not_fit', null))).toBe('Keep would move a remodel from Acceptable to Likely not a fit.')
+    expect(plainSentence(sheetKindMovedWords('commercial remodel', 'acceptable', 'not_fit'))).toBe('A remodel moved from Acceptable to Likely not a fit.')
+  })
+
+  it('reads a kind two lists name as the better band, and puts it in one list when it is moved', () => {
+    // Two people each kept a list in the same moment, or one undid half of a move from the record.
+    const both: FitSheet = { ...TODAYS_SHEET, wantKinds: ['new commercial', 'commercial remodel'] }
+    expect(sheetKindBand(both, 'commercial remodel')).toBe('want')
+    expect(sheetKindsOf(both, 'acceptable')).toEqual(['commercial addition'])
+    expect(sheetKindInserts(both, 'commercial remodel', 'acceptable').map((i) => i.key)).toEqual(['want_kinds'])
+    const none: FitSheet = { ...TODAYS_SHEET, notFitKinds: [] }
+    expect(sheetKindBand(none, 'commercial site work')).toBeNull()
+    expect(sheetKindsOf(none, null)).toEqual(['commercial site work'])
+    expect(plainSentence(sheetKindPreviewWords(none, 'commercial site work', 'not_fit', null))).toBe('Keep would move site work alone from no band to Likely not a fit.')
+  })
+
+  it('refuses to leave We want it with no kind of work', () => {
+    expect(sheetKindRefusal(TODAYS_SHEET, 'new commercial', 'acceptable')).toBe('We want it must name a kind of work. Move another kind there first.')
+    expect(sheetKindRefusal(TODAYS_SHEET, 'new commercial', 'want')).toBeNull()
+    expect(sheetKindRefusal(TODAYS_SHEET, 'commercial remodel', 'not_fit')).toBeNull()
+    expect(sheetKindRefusal(withSheetKind(TODAYS_SHEET, 'commercial remodel', 'want'), 'new commercial', 'acceptable')).toBeNull()
+    expect(sheetKindRefusal(TODAYS_SHEET, 'a kind no city writes', 'want')).toBe('The sheet does not read that kind of work.')
+  })
+
+  it('switches the Never line, and says what the switch does', () => {
+    expect(sheetNeverInsert(TODAYS_SHEET, false)).toEqual({ key: 'never_files_for_others', value: false, previous: true, undoes: null })
+    expect(withSheetNever(TODAYS_SHEET, false).neverFilesForOthers).toBe(false)
+    expect(sheetNeverPreviewWords(false, null)).toBe('Keep would read a name that only files permits for others like any other.')
+    expect(sheetNeverPreviewWords(true, [])).toBe('Keep would put a name that only files permits for others in the last band. No permit on the skim today would move.')
   })
 
   it('writes a kept number with what it went from, and an undo as one more row', () => {

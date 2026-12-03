@@ -2,7 +2,7 @@
 name: "Lien release: what opens it once a payment is in"
 number: 477
 group: ready
-status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days from the deposit and the line on the ten days built as v2.9265 (PR B) · finding 810 built as v2.9267 (PR C) · none of the three is merged yet
+status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days from the deposit and the line on the ten days built as v2.9265 (PR B) · finding 810 built as v2.9267 (PR C) · the three go up as one PR (2026-12-03)
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -18,9 +18,9 @@ summary: >
   prompt was drawn for the owner first, and the owner said yes to the drawing. The override
   and its prompt are built (v2.9264), and so are the seven-day wait (v2.9265) and the job with
   no payment (v2.9267). None of the three is merged yet.
-next: merge the three PRs in order, and push migration `20261203044629` right after v2.9264 merges.
+next: Merge the one PR that holds A, B and C, and push migration `20261203044629` right after its merge. Then the looks on a ZZ Test lien.
 size: S (client only)
-blocker: Nothing. v2.9264 owes one `supabase db push` right after its merge.
+blocker: Nothing. The PR owes one `supabase db push` right after its merge.
 opinion: draw first — the owner asked for a prompt strong enough for a person who is only clicking, and wants to see it before it is built; the change also moves three rules of theirs that the database enforces
 mockup: to-dos/lien-release-opens-when-funds-land/mockup.html
 ---

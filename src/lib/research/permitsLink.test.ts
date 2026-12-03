@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithLooks, permitsLinkWithSheet, readPermitsLink } from './permitsLink'
+import { builderProfileHref, lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithLooks, permitsLinkWithSheet, readPermitsLink } from './permitsLink'
 
 const params = (search: string) => new URLSearchParams(search)
 
 describe('lookAlikesHref', () => {
   it('opens Builders with the chip on, in the city named', () => {
     expect(lookAlikesHref('San Antonio')).toBe('/prospects?tab=permits&view=builders&looks=1&city=San+Antonio')
-    expect(readPermitsLink(params(lookAlikesHref('San Antonio').split('?')[1] ?? ''))).toEqual({ builders: true, market: false, place: null, looks: true, city: 'San Antonio' })
+    expect(readPermitsLink(params(lookAlikesHref('San Antonio').split('?')[1] ?? ''))).toEqual({ builders: true, market: false, place: null, looks: true, city: 'San Antonio', builder: null })
   })
 
   it('names no city when none is given, or one the pull does not read', () => {
@@ -17,17 +17,17 @@ describe('lookAlikesHref', () => {
 
 describe('readPermitsLink', () => {
   it('opens on Skim with no chip when the address asks for nothing', () => {
-    expect(readPermitsLink(params('tab=permits'))).toEqual({ builders: false, market: false, place: null, looks: false, city: null })
+    expect(readPermitsLink(params('tab=permits'))).toEqual({ builders: false, market: false, place: null, looks: false, city: null, builder: null })
   })
 
   it('reads Builders, the chip and the city', () => {
-    expect(readPermitsLink(params('tab=permits&view=builders'))).toEqual({ builders: true, market: false, place: null, looks: false, city: null })
-    expect(readPermitsLink(params('tab=permits&view=builders&looks=1&city=austin'))).toEqual({ builders: true, market: false, place: null, looks: true, city: 'Austin' })
+    expect(readPermitsLink(params('tab=permits&view=builders'))).toEqual({ builders: true, market: false, place: null, looks: false, city: null, builder: null })
+    expect(readPermitsLink(params('tab=permits&view=builders&looks=1&city=austin'))).toEqual({ builders: true, market: false, place: null, looks: true, city: 'Austin', builder: null })
   })
 
   it('reads no chip off Builders, and no city the pull does not read', () => {
     expect(readPermitsLink(params('tab=permits&looks=1')).looks).toBe(false)
-    expect(readPermitsLink(params('tab=permits&view=ledger&looks=1'))).toEqual({ builders: false, market: false, place: null, looks: false, city: null })
+    expect(readPermitsLink(params('tab=permits&view=ledger&looks=1'))).toEqual({ builders: false, market: false, place: null, looks: false, city: null, builder: null })
     expect(readPermitsLink(params('tab=permits&view=builders&city=Kyle')).city).toBeNull()
   })
 })
@@ -48,7 +48,7 @@ describe('Market on the address (punch list #405)', () => {
   it('opens Market, in the city named', () => {
     expect(marketHref('Austin')).toBe('/prospects?tab=permits&view=market&city=Austin')
     expect(marketHref(null)).toBe('/prospects?tab=permits&view=market')
-    expect(readPermitsLink(params('tab=permits&view=market&city=austin'))).toEqual({ builders: false, market: true, place: null, looks: false, city: 'Austin' })
+    expect(readPermitsLink(params('tab=permits&view=market&city=austin'))).toEqual({ builders: false, market: true, place: null, looks: false, city: 'Austin', builder: null })
   })
 
   it('keeps Market on the address without the chip, which is Builders’ own', () => {
@@ -63,6 +63,32 @@ describe('permitsLinkWithLooks', () => {
   it('turns the chip on and off on the address', () => {
     expect(permitsLinkWithLooks(params('tab=permits&view=builders'), true).toString()).toBe('tab=permits&view=builders&looks=1')
     expect(permitsLinkWithLooks(params('tab=permits&view=builders&looks=1'), false).toString()).toBe('tab=permits&view=builders')
+  })
+})
+
+describe('a company’s profile rides the address on Builders (punch list #465)', () => {
+  it('opens Builders with the name’s key, and reads it back', () => {
+    expect(builderProfileHref('sablecreekconstruction')).toBe('/prospects?tab=permits&view=builders&builder=sablecreekconstruction')
+    expect(readPermitsLink(params('tab=permits&view=builders&builder=sablecreekconstruction'))).toEqual({ builders: true, market: false, place: null, looks: false, city: null, builder: 'sablecreekconstruction' })
+  })
+
+  it('is read only on Builders, and an empty key is none', () => {
+    expect(readPermitsLink(params('tab=permits&builder=abc')).builder).toBeNull()
+    expect(readPermitsLink(params('tab=permits&view=market&builder=abc')).builder).toBeNull()
+    expect(readPermitsLink(params('tab=permits&view=builders&builder=%20')).builder).toBeNull()
+  })
+
+  it('opens over the list and closes back to it, and the chip is the list’s', () => {
+    expect(permitsLinkWithBuilder(params('tab=permits&view=builders&looks=1'), 'abc').toString()).toBe('tab=permits&view=builders&builder=abc')
+    expect(permitsLinkWithBuilder(params('tab=permits'), 'abc').toString()).toBe('tab=permits&view=builders&builder=abc')
+    expect(permitsLinkWithBuilder(params('tab=permits&view=builders&builder=abc&kind=sub'), null).toString()).toBe('tab=permits&view=builders&kind=sub')
+  })
+
+  it('leaves with Builders: another view drops it, and so does another tab', () => {
+    expect(permitsLinkForView(params('tab=permits&view=builders&builder=abc'), 'builders').toString()).toBe('tab=permits&view=builders&builder=abc')
+    expect(permitsLinkForView(params('tab=permits&view=builders&builder=abc'), 'market').toString()).toBe('tab=permits&view=market')
+    expect(permitsLinkForView(params('tab=permits&view=builders&builder=abc'), null).toString()).toBe('tab=permits')
+    expect(permitsLinkCleared(params('tab=follow-up&view=builders&builder=abc')).toString()).toBe('tab=follow-up')
   })
 })
 

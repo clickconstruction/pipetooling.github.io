@@ -1,4 +1,4 @@
-/** Settings → Advanced tab: collapsible "Fix app" help + admin claim-code form
+/** Settings → Advanced tab: collapsible "Fix app" help with **Check my connection** (v2.9273) + admin claim-code form
  * + dev-only email-monitoring links (v2.2497) + a dev's Global Reload (v2.8527).
  * Self-contained (v2.856): owns its section-open + claim-code state and the
  * claim-dev edge-fn call; on success it invokes onRoleMaybeChanged so the parent
@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
+import ConnectionCheckCard from './ConnectionCheckCard'
 import GlobalReloadSettingsCard from './GlobalReloadSettingsCard'
 
 /**
@@ -25,18 +26,24 @@ export default function SettingsAdvancedTab({
   active,
   isDev,
   onRoleMaybeChanged,
+  userId = null,
+  role = null,
 }: {
   active: boolean
   isDev: boolean
   onRoleMaybeChanged: () => void
+  /** The signed-in person and their role, for **Check my connection** (v2.9273): its small read is their own row. */
+  userId?: string | null
+  role?: string | null
 }) {
   const [advancedSectionOpen, setAdvancedSectionOpen] = useState(false)
-  // `#settings-claim-code` (Needs You "Someone tried to become a dev", Tier-2 #17) and
-  // `#settings-global-reload` (the dev doors list): both sit inside this collapsed group, so the deep link opens it.
+  // `#settings-claim-code` (Needs You "Someone tried to become a dev", Tier-2 #17), `#settings-global-reload` (the dev
+  // doors list) and `#settings-connection-check` (the guide's link): each sits inside this collapsed group, so the
+  // deep link opens it.
   useEffect(() => {
     if (!active) return
     const hash = typeof window !== 'undefined' ? window.location.hash : ''
-    if (hash === '#settings-claim-code' || hash === '#settings-global-reload') setAdvancedSectionOpen(true)
+    if (hash === '#settings-claim-code' || hash === '#settings-global-reload' || hash === '#settings-connection-check') setAdvancedSectionOpen(true)
   }, [active])
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -110,6 +117,7 @@ export default function SettingsAdvancedTab({
               </a>{' '}
               to clear cached files and reload. Bookmark this link to use when the app won&apos;t load.
             </p>
+            <ConnectionCheckCard userId={userId} role={role} />
           </div>
           {isDev && <GlobalReloadSettingsCard />}
           {isDev && (

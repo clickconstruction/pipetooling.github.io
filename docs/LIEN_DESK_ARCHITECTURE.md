@@ -254,7 +254,7 @@ last_updated: 2026-12-03
 > Since v2.9156 that line ends with counsel's count when it is none too, *· counsel is due on none* (finding 766), and a paid lien with a written request on its Payoffs row (`askedYmd`) carries `releaseDueYmd` and `releaseDaysLeft` from `releaseDue` in `lienPayoffCard.ts`: `paidLienNote` writes the chip's words, the chip takes the day with `releaseDay`, its card says *Release due*, and `toRelease` counts by Payoffs' stop `release`, never by the chip's words.
 > Since v2.9159 `lienFlowOf` takes `keepAll` and answers `releasedAll` and `releasedDoor` (`LIEN_RELEASED_DOOR_WORDS`), `buildLienBoard` puts the door on the released bin as `footDoor`, `LienBoard` draws it at the end of the bin's line (`data-lien-board-bin-foot-door`, `onFootDoor`) and keeps a bin with a door open when it holds no chip, and `LienDeskPage` holds `releasedAll` and hands `LienDesk` `onToggleReleasedAll`.
 > Since v2.9201 a lien past its suit day is answered (punch list #472 step 7): the answer is `fields.lapsedAnswer` on the affidavit row, `{ answer, by, name, at }` with `answer` one of `suit_filed`, `released` and `let_lapse` (`lienLapsedAnswer.ts`, no migration).
-> `lienFlowOf` reads it: an answered lien leaves `lapsed` and stands in `lapsedAnswered` for ninety days from its answer (`LAPSED_ANSWER_KEEP_DAYS`), with `lapsedFoot` and `lapsedDoor` for the line under the closed end.
+> `lienFlowOf` reads it: an answered lien leaves `lapsed` and stands in `lapsedAnswered` for good since v2.9270 (ninety days from its answer before, the builder's rule), the newest answer first, with `lapsedFoot` and `lapsedDoor` for the line under the closed end.
 > A lapsed chip's destination is `{ kind: 'lapsed', jobId, affidavitId }`, and `LienDesk` holds `lapsedWalk` and draws `LienLapsedWindow`, which walks liens by affidavit as `LienClosedWindow` walks papers by job.
 > `keepLapsedAnswer` (`lienLapsedAnswerIo.ts`) reads the row's `fields` fresh before it writes, so a fact kept on the lien in between is not taken off, and refuses a row that is gone, voided or not an affidavit.
 > `lienBoardBinsShown` draws a closed end that holds no chip while its line has a door, and `LienBoard` takes `footDoorKeys`, the bins whose door the caller can open.
@@ -269,12 +269,18 @@ last_updated: 2026-12-03
 > `buildLienNextUp` makes each a To do row of a kind of its own, `suit`, with the action `call_counsel` and the target `{ open: 'counsel', affidavitId }`, which `LienDesk` answers with `LienCounselWindow`.
 > `keepCounselCalled` writes through `patchAffidavitFields` (`lienLapsedAnswerIo.ts`), the one fresh-read write a stated fact on a filed lien goes through.
 > The line under *Lien in place* counts the liens with no call and says the called ones beside it, *counsel is due on 2 · called on 1*.
+> Since v2.9271 (step 8's rule, the owner's word of 2026-12-03) `lienFlowOf` answers `counselCalled`, those called liens with their call, and `inPlaceDoor`, which the `served` bin carries as its `footDoor`.
+> `LienDesk` answers that door with `LienCounselCalledWindow`, where **Take the call back** is `keepCounselCalled(id, null)` on one lien and the lien is back in `counsel`.
 > Since v2.9244 (punch list #483, the owner's *Yes, third column* of 2026-12-02) a wide Board draws three columns: `lienBoardColumns` in `lienBoard.ts` puts the bins of `LIEN_BOARD_RECORD_STAGES` (`served`, `paid`, `released` and the closed end `lapsed`) in a column `record`, *Liens on record*, and leaves the affidavit column ending at *Filed · copies to mail*.
 > A bin keeps its key there (`affidavit:served` and the rest), so `lienBoardPick`, the presses and every door read it as before, and `board.affidavits` is unchanged.
 > `LienBoard` draws three from a grid as wide as `LIEN_BOARD_THREE_COLUMNS_FROM_PX`, 1,100 px, measured with the arrows, and two under it with those bins under the filing as before (`data-lien-board-columns`, `data-lien-board-column="record"`).
 > Under `LIEN_BOARD_STACK_UNDER_PX` it stacks as before.
 > `lienBoardArrowPaths` draws a down arrow whose next bin stands in the column to the right as a crossing one along the gutter between the two, so *Filed · copies to mail* crosses into *Lien in place* as *Sent* crosses into *Waiting on its notice*.
 > Two bins of a flow stand `LIEN_BOARD_BIN_GAP_PX` apart, 12 px (22 px until then), in every layout.
+> Since v2.9275 (punch list #483 step 2, finding 863, the owner's picks of 2026-12-03) a computer's Board folds to its tiles: `LienBoard` takes `foldFor`, the login, and draws **Fold ▴** (`data-lien-board-fold`) at the end of the last column head's line, or the first head's where the columns stack.
+> Folded, the grid (`data-folded`) holds one line (`data-lien-board-folded`) from `lienBoardFoldedLine` in [`lienBoardFold.ts`](../src/lib/jobs/lienBoardFold.ts) with **Show the flow ▾** (`data-lien-board-unfold`), and the tiles and the desk's lines stay.
+> `readLienBoardFolded` and `writeLienBoardFolded` keep the fold in the device's store, one entry a login, and the Board starts open.
+> A phone's Board and a Board with no `foldFor` never fold.
 > `buildLienBoard` takes `serve` (every filed affidavit whose copies are not mailed, from `lienServeJobsFromDesk`): a filed entry listed there stays in `filed` and races its serve-by day, one that is not moves to `served`, and a lien listed with no affidavit on the desk still gets a chip.
 > Neither bin counts in the tiles.
 > `lienBoardRowBin` gives `serve:` rows that bin;

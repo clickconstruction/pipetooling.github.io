@@ -440,5 +440,5 @@ function ClockBar({ clock, scale }: { clock: MarketClock; scale: number }) {
 function MarketBuilderSheet({ opened, authUserId, todayYmd, namesPlumbers, ground, onAnswered, onLookupChecked, onClose, onSaved }: { opened: Opened; authUserId: string; todayYmd: string; namesPlumbers: boolean; ground: BuilderAnswersGround | null; onAnswered: () => void; /** A fact checked on the sheet: the call list behind it reads the lookups again. */ onLookupChecked: () => void; onClose: () => void; onSaved: () => void }) {
   const recordsStart = usePermitRecordsStart(opened.city)
   const reach = useMemo(() => recordsReach(recordsStart, todayYmd), [recordsStart, todayYmd])
-  return <BuilderSheet row={opened.row} city={opened.city} authUserId={authUserId} todayYmd={todayYmd} reach={reach} namesPlumbers={namesPlumbers} ground={ground} onAnswered={onAnswered} onLookupChecked={onLookupChecked} onClose={onClose} onSaved={onSaved} />
+  return <BuilderSheet pageLink row={opened.row} city={opened.city} authUserId={authUserId} todayYmd={todayYmd} reach={reach} namesPlumbers={namesPlumbers} ground={ground} onAnswered={onAnswered} onLookupChecked={onLookupChecked} onClose={onClose} onSaved={onSaved} />
 }

@@ -121,6 +121,20 @@ describe('ContractSendWindow · a copy whose words are in no version of the pape
 })
 
 describe('ContractSendWindow · Read the paper', () => {
+  it('draws a blank nobody fills as the line the signer reads, and names what each line stands for (v2.9281)', async () => {
+    open({ plan: { kind: 'insert', source: { ...SOURCE, signingBodyHtml: '<p>Company: [Company legal name]</p><p>Site: [address]</p>' } }, docId: null })
+    fireEvent.click(await screen.findByRole('button', { name: 'Read the paper' }))
+    expect(screen.getByTestId('contract-send-paper-words').textContent).toBe('Company: __________________Site: __________________')
+    expect(screen.getByTestId('contract-send-ruled-blanks').textContent).toBe('The signer reads a line to write on for each of these 2 blanks: Company legal name and address. Nothing fills them.')
+  })
+
+  it('says nothing of lines under a paper with no such blank', async () => {
+    open({ plan: { kind: 'insert', source: { ...SOURCE, signingBodyHtml: '<p>Section 4. [Reserved]</p>' } }, docId: null })
+    fireEvent.click(await screen.findByRole('button', { name: 'Read the paper' }))
+    expect(screen.getByTestId('contract-send-paper-words').textContent).toBe('Section 4. [Reserved]')
+    expect(screen.queryByTestId('contract-send-ruled-blanks')).toBeNull()
+  })
+
   it('a first send shows its plan’s words at once, a change for this send among them, and reads no row', async () => {
     open({ plan: { kind: 'insert', source: { ...SOURCE, signingBodyHtml: '<p>Changed for ZZ Test Supply alone.</p>' } }, docId: null })
     const press = await screen.findByRole('button', { name: 'Read the paper' })

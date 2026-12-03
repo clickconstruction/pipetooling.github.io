@@ -1,0 +1,74 @@
+---
+name: "Lien window: a tab for the retainage notice"
+number: 486
+group: gated
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · nothing is built
+summary: >
+  A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
+  retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
+  a retainage row lands on another paper. The owner was asked what a retainage tab would hold
+  and picked the small one. The tab reads the notice: where it stands, its days and who it
+  goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
+  and mailed today. Nothing moves off the desk. The tab is drawn in three states for the
+  owner's look. Nothing is built.
+next: The owner looks at the drawing and answers its three calls. Then the tab is built, client only.
+ask: owner · look · Open the drawing of the Retainage tab and say whether its three states and its place in the tabs are right.
+size: S once the drawing is approved (one tab that reads, a kernel for its lines, the row's door, a guide)
+blocker: The owner's look at the drawing.
+opinion: build — the door on a retainage row lands on the wrong paper today, and the tab only reads what the desk already holds
+mockup: to-dos/lien-window-retainage-tab/mockup.html
+---
+
+# Lien window: a tab for the retainage notice (#486)
+
+## What was found
+
+Finding 848, on the walk of 2026-12-02. A To do row for a retainage notice ends with **Lien window ›**. The Lien window has four tabs: **Demand letter**, **Notice**, **Affidavit** and **Release of record**. It has none for a retainage notice. So the door opens the window on **Demand letter**, its first tab.
+
+The row's words once said the window opens on *its own paper*. That was made true in words only: the code's comment now says a retainage row opens the first tab (`lienRowWindowDoor.ts`). The person still lands on a paper they did not ask for.
+
+## The owner's answer
+
+The call was put on the sheet of run 19, 2026-12-03. Two readings were offered.
+
+- **(a)** The tab reads the retainage notice and has a door to the Lien desk, where the notice is drafted and sent today.
+- **(b)** The notice's print and record steps move into the window.
+
+The owner picked **(a), as a card with a mock-up for their look**. Nothing of it was to be built in that run.
+
+## The mock-up
+
+The tab is drawn in [mockup.html](mockup.html), on 2026-12-03 (UTC). Every name, number and day on it is made up.
+
+- **A notice still to send.** The tab says where the notice stands and what happens next. Its days are values in a column: the day our contract ended, the last day to send and the days left. One blue door reads **Open it on the Lien desk ›**.
+- **A notice that was mailed.** The tab says the day it was mailed, who it went to and each mail number. A door opens the mailed copy. Nothing is left to do, and the tab says so.
+- **A job with no retainage on record.** The tab says *No retainage is recorded on this job.* and names what fills it. Its door is the same one the window's path has today, the day our contract ended.
+
+## The calls on the drawing
+
+Three things on the page are for the owner to say. Each has the builder's pick.
+
+1. **The tab's place.** The drawing puts **Retainage** third, after **Notice** and before **Affidavit**. That is the order the papers come due in. *Pick: third, as drawn.*
+2. **A job with no retainage.** The drawing keeps the tab on every job and says *No retainage is recorded on this job.* The other reading hides the tab on such a job. *Pick: keep it, so the tabs do not move from job to job.*
+3. **The mailed copy.** The drawing gives a mailed notice a door to the page as it was mailed. The window's path already shows that page on its retainage stop. *Pick: yes, the same page.*
+
+## What the app does today
+
+- The retainage notice (§ 53.057) is drafted, approved, signed and mailed on the Lien desk, under **Retainage**.
+- The Lien window's path already has a retainage stop. Its card says the notice is drafted and sent on the Lien desk and offers **Open it on the Lien desk ›** (`LienInstrumentsModal.tsx`).
+- The window's tabs are `demand`, `notice`, `affidavit` and `release_record`. The opener's `initialTab` takes one of those four.
+- A mailed retainage notice is a filing of the kind `retainage_53_057` on the job. The window lists it under **Filings on this job**.
+
+## What it would take
+
+1. **A kernel for the tab's lines.** One pure file that takes what the desk and the job hold for the retainage notice and answers the tab: the standing line, the values, the next line and the door. Unit tests for the three states and for a window that has closed.
+2. **The tab.** A fifth tab in the Lien window, drawn from that kernel with the values-in-place pieces. It writes nothing.
+3. **The row's door.** `lienRowWindowDoor` already answers `paper: 'retainage'`. The opener passes `initialTab: 'retainage'` for it. The path's retainage stop opens the tab too.
+4. **The guide.** The guide for the Lien window gains the tab, and the guide for the Board's rows says where the door lands.
+
+Client only. No migration and no function. Size S.
+
+## Not in this card
+
+- Moving the notice's draft, approval, print or mail record into the window. That was reading (b), and the owner picked (a).
+- The window's chosen tab has no `aria-selected` (finding 849). That is a small mend of its own.
