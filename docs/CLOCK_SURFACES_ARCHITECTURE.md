@@ -252,7 +252,7 @@ Neither component has a render smoke (`*.render.test.tsx`) and no test imports e
 | B3 | `offlineRecoveryState.test.ts`, `OfflineRetryPanel.render.test.tsx` | punch INSERT + timeout copy |
 | B4 | `bridgeFocusOpener.test.ts` | **close-and-insert punch (two copies)** |
 | B5 | `teamFeedback`, `trialVerdicts` tests, `TrialVerdictCards.render.test.tsx` | tally min-posted normalizer + unlinked filter, missing-reports bucketing, trial → crew sequencing |
-| B6 | `clockBreak.test.ts`, `ClockInOutButton.break.render.test.tsx`, `doneForTheDay.test.ts`, `DoneForTheDayBidDay.render.test.tsx`, `DashboardJobModeCard.break.render.test.tsx` (the door, from the card's side) | the other row states |
+| B6 | `clockBreak.test.ts`, `ClockInOutButton.break.render.test.tsx`, `doneForTheDay.test.ts`, `DoneForTheDayBidDay.render.test.tsx`, `DashboardJobModeCard.break.render.test.tsx` (the door, from the card's side), `jobModeBids.test.ts` and `DashboardJobModeCard.bids.render.test.tsx` (the header's count and the shared window, v2.9282) | the other row states |
 | B7 | `quickTimeAdd.test.ts`, `QuickTimeAddSheet.render.test.tsx` | `fetchQuickAddSettings` |
 
 ---

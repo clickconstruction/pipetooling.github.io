@@ -756,7 +756,7 @@ last_updated: 2026-12-03
 > The stamp is two `ChangeableValue`s, and each Keep is one update of the release row through `keepReleaseStamp`.
 > A saved release prints from its own saved fields, and a lien with a release draws no save press.
 > Since v2.9179 `releasePaymentDayCheck` in `lienReleaseOfRecord.ts` holds the three presses of a release not yet saved while the payment date is cleared or still to come (`payDayMissing`, `payDayFuture`), with the reason under the date (`data-lien-release-day-why`), and a saved release's two presses are left alone.
-> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508, 22 since v2.9179, 25 since v2.9190 and 36 since v2.9224.
+> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508, 22 since v2.9179, 25 since v2.9190, 36 since v2.9224 and 68 since v2.9260.
 > **v2.9216 (the rest of the payment date, finding 811):** the tab's date is `releasePaymentDateShown`, the day a person typed or else the last payment's own day read from the job as it stands, so a payment recorded with the window up moves it.
 > `releasePaymentDayAsk` asks once about a date before the lien's filed day, and the three presses and the save wait for **Keep this date** (`data-lien-release-day-ask`, `data-lien-release-day-kept`).
 > The answer is held for one lien and one day by `releasePaymentDayKey` and is not saved on the row.
