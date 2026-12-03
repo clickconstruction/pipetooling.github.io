@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { CODE_NEEDS_YOU_DAYS, CODE_NEEDS_YOU_PRESS, codeEndedAtMs, codeNeedsYouDetail, codeNeedsYouLines, codeNeedsYouSum, codeNeedsYouTitle, type NeedsYouCode, type NeedsYouCodePaper } from './codeNeedsYou'
+import { CODE_NEEDS_YOU_DAYS, CODE_NEEDS_YOU_PRESS, codeEndedAtMs, codeNeedsYouDetail, codeNeedsYouFigure, codeNeedsYouItem, codeNeedsYouLines, codeNeedsYouSum, codeNeedsYouTitle, type NeedsYouCode, type NeedsYouCodePaper } from './codeNeedsYou'
 
 const NOW = Date.parse('2026-12-01T18:00:00.000Z')
 const code = (over: Partial<NeedsYouCode> = {}): NeedsYouCode => ({ id: 'c1', ends_at: '2026-12-01T17:00:00.000Z', ended_at: '2026-12-01T16:30:00.000Z', site_address: '118 Old Quarry Trl, Sampleton, TX', ...over })
@@ -60,6 +60,36 @@ describe('several codes in the three days', () => {
     expect(codeNeedsYouSum(one)).toEqual({ signedAfter: 0, waiting: 1, site: '118 Old Quarry Trl, Sampleton, TX', codes: 1 })
     const two = codeNeedsYouLines([code(), code({ id: 'c2', site_address: '9 Mill Rd' })], [paper(), paper({ signing_code_id: 'c2' }), paper({ signing_code_id: 'c2', status: 'signed', signer_consented_at: '2026-12-01T17:00:00.000Z' })], NOW)
     expect(codeNeedsYouSum(two)).toEqual({ signedAfter: 1, waiting: 2, site: null, codes: 2 })
+  })
+})
+
+describe('the number beside the line', () => {
+  it('counts every person the line names: who signed after the code closed, and who started and has not signed', () => {
+    expect(codeNeedsYouFigure({ signedAfter: 1, waiting: 1 })).toBe('2')
+    expect(codeNeedsYouFigure({ signedAfter: 2, waiting: 3 })).toBe('5')
+  })
+
+  it('is one group’s count when the line names one group', () => {
+    expect(codeNeedsYouFigure({ signedAfter: 2, waiting: 0 })).toBe('2')
+    expect(codeNeedsYouFigure({ signedAfter: 0, waiting: 4 })).toBe('4')
+  })
+
+  it('is on the line Needs you prints, beside the words it counts', () => {
+    expect(codeNeedsYouItem([])).toBeNull()
+    const signed = paper({ status: 'signed', signer_consented_at: '2026-12-01T16:31:00.000Z' })
+    // One person signed after the code ended and one more started and has not signed: the line names two people.
+    expect(codeNeedsYouItem(codeNeedsYouLines([code()], [signed, paper()], NOW))).toEqual({
+      title: '1 signed after you closed your signing code',
+      detail: 'The code was for 118 Old Quarry Trl, Sampleton, TX. 1 more person started and has not signed. Each signed paper is on Agreements.',
+      figure: '2',
+    })
+    expect(codeNeedsYouItem(codeNeedsYouLines([code()], [signed], NOW))!.figure).toBe('1')
+    expect(codeNeedsYouItem(codeNeedsYouLines([code()], [paper(), paper(), paper()], NOW))!.figure).toBe('3')
+  })
+
+  it('adds up across several codes, as the words do', () => {
+    const lines = codeNeedsYouLines([code(), code({ id: 'c2', site_address: '9 Mill Rd' })], [paper(), paper({ signing_code_id: 'c2' }), paper({ signing_code_id: 'c2', status: 'signed', signer_consented_at: '2026-12-01T17:00:00.000Z' })], NOW)
+    expect(codeNeedsYouItem(lines)).toMatchObject({ title: '1 signed after you closed your signing code', figure: '3' })
   })
 })
 

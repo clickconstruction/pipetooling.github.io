@@ -54,11 +54,11 @@ describe('the Declined chip', () => {
   const NOW = Date.parse('2026-09-26T12:00:00Z')
   it('reads Declined with no event; with one, who said no and how long ago', () => {
     expect(estimateDeclinedRowLabel(undefined, NOW)).toBe('Declined')
-    expect(estimateDeclinedRowLabel([{ estimate_id: 'e1', event_type: 'public_link_view', occurred_at: '', client_ip: null, metadata: null }], NOW)).toBe('Declined')
-    const label = estimateDeclinedRowLabel([{ estimate_id: 'e1', event_type: 'declined', occurred_at: '2026-09-24T12:00:00Z', client_ip: null, metadata: null }], NOW)
+    expect(estimateDeclinedRowLabel([{ estimate_id: 'e1', event_type: 'public_link_view', occurred_at: '', client_ip: null, metadata: {} }], NOW)).toBe('Declined')
+    const label = estimateDeclinedRowLabel([{ estimate_id: 'e1', event_type: 'declined', occurred_at: '2026-09-24T12:00:00Z', client_ip: null, metadata: {} }], NOW)
     expect(label.startsWith('Declined')).toBe(true)
     expect(label).toMatch(/ · .+/)
-    expect(estimateDeclinedRowLabel([{ estimate_id: 'e1', event_type: 'declined', occurred_at: '', client_ip: null, metadata: null }], NOW)).not.toMatch(/ · /)
+    expect(estimateDeclinedRowLabel([{ estimate_id: 'e1', event_type: 'declined', occurred_at: '', client_ip: null, metadata: {} }], NOW)).not.toMatch(/ · /)
   })
 })
 

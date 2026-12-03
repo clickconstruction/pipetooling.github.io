@@ -46,6 +46,8 @@ export type LienNextActFacts = {
   /** Where a filed lien's copies stand (`lienServeStage.ts`); absent reads as still to print. */
   serveStage?: LienServeStage | null
   paid: boolean
+  /** A release is saved and the county has not recorded it (finding 809): the press is the stamp's, in Payoffs' own words. */
+  releaseSaved?: boolean
 }
 
 /** The footer's main press by where the paper stands on the desk; the file verb is the affidavit's. */
@@ -97,7 +99,7 @@ export function lienNextActFor(f: LienNextActFacts): LienNextAct {
       // The step's stage names the press, as on every door to the copies (`lienServeStage.ts`). *Record the service ›* until v2.7798.
       return door('serve', lienServeStageDoor(f.serveStage ?? 'print'))
     case 'release':
-      return door('release', 'File the release ›')
+      return door('release', f.releaseSaved ? 'Record the county’s stamp ›' : 'File the release ›')
     case 'lien_gone':
       return f.paid ? LIEN_NEXT_ACT_NONE : door('legal_desk', 'Open the Legal desk ›')
     default:

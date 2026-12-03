@@ -785,6 +785,24 @@ describe('an approved affidavit a gate moved to Held (punch list #335)', () => {
     expect(r).toMatchObject({ sub: 'Affidavit held', action: 'review_hold' })
   })
 
+  it('a lien counsel is due on is a row with Call counsel ›, red from thirty days, and only the office has the press (v2.9207)', () => {
+    const counsel: LienNextUpInput['counsel'] = [
+      { affidavitId: 'a7', jobId: 'j7', jobNumber: '1203', jobName: 'ZZ Test Oak St', suitYmd: '2026-10-25', daysLeft: 20 },
+      { affidavitId: 'a8', jobId: 'j8', jobNumber: '', jobName: '', suitYmd: '2026-12-30', daysLeft: 86 },
+    ]
+    const rows = build({ counsel })
+    expect(rows.map((r) => [r.key, r.kind, r.action, r.button, r.dueOn, r.daysLeft, r.severity, r.title])).toEqual([
+      ['counsel:a7', 'suit', 'call_counsel', 'Call counsel ›', '2026-10-25', 20, 'red', '1203 · ZZ Test Oak St'],
+      ['counsel:a8', 'suit', 'call_counsel', 'Call counsel ›', '2026-12-30', 86, 'amber', 'Job j8'],
+    ])
+    expect(rows[0]!.target).toEqual({ open: 'counsel', affidavitId: 'a7' })
+    expect([rows[0]!.sub, rows[0]!.detail]).toEqual(['Lien in place · counsel has not been called', 'counsel not called'])
+    expect(plainSentence(rows[0]!.why ?? '')).toBe('The last day to file suit is Oct 25. Counsel has not been called.')
+    // Someone who is not the office reads the row and has no press.
+    expect(build({ counsel, role: 'estimator' }).map((r) => r.button)).toEqual([null, null])
+    expect(build({}).some((r) => r.kind === 'suit')).toBe(false)
+  })
+
   it('a filed lien past its payment is a row: a release owed and a copy to mail have a press and count, a lien at the bank waits (v2.9163)', () => {
     const owed: LienNextUpInput['owed'] = [
       { owes: 'release', affidavitId: 'a1', jobId: 'j1', jobNumber: '1122', jobName: 'ZZ Test Ash Way', paidYmd: '2026-09-20', askedYmd: '2026-09-28', dueYmd: '2026-10-08', daysLeft: 3, recordedYmd: '' },

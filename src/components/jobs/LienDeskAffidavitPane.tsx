@@ -6,6 +6,7 @@ import { buildLienAffidavitBlocks, filingDocHtml, filingLetterheadFromIssuer } f
 import { demandDate } from '../../lib/jobsDocuments/demandLetter'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
+import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
 import { lienPropertyOwnerDisplayName, resolveLienProperty } from '../../lib/jobs/lienProperty'
@@ -343,8 +344,9 @@ export default function LienDeskAffidavitPane({
       }
     }
     if (kind === 'release') {
-      const filed = filings.find((f) => f.kind === 'release_of_record')
-      if (filed) return asSent(filed, `Released ${when(filed.filed_at, filed.created_at)}`)
+      // Saved is not released (finding 809): the stop says *Released* only on the county's day.
+      const standing = jobReleaseStanding(filings)
+      if (standing.release) return asSent(standing.release, releaseStopWords(standing, formatYmdMonthDay))
       return { ...none, note: 'The release of record is made in the Release of Lien window once the job is paid.' }
     }
     if (kind === 'demand') return { ...none, note: 'The demand letter is sent from the job’s Lien window; its reply day is on the strip.' }

@@ -85,16 +85,18 @@ The paper is saved first. Then the app asks who it goes to, as **Send to…** do
 
 The library asks before it closes on a form you changed. That is so for **Close** and for the Escape key.
 
-It asks the same before a press that takes the form away. Another tab of the library is one. **Edit** on another paper is one. So are **Make a copy** and **Add Contract**.
+The library asks the same before a press that takes the form away. The form's own **Cancel** is one. Another tab of the library is one. **Edit** on another paper is one. So are **Make a copy** and **Add Contract**.
 
-A window asks **Close without saving?** It has two presses.
+A window asks **Close without saving?** The window lists what you would lose. Each box you changed has a line. The line shows the old words, then the new words.
+
+A long paper is not shown whole. The paper's line shows only the words around the change.
+
+The window has two presses.
 
 - {{button:outline|Keep editing}} goes back to the form. Your words are still there.
 - {{button:red|Close without saving}} does what you pressed. The words you did not save are gone.
 
-A form you did not change closes at once. So does a form whose change you put back.
-
-The form's own **Cancel** does not ask.
+A form you did not change closes at once. So does a form whose change you put back. **Cancel** on such a form asks nothing.
 
 ## Find a paper in the library
 

@@ -3,7 +3,8 @@
  * half are in `src/lib/valuesInPlace.ts`. A screen draws every value with one of these pieces:
  *
  *   - `ChangeableValue`: underlined and tinted. A press turns it into its own field right there, with Keep and
- *     Cancel. Enter keeps, Escape cancels. It takes a save function and does not care what the save writes.
+ *     Cancel. Enter keeps, Escape cancels. A number's field opens with the number selected. It takes a save
+ *     function and does not care what the save writes.
  *   - `WorkedOutValue`: plain bold, no press. The app works it out.
  *   - `ValueSentence`: a sentence a kernel marked with `val`, its values drawn apart from its words.
  *   - `ValueLines` and `ValueLine`: one fact a line, the label on the left and the values in a column.
@@ -146,6 +147,15 @@ export function ChangeableValue(props: ChangeableValueProps) {
     refocus.current = false
     pressRef.current?.focus()
   }, [open])
+
+  // A number is typed over whole, so its field opens with the value selected and the first key replaces it
+  // (punch list #481, finding 763). A text is more often mended by a letter than typed over, and a date box
+  // selects its own parts, so both open as the browser opens them.
+  useEffect(() => {
+    if (!open || type !== 'number') return
+    const el = inputRef.current
+    if (el instanceof HTMLInputElement) el.select()
+  }, [open, type])
 
   const close = useCallback(() => {
     refocus.current = true

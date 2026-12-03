@@ -180,3 +180,38 @@ describe('PeopleOffsetsTab settle-up board', () => {
     expect(screen.getAllByText('Abraham').length).toBeGreaterThan(0)
   })
 })
+
+/** A window as wide as a phone, or a desk: the tab asks matchMedia once for 640 px and under. */
+const atWidth = (narrow: boolean) =>
+  vi.stubGlobal('matchMedia', () => ({ matches: narrow, addEventListener: () => {}, removeEventListener: () => {} }))
+
+describe('All offset entries, a row’s icon presses (finding 845)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const openEntries = async () => {
+    renderWithProviders(<PeopleOffsetsTab people={[]} users={[]} payStubs={PAY_STUBS} payStubDeductionsByStubId={{}} payStubAdditionalByStubId={{}} loadPayStubs={() => Promise.resolve()} archived={ARCHIVED} />)
+    fireEvent.click(await screen.findByRole('button', { name: /All offset entries \(3\)/ }))
+    await screen.findByText('Actions')
+    return [...screen.getAllByRole('button', { name: 'Edit' }), ...screen.getAllByRole('button', { name: 'Delete' }), ...screen.getAllByRole('button', { name: /pay report/ })]
+  }
+
+  it('stand a fingertip square on a phone', async () => {
+    atWidth(true)
+    const presses = await openEntries()
+    expect(presses.length).toBeGreaterThanOrEqual(9)
+    for (const press of presses) {
+      expect(press.style.minHeight).toBe('44px')
+      expect(press.style.minWidth).toBe('44px')
+    }
+  })
+
+  it('take no floor at a desk, where each is the size it was', async () => {
+    atWidth(false)
+    const presses = await openEntries()
+    for (const press of presses) {
+      expect(press.style.minHeight).toBe('')
+      expect(press.style.minWidth).toBe('')
+    }
+  })
+})
+

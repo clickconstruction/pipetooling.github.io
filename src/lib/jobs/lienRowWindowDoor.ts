@@ -8,7 +8,9 @@
  *
  * The door is words in the link colour at the end of the row's second line, so the row keeps its height and its one
  * press. A row of one job has it. A run and a fold stand for several jobs, each a door of its own in the fold, and
- * have none. The window opens on the row's own paper.
+ * have none. The window opens on the row's own paper where it has a tab for it: a notice's, an affidavit's. It has no
+ * tab for a retainage notice, which is drafted and sent on the desk, so that row opens the window on its first tab, the
+ * Demand letter (finding 848: the words said *its own paper* for every row).
  *
  * Pure: a row in, the door or null out.
  */
@@ -19,7 +21,7 @@ export const LIEN_ROW_WINDOW_DOOR_WORDS = 'Lien window ›'
 
 export type LienRowWindowDoor = {
   jobId: string
-  /** The paper the window opens on: the row's own. */
+  /** The row's own paper. The window opens on a notice's tab or an affidavit's; for `retainage` it has no tab and opens on its first. */
   paper: 'notice' | 'affidavit' | 'retainage'
   words: string
   /** What a screen reader says: the words alone would be the same on every row. */

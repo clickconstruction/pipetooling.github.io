@@ -33,6 +33,8 @@ The list is the same one you see when you clock out. The strip shows where each 
 
 Press {{button:green|Keep my list · 2 bids}} to keep the list. The office reads the list you keep beside your hours.
 
+Open a day that kept a list, and its bids show above the day's hours. Each bid is a label that says what was done. Press a label to read more.
+
 You can keep the list more than once a day. If you are on salary and never clock out, keep the list here before you stop. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
 
 ## When a day is marked

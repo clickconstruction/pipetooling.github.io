@@ -90,6 +90,9 @@ import { NumericEntryPad } from '../NumericEntryPad'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useBookPrices } from '../../hooks/useTakeoffPriceDrift'
+import { useQuotedAssemblies } from '../../hooks/useQuotedAssemblies'
+import { bundlePricesNotInUse, notInUseOutcome, notInUseReady, type NotInUsePrice, type NotInUseRow } from '../../lib/bids/bundlePriceNotInUse'
+import { TakeoffBundleNotInUse, type NotInUseFailure } from './TakeoffBundleNotInUse'
 import { roughCountMultiplier } from '../../lib/bids/bidTakeoffHelpers'
 import { BUNDLE_USE_UNSET, type BundleUseChoice } from '../../lib/bids/bundleUseChoice'
 import { formatSentDay, pricingLockState, readRevisedBids } from '../../lib/bids/pricingLock'
@@ -445,7 +448,7 @@ export function BidsTakeoffTab({
     removeTakeoffRoughPartLine,
     handleRoughPartLinesDragEnd,
     applyRoughAddAssemblyTemplate,
-    insertRoughBundleLine,
+    replaceRowLinesWithBundle,
     applyRoughAddAssemblyBundle,
     fillRowsFromAssemblies,
     copyLinesToRow,
@@ -632,6 +635,56 @@ export function BidsTakeoffTab({
     revised: readRevisedBids(typeof window !== 'undefined' ? window.sessionStorage : null),
   })
   const [refreshingTakeoffPrices, setRefreshingTakeoffPrices] = useState(false)
+  // Punch list #474, step 2: the fixtures whose part lines match an assembly a supply house has quoted whole.
+  const [quotedReloadKey, setQuotedReloadKey] = useState(0)
+  const quotedAssemblies = useQuotedAssemblies(materialTemplates, activeTab === 'takeoffs' && !!selectedBidForTakeoff?.id, quotedReloadKey)
+  const bundleNotInUse = useMemo(
+    () =>
+      bundlePricesNotInUse({
+        fixtures: takeoffCountRows.map((r) => ({ id: r.id, fixture: r.fixture, groupTag: (r as { group_tag?: string | null }).group_tag ?? null, count: Number(r.count) || 0 })),
+        lines: takeoffRoughPartLines,
+        assemblies: quotedAssemblies.assemblies,
+        prices: quotedAssemblies.prices,
+      }),
+    [takeoffCountRows, takeoffRoughPartLines, quotedAssemblies],
+  )
+  const [bundleNotInUseBusy, setBundleNotInUseBusy] = useState(false)
+  const [bundleNotInUseFailures, setBundleNotInUseFailures] = useState<NotInUseFailure[]>([])
+  const [bundleNotInUseHead, setBundleNotInUseHead] = useState<string | null>(null)
+  // A window that can add or remove a bundle price just closed: read the quoted assemblies again.
+  const quotedWindowOpen = editTemplateModalOpen || takeoffAddTemplateModalOpen
+  const prevQuotedWindowOpenRef = useRef(false)
+  useEffect(() => {
+    if (prevQuotedWindowOpenRef.current && !quotedWindowOpen) setQuotedReloadKey((k) => k + 1)
+    prevQuotedWindowOpenRef.current = quotedWindowOpen
+  }, [quotedWindowOpen])
+  // A batch's failures belong to the bid and version they ran on.
+  useEffect(() => {
+    setBundleNotInUseFailures([])
+    setBundleNotInUseHead(null)
+  }, [selectedBidForTakeoff?.id, selectedBidVersionId])
+  /** Put a bundle price in use on each fixture named: one bundle line in place of its part lines. Goes on past a fixture that fails and names it. */
+  async function putBundlePricesInUse(targets: ReadonlyArray<{ row: NotInUseRow; price: NotInUsePrice }>) {
+    if (bundleNotInUseBusy || targets.length === 0 || takeoffLock === 'locked') return
+    setBundleNotInUseBusy(true)
+    setBundleNotInUseFailures([])
+    setBundleNotInUseHead(null)
+    const failures: NotInUseFailure[] = []
+    let done = 0
+    try {
+      for (const t of targets) {
+        const res = await replaceRowLinesWithBundle(t.row.countRowId, t.row.assemblyId, t.price.price)
+        if (res.ok) done++
+        else failures.push({ countRowId: t.row.countRowId, reason: res.reason })
+      }
+    } finally {
+      setBundleNotInUseBusy(false)
+    }
+    const outcome = notInUseOutcome(done, failures.length)
+    setBundleNotInUseFailures(failures)
+    setBundleNotInUseHead(outcome.head)
+    showToast(outcome.line, outcome.tone)
+  }
   /** Refresh prices: every moved book-priced line to today's price from its own row, after a confirm. */
   async function refreshTakeoffPrices() {
     const plan = takeoffDrift.refresh
@@ -1754,6 +1807,8 @@ export function BidsTakeoffTab({
                     onRowOffers={setSheetOffers}
                     placeRef={sheetPlaceRef}
                     onBookChanged={() => {
+                      // A sheet can file a bundle price: read the quoted assemblies again (punch list #474).
+                      setQuotedReloadKey((k) => k + 1)
                       // The book's prices may have moved: read the lowest again for the parts on this takeoff.
                       if (takeoffRoughCatalogLowestPartIdsKey) void refreshTakeoffRoughCatalogLowest(takeoffRoughCatalogLowestPartIdsKey.split(',').filter(Boolean))
                     }}
@@ -1799,6 +1854,16 @@ export function BidsTakeoffTab({
                 sentDay={selectedBidForTakeoff.bid_date_sent ? formatSentDay(selectedBidForTakeoff.bid_date_sent, new Date().getFullYear()) : null}
                 refreshing={refreshingTakeoffPrices}
                 onRefresh={() => void refreshTakeoffPrices()}
+              />
+              <TakeoffBundleNotInUse
+                rows={bundleNotInUse}
+                lock={takeoffLock}
+                sentDay={selectedBidForTakeoff.bid_date_sent ? formatSentDay(selectedBidForTakeoff.bid_date_sent, new Date().getFullYear()) : null}
+                busy={bundleNotInUseBusy}
+                failures={bundleNotInUseFailures}
+                headOverFailures={bundleNotInUseHead}
+                onUse={(row, price) => void putBundlePricesInUse([{ row, price }])}
+                onUseReady={() => void putBundlePricesInUse(notInUseReady(bundleNotInUse).map((row) => ({ row, price: row.only! })))}
               />
               {takeoffView === 'new1' ? (
                   <TakeoffFocusView
@@ -2115,8 +2180,7 @@ export function BidsTakeoffTab({
         takeoffNewTemplateBundleUse={takeoffNewTemplateBundleUse}
         setTakeoffNewTemplateBundleUse={setTakeoffNewTemplateBundleUse}
         takeoffRoughPartLines={takeoffRoughPartLines}
-        setTakeoffRoughPartLines={setTakeoffRoughPartLines}
-        insertRoughBundleLine={insertRoughBundleLine}
+        replaceRowLinesWithBundle={replaceRowLinesWithBundle}
         editTemplateModalOpen={editTemplateModalOpen}
         setEditTemplateModalOpen={setEditTemplateModalOpen}
         editTemplateModalId={editTemplateModalId}

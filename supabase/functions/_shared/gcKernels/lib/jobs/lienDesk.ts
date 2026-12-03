@@ -83,7 +83,7 @@ export type LienDeskItemRow = {
   created_at: string
   drafted_at: string
   drafted_by: string | null
-  fields: Json
+  fields: NonNullable<Json>
   held_at: string | null
   held_by: string | null
   hold_reason: string
@@ -91,7 +91,7 @@ export type LienDeskItemRow = {
   id: string
   job_id: string
   kind: string
-  mailed_copies: Json
+  mailed_copies: NonNullable<Json>
   months: string[]
   offer_by: string | null
   offer_pct: number
@@ -122,6 +122,8 @@ export type LienDeskItemRow = {
   voided_at: string | null
   word_channel: string
   word_note: string
+  job_activity_line_lien_closed_paid: undefined | null
+  job_activity_line_lien_courtesy: undefined | null
 }
 
 export type LienNoticePolicy = 'ask' | 'send' | 'hold'

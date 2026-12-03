@@ -33,7 +33,7 @@ describe('To do by what you do (punch list #460, step C)', () => {
     expect((['draft', 'draft_late'] as const).map((a) => of(a))).toEqual(['send', 'send'])
     expect((['find_owner', 'fix_property', 'send_notice', 'review_hold', 'mail_needs_you', 'record_retainage'] as const).map((a) => of(a))).toEqual(['answer', 'answer', 'answer', 'answer', 'answer', 'answer'])
     expect(of('note_missed')).toBe('close')
-    expect((['courtesy', 'letter_two', 'promise'] as const).map((a) => of(a))).toEqual(['follow', 'follow', 'follow'])
+    expect((['courtesy', 'letter_two', 'promise', 'call_counsel'] as const).map((a) => of(a))).toEqual(['follow', 'follow', 'follow', 'follow'])
     // The leader's own, and the same rows for anyone else.
     expect((['approve', 'sign', 'confirm_pen'] as const).map((a) => of(a))).toEqual(['yours', 'yours', 'yours'])
     expect((['approve', 'sign', 'find_owner'] as const).map((a) => of(a, { button: null }))).toEqual(['waiting', 'waiting', 'waiting'])

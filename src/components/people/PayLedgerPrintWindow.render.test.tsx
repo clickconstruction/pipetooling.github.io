@@ -69,6 +69,11 @@ describe('PayLedgerPrintWindow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
     // The field's own floor answers first, in the changeable value's words.
     expect(await screen.findByText('Pick Apr 1 or later.')).toBeTruthy()
+    // A day in the year before names the year, so the wrong year is plain (punch list #481, finding 806).
+    fireEvent.change(field, { target: { value: '2025-04-15' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(await screen.findByText('Pick Apr 1, 2026 or later.')).toBeTruthy()
+    expect(screen.queryByText('Pick Apr 1 or later.')).toBeNull()
 
     fireEvent.change(field, { target: { value: '2026-07-10' } })
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
