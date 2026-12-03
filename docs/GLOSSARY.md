@@ -4539,7 +4539,8 @@ A session written before v2.9158 draws the same way: the lines the list wrote in
 **Bids · 9** stands in the job's place on a session that sits on the office job, or on no job, and whose day has labels (`bidDayJobWords`, the owner 2026-12-02).
 The session stays on the office job for pay, approval and cost, and the job is a hover away.
 Since v2.9160 the clock out keeps the day's stretches with the list: `bid_day_entries.seen` holds, for each kept bid, pairs of a five-minute start and the seconds seen in it (`20261202123544_bid_day_entries_seen.sql`).
-Since v2.9299 (punch list #475) a kept bid the person added by hand can hold about how long it took, `bid_day_entries.said_seconds` in whole seconds (`20261203221937_bid_day_said_seconds.sql`), taken by `save_my_bid_day` and handed back by `get_my_bid_day`, with nothing on screen asking for it yet.
+Since v2.9299 (punch list #475) a kept bid the person added by hand can hold about how long it took, `bid_day_entries.said_seconds` in whole seconds (`20261203221937_bid_day_said_seconds.sql`), taken by `save_my_bid_day` and handed back by `get_my_bid_day`.
+Since v2.9300 the clock-out list asks **About how long?** under a kept bid the person added by hand, with four presses, **15 min**, **30 min**, **1 hour** and **2 hours**, one always down and a new row on **15 min** (`BID_DAY_SAID_CHOICES`, `bidDaySaidFromKept`, `say` on `useClockOutBidDay`).
 Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
 Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
 A day kept before v2.9160 draws its labels on the day's last session with no bar, and its sentence says *about … that day*.
