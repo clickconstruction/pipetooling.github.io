@@ -92,7 +92,8 @@ export type UpdatePillStand = 'bottom' | 'top' | 'wait'
  * closes.
  */
 export function updatePillStands(input: { sheetOpen: boolean; windowOpen: boolean; pageHeld?: boolean; held?: boolean; signing?: boolean }): UpdatePillStand {
-  // A paper open to be signed (finding 836, `updatePillSigningHold.ts`): the pill waits on that page at every width.
+  // A paper open to be signed (finding 836, `updatePillSigningHold.ts`), or the skim's answer bar up (finding 865):
+  // the pill waits on that page at every width.
   if (input.signing && !input.held) return 'wait'
   if (input.windowOpen && !input.held) return 'wait'
   if (input.sheetOpen) return 'top'
