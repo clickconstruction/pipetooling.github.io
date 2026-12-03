@@ -434,5 +434,10 @@ describe('buildLegalPacket', () => {
     expect(legalLienClockWords({ ...a, suitLeft: -3 })).toEqual({ text: 'filed · served · year to sue ran out', tone: 'bad' })
     expect(legalLienClockWords({ ...a, served: false, suitLeft: 200 })).toEqual({ text: 'filed · not served · suit in 200d', tone: 'warn' })
     expect(legalLienClockWords({ ...a, released: true })).toEqual({ text: 'filed · released', tone: 'ok' })
+    // v2.9213, finding 831: a release saved with no county day leaves the lien standing; the county's day releases it.
+    const release = { ...(filed as Record<string, unknown>), id: 'rel', kind: 'release_of_record', filed_at: null as string | null, served_at: null, serve_due: null }
+    const withRelease = (r: typeof release) => buildLegalPacket(baseInput(onCommercialSite, { jobAddresses: [addr({})], clockSessions: [gpsSession('job-a', '2026-06-12')], lienFilings: [filed, r as never] })).paper.lienClock.find((c) => c.jobId === 'job-a')!
+    expect(withRelease(release).released).toBe(false)
+    expect(withRelease({ ...release, filed_at: '2027-01-08' }).released).toBe(true)
   })
 })

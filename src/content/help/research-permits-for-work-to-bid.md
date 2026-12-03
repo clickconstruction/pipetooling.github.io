@@ -87,7 +87,28 @@ The card says its band beside the title. Three lines under it say why. **Fits** 
 **Watch for.** None.
 :::
 
-The rules are the ones that already set the order of the deck. We want a new building of $250k or 5,000 square feet. We want it within 15 miles, from a builder we won with or marked Good. A remodel or an addition is acceptable. A job from $25k is acceptable, and a drive within 50 miles. Site work is likely not a fit. A job under $25k, a longer drive, or a permit older than 45 days is likely not a fit. A builder marked Avoid is likely not a fit. A builder we priced three bids for and never won is likely not a fit.
+The rules open on the ones that already set the order of the deck. We want a new building of $250k or 5,000 square feet. We want it within 15 miles, from a builder we won with or marked Good. A remodel or an addition is acceptable. A job from $25k is acceptable, and a drive within 50 miles. Site work is likely not a fit. A job under $25k, a longer drive, or a permit older than 45 days is likely not a fit. A builder marked Avoid is likely not a fit. A builder we priced three bids for and never won is likely not a fit.
+
+### Change what we want
+
+The rules are one sheet. The office and the estimators can change it. Press **What we want** over the deck to open the sheet.
+
+The sheet has a line for each subject and a column for each band. An underlined number is one you can change. A bold number follows from yours.
+
+:::steps
+
+1. Press an underlined number. It turns into a box with {{button:blue|Keep}} and **Cancel**.
+2. Type the new number. Dollars are typed in thousands, so 300 means $300k.
+3. Read the line under the box. It says how many permits on the skim would move, and between which bands.
+4. Press {{button:blue|Keep}}.
+
+:::
+
+The count covers the permits that wait in every city. The sheet refuses a number that makes no sense, and says why. *Acceptable* must reach farther than *We want it*.
+
+A kept change shows under the sheet with **Undo**. **Changes** lists every change with who made it and when. Press **Undo** beside a change to put the number back.
+
+A change is for everyone. The deck, the three presses and the counts on the Overview all read the new number.
 
 Two pictures sit at the top of the card. One is a street view of the address, with the month it was taken. The other is a map with the miles from the office. Press either one to open it in Google.
 
@@ -98,6 +119,25 @@ Nothing is typed. After a pass a dark bar offers four reasons. Tap one if you li
 Press the name beside **Who** to see who pulled it. Press the line beside **Property** to see the building. Both have **Investigate** and **Pass** at the foot.
 
 The count says how many are left. A permit stays in the deck until someone answers it. The Dashboard's **Needs you** card says when permits wait. It counts every city and names each one that has some. The Leader is asked first. The rest of the team is asked once a permit has waited two days. When none are left the card says so. Press **Dig in** to open the ones marked to investigate.
+
+### Pass the last band in one press
+
+Most permits in {{chip:gray|Likely not a fit}} are ones nobody would pursue. One press passes them together.
+
+:::steps
+
+1. Press the **Likely not a fit** band over the deck.
+2. Read the box under the three bands. It says how many permits the band holds.
+3. Read **Held back for a look**. Each permit there says why it is held.
+4. Press {{button:blue|Pass 11 of 13}}. The numbers on the press are your own.
+
+:::
+
+The press holds back a permit when another rule argues for it. A builder we won with is held. So is a builder marked Good. A size the sheet reads as We want it is held too. A held permit stays on the deck, and you answer it by hand.
+
+Each passed permit says *Passed on the skim: likely not a fit*, with the rule that put it there. Press **Undo** in the box to put them all back. A permit that could not be saved is named with the reason. The rest still pass.
+
+A teammate still sees each passed permit on a [second look](#take-a-second-look-at-what-someone-else-passed).
 
 ## Work the ones you are investigating
 

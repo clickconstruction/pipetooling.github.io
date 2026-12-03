@@ -9,6 +9,7 @@
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../offlineRecoveryState'
 import type { OverviewCounts, OverviewPart } from './funnelOverview'
 import { loadDeckCounts, loadHiringCounts, loadPermitBandCounts, loadPermitCounts, loadRollCounts } from './funnelOverviewIo'
+import { ensurePermitSheet, getPermitSheet } from '../research/permitSheetStore'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 
 export type FunnelPartState = { reading: boolean; failure: OfflineRecoveryLastError | null }
@@ -103,7 +104,9 @@ export async function readFunnelBands(reader: FunnelReader): Promise<void> {
   bandsReading = true
   const run = ++bandsRun
   try {
-    const bands = await loadPermitBandCounts(todayYmdInAppTz())
+    // The sheet as the office has changed it. A sheet that cannot be read is today's rules.
+    await ensurePermitSheet(reader.userId)
+    const bands = await loadPermitBandCounts(todayYmdInAppTz(), getPermitSheet().sheet)
     if (bandsRun !== run) return
     set({ ...snapshot, counts: { ...snapshot.counts, bands } })
   } catch {
