@@ -4558,8 +4558,10 @@ Its notes leave out the list a clock out wrote into them before v2.9158 (`weekRo
 Since v2.9290 a schedule block on the office job, on a day whose bids the person kept, reads **Bids · 9** on the Schedule's People view and on Dispatch Mode's Schedule tab, with the office job on hover (`lib/schedule/scheduleBidDays.ts`, `hooks/useScheduleBidDays.ts`, `contexts/ScheduleBidDaysContext.tsx`).
 A press on it opens the day's labels in a window (`schedule/ScheduleBidDayWindow.tsx`): a bid's number, its name and what was done, with no size and no time of day, and **Open the office job** behind them.
 The read is `list_schedule_bid_days` (v2.9289), one for the days on screen, for the five roles the Schedule opens for, so a superintendent reads the count and the labels.
+Since v2.9302 (punch list #475) `list_bid_hours` answers a bid's hours, a person a day, to whoever can open the bid, with no dollars and with nothing on screen reading it yet (`20261203231056_bid_hours_read.sql`).
+Its hours are of two kinds: a day's office hours split onto the bids the person kept, where the bid being changed keeps the clock and a bid added by hand takes the time said, and the hours clocked straight onto the bid.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
 ### Gap line (off the clock, between two sessions)
 The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).
