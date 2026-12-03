@@ -20,6 +20,21 @@ describe('the paper’s words', () => {
     expect(paperParagraphs({ signing_body_html: '<p>Placeholder {party} words.</p>', signing_body_format: 'html', blank_values: { party: 'x' } })).toEqual(['Placeholder {party} words.'])
   })
 
+  it('prints a blank nobody filled as a line to write on, with the words before it kept (v2.9281)', () => {
+    const line = '__________________'
+    expect(paperParagraphs({ signing_body_html: 'Company: [Company legal name]\nVendor: [Vendor legal name]\n\nProject [code name] at [address].', signing_body_format: 'plain' })).toEqual([`Company: ${line}`, `Vendor: ${line}`, `Project ${line} at ${line}.`])
+    expect(paperParagraphs({ signing_body_html: '<p><strong>Company:</strong> [Company legal name]</p>', signing_body_format: 'html' })).toEqual([`Company: ${line}`])
+    expect(paperParagraphs({ signing_body_html: '**Company:** [Company legal name]\n\n[Vendor legal name] and [code name]', signing_body_format: 'markdown' })).toEqual([`Company: ${line}`, `${line} and ${line}`])
+  })
+
+  it('fills the app’s own blanks first, and rules only what nobody filled', () => {
+    const line = '__________________'
+    const words = 'Project: {code_name}. Vendor: [Vendor legal name].'
+    expect(paperParagraphs({ signing_body_html: words, signing_body_format: 'plain', blank_values: { code_name: 'Sample Site A' } })).toEqual([`Project: Sample Site A. Vendor: ${line}.`])
+    // A value that holds a bracket of its own is a value, and is ruled like any other words: nothing kept says which it was.
+    expect(paperParagraphs({ signing_body_html: 'Section 4. [Reserved]\n[Signature page follows]', signing_body_format: 'plain' })).toEqual(['Section 4. [Reserved]', '[Signature page follows]'])
+  })
+
   it('reads a body of plain words as paragraphs', () => {
     expect(paperParagraphs({ signing_body_html: 'First.\n\nSecond line one\nSecond line two', signing_body_format: 'plain' })).toEqual(['First.', 'Second line one', 'Second line two'])
   })

@@ -11,6 +11,7 @@
 import { keptBlankValues } from './paperBlankValues.ts'
 import { fillPlainBlanks } from './plainPaperBlanks.ts'
 import { contractBodyToPlainText, type PdfLibLike } from './jobContractPdf.ts'
+import { ruleBlanksInText } from './paperRuledBlanks.ts'
 
 const PAGE_W = 612
 const PAGE_H = 792
@@ -93,7 +94,9 @@ export function paperParagraphs(row: PaperWordsRow): string[] {
   // A plain paper's blanks print as the copy kept them at its signature (punch list #457, step 2d). A copy not yet
   // signed keeps none, so its PDF shows a blank as written: it is the office's own look at a waiting copy.
   const words = fillPlainBlanks(row.signing_body_html, keptBlankValues(row.blank_values), row.signing_body_format).body
-  const text = contractBodyToPlainText(words, row.signing_body_format)
+  // A blank nobody filled, a name in square brackets, prints as a line to write on (v2.9281). The app's own blanks are
+  // filled first, and the words are made plain first: a line of underscores in Markdown source is a mark of its own.
+  const text = ruleBlanksInText(contractBodyToPlainText(words, row.signing_body_format), { markdown: row.signing_body_format === 'markdown' })
   if (!text) return []
   return text
     .split(/\n{2,}/)

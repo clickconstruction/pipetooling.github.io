@@ -26,7 +26,7 @@ import { carryingDay, carryingSentence, receiptsConfidence } from '../lib/bridge
 import { BridgeCashConfidence } from '../components/bridge/BridgeCashConfidence'
 import { buildSoftNumbers } from '../lib/bridge/softNumbers'
 import { BridgeSoftNumbers } from '../components/bridge/BridgeSoftNumbers'
-import { doorFromSearch, searchAfterDoor, type DoorId } from '../lib/bridge/doors'
+import { DESK_PARAM, deskFromSearch, doorFromSearch, searchAfterDoor, searchWithoutDesk, type DoorId } from '../lib/bridge/doors'
 import { BRIDGE_DOOR_PANEL_ID, BridgeDoors } from '../components/bridge/BridgeDoors'
 import { MONEY_LIST_DAYS, laterPress, listWindow } from '../lib/bridge/moneyLists'
 import { peopleSummary } from '../lib/bridge/peopleStrip'
@@ -1418,17 +1418,50 @@ export default function Bridge() {
     },
     [setSearchParams, softCount],
   )
+  // A desk's address (punch list #463, step 3): a step's desk rides in the address as `?desk=build`, so a press on
+  // another page can open the desk and not only the Bridge. A press here writes the address and the address opens the
+  // desk, once its figures are read. A step whose desk cannot be read stays shut. Shutting a desk takes it off the address.
+  const deskAsked = deskFromSearch(searchParams.get(DESK_PARAM))
+  const collectReady = fin.data != null
+  const billReady = billPile != null
+  const buildReady = buildInputs != null && weeksInputs != null
+  const demandReady = demand != null
+  useEffect(() => {
+    if (!deskAsked) return
+    setCollectOpen(deskAsked === 'collect' && collectReady)
+    setBillOpen(deskAsked === 'bill' && billReady)
+    setBuildOpen(deskAsked === 'build' && buildReady)
+    setMarketOpen(deskAsked === 'market' && demandReady)
+    setSalesOpen(deskAsked === 'sales' && demandReady)
+  }, [deskAsked, collectReady, billReady, buildReady, demandReady])
+  const askDesk = useCallback(
+    (id: StageId) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          next.set(DESK_PARAM, id)
+          return next
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
+  const shutDesk = useCallback(
+    (shut: (open: boolean) => void) => {
+      shut(false)
+      setSearchParams((prev) => (prev.has(DESK_PARAM) ? new URLSearchParams(searchWithoutDesk(prev.toString())) : prev), { replace: true })
+    },
+    [setSearchParams],
+  )
   // A press on a section of the strip opens that step's desk, the window its card's Break it down opens. A step whose
   // desk cannot be read yet opens The flow, where its card says why.
   const openStageDesk = useCallback(
     (id: StageId) => {
-      if (id === 'collect' && fin.data) setCollectOpen(true)
-      else if (id === 'bill' && billPile) setBillOpen(true)
-      else if (id === 'build' && buildInputs && weeksInputs) setBuildOpen(true)
-      else if ((id === 'market' || id === 'sales') && demand) (id === 'market' ? setMarketOpen : setSalesOpen)(true)
+      if (id === 'collect' ? collectReady : id === 'bill' ? billReady : id === 'build' ? buildReady : demandReady) askDesk(id)
       else pressDoor('flow', { keepOpen: true })
     },
-    [fin.data, billPile, buildInputs, weeksInputs, demand, pressDoor],
+    [collectReady, billReady, buildReady, demandReady, askDesk, pressDoor],
   )
   useEffect(() => {
     if (!doorScroll) return
@@ -1581,11 +1614,11 @@ export default function Bridge() {
               onPick={setPickedStage}
               onOrder={setOrderFor}
               desks={{
-                ...(fin.data ? { collect: { label: 'Break it down', onPress: () => setCollectOpen(true) } } : {}),
-                ...(billPile ? { bill: { label: 'Break it down', onPress: () => setBillOpen(true) } } : {}),
-                ...(buildInputs && weeksInputs ? { build: { label: 'Break it down', onPress: () => setBuildOpen(true) } } : {}),
-                ...(demand ? { market: { label: 'Break it down', onPress: () => setMarketOpen(true) } } : {}),
-                ...(demand ? { sales: { label: 'Break it down', onPress: () => setSalesOpen(true) } } : {}),
+                ...(fin.data ? { collect: { label: 'Break it down', onPress: () => askDesk('collect') } } : {}),
+                ...(billPile ? { bill: { label: 'Break it down', onPress: () => askDesk('bill') } } : {}),
+                ...(buildInputs && weeksInputs ? { build: { label: 'Break it down', onPress: () => askDesk('build') } } : {}),
+                ...(demand ? { market: { label: 'Break it down', onPress: () => askDesk('market') } } : {}),
+                ...(demand ? { sales: { label: 'Break it down', onPress: () => askDesk('sales') } } : {}),
               }}
             />
           )}
@@ -1618,7 +1651,7 @@ export default function Bridge() {
               link={litLink}
               status={deskStatus({ link: litLink, linkId: stageFlow.linkId })}
               todayReading={deskReading}
-              door={litLink === 'collect' && fin.data ? { label: 'Break it down', onPress: () => setCollectOpen(true) } : undefined}
+              door={litLink === 'collect' && fin.data ? { label: 'Break it down', onPress: () => askDesk('collect') } : undefined}
               onGoToCall={() => setDoorScroll((d) => ({ id: 'bridge-week', n: (d?.n ?? 0) + 1 }))}
               moves={deskList.moves}
               movesFoot={deskList.foot}
@@ -1966,7 +1999,7 @@ export default function Bridge() {
                 arDoor={OWED_DOORS.billing}
                 focusPayerKey={collectFocus}
                 onClose={() => {
-                  setCollectOpen(false)
+                  shutDesk(setCollectOpen)
                   setCollectFocus(null)
                 }}
                 sheet={collectPlan?.sheet ?? null}
@@ -1980,7 +2013,7 @@ export default function Bridge() {
                 }}
               />
             ) : (
-              <div onClick={() => setCollectOpen(false)} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', zIndex: 750, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--app-top-chrome, 0px)) 16px 16px' }} data-testid="bridge-collect-desk-loading">
+              <div onClick={() => shutDesk(setCollectOpen)} style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.45)', zIndex: 750, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'calc(16px + var(--app-top-chrome, 0px)) 16px 16px' }} data-testid="bridge-collect-desk-loading">
                 <div role="dialog" aria-modal="true" aria-label="Collect, broken down" style={{ background: 'var(--surface)', color: 'var(--text)', borderRadius: 12, padding: '1rem 1.4rem', border: '1px solid var(--border)' }}>Reading the pile…</div>
               </div>
             )
@@ -1992,7 +2025,7 @@ export default function Bridge() {
               error={billReadsError}
               isLink={stageFlow?.linkId === 'bill'}
               readStamp={`${new Date(`${data.todayYmd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}, ${md(data.todayYmd)} · pay week ${formatPayWeekLabel(payWeekContaining(data.todayYmd))}`}
-              onClose={() => setBillOpen(false)}
+              onClose={() => shutDesk(setBillOpen)}
             />
           )}
           {buildOpen && data && buildDesk && (
@@ -2002,7 +2035,7 @@ export default function Bridge() {
               readError={buildReadError}
               isLink={stageFlow?.linkId === 'build'}
               readStamp={`${new Date(`${data.todayYmd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}, ${md(data.todayYmd)} · pay week ${formatPayWeekLabel(payWeekContaining(data.todayYmd))}`}
-              onClose={() => setBuildOpen(false)}
+              onClose={() => shutDesk(setBuildOpen)}
               onSavePct={savePct}
               onWaitsChanged={reloadBuildWaits}
             />
@@ -2021,7 +2054,7 @@ export default function Bridge() {
               estimates={estimatesSent}
               todayYmd={data.todayYmd}
               readStamp={`${new Date(`${data.todayYmd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}, ${md(data.todayYmd)} · pay week ${formatPayWeekLabel(payWeekContaining(data.todayYmd))}`}
-              onClose={() => setMarketOpen(false)}
+              onClose={() => shutDesk(setMarketOpen)}
             />
           )}
           {salesOpen && data && (
@@ -2035,7 +2068,7 @@ export default function Bridge() {
               bidWins={bidWins}
               estimateWins={estimateWins}
               readStamp={`${new Date(`${data.todayYmd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}, ${md(data.todayYmd)} · pay week ${formatPayWeekLabel(payWeekContaining(data.todayYmd))}`}
-              onClose={() => setSalesOpen(false)}
+              onClose={() => shutDesk(setSalesOpen)}
             />
           )}
           {order && <BridgeOrderModal order={order} note={dialMoved && dialReading ? `at the dial’s pace, ${dialReading.valueText}` : 'at today’s pace'} onClose={closeOrder} />}

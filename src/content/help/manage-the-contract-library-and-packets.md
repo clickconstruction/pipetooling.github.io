@@ -205,6 +205,38 @@ A blank with no value holds the send. The send window names each empty blank and
 
 A value can change while a signer has the paper open. Their page then says the paper changed. They press **Reload** and read the new value before they sign.
 
+## A blank nobody fills
+
+Some blanks are filled by pen, not by the app. Type a name in square brackets where the line should go, like `[Vendor legal name]`.
+
+The signer never reads the brackets. They read a ruled line to write on. The words before the line stay as you typed them.
+
+:::example What you type, and what the signer reads
+You type: Company: `[Company legal name]`
+
+The signer reads: Company: __________________
+:::
+
+The line shows in four places.
+
+- The signer's page.
+- The PDF, signed or still waiting.
+- The signed record.
+- **Preview**, the page that prints.
+
+**Edit**, **View** and **History** keep the name in brackets, so you can tell what each line stands for. **Download** on the preview keeps the name too, since that file is for editing.
+
+**Read the paper** in the send window draws the lines as the signer reads them. Under the paper it names each blank that nothing fills.
+
+A name is short and starts with a letter. It holds letters, numbers and spaces. These stay as typed, since they are the paper's own words.
+
+- A tick box, like `[x]`.
+- A footnote, like `[1]`.
+- A lawyer's mark, like `[sic]`, `[Reserved]` or `[Signature page follows]`.
+- A bracket that touches a letter, like `employee[s]`.
+
+Nothing is typed into a ruled line in the app. A signer who signs here leaves the line empty. To fill it by pen, print the PDF or the preview.
+
 ## Packets: bundles you assign as a set
 
 A **packet** is a named bundle of library documents, like *All Teammates*. It was previously called a template. You assign it to a person in one step.

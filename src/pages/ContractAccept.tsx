@@ -10,6 +10,7 @@ import EstimateCustomerThankYou from '../components/estimates/EstimateCustomerTh
 import { ContractAcceptSignatureForm } from '../components/contracts/ContractAcceptSignatureForm'
 import { contractBodyHasRenderableDisplay } from '../lib/contractBodyFormat'
 import { ContractBodyDisplay } from '../components/contracts/ContractBodyDisplay'
+import { PaperReadBox } from '../components/contracts/PaperReadBox'
 import { ClausePaper } from '../components/contracts/ClausePaper'
 import { CLAUSE_SIGN_WORDS, clauseView, type ClausePaperPayload } from '../lib/contracts/clauseSign'
 import type { EstimateAcceptSubmitPayload } from '../components/estimates/EstimateAcceptBody'
@@ -105,6 +106,17 @@ type LoadPayload = {
    * asks where the signed copy goes, after the paper, and sends the answer with the signature.
    */
   asks_reach: boolean
+}
+
+/** The box a signer reads a paper's words in: half a screen tall, scrolling, until **Full screen** opens it. */
+const PAPER_BOX: CSSProperties = {
+  maxHeight: 'min(50vh, 420px)',
+  overflow: 'auto',
+  border: '1px solid var(--border)',
+  borderRadius: 8,
+  padding: '1rem',
+  background: 'var(--bg-subtle)',
+  fontSize: '0.9rem',
 }
 
 export default function ContractAccept() {
@@ -668,8 +680,10 @@ export default function ContractAccept() {
               {hasRenderableSigningBody ? (
                 <details>
                   <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem' }}>{CLAUSE_SIGN_WORDS[paperLang].full}</summary>
-                  <div style={{ maxHeight: 'min(50vh, 420px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem', background: 'var(--bg-subtle)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                    <ContractBodyDisplay format={payload.signing_body_format} bodyHtml={payload.signing_body_html} />
+                  <div style={{ marginTop: '0.5rem' }}>
+                    <PaperReadBox paperName={payload.document_name} lang={paperLang} testId="contract-accept-clause-words" boxStyle={PAPER_BOX}>
+                      <ContractBodyDisplay format={payload.signing_body_format} bodyHtml={payload.signing_body_html} ruleBlanks />
+                    </PaperReadBox>
                   </div>
                 </details>
               ) : null}
@@ -677,22 +691,15 @@ export default function ContractAccept() {
           ) : null}
 
           {hasRenderableSigningBody && !payload.form && !payload.clause_paper ? (
-            <div
-              style={{
-                maxHeight: 'min(50vh, 420px)',
-                overflow: 'auto',
-                border: '1px solid var(--border)',
-                borderRadius: 8,
-                padding: '1rem',
-                background: 'var(--bg-subtle)',
-                fontSize: '0.9rem',
-                marginBottom: '0.5rem',
-              }}
-            >
-              <ContractBodyDisplay
-                format={payload.signing_body_format}
-                bodyHtml={payload.signing_body_html}
-              />
+            // The paper's box, with Full screen over it (v2.9279): the same paper over the whole window, and back.
+            <div style={{ marginBottom: '0.5rem' }}>
+              <PaperReadBox paperName={payload.document_name} testId="contract-accept-paper" boxStyle={PAPER_BOX}>
+                <ContractBodyDisplay
+                  format={payload.signing_body_format}
+                  bodyHtml={payload.signing_body_html}
+                  ruleBlanks
+                />
+              </PaperReadBox>
             </div>
           ) : null}
 

@@ -556,7 +556,7 @@ export function PersonContractSignedRecordModal({
                 <details style={{ marginBottom: '0.75rem' }}>
                   <summary style={{ cursor: 'pointer', fontWeight: 600, fontSize: '0.9rem' }}>The full agreement</summary>
                   <div style={{ maxHeight: 'min(50vh, 420px)', overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem', background: 'var(--bg-subtle)', fontSize: '0.9rem', marginTop: '0.5rem' }}>
-                    <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} />
+                    <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} ruleBlanks />
                   </div>
                 </details>
               ) : null}
@@ -574,7 +574,7 @@ export function PersonContractSignedRecordModal({
                     marginBottom: '0.75rem',
                   }}
                 >
-                  <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} />
+                  <ContractBodyDisplay format={row.signing_body_format} bodyHtml={signedCopyWords(row.signing_body_html, row.signing_body_format, row.blank_values)} ruleBlanks />
                 </div>
               ) : null}
 

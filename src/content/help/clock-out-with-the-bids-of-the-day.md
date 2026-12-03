@@ -60,6 +60,8 @@ The sheet says **The app saw no bid today.** Add the bids you worked on, or type
 
 My Time on your dashboard has the same list under **Your bids today**. Keep the list there if you are on salary, or if your day ended without the clock-out sheet. See [Keep the bids you worked on today](/help/see-the-time-i-have-added-up#keep-the-bids-you-worked-on-today).
 
+Job Mode has the list too. While you are clocked in on the office job, the top of the Job Mode card reads {{chip:gray|Bids · 3}}. The number is the bids you changed today. Press it to open **Your bids today**, then press {{button:green|Keep my list · 3 bids}}.
+
 ## What the app can see
 
 The app sees a bid you change. The app also sees a bid you have open on the Bids page while you press, type or scroll.

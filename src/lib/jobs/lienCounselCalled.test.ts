@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { COUNSEL_CALLED_FIELD, COUNSEL_ROW_PRESS, buildCounselWindow, counselCalledFoot, counselCalledNow, counselCalledPatch, counselCalledToast, counselDayProblem, readCounselCalled } from './lienCounselCalled'
+import { plainWordsFailures } from '../plainWords'
+import { COUNSEL_CALLED_DOOR, COUNSEL_CALLED_FIELD, COUNSEL_CALLED_NONE, COUNSEL_CALLED_NOTE, COUNSEL_CALLED_OFFICE_ONLY, COUNSEL_CALLED_SUB, COUNSEL_CALLED_TITLE, COUNSEL_ROW_PRESS, COUNSEL_TAKE_BACK, buildCounselWindow, counselCalledFoot, counselCalledNow, counselCalledPatch, counselCalledRow, counselCalledToast, counselDayProblem, counselTakeBackToast, readCounselCalled } from './lienCounselCalled'
 
 // Every name, job and day here is made up. Today is 2026-12-02.
 const TODAY = '2026-12-02'
@@ -47,5 +48,25 @@ describe('the call to counsel, kept on the lien (v2.9207, punch list #472 step 8
     expect(COUNSEL_ROW_PRESS).toBe('Call counsel ›')
     expect([counselCalledFoot(0), counselCalledFoot(2)]).toEqual(['', 'called on 2'])
     expect(counselCalledToast('1203', '2026-12-01', TODAY)).toBe('Recorded on 1203: counsel was called Dec 1.')
+  })
+})
+
+describe('the way back for a recorded call (v2.9271, punch list #472 step 8’s rule)', () => {
+  const call = counselCalledNow('2026-12-01', WHO, AT)
+
+  it('each called lien is a row with its job, the day of the call and who recorded it', () => {
+    expect(counselCalledRow({ affidavitId: 'a1203', jobNumber: '1203', jobName: ' ZZ Test Oak St ', call }, TODAY)).toEqual({ affidavitId: 'a1203', job: '1203 · ZZ Test Oak St', say: 'Called Dec 1. Alex Rivera recorded it.' })
+    // A call from another year says its year, and a call with no name says the day alone.
+    expect(counselCalledRow({ affidavitId: 'a1', jobNumber: '1203', jobName: '', call: { ...call, ymd: '2025-12-01', name: ' ' } }, TODAY)).toEqual({ affidavitId: 'a1', job: '1203', say: 'Called Dec 1, 2025.' })
+  })
+
+  it('the door, the press and the toast name their act', () => {
+    expect([COUNSEL_CALLED_DOOR, COUNSEL_CALLED_TITLE, COUNSEL_TAKE_BACK]).toEqual(['Show ›', 'Counsel was called', 'Take the call back'])
+    expect(counselTakeBackToast('1203')).toBe('The call to counsel is off 1203. It is back in To do.')
+    expect(counselTakeBackToast('')).toBe('The call to counsel is off the lien. It is back in To do.')
+  })
+
+  it('every sentence a first-timer reads is in plain words', () => {
+    for (const words of [COUNSEL_CALLED_SUB, COUNSEL_CALLED_NOTE, COUNSEL_CALLED_NONE, COUNSEL_CALLED_OFFICE_ONLY, counselTakeBackToast('1203'), counselCalledRow({ affidavitId: 'a', jobNumber: '1203', jobName: 'ZZ Test', call }, TODAY).say]) expect(plainWordsFailures(words)).toEqual([])
   })
 })

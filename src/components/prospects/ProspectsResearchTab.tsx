@@ -60,9 +60,10 @@ import { PermitMarket } from './PermitMarket'
 import { PermitCountStrip } from './PermitCountStrip'
 import { usePermitCityQuiet } from '../../hooks/usePermitCityQuiet'
 import { cityPickerTitle, cityPickerWords, isQuiet } from '../../lib/research/permitQuiet'
+import { EVERY_CITY, everyCityWords } from '../../lib/research/builderShare'
 import { keepFromPassedReason } from '../../lib/research/permitHistory'
 import { readLastCity, writeLastCity } from '../../lib/research/permitCityDoors'
-import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithSheet, readPermitsLink } from '../../lib/research/permitsLink'
+import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithSheet, readPermitsLink } from '../../lib/research/permitsLink'
 import { secondLookCount, secondLookSegmentWords, showsSecondLookSegment } from '../../lib/research/permitSecondLook'
 import { notPursuingVerdict, placeCounts, pursueReason, stripCounts, type SkimLive } from '../../lib/research/permitBuilders'
 import { GoogleSearchPress } from './GoogleSearchPress'
@@ -166,6 +167,13 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
     writeLastCity(next)
     setCityState(next)
   }
+  // Builders reads every city at once (punch list #465, call 4): a company's whole book is the point. It is the
+  // picker's first choice on that view, and the one the list opens on unless the address asked for a city, or for
+  // the **Looks like a customer** chip, which is one city's.
+  const [buildersEveryCity, setBuildersEveryCity] = useState<boolean>(() => !door.city && !door.looks)
+  // A company's profile covers every city (call 4), so the list behind it reads them all while one is open.
+  const profileOpen = readPermitsLink(searchParams).builder != null
+  const buildersOfEveryCity = (buildersEveryCity || profileOpen) && view === 'builders'
   const [windowDays, setWindowDays] = useState<ResearchWindow>(30)
   const [residential, setResidential] = useState(false)
   const [showing, setShowing] = useState<ResearchShowing>('waiting')
@@ -409,7 +417,26 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
         <span style={{ fontWeight: 600, fontSize: '1rem' }}>Permits</span>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span className="sr-only" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>City</span>
-          <select aria-label="City" title={cityPickerTitle(city, quietByCity[city], todayYmd)} value={city} onChange={(e) => setCity(e.target.value)} style={{ ...selectStyle, ...quietSelect }}>
+          <select
+            aria-label="City"
+            title={buildersOfEveryCity ? 'Builders reads every city at once. Pick a city to see it alone.' : cityPickerTitle(city, quietByCity[city], todayYmd)}
+            value={buildersOfEveryCity ? EVERY_CITY : city}
+            onChange={(e) => {
+              const picked = e.target.value
+              setBuildersEveryCity(picked === EVERY_CITY)
+              if (picked !== EVERY_CITY) {
+                setCity(picked)
+                // A city picked over a profile goes back to that city's list.
+                if (profileOpen) setSearchParams(permitsLinkWithBuilder(searchParams, null), { replace: true })
+              }
+            }}
+            style={buildersOfEveryCity ? selectStyle : { ...selectStyle, ...quietSelect }}
+          >
+            {view === 'builders' && (
+              <option value={EVERY_CITY} style={cityOptionStyle}>
+                {everyCityWords(RESEARCH_CITIES.length)}
+              </option>
+            )}
             {RESEARCH_CITIES.map((c) => (
               <option key={c} value={c} style={cityOptionStyle}>
                 {cityPickerWords(c, quietByCity[c], todayYmd)}
@@ -594,7 +621,7 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
           <PermitPlaceList place={view} rows={allRows} floor={floor} me={authUserId} todayYmd={todayYmd} researchers={researchers} busyId={busyId} onOpen={setDigRow} onHandTo={handTo} onPutBack={putBack} onKeep={keepFromPassed} onSkim={() => setView('skim')} onInvestigating={() => setView('kept')} isMobile={isMobile} leadDecks={leadDecks} />
         ))}
 
-      {view === 'builders' && <PermitBuilders city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} onChanged={() => void loadAll()} />}
+      {view === 'builders' && <PermitBuilders city={city} cities={buildersOfEveryCity ? RESEARCH_CITIES : undefined} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} onChanged={() => void loadAll()} />}
 
       {view === 'market' && (
         <PermitMarket

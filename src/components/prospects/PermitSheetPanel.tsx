@@ -4,27 +4,38 @@
  * would move on the skim before it is kept, and is refused in words when it makes no sense. A kept
  * change can be undone, and the record under the sheet says who changed what.
  *
- * The lists of kinds of work and the Never line are read from the sheet and not yet changed here.
+ * The picks are changed the same way: a kind of work is pressed and moved to another band, and the
+ * Never line is pressed and switched. Each says what it would move before it is kept.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChangeableValue, ValueSentence, ValuesLegend, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { usePermitSheet } from '../../hooks/usePermitSheet'
 import { BANDS, BAND_WORDS, type BandKey } from '../../lib/research/permitBand'
 import {
+  SHEET_NEVER_CHOICES,
+  SHEET_SAME_PICK_WORDS,
   SHEET_SAME_WORDS,
   sheetChangeWords,
   sheetField,
-  sheetKindsWords,
+  sheetKindBand,
+  sheetKindMovedWords,
+  sheetKindNoun,
+  sheetKindPreviewWords,
+  sheetKindRefusal,
+  sheetKindsOf,
   sheetMovedWords,
   sheetMoves,
   sheetNumber,
   sheetNumberFromField,
   sheetNumberName,
+  sheetNeverPreviewWords,
   sheetNumberWords,
   sheetPreviewWords,
   sheetRecord,
   sheetRefusal,
   sheetUndoInsert,
+  withSheetKind,
+  withSheetNever,
   withSheetNumber,
   isSheetNumberKey,
   type SheetChangeRow,
@@ -32,7 +43,7 @@ import {
   type SheetNumberKey,
 } from '../../lib/research/permitSheet'
 import { loadSkimDecks } from '../../lib/research/permitSheetIo'
-import { ensurePermitSheet, keepSheetNumber, undoSheetChange } from '../../lib/research/permitSheetStore'
+import { ensurePermitSheet, keepSheetKind, keepSheetNever, keepSheetNumber, undoSheetChange, undoSheetChanges } from '../../lib/research/permitSheetStore'
 import { plainSentence } from '../../lib/valuesInPlace'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { formatDenverDateTimeShort } from '../../utils/dateUtils'
@@ -44,6 +55,13 @@ const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8125rem'
 const wordPress: CSSProperties = { background: 'none', border: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', fontSize: 'inherit', textDecoration: 'underline', cursor: 'pointer' }
 
 type SheetLineCells = { name: string; cells: Record<BandKey, ReactNode> }
+
+const isBand = (draft: string): draft is BandKey => (BANDS as readonly string[]).includes(draft)
+const capital = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1)
+const refused = (why: string) => <span style={{ color: 'var(--text-red-700)' }}>{why}</span>
+
+/** What was just kept: the rows written, what they did in a sentence, and what an undo of them would say. */
+type Kept = { rows: SheetChangeRow[]; words: string | null; moved: string; undone: boolean; undoWords?: string }
 
 /** The skim's decks, read once when the sheet opens: what a change would move is counted over them. */
 type DecksState = { state: 'reading' } | { state: 'held'; decks: SheetDeck[] } | { state: 'failed' }
@@ -62,7 +80,7 @@ export function PermitSheetPanel({
 }) {
   const { sheet, rows, failure } = usePermitSheet(userId)
   const [decks, setDecks] = useState<DecksState>({ state: 'reading' })
-  const [kept, setKept] = useState<{ row: SheetChangeRow; moved: string; undone: boolean } | null>(null)
+  const [kept, setKept] = useState<Kept | null>(null)
   const [undoFailed, setUndoFailed] = useState<string | null>(null)
   const [undoing, setUndoing] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -87,17 +105,60 @@ export function PermitSheetPanel({
       const moved = held ? sheetMovedWords(sheetMoves(held, sheet, withSheetNumber(sheet, key, value))) : ''
       setUndoFailed(null)
       const row = await keepSheetNumber(key, value)
-      setKept({ row, moved, undone: false })
+      setKept({ rows: [row], words: sheetChangeWords(row), moved, undone: false })
     },
     [held, sheet],
   )
+
+  /** Move a kind of work to a band: the lists that change are kept as one write, and one Undo puts them back. */
+  const keepKind = useCallback(
+    async (kind: string, band: BandKey) => {
+      const from = sheetKindBand(sheet, kind)
+      const moved = held ? sheetMovedWords(sheetMoves(held, sheet, withSheetKind(sheet, kind, band))) : ''
+      setUndoFailed(null)
+      const rows = await keepSheetKind(kind, band)
+      setKept({ rows, words: sheetKindMovedWords(kind, from, band), moved, undone: false, undoWords: sheetKindMovedWords(kind, band, from) })
+    },
+    [held, sheet],
+  )
+
+  const keepNever = useCallback(
+    async (on: boolean) => {
+      const moved = held ? sheetMovedWords(sheetMoves(held, sheet, withSheetNever(sheet, on))) : ''
+      setUndoFailed(null)
+      const row = await keepSheetNever(on)
+      setKept({ rows: [row], words: sheetChangeWords(row), moved, undone: false })
+    },
+    [held, sheet],
+  )
+
+  /** Undo what was just kept: every row of it, as one write when it is more than one. */
+  const undoKept = useCallback(async (was: Kept) => {
+    const first = was.rows[0]
+    if (!first) return
+    setUndoFailed(null)
+    setUndoing(first.id)
+    try {
+      if (was.rows.length === 1) {
+        const back = await undoSheetChange(first)
+        if (back) setKept({ rows: [back], words: sheetChangeWords(back), moved: '', undone: true })
+      } else {
+        const back = await undoSheetChanges(was.rows)
+        if (back.length > 0) setKept({ rows: back, words: was.undoWords ?? null, moved: '', undone: true })
+      }
+    } catch (e) {
+      setUndoFailed(formatErrorMessage(e))
+    } finally {
+      setUndoing(null)
+    }
+  }, [])
 
   const undo = useCallback(async (row: SheetChangeRow) => {
     setUndoFailed(null)
     setUndoing(row.id)
     try {
       const back = await undoSheetChange(row)
-      if (back) setKept({ row: back, moved: '', undone: true })
+      if (back) setKept({ rows: [back], words: sheetChangeWords(back), moved: '', undone: true })
     } catch (e) {
       setUndoFailed(formatErrorMessage(e))
     } finally {
@@ -124,7 +185,7 @@ export function PermitSheetPanel({
           if (value == null) return null
           // The refusal is said while a person types, so nobody presses Keep to find out. Keep says it again.
           const no = sheetRefusal(sheet, key, value)
-          if (no) return <span style={{ color: 'var(--text-red-700)' }}>{no}</span>
+          if (no) return refused(no)
           if (value === sheetNumber(sheet, key)) return SHEET_SAME_WORDS
           return <ValueSentence text={sheetPreviewWords(sheet, key, value, held ? sheetMoves(held, sheet, withSheetNumber(sheet, key, value)) : null)} />
         }}
@@ -139,10 +200,42 @@ export function PermitSheetPanel({
   /** The words after a number. They step aside while its field is open, so the line under the field ends the cell. */
   const tail = (words: string) => <span data-sheet-tail>{words}</span>
   const worked = (key: SheetNumberKey) => <WorkedOutValue>{sheetNumberWords(key, sheetNumber(sheet, key))}</WorkedOutValue>
-  const kinds = (list: readonly string[]) => sheetKindsWords(list) ?? 'Nothing named'
+  /** A kind of work, pressed to move it to another band. */
+  const kindPick = (kind: string, first: boolean) => (
+    <ChangeableValue
+      text={first ? capital(sheetKindNoun(kind)) : sheetKindNoun(kind)}
+      label={`the band for ${sheetKindNoun(kind)}`}
+      type="choice"
+      value={sheetKindBand(sheet, kind) ?? ''}
+      choices={BANDS.map((b) => ({ value: b, label: BAND_WORDS[b] }))}
+      check={(draft) => (isBand(draft) ? sheetKindRefusal(sheet, kind, draft) : null)}
+      preview={(draft) => {
+        if (!isBand(draft)) return null
+        const no = sheetKindRefusal(sheet, kind, draft)
+        if (no) return refused(no)
+        if (draft === sheetKindBand(sheet, kind)) return SHEET_SAME_PICK_WORDS
+        return <ValueSentence text={sheetKindPreviewWords(sheet, kind, draft, held ? sheetMoves(held, sheet, withSheetKind(sheet, kind, draft)) : null)} />
+      }}
+      onKeep={async (draft) => {
+        if (isBand(draft)) await keepKind(kind, draft)
+      }}
+    />
+  )
+  /** The kinds of work a band holds, as one line: *An addition or a remodel*, each its own press. */
+  const kinds = (band: BandKey | null) => {
+    const list = sheetKindsOf(sheet, band)
+    if (list.length === 0) return 'Nothing named'
+    return list.map((kind, i) => (
+      <Fragment key={kind}>
+        {i === 0 ? '' : i === list.length - 1 ? ' or ' : ', '}
+        {kindPick(kind, i === 0)}
+      </Fragment>
+    ))
+  }
+  const noBand = sheetKindsOf(sheet, null)
 
   const lines: SheetLineCells[] = [
-    { name: 'Kind of work', cells: { want: kinds(sheet.wantKinds), acceptable: kinds(sheet.acceptableKinds), not_fit: kinds(sheet.notFitKinds) } },
+    { name: 'Kind of work', cells: { want: kinds('want'), acceptable: kinds('acceptable'), not_fit: kinds('not_fit') } },
     {
       name: 'Size',
       cells: {
@@ -197,7 +290,8 @@ export function PermitSheetPanel({
 
   const bandHead = (b: BandKey): CSSProperties => ({ borderLeft: `3px solid ${BAND_EDGE[b]}`, paddingLeft: 8, fontWeight: 700, fontSize: '0.8125rem' })
   const cell: CSSProperties = { padding: '8px 10px', minWidth: 0, lineHeight: 1.6 }
-  const keptWords = kept ? sheetChangeWords(kept.row) : null
+  const keptWords = kept?.words ?? null
+  const keptId = kept?.rows[0]?.id ?? null
 
   return (
     <section aria-label="What we want" data-permit-sheet style={{ display: 'flex', flexDirection: 'column', gap: 10, border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: isMobile ? 10 : 14 }}>
@@ -255,9 +349,30 @@ export function PermitSheetPanel({
         </div>
       )}
 
+      {noBand.length > 0 && (
+        <div style={{ fontSize: '0.875rem', lineHeight: 1.6 }}>
+          <b>In no band.</b> {kinds(null)}. The kind of work lowers no permit until it is given a band.
+        </div>
+      )}
+
       <div style={{ fontSize: '0.875rem', lineHeight: 1.6 }}>
         <b>Never, whatever else.</b>{' '}
-        {sheet.neverFilesForOthers ? 'A name that only files permits for others. It lands in the last band with a red flag.' : 'The Never list is switched off, so a name that only files permits for others is read like any other.'}
+        <ChangeableValue
+          text="A name that only files permits for others"
+          label="the Never line"
+          type="choice"
+          value={sheet.neverFilesForOthers ? 'on' : 'off'}
+          choices={SHEET_NEVER_CHOICES}
+          preview={(draft) => {
+            const on = draft === 'on'
+            if (on === sheet.neverFilesForOthers) return SHEET_SAME_PICK_WORDS
+            return <ValueSentence text={sheetNeverPreviewWords(on, held ? sheetMoves(held, sheet, withSheetNever(sheet, on)) : null)} />
+          }}
+          onKeep={async (draft) => {
+            await keepNever(draft === 'on')
+          }}
+        />{' '}
+        <span data-sheet-tail>{sheet.neverFilesForOthers ? 'lands in the last band with a red flag.' : 'is read like any other. The line is switched off.'}</span>
       </div>
 
       <div style={muted}>
@@ -272,8 +387,8 @@ export function PermitSheetPanel({
             <ValueSentence text={keptWords} /> {kept.moved ? <ValueSentence text={kept.moved} /> : null}
           </span>
           {!kept.undone && (
-            <button type="button" disabled={undoing === kept.row.id} style={{ ...wordPress, minHeight: isMobile ? 44 : undefined }} onClick={() => void undo(kept.row)}>
-              {undoing === kept.row.id ? 'Undoing…' : 'Undo'}
+            <button type="button" disabled={undoing === keptId} style={{ ...wordPress, minHeight: isMobile ? 44 : undefined }} onClick={() => void undoKept(kept)}>
+              {undoing === keptId ? 'Undoing…' : 'Undo'}
             </button>
           )}
         </div>

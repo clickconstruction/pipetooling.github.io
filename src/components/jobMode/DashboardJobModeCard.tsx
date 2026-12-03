@@ -72,6 +72,8 @@ import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { JobModePressBar } from './JobModePressBar'
 import { JobModeOnBreak } from './JobModeOnBreak'
+import { JobModeBidsPress, JobModeBidsWindow } from './JobModeBidsPress'
+import { useJobModeBids } from '../../hooks/useJobModeBids'
 import { useClockBreakDoor } from '../../contexts/ClockBreakDoorContext'
 import { BREAK_LABEL, BREAK_TITLE } from '../../lib/clock/clockBreak'
 import { JobModeShortRow } from './JobModeShortRow'
@@ -820,6 +822,19 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
 
   // Header content depends on state.
   function renderHeader() {
+    // On the office job, or on no job, with a bid in the day: the day reads as its bids (punch list #469).
+    if (bidsNow.header) {
+      return (
+        <div style={headerWrap}>
+          <JobModeBidsPress header={bidsNow.header} nameStyle={headerNum} onPress={() => setBidsListOpen(true)} />
+          <div style={headerAddr} data-testid="job-mode-bids-under">
+            {bidsNow.header.under}
+          </div>
+          {legLine}
+          {picked.state === 'on-off-schedule-job' && currentJobInfo ? <div style={headerStatusLine}>Not on today&rsquo;s schedule</div> : null}
+        </div>
+      )
+    }
     // Clocked into a job that matches today's schedule.
     if (picked.currentBlock) {
       const cb = picked.currentBlock
@@ -944,6 +959,26 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     if (currentBidInfo) return `Bid ${(currentBidInfo.bid_number ?? '').trim() || '—'}`
     return 'your open session'
   })()
+
+  // The bids of the day so far (punch list #469): on the office job, or on no job, the header counts them where the
+  // job's name was, and a press opens the list. A job whose words are not read yet, or are masked, keeps its header.
+  const bidsJobId = openSession?.jobLedgerId ?? null
+  const bidsJobLabel = !bidsJobId ? null : picked.currentBlock || currentJobInfo ? leavingLabel : undefined
+  const bidsNow = useJobModeBids({
+    enabled: authUser?.id === userId && !keptDay && bidsJobLabel !== undefined && !(bidsJobId && maskedJobs.has(bidsJobId)),
+    role,
+    sessionId: openSession?.id ?? null,
+    onBid: !!openSession?.bidId,
+    jobId: bidsJobId,
+    jobLabel: bidsJobLabel ?? null,
+  })
+  const [bidsListOpen, setBidsListOpen] = useState(false)
+  const rereadBids = bidsNow.reread
+  const closeBidsList = useCallback(() => {
+    setBidsListOpen(false)
+    rereadBids()
+  }, [rereadBids])
+  const bidsWindow = bidsListOpen ? <JobModeBidsWindow userId={userId} role={role} prefixMap={prefixMap} onClose={closeBidsList} /> : null
 
   // Job the "Job calendar" link opens: the header's job (current block →
   // off-schedule clock job → next block), matching what the tech is looking at.
@@ -1513,6 +1548,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         {loading && !held ? <div style={{ ...headerStatusLine, textAlign: 'center' }}>Loading Job Mode…</div> : null}
         {renderHeader()}
         {onBreakBand}
+        {bidsWindow}
         {calendarWindow}
         <JobModeDetailsSection
           key={detailsTarget.id}
@@ -1583,6 +1619,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
       ) : null}
       {dayOnScreen ? renderHeader() : null}
       {onBreakBand}
+      {bidsWindow}
       {dayOnScreen && jobCalendarTarget ? (
         <div style={jobDoorsRow} data-testid="job-mode-job-doors">
           <button type="button" onClick={() => setJobCalendarOpen(true)} aria-label="Open the job calendar" title="See what days this job is on people's calendars" style={jobDoor}>

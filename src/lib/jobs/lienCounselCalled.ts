@@ -104,3 +104,33 @@ export function buildCounselWindow(f: CounselWindowFacts): CounselWindow {
 export function counselCalledToast(number: string, ymd: string, todayYmd: string): string {
   return `Recorded on ${number || 'the lien'}: counsel was called ${dayWithYear(ymd, todayYmd)}.`
 }
+
+/**
+ * The way back for a recorded call (v2.9271, punch list #472 step 8's rule; the owner's word of 2026-12-03). The line
+ * under *Lien in place* ends in a door while a call is on record. It opens a list of those liens, each with **Take
+ * the call back**. Taking it back writes the lien's `fields` without the call, so the lien is back in To do.
+ */
+export const COUNSEL_CALLED_DOOR = 'Show ›'
+export const COUNSEL_CALLED_TITLE = 'Counsel was called'
+export const COUNSEL_CALLED_SUB = 'Liens in place with a call to counsel on record.'
+export const COUNSEL_TAKE_BACK = 'Take the call back'
+export const COUNSEL_CALLED_NOTE = 'Taking a call back files nothing. The lien goes back to To do with Call counsel.'
+export const COUNSEL_CALLED_NONE = 'Nothing waiting on a call to take back.'
+export const COUNSEL_CALLED_OFFICE_ONLY = 'The office can take a call back.'
+
+/** One lien on that list: its job, and *Called Dec 1. Alex Rivera recorded it.* */
+export type CounselCalledRow = { affidavitId: string; job: string; say: string }
+
+export function counselCalledRow(lien: { affidavitId: string; jobNumber: string; jobName: string; call: CounselCalled }, todayYmd: string): CounselCalledRow {
+  const who = lien.call.name.trim()
+  return {
+    affidavitId: lien.affidavitId,
+    job: [lien.jobNumber, lien.jobName.trim()].filter(Boolean).join(' · '),
+    say: `Called ${dayWithYear(lien.call.ymd, todayYmd)}.${who ? ` ${who} recorded it.` : ''}`,
+  }
+}
+
+/** The toast after a call is taken back. */
+export function counselTakeBackToast(number: string): string {
+  return `The call to counsel is off ${number || 'the lien'}. It is back in To do.`
+}
