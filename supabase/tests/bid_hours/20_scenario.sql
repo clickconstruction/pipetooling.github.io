@@ -211,13 +211,12 @@ INSERT INTO public.bid_day_entries (user_id, work_date, bid_id, state, source, s
 -- The hours clocked straight onto a bid, written as the clock's sync and the Hours tab write them.
 --   Day 20: Dana, by her id, 8 hours: half on 412, a quarter on 431.
 --   Day 21: Kim, by her name alone, 6.5 hours, all on 455.
---   Day 23: Kim, half on 398, with no approved hours and a two-hour session that waits on approval.
+--   Day 23: Kim, all on 398, with no approved hours and a two-hour session clocked onto 398 that waits on approval.
 --   A Wednesday three weeks back: Sal, salaried, half on 455. The Sunday before it: Sal, all on 455, a day he is paid no hours.
 --   Three years back: Dana, all on 412, with 8 hours older than the two years Bid Costs reads.
 INSERT INTO public.people_crew_bids (work_date, person_name, person_id, bid_assignments) VALUES
   (bh.day(20), 'Dana Bh', bh.id('71'), jsonb_build_array(jsonb_build_object('bid_id', bh.id('d1'), 'pct', 50), jsonb_build_object('bid_id', bh.id('d2'), 'pct', 25))),
   (bh.day(21), 'Kim Bh', NULL, jsonb_build_array(jsonb_build_object('bid_id', bh.id('d5'), 'pct', 100))),
-  (bh.day(23), 'Kim Bh', NULL, jsonb_build_array(jsonb_build_object('bid_id', bh.id('d3'), 'pct', 50))),
   (bh.wed(), 'Sal Bh', bh.id('74'), jsonb_build_array(jsonb_build_object('bid_id', bh.id('d5'), 'pct', 50))),
   (bh.wed() - 3, 'Sal Bh', bh.id('74'), jsonb_build_array(jsonb_build_object('bid_id', bh.id('d5'), 'pct', 100))),
   (bh.day(1100), 'Dana Bh', bh.id('71'), jsonb_build_array(jsonb_build_object('bid_id', bh.id('d1'), 'pct', 100)))
@@ -227,8 +226,13 @@ INSERT INTO public.people_hours (person_name, person_id, work_date, hours) VALUE
   ('Kim Bh', NULL, bh.day(21), 6.5),
   ('Dana Bh', bh.id('71'), bh.day(1100), 8)
   ON CONFLICT (person_name, work_date) DO UPDATE SET hours = EXCLUDED.hours, person_id = EXCLUDED.person_id;
-INSERT INTO public.clock_sessions (user_id, clocked_in_at, clocked_out_at, work_date, notes, job_ledger_id) VALUES
-  (bh.id('02'), bh.at(23, '08:00'), bh.at(23, '10:00'), bh.day(23), 'Office', bh.id('41'));
+-- A session's insert syncs that day's crew row from the day's sessions, so the session goes in first and the crew
+-- row is written after it, as the sync writes it.
+INSERT INTO public.clock_sessions (user_id, clocked_in_at, clocked_out_at, work_date, notes, bid_id) VALUES
+  (bh.id('02'), bh.at(23, '08:00'), bh.at(23, '10:00'), bh.day(23), 'Bid', bh.id('d3'));
+INSERT INTO public.people_crew_bids (work_date, person_name, person_id, bid_assignments) VALUES
+  (bh.day(23), 'Kim Bh', NULL, jsonb_build_array(jsonb_build_object('bid_id', bh.id('d3'), 'pct', 100)))
+  ON CONFLICT (work_date, person_name) DO UPDATE SET bid_assignments = EXCLUDED.bid_assignments;
 
 -- 0 · The grants and the shape.
 SELECT bh.same('the public key cannot call the read', has_function_privilege('anon', 'public.list_bid_hours(uuid[])', 'EXECUTE')::text, 'false');
@@ -283,7 +287,7 @@ SELECT bh.same('a split row names the person from the roster', (SELECT string_ag
 -- 2 · The hours clocked straight onto a bid.
 SELECT bh.same('a crew row''s percent of the day''s recorded hours, by the person''s id', bh.clocked(bh.day(20)), '412 Dana Bh 14400; 431 Dana Bh 7200');
 SELECT bh.same('... and by the name alone', bh.clocked(bh.day(21)), '455 Kim Bh 23400');
-SELECT bh.same('hours that wait on approval count, as Bid Costs counts them', bh.clocked(bh.day(23)), '398 Kim Bh 3600');
+SELECT bh.same('hours that wait on approval count, as Bid Costs counts them', bh.clocked(bh.day(23)), '398 Kim Bh 7200');
 SELECT bh.same('a salaried person is read at their own week', bh.clocked(bh.wed()), '455 Sal Bh 14400');
 SELECT bh.same('... and gives nothing on a day the week pays no hours', bh.clocked(bh.wed() - 3), 'none');
 SELECT bh.same('hours older than two years are not read, as Bid Costs does not read them', bh.clocked(bh.day(1100)), 'none');
