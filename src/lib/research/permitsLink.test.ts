@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { builderProfileHref, lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithLooks, permitsLinkWithSheet, readPermitsLink } from './permitsLink'
+import { builderProfileHref, lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithLooks, permitsLinkWithSheet, permitsViewAsked, readPermitsLink } from './permitsLink'
 
 const params = (search: string) => new URLSearchParams(search)
 
@@ -131,5 +131,34 @@ describe('the three places an answered permit sits ride the address (punch list 
     expect(permitsLinkSheetOpen(open)).toBe(true)
     expect(permitsLinkSheetOpen(new URLSearchParams('tab=permits&sheet=yes'))).toBe(false)
     expect(permitsLinkWithSheet(open, false).toString()).toBe('tab=permits&view=second')
+  })
+})
+
+describe('the view an address asks of a tab that is already open (finding 870)', () => {
+  const asked = (search: string, view: string, home = 'skim') => permitsViewAsked(readPermitsLink(params(search)), view, home)
+
+  it('is the view the address names, whatever view is on screen', () => {
+    expect(asked('tab=permits&view=builders&builder=abc', 'skim')).toBe('builders')
+    expect(asked('tab=permits&view=builders', 'market')).toBe('builders')
+    expect(asked('tab=permits&view=market', 'ledger')).toBe('market')
+    expect(asked('tab=permits&view=investigating', 'skim')).toBe('kept')
+    expect(asked('tab=permits&view=closed', 'kept', 'kept')).toBe('closed')
+  })
+
+  it('leaves alone a view that never rides the address when the address names none', () => {
+    for (const view of ['skim', 'second', 'find', 'ledger', 'map']) expect(asked('tab=permits&sheet=1', view)).toBe(view)
+  })
+
+  it('sends a view that rides the address home when the address no longer says it, as Back from a company’s page does', () => {
+    expect(asked('tab=permits', 'builders')).toBe('skim')
+    expect(asked('tab=permits', 'market')).toBe('skim')
+    expect(asked('tab=permits', 'pursuing', 'kept')).toBe('kept')
+  })
+
+  it('asks for the view its own address was written from, so the tab’s own write moves nothing', () => {
+    for (const view of ['skim', 'kept', 'pursuing', 'closed', 'second', 'find', 'builders', 'market', 'ledger', 'map']) {
+      const written = permitsLinkForView(params('tab=permits&view=builders&builder=abc&looks=1&city=Austin'), permitsLinkViewOf(view))
+      expect(permitsViewAsked(readPermitsLink(written), view, 'skim')).toBe(view)
+    }
   })
 })
