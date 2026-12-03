@@ -267,6 +267,16 @@ export default function LienFilingTabs({
   /** The office's override (punch list #477): what the boxed prompt kept, and the lien it was kept for. It is written with the release at its save. */
   const [releaseOverride, setReleaseOverride] = useState<{ affidavitId: string; record: ReleaseOverrideRecord } | null>(null)
   const [releaseOverrideOpen, setReleaseOverrideOpen] = useState(false)
+  /**
+   * A go-ahead serves one release (finding 875). The boxed prompt's record and the typed reason were kept after the
+   * save, so once that release was voided **Save release record** stood live on the first one's boxes, reason and
+   * note, with no prompt. They are dropped the moment a release of this lien is saved or found saved.
+   */
+  const spendReleaseGoAhead = useCallback(() => {
+    setReleaseOverride(null)
+    setReleaseOverrideOpen(false)
+    setReleaseAnyway(null)
+  }, [])
   const [busy, setBusy] = useState(false)
 
   const property = useMemo(() => resolveLienProperty(linkedAddress, jobOwnerRow), [linkedAddress, jobOwnerRow])
@@ -847,8 +857,8 @@ export default function LienFilingTabs({
   }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id])
 
   const insertFiling = useCallback(
-    async (payload: Record<string, unknown>, successMsg: string) => {
-      if (busy) return
+    async (payload: Record<string, unknown>, successMsg: string): Promise<boolean> => {
+      if (busy) return false
       setBusy(true)
       try {
         await withSupabaseRetry<{ id: string }>(
@@ -865,17 +875,20 @@ export default function LienFilingTabs({
         setDocUrl('')
         setDocNote('')
         onChanged()
+        return true
       } catch (e) {
         // The database's rule refused a second live release for a lien (finding 817, v2.9240): read the job again, so the saved one draws.
         if (isOneLiveReleaseRefusal(e)) {
           showToast(RELEASE_OF_RECORD_WORDS.alreadyReleased, 'error')
+          spendReleaseGoAhead()
           onChanged()
         } else showToast(formatErrorMessage(e, 'Could not save the record.'), 'error')
+        return false
       } finally {
         setBusy(false)
       }
     },
-    [busy, job.id, authUser?.id, docUrl, docNote, showToast, onChanged],
+    [busy, job.id, authUser?.id, docUrl, docNote, showToast, onChanged, spendReleaseGoAhead],
   )
 
   /** Email a recipient the notice PDF via the send-lien-filing-email edge fn; returns the resend id. */
@@ -1007,18 +1020,19 @@ export default function LienFilingTabs({
       )
       if (((live ?? []) as unknown[]).length > 0) {
         showToast(RELEASE_OF_RECORD_WORDS.alreadyReleased, 'error')
+        spendReleaseGoAhead()
         onChanged()
         return
       }
-      await saveRelease()
+      if (await saveRelease()) spendReleaseGoAhead()
     } catch (e) {
       showToast(formatErrorMessage(e, 'Could not save the record.'), 'error')
     } finally {
       releaseSaving.current = false
     }
   }
-  const saveRelease = () => {
-    if (!releaseTarget) return
+  const saveRelease = async (): Promise<boolean> => {
+    if (!releaseTarget) return false
     return insertFiling(
       {
         kind: 'release_of_record',
@@ -1391,11 +1405,11 @@ export default function LienFilingTabs({
                 View
               </button>
               {voidPendingId === f.id ? (
-                <button type="button" data-lien-filing-void onClick={() => void voidFiling(f)} style={{ background: 'none', border: 'none', color: 'var(--text-red-700)', fontWeight: 700, cursor: 'pointer', padding: 0, fontSize: '0.72rem' }}>
+                <button type="button" data-lien-filing-void onClick={() => void voidFiling(f)} style={{ background: 'none', border: 'none', color: 'var(--text-red-700)', fontWeight: 700, cursor: 'pointer', padding: 0, fontSize: '0.72rem', minHeight: isMobile ? 44 : 24 }}>
                   {isLienAppliedRow(f as unknown as LienAppliedRow) ? 'Confirm undo' : 'Confirm void'}
                 </button>
               ) : (
-                <button type="button" data-lien-filing-void onClick={() => void pressVoid(f)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: '0.72rem' }}>
+                <button type="button" data-lien-filing-void onClick={() => void pressVoid(f)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: '0.72rem', minHeight: isMobile ? 44 : 24 }}>
                   {isLienAppliedRow(f as unknown as LienAppliedRow) ? 'Undo' : 'Void'}
                 </button>
               )}

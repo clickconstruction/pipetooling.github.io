@@ -220,6 +220,8 @@ A signer reads each blank filled. The signed PDF prints what each blank read on 
 
 A blank with no value holds the send. The send window names each empty blank and says where you set it. Nothing is sent until every blank has a value.
 
+The send window shows the paper’s blanks under the **Signer name** and **Title** boxes. Each blank stands beside the value the signer will read. A blank with no value is amber and says where you set it. The chips change as you type in the two boxes. Some papers are not made until you press **Send email**. On those, a blank the site fills shows its value once the paper is made.
+
 A value can change while a signer has the paper open. Their page then says the paper changed. They press **Reload** and read the new value before they sign.
 
 ## A blank nobody fills

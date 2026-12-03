@@ -147,8 +147,27 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
     ],
     next: words.next,
     doors: desk,
-    note: LIEN_RETAINAGE_TAB_NOTE,
+    // With no pile from the desk the Next line already says where the notice is made, so the note would say it twice.
+    note: words === TO_SEND ? '' : LIEN_RETAINAGE_TAB_NOTE,
   }
+}
+
+/** The two facts of *Our contract on this job* the tab and the path's § 53.057 stop count from. */
+export type RetainageContractFacts = { contractEndedOn: string | null; held: number | null }
+type ContractFactsRow = { lien_contract_ended_on?: string | null; lien_retainage_held?: number | string | null }
+
+/**
+ * The contract facts as they are now (finding 874). Edit Job writes them straight to the job, so the row an opener
+ * holds can be a save behind: the window opened right after read *No retainage is recorded on this job.* until a page
+ * load. The window reads the job itself when it opens, and that read wins once it has landed. Until then, and when it
+ * fails, the opener's row stands.
+ */
+export function retainageContractFacts(fresh: ContractFactsRow | null | undefined, opener: ContractFactsRow | null | undefined): RetainageContractFacts {
+  const from = fresh && 'lien_contract_ended_on' in fresh ? fresh : opener
+  const day = (from?.lien_contract_ended_on ?? '').slice(0, 10)
+  const held = from?.lien_retainage_held
+  const n = held == null || held === '' ? null : Number(held)
+  return { contractEndedOn: day || null, held: n != null && Number.isFinite(n) ? n : null }
 }
 
 /**

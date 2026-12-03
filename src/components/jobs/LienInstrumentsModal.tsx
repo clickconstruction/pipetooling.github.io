@@ -67,7 +67,7 @@ import LienWindowFoldedSteps from './LienWindowFoldedSteps'
 import DemandRecordSendSheet from './DemandRecordSendSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
-import { LIEN_RETAINAGE_TAB_LABEL, buildLienRetainageTab, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
+import { LIEN_RETAINAGE_TAB_LABEL, buildLienRetainageTab, retainageContractFacts, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
 import type { LienRetainagePile } from '../../lib/jobs/lienDeskRetainage'
 import LienRetainageTab from './LienRetainageTab'
 import { useUnsavedWords } from '../../hooks/useUnsavedWords'
@@ -570,6 +570,9 @@ export default function LienInstrumentsModal({
     const { data } = await supabase.from('jobs_ledger').select(LIEN_JOB_PATH_COLUMNS).eq('id', jobId).maybeSingle()
     if (data) setPathPatch({ jobId, row: data as LienJobPathRow })
   }, [job?.id])
+  // The day our contract ended and the retainage held, from the window's own read once it lands (finding 874): Edit
+  // Job writes both straight to the job, so the opener's row can be a save behind.
+  const contractFacts = useMemo(() => retainageContractFacts(fullJob && job && fullJob.id === job.id ? fullJob : null, job), [fullJob, job])
   const demandable = useMemo(() => (effJob ? demandableInvoices(effJob) : []), [effJob])
 
   // What Stripe rendered for each hosted bill: the number the customer saw, the day it was due and the lines as they saw them —
@@ -970,7 +973,7 @@ export default function LienInstrumentsModal({
             filings,
             servePrinted,
             // v2.4735: the day set by hand reaches the window's timeline too (it read the clock hours and the creation day only).
-            job: { id: job.id, created_at: job.created_at ?? null, last_work_date: lastWorkJob?.last_work_date ?? null, lien_contract_ended_on: (job as { lien_contract_ended_on?: string | null }).lien_contract_ended_on ?? null, lien_last_work_on: lastWorkJob?.lien_last_work_on ?? null, invoices: job.invoices ?? null },
+            job: { id: job.id, created_at: job.created_at ?? null, last_work_date: lastWorkJob?.last_work_date ?? null, lien_contract_ended_on: contractFacts.contractEndedOn, lien_last_work_on: lastWorkJob?.lien_last_work_on ?? null, invoices: job.invoices ?? null },
             isSub,
             propertyKind,
             openBalance: billedOpen,
@@ -982,7 +985,7 @@ export default function LienInstrumentsModal({
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours, releaseWaitsYmd, headNoPayment],
+    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours, releaseWaitsYmd, headNoPayment],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.
@@ -1329,11 +1332,10 @@ export default function LienInstrumentsModal({
   const retainageFiling = filings.find((f) => !f.voided_at && f.kind === 'retainage_53_057')
   const retainageStop = timeline ? timeline.steps.findIndex((st) => st.kind === 'retainage') : -1
   const retainageMailedYmd = retainageFiling ? (retainageFiling.filed_at ?? '').slice(0, 10) || calendarYmdInAppTzFromIso(retainageFiling.created_at ?? '') || '' : ''
-  const retainageHeld = (job as { lien_retainage_held?: number | null } | null)?.lien_retainage_held
   const retainageTab = buildLienRetainageTab({
     todayYmd: todayYmdLocal(),
-    contractEndedOn: (job as { lien_contract_ended_on?: string | null } | null)?.lien_contract_ended_on ?? null,
-    held: retainageHeld ?? null,
+    contractEndedOn: contractFacts.contractEndedOn,
+    held: contractFacts.held,
     goesTo: retainageGoesTo(isSub, job?.gc_customer_id ? payerRows[job.gc_customer_id]?.name || (job.gcCustomer?.name ?? '') : ''),
     pile: deskRetainagePile ?? null,
     mailed: retainageFiling && retainageMailedYmd ? { ymd: retainageMailedYmd, copies: (lienStopProof(retainageFiling, { isSub })?.envelopes ?? []).map((e) => ({ who: e.who, line: e.line })), hasPage: retainageStop >= 0 && Boolean(filingSnapshotPage(retainageFiling, { issuer, jobNumber })) } : null,

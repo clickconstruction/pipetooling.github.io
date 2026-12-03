@@ -272,6 +272,14 @@ The automation stays polite:
 Auto-added blocks are ordinary Office-job blocks — drag them, retime them, or delete them exactly like one you made yourself. Hours clocked against them land in overhead, same as always.
 :::
 
+### An office day that reads as bids
+
+Some office days are spent on bids. The person keeps a list of those bids at clock out. That day's Office block then reads {{chip:gray|Bids · 3}} on the People view. Hold the pointer on it to see the office job.
+
+Press the block to see the bids. Each line shows a bid's number, its name and what was done. No line shows a time. Press {{button:outline|Open the office job}} to open the job as before.
+
+A day with no kept list reads as the Office block. Today's block reads as bids only after the person keeps a list. Dispatch Mode's **Schedule** tab reads the same way.
+
 ## Daily rhythm
 
 The Quickfill page embeds this schedule twice. **Schedule** asks *"Are there any obvious schedule conflicts?"*. **Tomorrow's Schedule** asks *"Who is on what job tomorrow?"*. So reviewing dispatch is part of the office's daily loop.

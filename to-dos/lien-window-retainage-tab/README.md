@@ -1,8 +1,8 @@
 ---
 name: "Lien window: a tab for the retainage notice"
 number: 486
-group: close
-status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276)
+group: gated
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · finding 873's six calls are with the owner
 summary: >
   A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
   retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
@@ -11,12 +11,12 @@ summary: >
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
   and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
   took each pick, and it is built.
-next: A look on the live desk at a retainage row's door on a ZZ Test job, in each state.
-ask: owner · look · Press Lien window on a retainage row of the live Lien desk and say whether the Retainage tab reads right.
-size: S, built; left: none to build
-blocker: None to build. The live look is left.
+next: The owner answers the six calls on where each state's door lands (finding 873). Then the doors are mended, client only, and looked at.
+ask: owner · decide · Six calls on the Retainage tab's doors: where each state's door lands on a job the Lien desk does not list.
+size: S, built; left: the doors' mend (S) once the calls are answered
+blocker: The owner's answers on finding 873's six calls.
 ver: v2.9276
-opinion: close out — the tab is built as drawn, and the card closes once the live look is taken
+opinion: build — the tab is live and reads right, but its doors lead in a circle on a job the desk does not list
 mockup: to-dos/lien-window-retainage-tab/mockup.html
 ---
 
@@ -69,6 +69,15 @@ Three things on the page are for the owner to say. Each has the builder's pick.
 - The path's retainage stop offers **Open the Retainage tab ›**.
 - **Set the day our contract ended ›** goes to the desk's Retainage list, where the day is set in place. The window's path had no such door wired.
 - Opened from anywhere but the desk's row, the tab does not know the desk's pile and says only that the notice is still to send.
+
+## Found on the live look (2026-12-03)
+
+A walker read the live tab on a ZZ Test job. The tab stands third. The words for a job with no retainage, a notice still to send and a window that has closed are as drawn. The desk row's **Lien window ›** opens on the tab.
+
+- **Finding 873, open.** The tab's doors lead in a circle on a job the Lien desk does not list. **Set the day our contract ended ›** and **Open it on the Lien desk ›** both go to the desk's Retainage list. That list holds a job only with a GC, retainage held over 0 and a last day from 7 days back. Off the list the desk offers **Open its Lien window ›**, which is the window the person came from. A job with no GC has no place in the app to set the day. Six calls on where each state's door should land are with the owner.
+- **Finding 874, mended (v2.9295).** Opened right after Edit Job kept the day and the retainage, the window still read *No retainage is recorded on this job.* until a page load. The window now counts from its own read of the job.
+- **Seen beside them, mended (v2.9295).** Opened from anywhere but the desk's row, a notice still to send said twice that it is made on the Lien desk.
+- In run 20 the person asked to be shown the live tab before the picks on the drawing's three calls stand.
 
 ## What it would take
 
