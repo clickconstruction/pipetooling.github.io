@@ -2,13 +2,17 @@
  * **Add a blank**, under the box a library paper's words are typed in (punch list #459, over #457's step 2). One
  * press opens the short list of blanks the app fills, each by its plain name with where its value comes from. A pick
  * puts the blank's key in braces where the cursor stood in the box and hands the cursor back, just past it. Under the
- * press the form names the blanks the paper holds, and says so of braces nothing fills. Rules and words:
- * `addABlank.ts`. The key itself is `plainPaperBlanks.ts`'s, which this never writes.
+ * press the form says so of braces nothing fills. Rules and words: `addABlank.ts`. The key itself is
+ * `plainPaperBlanks.ts`'s, which this never writes.
+ *
+ * The press stands at the end of the strip of chips that names the paper's blanks (`PaperBlankChips`), both kinds:
+ * the app's own, and a name in square brackets that nobody fills. A paper with no blank yet says how one is made.
  */
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ADD_A_BLANK_IN_VIEW, ADD_A_BLANK_OPEN_MARK, ADD_A_BLANK_WORDS, blankRowSays, blanksNote, blanksOffered } from '../../lib/contracts/addABlank'
 import { insertBlank, type PlainBlank } from '../../lib/contracts/plainPaperBlanks'
-import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { BLANK_CHIP_WORDS, blankChips } from '../../lib/contracts/paperBlankChips'
+import { PaperBlankChips } from './PaperBlankChips'
 
 const quietPress: CSSProperties = {
   padding: '0.25rem 0.6rem',
@@ -32,7 +36,7 @@ const rowPress: CSSProperties = {
   fontFamily: 'inherit',
 }
 
-export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The id of the box the words are typed in. */ boxId: string; body: string; onChange: (body: string) => void; disabled?: boolean }) {
+export function AddABlank({ boxId, body, format = 'plain', onChange, disabled = false }: { /** The id of the box the words are typed in. */ boxId: string; body: string; /** How the words are written, so HTML's tags and Markdown's links are never read as blanks. */ format?: string; onChange: (body: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const listId = useId()
   const press = useRef<HTMLButtonElement>(null)
@@ -86,12 +90,22 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
   }
 
   const note = blanksNote(body)
+  const chips = useMemo(() => blankChips(body, format), [body, format])
 
   return (
     <div data-testid="contract-book-add-a-blank" {...(open ? { [ADD_A_BLANK_OPEN_MARK]: '' } : {})} style={{ marginTop: '0.4rem' }}>
-      <button ref={press} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)} disabled={disabled} style={{ ...quietPress, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-        {ADD_A_BLANK_WORDS.press}
-      </button>
+      {/* The strip: a chip a blank, the moment it is typed, and the press at its end. */}
+      <div data-testid="contract-book-blanks" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
+        <PaperBlankChips boxId={boxId} body={body} format={format} chips={chips} />
+        <button ref={press} type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)} disabled={disabled} style={{ ...quietPress, cursor: disabled ? 'not-allowed' : 'pointer' }}>
+          {ADD_A_BLANK_WORDS.press}
+        </button>
+      </div>
+      {chips.length === 0 ? (
+        <p data-testid="contract-book-blanks-none" style={{ margin: '0.35rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+          {BLANK_CHIP_WORDS.none}
+        </p>
+      ) : null}
       {open ? (
         <div
           ref={list}
@@ -114,17 +128,6 @@ export function AddABlank({ boxId, body, onChange, disabled = false }: { /** The
             ))}
           </ul>
         </div>
-      ) : null}
-      {note && note.held.length > 0 ? (
-        <p data-testid="contract-book-blanks-held" style={{ margin: '0.4rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          {ADD_A_BLANK_WORDS.held}:{' '}
-          {note.held.map((blank, i) => (
-            <span key={blank.key}>
-              {i > 0 ? ', ' : ''}
-              <WorkedOutValue>{blank.label}</WorkedOutValue>
-            </span>
-          ))}
-        </p>
       ) : null}
       {note?.noSource ? (
         <p role="status" data-testid="contract-book-blanks-no-source" style={{ margin: '0.3rem 0 0', fontSize: '0.8125rem', color: 'var(--text-amber-700)', lineHeight: 1.45 }}>
