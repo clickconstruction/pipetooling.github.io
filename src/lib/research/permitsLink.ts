@@ -116,3 +116,15 @@ export function permitsLinkCleared(params: URLSearchParams): URLSearchParams {
   for (const key of [VIEW, LOOKS, CITY, BUILDER]) next.delete(key)
   return next
 }
+
+/** `sheet=1` opens the sheet of what we want over the skim (punch list #464, step 2), so the Overview's press lands on it. */
+const SHEET = 'sheet'
+export const permitsLinkSheetOpen = (params: URLSearchParams): boolean => params.get(SHEET) === '1'
+
+/** The address with the sheet of what we want open or shut. */
+export function permitsLinkWithSheet(params: URLSearchParams, open: boolean): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if (open) next.set(SHEET, '1')
+  else next.delete(SHEET)
+  return next
+}

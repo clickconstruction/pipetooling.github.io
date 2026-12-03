@@ -369,6 +369,8 @@ const REASON_WORDS: Record<string, string> = {
   not_our_work: 'not our work',
   not_this_builder: 'not this builder',
   too_old: 'too old',
+  // The skim's one press on the last band (permitBandPass's BAND_PASS_CODE).
+  likely_not_a_fit: 'likely not a fit',
   np_has_a_plumber: 'they have a plumber',
   np_no_answer: 'could not reach anyone',
   np_too_far_along: 'too far along',

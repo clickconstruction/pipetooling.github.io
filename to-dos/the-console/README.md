@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · nothing built · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain · step 1 built 2026-12-02 (v2.9256): the row with The Bridge and The Punch list on both pages, the Bridge's mark lit on both, the corner press retired
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -12,7 +12,7 @@ summary: >
   is a row of three tabs, The Bridge, The Console and The Punch list, each page keeping its own
   address. Then the Console is built a side at a time, the people's side first, since most of its
   counts exist on other pages today.
-next: Step 1. The row with The Bridge and The Punch list on both pages, and the Bridge's mark in the app's bar lit on both. Then step 2, the kernel that names the chain's steps.
+next: Step 2. The chain as a kernel, `consoleChain.ts` and `consoleLoad.ts` with their tests, nothing on screen. Then step 3, the Console's page with its tab.
 size: L as a train of seven (S · S · M · M · M · S · S)
 blocker: Nothing. Calls 1 to 6 are answered, and the forty-eight steps drawn are the chain.
 opinion: build — the app already counts most of what waits on a person, a page at a time, and nowhere shows those counts in the order the work flows or beside what the robots hold
@@ -61,7 +61,7 @@ Asked then, *Expand Sales, Build, Bill and Collect the same way now?*, his answe
 
 > Yes, all four
 
-So this card is both: the three tabs, and the Console's own page. Nothing is built.
+So this card is both: the three tabs, and the Console's own page. Step 1, the row with two tabs, is built (v2.9256). The Console's page is not.
 
 ## The mock-up
 
@@ -322,6 +322,18 @@ Smallest first. Each step is one pull request with its release note and its frag
 5. **The robots' side, the timed work (M).** The permit read first, since it keeps a log already. Then the readers and the mailers. This is where a line that keeps no count gets one.
 6. **The hand-offs and the three tiles (S).** A robot's line that waits on a person, counted on both sides. The tiles' sums.
 7. **The steps with no count (S each).** One small change per step still marked *no count yet* in the list above.
+
+## Left to do
+
+Kept current by whoever builds. Read this first.
+
+- **Step 1, the row with two tabs: built** (v2.9256, 2026-12-02). `src/lib/bridge/sisterPages.ts`, `BridgeSisterTabs.tsx`, both pages' first lines, the app's bar, the guide and the docs. `BridgePunchListLink.tsx` is deleted. On a phone the tabs drop *The*, as card #466 picks. The look on the built site is owed: the list under *The tabs* below.
+- **Step 2, the chain as a kernel: not built.** It waits on nothing. Calls 1 to 6 are answered.
+- **Step 3, the Console's page, people's side: not built.** It waits on step 2. It adds the page's row to `SISTER_PAGES`, between the Bridge and the Punch list, and that is all the row needs. Card #466's tab, *The Scoreboard*, joins the same list, second.
+- **Step 4, the robots' side, the twins: not built.** It waits on step 3.
+- **Step 5, the robots' side, the timed work: not built.** It waits on step 3. It is the one step that may need a table or a function.
+- **Step 6, the hand-offs and the three tiles: not built.** It waits on steps 4 and 5.
+- **Step 7, the steps with no count: not built.** One small change a step, after step 3.
 
 ## How to verify
 
