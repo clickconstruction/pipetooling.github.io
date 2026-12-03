@@ -13,7 +13,7 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: Land step 6's two PRs in order (the read v2.9289 with its push, then the screens v2.9290) and step 5's two (v2.9287 and v2.9288). Then the Schedule's Day view as a follow-up. The person answered seven calls on 2026-12-03. My time is done.
+next: Land step 6's two PRs in order (the read v2.9289 with its push, then the screens v2.9290) and step 5's read rule (v2.9287, with its push). Step 5's chip is merged (v2.9288). Then the Schedule's Day view as a follow-up. The person answered seven calls on 2026-12-03. My time is done.
 size: M as a train of six (S · S · M · S · S · not sized); steps 1, 2, 2a and 2b and the first piece of step 3 are built
 ver: v2.9290
 blocker: Nothing.
@@ -237,6 +237,18 @@ Two things changed from the first plan while building it.
 3. No label shows hours. The notes under the labels keep their hours, and the row's total is the week's hours on the office job.
 4. A week with no kept list still reads as the office job. At 390 wide the labels wrap and nothing scrolls sideways.
 
+**Step 5's client is built (v2.9288, 2026-12-03).** The History window has the chip **On the clock** when the bid has a kept day the reader can read: one line a person a day, the person, the day, what was done and the size the app saw from five minutes up, the newest day first (`lib/bids/bidOnTheClock.ts`, `loadBidOnTheClock`, wired in `BidHistoryWindow`). A press on a line opens nothing, and a bid taken off a list is not read.
+
+- **The read rule is its own PR (v2.9287, #10780), open and not armed when this was written.** The person answered *Everyone who opens the page* and then *No, show everyone* on the times of day. So the wider read is one more row rule on the kept list, `bid_day_entries_select_by_bid`, and not a read function a page: the two lines under *Chosen with the calls* above that say a read function and no times of day no longer hold. It owes prod a `supabase db push` when it merges.
+- **Before that push** a person sees their own days on a bid and the office sees everyone's. **After it** whoever can open the bid sees every person's kept days on it. The client is the same either way.
+- **Chosen in the build, to be read by the owner.** The chip is drawn only when a row came back, as a tab's chip is. What was done is the word People → Hours says for that day: *priced*, *counted*, *opened*, *added*. The day reads *Tue, Dec 1*, with the year once it is another year. A count under the list says the days and the people. A bid adopted into this one does not bring its kept days. A failed read leaves the chip out.
+
+**The look owed for the chip, not made.** The same real sign-in as the looks above.
+
+1. Keep a list with a ZZ Test bid on it. Open the bid, press **History**, then **On the clock**.
+2. One line reads the person, the day, what was done, and a size only from five minutes up. **All** brings the changes back.
+3. After #10780's push, a second ZZ Test estimator opens the bid and reads the first person's line.
+
 **Step 6 is built in two PRs (v2.9289 the read, v2.9290 the screens, 2026-12-03).** A seventh call was put first, S4: a superintendent opens the Schedule and reads no bid, so no row rule hands them a kept row or a bid's name. Shown that, the person pressed **Count and labels**. So one read function, `list_schedule_bid_days` (`20261203173245_schedule_bid_days.sql`), answers the kept bids of a person with an office block that day to the five roles the Schedule opens for: a bid's number, its name, whether it was changed or added, and one tab. No size and no time of day.
 
 - **The screens.** On the Schedule's People view, desktop and phone, and on Dispatch Mode's Schedule tab, an office block on a kept day reads *Bids · N* with the office job on hover. A press opens the day's labels in a window, with **Open the office job** behind them (`lib/schedule/scheduleBidDays.ts`, `useScheduleBidDays`, `ScheduleBidDaysContext`, `ScheduleBidDayWindow`).
@@ -245,7 +257,7 @@ Two things changed from the first plan while building it.
 
 **The look owed for step 6, not made.** A real sign-in as a ZZ Test person who works on bids and is on the standing office schedule, to keep a list. Then a dev or a ZZ Test superintendent reads the Schedule: *Bids · N* on the Office block, the labels on a press, the office job one press further, the same on Dispatch Mode's Schedule tab.
 
-**Left:** step 5, a bid's own page: its chip and its read rule are their own PRs (v2.9288 and v2.9287). The Schedule's Day view, as a follow-up.
+**Left:** step 5's read rule, which is its own PR (v2.9287) and owes a push. The Schedule's Day view, as a follow-up.
 
 **Other places that draw a session's note** still show a list written before v2.9158 as words: the pending cell's popover, the approvals queue, Align, the week's sessions window, the match window and the Dashboard's My Team. A follow-up, not this card's train.
 

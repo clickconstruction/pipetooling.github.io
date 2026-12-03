@@ -4510,6 +4510,7 @@ Rows removed before the ledger began come from the delete archive, for a dev, an
 A removed row has **Put back** too (v2.5079, `restore_bid_removed_row`), for whoever can edit the bid: it comes back with what was removed with it.
 **Undo** (v2.5098) on an action (one line with its own Put back keeps that instead) takes the whole action back in one press: its changed values, its removed rows, and the rows it added, which go to the delete archive and have Put back there.
 It is off, with the reason said, when a later change hangs on a row it added.
+The chip **On the clock** (v2.9288, punch list #469) lists the bid's kept days from `bid_day_entries`, one line a person a day with what was done and the size the app saw, for whoever the row policies hand the rows to (`lib/bids/bidOnTheClock.ts`).
 
 **Database**: `bid_changes`, `list_bid_history` · kernel `lib/bids/bidHistory.ts`
 
@@ -7168,6 +7169,7 @@ Since v2.9264 the press with money still open is the office's, the assistant inc
 The check pane does not record a check the bank holds and has not cleared, and a place says when **a check for exactly what pays its liens off** is at the bank and when it is ready to record.
 Since v2.9265 (punch list #477) a deposited check's **wait** ends seven days from the day the bank shows the deposit, or on the bank's own day when that is later (`checkWaitEndsYmd`), and a check the bank shows no deposit of never clears by the calendar.
 Since v2.9267 (punch list #477, finding 810) a filed lien reads **paid** only once its job keeps a payment: with nothing open and no payment row it reads *No payment is recorded on this job.* and stays under *Lien in place*.
+Since v2.9269 (punch list #479 step 9) the desk's path reads the same **hold** on a release as Payoffs does (`LienFlow.holds`), and a job with two filed liens keeps one chip a bin while every lien is counted, the chip saying the count after its words (*release owed · 2 liens*).
 Since **v2.8632** (punch list #435, piece 4) each open place carries the **payoff card**: five **stops**, *Money recorded*, *Check clears*, *Releases*, *Recorded at the county* and *Copies sent*, each done, now, later or in red, over one line that says what to do today (`lienPayoffCard.ts`).
 **Asked for a release in writing** is the day of a payer's written request, kept on each lien's affidavit row (`fields.releaseAskedYmd`) and changed where it sits, and **Release due** is ten days after it.
 **The bank confirmed the funds** is a leader's, a controller's or a dev's word, with a note, that a check not yet cleared is good (`fields.fundsConfirmed`, `lienPayoffFields.ts`).

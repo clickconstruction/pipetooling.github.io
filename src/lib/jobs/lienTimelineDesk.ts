@@ -56,6 +56,12 @@ export interface LienTimelineDeskSource {
   demandLetters?: ReadonlyArray<JobDemandLetterRow> | null
   /** The leader a paper sent for approval waits on (punch list #335, `lienApprovalWait.ts`), when the caller knows him; absent reads *the leader*. */
   approver?: LienApprover | null
+  /**
+   * What holds the job's release, as Payoffs reads it (punch list #479 step 9, finding 818; `LienFlow.holds`): its last
+   * check has not cleared, or nothing is open and the job keeps no payment. Absent, a paid job's release is owed now,
+   * as before. The desk hands it in from the page's one read of Payoffs' facts.
+   */
+  releaseHold?: { waits?: { ymd: string | null }; noPayment?: boolean } | null
 }
 
 /**
@@ -302,6 +308,9 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
     releasedAt: releaseStanding.recordedYmd || null,
     releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
     paid: src.openBalance <= 0,
+    // The same two facts the Lien window's head reads, so the desk's path and the tab cannot disagree (finding 818).
+    releaseWaits: src.releaseHold?.waits ?? null,
+    releaseNoPayment: src.releaseHold?.noPayment === true,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),
     courtesy: lienCourtesyFromItems(src.items.filter((i) => i.job_id === jobId)),
     approver: src.approver ?? null,
