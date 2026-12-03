@@ -2,7 +2,7 @@
 name: "A day on the office job that kept bids: its hours split onto those bids, so a bid shows what it cost to bid"
 number: 475
 group: gated
-status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · nothing built · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 answered by the person the same day: an opened bid takes its time, a bid added by hand takes an even share, the split reaches back, and a salaried estimator follows the same rule · asked how call 3 sits with call 1, the person asked for the best way to fit how a day on bids really goes, so nothing of the split is built until a plan has been put to them · the plan was put on 2026-12-03 as three ways on one made-up day with eight calls, and the person answered all eight · nothing built
+status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · nothing built · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 answered by the person the same day: an opened bid takes its time, a bid added by hand takes an even share, the split reaches back, and a salaried estimator follows the same rule · asked how call 3 sits with call 1, the person asked for the best way to fit how a day on bids really goes, so nothing of the split is built until a plan has been put to them · the plan was put on 2026-12-03 as three ways on one made-up day with eight calls, and the person answered all eight · the same day they said build after card #469's steps, and answered seven more calls on two sheets · step 1 of six, the said time's column, is v2.9299
 summary: >
   An estimator's day is clocked to the office job, so its hours are overhead. The bids of that day
   are kept as a list (card #445) and drawn as labels (card #469), and the list gives a bid no
@@ -11,11 +11,11 @@ summary: >
   the bids the person kept, by the time the app saw each one. Pay and approval do not change.
   Cost reports do: overhead goes down and bid labor goes up. The weak point is the part of the
   day the app did not see, and the rule for those hours is the first call.
-next: The person reads what their answers mean for a build, under *The plan and the answers*, and says build. Then the read on the database, the kernel that splits a day, and the bid's cost reading it.
-ask: owner · read · Read what the eight answers mean for a build, the made-up day under them first, and say build.
-size: L as a train of four (S the read on the database · M the kernel and the bid's cost · S People → Overhead · M the salaried path)
-blocker: The person's word to build. Their answers are to a plan, and no write on prod has a yes.
-opinion: build to the answers — the bid in hand keeps the clock, worked out when a cost is read, so no day on prod is rewritten and the rule can still be tuned
+next: Push step 1's migration after its merge, then the clock-out list's *About how long?* (step 2). Then the read function with the split in it (step 3, the second migration) and the screens that read it (step 4).
+ask: owner · look · When step 2 is live, add a bid by hand at clock out and say whether the four presses are the right ones.
+size: L as a train of six (S the said time's column · S the clock-out list's press · M the read function with the split · M the chip, Labor, Bid Costs and Pricing · S People → Overhead · M the salaried path)
+blocker: Nothing. Each migration is armed on purpose and pushed in stamp order.
+opinion: build to the answers — the bid in hand keeps the clock, worked out in one read function when a cost is read, so no day on prod is rewritten and the rule can still be tuned by one more migration
 ---
 
 # A day's office hours split onto its bids (#475)
@@ -96,6 +96,38 @@ The plan drew three ways on one made-up day and put eight calls, each with a pic
 - **P8 needs the two-rate rule read in the code first.** The salaried path is still the last step and is not walked.
 
 **What the code walk found, 2026-12-03.** A bid's labor is one row a person a day, `people_crew_bids`, a percent of the whole day. A trigger rewrites it from the clock sessions on every clock press, approval and edit, so a row written from outside is wiped. A day on the office job gives that row nothing. Nothing that costs a bid reads the kept list.
+
+## The word to build, and seven more answers (the person, 2026-12-03)
+
+Asked *Build it this run?*, the person pressed **After #469's steps**. The code was then read again, and seven calls the plan left open were put on two sheets. Each answer is quoted as it was pressed.
+
+| The call | The answer |
+|---|---|
+| Q1. Whether the first step owes prod a migration. A bid's clocked labor is read only by a dev, a master with pay access, the controller and an assistant, who already read every kept list and every clock session. | **A read function.** It also shows a bid's hours, without dollars, to whoever can open the bid. An estimator then sees who spent how long on a bid. The pick put was no migration. |
+| Q2. Where a hand-added bid's time comes from, since the app does not know when. | **Every unseen minute alike.** Each bid in hand gives up a share of the unseen time it held, and overhead a share of its own. A time longer than the day's unseen time is cut to what is there. |
+| Q3. Where *About how long?* is kept. | **A new column**, with a new save function. The pick put was the size the row already keeps. |
+| Q4. A bid added by hand on a day kept before the press exists. | **15 minutes**, the press's starting value. |
+| R1. Where a person who reads no pay sees a bid's hours. | **The chip and Labor.** The History window's *On the clock* chip, and the Labor tab's clocked line as hours with no dollars. The pick put was the chip alone. |
+| R2. Which hours the read answers. | **Both kinds.** The hours split from office days and the hours clocked straight onto the bid, so the total is the whole of a bid's hours. The pick put was the split alone. |
+| R3. The shape of the new column. | **Whole seconds**, `said_seconds`, any length up to a day. |
+
+**Q2 on the made-up day.** BP412 3 h 32, BP431 3 h 39, BP398 10 min, BP420 15 min, overhead 24 min.
+
+**What these change in the build.**
+
+- **The split is worked out in the database.** A person who cannot read the kept lists and the sessions cannot work it out in the page. The rule lives in the read function, and its proof is a SQL bed with the made-up day in it. P2 and P3 can still change later, by one more migration, with no day rewritten.
+- **R2 has the pay rule worked out a second time, in the database.** Its bed is to prove that it agrees with what the pay readers see today, and its PR is to say what an estimator can now learn about a person's time.
+- **Dollars stay in the page**, for the people who read wages: the hours times the rate they were paid at (P8).
+- **Chosen in the build unless the person says otherwise.** Approved hours only. The office job and a session with no job. Within one five-minute stretch a bid seen takes its seconds and the rest goes to the bid in hand at its end. Older days carry *seen time only before 2 Dec 2026*.
+
+## The train
+
+1. **The said time's column (v2.9299).** `20261203221937_bid_day_said_seconds.sql`: `bid_day_entries.said_seconds`, taken by `save_my_bid_day()` and handed back by `get_my_bid_day()`. It goes to prod before the page, since the live page sends no said time and both functions answer it as before.
+2. The clock-out list's *About how long?* on a bid added by hand. Client, after step 1's push.
+3. The read function with the split in it, and its bed. The second migration.
+4. The chip's hours, the Labor tab, Bid Costs and Pricing. Client, after step 3's push.
+5. People → Overhead shows the hours under the bid (P7).
+6. The salaried path, walked first, with its own sheet.
 
 ## What this card leaves alone
 

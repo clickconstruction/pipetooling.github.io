@@ -2520,6 +2520,7 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
 - **The Schedule's read** (v2.9289, `20261203173245_schedule_bid_days.sql`, punch list #469 step 6): `list_schedule_bid_days()` is `SECURITY DEFINER` and answers, to the five roles the Schedule page opens for and never to a person who has left, the kept bids of a person with an office block that day as a number, a name, changed or added, and one tab.
 - It hands out no size and no time of day, and through it a superintendent reads those numbers and names though they open no bid (the person's answer *Count and labels*, 2026-12-03).
+- **The time said for a bid added by hand** (v2.9299, `20261203221937_bid_day_said_seconds.sql`): `bid_day_entries.said_seconds` is written by the person alone through `save_my_bid_day()`, only on a row whose source is `person`, and is read by whoever reads the row.
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
