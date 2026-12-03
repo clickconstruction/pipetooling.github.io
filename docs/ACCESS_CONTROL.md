@@ -2518,6 +2518,8 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **The person's answers** (2026-12-03, pressed in the `hours` thread's question windows): to *who should see another person's bids on a bid's page and the Schedule?* they pressed "Everyone who opens the page", and to *should the new read keep the times of day a bid was open with the office only?* they pressed "No, show everyone".
 - These widen the picks of 2026-11-25 and 2026-12-02 above, which kept the list and its times of day to the person, a dev, payroll access and the office.
 - **Test**: `npm run test:pg:bid-day` (`supabase/tests/bid_day/`).
+- **The Schedule's read** (v2.9289, `20261203173245_schedule_bid_days.sql`, punch list #469 step 6): `list_schedule_bid_days()` is `SECURITY DEFINER` and answers, to the five roles the Schedule page opens for and never to a person who has left, the kept bids of a person with an office block that day as a number, a name, changed or added, and one tab.
+- It hands out no size and no time of day, and through it a superintendent reads those numbers and names though they open no bid (the person's answer *Count and labels*, 2026-12-03).
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
