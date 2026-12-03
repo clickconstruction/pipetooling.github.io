@@ -799,7 +799,7 @@ last_updated: 2026-12-03
 > The window writes nothing: the tab keeps the record for one lien, holds the print and the download until the save (`data-lien-release-save-first`), and `releaseSaveFields` writes it as `fields.releaseOverride` beside `releasedUnpaidReason`, which a saved release draws back with `releaseOverrideKeptLines`.
 > With money open and the job's last check not cleared (`lastCheckWaits`) the gate offers no boxes: the three keep the typed reason, so `releaseNeedsBank` reads the bank with money still open too.
 > Since v2.8742 the table refuses, from anyone but those three, a release that gains `releasedBeforeClearedReason` and any set, change or removal of `fields.fundsConfirmed`, through the trigger `job_lien_filings_early_on_check_guard` of migration `20261127164654`.
-> Since migration `20261203033500` the same function takes `releasedUnpaidReason` from the office on a new row that carries `fields.releaseOverride` whole, and refuses it otherwise.
+> Since migration `20261203044629` the same function takes `releasedUnpaidReason` from the office on a new row that carries `fields.releaseOverride` whole, and refuses it otherwise.
 > The table reads no bank row and no bill, so the screen is still what knows a check has not cleared or that money is open, and the trigger holds who may write the reason for `why: 'open'` as for `why: 'check'`.
 > `lienPlaceCheck` gives a place the bank's deposit for exactly what its liens' open bills come to (`LienPayoffPlace.bank`), and `payoffCheckBank` makes the check pane's press dead for a check the bank has not cleared.
 > No migration and no new write.
