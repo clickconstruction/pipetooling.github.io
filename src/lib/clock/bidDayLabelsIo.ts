@@ -57,9 +57,7 @@ export async function fetchKeptBidDays(userIds: readonly string[], fromYmd: stri
             .range(from, from + PAGE - 1),
         'read the bids of the days on screen',
       )
-      // Through `unknown` until the generated types name `seen` (the column of 20261202123544; the types PR of finding
-      // 791 carries it). The cast comes out then.
-      const rows = (data ?? []) as unknown as BidDayKeptDbRow[]
+      const rows: BidDayKeptDbRow[] = data ?? []
       out.push(...rows)
       if (rows.length < PAGE) break
     }
