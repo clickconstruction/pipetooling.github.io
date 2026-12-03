@@ -45,7 +45,7 @@ export function PaperWordsWithRead({ body, format, name, children }: { body: str
       {/* Side by side where there is room, the signer's view under the box where there is not. */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'stretch' }}>
         {/* The box stays mounted on Read, so its words and its cursor are kept. */}
-        <div style={{ flex: '1 1 20rem', minWidth: 0, display: view === 'read' ? 'none' : 'block' }}>{children}</div>
+        <div data-testid={`contract-book-${name}-write`} style={{ flex: '1 1 20rem', minWidth: 0, display: view === 'read' ? 'none' : 'block' }}>{children}</div>
         {view !== 'write' ? (
           <section
             aria-label={READ_BESIDE_WORDS.heading}
