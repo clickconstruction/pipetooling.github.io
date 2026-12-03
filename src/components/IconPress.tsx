@@ -13,6 +13,8 @@
  *   Dead, a filled press wears `deadPress.ts`'s pair.
  * - `tipSide` is where the hover label hangs: under the press's middle, or from its start or end edge when
  *   the press stands at the edge of a window that would clip it.
+ * - `size` is the press's box: a row's 32 by 30 px, or `bar` (v2.9296), 38 px wide and as tall as the bar of
+ *   presses it stands on, 36 px at the least, beside a find box and a press in words.
  *
  * Everything else a `<button>` takes passes through (`onClick`, `disabled`, `id`, `aria-*`, `data-*`). The
  * looks are the `.iconPress` rules in `src/index.css`.
@@ -21,6 +23,7 @@ import { useId, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 
 export type IconPressTipSide = 'center' | 'start' | 'end'
+export type IconPressSize = 'row' | 'bar'
 
 export type IconPressProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type' | 'title'> & {
   icon: ReactNode
@@ -30,6 +33,7 @@ export type IconPressProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'chil
   word?: string
   filled?: string
   tipSide?: IconPressTipSide
+  size?: IconPressSize
 }
 
 const WORDS_ON_FILL = '#ffffff'
@@ -42,6 +46,7 @@ export function IconPress({
   word,
   filled,
   tipSide = 'center',
+  size = 'row',
   className,
   style,
   disabled,
@@ -67,6 +72,7 @@ export function IconPress({
       data-stacked={stacked ? '' : undefined}
       data-filled={filled ? '' : undefined}
       data-tip-side={tipSide}
+      data-size={size === 'row' ? undefined : size}
       style={fill || style ? { ...fill, ...style } : undefined}
     >
       {icon}

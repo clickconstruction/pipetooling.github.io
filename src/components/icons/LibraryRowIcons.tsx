@@ -8,9 +8,10 @@
  */
 import type { ReactNode } from 'react'
 
-type IconProps = { size?: number }
+export type IconProps = { size?: number }
 
-function Drawing({ size = 17, children }: IconProps & { children: ReactNode }) {
+/** The line every drawing here is made of. The Agreements header's drawings share it (`AgreementsHeaderIcons.tsx`). */
+export function Drawing({ size = 17, children }: IconProps & { children: ReactNode }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {children}

@@ -2,7 +2,7 @@
 name: "A day on the office job that kept bids: its hours split onto those bids, so a bid shows what it cost to bid"
 number: 475
 group: gated
-status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · nothing built · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 answered by the person the same day: an opened bid takes its time, a bid added by hand takes an even share, the split reaches back, and a salaried estimator follows the same rule · asked how call 3 sits with call 1, the person asked for the best way to fit how a day on bids really goes, so nothing of the split is built until a plan has been put to them · the plan was put on 2026-12-03 as three ways on one made-up day with eight calls, and the person answered all eight · the same day they said build after card #469's steps, and answered seven more calls on two sheets · step 1 of six, the said time's column, is v2.9299
+status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · nothing built · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 answered by the person the same day: an opened bid takes its time, a bid added by hand takes an even share, the split reaches back, and a salaried estimator follows the same rule · asked how call 3 sits with call 1, the person asked for the best way to fit how a day on bids really goes, so nothing of the split is built until a plan has been put to them · the plan was put on 2026-12-03 as three ways on one made-up day with eight calls, and the person answered all eight · the same day they said build after card #469's steps, and answered seven more calls on two sheets · step 1 of six, the said time's column, is v2.9299, pushed the same day · step 2, the clock-out list's press, is v2.9300
 summary: >
   An estimator's day is clocked to the office job, so its hours are overhead. The bids of that day
   are kept as a list (card #445) and drawn as labels (card #469), and the list gives a bid no
@@ -11,7 +11,7 @@ summary: >
   the bids the person kept, by the time the app saw each one. Pay and approval do not change.
   Cost reports do: overhead goes down and bid labor goes up. The weak point is the part of the
   day the app did not see, and the rule for those hours is the first call.
-next: Push step 1's migration after its merge, then the clock-out list's *About how long?* (step 2). Then the read function with the split in it (step 3, the second migration) and the screens that read it (step 4).
+next: The read function with the split in it (step 3, the second migration), then the screens that read it (step 4). Steps 1 and 2 are built.
 ask: owner · look · When step 2 is live, add a bid by hand at clock out and say whether the four presses are the right ones.
 size: L as a train of six (S the said time's column · S the clock-out list's press · M the read function with the split · M the chip, Labor, Bid Costs and Pricing · S People → Overhead · M the salaried path)
 blocker: Nothing. Each migration is armed on purpose and pushed in stamp order.
@@ -122,8 +122,8 @@ Asked *Build it this run?*, the person pressed **After #469's steps**. The code 
 
 ## The train
 
-1. **The said time's column (v2.9299).** `20261203221937_bid_day_said_seconds.sql`: `bid_day_entries.said_seconds`, taken by `save_my_bid_day()` and handed back by `get_my_bid_day()`. It goes to prod before the page, since the live page sends no said time and both functions answer it as before.
-2. The clock-out list's *About how long?* on a bid added by hand. Client, after step 1's push.
+1. **The said time's column (v2.9299), pushed 2026-12-03.** `20261203221937_bid_day_said_seconds.sql`: `bid_day_entries.said_seconds`, taken by `save_my_bid_day()` and handed back by `get_my_bid_day()`. It went to prod before the page, since the live page sent no said time and both functions answered it as before.
+2. **The clock-out list's *About how long?* (v2.9300).** Under a kept bid added by hand, four presses, **15 min**, **30 min**, **1 hour** and **2 hours**, one always down and a new row on **15 min** (`BID_DAY_SAID_CHOICES` and `bidDaySaidFromKept` in `lib/clock/bidDay.ts`, `say` on `useClockOutBidDay`, the presses in `ClockOutBidDay`). The labels on People → Hours and the History chip still read *added* with no size: the hours come with step 4.
 3. The read function with the split in it, and its bed. The second migration.
 4. The chip's hours, the Labor tab, Bid Costs and Pricing. Client, after step 3's push.
 5. People → Overhead shows the hours under the bid (P7).
@@ -137,4 +137,6 @@ Asked *Build it this run?*, the person pressed **After #469's steps**. The code 
 
 ## How to verify
 
-Not written until the first step is built. Every look uses ZZ Test bids and a test login, and no real person's hours or wage.
+Every look uses ZZ Test bids and a real sign-in as a ZZ Test person who works on bids, not View as, and no real person's hours or wage.
+
+**Step 2, not made.** Add a ZZ Test bid by hand on *Your bids today*, press **1 hour**, keep the list, open it again and read **1 hour** still down.

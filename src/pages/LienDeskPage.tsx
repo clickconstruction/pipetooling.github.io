@@ -19,6 +19,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useAuth } from '../hooks/useAuth'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useTopEdge } from '../hooks/useTopEdge'
+import { useLienWindowReturn } from '../hooks/useLienWindowReturn'
 import { buildJobsListCacheKey, useJobsListCache } from '../contexts/JobsListCacheContext'
 import { useJobFormModal } from '../contexts/JobFormModalContext'
 import { useEditCustomerModal } from '../contexts/EditCustomerModalContext'
@@ -329,6 +330,9 @@ export default function LienDeskPage() {
     },
     [jobs, showToast],
   )
+  // Finding 873, call 1: a Retainage tab door closes the Lien window for Edit Job. Once Edit Job closes after a save,
+  // the window opens again on the Retainage tab. It carries no pile, so the window asks the database where the job stands now.
+  const lienWindowReturn = useLienWindowReturn<string>(Boolean(jobDetail?.isOpen || jobFormModal?.isOpen), (jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'retainage' })))
 
   // A phone's Payoffs strip (punch list #428): the desk's list-top slot, where the strip scrolls away with the list. Null while no list is up.
   const [payoffsHome, setPayoffsHome] = useState<HTMLElement | null>(null)
@@ -480,6 +484,13 @@ export default function LienDeskPage() {
         onOpenLienDesk={(jobId, deskKind) => {
           setLienWindow(null)
           navigate(lienWindowDeskDoorHref(jobId, deskKind), { replace: true, state: location.state })
+        }}
+        // Finding 873: the Retainage tab's doors to Edit Job, on the row that holds the missing fact. The window closes first.
+        // Once Edit Job closes after a save, the window opens again on the Retainage tab (`useLienWindowReturn`).
+        onOpenEditJob={(jobId, focus) => {
+          lienWindowReturn.arm(jobId)
+          setLienWindow(null)
+          jobFormModal?.openEditJob(jobId, { onSaved: () => { lienWindowReturn.saved(); refetch() }, ...lienFocusEditJobOptions(focus) })
         }}
         onRecorded={() => {
           // v2.7208: the row behind the window reads its notice, its filing and its service off the lien clocks: read them again.

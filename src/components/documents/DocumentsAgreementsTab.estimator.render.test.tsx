@@ -170,6 +170,20 @@ describe('DocumentsAgreementsTab · an estimator', () => {
     expect(io.mounted).toEqual([])
   })
 
+  it('a desk’s bar holds the find box and the two finds as icons, and nothing an estimator did not have (v2.9296)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab onFindByAddress={() => {}} />)
+    await screen.findAllByTestId('documents-agreements-row')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    expect(within(bar).getByLabelText('Find an agreement')).toBeTruthy()
+    // Find by site… was on the bar in words, and Find by address… on the row over the tab. Both are icons here now.
+    const presses = Array.from(bar.querySelectorAll('button'))
+    expect(presses.map((b) => b.getAttribute('aria-label'))).toEqual(['Find by site…', 'Find by address…'])
+    for (const press of presses) expect(press.className).toBe('iconPress')
+    // No upload, no library, no code and no send: the gates are the ones the bar always had.
+    expect(screen.queryByRole('button', { name: 'Upload a document' })).toBeNull()
+    expect(io.mounted).toEqual([])
+  })
+
   it('a signed line’s name is its one press: a waiting paper, a work order and a job are plain words, and no line carries an act', async () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     const lines = await screen.findAllByTestId('documents-agreements-row')

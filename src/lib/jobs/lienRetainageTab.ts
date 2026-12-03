@@ -8,6 +8,12 @@
  * The tab stands third, after Notice, on every job, and says so on a job with no retainage on record. A mailed notice
  * has a door to the page as it was mailed.
  *
+ * A door lands where its words say (finding 873, the owner's answers of 2026-12-03). The desk's Retainage list holds
+ * only some jobs, and a desk door on any other led in a circle: the desk said the job was not on its list and offered
+ * the Lien window back. So the desk door is drawn only while the desk's list holds the job, which the window asks the
+ * database for one job (`lien_retainage_standing`) or knows from the desk's own row. Every other door goes to Edit
+ * Job, on the row that holds the missing fact, for the office alone.
+ *
  * Pure: what the window holds in, the tab's lines out. The days are `retainageDeadlineFor`'s, never worked out here.
  */
 import { val } from '../valuesInPlace'
@@ -22,6 +28,15 @@ export const LIEN_RETAINAGE_TAB_LABEL = 'Retainage'
 export const LIEN_RETAINAGE_TAB_DESK_DOOR = 'Open it on the Lien desk ›'
 export const LIEN_RETAINAGE_TAB_PAGE_DOOR = 'See the page as it was mailed ›'
 export const LIEN_RETAINAGE_TAB_DAY_DOOR = 'Set the day our contract ended ›'
+/** The same row of Edit Job, once the last day has passed and the desk has let the job go: a day typed wrong has a way out. */
+export const LIEN_RETAINAGE_TAB_CHANGE_DAY_DOOR = 'Change the day our contract ended ›'
+export const LIEN_RETAINAGE_TAB_HELD_DOOR = 'Set the retainage held ›'
+export const LIEN_RETAINAGE_TAB_GC_DOOR = 'Add the general contractor ›'
+/** A job with no GC over it: why no retainage notice is counted, in the tab's Next line. */
+export const LIEN_RETAINAGE_TAB_NO_GC = 'A retainage notice goes to the owner and the general contractor. This job has no general contractor over it.'
+/** A day is set and no retainage held is recorded: why the desk does not list the job yet. */
+export const LIEN_RETAINAGE_TAB_NO_HELD = 'Next: record the retainage held. The Lien desk lists this job once it is recorded.'
+export const LIEN_RETAINAGE_TAB_UNCOLLECTIBLE = 'This job is marked uncollectible. The Lien desk does not list it.'
 /** Under the doors of a notice still to send: why the tab has no press of its own. */
 export const LIEN_RETAINAGE_TAB_NOTE = 'The notice is drafted, approved and mailed on the Lien desk, under Retainage. This tab reads it.'
 export const LIEN_RETAINAGE_TAB_NONE = 'No retainage is recorded on this job.'
@@ -29,7 +44,13 @@ export const LIEN_RETAINAGE_TAB_NONE_NEXT = 'A retainage notice is due 30 days a
 export const LIEN_RETAINAGE_TAB_DONE = 'Nothing waiting on this notice.'
 
 export type LienRetainageTabState = 'none' | 'to_send' | 'closed' | 'mailed'
-export type LienRetainageTabDoorKey = 'desk' | 'page' | 'contract_end'
+/** `contract_end` and `held` open Edit Job on *Our contract on this job*; `gc` opens it on the general contractor's row. */
+export type LienRetainageTabDoorKey = 'desk' | 'page' | 'contract_end' | 'held' | 'gc'
+/** Where a door lands: the desk's Retainage list, the mailed page in this window, or a row of Edit Job. */
+export type LienRetainageTabLanding = 'desk' | 'page' | 'lien-contract' | 'gc'
+export const LIEN_RETAINAGE_TAB_LANDING: Record<LienRetainageTabDoorKey, LienRetainageTabLanding> = { desk: 'desk', page: 'page', contract_end: 'lien-contract', held: 'lien-contract', gc: 'gc' }
+/** Why the desk's Retainage list does not hold a job, as `lien_retainage_standing` says it. */
+export type LienRetainageWhyOff = 'no_gc' | 'no_retainage' | 'uncollectible' | 'past_window' | 'not_listed'
 export type LienRetainageTabDoor = { key: LienRetainageTabDoorKey; label: string; primary: boolean }
 /** One fact a line: the label, then its value. A red value is a day that has passed. `amount` is money the screen draws itself, with `value` empty. */
 export type LienRetainageTabLine = { key: string; label: string; value: string; tone?: 'red'; amount?: number }
@@ -46,10 +67,21 @@ export type LienRetainageTabInput = {
   pile?: LienRetainagePile | null
   /** The mailed notice on record: its day, each copy as the mail proof reads it, and whether the page as mailed can be drawn. */
   mailed?: { ymd: string; copies: ReadonlyArray<{ who: string; line: string }>; hasPage: boolean } | null
+  /** The job has a general contractor over it. Edit Job draws *Our contract on this job* only on such a job. */
+  hasGc: boolean
   /** The opener can take the person to the Lien desk. */
   canOpenDesk: boolean
-  /** The person may set the day our contract ended (the office). */
-  canSetDay: boolean
+  /**
+   * The desk's Retainage list holds this job: true only when the database said so, or the window was opened from the
+   * desk's own row. False while the read has not landed, when it failed and when it answered no row.
+   */
+  onDesk: boolean
+  /** Why the list does not hold the job, when the database said. */
+  whyOff?: LienRetainageWhyOff | null
+  /** The window was opened from the desk's own Retainage row. A mailed notice keeps its desk door only then. */
+  fromDeskRow: boolean
+  /** The person may change the job's contract facts (the office) and the opener can open Edit Job. */
+  canEditJob: boolean
 }
 
 export type LienRetainageTab = {
@@ -91,7 +123,12 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
   const today = input.todayYmd
   const ended = (input.contractEndedOn ?? '').slice(0, 10)
   const deadline = ended ? retainageDeadlineFor(ended) : ''
-  const desk: LienRetainageTabDoor[] = input.canOpenDesk ? [{ key: 'desk', label: LIEN_RETAINAGE_TAB_DESK_DOOR, primary: true }] : []
+  const deskDoor: LienRetainageTabDoor = { key: 'desk', label: LIEN_RETAINAGE_TAB_DESK_DOOR, primary: true }
+  // The desk door is drawn only while the desk's list holds the job: on any other job it led in a circle (finding 873).
+  const desk: LienRetainageTabDoor[] = input.canOpenDesk && input.onDesk ? [deskDoor] : []
+  const editJob = (key: 'contract_end' | 'held' | 'gc', label: string): LienRetainageTabDoor[] => (input.canEditJob ? [{ key, label, primary: true }] : [])
+  // With no GC over the job Edit Job has no row for the day or the retainage, so the one door adds the GC first.
+  const gcDoor = editJob('gc', LIEN_RETAINAGE_TAB_GC_DOOR)
   const dayLines: LienRetainageTabLine[] = [
     ...(ended ? [{ key: 'ended', label: 'Our contract ended', value: dayWithYear(ended, today) }] : []),
     ...(deadline ? [{ key: 'deadline', label: 'Last day to send', value: dayWithYear(deadline, today) }] : []),
@@ -109,7 +146,8 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
         ...mailed.copies.map((c, i) => ({ key: `copy:${i}`, label: `To the ${c.who.charAt(0).toLowerCase()}${c.who.slice(1)}`, value: c.line })),
       ],
       next: LIEN_RETAINAGE_TAB_DONE,
-      doors: [...(mailed.hasPage ? [{ key: 'page' as const, label: LIEN_RETAINAGE_TAB_PAGE_DOOR, primary: true }] : []), ...desk.map((d) => ({ ...d, primary: !mailed.hasPage }))],
+      // A mailed notice leaves the desk's list after its 30 days, so the desk door stands only from the desk's own row.
+      doors: [...(mailed.hasPage ? [{ key: 'page' as const, label: LIEN_RETAINAGE_TAB_PAGE_DOOR, primary: true }] : []), ...(input.canOpenDesk && input.fromDeskRow ? [{ ...deskDoor, primary: !mailed.hasPage }] : [])],
       note: '',
     }
   }
@@ -118,8 +156,8 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
       state: 'none',
       standing: LIEN_RETAINAGE_TAB_NONE,
       lines: [],
-      next: LIEN_RETAINAGE_TAB_NONE_NEXT,
-      doors: input.canSetDay ? [{ key: 'contract_end', label: LIEN_RETAINAGE_TAB_DAY_DOOR, primary: true }] : [],
+      next: input.hasGc ? LIEN_RETAINAGE_TAB_NONE_NEXT : LIEN_RETAINAGE_TAB_NO_GC,
+      doors: input.hasGc ? editJob('contract_end', LIEN_RETAINAGE_TAB_DAY_DOOR) : gcDoor,
       note: '',
     }
   }
@@ -131,11 +169,23 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
       standing: `The last day to send the retainage notice was ${val('day', dayWithYear(deadline, today))}. No mailed notice is on record.`,
       lines: [...dayLines, { key: 'left', label: 'Days left', value: `${daysCount(-left)} past`, tone: 'red' }, ...heldLine],
       next: 'The app counts days. It does not give legal advice. Ask counsel what is left.',
-      doors: desk,
+      // The desk keeps the job 7 days past its last day. After that the day itself is the one fact left to mend.
+      doors: desk.length > 0 ? desk : input.hasGc ? editJob('contract_end', LIEN_RETAINAGE_TAB_CHANGE_DAY_DOOR) : gcDoor,
       note: '',
     }
   }
   const words = (input.pile && PILE_WORDS[input.pile]) || TO_SEND
+  // Still to send, and the desk does not list the job: say the fact that keeps it off, with the door that mends it.
+  const off: { next: string; doors: LienRetainageTabDoor[] } | null =
+    desk.length > 0
+      ? null
+      : !input.hasGc
+        ? { next: LIEN_RETAINAGE_TAB_NO_GC, doors: gcDoor }
+        : !(input.held != null && input.held > 0)
+          ? { next: LIEN_RETAINAGE_TAB_NO_HELD, doors: editJob('held', LIEN_RETAINAGE_TAB_HELD_DOOR) }
+          : input.whyOff === 'uncollectible'
+            ? { next: LIEN_RETAINAGE_TAB_UNCOLLECTIBLE, doors: [] }
+            : { next: words.next, doors: [] }
   return {
     state: 'to_send',
     standing: words.standing,
@@ -145,8 +195,8 @@ export function buildLienRetainageTab(input: LienRetainageTabInput): LienRetaina
       ...heldLine,
       ...(input.goesTo ? [{ key: 'to', label: 'Goes to', value: input.goesTo }] : []),
     ],
-    next: words.next,
-    doors: desk,
+    next: off ? off.next : words.next,
+    doors: off ? off.doors : desk,
     // With no pile from the desk the Next line already says where the notice is made, so the note would say it twice.
     note: words === TO_SEND ? '' : LIEN_RETAINAGE_TAB_NOTE,
   }
@@ -178,4 +228,21 @@ export function retainageGoesTo(isSub: boolean, gcName: string | null | undefine
   if (!isSub) return ''
   const gc = (gcName ?? '').trim()
   return gc ? `The owner and ${gc}` : 'The owner and the general contractor'
+}
+
+/** One row of `lien_retainage_standing`, as the read answers it. */
+type StandingRow = { on_desk?: boolean | null; why_off?: string | null }
+const WHY_OFF: ReadonlyArray<LienRetainageWhyOff> = ['no_gc', 'no_retainage', 'uncollectible', 'past_window', 'not_listed']
+
+/**
+ * Whether the desk's Retainage list holds the job, for the tab's desk door (finding 873). Opened from the desk's own
+ * row the window knows without asking. Otherwise the answer is the database's for this one job, and anything short of
+ * a row that says yes is no: the read not landed, a read that failed, no row for a person outside the office.
+ */
+export function retainageDeskStanding(fromDeskRow: boolean, row: StandingRow | null | undefined): { onDesk: boolean; whyOff: LienRetainageWhyOff | null } {
+  if (fromDeskRow) return { onDesk: true, whyOff: null }
+  if (!row) return { onDesk: false, whyOff: null }
+  if (row.on_desk === true) return { onDesk: true, whyOff: null }
+  const why = WHY_OFF.find((w) => w === row.why_off) ?? null
+  return { onDesk: false, whyOff: why }
 }

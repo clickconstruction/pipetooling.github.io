@@ -5,7 +5,7 @@
  * only for a role that works on bids. Every bid here is made up.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders, SMOKE_AUTH_USER_ID } from '../../test/renderSmokeMocks'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { MyTimeBidDay } from './MyTimeBidDay'
@@ -66,6 +66,39 @@ describe('MyTimeBidDay', () => {
     const [workDate, entries] = h.saveDay.mock.calls[0] as [string, Array<{ bid_id: string; state: string }>]
     expect(workDate).toBe(day.day)
     expect(entries.map((e) => `${e.bid_id}:${e.state}`)).toEqual([`${B412}:kept`])
+  })
+
+  it('asks About how long? of a bid added by hand, opens on what was said, and keeps the press (punch list #475)', async () => {
+    const B420 = '0b1d0000-0000-4000-8000-00000000b420'
+    h.fetchDay.mockResolvedValue({
+      ...day,
+      kept: [{ bid_id: B420, state: 'kept', source: 'person', saved_at: at(100), said_seconds: 1800 }],
+      bids: [...day.bids, { id: B420, bid_number: '420', project_name: 'ZZ Test Mill Street', service_type_id: null }],
+    })
+    h.saveDay.mockResolvedValue(2)
+    renderWithProviders(<MyTimeBidDay userId={SMOKE_AUTH_USER_ID} />)
+    fireEvent.click(screen.getByRole('button', { name: /Your bids today/ }))
+    await waitFor(() => expect(screen.getByTestId('clock-out-bid-day')).toBeTruthy())
+
+    // One group, on the added bid alone: the bid the app saw is asked nothing.
+    const groups = screen.getAllByRole('group', { name: /^About how long\?/ })
+    expect(groups).toHaveLength(1)
+    const group = groups[0] as HTMLElement
+    expect(group.getAttribute('aria-label')).toContain('ZZ Test Mill Street')
+    const pressed = () => within(group).getAllByRole('button').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent)
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['15 min', '30 min', '1 hour', '2 hours'])
+    expect(pressed()).toEqual(['30 min'])
+
+    fireEvent.click(within(group).getByRole('button', { name: '1 hour' }))
+    expect(pressed()).toEqual(['1 hour'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Keep my list · 2 bids' }))
+    await waitFor(() => expect(h.saveDay).toHaveBeenCalledTimes(1))
+    const [, entries] = h.saveDay.mock.calls[0] as [string, Array<{ bid_id: string; source: string; said_seconds: number | null }>]
+    expect(entries.map((e) => [e.bid_id, e.source, e.said_seconds])).toEqual([
+      [B412, 'app', null],
+      [B420, 'person', 3600],
+    ])
   })
 
   it('says so when the day cannot be read', async () => {
