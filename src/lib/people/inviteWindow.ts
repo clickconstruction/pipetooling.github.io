@@ -6,6 +6,11 @@
  * The order is fixed. An archived roster row is restored first, because `invite-user` links a new login only to
  * a row that is not archived and would make the person a second row. A changed address is saved on the roster
  * row next, so the login and the row agree. The invite goes last.
+ *
+ * The invite is for a roster row with no `users` row behind it and for no one else (finding 871, v2.9293). A row
+ * linked to one (`people.account_user_id`) is already a person here, whose login is made on that same row by
+ * Attach a login. An invite would give them a second `users` row and a second roster row. The archive this
+ * window restores is the roster row's own (`people.archived_at`), never the account's (`users.archived_at`).
  */
 import { EMAIL_FROM_FALLBACK } from '../../../supabase/functions/_shared/emailFromAddress'
 import { checkSignInEmail, normalizeSignInEmail } from '../../../supabase/functions/_shared/signInEmailChange'
@@ -22,7 +27,10 @@ export type InvitePerson = {
   email: string | null
   /** `people.kind`. */
   kind: string
+  /** The roster row's own archive (`people.archived_at`). The account's archive is another column and is not this. */
   archived: boolean
+  /** The `users` row their roster row is linked to (`people.account_user_id`), when there is one. */
+  accountUserId: string | null
   /** The current stint's end date (`people.end_date`), when their employment ended. */
   endDate: string | null
 }
@@ -30,7 +38,7 @@ export type InvitePerson = {
 export type InviteStep = 'restore' | 'save_address' | 'send'
 
 /** Why the window sends nothing as it stands. `ended` is the one a different window answers. */
-export type InviteHold = { kind: 'ended' | 'no_kind' | 'no_address' | 'bad_address'; words: string }
+export type InviteHold = { kind: 'ended' | 'has_account' | 'no_kind' | 'no_address' | 'bad_address'; words: string }
 
 export type InvitePlan = {
   /** What a press on the button does, in order. Empty while held. */
@@ -47,6 +55,18 @@ export type InvitePlan = {
 export function inviteRoleForKind(kind: string): string | null {
   return (KIND_TO_USER_ROLE as Record<string, string>)[kind as PersonKind] ?? null
 }
+
+/**
+ * Whether Invite as user is this person's door to a login: only a roster row with no `users` row behind it. A
+ * person with one gets their login on it (Attach a login), whether or not that account is archived.
+ */
+export function inviteIsTheirDoor(person: { accountUserId: string | null | undefined }): boolean {
+  return !person.accountUserId
+}
+
+/** What the window says to a person who already has a `users` row: where their login is made instead. */
+export const INVITE_HAS_ACCOUNT_WORDS =
+  'They are already a person here, with their hours and pay. An invite would make them a second person. Open their desk, press Restore if they are archived, then Attach a login.'
 
 /** A plain day for the window's words: "Mar 4, 2026". */
 function longDay(ymd: string): string {
@@ -85,6 +105,8 @@ export function invitePlan(person: InvitePerson, draftEmail: string | null | und
   if (person.archived && person.endDate) {
     return held({ kind: 'ended', words: `Their employment ended on ${longDay(person.endDate)}. Bring back starts the new stint first. Send the invite after that.` })
   }
+  // Already a person here: the login belongs on their own row, so nothing is sent and nothing is restored.
+  if (!inviteIsTheirDoor(person)) return held({ kind: 'has_account', words: INVITE_HAS_ACCOUNT_WORDS })
   if (!role) return held({ kind: 'no_kind', words: 'Their kind on the roster has no login role. Set the kind on their row first.' })
   if (!typed) return held({ kind: 'no_address', words: 'There is no address yet. Press the To line and type one.' })
   const check = checkSignInEmail(person.email, typed)

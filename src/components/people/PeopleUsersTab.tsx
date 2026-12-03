@@ -15,6 +15,7 @@ import { useUsersTabSignals } from '../../hooks/useUsersTabSignals'
 import { useUsersTabRowSignals } from '../../hooks/useUsersTabRowSignals'
 import { buildRailRow, normaliseKind, type RailRow } from '../../lib/people/deskRailAttention'
 import { buildRowNeeds } from '../../lib/people/rowNeeds'
+import { inviteIsTheirDoor } from '../../lib/people/inviteWindow'
 import { UsersRailHeader } from './UsersTabStatusColumn'
 import { PeopleHoursApprovalsQueueModal } from './PeopleHoursApprovalsQueueModal'
 import { ClockSessionEditSplitModal } from '../ClockSessionEditSplitModal'
@@ -446,7 +447,9 @@ export function PeopleUsersTab({
     const person = item as Person
     const owner = person.master_user_id === authUserId || isDev
     // Only a dev may make a login (`invite-user` refuses anyone else, ACCESS_CONTROL → Create users), so only a dev is offered it (v2.4877).
-    if (isDev && !isAlreadyUser(person.email)) {
+    // Finding 871 (v2.9293): a roster row whose account is archived lists here too, and it is already a person. An
+    // invite would make them a second one, so the press is for a row with no account behind it alone.
+    if (isDev && !isAlreadyUser(person.email) && inviteIsTheirDoor({ accountUserId: person.account_user_id })) {
       out.push({
         key: 'invite',
         label: 'Invite as user',

@@ -36,7 +36,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-const person: InvitePerson = { personId: 'p-zz', name: 'ZZ Test Sub', email: 'zz.sub@example.com', kind: 'sub', archived: false, endDate: null }
+const person: InvitePerson = { personId: 'p-zz', name: 'ZZ Test Sub', email: 'zz.sub@example.com', kind: 'sub', archived: false, accountUserId: null, endDate: null }
 
 async function draw(p: Partial<InvitePerson> = {}, handlers: { onSent?: () => void; onClose?: () => void; onChanged?: () => void; onBringBack?: () => void } = {}) {
   const onSent = handlers.onSent ?? vi.fn()
@@ -103,6 +103,17 @@ describe('InviteAsUserModal, before anything is sent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bring back…' }))
     expect(onBringBack).toHaveBeenCalledTimes(1)
     expect(onClose).toHaveBeenCalledTimes(1)
+    expect(io.runInvitePlan).not.toHaveBeenCalled()
+  })
+
+  // Finding 871: the window never restores or sends for a person who already has a users row.
+  it('holds a person who already has a users row, and promises no restore', async () => {
+    await draw({ archived: true, accountUserId: 'u-zz' })
+    expect(sendPress().disabled).toBe(true)
+    expect(sendPress().textContent).toBe('Send the invite')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('dialog').textContent).toContain('An invite would make them a second person.')
+    fireEvent.click(sendPress())
     expect(io.runInvitePlan).not.toHaveBeenCalled()
   })
 

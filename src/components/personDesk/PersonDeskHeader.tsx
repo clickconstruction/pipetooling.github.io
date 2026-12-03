@@ -403,7 +403,7 @@ export function PersonDeskHeader({
   const inviteWindow =
     inviteOpen && person ? (
       <InviteAsUserModal
-        person={{ personId: person.id, name: person.name, email: person.email, kind: person.kind, archived: Boolean(person.archived_at), endDate: person.end_date ?? null }}
+        person={{ personId: person.id, name: person.name, email: person.email, kind: person.kind, archived: Boolean(person.archived_at), accountUserId: person.account_user_id ?? null, endDate: person.end_date ?? null }}
         onClose={() => setInviteOpen(false)}
         onSent={onChanged}
         onChanged={onChanged}

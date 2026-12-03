@@ -2008,7 +2008,7 @@ export default function People() {
       )}
       {inviteFor ? (
         <InviteAsUserModal
-          person={{ personId: inviteFor.id, name: inviteFor.name, email: inviteFor.email, kind: inviteFor.kind, archived: false, endDate: null }}
+          person={{ personId: inviteFor.id, name: inviteFor.name, email: inviteFor.email, kind: inviteFor.kind, archived: false, accountUserId: inviteFor.account_user_id ?? null, endDate: null }}
           onClose={() => setInviteFor(null)}
           onSent={(sent) => void afterInvite(sent.email)}
           onChanged={() => void loadPeople()}
