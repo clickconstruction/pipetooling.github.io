@@ -1911,7 +1911,7 @@ describe('LienDesk', () => {
   it('the lapsed end: the office’s press and a chip open the answer window, the answered line opens the answers, and someone outside the office only reads (v2.9201)', async () => {
     const lapsed = (jobId: string, over: Partial<LienFlow['lapsed'][number]> = {}): LienFlow['lapsed'][number] => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, jobName: `ZZ Test ${jobId}`, bin: 'lapsed', suitYmd: '2026-08-01', daysLeft: -40, tone: 'quiet', note: '', open: 900, ...over })
     const answer = { answer: 'suit_filed' as const, by: 'u2', name: 'Sam Lee', at: '2026-09-01T15:00:00.000Z' }
-    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed('51'), lapsed('52')], lapsedAnswered: [lapsed('53', { note: 'Suit was filed', answer })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›', releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0, copiesToMail: 0 }
+    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed('51'), lapsed('52')], lapsedAnswered: [lapsed('53', { note: 'Suit was filed', answer })], lapsedFoot: '1 answered', lapsedDoor: 'Show ›', releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0, copiesToMail: 0 }
     const pressOfLapsed = () => document.querySelector('[data-lien-board-lapsed-press]') as HTMLButtonElement | null
     const win = () => screen.queryByTestId('lien-lapsed-window')
     const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} />)

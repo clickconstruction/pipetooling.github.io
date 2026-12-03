@@ -169,13 +169,13 @@ describe('LienBoard — the flow past the filing (v2.9141, `lienInPlace.ts`)', (
 
   it('the lapsed end’s line says how many were answered, with a door the desk can open or leave out (v2.9201)', () => {
     const onFootDoor = vi.fn()
-    const answered = { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered in the last 90 days', lapsedDoor: 'Show ›' }
+    const answered = { ...liens, lapsed: [], lapsedAnswered: [lien('51', 'lapsed', { note: 'Suit was filed' })], lapsedFoot: '1 answered', lapsedDoor: 'Show ›' }
     const view = render(<LienBoard board={board({ liens: answered })} isMobile={false} columnsOnly onFootDoor={onFootDoor} />)
     // The closed end holds no chip and is still drawn open, so the door can be reached.
     const end = binEl('affidavit:lapsed')
     expect(end.querySelector('[data-lien-board-chip]')).toBeNull()
     expect(end.getAttribute('data-folded')).toBeNull()
-    expect(end.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('1 answered in the last 90 days · Show ›')
+    expect(end.querySelector('[data-lien-board-bin-foot]')!.textContent).toBe('1 answered · Show ›')
     fireEvent.click(end.querySelector('[data-lien-board-bin-foot-door="affidavit:lapsed"]') as HTMLButtonElement)
     expect(onFootDoor).toHaveBeenCalledWith('affidavit:lapsed')
     view.unmount()
