@@ -700,6 +700,20 @@ button:focus-visible {
 .appTopBanner ~ .appNavChrome {
   --app-nav-safe-top: 0px;
 }
+/* The update line's two presses (v2.9297, `UpdateLine`): a thumb's 44 px on a phone, where the line is
+   answered with one, and 30 px past it. Their colours are the component's, since a dead one reads
+   `deadPress.ts`. */
+.updateLinePress {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (min-width: 641px) {
+  .updateLinePress {
+    min-height: 30px;
+  }
+}
 
 /* The mode row (punch list #425): Task Mode, Dashboard and Job Mode as three thirds above the header,
    drawn by `ModeRow`. The third of the mode drawn is filled. A thumb's 44 px on a phone, where the row

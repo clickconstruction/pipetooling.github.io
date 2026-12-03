@@ -2676,6 +2676,8 @@ Since v2.8798 a window that fills a phone marks the same store as its own kind (
 Since v2.9243 (finding 836) the pill also waits while a paper is open to be signed, on the signing code's page and on the signer's own page, and shows again on the thank-you page (`useSigningHoldsUpdatePill` over `updatePillSigningHold.ts`).
 Since v2.9272 the pill waits the same way while the permits skim's answer bar is up, and shows again when the answer is written or taken back (`useAnswerBarHoldsUpdatePill`).
 Since v2.8875 on a phone the pill also waits while the page is held still by the app's one scroll lock (`subscribeBodyScrollLock` in `bodyScrollLock.ts`), which is while any window is open, hand-made or not, and a phone sheet keeps its own rule.
+Since v2.9297 on a page inside the Layout the plain *A new version is ready* is the **update line**, one more line above the app's bar in the page's flow (`UpdateLine` over `updateLine.ts`), which pushes the page down by its own height, covers nothing and stays where it is behind a window.
+The pill is still drawn for the warning over typed words, for *Updating…* and on a page with no Layout, such as sign-in or a signing page, and the stands and waits above are that pill's (`updateSurfaces`).
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
