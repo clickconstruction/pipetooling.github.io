@@ -251,5 +251,7 @@ describe('the nudge and the count', () => {
     expect(funnelLines({ ...f, by_person: [], pass_reasons: [], pursue_for: [] })).toEqual([])
     // A second look's passes read as such on the count.
     expect(funnelLines({ ...f, by_person: [], pursue_for: [], pass_reasons: [{ code: 'sl_too_far', n: 2 }, { code: 'sl_none', n: 1 }] })).toEqual([{ label: 'Passed, why', words: 'too far, on a second look 2 · passed twice, no reason given 1' }])
+    // A pass of the whole last band has a code of its own, and the count words it.
+    expect(funnelLines({ ...f, by_person: [], pursue_for: [], pass_reasons: [{ code: 'likely_not_a_fit', n: 9 }, { code: 'sl_likely_not_a_fit', n: 1 }] })).toEqual([{ label: 'Passed, why', words: 'likely not a fit 9 · likely not a fit, on a second look 1' }])
   })
 })

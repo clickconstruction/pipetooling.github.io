@@ -409,6 +409,8 @@ Since v2.9199 the Overview's Identify box says the same three counts under its c
 Since v2.9249 (finding 853) the skim says *Reading the permits…* until the office point and our history with every waiting name are read, and since v2.9231 the sheet too, so its three counts are said once (`skimInputsSettled`, `sheetReadEnded` in `skimSettled.ts`).
 Since v2.9223 the sheet has its table, `permit_sheet_changes`, which is append-only, and since v2.9226 its fold and its refusals (`sheetFromChanges`, `sheetRefusal` in `permitSheet.ts`), read by the skim, the sheet's own panel and the Overview since v2.9231 through one shared read (`permitSheetStore.ts`).
 **What we want** (v2.9231) is the press over the skim that opens the sheet, where the office and the estimators change a number in place, read how many permits on the skim it would move before it is kept, and undo it, with **Changes** as the record of who changed what.
+The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
+A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
 Our place among the plumbers the permits name has its working in a kernel no screen reads yet (v2.9235, punch list #466, `src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 A builder's **share of dollars** and **share of permits** (v2.9263, punch list #465, `builderShare.ts`) are its parts of the dollars declared and of the permits on the Builders list as it was read, drawn as a dark bar and a light bar, so every name's shares add up to the whole list.
@@ -2321,6 +2323,18 @@ Guide `the-bridge` (*read the Bridge*).
 Until then the mail counted everything.
 Since v2.7214 the mail draws the page's cash balance beside its accrual balance with their runway, through the page's own `moneyCard.ts` copied to the kernels (`WeekMail.money`;
 the tile *Cash low point, 8 weeks* until then, and the subject names the cash balance), and from v2.7230 until v2.8630, when the mail's step tile took its two pace lines in place of the wait, the slowest step's wait read as one figure when its range's two rounded ends agreed (`stageFlow.ts`).
+
+### Sister pages · the Bridge's row of tabs
+The pages that share one row of tabs with the Bridge (v2.9256, punch list #463 step 1;
+kernel `src/lib/bridge/sisterPages.ts`, row `BridgeSisterTabs.tsx`).
+The row is **The Bridge** (`/bridge`) and **The Punch list** (`/punch-list`), in that order.
+Each tab is a link to a page with its own address and its own door, and a tab the login cannot open is not drawn.
+The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so neither page says its name under the row.
+The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
+The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
+On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
+The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
+Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;

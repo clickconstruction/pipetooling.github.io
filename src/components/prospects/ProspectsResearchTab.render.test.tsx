@@ -391,6 +391,36 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       expect(io.recordVerdict).not.toHaveBeenCalled()
     })
 
+    it('passes the last band in one press, holds back what a second line argues for, and puts it back on Undo (punch list #464, step 3)', async () => {
+      // Site work alone is the last band's kind. The large one has its size arguing for a look.
+      io.loadResearchPermits.mockResolvedValue([
+        row(),
+        row({ id: 's1', address: '200 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000002', work_type: 'Commercial site work', declared_value: 60_000, area_sf: null, contact: 'Marlow Sitework' }),
+        row({ id: 's2', address: '500 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000003', work_type: 'Commercial site work', declared_value: 3_400_000, area_sf: null, contact: 'Calder & Finch' }),
+      ])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      // No band pressed: no box, so the deck is the one it always was.
+      expect(screen.queryByRole('region', { name: 'Pass the last band' })).toBeNull()
+      fireEvent.click(within(group).getByRole('button', { name: /Likely not a fit$/ }))
+      const box = () => within(screen.getByRole('region', { name: 'Pass the last band' }))
+      expect(box().getByText(/^\d+ permits? (is|are) likely not a fit\.$/)).toBeTruthy()
+      expect(box().getByText(/^Held back for a look, \d+:$/)).toBeTruthy()
+      expect(box().getByText('Calder & Finch. Held: $3.4M declared.')).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+
+      fireEvent.click(box().getByRole('button', { name: /^Pass \d+ of \d+$/ }))
+      await waitFor(() => expect(box().getByText(/^Passed \d+ permits?\.$/)).toBeTruthy())
+      expect(io.recordVerdict).toHaveBeenCalledWith(expect.objectContaining({ permitId: 's1', verdict: 'not_for_us', reasonCode: 'likely_not_a_fit', reason: 'Passed on the skim: likely not a fit. Site work alone.', userId: 'u1' }))
+      expect(io.recordVerdict).not.toHaveBeenCalledWith(expect.objectContaining({ permitId: 's2' }))
+      // The held permit is still on the deck, with its reason.
+      expect(box().getByText('Calder & Finch. Held: $3.4M declared.')).toBeTruthy()
+
+      fireEvent.click(box().getByRole('button', { name: 'Undo' }))
+      await waitFor(() => expect(io.putBackPermit).toHaveBeenCalledWith('s1', 'u1'))
+      await waitFor(() => expect(box().getByRole('button', { name: /^Pass \d+ of \d+$/ })).toBeTruthy())
+    })
+
     it('waits for our history with the names before it draws a count, and stands without it when the read fails (finding 853)', async () => {
       const lands: Array<{ resolve: (h: Map<string, unknown>) => void; reject: (e: unknown) => void }> = []
       io.loadContactHistory.mockReset().mockImplementation(() => new Promise((resolve, reject) => lands.push({ resolve, reject })))
