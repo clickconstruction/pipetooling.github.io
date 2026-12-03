@@ -1,0 +1,113 @@
+/**
+ * The office's override on a lien release, and the prompt that guards it (punch list #477).
+ *
+ * The owner's words of 2026-12-02: the office keeps a press that overrides the wait, the override covers anything,
+ * and "there should be a prompt telling the user to wait until things land unless there is a legal situation and
+ * then that person should make a note and give a reason on the button press to be saved with the job". The prompt
+ * has to be strong enough for a person who is only clicking. Its condition is three boxes, in the owner's words:
+ * no way to lien again and all rights lost, the money actually cleared, and everyone in the chain of command
+ * agrees and was spoken to. The drawing is `to-dos/lien-release-opens-when-funds-land/mockup.html`.
+ *
+ * This file is the prompt's own rules and words, pure:
+ *
+ *   - **Release it anyway** is dead until all three boxes are ticked and the reason and the note hold words;
+ *   - one line over the presses counts what is left (`releaseOverrideLeft`);
+ *   - what the job keeps (`releaseOverrideNow`, read back by `readReleaseOverride`): who, when, the three boxes,
+ *     the reason and the note, under `fields.releaseOverride` of the release's row;
+ *   - the one line that says it afterwards (`releaseOverrideKeptWords`).
+ *
+ * The database asks for the same record before it lets the office save an early release
+ * (`job_lien_filings_early_on_check_guard`). The app counts the days and does not judge the law.
+ */
+
+/** The three boxes, in the order they are drawn. */
+export type ReleaseOverrideBoxes = { noReLien: boolean; fundsCleared: boolean; chainAgrees: boolean }
+
+export const RELEASE_OVERRIDE_NO_BOXES: ReleaseOverrideBoxes = { noReLien: false, fundsCleared: false, chainAgrees: false }
+
+/** What the prompt holds while it is open. */
+export type ReleaseOverrideDraft = { boxes: ReleaseOverrideBoxes; reason: string; note: string }
+
+export const RELEASE_OVERRIDE_EMPTY: ReleaseOverrideDraft = { boxes: RELEASE_OVERRIDE_NO_BOXES, reason: '', note: '' }
+
+/** What the job keeps, under `fields.releaseOverride` on the release's row. */
+export type ReleaseOverrideRecord = { by: string; name: string; role: string; at: string; boxes: ReleaseOverrideBoxes; reason: string; note: string }
+
+export const RELEASE_OVERRIDE_FIELD = 'releaseOverride'
+
+/** The prompt's words, as the drawing has them. */
+export const RELEASE_OVERRIDE_WORDS = {
+  title: 'Release this lien before the funds land?',
+  waitHead: 'Wait until the funds land.',
+  wait: 'Release early only when there is a legal reason. A released lien cannot be put back.',
+  boxNoReLien: 'I know that once this lien is released there is no way to lien again. All legal rights are lost.',
+  boxFundsCleared: 'I checked that the money actually cleared the account.',
+  boxChainAgrees: 'Everyone in my chain of command agrees to this override, and I have spoken with all of them. That is the leader, the dev, the controller or counsel.',
+  reasonLabel: 'The legal reason',
+  reasonHint: 'It cannot be blank.',
+  reasonPlaceholder: 'Why this release cannot wait for the funds',
+  noteLabel: 'Your note',
+  noteHint: 'It cannot be blank. Say what you checked and who you spoke with.',
+  notePlaceholder: 'What you checked, and who agreed',
+  keep: 'Keep waiting',
+  act: 'Release it anyway',
+  saved: 'Saved with the job: your name, the day and time, the three boxes, the reason and the note.',
+} as const
+
+/**
+ * The second box. On a job paid by check it also names the check's confirmation date, the day its wait ends, since
+ * checks bounce. `confirmationDay` is that day already written out, or '' when the bank has shown no deposit.
+ */
+export function releaseOverrideBoxTwo(paidByCheck: boolean, confirmationDay: string): string {
+  if (!paidByCheck) return RELEASE_OVERRIDE_WORDS.boxFundsCleared
+  return `${RELEASE_OVERRIDE_WORDS.boxFundsCleared} For a check, today is past its confirmation date${confirmationDay ? `, ${confirmationDay},` : ''} because checks bounce.`
+}
+
+/** How many of the three boxes are still to tick. */
+export function releaseOverrideBoxesLeft(boxes: ReleaseOverrideBoxes): number {
+  return [boxes.noReLien, boxes.fundsCleared, boxes.chainAgrees].filter((b) => !b).length
+}
+
+/** True once every box is ticked and both fields hold words: only then is **Release it anyway** live. */
+export function releaseOverrideReady(draft: ReleaseOverrideDraft): boolean {
+  return releaseOverrideBoxesLeft(draft.boxes) === 0 && draft.reason.trim() !== '' && draft.note.trim() !== ''
+}
+
+/** The line over the presses: *Still to do: 3 boxes, the reason and the note.* down to *Still to do: nothing.* */
+export function releaseOverrideLeft(draft: ReleaseOverrideDraft): string {
+  const boxes = releaseOverrideBoxesLeft(draft.boxes)
+  const parts = [boxes > 0 ? `${boxes} ${boxes === 1 ? 'box' : 'boxes'}` : '', draft.reason.trim() ? '' : 'the reason', draft.note.trim() ? '' : 'the note'].filter(Boolean)
+  if (parts.length === 0) return 'Still to do: nothing.'
+  const list = parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]!}`
+  return `Still to do: ${list}.`
+}
+
+/** The record the job keeps, or null while the prompt is not ready. The reason and the note are kept trimmed. */
+export function releaseOverrideNow(who: { id: string; name: string; role: string }, draft: ReleaseOverrideDraft, atIso: string): ReleaseOverrideRecord | null {
+  if (!releaseOverrideReady(draft) || !who.id) return null
+  return { by: who.id, name: who.name.trim(), role: who.role, at: atIso, boxes: { noReLien: true, fundsCleared: true, chainAgrees: true }, reason: draft.reason.trim(), note: draft.note.trim() }
+}
+
+/** The kept record read back from a release's `fields`, or null when it holds none or a broken one. */
+export function readReleaseOverride(fields: unknown): ReleaseOverrideRecord | null {
+  if (!fields || typeof fields !== 'object') return null
+  const o = (fields as Record<string, unknown>)[RELEASE_OVERRIDE_FIELD]
+  if (!o || typeof o !== 'object') return null
+  const r = o as Record<string, unknown>
+  const text = (v: unknown) => (typeof v === 'string' ? v : '')
+  const b = (r.boxes && typeof r.boxes === 'object' ? r.boxes : {}) as Record<string, unknown>
+  const by = text(r.by)
+  const reason = text(r.reason)
+  if (!by || !reason) return null
+  return { by, name: text(r.name), role: text(r.role), at: text(r.at), boxes: { noReLien: b.noReLien === true, fundsCleared: b.fundsCleared === true, chainAgrees: b.chainAgrees === true }, reason, note: text(r.note) }
+}
+
+/**
+ * The one line that says what the job keeps: *R. Castellan, assistant, released this lien early on Dec 4, 2026 at
+ * 2:16 PM. All three boxes were ticked. Reason: … Note: …* `when` writes the kept moment and `roleWords` the role.
+ */
+export function releaseOverrideKeptWords(o: ReleaseOverrideRecord, when: (iso: string) => string, roleWords: (role: string) => string): string {
+  const who = [o.name || 'Someone', roleWords(o.role)].filter(Boolean).join(', ')
+  const boxes = releaseOverrideBoxesLeft(o.boxes) === 0 ? 'All three boxes were ticked.' : 'Not every box was ticked.'
+  return `${who}${roleWords(o.role) ? ',' : ''} released this lien early on ${when(o.at)}. ${boxes} Reason: ${o.reason} Note: ${o.note}`
+}
