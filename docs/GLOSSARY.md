@@ -4540,6 +4540,9 @@ Since v2.9282 the Job Mode card's header counts the bids of the day so far while
 That count is the clock out's own, the bids the person changed with a kept list winning, read from the person's own day for the roles that work on bids, and a day with no bid yet keeps the job's header.
 A press on it opens **Your bids today** in a window, read when it opens, with **Keep my list · N bids** (`clock/BidDayKeepWindow.tsx`, the window *Done for the day* opens too).
 An empty list names a typed note only on the clock out's sheet, and everywhere else it names the next press that is there (`bidDayEmptyWords`).
+Since v2.9283 the office job's row in My time's **This week detail** and **Last week detail** reads **Bids · 7** when any of its days kept a list, with the office job on hover, and counts the bids of those days (`lib/dashboard/myTimeWeekBids.ts`, `hooks/useMyTimeWeekBids.ts`, the person's answers of 2026-12-03).
+Opened, that row draws one line of labels above its notes, the first three and **All 7 bids** (`dashboard/MyTimeWeekBidLabels.tsx`), and a label carries no hours, since how a day's hours fall on its bids is punch list #475's question.
+Its notes leave out the list a clock out wrote into them before v2.9158 (`weekRowTypedNotes`).
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
