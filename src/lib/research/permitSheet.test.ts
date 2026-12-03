@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import type { ContactHistory, ResearchPermitRow } from './permitResearch'
 import { skimDeck, type SkimContext } from './permitSkim'
-import { TODAYS_SHEET } from './permitBand'
+import { TODAYS_SHEET, type FitSheet } from './permitBand'
 import {
   SHEET_NUMBERS,
   newestSheetRows,
