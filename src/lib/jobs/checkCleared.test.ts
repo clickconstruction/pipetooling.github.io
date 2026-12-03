@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence } from '../valuesInPlace'
-import { EARLY_ON_CHECK_ROLES, bankCheckAnswer, bankCheckForPayment, bankCheckFromRow, bankCheckTyped, canActBeforeCheckClears, checkAnswerWords, checkName, checkNumberKey, isBankReference, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckClearedPayment } from './checkCleared'
+import { EARLY_ON_CHECK_ROLES, checkWaitEndsYmd, bankCheckAnswer, bankCheckForPayment, bankCheckFromRow, bankCheckTyped, canActBeforeCheckClears, checkAnswerWords, checkName, checkNumberKey, isBankReference, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckClearedPayment } from './checkCleared'
 
 // Every check, number, day and amount here is made up.
 const TODAY = '2026-11-24'
@@ -29,7 +29,14 @@ describe('bankCheckAnswer', () => {
   it('holds a check the bank has not posted, and names the bank’s day', () => {
     expect(bankCheckAnswer(bank(), TODAY)).toMatchObject({ state: 'at_bank', cleared: false, clearsYmd: '2026-12-02' })
     expect(words(bank())).toEqual(['Check 01184 is at the bank. The bank says it clears Dec 2.', 'until then', 'amber'])
-    expect(words(bank({ bankDayYmd: null }))).toEqual(['Check 01184 is at the bank. The bank has not posted it.', 'for the bank', 'amber'])
+    // The bank named no day: the seven days from the deposit, Nov 24, end Dec 1 (punch list #477).
+    expect(bankCheckAnswer(bank({ bankDayYmd: null }), TODAY)).toMatchObject({ state: 'at_bank', cleared: false, clearsYmd: '2026-12-01' })
+    expect(words(bank({ bankDayYmd: null }))).toEqual(['Check 01184 is at the bank. Its seven days end Dec 1.', 'until then', 'amber'])
+    // The bank's day comes sooner than the seven days: the seven days rule.
+    expect(words(bank({ bankDayYmd: '2026-11-27' }), '2026-11-26')).toEqual(['Check 01184 is at the bank. Its seven days end Dec 1.', 'until then', 'amber'])
+    // The seven days have passed and the bank still has not posted it: only the bank is waited for.
+    expect(bankCheckAnswer(bank({ bankDayYmd: null }), '2026-12-03')).toMatchObject({ state: 'at_bank', cleared: false, clearsYmd: null })
+    expect(words(bank({ bankDayYmd: null }), '2026-12-03')).toEqual(['Check 01184 is at the bank. The bank has not posted it.', 'for the bank', 'amber'])
   })
 
   it('still holds once the bank posts it, until the bank’s own day', () => {
@@ -45,9 +52,16 @@ describe('bankCheckAnswer', () => {
     expect(words(posted, '2026-12-02')).toEqual(['The bank cleared check 01184 on Dec 2.', '', 'green'])
   })
 
-  it('waits seven days from the posting when the bank named no day, and never clears before it posted', () => {
-    expect(bankCheckAnswer(bank({ status: 'sent', postedYmd: '2026-11-25', bankDayYmd: null }), '2026-12-01').cleared).toBe(false)
-    expect(bankCheckAnswer(bank({ status: 'sent', postedYmd: '2026-11-25', bankDayYmd: null }), '2026-12-02')).toMatchObject({ cleared: true, clearsYmd: '2026-12-02' })
+  it('waits seven days from the day the bank shows the deposit, and never clears before it posted (punch list #477, call 3)', () => {
+    // Deposited Nov 24, posted Nov 25, no day named by the bank: the wait ends Dec 1, seven days from the deposit.
+    expect(bankCheckAnswer(bank({ status: 'sent', postedYmd: '2026-11-25', bankDayYmd: null }), '2026-11-30').cleared).toBe(false)
+    expect(bankCheckAnswer(bank({ status: 'sent', postedYmd: '2026-11-25', bankDayYmd: null }), '2026-12-01')).toMatchObject({ cleared: true, clearsYmd: '2026-12-01' })
+    // The bank names a day sooner than the seven days: the seven days still run.
+    expect(bankCheckAnswer(bank({ status: 'sent', postedYmd: '2026-11-25', bankDayYmd: '2026-11-27' }), '2026-11-28')).toMatchObject({ state: 'posted', cleared: false, clearsYmd: '2026-12-01' })
+    // The bank names a later day: its day rules.
+    expect(checkWaitEndsYmd(bank())).toBe('2026-12-02')
+    expect(checkWaitEndsYmd(bank({ bankDayYmd: null }))).toBe('2026-12-01')
+    expect(checkWaitEndsYmd(bank({ depositedYmd: '', bankDayYmd: null }))).toBeNull()
     // Posted after the day the bank first named: it clears the day it posted.
     expect(bankCheckAnswer(bank({ status: 'sent', postedYmd: '2026-12-04' }), '2026-12-04')).toMatchObject({ cleared: true, clearsYmd: '2026-12-04' })
   })
@@ -120,13 +134,19 @@ describe('paymentCheckAnswer', () => {
     expect(paymentCheckAnswer(paid(), [bank({ status: 'sent', postedYmd: '2026-11-25' })], '2026-12-01').cleared).toBe(false)
   })
 
-  it('waits seven days from the day typed when the bank shows no deposit', () => {
+  it('never clears by the calendar when the bank shows no deposit (punch list #477, the pick of 2026-12-03)', () => {
     const waiting = paymentCheckAnswer(paid(), [], TODAY)
-    expect(waiting).toMatchObject({ state: 'no_deposit', cleared: false, clearsYmd: '2026-12-01' })
+    expect(waiting).toMatchObject({ state: 'no_deposit', cleared: false, clearsYmd: null })
     const w = checkAnswerWords(waiting, checkName('1184'))
-    expect(plainSentence(w.say)).toBe('The bank shows no deposit of check 1184. Without one it counts as cleared Dec 1.')
-    expect(paymentCheckAnswer(paid(), [], '2026-12-01')).toMatchObject({ state: 'no_deposit', cleared: true })
-    expect(checkAnswerWords(paymentCheckAnswer(paid(), [], '2026-12-01'), checkName('1184')).say).toBe('')
+    expect(plainSentence(w.say)).toBe('The bank shows no deposit of check 1184. Its seven days start when the bank shows it.')
+    expect(w.wait).toBe('for the bank')
+    expect(plainWordsFailures(plainSentence(w.say))).toEqual([])
+    // Seven days from the day typed, and sixty: still not cleared.
+    expect(paymentCheckAnswer(paid(), [], '2026-12-01')).toMatchObject({ state: 'no_deposit', cleared: false })
+    expect(paymentCheckAnswer(paid(), [], '2027-01-23')).toMatchObject({ state: 'no_deposit', cleared: false })
+    // Past the sixty days the bank's deposits are read back, the app cannot ask, and the check reads as it always did.
+    expect(paymentCheckAnswer(paid(), [], '2027-01-24')).toMatchObject({ state: 'no_deposit', cleared: true })
+    expect(checkAnswerWords(paymentCheckAnswer(paid(), [], '2027-01-24'), checkName('1184')).say).toBe('')
   })
 })
 

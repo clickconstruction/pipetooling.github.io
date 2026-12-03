@@ -143,6 +143,8 @@ export type LienPayoffStep = {
   copiesOwed?: boolean
   /** The release row's `fields` as read, so a write can keep every other field. */
   releaseFields?: unknown
+  /** Nothing is open on the job and it keeps no payment (#477, finding 810): the lien stays on `money` until one is recorded. */
+  noPayment?: boolean
 }
 
 /** The three steps as the window's legend reads them. */
@@ -163,6 +165,8 @@ export const LIEN_PAYOFF_WORDS = {
   /** The press on a lien whose check came back. */
   cameBack: 'Open the bills ›',
   readFailed: 'The filed liens could not be read.',
+  /** A job with nothing open and no payment row (#477, finding 810): funds are known only from a payment. */
+  noPayment: 'No payment is recorded on this job.',
 } as const
 
 const ORDER: ReadonlyArray<LienPayoffStepKey> = ['money', 'bank', 'release', 'county', 'done']
@@ -328,10 +332,16 @@ export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
     }
   }
 
-  const said = paid ? `Paid ${val('day', formatYmdMonthDay(paid.ymd))}${paid.way ? ` by ${val('way', paid.way)}` : ''}.` : 'The bills read paid.'
+  // Funds are known only from a payment row (#477, finding 810). Bills that read paid with no payment on the job
+  // make no release owed: the lien stays on the money, behind the bills' door, until a payment is recorded.
+  if (!lastPaid || !paid) {
+    return { step: 'money', say: LIEN_PAYOFF_WORDS.noPayment, warn: null, warnTone: null, press: { label: 'Record the payment ›', door: 'bill' }, releaseId: null, ...facts, noPayment: true }
+  }
+
+  const said = `Paid ${val('day', formatYmdMonthDay(paid.ymd))}${paid.way ? ` by ${val('way', paid.way)}` : ''}.`
   const makeRelease = { label: 'Make the release ›', door: 'release' as const }
   // A release rests on money the bank has made good: a check that has not cleared holds the lien on `bank`.
-  if (lastPaid && check && !check.cleared) {
+  if (check && !check.cleared) {
     const bad = check.state === 'came_back' || check.state === 'unread'
     // Unless a leader, a controller or a dev said the bank confirmed the funds (piece 4): then the release is owed now.
     if (input.funds && !bad) {
@@ -448,10 +458,15 @@ export function lienPayoffPlaceHeadline(rows: ReadonlyArray<LienPayoffRow>): str
   const county = at('county').length
   const bank = at('bank').length
   if (money.length) {
-    const sum = money.reduce((s, r) => s + r.open, 0)
+    // A lien with nothing open and no payment is on the money too (#477, finding 810): no sum pays it off.
+    const owing = money.filter((r) => !r.step.noPayment)
+    const none = money.length - owing.length
+    const sum = owing.reduce((s, r) => s + r.open, 0)
     const paid = owed + county + bank
     const rest = paid > 0 ? ` ${val('count', String(paid))} more ${paid === 1 ? 'is' : 'are'} paid.` : ''
-    return `${val('count', String(money.length))} ${lien(money.length)} on record here. ${val('money', moneyWords(sum))} pays ${money.length === 1 ? 'it' : 'them'} off.${rest}`
+    if (owing.length === 0) return `${val('count', String(none))} ${lien(none)} on record here. No payment is recorded.${rest}`
+    const noneWords = none > 0 ? ` ${val('count', String(none))} more ${none === 1 ? 'has' : 'have'} no payment recorded.` : ''
+    return `${val('count', String(owing.length))} ${lien(owing.length)} on record here. ${val('money', moneyWords(sum))} pays ${owing.length === 1 ? 'it' : 'them'} off.${noneWords}${rest}`
   }
   if (owed) return `Paid. ${val('count', String(owed))} ${owed === 1 ? 'release is' : 'releases are'} owed here.`
   if (bank) return `Paid by a check that has not cleared. ${val('count', String(bank))} ${bank === 1 ? 'release waits' : 'releases wait'} for the bank.`

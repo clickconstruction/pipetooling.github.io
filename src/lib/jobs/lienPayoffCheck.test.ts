@@ -173,10 +173,12 @@ describe('the small pieces', () => {
 })
 
 describe('payoffCheckClears (piece 4)', () => {
-  it('names the bank’s day when the bank holds the check, else about seven days after it', () => {
+  it('names the day the wait ends when the bank holds the check, and no day while the bank shows no deposit (punch list #477)', () => {
     const atBank: BankCheck = { id: 'k1', amount: 12580.5, status: 'pending', depositedYmd: '2026-11-23', postedYmd: null, bankDayYmd: '2026-12-02', checkNumber: '2290', failureReason: null }
-    expect(payoffCheckClears({ check: atBank }, '2026-11-24', '2026-11-24')).toEqual({ ymd: '2026-12-02', about: false })
-    expect(payoffCheckClears({ check: null }, '2026-11-24', '2026-11-24')).toEqual({ ymd: '2026-12-01', about: true })
+    expect(payoffCheckClears({ check: atBank }, '2026-11-24', '2026-11-24')).toEqual({ ymd: '2026-12-02', words: 'the bank’s day' })
+    // The bank's own day comes sooner than seven days from the deposit: the seven days rule.
+    expect(payoffCheckClears({ check: { ...atBank, bankDayYmd: '2026-11-27' } }, '2026-11-24', '2026-11-24')).toEqual({ ymd: '2026-11-30', words: 'seven days after the deposit' })
+    expect(payoffCheckClears({ check: null }, '2026-11-24', '2026-11-24')).toEqual({ ymd: null, words: 'Seven days after the bank shows the deposit.' })
     expect(payoffCheckClears(null, '', '2026-11-24')).toBeNull()
   })
 })

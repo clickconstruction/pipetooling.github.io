@@ -21,16 +21,14 @@
  *
  * Since punch list #437, piece 1, the pane asks the bank about the check typed (`payoffCheckBank`, over
  * `checkCleared.ts`): a check the bank holds and has not cleared is not recorded, and the pane says the day it may
- * be. A check the bank shows no deposit of is recorded as before, and its release waits seven days.
+ * be. A check the bank shows no deposit of is recorded as before, and its release waits for the bank to show it.
  *
  * Money is worked in cents. Pure; tested beside it. The writes are `lienPayoffCheckIo.ts`.
  */
 import { batchWords, type BatchWords } from '../batchWords'
 import { moneyWords } from '../moneyParts'
 import { val } from '../valuesInPlace'
-import { ymdAddDays } from '../../utils/dateUtils'
 import { bankCheckAnswer, bankCheckTyped, checkAnswerWords, checkName, type BankCheck } from './checkCleared'
-import { CHECK_CLEAR_DAYS } from './checkClearing'
 import type { LienPayoffBill, LienPayoffPlace } from './lienPayoff'
 
 export const PAYOFF_CHECK_WORDS = {
@@ -50,13 +48,14 @@ export const PAYOFF_CHECK_WORDS = {
   heldLine: 'Part of a Stripe bill is recorded on the bill itself.',
   overLine: 'This is more than the bill owes.',
   failed: 'The payment was not recorded.',
-  noDeposit: 'The bank shows no deposit of this check. A release then waits seven days.',
+  noDeposit: 'The bank shows no deposit of this check. A release waits seven days from the day the bank shows it.',
   /** The written request (piece 4): typed with the check, kept on each liened lien the check pays. */
   asked: 'Asked for a release in writing',
   askedHint: 'Leave it empty if no written request has come.',
   clears: 'Check clears',
   clearsBank: 'the bank’s day',
-  clearsAbout: 'about, seven days after the check',
+  clearsSeven: 'seven days after the deposit',
+  clearsNoDeposit: 'Seven days after the bank shows the deposit.',
   askedNotKept: 'The day a release was asked for did not take on every lien.',
 } as const
 
@@ -146,13 +145,17 @@ export function payoffCheckBank(typed: { check: number | null; number: string },
   return { hold: [words.say, tail].filter(Boolean).join(' '), note: null, tone: words.tone, check }
 }
 
-/** The day the check clears, for the pane's worked-out line: the bank's day when the bank holds the check, else about seven days after it. */
-export function payoffCheckClears(bank: Pick<PayoffCheckBank, 'check'> | null, receivedYmd: string, todayYmd: string): { ymd: string; about: boolean } | null {
+/**
+ * The day the check clears, for the pane's worked-out line. When the bank holds the check it is the day its wait
+ * ends: the bank's own day, or seven days after the deposit when that is later (punch list #477). With no deposit
+ * at the bank there is no day yet, and the line says what starts the seven days.
+ */
+export function payoffCheckClears(bank: Pick<PayoffCheckBank, 'check'> | null, receivedYmd: string, todayYmd: string): { ymd: string | null; words: string } | null {
   if (bank?.check) {
     const ymd = bankCheckAnswer(bank.check, todayYmd).clearsYmd
-    return ymd ? { ymd, about: false } : null
+    return ymd ? { ymd, words: ymd === bank.check.bankDayYmd ? PAYOFF_CHECK_WORDS.clearsBank : PAYOFF_CHECK_WORDS.clearsSeven } : null
   }
-  return /^\d{4}-\d{2}-\d{2}$/.test(receivedYmd) ? { ymd: ymdAddDays(receivedYmd, CHECK_CLEAR_DAYS), about: true } : null
+  return /^\d{4}-\d{2}-\d{2}$/.test(receivedYmd) ? { ymd: null, words: PAYOFF_CHECK_WORDS.clearsNoDeposit } : null
 }
 
 export type CheckLineState = 'none' | 'ready' | 'held' | 'over'

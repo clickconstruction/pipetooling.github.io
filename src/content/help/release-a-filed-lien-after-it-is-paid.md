@@ -37,6 +37,8 @@ The row says how much is still open on the job's bills. Press {{button:blue|Reco
 
 Close the job when you are done. The row moves to step 2 by itself.
 
+Some jobs show nothing open and still have no payment recorded. A job brought in from HouseCall Pro can read that way. The row then reads *No payment is recorded on this job.* The app knows money came in only from a payment. So the lien stays on step 1, and the Board keeps it under **Lien in place**. Press {{button:blue|Record the payment ›}} and record the payment on the job. Are many jobs like that? Read [Backfill payment history from HCP](/help/backfill-payment-history-from-hcp).
+
 ## Record one check that pays several bills
 
 One check may pay several bills on several jobs. Type it once. Press {{button:outline|One check for this place ›}} beside the place's name.
@@ -61,9 +63,9 @@ The check pane has the same field. Type the day there when the request comes wit
 
 ## Wait for the bank to clear a check
 
-A check is not money until the bank clears it. The bank posts a check first. It also names a later day, about a week out. The check has cleared when that day comes.
+A check is not money until the bank clears it. Checks have come back before. So a check waits seven days from the day the bank shows the deposit. The bank may name a later day. The later of the two days is the day the wait ends. The check has cleared once the bank has posted it and that day has come.
 
-After you deposit a check, look at the place in Payoffs. A line may read *Check 1184 for $16,455.50 is at the bank.* It names the day the bank says the check clears. There is nothing to record until then.
+After you deposit a check, look at the place in Payoffs. A line may read *Check 1184 for $16,455.50 is at the bank.* It names the day the wait ends. There is nothing to record until then.
 
 Press {{button:outline|One check for this place ›}} to see the check. The amount, the number and the day are already filled in from the bank. The green button waits, and a line says the day you can record it.
 
@@ -71,7 +73,11 @@ On that day the Payoffs line on the Lien desk turns amber. It reads *1 check has
 
 A row may read {{chip:yellow|Waits for the bank}}. Its bills read paid by a check that has not cleared. The row has no button until the bank clears the check.
 
-A line may say the bank shows no deposit of the check. The release then waits seven days from the day the check was received.
+A line may say the bank shows no deposit of the check. The seven days start when the bank shows the deposit. A check in a drawer starts no clock. So the release waits, however many days pass. Deposit the check and the wait begins.
+
+Is the check good and the bank will never show it here? A leader, a controller or a dev has two ways out. One is {{button:outline|The bank confirmed the funds ›}} on the place's card. The other is **Release it anyway…** on the **Release of record** tab. Both are below.
+
+The wait can run close to a release's due day. Payoffs then adds a line under the place's stops. It reads like *The check's wait ends Dec 2. That leaves 2 days before the release is due. Ask the bank or counsel.* It shows when the wait ends within three days of the due day, or after it.
 
 A line may say the check came back. Press {{button:blue|Open the bills ›}} and take the payment off the bill.
 
@@ -89,7 +95,7 @@ The row reads *Paid*, with the day and how the money came. Press {{button:blue|M
 
 The window's blue press {{button:blue|Go to the release of record ›}} takes you to the same tab. It scrolls to the print and save buttons and lights them for a moment.
 
-A line at the top says what the money says. Green means the bills read paid. Amber means a check has not cleared, and the buttons wait. Red means money is still open, and the buttons wait.
+A line at the top says what the money says. Green means a payment is recorded and nothing is open. Amber means a check has not cleared, and the buttons wait. Red means money is still open or no payment is recorded, and the buttons wait.
 
 The payment date is already the day of the last payment. It prints on the paper, so check it. The buttons wait while the date is empty or a day still to come. A date before the day the lien was filed asks you once. Press **Keep this date** if it is right. A saved release keeps its date. You can correct it under **The paper** until the county records the release. Press **Print for notarization**. Then press **Save release record**. A lien takes one release, so the save press goes away once it is saved.
 
@@ -107,15 +113,38 @@ A job with two filed liens asks **Which lien** first. Pick the one that was paid
 
 ## Release a lien with money still open
 
-Sometimes a lien is settled for less than the bills. The red line holds the buttons. A leader, a controller or a dev presses **Release it anyway…** and types why. The buttons wake, and the reason is saved with the release.
+Sometimes a lien is settled for less than the bills. The red line holds the buttons. The office can release it anyway. That is a leader, a controller, a dev or an assistant.
 
-Anyone else sees no press there. A grey line says who can release it. Ask one of them, or record the payment first.
+Wait until the funds land if you can. Release early only when there is a legal reason. A released lien cannot be put back.
+
+:::steps
+
+1. Press **Release it anyway…** under the red line. A window opens. It shows the job, how it was paid and what is still open.
+2. Read the three boxes and tick each one. The first says there is no way to lien again. The second says you checked that the money cleared. The third says everyone in your chain of command agrees.
+3. Type the legal reason. Then type your note. Say what you checked and who you spoke with.
+4. Read the line over the buttons. It counts what is left. It reads *Still to do: nothing.* when you are done.
+5. Press {{button:red|Release it anyway}}. It stays grey until every box is ticked and both fields hold words.
+6. Press {{button:green|Save release record}}. The print and the download wake once the release is saved.
+
+:::
+
+{{button:blue|Keep waiting}} closes the window and keeps nothing. So does a press outside the window.
+
+The saved release keeps your name, the day and time, the three boxes, the reason and the note. Anyone who opens the release reads them there.
+
+Changed your mind before the save? Press **Keep waiting** beside the amber line. The release is held again.
+
+Does the red line read *No payment is recorded on this job.*? Record the payment if you can. The office can release that job through the same window. The window then shows no amount still open.
+
+Is the job's last check still at the bank? Then the window is not offered. A grey line says who can release it. Read the next section.
+
+Anyone outside the office sees no press there. A grey line says the office can release it.
 
 The three buttons stay grey while the money is open. A line under them says they open once the payment is recorded.
 
 ## Release a lien before its check clears
 
-A leader, a controller or a dev may decide a release goes out before the bank clears the check. A cashier's check is one case. The amber line holds the buttons. Press **Release it anyway…** and type why. The reason is saved with the release.
+A leader, a controller or a dev may decide a release goes out before the bank clears the check. A cashier's check is one case. The amber line holds the buttons. Press **Release it anyway…** and type why. The reason is saved with the release. There are no boxes here. Nobody can say the money cleared while the check is still at the bank.
 
 Anyone else sees no press there. A grey line says who can release it. Ask one of them, or wait for the day the line names.
 

@@ -70,6 +70,9 @@ export const PAYOFF_CARD_WORDS = {
   copies: 'Copies sent',
   copiesLabel: 'the day the stamped copies were sent',
   copiesBeforeRecorded: 'The copies cannot go before the county recorded the release.',
+  /** Nothing is open and no payment is on the job (#477, finding 810): the money stop and the card's line. */
+  noPayment: 'No payment is recorded here.',
+  noPaymentNext: 'Record the payment on the job’s bills.',
 } as const
 
 export type PayoffDue = { askedYmd: string; dueYmd: string; daysLeft: number }
@@ -123,11 +126,30 @@ export function releaseDueWords(due: PayoffDue, owed: number): string {
 
 /** The check's clearing day as the second stop says it. */
 function clearsWords(check: CheckAnswer | null, clearsYmd: string | null): string {
-  if (!clearsYmd) return 'The bank has not named a day.'
-  if (check?.state === 'no_deposit') return `About ${day(clearsYmd)}, seven days after the check.`
+  // No deposit at the bank: the seven days have not started, so there is no day to name (punch list #477).
+  if (check?.state === 'no_deposit') return 'The bank shows no deposit of the check yet.'
+  if (!clearsYmd) return 'The bank has not posted it.'
   if (check?.state === 'late') return `The bank said ${day(clearsYmd)}. It is not posted yet.`
+  // The bank's own day when it is the later one, else the seven days from the deposit.
+  if (check?.check && check.check.bankDayYmd !== clearsYmd) return `Its seven days end ${day(clearsYmd)}.`
   return `The bank says ${day(clearsYmd)}.`
 }
+
+/**
+ * The seven-day wait against the ten days (punch list #477, call 5): one sentence when the check's wait ends within
+ * three days of the release's due day, or after it, so a person can ask the bank or counsel. Null when the wait
+ * leaves more room than that, or when either day is unknown.
+ */
+export function releaseWaitNearDue(waitEndsYmd: string | null, dueYmd: string | null): string | null {
+  if (!waitEndsYmd || !dueYmd) return null
+  const room = ymdDaysBetween(waitEndsYmd, dueYmd)
+  if (room == null || room > RELEASE_WAIT_NEAR_DUE_DAYS) return null
+  const how = room < 0 ? `That is ${count(-room)} ${room === -1 ? 'day' : 'days'} after the release is due.` : room === 0 ? 'That is the day the release is due.' : `That leaves ${count(room)} ${room === 1 ? 'day' : 'days'} before the release is due.`
+  return `The check’s wait ends ${day(waitEndsYmd)}. ${how} Ask the bank or counsel.`
+}
+
+/** How close the end of a check's wait may come to the release's due day before Payoffs says so. */
+export const RELEASE_WAIT_NEAR_DUE_DAYS = 3
 
 /** One place's payoff as five stops, the line under them, and its two days. */
 export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: string): LienPayoffCard {
@@ -158,27 +180,29 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
     .filter((p): p is NonNullable<LienPayoffRow['step']['paid']> => Boolean(p))
     .sort((a, b) => b.ymd.localeCompare(a.ymd))[0] ?? null
   const waiting = checks.filter((c) => !c.cleared && c.clearsYmd)
+  // A check with no day yet (the bank shows no deposit, or has not posted it): the stop still says what it waits for.
+  const waitingNoDay = checks.filter((c) => !c.cleared && !c.clearsYmd)
   const clearedChecks = checks.filter((c) => c.cleared && c.state !== 'not_check' && c.clearsYmd)
   const clearsYmd = latest(waiting.map((c) => c.clearsYmd as string)) ?? latest(clearedChecks.map((c) => c.clearsYmd as string))
   const paidSome = n - money.length > 0
   const paidWords = paid ? `Paid ${day(paid.ymd)}${paid.way ? ` by ${val('way', paid.way)}` : ''}.` : 'The bills read paid.'
 
   // 1. Money recorded.
-  const stillOpen = money.reduce((s, r) => s + r.open, 0)
+  // A lien with nothing open and no payment is on the money too (#477, finding 810): it owes a payment row, not a sum.
+  const owing = money.filter((r) => !r.step.noPayment)
+  const none = money.length - owing.length
+  const stillOpen = owing.reduce((s, r) => s + r.open, 0)
+  const openWords = owing.length === n ? `${val('money', moneyWords(stillOpen))} is still open on the ${n === 1 ? 'lien’s' : 'liens’'} bills.` : `${val('money', moneyWords(stillOpen))} is still open on ${count(owing.length)} of ${count(n)} liens’ bills.`
+  const noneWords = none === n ? PAYOFF_CARD_WORDS.noPayment : `No payment is recorded on ${count(none)} of ${count(n)} liens’ jobs.`
   const s1: PayoffStop = money.length
-    ? {
-        key: 'money',
-        label: PAYOFF_CARD_WORDS.stops.money,
-        state: 'now',
-        say: money.length === n ? `${val('money', moneyWords(stillOpen))} is still open on the ${n === 1 ? 'lien’s' : 'liens’'} bills.` : `${val('money', moneyWords(stillOpen))} is still open on ${count(money.length)} of ${count(n)} liens’ bills.`,
-      }
+    ? { key: 'money', label: PAYOFF_CARD_WORDS.stops.money, state: 'now', say: [owing.length ? openWords : '', none ? noneWords : ''].filter(Boolean).join(' ') }
     : { key: 'money', label: PAYOFF_CARD_WORDS.stops.money, state: 'done', say: paidWords }
 
   // 2. Check clears.
   const s2: PayoffStop = { key: 'bank', label: PAYOFF_CARD_WORDS.stops.bank, state: 'later', say: 'After the money is recorded.' }
   if (cameBack) Object.assign(s2, { state: 'bad', say: 'The check came back.' })
   else if (unread) Object.assign(s2, { state: 'bad', say: 'The bank could not read the check. Deposit it again.' })
-  else if (bank.length) Object.assign(s2, { state: 'now', say: clearsWords(waiting[0] ?? null, clearsYmd) })
+  else if (bank.length) Object.assign(s2, { state: 'now', say: clearsWords(waiting[0] ?? waitingNoDay[0] ?? null, waiting.length ? clearsYmd : null) })
   else if (paidSome && funds) Object.assign(s2, { state: 'done', say: fundsConfirmedWords(funds) })
   else if (paidSome && clearedChecks.length && clearsYmd) Object.assign(s2, { state: 'done', say: `Cleared ${day(clearsYmd)}.` })
   else if (paidSome) Object.assign(s2, { state: 'done', say: 'No check to wait for.' })
@@ -223,7 +247,7 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
     line = 'The bank could not read the check. Deposit it again.'
     tone = 'amber'
   } else if (money.length) {
-    line = `${val('money', moneyWords(stillOpen))} is still open here. Record it on each bill, or type one check.`
+    line = owing.length ? `${val('money', moneyWords(stillOpen))} is still open here. Record it on each bill, or type one check.` : `${PAYOFF_CARD_WORDS.noPayment} ${PAYOFF_CARD_WORDS.noPaymentNext}`
     tone = 'plain'
   } else if (bank.length) {
     const wait = `The ${releases(bank.length)} ${bank.length === 1 ? 'waits' : 'wait'} for the check to clear${clearsYmd ? `, about ${day(clearsYmd)}` : ''}.`
@@ -242,6 +266,13 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
   if (due) {
     line = `${line} ${releaseDueWords(due, notRecorded)}`
     if (late) tone = 'red'
+  }
+  // The wait against the ten days (#477, call 5): said only while a check is what the releases wait for, its wait
+  // still has a day to come, and the due day has not passed already.
+  const nearDue = due && !late && bank.length && !cameBack && !unread && !money.length && waiting.length && clearsYmd && clearsYmd >= todayYmd ? releaseWaitNearDue(clearsYmd, due.dueYmd) : null
+  if (nearDue) {
+    line = `${line} ${nearDue}`
+    if (tone === 'plain') tone = 'amber'
   }
 
   return {

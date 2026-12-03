@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { makeJob, renderWithProviders } from '../../test/renderSmokeMocks'
+import { SMOKE_AUTH_USER_ID, makeJob, renderWithProviders } from '../../test/renderSmokeMocks'
 import type { BankCheck } from '../../lib/jobs/checkCleared'
 import LienFilingTabs from './LienFilingTabs'
 
@@ -52,7 +52,7 @@ const auth = vi.hoisted(() => ({ role: 'assistant' }))
 vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock: authModule } = await import('../../test/renderSmokeMocks')
   // One module a role, made once, so a test can change who is signed in and a render still reads a steady object.
-  const byRole = new Map(['assistant', 'master_technician', 'controller', 'dev'].map((role) => [role, authModule({ role })]))
+  const byRole = new Map(['assistant', 'master_technician', 'controller', 'dev', 'estimator'].map((role) => [role, authModule({ role })]))
   const read = () => byRole.get(auth.role)!.useAuth()
   return { ...byRole.get('assistant')!, useAuth: read, useOptionalAuth: read }
 })
@@ -168,34 +168,151 @@ describe('Release of record: money holds the release', () => {
     expect(writes.inserts).toEqual([])
   })
 
-  it('offers an assistant no release with money still open, and says who can (v2.8740)', () => {
+  it('offers nobody outside the office a release with money still open, and says who can', () => {
+    auth.role = 'estimator'
     draw({})
     expect(money().dataset.lienReleaseMoney).toBe('red')
     expect(document.querySelector('[data-lien-release-anyway]')).toBeNull()
-    expect(document.querySelector('[data-lien-release-anyway-reason]')).toBeNull()
-    expect(document.querySelector('[data-lien-release-anyway-who]')?.textContent).toBe('A leader, a controller or a dev can release it with money still open.')
+    expect(document.querySelector('[data-lien-release-anyway-who]')?.textContent).toBe('The office can release it with money still open.')
     expect(actions().every((b) => b.disabled)).toBe(true)
     fireEvent.click(actions()[2]!)
     expect(writes.inserts).toEqual([])
   })
 
-  it.each(['master_technician', 'controller', 'dev'])('lets a %s release it once a reason is typed, and saves the reason and the affidavit it names', async (role) => {
+  /** The prompt behind Release it anyway… (punch list #477), and what is in it. */
+  const prompt = () => document.querySelector<HTMLElement>('[data-lien-release-override]')
+  const act = () => document.querySelector<HTMLButtonElement>('[data-lien-release-override-act]')!
+  const left = () => document.querySelector('[data-lien-release-override-left]')!.textContent
+  const fill = () => {
+    for (const box of Array.from(document.querySelectorAll<HTMLInputElement>('[data-lien-release-override-box]'))) fireEvent.click(box)
+    fireEvent.change(document.querySelector<HTMLInputElement>('[data-lien-release-override-reason]')!, { target: { value: ' Counsel settled the claim for less. ' } })
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>('[data-lien-release-override-note]')!, { target: { value: 'I spoke with the leader and with counsel. Both agreed.' } })
+  }
+
+  it('opens the prompt for an assistant, and keeps Release it anyway dead until the boxes, the reason and the note are done (punch list #477)', () => {
+    draw({})
+    expect(document.querySelector('[data-lien-release-anyway-who]')).toBeNull()
+    expect(document.querySelector('[data-lien-release-anyway-reason]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    const win = screen.getByRole('dialog', { name: 'Release this lien before the funds land?' })
+    expect(win).toBe(prompt())
+    // The facts on top, the warning, and the cursor on the first box so Enter presses nothing.
+    expect(document.querySelector('[data-lien-release-override-fact="job"]')?.textContent).toBe('2041 · Okafor main house')
+    expect(document.querySelector('[data-lien-release-override-fact="paid"]')?.textContent).toBe('No payment is recorded.')
+    expect(document.querySelector('[data-lien-release-override-fact="open"]')?.textContent).toBe('$7,420.00')
+    expect(document.querySelector('[data-lien-release-override-wait]')?.textContent).toBe('Wait until the funds land.Release early only when there is a legal reason. A released lien cannot be put back.')
+    const boxes = Array.from(document.querySelectorAll<HTMLInputElement>('[data-lien-release-override-box]'))
+    expect(boxes.map((b) => b.dataset.lienReleaseOverrideBox)).toEqual(['noReLien', 'fundsCleared', 'chainAgrees'])
+    expect(document.activeElement).toBe(boxes[0])
+    // No check on the job: the second box ends after its first sentence.
+    expect(boxes[1]!.closest('label')!.textContent).toBe('I checked that the money actually cleared the account.')
+    expect(left()).toBe('Still to do: 3 boxes, the reason and the note.')
+    expect(act().disabled).toBe(true)
+    fireEvent.click(act())
+    expect(prompt()).not.toBeNull()
+    // Each piece counts down, and only the last one wakes the press.
+    for (const box of boxes) fireEvent.click(box)
+    expect(left()).toBe('Still to do: the reason and the note.')
+    fireEvent.change(document.querySelector<HTMLInputElement>('[data-lien-release-override-reason]')!, { target: { value: 'Counsel settled the claim for less.' } })
+    expect(left()).toBe('Still to do: the note.')
+    expect(act().disabled).toBe(true)
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>('[data-lien-release-override-note]')!, { target: { value: '   ' } })
+    expect(act().disabled).toBe(true)
+    fireEvent.change(document.querySelector<HTMLTextAreaElement>('[data-lien-release-override-note]')!, { target: { value: 'I spoke with the leader and with counsel.' } })
+    expect(left()).toBe('Still to do: nothing.')
+    expect(act().disabled).toBe(false)
+    fireEvent.click(boxes[1]!)
+    expect(left()).toBe('Still to do: 1 box.')
+    expect(act().disabled).toBe(true)
+    // Nothing is written by the window.
+    expect(writes.inserts).toEqual([])
+  })
+
+  it('goes back to waiting on Keep waiting and on Escape, with nothing kept', () => {
+    draw({})
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }))
+    expect(prompt()).toBeNull()
+    expect(money().dataset.lienReleaseMoney).toBe('red')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    // Opened again it starts empty.
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    expect(left()).toBe('Still to do: 3 boxes, the reason and the note.')
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(prompt()).toBeNull()
+    expect(writes.inserts).toEqual([])
+  })
+
+  it.each(['assistant', 'master_technician', 'controller', 'dev'])('lets a %s release it through the prompt, holds the paper until the save, and saves the override whole', async (role) => {
     auth.role = role
     const { onChanged } = draw({})
-    expect(document.querySelector('[data-lien-release-anyway-who]')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
-    expect(actions().every((b) => b.disabled)).toBe(true)
-    fireEvent.change(document.querySelector<HTMLInputElement>('[data-lien-release-anyway-reason]')!, { target: { value: 'settled for less, per the owner' } })
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway' }))
+    expect(prompt()).toBeNull()
     expect(money().dataset.lienReleaseMoney).toBe('amber')
     expect(money().textContent).toContain('The release goes out anyway.')
-    expect(actions().every((b) => !b.disabled)).toBe(true)
+    expect(document.querySelector('[data-lien-release-override-taken]')?.textContent).toContain('They are kept with the job when the release is saved.')
+    // The override is kept only at the save, so the print and the download wait for it (sheet 2, call 5).
+    expect(actions().map((b) => [b.textContent, b.disabled])).toEqual([
+      ['Print for notarization', true],
+      ['Download PDF', true],
+      ['Save release record', false],
+    ])
+    expect(document.querySelector('[data-lien-release-save-first]')?.textContent).toBe('Save the release first. Print and download open once it is saved.')
     fireEvent.click(screen.getByRole('button', { name: 'Save release record' }))
     await waitFor(() => expect(writes.inserts).toHaveLength(1))
     const row = writes.inserts[0]!
     expect(row.kind).toBe('release_of_record')
     expect(row.recording_number).toBe('2026-0412207')
-    expect(row.fields).toMatchObject({ releasesFilingId: 'a1', releasedUnpaidReason: 'settled for less, per the owner', recordingNumber: '2026-0412207', county: 'Travis' })
+    const fields = row.fields as Record<string, unknown>
+    expect(fields).toMatchObject({ releasesFilingId: 'a1', releasedUnpaidReason: 'Counsel settled the claim for less.', recordingNumber: '2026-0412207', county: 'Travis' })
+    // The record the database asks for: who, the three boxes, the reason as saved beside it, and the note.
+    expect(fields.releaseOverride).toMatchObject({ by: SMOKE_AUTH_USER_ID, role, boxes: { noReLien: true, fundsCleared: true, chainAgrees: true }, reason: 'Counsel settled the claim for less.', note: 'I spoke with the leader and with counsel. Both agreed.' })
+    expect(typeof (fields.releaseOverride as Record<string, unknown>).at).toBe('string')
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
+  })
+
+  it('takes the override back before the save, and holds the release again', () => {
+    draw({})
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway' }))
+    expect(actions()[2]!.disabled).toBe(false)
+    fireEvent.click(document.querySelector<HTMLButtonElement>('[data-lien-release-override-back]')!)
+    expect(money().dataset.lienReleaseMoney).toBe('red')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    expect(document.querySelector('[data-lien-release-save-first]')).toBeNull()
+  })
+
+  /** Bills that read paid with no payment row on the job (finding 810). */
+  const noPayment = () => makeJob({ id: 'job-2041', hcp_number: '2041', job_name: 'Okafor main house', job_address: '212 Larkspur Court, Austin, TX', status: 'billed', revenue: 7420, payments_made: 7420, payments: [] })
+
+  it('holds a job with nothing open and no payment, and says who can release it (punch list #477, finding 810)', () => {
+    auth.role = 'estimator'
+    draw({ job: noPayment() })
+    expect(money().dataset.lienReleaseMoney).toBe('red')
+    expect(money().textContent).toContain('No payment is recorded on this job. Record the payment first.')
+    expect(document.querySelector('[data-lien-release-anyway]')).toBeNull()
+    expect(document.querySelector('[data-lien-release-anyway-who]')?.textContent).toBe('The office can release it with no payment recorded.')
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    fireEvent.click(actions()[2]!)
+    expect(writes.inserts).toEqual([])
+  })
+
+  it('gives the office its prompt on a job with no payment, with no sum still open among the facts (finding 810)', () => {
+    draw({ job: noPayment() })
+    expect(money().dataset.lienReleaseMoney).toBe('red')
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    expect(document.querySelector('[data-lien-release-override-fact="paid"]')?.textContent).toBe('No payment is recorded.')
+    expect(document.querySelector('[data-lien-release-override-fact="open"]')).toBeNull()
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway' }))
+    expect(prompt()).toBeNull()
+    expect(money().dataset.lienReleaseMoney).toBe('amber')
+    expect(money().textContent).toContain('No payment is recorded on this job. The release goes out anyway.')
+    expect(document.querySelector('[data-lien-release-override-taken]')).not.toBeNull()
   })
 
   it('is open on a paid job, with the payment date on the last payment’s day', async () => {
@@ -259,6 +376,30 @@ describe('Release of record: a check holds the release until the bank clears it'
     const why = document.querySelector('[data-lien-release-held-why]') as HTMLElement
     expect(why.textContent).toBe('Print, download and save open Dec 2, once the check clears.')
     expect(document.querySelector('[data-lien-release-actions]')!.nextElementSibling).toBe(why)
+  })
+
+  it('offers no boxes with money open while the last check has not cleared, and keeps the typed reason with the three (punch list #477)', async () => {
+    on('2026-11-24T18:00:00Z')
+    bank.checks = [AT_BANK]
+    const short = () => ({ ...byCheck(), revenue: 8020 })
+    draw({ job: short() })
+    // The bank is asked with money still open too.
+    expect(bank.asked[bank.asked.length - 1]).toBe(true)
+    expect(money().textContent).toContain('$600.00 is still open on this job’s bills. Its last check has not cleared at the bank. Record the payment first.')
+    expect(document.querySelector('[data-lien-release-anyway]')).toBeNull()
+    expect(document.querySelector('[data-lien-release-anyway-who]')?.textContent).toBe('A leader, a controller or a dev can release it before the check clears.')
+    cleanup()
+    auth.role = 'controller'
+    draw({ job: short() })
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    expect(document.querySelector('[data-lien-release-override]')).toBeNull()
+    fireEvent.change(document.querySelector<HTMLInputElement>('[data-lien-release-anyway-reason]')!, { target: { value: 'a cashier’s check, per the owner' } })
+    expect(actions().every((b) => !b.disabled)).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Save release record' }))
+    await waitFor(() => expect(writes.inserts).toHaveLength(1))
+    const fields = writes.inserts[0]!.fields as Record<string, unknown>
+    expect(fields.releasedUnpaidReason).toBe('a cashier’s check, per the owner')
+    expect(fields.releaseOverride).toBeUndefined()
   })
 
   it.each(['master_technician', 'controller', 'dev'])('lets a %s release before the check clears once a reason is typed, and saves that reason under its own name', async (role) => {
@@ -587,6 +728,19 @@ describe('Release of record: the payment date is held before the print and the s
     draw({ job: owing(), filings: [lien() as never, release({ filed_at: '2026-11-24' }) as never] })
     expect(document.querySelector('[data-lien-release-saved-held]')).toBeNull()
     expect(actions().every((b) => !b.disabled)).toBe(true)
+  })
+
+  it('says on a saved release what the office’s override kept (punch list #477)', () => {
+    const kept = { by: 'u9', name: 'R. Castellan', role: 'assistant', at: '2026-11-24T20:16:00Z', boxes: { noReLien: true, fundsCleared: true, chainAgrees: true }, reason: 'Counsel settled the claim for less.', note: 'I spoke with the leader and with counsel.' }
+    draw({ job: owing(), filings: [lien() as never, release({ fields: { releasesFilingId: 'a1', paymentDate: '2026-11-20', releasedUnpaidReason: kept.reason, releaseOverride: kept } }) as never] })
+    const line = document.querySelector('[data-lien-release-override-kept]') as HTMLElement
+    expect(line.textContent).toBe('R. Castellan, assistant, released this lien early on November 24, 2026 at 2:16 PM. All three boxes were ticked.Reason: Counsel settled the claim for less.Note: I spoke with the leader and with counsel.')
+    // Released on a reason, so the bills still open do not hold its print.
+    expect(document.querySelector('[data-lien-release-saved-held]')).toBeNull()
+    cleanup()
+    // A release with no override says nothing of one.
+    draw({ job: paid(), filings: [lien() as never, release() as never] })
+    expect(document.querySelector('[data-lien-release-override-kept]')).toBeNull()
   })
 
   it('marks a saved release as printed for the notary when the tab prints it, over the row as it is now (v2.9224)', async () => {

@@ -21,6 +21,13 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
     expect(f.lapsed).toEqual([])
   })
 
+  it('keeps a lien with nothing open and no payment in place, since Payoffs holds it on the money (punch list #477, finding 810)', () => {
+    const f = flow([row('1232', 'money', { noPayment: true }, 0), row('1122', 'release')])
+    expect(f.inPlace.map((l) => l.jobId)).toEqual(['1232'])
+    expect(f.paid.map((l) => l.jobId)).toEqual(['1122'])
+    expect(f.toRelease).toBe(1)
+  })
+
   it('a lien in place carries its suit day, a year from the last day to file, with its days on the chip from ninety and red from thirty', () => {
     expect([LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS]).toEqual([90, 30])
     const f = flow([row('1232', 'money'), row('1164', 'money'), row('1187', 'money'), row('1203', 'money')])

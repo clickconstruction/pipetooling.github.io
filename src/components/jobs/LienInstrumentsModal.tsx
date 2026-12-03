@@ -101,7 +101,7 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useAuth } from '../../hooks/useAuth'
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../../utils/dateUtils'
 import { useBankChecks } from '../../hooks/useBankChecks'
-import { pickReleaseTarget, releaseNeedsBank, releaseTargets, releaseWaitsOnCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { pickReleaseTarget, releaseHasNoPayment, releaseNeedsBank, releaseTargets, releaseWaitsOnCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { jobReleaseStanding, releaseStopWords } from '../../lib/jobs/lienReleaseStanding'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { MoneyText } from '../Money'
@@ -952,11 +952,14 @@ export default function LienInstrumentsModal({
     const waits = releaseWaitsOnCheck({ open: billedOpen, payments: headPayments ?? [], todayYmd: todayYmdLocal(), bank: headBank, funds: payoffNote(releaseTargetNow.affidavit.fields).funds })
     return waits ? waits.ymd : undefined
   }, [headOwesRelease, releaseTargetNow, billedOpen, headPayments, headBank])
+  // Nothing open and no payment on the job (#477, finding 810): said only once the job's payments are read.
+  const headNoPayment = headOwesRelease && headPayments != null && releaseHasNoPayment(billedOpen, headPayments)
   const timeline = useMemo(
     () =>
       job && property
         ? buildLienTimelineFromWindow({
             releaseWaits: releaseWaitsYmd === undefined ? null : { ymd: releaseWaitsYmd },
+            releaseNoPayment: headNoPayment,
             workMonths: windowWorkMonths?.[job.id] ?? null,
             filings,
             servePrinted,
@@ -973,7 +976,7 @@ export default function LienInstrumentsModal({
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours, releaseWaitsYmd],
+    [job, property, billedOpen, lastWorkJob, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours, releaseWaitsYmd, headNoPayment],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.

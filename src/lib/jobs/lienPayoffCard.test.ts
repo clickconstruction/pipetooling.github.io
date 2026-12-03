@@ -3,7 +3,7 @@ import { plainSentence } from '../valuesInPlace'
 import { plainWordsFailures } from '../plainWords'
 import type { BankCheck } from './checkCleared'
 import { lienPayoffPlaces, type LienPayoffFacts, type LienPayoffRow } from './lienPayoff'
-import { FUNDS_CONFIRM_ROLES, PAYOFF_CARD_WORDS, canConfirmFunds, lienPayoffCard, releaseDue, releaseDueWords } from './lienPayoffCard'
+import { FUNDS_CONFIRM_ROLES, PAYOFF_CARD_WORDS, canConfirmFunds, lienPayoffCard, releaseDue, releaseDueWords, releaseWaitNearDue } from './lienPayoffCard'
 
 // Every name, address, job, instrument, check and amount here is made up.
 const TODAY = '2026-11-24'
@@ -36,6 +36,34 @@ const states = (c: ReturnType<typeof lienPayoffCard>) => c.stops.map((s) => s.st
 const says = (c: ReturnType<typeof lienPayoffCard>) => c.stops.map((s) => plainSentence(s.say))
 const bothPaid = { openByJob: { j1: 0, j2: 0 }, paymentsByJob: { j1: [paid(7420)], j2: [paid(5160.5)] } }
 
+describe('the seven-day wait against the ten days (punch list #477, call 5)', () => {
+  it('says so when the wait ends within three days of the due day, on it, or after it', () => {
+    expect(releaseWaitNearDue('2026-12-02', '2026-12-06')).toBeNull()
+    expect(plainSentence(releaseWaitNearDue('2026-12-02', '2026-12-05') ?? '')).toBe('The check’s wait ends Dec 2. That leaves 3 days before the release is due. Ask the bank or counsel.')
+    expect(plainSentence(releaseWaitNearDue('2026-12-02', '2026-12-03') ?? '')).toBe('The check’s wait ends Dec 2. That leaves 1 day before the release is due. Ask the bank or counsel.')
+    expect(plainSentence(releaseWaitNearDue('2026-12-02', '2026-12-02') ?? '')).toBe('The check’s wait ends Dec 2. That is the day the release is due. Ask the bank or counsel.')
+    expect(plainSentence(releaseWaitNearDue('2026-12-02', '2026-11-30') ?? '')).toBe('The check’s wait ends Dec 2. That is 2 days after the release is due. Ask the bank or counsel.')
+    expect(releaseWaitNearDue(null, '2026-12-02')).toBeNull()
+    expect(releaseWaitNearDue('2026-12-02', null)).toBeNull()
+    for (const due of ['2026-12-05', '2026-12-02', '2026-11-30']) expect(plainWordsFailures(plainSentence(releaseWaitNearDue('2026-12-02', due) ?? ''))).toEqual([])
+  })
+
+  it('adds the sentence to the card’s line while a check is what the releases wait for, and turns it amber', () => {
+    // Asked Nov 24, due Dec 4. The check's wait ends Dec 2: two days of room.
+    const asked = { affidavits: facts().affidavits.map((a) => ({ ...a, fields: { releaseAskedYmd: '2026-11-24' } })) }
+    const c = card({ ...bothPaid, ...asked, bank: [AT_BANK] }, '2026-11-26')
+    expect(plainSentence(c.line)).toBe('Nothing to do today. The releases wait for the check to clear, about Dec 2. The releases are due Dec 4. That leaves 8 days. The check’s wait ends Dec 2. That leaves 2 days before the release is due. Ask the bank or counsel.')
+    expect(c.tone).toBe('amber')
+    // Asked later, so the due day leaves more than three days: nothing is added.
+    const roomy = { affidavits: facts().affidavits.map((a) => ({ ...a, fields: { releaseAskedYmd: '2026-11-27' } })) }
+    const r = card({ ...bothPaid, ...roomy, bank: [AT_BANK] }, '2026-11-27')
+    expect(plainSentence(r.line)).not.toContain('Ask the bank or counsel.')
+    expect(r.tone).toBe('plain')
+    // No written request: no due day, and nothing to weigh the wait against.
+    expect(plainSentence(card({ ...bothPaid, bank: [AT_BANK] }).line)).not.toContain('Ask the bank or counsel.')
+  })
+})
+
 describe('lienPayoffCard, the five stops', () => {
   it('asks for the money first, with the sum still open, and every later stop waits', () => {
     const c = card()
@@ -53,6 +81,22 @@ describe('lienPayoffCard, the five stops', () => {
     expect(plainSentence(c.stops[0]!.say)).toBe('$5,160.50 is still open on 1 of 2 liens’ bills.')
   })
 
+  it('asks for a payment row, and names no sum, where nothing is open and no payment is recorded (punch list #477, finding 810)', () => {
+    const none = card({ openByJob: { j1: 0, j2: 0 } })
+    expect(states(none)).toEqual(['now', 'later', 'later', 'later', 'later'])
+    expect(says(none)[0]).toBe('No payment is recorded here.')
+    expect(plainSentence(none.line)).toBe('No payment is recorded here. Record the payment on the job’s bills.')
+    expect(none.tone).toBe('plain')
+    // One lien owes money and one has no payment: each is said, and the sum is the owing lien's alone.
+    const mixed = card({ openByJob: { j1: 0, j2: 5160.5 } })
+    expect(says(mixed)[0]).toBe('$5,160.50 is still open on 1 of 2 liens’ bills. No payment is recorded on 1 of 2 liens’ jobs.')
+    expect(plainSentence(mixed.line)).toBe('$5,160.50 is still open here. Record it on each bill, or type one check.')
+    // One lien paid and one with no payment: the paid one moves on, and the other still asks for its payment.
+    const onePaid = card({ openByJob: { j1: 0, j2: 0 }, paymentsByJob: { j1: [paid(7420)] }, bank: [CLEARED] })
+    expect(says(onePaid)[0]).toBe('No payment is recorded on 1 of 2 liens’ jobs.')
+    for (const c of [none, mixed, onePaid]) for (const words of [c.stops[0]!.say, c.line]) expect(plainWordsFailures(plainSentence(words))).toEqual([])
+  })
+
   it('waits for the bank with its day, says nothing is owed today, and offers the funds press', () => {
     const c = card({ ...bothPaid, bank: [AT_BANK] })
     expect(states(c)).toEqual(['done', 'now', 'later', 'later', 'later'])
@@ -65,8 +109,18 @@ describe('lienPayoffCard, the five stops', () => {
     expect(c.askedRows.map((r) => r.affidavitId)).toEqual(['a1', 'a2'])
   })
 
-  it('names the seven-day rule when the bank shows no deposit, and the bank’s late day', () => {
-    expect(plainSentence(card(bothPaid).stops[1]!.say)).toBe('About Dec 1, seven days after the check.')
+  it('says the bank shows no deposit when it shows none, and names the bank’s late day', () => {
+    // No deposit at the bank: the seven days have not started, so the stop names no day (punch list #477).
+    const none = card(bothPaid)
+    expect(none.stops[1]!.state).toBe('now')
+    expect(plainSentence(none.stops[1]!.say)).toBe('The bank shows no deposit of the check yet.')
+    expect(plainSentence(none.line)).toBe('Nothing to do today. The releases wait for the check to clear.')
+    expect(none.clearsYmd).toBeNull()
+    expect(none.offerFunds).toBe(true)
+    // A week on it still waits: a check in a drawer starts no clock.
+    expect(card(bothPaid, '2026-12-02').stops[1]!.state).toBe('now')
+    // The bank's day comes sooner than seven days from the deposit: the stop names the seven days.
+    expect(plainSentence(card({ ...bothPaid, bank: [{ ...AT_BANK, bankDayYmd: '2026-11-27' }] }).stops[1]!.say)).toBe('Its seven days end Dec 1.')
     const late = card({ ...bothPaid, bank: [AT_BANK] }, '2026-12-03')
     expect(late.stops[1]!.state).toBe('now')
     expect(plainSentence(late.stops[1]!.say)).toBe('The bank said Dec 2. It is not posted yet.')
@@ -77,7 +131,8 @@ describe('lienPayoffCard, the five stops', () => {
     const c = card({ ...bothPaid, ...asked, bank: [AT_BANK] }, '2026-11-26')
     expect(c.askedYmd).toBe('2026-11-24')
     expect(c.due).toEqual({ askedYmd: '2026-11-24', dueYmd: '2026-12-04', daysLeft: 8 })
-    expect(plainSentence(c.line)).toBe('Nothing to do today. The releases wait for the check to clear, about Dec 2. The releases are due Dec 4. That leaves 8 days.')
+    // The check's wait ends two days before the due day, so the line says so (punch list #477, call 5).
+    expect(plainSentence(c.line)).toBe('Nothing to do today. The releases wait for the check to clear, about Dec 2. The releases are due Dec 4. That leaves 8 days. The check’s wait ends Dec 2. That leaves 2 days before the release is due. Ask the bank or counsel.')
     const late = card({ ...bothPaid, ...asked, bank: [AT_BANK] }, '2026-12-06')
     expect(late.due?.daysLeft).toBe(-2)
     expect(late.tone).toBe('red')

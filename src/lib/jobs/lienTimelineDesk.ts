@@ -403,6 +403,8 @@ export function buildLienTimelineFromWindow(src: {
   approver?: LienApprover | null
   /** The bills read paid by a check the bank has not cleared (v2.9092): the day it clears, or null when no day is named yet. Absent, a paid job's release is owed now. */
   releaseWaits?: { ymd: string | null } | null
+  /** Nothing is open and the job keeps no payment (#477, finding 810): the release waits for a payment row. Absent, a paid job's release is owed now. */
+  releaseNoPayment?: boolean
 }): LienTimeline {
   const live = src.filings.filter((f) => f.job_id === src.job.id && f.voided_at == null)
   const sentMonths = new Map<string, string>()
@@ -457,6 +459,7 @@ export function buildLienTimelineFromWindow(src: {
     releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
     paid: src.openBalance <= 0,
     releaseWaits: src.releaseWaits ?? null,
+    releaseNoPayment: src.releaseNoPayment ?? false,
     demandLetters: lienDemandLettersFromRows(src.demandLetters, src.openBalance),
     courtesy: src.courtesy ?? undefined,
     approver: src.approver ?? null,
