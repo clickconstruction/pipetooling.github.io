@@ -511,7 +511,7 @@ describe('one live release a lien: the database’s refusal (finding 817, v2.924
 
   it('carries the name the migration gives the index, and says it in plain words', () => {
     expect(ONE_LIVE_RELEASE_INDEX).toBe('job_lien_filings_one_live_release_idx')
-    const sql = readFileSync('supabase/migrations/20261202211100_one_live_release_a_lien.sql', 'utf8')
+    const sql = readFileSync('supabase/migrations/20261203043643_one_live_release_a_lien.sql', 'utf8')
     expect(sql).toContain(`CREATE UNIQUE INDEX IF NOT EXISTS ${ONE_LIVE_RELEASE_INDEX}`)
     expect(sql).toContain("(fields ->> 'releasesFilingId')")
     expect(sql).toContain('voided_at IS NULL')

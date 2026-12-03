@@ -2,12 +2,14 @@
 title: work the punch list of unfinished projects
 category: Office
 roles: dev, master_technician
-keywords: punch list, waiting on me, questions to answer, answer a card, go ahead, change, not now, answered, who a card waits on, working on it, tick a card, claim a card, who is working on it, taken, free to pick up, tick cleared, my tick is gone, 12 hours, checkbox, my ticks, what am I working on, search the punch list, find a card, search cards, by number, newest first, oldest first, sort the cards, burndown, when will it clear, pace, merge queue, in line, merges an hour, merged today, to-dos, to-do board, mock-ups, next up, what to build next, ready to build, owner decision, do later drop, opinion, build later drop your call, row number, item number, settings
+keywords: punch list, waiting on me, questions to answer, answer a card, go ahead, change, not now, answered, who a card waits on, working on it, tick a card, claim a card, who is working on it, taken, free to pick up, tick cleared, my tick is gone, 12 hours, checkbox, my ticks, what am I working on, search the punch list, find a card, search cards, by number, newest first, oldest first, sort the cards, burndown, when will it clear, pace, merge queue, in line, merges an hour, merged today, to-dos, to-do board, mock-ups, next up, what to build next, ready to build, owner decision, do later drop, opinion, build later drop your call, row number, item number, settings, row of tabs, tabs, the bridge, back to the bridge
 order: 95
 ---
 The **Punch list** is the board of every project that was designed or partly built but is not finished. The board is the same list that lives in the repo's `to-dos/` folder, rendered in the app.
 
 Nobody has to read markdown to see what is waiting. You open it from Settings. **Punch list** is a chip under the search box at the top of the list, on every tab. The page itself is `/punch-list`.
+
+The Punch list shares a row of tabs with [the Bridge](/help/the-bridge#the-row-of-tabs). **The Punch list** is the blue tab at the top left. The blue tab is the page's name. Press **The Bridge** to open the Bridge.
 
 ## Read the burndown
 

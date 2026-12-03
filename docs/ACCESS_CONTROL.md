@@ -3458,7 +3458,7 @@ Mercury **Person** attribution (job splits modal): staff use **`list_users_for_b
 | **Partnerships** (`/partnerships`, v2.1880 — **dev only**; partner deal config per [`PARTNERSHIPS_PLAN.md`](./PARTNERSHIPS_PLAN.md); `Partnerships.tsx` redirects every other role to `/dashboard`; tables are dev-only RLS — partner-facing surfaces read config via SECURITY DEFINER RPCs, never directly) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Checklist** (`/checklist`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Roadmap** (`/roadmap`, v2.2916 — the planner as its own page; `PRIMARY_PATHS` admits it, `canOpenRoadmap` is the door) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| **Punch list** (`/punch-list`, v2.3558 — the to-do board rendered from `src/content/punchList.generated.ts`; `canOpenPunchList` is the door, a refused link lands on Today) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Punch list** (`/punch-list`, v2.3558 — the to-do board rendered from `src/content/punchList.generated.ts`; `canOpenPunchList` is the door, a refused link lands on Today; since v2.9256 its tab in the Bridge's row of tabs is drawn by the same door, and the Bridge's by `isOwnerOrDev`, `src/lib/bridge/sisterPages.ts`) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Partner statement** (`/my-statement`, v2.2157 — the partner's own statement page, the customer portal's sibling on paper; self-gating through the `get_my_partner_*` RPCs: a caller with no live partnership sees a quiet "no partner statement" note. Partners can be sub-like OR `estimator` accounts (Bryan is an estimator), so the path is in the sub-like, estimator, and (v2.2179) primary allowlists; the nav's Statement link (v2.2165, `useIsPartner`) shows only when `get_my_partner_summary` says the caller is a partner; devs reach the same view through Partnerships → "View as …") | ✅ (lens / own) | — | — | ✅ partners only | ✅ partners only | ✅ partners only | — |
 | **Tally** (`/tally`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Documents** (`/documents`) | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ (hidden since PR #275 (2026-07-13); restored v2.2181 now that rows are scoped to Account-Man jobs) | ✅ |
@@ -3852,6 +3852,8 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 
 **Invite as user** on a People → Users row's ⋯ menu shows only to a dev since v2.4877 (`invite-user` refuses anyone else — *Only devs can invite users*);
 the person desk's *No login* gap reads *Ask a dev to invite* for every other role.
+Since v2.9262 both the row's press and a dev's *No login* banner on the person desk open the invite window (`InviteAsUserModal`), which draws the email before the send.
+Its restore of an archived roster row and its save of a changed address are the Users tab's own writes on `people`, so no role gains anything.
 
 ### Data Export
 
@@ -4290,7 +4292,7 @@ Row 97's signal is held by the database too since v2.8532: on the private Realti
 | 102 | People → **Feedback** · `/people?tab=feedback` | dev | anonymity promised to the crew |
 | 103 | People → **Day book**; Bids → **Day book**; the Who worked line · `/people?tab=day_book` | dev and controller | the owner's decision 2 of 2026-09-22 stands until he says otherwise |
 | 104 | People → **Payroll**, **Offsets**, **Employment**, **Housing** · `/people?tab=pay_stubs` | dev, controller, pay-approved owner | already a role (pay approval); the Tally pay bar reads the same gate |
-| 105 | People → Users → **Invite as user**; Hire → **Send the invite** | dev | makes a login; the edge function holds the line |
+| 105 | People → Users → **Invite as user**, and the same press on the person desk's *No login* banner (v2.9262); Hire → **Send the invite** | dev | makes a login; the edge function holds the line |
 | 106 | People → **Imitate** (drawn only on a person whose login is attached, v2.7813), and since v2.7786 the **View as <first name>** line in the Task Mode look window on Review (`lookOffersViewAs`, punch list #381); the person desk's **account rows** (role, sign-in email, password, access flags) and **Merge a duplicate…** | dev | a role change or a merge is not undone by a confirm |
 | 107 | Person desk → the **Sites** rows (v2.8667; the lone **CountTooling** row before it): a seat made, retired or brought back on CountTooling and on TakeoffTooling, and **Role there** (CountTooling's overseer, lead and admin; TakeoffTooling's user, admin or dev), over `ct-bridge` and `tt-bridge` | dev | a sister site's seat and its role there are a dev's to issue, and both bridges answer devs only |
 | 108 | Legal desk → **Mark attorney-ready**, **Pull back** · `/jobs?tab=stages&legal=1` | dev | his own call of 2026-09-11; if he reopens it, a typed confirm for himself is the shape |
