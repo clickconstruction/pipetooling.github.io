@@ -121,10 +121,12 @@ describe('releaseMoneyGate', () => {
     expect(why(atBank)).toBe('Print, download and save open Dec 2, once the check clears.')
     expect(atBank.waitsUntilYmd).toBe('2026-12-02')
     expect(why(gate({ payments: [check()], bank: [bank({ status: 'sent', postedYmd: '2026-11-25' })], todayYmd: '2026-12-01' }))).toBe('Print, download and save open Dec 2, once the check clears.')
-    // No deposit to be found: the seven days from the day typed.
-    expect(why(gate({ payments: [check()], bank: [] }))).toBe('Print, download and save open Dec 1, once the check clears.')
+    // No deposit to be found: no clock runs, so no day is named (punch list #477).
+    expect(why(gate({ payments: [check()], bank: [] }))).toBe('Print, download and save open once the bank shows the check and its seven days pass.')
     // The bank named no day, sent it back, or could not read it.
-    expect(why(gate({ payments: [check()], bank: [bank({ bankDayYmd: null })] }))).toBe('Print, download and save open once the bank posts the check and it clears.')
+    // The bank named no day: the seven days from the deposit name one (punch list #477). Once they pass, only the bank is waited for.
+    expect(why(gate({ payments: [check()], bank: [bank({ bankDayYmd: null })] }))).toBe('Print, download and save open Dec 1, once the check clears.')
+    expect(why(gate({ payments: [check()], bank: [bank({ bankDayYmd: null })], todayYmd: '2026-12-03' }))).toBe('Print, download and save open once the bank posts the check and it clears.')
     const back = gate({ payments: [check()], bank: [bank({ status: 'failed', failureReason: 'Insufficient funds' })] })
     expect(why(back)).toBe('Print, download and save open once a payment holds.')
     expect(back.waitsUntilYmd).toBeNull()
@@ -155,11 +157,18 @@ describe('releaseMoneyGate', () => {
     expect(plainSentence(cleared.say)).toBe('Paid Nov 24 by check 1184.')
   })
 
-  it('waits seven days from the day typed when the bank shows no deposit', () => {
+  it('never clears a check by the calendar when the bank shows no deposit (punch list #477)', () => {
     const waiting = gate({ payments: [check()] })
-    expect(waiting).toMatchObject({ hold: true, tone: 'amber', why: 'check' })
-    expect(plainSentence(waiting.say)).toBe('Paid Nov 24 by check 1184. The bank shows no deposit of check 1184. Without one it counts as cleared Dec 1. The release waits until then.')
-    expect(gate({ payments: [check()], todayYmd: '2026-12-01' })).toMatchObject({ hold: false, tone: 'green' })
+    expect(waiting).toMatchObject({ hold: true, tone: 'amber', why: 'check', waitsUntilYmd: null })
+    expect(plainSentence(waiting.say)).toBe('Paid Nov 24 by check 1184. The bank shows no deposit of check 1184. Its seven days start when the bank shows it. The release waits for the bank.')
+    // Seven days on, and a month on, it still holds: a check in a drawer starts no clock.
+    expect(gate({ payments: [check()], todayYmd: '2026-12-01' })).toMatchObject({ hold: true, why: 'check' })
+    expect(gate({ payments: [check()], todayYmd: '2026-12-24' })).toMatchObject({ hold: true, why: 'check' })
+    // The ways out: a leader's, a controller's or a dev's typed reason, or their word that the bank confirmed the funds.
+    expect(gate({ payments: [check()], anywayReason: 'a cashier’s check' })).toMatchObject({ hold: false, anyway: 'offered' })
+    expect(gate({ payments: [check()], funds: { by: 'u1', name: 'Alex Rivera', at: '2026-11-26T15:04:00Z', note: 'the funds are good' } })).toMatchObject({ hold: false, tone: 'green' })
+    // A check older than the sixty days the bank is read back is past asking, and reads as it always did.
+    expect(gate({ payments: [check({ paid_on: '2026-08-01' })], bank: undefined })).toMatchObject({ hold: false, tone: 'green' })
   })
 
   it('lets a release go before the check clears with a typed reason, and says so', () => {

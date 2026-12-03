@@ -105,7 +105,7 @@ export function bankCheckFromRow(row: BankCheckRow): BankCheck {
  * - `cleared`: posted, and the bank's day has come.
  * - `unread`: the deposit failed and the paying bank gave no reason. The check never reached it.
  * - `came_back`: the paying bank sent it back.
- * - `no_deposit`: a check payment with no deposit to be found. It waits seven days from the day typed.
+ * - `no_deposit`: a check payment with no deposit to be found. It does not clear by the calendar (#477).
  * - `not_check`: cash, a card, a transfer. Nothing to wait for.
  */
 export type CheckAnswerState = 'not_check' | 'cleared' | 'posted' | 'at_bank' | 'late' | 'unread' | 'came_back' | 'no_deposit'
@@ -133,6 +133,18 @@ export function checkNumberKey(number: string | null | undefined): string {
 const cents = (v: number | string | null | undefined): number => Math.round((Number(v) || 0) * 100)
 const isYmd = (s: string | null | undefined): s is string => /^\d{4}-\d{2}-\d{2}$/.test(s ?? '')
 
+/**
+ * The day a deposited check's wait ends (punch list #477, call 3, the owner's pick of 2026-12-02): seven days from
+ * the day the bank shows the deposit, or the bank's own day for it when that is later. A check sitting in a drawer
+ * starts no clock. Null when the row has neither day.
+ */
+export function checkWaitEndsYmd(check: Pick<BankCheck, 'depositedYmd' | 'bankDayYmd'>): string | null {
+  const seven = isYmd(check.depositedYmd) ? ymdAddDays(check.depositedYmd, CHECK_CLEAR_DAYS) : null
+  const named = isYmd(check.bankDayYmd) ? check.bankDayYmd : null
+  if (seven && named) return named > seven ? named : seven
+  return seven ?? named
+}
+
 /** What the bank says about one of its own check deposits, as of `todayYmd`. */
 export function bankCheckAnswer(check: BankCheck, todayYmd: string): CheckAnswer {
   const status = (check.status ?? '').trim().toLowerCase()
@@ -140,12 +152,15 @@ export function bankCheckAnswer(check: BankCheck, todayYmd: string): CheckAnswer
     const cameBack = status === 'failed' && (Boolean(check.postedYmd) || isBankReturnReason(check.failureReason))
     return { state: cameBack ? 'came_back' : 'unread', cleared: false, clearsYmd: null, check }
   }
+  const waitEnds = checkWaitEndsYmd(check)
   if (!check.postedYmd) {
+    // Late keeps the bank's own day, the one it named and missed. At the bank, the day is when the wait ends, while
+    // that day is still to come: past it, only the bank's posting is waited for.
     const late = isYmd(check.bankDayYmd) && check.bankDayYmd < todayYmd
-    return { state: late ? 'late' : 'at_bank', cleared: false, clearsYmd: check.bankDayYmd, check }
+    return { state: late ? 'late' : 'at_bank', cleared: false, clearsYmd: late ? check.bankDayYmd : waitEnds && waitEnds >= todayYmd ? waitEnds : null, check }
   }
-  const named = isYmd(check.bankDayYmd) ? check.bankDayYmd : ymdAddDays(check.postedYmd, CHECK_CLEAR_DAYS)
-  const clearsYmd = named > check.postedYmd ? named : check.postedYmd
+  // Posted: it clears once the wait has ended, and never before the day it posted.
+  const clearsYmd = waitEnds && waitEnds > check.postedYmd ? waitEnds : check.postedYmd
   const cleared = clearsYmd <= todayYmd
   return { state: cleared ? 'cleared' : 'posted', cleared, clearsYmd, check }
 }
@@ -180,14 +195,22 @@ export function bankCheckForPayment(payment: CheckClearedPayment, checks: Readon
   return newest(checks.filter((c) => checkNumberKey(c.checkNumber) === key && cents(c.amount) >= cents(payment.amount) && c.depositedYmd >= from && c.depositedYmd <= to))
 }
 
-/** Whether a recorded payment has cleared, as of `todayYmd`. Anything but a check has. */
+/**
+ * Whether a recorded payment has cleared, as of `todayYmd`. Anything but a check has.
+ *
+ * A check the bank shows no deposit of never clears by the calendar (punch list #477, the owner's pick of
+ * 2026-12-03): the seven days count from the bank's deposit, and there is none. The way out is a leader's, a
+ * controller's or a dev's word. One case still counts as cleared: a check paid before the sixty days the bank's
+ * deposits are read back (`BANK_CHECK_WINDOW_DAYS`). The app cannot ask the bank about that one, so it reads as it
+ * always did.
+ */
 export function paymentCheckAnswer(payment: CheckClearedPayment, checks: ReadonlyArray<BankCheck>, todayYmd: string): CheckAnswer {
   if (!isCheckPayment(payment)) return { state: 'not_check', cleared: true, clearsYmd: null, check: null }
   const check = bankCheckForPayment(payment, checks)
   if (check) return bankCheckAnswer(check, todayYmd)
   const paidYmd = (payment.paid_on ?? '').slice(0, 10)
-  const clearsYmd = isYmd(paidYmd) ? ymdAddDays(paidYmd, CHECK_CLEAR_DAYS) : null
-  return { state: 'no_deposit', cleared: !clearsYmd || clearsYmd <= todayYmd, clearsYmd, check: null }
+  const pastTheRead = isYmd(paidYmd) && paidYmd < ymdAddDays(todayYmd, -BANK_CHECK_WINDOW_DAYS)
+  return { state: 'no_deposit', cleared: !isYmd(paidYmd) || pastTheRead, clearsYmd: null, check: null }
 }
 
 const day = (ymd: string | null): string => val('day', formatYmdMonthDay(ymd ?? ''))
@@ -247,8 +270,10 @@ export function checkAnswerWords(answer: CheckAnswer, name: string, amount?: num
     case 'posted':
       return { say: `The bank posted ${it} on ${day(answer.check?.postedYmd ?? null)}. It can still come back until ${day(answer.clearsYmd)}.`, wait: 'until then', tone: 'amber' }
     case 'at_bank':
+      // The bank's own day when it is the later one, else the seven days from the deposit (#477).
+      if (answer.clearsYmd && answer.clearsYmd === answer.check?.bankDayYmd) return { say: `${It} is at the bank. The bank says it clears ${day(answer.clearsYmd)}.`, wait: 'until then', tone: 'amber' }
       return answer.clearsYmd
-        ? { say: `${It} is at the bank. The bank says it clears ${day(answer.clearsYmd)}.`, wait: 'until then', tone: 'amber' }
+        ? { say: `${It} is at the bank. Its seven days end ${day(answer.clearsYmd)}.`, wait: 'until then', tone: 'amber' }
         : { say: `${It} is at the bank. The bank has not posted it.`, wait: 'for the bank', tone: 'amber' }
     case 'late':
       return { say: `The bank named ${day(answer.clearsYmd)} for ${it}. It has not posted it.`, wait: 'for the bank', tone: 'amber' }
@@ -259,6 +284,6 @@ export function checkAnswerWords(answer: CheckAnswer, name: string, amount?: num
       return { say: reason ? `${It} came back. The bank said ${val('way', reason.toLowerCase())}.` : `${It} came back.`, wait: 'for a payment that holds', tone: 'red' }
     }
     case 'no_deposit':
-      return answer.cleared ? { say: '', wait: '', tone: 'green' } : { say: `The bank shows no deposit of ${it}. Without one it counts as cleared ${day(answer.clearsYmd)}.`, wait: 'until then', tone: 'amber' }
+      return answer.cleared ? { say: '', wait: '', tone: 'green' } : { say: `The bank shows no deposit of ${it}. Its seven days start when the bank shows it.`, wait: 'for the bank', tone: 'amber' }
   }
 }

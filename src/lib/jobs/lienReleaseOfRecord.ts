@@ -258,7 +258,9 @@ function releasePressWhy(answer: CheckAnswer): string {
   const opens = 'Print, download and save open'
   if (answer.state === 'came_back') return `${opens} once a payment holds.`
   if (answer.state === 'unread') return `${opens} once the check is deposited again and clears.`
-  if ((answer.state === 'posted' || answer.state === 'at_bank' || answer.state === 'no_deposit') && answer.clearsYmd) return `${opens} ${val('day', formatYmdMonthDay(answer.clearsYmd))}, once the check clears.`
+  // No deposit at the bank: no clock runs, so no day can be named (#477).
+  if (answer.state === 'no_deposit') return `${opens} once the bank shows the check and its seven days pass.`
+  if ((answer.state === 'posted' || answer.state === 'at_bank') && answer.clearsYmd) return `${opens} ${val('day', formatYmdMonthDay(answer.clearsYmd))}, once the check clears.`
   return `${opens} once the bank posts the check and it clears.`
 }
 

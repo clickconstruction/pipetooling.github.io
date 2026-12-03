@@ -200,7 +200,7 @@ export default function LienPayoffCheck({ place, billsByJob, bankChecks = NO_CHE
               ) : null}
               {clears ? (
                 <ValueLine label={PAYOFF_CHECK_WORDS.clears}>
-                  <WorkedOutValue>{formatYmdMonthDay(clears.ymd)}</WorkedOutValue> <span style={small}>{clears.about ? PAYOFF_CHECK_WORDS.clearsAbout : PAYOFF_CHECK_WORDS.clearsBank}</span>
+                  {clears.ymd ? <WorkedOutValue>{formatYmdMonthDay(clears.ymd)}</WorkedOutValue> : null} <span style={small}>{clears.words}</span>
                 </ValueLine>
               ) : null}
             </ValueLines>

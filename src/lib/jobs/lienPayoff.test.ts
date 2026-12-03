@@ -74,11 +74,12 @@ describe('lienPayoffStep', () => {
     expect(s.press).toEqual({ label: 'Make the release ›', door: 'release' })
   })
 
-  it('waits seven days from the day typed when the bank shows no deposit of the check', () => {
+  it('waits for the bank when it shows no deposit of the check, and never clears it by the calendar (punch list #477)', () => {
     const s = step({ payments: [check()] })
     expect(s.step).toBe('bank')
-    expect(plainSentence(s.warn ?? '')).toBe('The bank shows no deposit of check 1184. Without one it counts as cleared Dec 1. The release waits until then.')
-    expect(step({ payments: [check()], todayYmd: '2026-12-01' }).step).toBe('release')
+    expect(plainSentence(s.warn ?? '')).toBe('The bank shows no deposit of check 1184. Its seven days start when the bank shows it. The release waits for the bank.')
+    expect(step({ payments: [check()], todayYmd: '2026-12-01' }).step).toBe('bank')
+    expect(step({ payments: [check()], todayYmd: '2026-12-24' }).step).toBe('bank')
   })
 
   it('opens the bills in red when the check came back', () => {
@@ -233,7 +234,8 @@ describe('lienPayoffPlaces and the strip', () => {
 
   it('lifts a paid place to the top and counts its releases owed', () => {
     const places = lienPayoffPlaces(
-      facts({ openByJob: { j1: 0, j2: 0, j3: 1455.5, j4: 900 }, paymentsByJob: { j1: [check({ paid_on: '2026-11-10' })], j2: [check({ amount: 5160.5, paid_on: '2026-11-10' })], j3: [check({ amount: 2419.5 })] } }),
+      // Paid by transfer: nothing waits at the bank. A check with no deposit there would hold both (punch list #477).
+      facts({ openByJob: { j1: 0, j2: 0, j3: 1455.5, j4: 900 }, paymentsByJob: { j1: [check({ paid_on: '2026-11-10', payment_type: 'ACH', reference_number: null })], j2: [check({ amount: 5160.5, paid_on: '2026-11-10', payment_type: 'ACH', reference_number: null })], j3: [check({ amount: 2419.5 })] } }),
     )
     expect(places[0]!.payer).toBe('Marisol Okafor')
     expect(places[0]!.rows.map((r) => r.step.step)).toEqual(['release', 'release', 'money'])
