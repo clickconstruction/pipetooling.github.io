@@ -135,7 +135,7 @@ The card lists each saved release under what it needs next. The four heads are *
 
 Press the blue button under **Print for the notary**. The button reads like {{button:blue|Print 3 releases for the notary}}. One print opens, with a release on each sheet. The leader signs each before a notary.
 
-Some releases may be held. The button then reads like {{button:blue|Print 2 releases for the notary · 1 is short ▸}}. The ready ones print. The held one stays with its reason in red. *Short* means the job's bills owe money again. A release is also held when its check came back.
+Some releases may be held. The button then reads like {{button:blue|Print 2 releases for the notary · 1 is short ▸}}. The ready ones print. The held one stays with its reason in red. *Short* means the job's bills owe money again. A release is also held when its check came back. The **Release of record** tab holds the same release. Its two print buttons wait, and the reason stands under them.
 
 ## Record the notary and the copies in the run
 
