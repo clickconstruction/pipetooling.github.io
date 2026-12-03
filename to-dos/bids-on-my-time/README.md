@@ -2,7 +2,7 @@
 name: "Hours and My time: the bids of a day as labels, not as a description"
 number: 469
 group: ready
-status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · his second answer the same day: the times of the kept bids may ride with the kept list · step 2, the labels on People → Hours, is v2.9158 · step 2a, the stretches kept with the list, is v2.9160 with its migration · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165 · step 2b, the bar of the day under a session on People → Hours, is v2.9189 · step 3's second piece, the day's bids in the day editor, is v2.9194 · the person answered six calls on the rest of My time on 2026-12-03 · the Job Mode card's header counting the day's bids, with a press that opens the list, is v2.9282
+status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · his second answer the same day: the times of the kept bids may ride with the kept list · step 2, the labels on People → Hours, is v2.9158 · step 2a, the stretches kept with the list, is v2.9160 with its migration · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165 · step 2b, the bar of the day under a session on People → Hours, is v2.9189 · step 3's second piece, the day's bids in the day editor, is v2.9194 · the person answered six calls on the rest of My time on 2026-12-03 · the Job Mode card's header counting the day's bids, with a press that opens the list, is v2.9282 · the week's office-job row on My time reading as bids is v2.9283 · the person answered six calls on a bid's own page and on Schedule and Dispatch on 2026-12-03, nothing of either built
 summary: >
   An estimator's day is clocked to the office job, and the bids she worked on are written into that
   session's description. The owner wants the bids labelled on her time instead, in a way that
@@ -13,9 +13,9 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: The week's office-job row on My time reading as bids (answered, below). Then a bid's own page, and the Schedule and Dispatch pages, whose calls are not put yet.
+next: A bid's own page, then the Schedule and Dispatch pages, each starting with its read on the database. The person answered their six calls on 2026-12-03. My time is done.
 size: M as a train of six (S · S · M · S · S · not sized); steps 1, 2, 2a and 2b and the first piece of step 3 are built
-ver: v2.9282
+ver: v2.9283
 blocker: Nothing.
 opinion: build — the rows are saved already and read by the office already, and the line they are drawn as today tells a reader less than nothing
 ---
@@ -120,6 +120,33 @@ The card drew none of the steps left, and its one rule was *kept* bids. Six call
 | W2. A week where only some days kept a list. | **The row reads as bids when any of its days kept a list**, and counts the bids of those days. |
 | W3. Punch list #473's gap line on the week's list. | **Not drawn there.** The week's list holds no two sessions side by side. #473's line about it is closed. |
 
+## The calls on a bid's own page and on Schedule and Dispatch (the person, 2026-12-03)
+
+Both steps were walked in the code first. Six calls were put to the person, each with a pick, and they pressed an answer to each.
+
+**What the walk found.**
+
+- There is no page for one bid. A bid opens inside the Bids page's tabs. The History window already says who did what and when for one bid, and it opens from the bid's title on every tab.
+- Schedule and Dispatch draw schedule blocks, which are the plan. They never draw a clock session. A weekday office block is made for each person on the office roster.
+- A kept list exists only after a day's clock out. So only a day already past, or today once the list is kept, can read as bids.
+- The kept list's read rule lets a person read their own days and lets the office read everyone's: a dev, a controller, an assistant, and a master with pay access. An estimator, a superintendent and a master without pay access read only their own.
+
+| The call | The answer |
+|---|---|
+| V. Who sees the bids another person kept, on a bid's page and on the Schedule. Both are open to people the read rule leaves out. | **Everyone who can open the page.** The pick put was to leave the rule. The person chose the wider read. It is a change on the database, so each step starts with a migration and a push. |
+| B1. Where a bid shows who had it in front. | **The History window**, as its own chip, *On the clock*. |
+| B2. What a line says. | **The person, the day, what was done, and the size the app saw** from five minutes up: *Dana Whitlock · Tue 1 Dec · changed · 50 min seen*. No hours on the clock, which is punch list #475's ground. |
+| S1. Which pages. | **The Schedule page and Dispatch Mode's Schedule tab.** Not Job Mode's own schedule, and not a person's schedule on their sheet. |
+| S2. An office block on a day whose bids were kept. | **Its title reads *Bids · 9*** where the office job stood, with the office job on hover. **A press on the block shows the labels.** No label is drawn in the cell. |
+| S3. A block on a day with no kept list. | **It reads as the office job, as now.** The app does not guess a day's bids. |
+
+**Chosen with the calls and not put as calls, to be read by the person.**
+
+- The wider read is one read function a page, never a wider rule on the table. One answers a bid's lines to whoever can open that bid. One answers the kept bids of people and days to whoever can open the Schedule.
+- Neither read hands out the times of day a bid was in front. Those stay with the office, as the yes on People → Hours had it.
+- A bid a person took off their list is not shown. On a bid, the newest day is first and a press on a line opens nothing.
+- A kept day with no office block draws nothing on the Schedule, since those pages draw blocks.
+
 ## Where it plugs in
 
 Almost all of it is client code. No table is new. The card first said one read might need a wider door, and step 1 checked it: the kept rows hold no times, so step 2a adds one column to `bid_day_entries` and `save_my_bid_day` takes it (*Where it stands*).
@@ -197,7 +224,20 @@ Two things changed from the first plan while building it.
 6. Delete the ZZ Test sessions and the kept row, or name them in the note.
 7. *Still owed from before:* the clock-out list with two bids (F469-2), step 2a's rows with `seen` pairs, step 2b's bar under a session on People → Hours (v2.9189), and the day editor's block (v2.9194).
 
-**Left, in order:** the week's office-job row on My time reading as bids (answered above as W1 and W2), a bid's own page, and the Schedule and Dispatch pages. The calls for the last two are not put yet.
+**The week's row is built (v2.9283, 2026-12-03).** In My time's *This week detail* and *Last week detail*, the office job's row reads *Bids · 7* when any of its days kept a list, with the office job on hover. It counts the bids kept on the days the row covers. Opened, it draws one line of labels above the notes: the first three, then *All 7 bids*. A label is the bid's colour, its number, its name and what was done, solid for a changed bid and dashed for an opened or added one. **No label carries hours**, and the notes keep their hours as before (`lib/dashboard/myTimeWeekBids.ts`, `useMyTimeWeekBids`, `MyTimeWeekBidLabels`).
+
+- **What it reads.** The office job's id once, and only when a session of the two weeks sits on a job. Then, only when one sits on the office job, one read of the person's kept rows for both weeks and the names of their bids. On a person's own section the reads are made only for a role that works on bids. On another person's section the row policies decide, as on People → Hours.
+- **Chosen in the build, to be read by the owner.** A label on this row is not a press: the bid opens from People → Hours and from the Bids page. What was done on a bid reads from the day that gave it the most time. A note that an old clock out filled with the list shows only its typed part, and notes that then read the same are one line with their hours added. The *No job or bid* row is left as it is.
+- **With this, My time is done.** The gap line is not drawn on the week's list, by the answer to W3.
+
+**The look owed for the week's row, not made.** It needs a day with a kept list on the office job, so the same real sign-in as the looks above, or a read-only look at a real estimator's week by the dev on People, if the person allows it.
+
+1. Dashboard, My Time, **This week detail**. The office job's row reads *Bids · N*. Hold the pointer on it: the office job's name shows.
+2. The row is open. One line of labels sits above the notes, three at most, then **All N bids**. Press it: every label shows, and the press reads **Fewer**.
+3. No label shows hours. The notes under the labels keep their hours, and the row's total is the week's hours on the office job.
+4. A week with no kept list still reads as the office job. At 390 wide the labels wrap and nothing scrolls sideways.
+
+**Left, in order:** a bid's own page, and the Schedule and Dispatch pages. Their calls are answered under *The calls on a bid's own page and on Schedule and Dispatch*. Neither is built.
 
 **Other places that draw a session's note** still show a list written before v2.9158 as words: the pending cell's popover, the approvals queue, Align, the week's sessions window, the match window and the Dashboard's My Team. A follow-up, not this card's train.
 
