@@ -61,18 +61,23 @@ describe('Add a blank, in Edit', () => {
     expect(editBox().selectionEnd).toBe(33)
   })
 
-  it('names the blanks the paper holds, and the signer’s view draws each as a pill with no braces', () => {
+  it('names the blanks the paper holds as chips, and the signer’s view draws each as a pill with no braces', () => {
     openLibrary()
     fireEvent.click(press('Edit ZZ Test site rules'))
-    expect(screen.queryByTestId('contract-book-blanks-held')).toBeNull()
+    expect(screen.queryByTestId('contract-book-blanks-count')).toBeNull()
+    expect(screen.getByTestId('contract-book-blanks-none').textContent).toContain('Type a name in square brackets')
     editBox().setSelectionRange(22, 22)
     fireEvent.click(press('Add a blank'))
     fireEvent.click(press('The code name'))
-    expect(screen.getByTestId('contract-book-blanks-held').textContent).toBe('Blanks in this paper: The code name')
+    expect(screen.getByTestId('contract-book-blanks-count').textContent).toBe('Blanks in this paper · 1')
+    expect(screen.queryByTestId('contract-book-blanks-none')).toBeNull()
+    const chip = press('The code name, from the site. Show it in the words.')
+    expect(chip.getAttribute('data-blank-kind')).toBe('app')
+    expect(chip.getAttribute('title')).toBe('The site’s code name, from the site.')
     const read = screen.getByTestId('contract-book-edit-read')
     expect(read.querySelector('[data-paper-blank="code_name"]')?.textContent).toBe('The code name')
     expect(read.textContent).not.toContain('{code_name}')
-    expect(screen.getByTestId('contract-book-edit-read-blanks').textContent).toBe('A pill is a blank. The signer reads its value in its place.')
+    expect(screen.getByTestId('contract-book-edit-read-blanks').textContent).toBe('A pill is a blank the app fills. The signer reads its value in its place.')
   })
 
   it('says so of a blank typed by hand that nothing fills, and of braces that name no blank', () => {
@@ -162,5 +167,70 @@ describe('Add a blank, in Add Contract', () => {
     fireEvent.click(press('The signer’s name'))
     expect((screen.getByLabelText('Library body (optional)') as HTMLTextAreaElement).value).toBe('{signer_name}')
     expect(screen.getByTestId('contract-book-add-read').querySelector('[data-paper-blank="signer_name"]')?.textContent).toBe('The signer’s name')
+  })
+})
+
+/** A name in square brackets is a blank nobody fills: a chip the moment its bracket closes, and a ruled line to the signer. */
+describe('a paper’s blanks as chips, in Edit', () => {
+  const PAPER = 'Company: [Company legal name]\nProject: {code_name}\nAgain: [company legal name] and [Vendor legal name]'
+  const chips = () => Array.from(screen.getByTestId('contract-book-blanks').querySelectorAll('[data-blank-chip]'))
+
+  it('a chip appears the moment the closing bracket is typed', () => {
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(editBox(), { target: { value: 'Site: [address' } })
+    expect(chips()).toHaveLength(0)
+    fireEvent.change(editBox(), { target: { value: 'Site: [address]' } })
+    expect(chips().map((c) => [c.getAttribute('data-blank-kind'), c.textContent])).toEqual([['ruled', 'addressfilled by pen']])
+    expect(screen.getByTestId('contract-book-blanks-count').textContent).toBe('Blanks in this paper · 1')
+  })
+
+  it('draws both kinds, each blank once with its places, and Add a blank stands at the strip’s end', () => {
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(editBox(), { target: { value: PAPER } })
+    expect(chips().map((c) => [c.getAttribute('data-blank-kind'), c.textContent])).toEqual([
+      ['ruled', 'Company legal namefilled by pen×2'],
+      ['app', 'The code namefrom the site'],
+      ['ruled', 'Vendor legal namefilled by pen'],
+    ])
+    expect(screen.getByTestId('contract-book-blanks-count').textContent).toBe('Blanks in this paper · 3')
+    const strip = screen.getByTestId('contract-book-blanks')
+    expect(strip.lastElementChild).toBe(press('Add a blank'))
+  })
+
+  it('a chip’s press shows that blank in the words, and the next press its next place', () => {
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(editBox(), { target: { value: PAPER } })
+    const chip = press('Company legal name, filled by pen. In 2 places. Show the next one in the words.')
+    fireEvent.click(chip)
+    expect(document.activeElement).toBe(editBox())
+    expect(PAPER.slice(editBox().selectionStart, editBox().selectionEnd)).toBe('[Company legal name]')
+    expect(editBox().selectionStart).toBe(9)
+    fireEvent.click(chip)
+    expect(PAPER.slice(editBox().selectionStart, editBox().selectionEnd)).toBe('[company legal name]')
+    fireEvent.click(chip)
+    expect(editBox().selectionStart).toBe(9)
+    fireEvent.click(press('The code name, from the site. Show it in the words.'))
+    expect(PAPER.slice(editBox().selectionStart, editBox().selectionEnd)).toBe('{code_name}')
+  })
+
+  it('the signer’s view draws a blank nobody fills as a ruled line with its name, and says what each is', () => {
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(editBox(), { target: { value: PAPER } })
+    const read = screen.getByTestId('contract-book-edit-read')
+    expect(Array.from(read.querySelectorAll('[data-ruled-blank]')).map((l) => l.textContent)).toEqual(['Company legal name', 'company legal name', 'Vendor legal name'])
+    expect(read.textContent).not.toContain('[Vendor legal name]')
+    expect(screen.getByTestId('contract-book-edit-read-blanks').textContent).toBe('A pill is a blank the app fills. A ruled line is a blank nobody fills. The signer reads the line alone, and its name shows here only.')
+  })
+
+  it('a bracket that is the paper’s own words makes no chip', () => {
+    openLibrary()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(editBox(), { target: { value: 'Section 4. [Reserved] [x] Agreed [sic]' } })
+    expect(chips()).toHaveLength(0)
+    expect(screen.getByTestId('contract-book-blanks-none')).toBeTruthy()
   })
 })

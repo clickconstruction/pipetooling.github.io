@@ -182,7 +182,9 @@ To add one, open **Add Contract** or **Edit** on a paper.
 2. Press {{button:outline|Add a blank}} under the box.
 3. Pick the blank by its name. Each one says where its value comes from.
 
-The box shows the blank as a short key in braces, like `{code_name}`. **As the signer reads it** shows it as a pill with its name. Under the box, **Blanks in this paper** names each one.
+The box shows the blank as a short key in braces, like `{code_name}`. **As the signer reads it** shows it as a pill with its name.
+
+Under the box, **Blanks in this paper** shows each blank as a chip. A chip appears the moment you finish typing its blank. A blue chip is a blank the app fills, and it says where the value comes from. Press a chip to see that blank in the words. Press it again to see the next place it stands.
 
 The list offers the eight blanks that fill today.
 
@@ -227,6 +229,8 @@ The line shows in four places.
 **Edit**, **View** and **History** keep the name in brackets, so you can tell what each line stands for. **Download** on the preview keeps the name too, since that file is for editing.
 
 **Read the paper** in the send window draws the lines as the signer reads them. Under the paper it names each blank that nothing fills.
+
+In the form, a blank nobody fills gets a grey chip with a dashed edge. The chip appears when you type the closing bracket. **As the signer reads it** draws the ruled line with the blank's name on it. The signer reads the line alone.
 
 A name is short and starts with a letter. It holds letters, numbers and spaces. These stay as typed, since they are the paper's own words.
 
