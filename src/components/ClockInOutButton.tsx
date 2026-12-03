@@ -1144,7 +1144,7 @@ export default function ClockInOutButton({
   clockBreakRef.current = clockBreak
 
   // Done for the day (punch list #473, step 4): the break ends first, at once. Then the person's own day is read,
-  // and where a clock out would have drawn the list of the day's bids the same list is offered, to keep with one press.
+  // and where the day holds a bid the clock out's list is offered, to keep with one press (no bid, no window: finding 866).
   const [doneListAsked, setDoneListAsked] = useState(false)
   const ownClock = authUser?.id != null && authUser.id === userId
   const doneForTheDay = useCallback(() => {
