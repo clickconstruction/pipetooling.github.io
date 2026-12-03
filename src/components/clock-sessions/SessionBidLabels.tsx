@@ -93,7 +93,16 @@ function DayBar({ bar }: { bar: BidDayBar }) {
   )
 }
 
-export function SessionBidLabels({ day, personName }: { day: SessionBidDay; personName: string | null }) {
+export function SessionBidLabels({
+  day,
+  personName,
+  noBidDoor = false,
+}: {
+  day: SessionBidDay
+  personName: string | null
+  /** Leaves *Open the bid* out of a pressed label's box: for a window with edits a move to Bids would drop. */
+  noBidDoor?: boolean
+}) {
   const [all, setAll] = useState(false)
   const [openBid, setOpenBid] = useState<string | null>(null)
   const labels = day.labels?.labels ?? []
@@ -159,9 +168,11 @@ export function SessionBidLabels({ day, personName }: { day: SessionBidDay; pers
               <div>
                 <ValueSentence text={open.detail} />
               </div>
-              <Link to={bidHref(open.bidId)} style={{ display: 'inline-block', marginTop: 4, fontWeight: 600, color: 'var(--text-link)' }}>
-                Open the bid ›
-              </Link>
+              {noBidDoor ? null : (
+                <Link to={bidHref(open.bidId)} style={{ display: 'inline-block', marginTop: 4, fontWeight: 600, color: 'var(--text-link)' }}>
+                  Open the bid ›
+                </Link>
+              )}
             </div>
           ) : null}
         </>

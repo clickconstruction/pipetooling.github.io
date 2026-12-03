@@ -12,7 +12,8 @@ import { lienServeClock, lienServeRowWords } from './lienServeClock'
 import { LIEN_SERVE_STAGE_WORDS, type LienServeStage } from './lienServeStage'
 import { countedLabel } from '../batchWords'
 import { isLienLeader, isLienOffice, type LienDeskEntry, type LienDeskPile, type LienDeskSeverity } from './lienDesk'
-import type { LienFlowOwed } from './lienInPlace'
+import { COUNSEL_ROW_DETAIL, COUNSEL_ROW_PRESS, COUNSEL_ROW_SUB } from './lienCounselCalled'
+import { LIEN_SUIT_RED_DAYS, type LienFlowCounsel, type LienFlowOwed } from './lienInPlace'
 import { lienOtherScreen } from './lienCodeSigner'
 import { lienAffidavitGateHeld, type LienAffidavitEntry } from './lienDeskAffidavits'
 import type { LienRetainageEntry } from './lienDeskRetainage'
@@ -33,7 +34,7 @@ import { LIEN_JOB_PATH_DOOR } from './lienJobPathWindow'
 import { lienAffidavitNoticePile, lienAffidavitNoticeStanding, lienAffidavitNoticeWaits, lienAffidavitNoticeWords } from './lienAffidavitNoticeStanding'
 
 /** `release` (v2.9163, punch list #472 step 6): a filed lien past its payment, whose release or stamped copy is owed. It is no paper of the three lists, and its press opens Payoffs. */
-export type LienNextUpKind = 'notice' | 'affidavit' | 'retainage' | 'release'
+export type LienNextUpKind = 'notice' | 'affidavit' | 'retainage' | 'release' | 'suit'
 
 export type LienNextUpAction =
   | 'find_owner'
@@ -69,6 +70,8 @@ export type LienNextUpAction =
   | 'mail_release_copy'
   /** A paid lien whose money the bank has not cleared: no press, so it reads under *Waiting on someone else* and is not counted. */
   | 'await_bank'
+  /** A lien in place inside the ninety days before its suit day, with no call to counsel on record (v2.9207, punch list #472 step 8). */
+  | 'call_counsel'
 
 /** Where a row's button goes — always a screen that exists today. */
 export type LienNextUpTarget =
@@ -91,6 +94,8 @@ export type LienNextUpTarget =
   | { open: 'serve_copies' }
   /** The Payoffs window (v2.9163), where a release is made and a stamped copy's day is recorded, lien by lien. */
   | { open: 'payoffs' }
+  /** The window that records the day counsel was called about one lien (v2.9207, `LienCounselWindow`). */
+  | { open: 'counsel'; affidavitId: string }
 
 /** `now` / `coming` by the day; the list draws `sign` (v2.5087, his signature on an approved notice) and `mine` (only the viewer can press it) first — punch list #101 PR 3. `reminders` (punch list #262) holds the sent notices' courtesy and letter-two rows between `now` and `coming`. Since v2.7371 (punch list #362, step 2) `risk` holds the `now` rows that will not make their day as they stand, first, and `waiting` (on the leader) stands right after it, above the rest of `now`. */
 export type LienNextUpGroup = 'sign' | 'pen' | 'mine' | 'risk' | 'now' | 'reminders' | 'coming' | 'waiting'
@@ -188,6 +193,8 @@ const BUTTON: Record<LienNextUpAction, string> = {
   make_release: LIEN_RELEASE_ROW_WORDS.make,
   mail_release_copy: LIEN_RELEASE_ROW_WORDS.copy,
   await_bank: LIEN_RELEASE_ROW_WORDS.open,
+  // A door too: it opens the window where the call is recorded (v2.9207).
+  call_counsel: COUNSEL_ROW_PRESS,
 }
 
 /** The To do row's first words for retainage the bills or notes show and nobody recorded; the reason follows them. */
@@ -249,6 +256,8 @@ export type LienNextUpInput = {
   retainageUnrecorded?: ReadonlyArray<{ jobId: string; title: string; why: string }>
   /** The filed liens past their payment (`LienFlow.owed`, v2.9163): a release owed and a stamped copy to mail are rows with a press, and a paid lien at the bank is a waiting row. Absent, no such row. */
   owed?: ReadonlyArray<LienFlowOwed>
+  /** The liens in place counsel is due on with no call on record (`LienFlow.counsel`, v2.9207): one row each, **Call counsel ›**. Absent, no such row. */
+  counsel?: ReadonlyArray<LienFlowCounsel>
 }
 
 function daysBetween(fromYmd: string, toYmd: string): number {
@@ -623,6 +632,13 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
       continue
     }
     push({ ...base, key: `release:${o.affidavitId}`, sub: o.askedYmd ? 'Paid · the release was asked for in writing' : 'Paid · the release is owed', detail: o.askedYmd ? 'asked for in writing' : 'release owed', dueOn: o.dueYmd, daysLeft: o.daysLeft, severity, action: 'make_release', facts: { ...facts, late } })
+  }
+
+  // A lien in place counsel is due on (v2.9207): inside the ninety days before its suit day with no call on record.
+  // The office records the call, and the row leaves. Red from thirty days, as the lien's chip is.
+  for (const c of input.counsel ?? []) {
+    const title = c.jobNumber ? (c.jobName ? `${c.jobNumber} · ${c.jobName}` : c.jobNumber) : input.jobTitle(c.jobId)
+    push({ key: `counsel:${c.affidavitId}`, kind: 'suit', jobId: c.jobId, gcId: null, title, sub: COUNSEL_ROW_SUB, detail: COUNSEL_ROW_DETAIL, dueOn: c.suitYmd, daysLeft: c.daysLeft, severity: c.daysLeft <= LIEN_SUIT_RED_DAYS ? 'red' : 'amber', action: 'call_counsel', button: office ? BUTTON.call_counsel : null, target: { open: 'counsel', affidavitId: c.affidavitId } })
   }
 
   // An envelope the provider mailed that came back or went unclaimed (the Docsmit train, 6b): the office's row, under Needs you now, opening the notice under Sent whose footer has the doors.

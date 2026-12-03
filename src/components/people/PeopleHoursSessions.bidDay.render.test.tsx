@@ -70,7 +70,7 @@ function row(id: string, name: string, notes: string, extra: Partial<ClockSessio
   } as ClockSessionRow
 }
 
-const keptRow = (bidId: string, changes: number) => ({
+const keptRow = (bidId: string, changes: number, seen: unknown = null) => ({
   user_id: 'u-Dana Sample',
   work_date: DAY,
   bid_id: bidId,
@@ -79,6 +79,7 @@ const keptRow = (bidId: string, changes: number) => ({
   seen_seconds: 900,
   tabs: ['pricing'],
   changes,
+  seen,
 })
 
 function props(search: string): PeopleHoursSessionsProps {
@@ -135,6 +136,17 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     expect(container.querySelectorAll('[data-session-bid-labels]').length).toBe(1)
     expect(screen.getByText('cleanup')).toBeTruthy()
     expect(screen.getByText('a note left as written')).toBeTruthy()
+  })
+
+  it('draws the bar of the day when the rows hold their stretches', async () => {
+    // Two stretches apart from each other, inside the session's two hours (14:00 to 16:00 UTC that day).
+    const start = Date.parse(`${DAY}T14:30:00Z`) / 1000
+    fetchKept.mockResolvedValue([keptRow('b1', 4, [[start, 300], [start + 1800, 200]]), keptRow('b2', 0, [])])
+    const { container } = renderWithProviders(<PeopleHoursSessions {...props('')} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
+    await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
+    expect(container.querySelectorAll('[data-bid-day-bar] [role="img"] > span').length).toBe(2)
+    expect(container.querySelector('[data-session-bid-labels]')?.textContent).toContain('Seen in Bids for')
   })
 
   it('the search finds a session by a bid on its labels', async () => {

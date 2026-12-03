@@ -230,8 +230,8 @@ type PendingApproval = {
   createdAt: string | null
 }
 
-function criteriaToJson(c: AccountingLabelRuleCriteriaV1): Json {
-  return c as unknown as Json
+function criteriaToJson(c: AccountingLabelRuleCriteriaV1): NonNullable<Json> {
+  return c as unknown as NonNullable<Json>
 }
 
 const TEST_PREVIEW_LIMIT = 40

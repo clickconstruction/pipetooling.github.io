@@ -14,7 +14,7 @@ import { buildJobModePressBar, pickJobModeDayPress, type PressBarButtonId } from
 import type { JobModeState } from '../../lib/jobModePickCurrentNext'
 import type { Leg } from '../../lib/jobMode/onMyWay'
 import { PHONE_DAY_PRESS_COMPACT_MIN_PX, PHONE_DAY_PRESS_ROW_PX } from '../../lib/phoneLayout/phoneBar'
-import { JOB_MODE_PRESS_BAR_ONE_ROW_CLASS, JobModePressBar } from './JobModePressBar'
+import { JOB_MODE_PRESS_BAR_ONE_ROW_CLASS, JobModePressBar, ONE_ROW_MOST } from './JobModePressBar'
 
 vi.mock('../../hooks/useOnScreenKeyboardOpen', () => ({ useOnScreenKeyboardOpen: () => false }))
 
@@ -171,5 +171,33 @@ describe('JobModePressBar: one row under the new phone layout', () => {
       for (const b of buttons) expect(b.style.flexGrow).toBe('')
       cleanup()
     }
+  })
+})
+
+describe('Break on the one row (punch list #473, step 3)', () => {
+  const mid = pickJobModeDayPress({ leg: 'on-site', state: 'on-scheduled-job-not-last', hasNextBlock: true, canClockOut: true })
+  const draw = (role: UserRole) => {
+    const rows = buildJobModePressBar({ dayPress: mid, role, sessionOpen: true, canClockOut: true, hasCurrentJob: true, breakOffered: true })
+    const { getByTestId } = render(<JobModePressBar rows={rows} dayPressTone={mid.tone} noJobReason={null} onPress={() => {}} oneRow />)
+    return { rows, bar: getByTestId('job-mode-press-bar') }
+  }
+  afterEach(cleanup)
+
+  it('five with Break stay on the one row: a leader has no % done', () => {
+    const { rows, bar } = draw('master_technician')
+    expect(rows.top.length + rows.bottom.length).toBe(5)
+    expect(bar.dataset.oneRow).toBe('true')
+    expect(bar.classList.contains(JOB_MODE_PRESS_BAR_ONE_ROW_CLASS)).toBe(true)
+    expect([...bar.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Turnaway', 'Break', 'Clock out', 'Leave report', 'On my way'])
+  })
+
+  it('six do not fit a 375 px phone on one row, so a helper’s bar keeps its two rows', () => {
+    const { rows, bar } = draw('helpers')
+    expect(rows.top.length + rows.bottom.length).toBe(ONE_ROW_MOST + 1)
+    expect(bar.dataset.oneRow).toBeUndefined()
+    expect(bar.classList.contains(JOB_MODE_PRESS_BAR_ONE_ROW_CLASS)).toBe(false)
+    // Two rows: the four small presses over Leave report and the day's press.
+    expect([...bar.children].map((row) => row.querySelectorAll('button').length)).toEqual([4, 2])
+    expect((bar.querySelector('[data-testid="job-mode-press-break"]') as HTMLElement).style.minHeight).toBe('44px')
   })
 })

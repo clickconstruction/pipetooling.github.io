@@ -21,6 +21,7 @@ import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
 import { phoneThumbPressesCss } from '../../lib/phonePress'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
 import { useLibraryCloseAsk } from './LibraryCloseAsk'
+import type { LibraryFormChange } from '../../lib/contracts/libraryUnsaved'
 import { FormStudio } from './formStudio/FormStudio'
 import { EmptyState } from '../EmptyState'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
@@ -209,11 +210,15 @@ export function ContractLibraryModal({
   // The form's answer is kept where the key press can read it at once (finding 771). Kept as state it was one draw
   // behind the form, so Escape pressed right after a letter closed the window with no ask.
   const formUnsaved = useRef(false)
-  const noteFormUnsaved = useCallback((held: boolean) => {
+  /** The form's own reader of what it would lose, for the ask to list (finding 793). Kept only while it holds a change. */
+  const formLost = useRef<(() => LibraryFormChange[]) | null>(null)
+  const noteFormUnsaved = useCallback((held: boolean, lost: () => LibraryFormChange[]) => {
     formUnsaved.current = held
+    formLost.current = held ? lost : null
   }, [])
   const readFormUnsaved = useCallback(() => formUnsaved.current, [])
-  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose)
+  const readFormLost = useCallback(() => formLost.current?.() ?? [], [])
+  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose, readFormLost)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {

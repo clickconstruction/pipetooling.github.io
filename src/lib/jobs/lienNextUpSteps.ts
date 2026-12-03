@@ -14,10 +14,10 @@ import { LIEN_RUN_ACT } from './lienRunWords'
 import { LIEN_SERVE_STAGE_WORDS } from './lienServeStage'
 
 /** The three kinds of paper, and the REMINDERS ladder a sent notice walks (punch list #262). */
-export type LienStepLadder = Exclude<LienNextUpKind, 'release'> | 'reminder'
+export type LienStepLadder = Exclude<LienNextUpKind, 'release' | 'suit'> | 'reminder'
 
 /** The ladder a kind of row is drawn in. A release (v2.9163) is past the affidavit's ladder, so it keeps the affidavit's colour and has no rung. */
-export const lienKindLadder = (kind: LienNextUpKind): LienStepLadder => (kind === 'release' ? 'affidavit' : kind)
+export const lienKindLadder = (kind: LienNextUpKind): LienStepLadder => (kind === 'release' || kind === 'suit' ? 'affidavit' : kind)
 export type LienStepN = 1 | 2 | 3 | 4
 
 export const LIEN_STEP_LADDERS: ReadonlyArray<{ key: LienStepLadder; label: string; steps: readonly [string, string, string, string] }> = [
@@ -31,7 +31,7 @@ export type LienStepAt = { ladder: LienStepLadder; step: LienStepN }
 
 /** The rung a row stands on; null for a row past the ladder or beside it (in the mail, held, missed, to serve). A courtesy or letter-two row stands on the REMINDERS ladder when the desk read its rung (punch list #262). */
 export function lienStepOfRow(row: Pick<LienNextUpRow, 'kind' | 'action' | 'reminder'>): LienStepAt | null {
-  if (row.kind === 'release') return null
+  if (row.kind === 'release' || row.kind === 'suit') return null
   const ladder = row.kind
   switch (row.action) {
     case 'courtesy':
@@ -89,12 +89,12 @@ export type LienStepCard = {
   button: string | null
 }
 
-const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage notice', release: 'Release of a lien' }
+const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage notice', release: 'Release of a lien', suit: 'Lien in place' }
 
 /** "In the mail by Oct 15 · 10 days left", "File by Oct 1 · 4 days late"; the paper preview's banner reads it too (v2.4632). */
 export function lienStepDueWords(row: Pick<LienNextUpRow, 'kind' | 'dueOn' | 'daysLeft'>): string {
   if (!row.dueOn || row.daysLeft == null) return 'No day of its own'
-  const verb = row.kind === 'release' ? 'Release due' : row.kind === 'affidavit' ? 'File by' : 'In the mail by'
+  const verb = row.kind === 'release' ? 'Release due' : row.kind === 'suit' ? 'File suit by' : row.kind === 'affidavit' ? 'File by' : 'In the mail by'
   const day = formatYmdMonthDay(row.dueOn)
   if (row.daysLeft < 0) return `${verb} ${day} · ${-row.daysLeft} ${row.daysLeft === -1 ? 'day' : 'days'} late`
   if (row.daysLeft === 0) return `${verb} ${day} · today`
@@ -166,6 +166,15 @@ function besideItems(row: Pick<LienNextUpRow, 'action' | 'sub' | 'serveStage'>):
           { state: 'now', title: 'Mail the copy', detail: 'Send the stamped copy, then record the day it went on Payoffs.' },
         ],
         foot: 'After the filing · the stamped copy is owed',
+      }
+    case 'call_counsel':
+      return {
+        items: [
+          { state: 'done', title: 'Filed', detail: 'The lien is on record and still owed.' },
+          { state: 'now', title: 'Call counsel', detail: 'Counsel files the suit. Record the day counsel was called.' },
+          { state: 'todo', title: 'File suit by the suit day', detail: 'A lien nobody sued on by its suit day lapses.' },
+        ],
+        foot: 'After the filing · counsel is due',
       }
     case 'await_bank':
       return {

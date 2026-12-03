@@ -33,7 +33,7 @@ import {
 import { openHtmlPreviewWindow, openHtmlPrintWindow } from '../../lib/jobsDocuments/printWindow'
 import { fileSentCopy, printAndFile } from '../../lib/sent/sentCopiesIo'
 import { lienAffidavitPrintPaper, lienNoticePrintFields, lienPrintSourceSnapshot } from '../../lib/jobs/lienPrintSworn'
-import { LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
+import { LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
 import { lienWindowPrintNote } from '../../lib/jobs/lienWindowPrintNote'
 import type { LienTimelineNoticeState } from '../../lib/jobs/lienTimeline'
 import { LIEN_HELP_STYLES, lienHelpCoverSheetHtml, lienHelpGuideCopyHtml, lienHelpNoticeMailBy, lienHelpNoticeSheetHtml, lienHelpPaperFromFields, lienHelpPrintHtml, type LienHelpNotice } from '../../lib/jobs/lienHelpSheet'
@@ -87,9 +87,10 @@ import type { JobWorkMonths } from '../../lib/jobs/forecastWorkMonths'
 import { lienTradeWords } from '../../lib/jobs/lienTradeWords'
 import { MoneyText } from '../Money'
 import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../valuesInPlace/ValuesInPlace'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
+import { plainSentence } from '../../lib/valuesInPlace'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
-import { releaseFacts } from '../../lib/jobs/lienReleaseFacts'
+import { releaseByNow, releaseFacts, releaseFactsPatch } from '../../lib/jobs/lienReleaseFacts'
 
 /**
  * The statutory filing tabs of the Lien instruments modal (v2.2645, phase 3):
@@ -152,6 +153,8 @@ export default function LienFilingTabs({
   onOpenDeskNotice,
   land = null,
   landRelease = null,
+  landAffidavit = null,
+  releaseLienId = null,
   headSlotRef,
   onServePrinted,
   onClose,
@@ -182,6 +185,10 @@ export default function LienFilingTabs({
   land?: (LienMailProofLanding & { at: number }) | null
   /** The head's release step was pressed (finding 804): land on the Release of record tab's own work, once for each press. `at` tells one press from the next. */
   landRelease?: { at: number } | null
+  /** The head's affidavit step was pressed (finding 820): land on the paper's own presses, a second press included. */
+  landAffidavit?: { at: number } | null
+  /** The filed lien the opener's press was made on (finding 808): the Release of record tab opens on that lien, not on the job's first. Absent, the tab picks. */
+  releaseLienId?: string | null
   /** The Lien window's slot at the top of each paper's pane (Way 2 of finding 803): on a computer the window draws its steps' band and the papers' bar there, inside the paper's own scroll. */
   headSlotRef?: (el: HTMLElement | null) => void
   /** The filed lien's copies went to the printer from this window's press. */
@@ -211,7 +218,7 @@ export default function LienFilingTabs({
 }) {
   // On a phone the record steps are sheets over the window's card (v2.4422); a computer keeps the boxes in the tab.
   const isMobile = useIsMobile()
-  const { user: authUser, role: authRole } = useAuth()
+  const { user: authUser, role: authRole, profileName } = useAuth()
   const { showToast } = useToastContext()
   const [pdfBusy, setPdfBusy] = useState(false)
   const [encloseInvoice, setEncloseInvoice] = useState(true)
@@ -233,7 +240,12 @@ export default function LienFilingTabs({
   const [ownerProof, setOwnerProof] = useState<ServiceCopyDraft>({ ...EMPTY_SERVICE_COPY })
   const [ocProof, setOcProof] = useState<ServiceCopyDraft>({ ...EMPTY_SERVICE_COPY })
   // The release of record (punch list #435, piece 2): its payment date starts on the last payment's day, not on today.
-  const [releasePaymentDate, setReleasePaymentDate] = useState(() => releasePaymentDay(job.payments ?? [], todayYmd()))
+  // Since v2.9216 (finding 811's rest) it follows the job as it stands now until a person types a day: set once at the
+  // open, it stayed on today when a payment was recorded with the window up, while the money line named the real day.
+  const [releasePaymentTyped, setReleasePaymentTyped] = useState<string | null>(null)
+  const releasePaymentDate = releasePaymentDateShown(releasePaymentTyped, job.payments ?? [], todayYmd())
+  /** The lien and day a person kept a payment date for, though it is before the lien was filed: asked once, then taken. */
+  const [releaseDayKept, setReleaseDayKept] = useState<string | null>(null)
   /** The filed lien the release tab is on, when the job holds more than one and one was picked. */
   const [releaseTargetId, setReleaseTargetId] = useState<string | null>(null)
   /** The reason a release goes out with money still open: null while the box is shut. */
@@ -265,7 +277,16 @@ export default function LienFilingTabs({
       ),
     [live],
   )
-  const releaseTarget = pickReleaseTarget(releaseTargetList, releaseTargetId)
+  const releaseTarget = pickReleaseTarget(releaseTargetList, releaseTargetId, releaseLienId)
+  // The tab holds the lien it stands on (finding 813): a release the county has just recorded must not hand the tab to the job's other lien.
+  const releaseOnId = releaseTarget?.affidavit.id ?? null
+  // A door pressed on another lien while the tab is drawn moves it to that lien.
+  useEffect(() => {
+    if (releaseLienId) setReleaseTargetId(releaseLienId)
+  }, [releaseLienId])
+  useEffect(() => {
+    if (releaseOnId && releaseOnId !== releaseTargetId) setReleaseTargetId(releaseOnId)
+  }, [releaseOnId, releaseTargetId])
   /** Open the service step on what the filing already holds, so a day recorded alone can take its receipts later. */
   const openServiceStep = () => {
     if (!filedAffidavit) return
@@ -331,12 +352,14 @@ export default function LienFilingTabs({
   const landedWhen = useRef(0)
   const landUndo = useRef<(() => void) | null>(null)
   const releaseLandedAt = useRef(0)
+  const affidavitLandedAt = useRef(0)
   // The undo also forgets the press, so a second mount of the same tabs (React's strict mode draws twice) lands again.
   useEffect(
     () => () => {
       landUndo.current?.()
       landedAt.current = 0
       releaseLandedAt.current = 0
+      affidavitLandedAt.current = 0
     },
     [],
   )
@@ -378,6 +401,13 @@ export default function LienFilingTabs({
     landUndo.current?.()
     landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_RELEASE_TAB_SPOT_SELECTOR[releaseSpot]))
   }, [landRelease, activeTab, releaseSpot])
+  // The head's affidavit step (v2.9230, finding 820) lands the same way, on the paper's own presses.
+  useEffect(() => {
+    if (!landAffidavit || activeTab !== 'affidavit' || affidavitLandedAt.current === landAffidavit.at) return
+    affidavitLandedAt.current = landAffidavit.at
+    landUndo.current?.()
+    landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR))
+  }, [landAffidavit, activeTab])
 
   // The desk holds this job's approved notice (v2.7516): this tab's print is a new, unsigned copy, and the tab says which paper to print.
   const deskPrintNote = useMemo(() => lienWindowPrintNote(deskNoticeState), [deskNoticeState])
@@ -754,6 +784,8 @@ export default function LienFilingTabs({
     // A print counts as a send (docs/SENT_COPIES.md): the paper is filed on the job as it printed.
     const ok = printAndFile(paperHtml, filing)
     if (!ok) showToast('Popup blocked — allow popups to print.', 'error')
+    // True when the paper went to the printer: a saved release is then marked as out for the notary (v2.9224).
+    return ok
   }, [currentDoc, noticeEnclosureHtml, showToast, job.id, jobNumber, docExtras.letterhead, printOptions, affidavitFields, helpSheetOn, helpPaper, noticeRecordOn, noticeRecord, printNoticeEnvelopes])
 
   // A guide copy (punch list #314): the paper with a mark beside each blank and the notes down the side. It is a copy to learn from, never signed or filed, so nothing is filed on the job.
@@ -776,12 +808,16 @@ export default function LienFilingTabs({
       a.click()
       a.remove()
       URL.revokeObjectURL(url)
+      // A downloaded release is a copy that left the office, as a printed one is (v2.9224, finding 815): until then
+      // it filed nothing, so a check that came back read as if no release had gone out.
+      if (currentDoc.kind === 'release_of_record') void fileSentCopy({ kind: `lien_${currentDoc.kind}`, title: currentDoc.title, jobIds: [job.id], how: 'download' }, { blob, fileName: filingPdfFilename(currentDoc.kind, jobNumber), contentType: 'application/pdf' })
+      return true
     } catch {
       showToast('Could not build the PDF.', 'error')
     } finally {
       setPdfBusy(false)
     }
-  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure])
+  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id])
 
   const insertFiling = useCallback(
     async (payload: Record<string, unknown>, successMsg: string) => {
@@ -926,6 +962,8 @@ export default function LienFilingTabs({
   /** Save the release of the lien the tab is on. It names its affidavit, and a lien that has a release takes no second one. */
   const recordRelease = () => {
     if (!releaseTarget || releaseTarget.release || releaseGate.hold || releasePaymentDayCheck(releasePaymentDate, todayYmd())) return
+    // A date before the lien was filed waits for its one answer (v2.9216).
+    if (releasePaymentDayAsk(releasePaymentDate, releaseTarget.affidavit.filed_at, releaseDayKept === releasePaymentDayKey(releaseTarget.affidavit.id, releasePaymentDate))) return
     return insertFiling(
       {
         kind: 'release_of_record',
@@ -945,6 +983,52 @@ export default function LienFilingTabs({
     await withSupabaseRetry(() => supabase.from('job_lien_filings').update(releaseStampPatch(release, change) as never).eq('id', release.id), 'record the release’s stamp')
     showToast(RELEASE_OF_RECORD_WORDS.stampKept, 'success')
     onChanged()
+  }
+
+  /**
+   * Correct a saved release's payment date where it stands (v2.9219, punch list #479 step 4): until then the only way
+   * was to void the release and make it again. The row is read fresh first, so a release the county has recorded since,
+   * or one voided in another window, takes no change, and the write carries the row's facts as they stand now.
+   */
+  const keepReleasePaymentDate = async (day: string) => {
+    const release = releaseTarget?.release
+    if (!release) return
+    const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'correct the release: read it first')
+    const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
+    if (!row || !releaseCorrectable(row)) throw new Error(RELEASE_OF_RECORD_WORDS.releaseGone)
+    await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releasePaymentDatePatch(row.fields, day) } as never).eq('id', release.id), 'correct the release’s payment date')
+    showToast(RELEASE_OF_RECORD_WORDS.paperCorrected, 'success')
+    onChanged()
+  }
+  /**
+   * Mark a saved release as out for the notary (v2.9224, finding 815), as the day's run does when it prints one. The
+   * tab's own print and download left no mark, so the run offered the same release to print again. The row is read
+   * fresh and the mark goes over its facts as they stand. A release already marked, recorded or voided is left alone.
+   */
+  const markReleaseOut = async () => {
+    const release = releaseTarget?.release
+    if (!release || !authUser?.id || release.filed_at || releaseFacts(release.fields).printed) return
+    try {
+      const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'mark the release as printed: read it first')
+      const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
+      if (!row || !releaseCorrectable(row) || releaseFacts(row.fields).printed) return
+      const printed = releaseByNow({ id: authUser.id, name: profileName ?? '' }, new Date().toISOString())
+      await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releaseFactsPatch(row.fields, { printed }) } as never).eq('id', release.id), 'mark the release as printed for the notary')
+      onChanged()
+    } catch (e) {
+      showToast(formatErrorMessage(e, RELEASE_OF_RECORD_WORDS.markFailed), 'error')
+    }
+  }
+  /** A corrected date before the lien was filed is asked about once: the first Keep says so, the second takes it. */
+  const releaseCorrectAsked = useRef<string | null>(null)
+  const checkReleaseCorrection = (draft: string): string | null => {
+    const why = releasePaymentDayCheck(draft, todayYmd())
+    if (why) return why
+    const key = releasePaymentDayKey(releaseTarget?.affidavit.id ?? '', draft)
+    const ask = releasePaymentDayAsk(draft, releaseTarget?.affidavit.filed_at, releaseCorrectAsked.current === key)
+    if (!ask) return null
+    releaseCorrectAsked.current = key
+    return plainSentence(ask)
   }
 
   /** The saved-copy inputs on every record step (v2.3763): a Drive link and a line, both optional. */
@@ -1627,7 +1711,7 @@ export default function LienFilingTabs({
               ) : recordStep === 'affidavit_service' && filedAffidavit && !isMobile ? (
                 serviceRecordBox
               ) : (
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <div data-lien-paper-actions style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <button type="button" onClick={printDoc} style={{ padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer' }}>
                     Print for notarization
                   </button>
@@ -1718,9 +1802,16 @@ export default function LienFilingTabs({
   const releasedWords = savedRelease ? releaseRecordedSentence(savedRelease) : null
   // A saved release whose check the bank sent back (#435, piece 6): do not record it, or the county's record stands.
   const releaseMoneyBack = savedRelease ? releaseMoneyBackWords({ recorded: Boolean(savedRelease.filed_at), payments: job.payments ?? [], bank: bankChecks, todayYmd: todayYmd(), mark: releaseFacts(savedRelease.fields).moneyBack, open: claim.openBalance }) : null
+  // A saved release reads the hold Payoffs and the day's run keep (v2.9222, finding 814): its print was live while both held it.
+  const releaseSavedHeld = savedRelease ? releaseSavedHold({ recorded: Boolean(savedRelease.filed_at), open: claim.openBalance, fields: savedRelease.fields, cameBack: Boolean(releaseMoneyBack) }) : null
+  const releaseSavedDead: CSSProperties = releaseSavedHeld ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   // The paper's payment date, held before the print and the save (v2.9179): a saved release cannot be corrected.
   const releaseDayWhy = savedRelease ? null : releasePaymentDayCheck(releasePaymentDate, todayYmd())
-  const releaseDead = releaseGate.hold || Boolean(releaseDayWhy)
+  // A day before the lien was filed is asked about once, then taken (v2.9216, the owner's answer of 2026-12-02).
+  const releaseDayIsKept = Boolean(releaseTarget) && releaseDayKept === releasePaymentDayKey(releaseTarget?.affidavit.id ?? '', releasePaymentDate)
+  const releaseDayAsk = savedRelease || releaseDayWhy ? null : releasePaymentDayAsk(releasePaymentDate, releaseTarget?.affidavit.filed_at, releaseDayIsKept)
+  const releaseDayKeptNote = !savedRelease && !releaseDayWhy && releaseDayIsKept && releasePaymentDayBeforeLien(releasePaymentDate, releaseTarget?.affidavit.filed_at)
+  const releaseDead = releaseGate.hold || Boolean(releaseDayWhy) || Boolean(releaseDayAsk)
   const releaseHeld: CSSProperties = releaseDead ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, border: '1px solid transparent', cursor: 'default' } : {}
   const releaseTone = { red: 'var(--text-red-700)', amber: 'var(--text-amber-800)', green: 'var(--text-green-700)' }[releaseGate.tone]
   const releaseOutline: CSSProperties = { padding: '0.45rem 0.9rem', fontSize: '0.8125rem', background: 'var(--surface)', border: '1px solid #2563eb', color: 'var(--text-link)', borderRadius: 4, cursor: 'pointer', ...releasePhoneButton }
@@ -1757,7 +1848,7 @@ export default function LienFilingTabs({
             {savedRelease ? (
               <>
                 <p data-lien-release-saved={savedRelease.filed_at ? 'recorded' : 'made'} style={{ margin: '0 0 0.6rem', fontSize: '0.8125rem', lineHeight: 1.45, color: releasedWords ? 'var(--text-green-700)' : undefined }}>
-                  {releasedWords ? <ValueSentence text={releasedWords} /> : RELEASE_OF_RECORD_WORDS.saved}
+                  {releasedWords ? <ValueSentence text={releasedWords} /> : releaseSavedHeld ? RELEASE_OF_RECORD_WORDS.savedHeld : RELEASE_OF_RECORD_WORDS.saved}
                 </p>
                 {releaseMoneyBack ? (
                   <p data-lien-release-money-back role="alert" style={{ margin: '0 0 0.6rem', padding: '0.5rem 0.7rem', border: '1px solid var(--border-red)', borderRadius: 8, fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-red-700)' }}>
@@ -1786,14 +1877,39 @@ export default function LienFilingTabs({
                   </ValueLines>
                   <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>The stamped copy is saved on the release’s line, under Filings on this job.</p>
                 </div>
+                {/* The paper's own date, corrected where it stands until the county records the release (v2.9219). */}
+                <div data-lien-release-paper={releaseCorrectable(savedRelease) ? 'open' : 'county'} style={{ margin: '0 0 0.8rem', padding: '0.55rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 8, fontSize: '0.8125rem' }}>
+                  <div style={{ fontWeight: 700, marginBottom: '0.3rem' }}>{RELEASE_OF_RECORD_WORDS.paperHead}</div>
+                  <ValueLines>
+                    <ValueLine label={RELEASE_OF_RECORD_WORDS.payDayLabel}>
+                      <ChangeableValue
+                        text={releaseSavedPaymentDay(savedRelease.fields) ? demandDate(releaseSavedPaymentDay(savedRelease.fields)) : RELEASE_OF_RECORD_WORDS.notYet}
+                        label={RELEASE_OF_RECORD_WORDS.payDayLabel}
+                        type="date"
+                        value={releaseSavedPaymentDay(savedRelease.fields)}
+                        max={todayYmd()}
+                        check={checkReleaseCorrection}
+                        locked={releaseCorrectable(savedRelease) ? undefined : { tag: RELEASE_OF_RECORD_WORDS.countyRecordTag, why: RELEASE_OF_RECORD_WORDS.countyRecord }}
+                        onKeep={(value) => keepReleasePaymentDate(value)}
+                      />
+                    </ValueLine>
+                  </ValueLines>
+                  <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{releaseCorrectable(savedRelease) ? RELEASE_OF_RECORD_WORDS.paperHint : RELEASE_OF_RECORD_WORDS.countyRecord}</p>
+                </div>
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={printDoc} style={releaseOutline}>
+                  <button type="button" onClick={() => { if (printDoc()) void markReleaseOut() }} disabled={Boolean(releaseSavedHeld)} style={{ ...releaseOutline, ...releaseSavedDead }}>
                     Print for notarization
                   </button>
-                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer' }}>
+                  <button type="button" onClick={() => void downloadPdf().then((went) => { if (went) void markReleaseOut() })} disabled={pdfBusy || Boolean(releaseSavedHeld)} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseSavedDead }}>
                     {pdfBusy ? 'Building…' : 'Download PDF'}
                   </button>
                 </div>
+                {/* Why the two presses are dead (v2.9222): the hold Payoffs' row and the day's run keep on the same release. */}
+                {releaseSavedHeld ? (
+                  <p data-lien-release-saved-held={releaseSavedHeld.kind} role="alert" style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', lineHeight: 1.45, fontWeight: 600, color: 'var(--text-red-700)' }}>
+                    <ValueSentence text={releaseSavedHeld.why} />
+                  </p>
+                ) : null}
               </>
             ) : (
               <>
@@ -1828,11 +1944,26 @@ export default function LienFilingTabs({
                 {/* Nothing opens here, so there is no sheet: on a phone (v2.4423) the same fields are full width in place and the three buttons are a grid. */}
                 <label style={{ fontSize: '0.8125rem', display: 'block', marginBottom: '0.7rem' }}>
                   <span style={isMobile ? recordSheetLabel : { display: 'block', fontWeight: 500, marginBottom: '0.2rem' }}>Payment / satisfaction date</span>
-                  <input type="date" value={releasePaymentDate} onChange={(e) => setReleasePaymentDate(e.target.value)} style={isMobile ? recordSheetField : { padding: '0.4rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem' }} />
+                  <input type="date" value={releasePaymentDate} onChange={(e) => setReleasePaymentTyped(e.target.value)} style={isMobile ? recordSheetField : { padding: '0.4rem 0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem' }} />
                 </label>
                 {releaseDayWhy ? (
                   <p data-lien-release-day-why role="alert" style={{ margin: '-0.4rem 0 0.7rem', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
                     {releaseDayWhy}
+                  </p>
+                ) : null}
+                {releaseDayAsk ? (
+                  <p data-lien-release-day-ask role="alert" style={{ margin: '-0.4rem 0 0.7rem', fontSize: '0.8125rem', lineHeight: 1.45, color: 'var(--text-amber-800)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.35rem 0.6rem' }}>
+                    <span style={{ fontWeight: 600 }}>
+                      <ValueSentence text={releaseDayAsk} />
+                    </span>
+                    <button type="button" data-lien-release-day-keep onClick={() => setReleaseDayKept(releasePaymentDayKey(releaseTarget?.affidavit.id ?? '', releasePaymentDate))} style={{ ...releaseOutline, padding: '0.25rem 0.7rem' }}>
+                      {RELEASE_OF_RECORD_WORDS.payDayKeep}
+                    </button>
+                  </p>
+                ) : null}
+                {releaseDayKeptNote ? (
+                  <p data-lien-release-day-kept role="note" style={{ margin: '-0.4rem 0 0.7rem', fontSize: '0.8125rem', color: 'var(--text-700)' }}>
+                    {RELEASE_OF_RECORD_WORDS.payDayKept}
                   </p>
                 ) : null}
                 {isMobile ? <div style={{ marginBottom: '0.8rem' }}>{sheetSavedCopy}</div> : savedCopyRow}

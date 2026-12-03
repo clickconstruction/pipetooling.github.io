@@ -40,6 +40,28 @@ async function readEveryRow<T>(fn: string, args: Record<string, unknown>, doing:
   }
 }
 
+/**
+ * The permits that wait on a skim in one city, and nothing else (punch list #464): no answer, no plumbing
+ * permit, at or above the floor or with no value declared. The same four tests `permit_skim_wait` counts
+ * by, asked of the read itself, so the rows that come back are the deck's and no closed permit travels.
+ * Null before the read is on the database.
+ */
+export async function loadWaitingPermits(city: string, floor: number): Promise<ResearchPermitRow[] | null> {
+  const args = { p_city: city, p_since: '2000-01-01', p_residential: false }
+  const doing = 'read the permits that wait'
+  type Narrowed = PromiseLike<SupabaseClientResult<ResearchPermitRow[]>> & { range(from: number, to: number): Narrowed; is(column: string, value: null): Narrowed; or(filters: string): Narrowed }
+  try {
+    return await fetchAllRows<ResearchPermitRow>((from, to) => {
+      let q = (supabase.rpc('research_permits_v4' as never, args as never) as unknown as Narrowed).is('verdict', null).is('plumber', null).is('plumber_permit_on', null)
+      if (floor > 0) q = q.or(`declared_value.is.null,declared_value.gte.${floor}`)
+      return q.range(from, to)
+    }, doing)
+  } catch (e) {
+    if (missingFunction(e as { message?: string; code?: string })) return null
+    failed(e, doing)
+  }
+}
+
 export async function loadResearchPermits(city: string, sinceYmd: string, residential: boolean): Promise<ResearchPermitRow[]> {
   const args = { p_city: city, p_since: sinceYmd, p_residential: residential }
   // v4 is v3 with a job's first plumbing permit day; each older read stands in until its migration is pushed.

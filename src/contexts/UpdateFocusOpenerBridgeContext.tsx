@@ -6,6 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from 'react'
+import { ClockBreakDoorProvider } from './ClockBreakDoorContext'
 
 export type UpdateFocusApplyDirectOpts = {
   jobLedgerId: string | null
@@ -147,7 +148,8 @@ export function UpdateFocusOpenerBridgeProvider({ children }: { children: ReactN
 
   return (
     <UpdateFocusOpenerBridgeContext.Provider value={value}>
-      {children}
+      {/* The break's door rides with the clock's bridge (punch list #473, step 3). */}
+      <ClockBreakDoorProvider>{children}</ClockBreakDoorProvider>
     </UpdateFocusOpenerBridgeContext.Provider>
   )
 }

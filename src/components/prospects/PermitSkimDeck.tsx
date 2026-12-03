@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { EmptyState } from '../EmptyState'
 import { useToastContext } from '../../contexts/ToastContext'
-import { useOfficeAnchor } from '../../hooks/useOfficeAnchor'
+import { useOfficeAnchorState } from '../../hooks/useOfficeAnchor'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import type { ParcelFacts } from '../../../supabase/functions/_shared/permitLookup'
 import { contactKeys, nearbyPlumbingWords, rowsAboveFloor, type ContactHistory, type ResearchPermitRow, type ValueFloor } from '../../lib/research/permitResearch'
@@ -27,6 +27,7 @@ import {
 import { lotWords, noParcelWords, scoresMiles } from '../../lib/research/permitCityDoors'
 import { cardHistory, earlierWords, type HistoryEvent } from '../../lib/research/permitHistory'
 import { loadContactHistory, loadPermitHistory, lookupParcel, recordVerdict } from '../../lib/research/permitResearchIo'
+import { skimInputsSettled, withAskedKeys, withHistoryRead } from '../../lib/research/skimSettled'
 import { passedByWords, secondLookAnsweredWords, secondLookCaughtUpWords, secondLookCount, secondLookDeck, secondLookVerdict, waitsOnSecondLook } from '../../lib/research/permitSecondLook'
 import { swipeAnswer, swipeIsScroll, swipeMayStart, swipeProgress } from '../../lib/research/permitLook'
 import { skimCardSidePadding } from '../../lib/prospects/pagePadding'
@@ -130,8 +131,9 @@ export function PermitSkimDeck({
   onSecondLook?: () => void
 }) {
   const { showToast } = useToastContext()
-  const office = useOfficeAnchor(true)
+  const { anchor: office, settled: officeSettled } = useOfficeAnchorState(true)
   const [history, setHistory] = useState<Map<string, ContactHistory>>(new Map())
+  const [askedKeys, setAskedKeys] = useState<ReadonlySet<string>>(new Set())
   const [done, setDone] = useState<Set<string>>(new Set())
   const [tally, setTally] = useState({ kept: 0, passed: 0 })
   const [pending, setPending] = useState<Pending | null>(null)
@@ -148,18 +150,25 @@ export function PermitSkimDeck({
   // Our history with the names in the deck alone, one read, fail-soft: the deck stands without it.
   const waitingKeys = useMemo(() => [...new Set(rowsAboveFloor(rows, floor).filter((r) => (mode === 'second' ? waitsOnSecondLook(r, authUserId) : placeOf(r).place === 'skim')).flatMap((r) => contactKeys(r.contact)))].sort().join('|'), [rows, floor, mode, authUserId])
   useEffect(() => {
-    if (waitingKeys === '') {
-      setHistory(new Map())
-      return
-    }
+    if (waitingKeys === '') return
+    const keys = waitingKeys.split('|')
     let live = true
-    loadContactHistory(waitingKeys.split('|'))
-      .then((h) => live && setHistory(h))
-      .catch(() => live && setHistory(new Map()))
+    // The read ends either way, so the deck is never left waiting on a history that failed.
+    const ended = (h: Map<string, ContactHistory>) => {
+      if (!live) return
+      setHistory((held) => withHistoryRead(held, h))
+      setAskedKeys((asked) => withAskedKeys(asked, keys))
+    }
+    loadContactHistory(keys)
+      .then(ended)
+      .catch(() => ended(new Map()))
     return () => {
       live = false
     }
   }, [waitingKeys])
+  // The order, the three counts and a card's band all read the history and the office point, so
+  // the deck draws once both reads have ended and never says a count it then takes back (finding 853).
+  const settled = useMemo(() => skimInputsSettled(waitingKeys === '' ? [] : waitingKeys.split('|'), askedKeys, officeSettled), [waitingKeys, askedKeys, officeSettled])
 
   const { deck, bands } = useMemo(() => {
     const ctx = { todayYmd, office, history, scoreMiles: scoresMiles(city, office), ...skimBuilderContext(rows) }
@@ -180,7 +189,7 @@ export function PermitSkimDeck({
   // The strip above is the one count on the page, so it reads the deck's number and the held answer.
   const left = deck.length
   const heldAnswer = pending?.answer ?? null
-  const deckReady = !loading && !error
+  const deckReady = !loading && !error && settled
   useEffect(() => {
     onLive?.(deckReady ? { mode, left, held: heldAnswer } : null)
   }, [onLive, deckReady, mode, left, heldAnswer])
@@ -429,7 +438,7 @@ export function PermitSkimDeck({
     </div>
   )
 
-  if (loading) return <div style={muted}>Reading the permits…</div>
+  if (loading || (!error && !settled)) return <div style={muted}>Reading the permits…</div>
   if (error) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', color: 'var(--text-red-700)', fontSize: '0.875rem' }}>

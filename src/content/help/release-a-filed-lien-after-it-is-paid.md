@@ -91,13 +91,13 @@ The window's blue press {{button:blue|Go to the release of record ›}} takes yo
 
 A line at the top says what the money says. Green means the bills read paid. Amber means a check has not cleared, and the buttons wait. Red means money is still open, and the buttons wait.
 
-The payment date is already the day of the last payment. It prints on the paper, so check it. The buttons wait while the date is empty or a day still to come. A saved release keeps its date. Press **Print for notarization**. Then press **Save release record**. A lien takes one release, so the save press goes away once it is saved.
+The payment date is already the day of the last payment. It prints on the paper, so check it. The buttons wait while the date is empty or a day still to come. A date before the day the lien was filed asks you once. Press **Keep this date** if it is right. A saved release keeps its date. You can correct it under **The paper** until the county records the release. Press **Print for notarization**. Then press **Save release record**. A lien takes one release, so the save press goes away once it is saved.
 
 The leader signs the paper before a notary.
 
 You can print the release with the day's other releases. Read [Print the releases in the run](#print-the-releases-in-the-run) below.
 
-A job with two filed liens asks **Which lien** first. Pick the one that was paid.
+A job with two filed liens asks **Which lien** first. Pick the one that was paid. A press on a lien's own row in **Payoffs** opens the tab on that lien. The tab stays on it while you keep the county's day and number.
 
 ## Release a lien with money still open
 
@@ -123,6 +123,8 @@ Take the notarized release to the county clerk. The clerk records it and stamps 
 
 Back on the Lien desk, press {{button:blue|Record the county’s stamp ›}} on the row. The tab shows **The county's stamp**. Press the value beside **Recorded on**, set the day and press **Keep**. Do the same beside **Instrument number**. The row then reads *Released*.
 
+Until that day is kept, nothing reads *Released*. The top of the Lien window says *The release was made* with its day. The job's row in Accounts Receivable reads *Release saved*. The lien stands on the county's record until the county records the release.
+
 The stamped copy goes on the release's line under **Filings on this job**. Press *link the saved copy* there and paste its Drive link.
 
 ## Print the releases in the run
@@ -133,7 +135,7 @@ The card lists each saved release under what it needs next. The four heads are *
 
 Press the blue button under **Print for the notary**. The button reads like {{button:blue|Print 3 releases for the notary}}. One print opens, with a release on each sheet. The leader signs each before a notary.
 
-Some releases may be held. The button then reads like {{button:blue|Print 2 releases for the notary · 1 is short ▸}}. The ready ones print. The held one stays with its reason in red. *Short* means the job's bills owe money again. A release is also held when its check came back.
+Some releases may be held. The button then reads like {{button:blue|Print 2 releases for the notary · 1 is short ▸}}. The ready ones print. The held one stays with its reason in red. *Short* means the job's bills owe money again. A release is also held when its check came back. The **Release of record** tab holds the same release. Its two print buttons wait, and the reason stands under them. A release printed or downloaded from that tab counts as printed here too.
 
 ## Record the notary and the copies in the run
 

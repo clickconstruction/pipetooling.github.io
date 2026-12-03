@@ -71,7 +71,7 @@ const after = codeNeedsYouItem(
 )
 
 describe('the Needs you line for a signing code that ended', () => {
-  it('says who signed after the code closed and who has not, in blue, and opens Agreements', () => {
+  it('says who signed after the code closed and who has not, in blue, with both counted in its number, and opens Agreements', () => {
     const items = buildNeedsYouItems(inputs({ signingCodeAfterEnabled: true, signingCodeAfter: after }))
     const item = items.find((i) => i.key === 'signing-code-after')!
     expect(item).toMatchObject({
@@ -79,7 +79,8 @@ describe('the Needs you line for a signing code that ended', () => {
       kicker: 'Signing code',
       title: '1 signed after you closed your signing code',
       detail: 'The code was for 118 Old Quarry Trl, Sampleton, TX. 1 more person started and has not signed. Each signed paper is on Agreements.',
-      figure: '1',
+      // One signed after and one more has not signed: the number counts both people the line names (finding 761).
+      figure: '2',
       actionLabel: CODE_NEEDS_YOU_PRESS,
     })
     for (const host of ['dashboard', 'quickfill'] as const) expect(needsYouDoor(item, { role: 'master_technician' }, host)).toEqual({ kind: 'href', href: CODE_NEEDS_YOU_HREF })

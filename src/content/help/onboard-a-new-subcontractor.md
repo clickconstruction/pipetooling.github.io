@@ -49,7 +49,7 @@ Need one document for one person, or a document that is not in a packet? See [se
 
 COIs, W-9s, and waivers are not signed in the app. A COI is a certificate of insurance. They are **filed** against the sub so the app can watch expirations for you.
 
-1. Go to **People → Subs** and click **▶ Documents** under the sub. The panel opens **below the table**, so scroll down to it. Then click {{button:outline|+ Add document}}. The same button is on the sub's **Person Desk → Paperwork**.
+1. Go to **People → Subs** and click **▶ Documents** under the sub. The panel opens **below the table**, so scroll down to it. Then click {{button:outline|+ File a document}}. The same button is on the sub's **Person Desk → Paperwork**.
 2. Pick the **type**: COI, W-9, license, or a paper-signed agreement. Set the **expiration**, which a COI requires. Paste an optional link to the scan in *Drive*. Then click {{button:blue|Save}}. A DWC-83 waiver files as *Other* with its annual expiry.
 3. The compliance badges update immediately. {{chip:green|COI ✓}} shows when current. {{chip:yellow|COI expiring}} shows inside 30 days. {{chip:red|COI expired}} shows when lapsed. {{chip:gray|W-9 missing}} shows when nothing is filed. Details: [keep a sub's paperwork current](?g=keep-a-subs-paperwork-current).
 

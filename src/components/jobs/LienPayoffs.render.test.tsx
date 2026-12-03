@@ -98,7 +98,8 @@ describe('LienPayoffs', () => {
     expect(paid.querySelector('[data-lien-payoff-warn]')).toBeNull()
     expect([...paid.querySelectorAll<HTMLElement>('[data-lien-payoff-steps] [data-step]')].map((s) => s.dataset.state)).toEqual(['done', 'now', 'later'])
     fireEvent.click(paid.querySelector<HTMLElement>('[data-lien-payoff-press="release"]')!)
-    expect(onOpenRelease).toHaveBeenCalledWith('j1')
+    // The door names the row's own lien (finding 808), so the tab opens on it and not on the job's first.
+    expect(onOpenRelease).toHaveBeenCalledWith('j1', 'a1')
 
     const owes = rowOf('a2')
     expect(owes.querySelector('[data-lien-payoff-say]')!.textContent).toBe('$5,160.50 is still open on this job’s bills.')
