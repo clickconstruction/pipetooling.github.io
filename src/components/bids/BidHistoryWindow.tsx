@@ -15,7 +15,9 @@ import {
   type BidHistoryRow,
   type BidHistoryTab,
 } from '../../lib/bids/bidHistory'
-import { loadBidHistory, loadBidRemovedRows, loadBidUndoUnseen, loadCanEditBid, putBackBidChange, removeBidAddedRows, restoreBidRemovedRow } from '../../lib/bids/loadBidHistory'
+import { loadBidHistory, loadBidOnTheClock, loadBidRemovedRows, loadBidUndoUnseen, loadCanEditBid, putBackBidChange, removeBidAddedRows, restoreBidRemovedRow } from '../../lib/bids/loadBidHistory'
+import { BID_ON_THE_CLOCK_LABEL, BID_ON_THE_CLOCK_LEAD, bidOnTheClockCountWords, bidOnTheClockLines, type BidOnTheClockRow } from '../../lib/bids/bidOnTheClock'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
 import {
   BID_HISTORY_PUT_BACK_EVENT,
   bidPutBackDoneWords,
@@ -85,6 +87,10 @@ const dedupeRows = (rows: ReadonlyArray<BidHistoryRow>): BidHistoryRow[] => {
  * with it, and its removals from before the ledger show beside the rest. And each action of
  * several changes has **Undo** (PR 6): the whole action taken back in one press, newest change
  * first, or a line that says why it cannot be.
+ *
+ * The chip **On the clock** (punch list #469, step 5) is the bid's kept days: one line a person a
+ * day, the person, the day, what was done and the size the app saw. It is there only when a row
+ * came back, a press on a line opens nothing, and a failed read leaves the chip out.
  */
 export function BidHistoryWindow({
   bid,
@@ -97,6 +103,7 @@ export function BidHistoryWindow({
   loadCanEdit = loadCanEditBid,
   removeAdded = removeBidAddedRows,
   loadUnseen = loadBidUndoUnseen,
+  loadOnClock = loadBidOnTheClock,
   now = currentTime,
 }: {
   bid: { id: string; label: string; bidNumber: string | null }
@@ -117,6 +124,8 @@ export function BidHistoryWindow({
   removeAdded?: (table: string, ids: ReadonlyArray<string>) => Promise<number>
   /** What hangs on count rows outside the ledger, read before Undo removes any. A test stands one in. */
   loadUnseen?: (countRowIds: ReadonlyArray<string>) => Promise<Map<string, BidUndoUnseen>>
+  /** The bid's kept days with the names of their people, read once when the window opens. A test stands one in. */
+  loadOnClock?: (bidId: string) => Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string> }>
   now?: () => Date
 }) {
   const [rows, setRows] = useState<BidHistoryRow[] | null>(null)
@@ -132,6 +141,9 @@ export function BidHistoryWindow({
   const [topNote, setTopNote] = useState<{ text: string; ok: boolean } | null>(null)
   const [removed, setRemoved] = useState<BidRemovedRow[]>([])
   const [canEdit, setCanEdit] = useState(false)
+  // The bid's kept days, and whether the chip that shows them is on.
+  const [onClock, setOnClock] = useState<{ rows: BidOnTheClockRow[]; names: Record<string, string> } | null>(null)
+  const [clockOn, setClockOn] = useState(false)
   // What hangs outside the ledger on the count rows the Undo plans would remove, keyed by those ids.
   const [unseen, setUnseen] = useState<{ key: string; read: Map<string, BidUndoUnseen> | 'failed' } | null>(null)
   // Read again after a put back, keeping the list on screen (and where it was scrolled) meanwhile.
@@ -149,6 +161,14 @@ export function BidHistoryWindow({
     loadCanEdit(bid.id).then((yes) => { if (!cancelled) setCanEdit(yes) }, () => { if (!cancelled) setCanEdit(false) })
     return () => { cancelled = true }
   }, [bid.id, loadCanEdit])
+
+  useEffect(() => {
+    let cancelled = false
+    setOnClock(null)
+    setClockOn(false)
+    loadOnClock(bid.id).then((got) => { if (!cancelled) setOnClock(got) }, () => { if (!cancelled) setOnClock(null) })
+    return () => { cancelled = true }
+  }, [bid.id, loadOnClock])
 
   useEffect(() => {
     let cancelled = false
@@ -282,6 +302,8 @@ export function BidHistoryWindow({
         })
       : emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'changes', query: search }), { onPress: () => setSearch('') })
   const authors = useMemo(() => bidHistoryAuthors(actions), [actions])
+  const clockLines = useMemo(() => bidOnTheClockLines(onClock?.rows ?? [], (id) => onClock?.names[id], todayYmdInAppTz(now())), [onClock, now])
+  const showClock = clockOn && clockLines.length > 0
   const tabsPresent = useMemo(() => BID_HISTORY_TABS.filter((t) => actions.some((a) => a.rows.some((r) => bidHistoryTabOf(r) === t.key))), [actions])
   const otherBids = useMemo(() => new Set((rows ?? []).filter((r) => r.bidId !== bid.id).map((r) => r.bidNumber ?? 'an adopted bid')), [rows, bid.id])
   const firstLedger = useMemo(() => (rows ?? []).filter((r) => r.source === 'ledger').map((r) => r.changedAt).sort()[0] ?? null, [rows])
@@ -437,14 +459,34 @@ export function BidHistoryWindow({
               : `${actions.length.toLocaleString('en-US')} ${actions.length === 1 ? 'change' : 'changes'}${more ? ' so far' : ''} by ${authors.length} ${authors.length === 1 ? 'author' : 'authors'}.`}
             {otherBids.size > 0 ? ` Includes ${[...otherBids].join(', ')}, adopted into this bid.` : ''}
           </p>
-          {actions.length > 0 ? (
+          {actions.length > 0 || clockLines.length > 0 ? (
             <>
               <div role="group" aria-label="Show changes on" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-                <button type="button" style={chip(tab === null)} aria-pressed={tab === null} onClick={() => setTab(null)}>All</button>
+                <button type="button" style={chip(tab === null && !showClock)} aria-pressed={tab === null && !showClock} onClick={() => { setTab(null); setClockOn(false) }}>All</button>
                 {tabsPresent.map((t) => (
-                  <button key={t.key} type="button" style={chip(tab === t.key)} aria-pressed={tab === t.key} onClick={() => setTab(tab === t.key ? null : t.key)}>{t.label}</button>
+                  <button key={t.key} type="button" style={chip(tab === t.key && !showClock)} aria-pressed={tab === t.key && !showClock} onClick={() => { setTab(tab === t.key && !showClock ? null : t.key); setClockOn(false) }}>{t.label}</button>
                 ))}
+                {clockLines.length > 0 ? (
+                  <button type="button" style={chip(showClock)} aria-pressed={showClock} onClick={() => { setTab(null); setClockOn(!showClock) }}>{BID_ON_THE_CLOCK_LABEL}</button>
+                ) : null}
               </div>
+              {showClock ? (
+                <section aria-label={BID_ON_THE_CLOCK_LABEL} style={{ display: 'grid', gap: '0.35rem' }}>
+                  <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{BID_ON_THE_CLOCK_LEAD}</p>
+                  <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                    {clockLines.map((l) => (
+                      <li key={l.key} style={{ display: 'flex', alignItems: 'baseline', gap: '0.25rem 0.75rem', flexWrap: 'wrap', padding: '0.5rem 0', borderTop: '1px solid var(--border)', fontSize: '0.875rem' }}>
+                        <strong style={{ flex: '1 1 11rem', minWidth: 0, overflowWrap: 'anywhere' }}>{l.who}</strong>
+                        <span style={{ flex: '0 0 6.5rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>{l.day}</span>
+                        <span style={{ flex: '1 1 6rem', minWidth: 0, overflowWrap: 'anywhere' }}>{l.did}</span>
+                        <span style={{ flex: '0 0 8.5rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{l.size}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-faint)' }}>{bidOnTheClockCountWords(clockLines)}.</p>
+                </section>
+              ) : actions.length > 0 ? (
+                <>
               {authors.length > 1 ? (
                 <div role="group" aria-label="Show changes by" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
                   <button type="button" style={chip(whoId === null)} aria-pressed={whoId === null} onClick={() => setWhoId(null)}>Everyone</button>
@@ -471,9 +513,11 @@ export function BidHistoryWindow({
                   </section>
                 ))
               )}
+                </>
+              ) : null}
             </>
           ) : null}
-          {more ? (
+          {more && !showClock ? (
             <button
               type="button"
               onClick={() => void showOlder()}
@@ -483,10 +527,12 @@ export function BidHistoryWindow({
               {olderBusy ? 'Reading older changes…' : 'Show older changes'}
             </button>
           ) : null}
+          {showClock ? null : (
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.75rem', color: 'var(--text-faint)' }}>
             {more ? 'Older changes are not shown yet. ' : firstLedger ? `History starts ${new Date(firstLedger).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} for this bid. ` : 'History starts the day the ledger was switched on. '}
             {hasArchive && !more ? 'Rows marked from the delete archive were removed before that and are kept for 90 days.' : ''}
           </p>
+          )}
         </div>
       )}
     </ResponsiveModalShell>

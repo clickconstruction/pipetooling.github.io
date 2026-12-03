@@ -13,9 +13,9 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: A bid's own page, then the Schedule and Dispatch pages, each starting with its read on the database. The person answered their six calls on 2026-12-03. My time is done.
+next: The Schedule and Dispatch pages, which need their own read on the database. A bid's History window has the On the clock chip (v2.9288), and its wider read rule waits as its own PR (v2.9287). The person answered the six calls on 2026-12-03. My time is done.
 size: M as a train of six (S · S · M · S · S · not sized); steps 1, 2, 2a and 2b and the first piece of step 3 are built
-ver: v2.9283
+ver: v2.9288
 blocker: Nothing.
 opinion: build — the rows are saved already and read by the office already, and the line they are drawn as today tells a reader less than nothing
 ---
@@ -237,7 +237,19 @@ Two things changed from the first plan while building it.
 3. No label shows hours. The notes under the labels keep their hours, and the row's total is the week's hours on the office job.
 4. A week with no kept list still reads as the office job. At 390 wide the labels wrap and nothing scrolls sideways.
 
-**Left, in order:** a bid's own page, and the Schedule and Dispatch pages. Their calls are answered under *The calls on a bid's own page and on Schedule and Dispatch*. Neither is built.
+**Step 5's client is built (v2.9288, 2026-12-03).** The History window has the chip **On the clock** when the bid has a kept day the reader can read: one line a person a day, the person, the day, what was done and the size the app saw from five minutes up, the newest day first (`lib/bids/bidOnTheClock.ts`, `loadBidOnTheClock`, wired in `BidHistoryWindow`). A press on a line opens nothing, and a bid taken off a list is not read.
+
+- **The read rule is its own PR (v2.9287, #10780), open and not armed when this was written.** The person answered *Everyone who opens the page* and then *No, show everyone* on the times of day. So the wider read is one more row rule on the kept list, `bid_day_entries_select_by_bid`, and not a read function a page: the two lines under *Chosen with the calls* above that say a read function and no times of day no longer hold. It owes prod a `supabase db push` when it merges.
+- **Before that push** a person sees their own days on a bid and the office sees everyone's. **After it** whoever can open the bid sees every person's kept days on it. The client is the same either way.
+- **Chosen in the build, to be read by the owner.** The chip is drawn only when a row came back, as a tab's chip is. What was done is the word People → Hours says for that day: *priced*, *counted*, *opened*, *added*. The day reads *Tue, Dec 1*, with the year once it is another year. A count under the list says the days and the people. A bid adopted into this one does not bring its kept days. A failed read leaves the chip out.
+
+**The look owed for the chip, not made.** The same real sign-in as the looks above.
+
+1. Keep a list with a ZZ Test bid on it. Open the bid, press **History**, then **On the clock**.
+2. One line reads the person, the day, what was done, and a size only from five minutes up. **All** brings the changes back.
+3. After #10780's push, a second ZZ Test estimator opens the bid and reads the first person's line.
+
+**Left:** the Schedule and Dispatch pages. Their calls are answered under *The calls on a bid's own page and on Schedule and Dispatch*. Not built. A superintendent opens the Schedule and reads no bid, so the row rule above hands them no row: that step needs its own read, put to the person before it starts.
 
 **Other places that draw a session's note** still show a list written before v2.9158 as words: the pending cell's popover, the approvals queue, Align, the week's sessions window, the match window and the Dashboard's My Team. A follow-up, not this card's train.
 
