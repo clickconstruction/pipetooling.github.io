@@ -361,7 +361,10 @@ export type SettleUpRow = PersonSettleUp & { personName: string }
 /**
  * The board: one settle-up row per person appearing in offsets, reports, or
  * uncovered approved hours. Action rows first (most negative net upward),
- * fully settled people last, alphabetically.
+ * fully settled people last, alphabetically. A name with nothing under it is
+ * left out (finding 805): no offset, no report and no counted hours, which is
+ * what deleted hours leave behind (a day row of zero hours). A person paid in
+ * full keeps their report, so keeps their settled row.
  */
 export function buildSettleUpBoard(args: {
   offsets: PersonOffsetLike[]
@@ -396,6 +399,7 @@ export function buildSettleUpBoard(args: {
       .filter((d) => d.personName.trim().toLowerCase() === key)
       .map((d) => ({ workDate: d.workDate, hours: d.hours }))
     const weeks = uncoveredApprovedWeeks({ dayHours: personDays, payStubs: personStubs, countFrom: args.countFrom })
+    if (personOffsets.length === 0 && personStubs.length === 0 && weeks.length === 0) continue
     const priced = priceUncoveredWeeks(weeks, args.wageForPerson(name))
     rows.push({ personName: name, ...personSettleUp({ payStubs: personStubs, stubPayments: personPayments, offsets: personOffsets, pricedWeeks: priced, netByStubId: args.netByStubId }) })
   }

@@ -11,8 +11,8 @@ Each sub on People → Subs wears a badge that says whether their paperwork is i
 
 ## Three doors, same form
 
-- You open **People → Subs** and click **▶ Documents** under the sub. Then you click {{button:outline|+ Add document}}.
-- You open the Person Desk from any person's name and go to **Paperwork**. You click {{button:outline|Add document}} on the *On file* row.
+- You open **People → Subs** and click **▶ Documents** under the sub. Then you click {{button:outline|+ File a document}}.
+- You open the Person Desk from any person's name and go to **Paperwork**. You click {{button:outline|File a document}} on the *On file* row.
 - You open **Jobs → Subs** and click a sheet's rail to open its story. On the Signed row you click **Binds under**. It reads *no MSA on file · no COI on file*, where MSA is the master subcontract agreement. The Desk opens on Paperwork. The story updates when you close it.
 
 All three doors open the same short form. Nothing is saved until you click {{button:blue|Save}}.
@@ -25,7 +25,7 @@ All three doors open the same short form. Nothing is saved until you click {{but
 4. **Name**. It is pre-filled from the type, as *COI (filed)*. You may rename it if you like, as *COI 2026 – Hartford*.
 
 :::example Getting a red badge green
-Jesse's row shows {{chip:gray|COI missing}}. Open ▶ Documents → + Add document → COI → expires 2027-03-01 → paste the Drive link → Save. The row now reads {{chip:green|COI ✓}}, flips to {{chip:yellow|COI expiring}} 30 days before March 1, and {{chip:red|COI expired}} after it.
+Jesse's row shows {{chip:gray|COI missing}}. Open ▶ Documents → + File a document → COI → expires 2027-03-01 → paste the Drive link → Save. The row now reads {{chip:green|COI ✓}}, flips to {{chip:yellow|COI expiring}} 30 days before March 1, and {{chip:red|COI expired}} after it.
 :::
 
 ## "Looks like a W-9 — set type"

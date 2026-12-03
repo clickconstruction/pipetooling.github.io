@@ -170,7 +170,7 @@ describe('the Documents page groups', () => {
   it('turns a group into a filter over kind', () => {
     expect(sentKindGroupFilter('all')).toBeNull()
     expect(sentKindGroupFilter('bills')).toEqual({ or: 'kind.like.bill*' })
-    expect(sentKindGroupFilter('statements')?.or).toBe('kind.like.gc_statement*,kind.like.gc_checks*,kind.like.test_report*,kind.like.field_report*,kind.like.statement_of_charges*,kind.like.sub_work_statement*,kind.like.sub_payment_record*,kind.like.sub_statement_of_account*')
+    expect(sentKindGroupFilter('statements')?.or).toBe('kind.like.gc_statement*,kind.like.gc_checks*,kind.like.test_report*,kind.like.field_report*,kind.like.statement_of_charges*,kind.like.sub_work_statement*,kind.like.sub_payment_record*,kind.like.sub_statement_of_account*,kind.like.materials_our_price*')
     const other = sentKindGroupFilter('other')
     expect(other?.or).toBeUndefined()
     expect(other?.notLike).toContain('bill*')

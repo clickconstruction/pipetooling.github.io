@@ -5,6 +5,9 @@
  * one ask. **Keep editing** leaves the form, its words and the cursor where they were. **Close without saving**
  * closes. A form with nothing changed closes at once, as it always did. The Contract Book opened by itself asks the
  * same way. Placeholder words and made-up names only.
+ *
+ * The form's own **Cancel** asks too (finding 793; it used to drop the words and ask nothing), and the ask lists
+ * what would be lost, one changed box a line, the old words and then the new, on every road into it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -18,7 +21,7 @@ vi.mock('./formStudio/FormStudio', () => ({ FormStudio: () => <div data-testid="
 
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { resetModalStackForTests } from '../../lib/modalStack'
-import { LIBRARY_CLOSE_ASK_WORDS } from '../../lib/contracts/libraryUnsaved'
+import { LIBRARY_CLOSE_ASK_WORDS, LIBRARY_LOST_WORDS, LOST_SIDE_MAX } from '../../lib/contracts/libraryUnsaved'
 import { ContractLibraryModal } from './ContractLibraryModal'
 import { ContractBookModal } from './ContractBookModal'
 
@@ -168,13 +171,15 @@ describe('the Contract library, closing on unsaved words (finding 755)', () => {
     expect(ask()).not.toBeNull()
   })
 
-  it('a form left by its own Cancel leaves nothing to ask about, and the next paper’s form starts clean', () => {
+  it('a form dropped through its own Cancel leaves nothing to ask about, and the next paper’s form starts clean', () => {
     const onClose = vi.fn()
     openLibrary(onClose)
     fireEvent.click(press('Edit ZZ Test site rules'))
     type('Placeholder words. More of them.')
     fireEvent.click(press('Cancel'))
+    fireEvent.click(press('Close without saving'))
     fireEvent.click(press('Edit ZZ Test tool rules'))
+    expect(editBox().value).toBe('Other placeholder words.')
     escape()
     expect(ask()).toBeNull()
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -213,6 +218,228 @@ describe('the Contract library, closing on unsaved words (finding 755)', () => {
     fireEvent.click(press('Close'))
     expect(onClose).toHaveBeenCalledTimes(2)
     expect(ask()).toBeNull()
+  })
+})
+
+/** The Add form's and the Edit form's own Cancel: the one press of that name while no ask is open. */
+const cancel = () => fireEvent.click(press('Cancel'))
+const editForm = () => document.getElementById('contract-book-edit-library-body')
+const addForm = () => document.getElementById('contract-book-add-library-body')
+/** The ask's list as a person reads it: a line a changed box, its name, the old side and the new. */
+const lostList = () => within(ask() as HTMLElement).queryByRole('list', { name: LIBRARY_LOST_WORDS.list })
+const lostLines = () =>
+  within(lostList() as HTMLElement)
+    .getAllByRole('listitem')
+    .map((li) => `${li.firstElementChild?.textContent}: ${li.querySelector('[data-lost-side="from"]')?.textContent} → ${li.querySelector('[data-lost-side="to"]')?.textContent}`)
+/** A paper’s body of made-up words, far longer than the window may show. */
+const LONG = Array.from({ length: 120 }, (_, i) => `Placeholder sentence number ${i + 1} of the made-up paper.`).join(' ')
+
+describe('the form’s own Cancel asks before it drops changed words (finding 793)', () => {
+  it('Cancel on a changed Edit form asks, through the window Escape and Close open, and drops nothing', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    cancel()
+    const window = ask() as HTMLElement
+    expect(window.textContent).toContain(LIBRARY_CLOSE_ASK_WORDS.title)
+    expect(window.textContent).toContain(LIBRARY_CLOSE_ASK_WORDS.body)
+    expect(within(window).getAllByRole('button').map((b) => b.textContent)).toEqual(['Keep editing', 'Close without saving'])
+    expect(document.activeElement?.textContent).toBe('Keep editing')
+    expect(editBox().value).toBe('Placeholder words. More of them.')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('Keep editing leaves the form and its words', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    cancel()
+    fireEvent.click(press('Keep editing'))
+    expect(ask()).toBeNull()
+    expect(editForm()).not.toBeNull()
+    expect(editBox().value).toBe('Placeholder words. More of them.')
+    // Escape on the ask keeps editing too.
+    cancel()
+    escape()
+    expect(ask()).toBeNull()
+    expect(editBox().value).toBe('Placeholder words. More of them.')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('Close without saving drops the words and shuts the form, the library stays, and the cursor goes to the row’s Edit', async () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    cancel()
+    fireEvent.click(press('Close without saving'))
+    expect(ask()).toBeNull()
+    expect(editForm()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    await waitFor(() => expect(document.activeElement).toBe(press('Edit ZZ Test site rules')))
+    // The paper opens again on its own words: nothing typed was kept.
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    expect(editBox().value).toBe('Placeholder words.')
+  })
+
+  it('Cancel on an Edit form with nothing changed shuts it at once, and so does a change put back by hand', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    cancel()
+    expect(ask()).toBeNull()
+    expect(editForm()).toBeNull()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    type('Placeholder words.')
+    cancel()
+    expect(ask()).toBeNull()
+    expect(editForm()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('the Add form’s Cancel asks once something is typed, and not while the form is empty', () => {
+    const onClose = vi.fn()
+    openLibrary(onClose)
+    fireEvent.click(press('Add Contract'))
+    cancel()
+    expect(ask()).toBeNull()
+    expect(addForm()).toBeNull()
+    fireEvent.click(press('Add Contract'))
+    type('Placeholder words for a new paper.')
+    cancel()
+    expect(ask()).not.toBeNull()
+    expect(lostLines()).toEqual(['Library body: empty → Placeholder words for a new paper.'])
+    fireEvent.click(press('Keep editing'))
+    expect(editBox().value).toBe('Placeholder words for a new paper.')
+    cancel()
+    fireEvent.click(press('Close without saving'))
+    expect(addForm()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('a copy’s form cancels at once until one of its words is changed', () => {
+    openLibrary(vi.fn())
+    fireEvent.click(press('Make a copy of ZZ Test site rules'))
+    cancel()
+    expect(ask()).toBeNull()
+    expect(addForm()).toBeNull()
+    fireEvent.click(press('Make a copy of ZZ Test site rules'))
+    type('Placeholder words, changed for the copy.')
+    cancel()
+    expect(lostLines()).toEqual(['Library body: Placeholder words. → Placeholder words, changed for the copy.'])
+  })
+
+  it('the Contract Book opened by itself asks on Cancel the same way', () => {
+    const onClose = vi.fn()
+    openBook(onClose)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    cancel()
+    expect(ask()).toBeNull()
+    expect(editForm()).toBeNull()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(screen.getByLabelText('Document name'), { target: { value: 'ZZ Test site rules, second' } })
+    cancel()
+    expect(lostLines()).toEqual(['Document name: ZZ Test site rules → ZZ Test site rules, second'])
+    fireEvent.click(press('Keep editing'))
+    expect((screen.getByLabelText('Document name') as HTMLInputElement).value).toBe('ZZ Test site rules, second')
+    cancel()
+    fireEvent.click(press('Close without saving'))
+    expect(editForm()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('the ask lists what would be lost, old then new (finding 793)', () => {
+  it('a name, the tick and the words each get a line, in the form’s order, the old side then the new', () => {
+    openLibrary(vi.fn())
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    fireEvent.click(screen.getByLabelText('Secrecy agreement'))
+    fireEvent.change(screen.getByLabelText('Document name'), { target: { value: 'ZZ Test site rules, second' } })
+    cancel()
+    expect(lostLines()).toEqual([
+      'Document name: ZZ Test site rules → ZZ Test site rules, second',
+      'Library body: Placeholder words. → Placeholder words. More of them.',
+      'Secrecy agreement: Not ticked → Ticked',
+    ])
+    // A screen reader hears words where the eye has the arrow, and the arrow is kept from it.
+    const first = within(lostList() as HTMLElement).getAllByRole('listitem')[0]!
+    expect(first.textContent).toBe('Document namewas ZZ Test site rules → , now ZZ Test site rules, second')
+    expect(first.querySelector('[aria-hidden="true"]')?.textContent).toBe(' → ')
+    // The new side is the bold one, and the old one is not.
+    expect(first.querySelector('[data-lost-side="to"]')?.closest('b')).not.toBeNull()
+    expect(first.querySelector('[data-lost-side="from"]')?.closest('b')).toBeNull()
+  })
+
+  it('the list stands under the ask’s words and over its presses, in a box that scrolls', () => {
+    openLibrary(vi.fn())
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    cancel()
+    const window = (ask() as HTMLElement).firstElementChild as HTMLElement
+    expect([...window.children].map((el) => el.tagName)).toEqual(['H3', 'P', 'DIV', 'DIV'])
+    const list = lostList() as HTMLElement
+    expect(window.children[2]!.contains(list)).toBe(true)
+    expect(list.style.overflowY).toBe('auto')
+    expect(list.style.maxHeight).not.toBe('')
+  })
+
+  it('the list shows on every road into the ask: Escape, Close, a tab, Edit on another row, Make a copy and Add Contract', () => {
+    openLibrary(vi.fn())
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    const line = ['Library body: Placeholder words. → Placeholder words. More of them.']
+    const roads: Array<() => void> = [
+      escape,
+      () => fireEvent.click(press('Close')),
+      () => fireEvent.click(screen.getByRole('tab', { name: /Packets/ })),
+      () => fireEvent.click(press('Edit ZZ Test tool rules')),
+      () => fireEvent.click(press('Make a copy of ZZ Test tool rules')),
+      () => fireEvent.click(press('Add Contract')),
+      cancel,
+    ]
+    for (const road of roads) {
+      road()
+      expect(lostLines()).toEqual(line)
+      fireEvent.click(press('Keep editing'))
+      expect(ask()).toBeNull()
+    }
+  })
+
+  it('the list is read as the ask opens: words typed after Keep editing are in the next one', () => {
+    openLibrary(vi.fn())
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. More of them.')
+    cancel()
+    fireEvent.click(press('Keep editing'))
+    type('Placeholder words. More of them, and more again.')
+    fireEvent.change(screen.getByLabelText('Tags (comma-separated)'), { target: { value: 'made-up' } })
+    cancel()
+    expect(lostLines()).toEqual(['Library body: Placeholder words. → Placeholder words. More of them, and more again.', 'Tags: empty → made-up'])
+    // *empty* is a word about the box: it is not drawn as a value.
+    expect(lostList()!.querySelector('[data-lost-field="tags"] [data-lost-side="from"]')?.closest('b')).toBeNull()
+  })
+
+  it('a long paper is never shown whole: each side is the words around the change', () => {
+    const book = [{ ...BOOK[0]!, book_body_html: LONG }, BOOK[1]!]
+    renderWithProviders(<ContractLibraryModal open onClose={() => {}} templates={any(TEMPLATES)} templateDocuments={any(book)} assignments={[]} personDocuments={[]} canDeletePeopleContracts onSaved={() => {}} canUseFormStudio={false} />)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type(LONG.replace('number 60 of', 'number sixty of'))
+    cancel()
+    expect(lostLines()).toEqual(['Library body: …Placeholder sentence number 60 of the made-up paper.… → …Placeholder sentence number sixty of the made-up paper.…'])
+    expect((ask() as HTMLElement).textContent!.length).toBeLessThan(2 * LOST_SIDE_MAX + 400)
+  })
+
+  it('a change in spacing alone says so on its line', () => {
+    openLibrary(vi.fn())
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder  words.\n')
+    cancel()
+    const [line] = within(lostList() as HTMLElement).getAllByRole('listitem')
+    expect(line!.textContent).toBe(`Library body${LIBRARY_LOST_WORDS.spacing}`)
   })
 })
 

@@ -2,7 +2,7 @@
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about plumbers on permits read in the code the same day · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · nothing built
+status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · nothing on screen yet
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -12,7 +12,7 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: Step 1. The kernel that ranks every plumber across the five cities and finds us in the list, with its tests. Nothing on screen.
+next: Step 2. The page at `/scoreboard`, after calls 2 to 6 are answered. Step 1's kernel is built.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. What is counted is answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held
@@ -121,6 +121,15 @@ Smallest first. Each step is one pull request with its release note and its frag
 2. **The page (M).** The route, the three tiles less the line by month, the two switches, the cities' chips and the list. Opened by its address and from the search until the tab exists.
 3. **The tab, with our place on it (S).** After card #463's step 1, which makes the row. If this lands first, the page waits at its address.
 4. **Our place by month (S).** The table, the morning's one row, the line on the third tile and the count of places moved.
+
+## Left to do
+
+Kept current by whoever builds. Read this first.
+
+- **Step 1, the kernel: built** (v2.9235, 2026-12-02). `src/lib/scoreboard/scoreboard.ts` and `plumbersCounted` in `permitMarketShape.ts`. Nothing on screen.
+- **Step 2, the page: not built.** It waits on calls 2 to 6, which have picks and no answers. It must also settle what the card leaves to check: whether the plumbing permits themselves are read, or only the building permits that carry a plumber. The kernel takes either as a list of `ScorePermit`.
+- **Step 3, the tab: not built.** It waits on card #463's step 1, which makes the row of tabs.
+- **Step 4, our place by month: not built.** A table and a row a month. It waits on call 7.
 
 ## How to verify
 

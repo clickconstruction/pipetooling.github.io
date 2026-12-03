@@ -275,7 +275,7 @@ export default function Partnerships() {
       await supabase.from('partnership_events').insert({
         partnership_id: selected.id,
         event_type: eventType,
-        patch: patch as unknown as Json,
+        patch: patch as unknown as NonNullable<Json>,
         actor_user_id: authUser?.id ?? null,
       })
       setSavedAt(new Date().toLocaleTimeString())
@@ -365,7 +365,7 @@ export default function Partnerships() {
       await supabase.from('partnership_events').insert({
         partnership_id: selected.id,
         event_type: 'config_changed',
-        patch: { farm_job_ledger_id: { from: selected.farm_job_ledger_id ?? null, to: jobId } } as unknown as Json,
+        patch: { farm_job_ledger_id: { from: selected.farm_job_ledger_id ?? null, to: jobId } } as unknown as NonNullable<Json>,
         actor_user_id: authUser?.id ?? null,
       })
       setFarmJobLabel(label)

@@ -8,6 +8,7 @@
  * person. A value inside a sentence is marked with `val`, so the screen draws it apart from its words.
  */
 import { emptyWords, type EmptyWords } from '../emptyWords'
+import { BANDS, BAND_WORDS, type BandCounts } from '../research/permitBand'
 import { isZzTestName } from '../jobs/zzTestJobSweep'
 import { val } from '../valuesInPlace'
 import { STEP_HOMES } from './funnelPlace'
@@ -53,6 +54,8 @@ export type HiringCounts = { screen: number; interview: number; tryout: number; 
 /** Everything the page read. A part is null when the viewer's doors do not open it. */
 export type OverviewCounts = {
   permits: PermitCounts | null
+  /** The skim's wait by band, every city summed (punch list #464). Null or absent until it is read, and when it cannot be. */
+  bands?: BandCounts | null
   deck: DeckCounts | null
   subs: SubsCounts | null
   week: WeekCounts | null
@@ -295,6 +298,17 @@ export const OVERVIEW_DOORS = {
   report: '/prospects?tab=activity',
 } as const
 
+/**
+ * What the Identify box says under its count (punch list #464, step 1): the three bands of what waits on the
+ * skim, in the skim's own names, where it said one count. The three are drawn only when they add up to the
+ * count that waits. Until the bands are read, and when the two reads were taken a moment apart and disagree,
+ * the box says the one count it always said.
+ */
+export function identifyFacts(waiting: number, bands: BandCounts | null): OverviewStep['facts'] {
+  if (bands && waiting > 0 && bands.want + bands.acceptable + bands.not_fit === waiting) return BANDS.map((b) => ({ value: n(bands[b]), words: BAND_WORDS[b] }))
+  return [{ value: n(waiting), words: s(waiting, 'waits on the skim', 'wait on the skim') }]
+}
+
 function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): OverviewFunnel {
   const p = c.permits
   const d = c.deck
@@ -305,7 +319,7 @@ function jobsFunnel(c: OverviewCounts, doors: OverviewDoors, nowMs: number): Ove
       unit: s(p?.onFile ?? 0, 'permit on file', 'permits on file'),
       line: 'The cities send their building permits. Pick the ones worth a look.',
       empty: p && p.onFile === 0 ? emptyWords({ kind: 'data', noun: 'permits on file', page: { label: 'Permits', tail: 'reads the cities each morning.' } }) : null,
-      facts: p ? [{ value: n(p.waiting), words: s(p.waiting, 'waits on the skim', 'wait on the skim') }] : [],
+      facts: p ? identifyFacts(p.waiting, c.bands ?? null) : [],
       press: { label: 'Skim permits', to: OVERVIEW_DOORS.skim },
       then: `Then: Investigate keeps one. ${val('n', n(p?.skimmed ?? 0))} skimmed so far.`,
     }),

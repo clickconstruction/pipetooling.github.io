@@ -67,7 +67,7 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     expect(fromCreation('2026-10-01T12:00:00Z')?.key).toBe('notice:2026-10')
   })
 
-  it('reads a notice and a release with no filed day by the day their rows were made', () => {
+  it('reads a notice with no filed day by the day its row was made, and a release that is only saved as saved (finding 809)', () => {
     const wm: JobWorkMonths = { jobId: 'j1', role: 'sub', propertyKind: 'non_residential', months: [month('2026-07', '2026-10-15', 22)], totalHours: 20, sessionCount: 3, pendingSessions: 0, lastMonthKey: '2026-07', affidavitDue: '2026-11-16' }
     const job = { id: 'j1', created_at: '2026-06-09T14:00:00Z', last_work_date: '2026-07-20' }
     const notice = filing({ id: 'n', months_covered: ['2026-07'], filed_at: null, created_at: '2026-09-16T00:30:00Z' })
@@ -76,8 +76,19 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     const affidavit = filing({ id: 'a', kind: 'affidavit', filed_at: '2026-07-14', served_at: '2026-07-16' })
     const release = filing({ id: 'r', kind: 'release_of_record', filed_at: null, created_at: '2026-12-02T00:30:00Z' })
     const released = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, release], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
-    expect(released.steps.find((s) => s.kind === 'release')?.dateWords).toBe('released Dec 1')
-    expect(released.next.words).toBe('Released Dec 1 — the clock stopped.')
+    // Saved is not released: the day the row was made is the day it was saved, and the suit stop keeps counting.
+    expect(released.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'due', words: 'saved Dec 1 · record it at the county' })
+    expect(released.steps.find((s) => s.kind === 'suit')?.state).not.toBe('done')
+    expect(released.next).toMatchObject({ kind: 'release', words: 'The release was made Dec 1. Sign it before a notary. Then record it at the county.', act: { kind: 'release', label: 'Record the county’s stamp ›' } })
+    expect(released.waitingOn).toEqual({ who: 'ours', words: 'the release to be recorded at the county' })
+    // The county's day releases it.
+    const recorded = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, { ...release, filed_at: '2026-12-04' }], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
+    expect(recorded.steps.find((s) => s.kind === 'release')?.dateWords).toBe('released Dec 4')
+    expect(recorded.next.words).toBe('Released Dec 4 — the clock stopped.')
+    // Two liens, one released: the job does not read released, and the path stands on the lien that is not.
+    const second = filing({ id: 'a2', kind: 'affidavit', filed_at: '2026-07-20', served_at: '2026-07-22', recording_number: '2026-0500001' })
+    const one = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, { ...affidavit, recording_number: '2026-0412207' }, second, { ...release, filed_at: '2026-12-04', recording_number: '2026-0412207' }], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
+    expect(one.next.words).toBe('Paid — file the release of record.')
   })
 
   it('reads the desk’s sent, skipped and noted stamps by the Central day', () => {

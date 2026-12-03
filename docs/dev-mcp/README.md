@@ -32,7 +32,7 @@ Settings → Your account → **Dev MCP keys** → *Issue a key* (deep link `/se
 
 | Verb | What it does |
 |---|---|
-| `whoami` | Who the key reads as, and the door's limits. |
+| `whoami` | Who the key reads as, and the door's limits, in a short reply (v2.9220 / 0.138.0, punch list #484): the write verbs and the tables never read are counted. `detail: true` names each of them and gives the write rule whole. |
 | `find_rpc(text)` · `find_table(text)` · `get_table(table)` | The generated catalog (`dev-mcp/catalog.ts`, from `src/types/database.ts`): names, arguments, columns. Never guess a name. |
 | `call_read(rpc, args?, limit?)` | Any RPC, as you, over GET. |
 | `read_rows(table, select?, filters?, order?, limit?)` | Any table or view, RLS-bound; default 50 rows, at most 200. |

@@ -467,6 +467,14 @@ by line after that day's walk of five of them.
   One price on the ZZ Test development's materials page and one waiting paper on the ZZ Test learner were made and then deleted on the owner's typed lines. One send to an example.com address was refused, so no email left the building.
 - Two kinds of record in the three bullets above are rows 31 and 32 since 2026-12-02: an ended signing code (`signing_codes`), and a paper off a code for someone on no list.
   The code was read first, as *How to add a row* says, and no screen and no seat verb takes either back.
+- From run 18's looks on 2026-12-02 (20:15 to 22:08 UTC), the signing road and the pay looks on the live site. By the two walkers' reports; nothing was read back by the desk. Seven things stand, and the app offers a delete press on none of them.
+  Two ended signing codes shown in a window for *ZZ Test vendor NDA* at the ZZ Test site (row 31): one that one person signed off and View as ended, and one that nobody typed into, ended with **End the code**.
+  One signed copy of *ZZ Test vendor NDA* off the first code, signed as *ZZ Test Road Eighteen* with an example.com address and marked *Signed, seen* (rows 25 and 32). It reads *Not on a list* on Agreements, and no copy was emailed.
+  Three View as rows (row 17): the sample assistant, looks only, and the sample controller twice, each time with two hours typed on *ZZ Test Hand*.
+  One paper filed as signed by hand on the person *ZZ Test Hand*, through **Enter from paper** on People → Contracts: *ZZ Test vendor NDA* as a form, the day on the paper 2026-12-01, with one made-up scan of 23 KB. Nothing was sent.
+  Its menu on People → Contracts has **Edit** alone. The code was not read for a take-back, so it has no row of its own yet: the next thread to press **Enter from paper** reads the code first and adds the row or names the take-back.
+  What the pay looks made was taken back with the app's own presses, on the owner's line typed in the walker's thread ("Yes, delete them"): a multiplier on the ZZ Test site (Undo), a $10.00 payment, a $5.00 Damage, a pay report and the day of hours (Revoke, Reject, then Delete). The pay report and the session rest in Recently deleted for 90 days.
+  The second pay look (22:03 to 22:08 UTC) made two more hours and one more pay report, and took both back the same way on the same line typed in the second walker's thread. They rest in Recently deleted too.
 
 ## When a take-back is built
 

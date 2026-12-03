@@ -2,7 +2,7 @@
 title: take a break and stop my time in one press
 category: Field Work
 roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
-keywords: break, lunch, stop my time, pause, pause the clock, back to work, one click, one press, clock out for lunch, off the clock, done for the day, clock in again, same bid, same job
+keywords: break, lunch, job mode, stop my time, pause, pause the clock, back to work, one click, one press, clock out for lunch, off the clock, done for the day, clock in again, same bid, same job
 order: 44
 where: /dashboard
 ---
@@ -32,6 +32,14 @@ A break is a clock out and a clock in. Your hours show two entries with the brea
 
 The time between them is off the clock. It is not paid.
 
+Your day shows that time as a quiet line between the two entries. The line names the start, the end and the length.
+
+:::example The line between two entries
+off the clock **12:00 PM** to **12:30 PM** · **30 min**
+:::
+
+Any time away of a minute or more draws the same line. You do not have to press Break for it. The office reads the line on People, Hours.
+
 A break asks you nothing. The questions at clock out come once, when you press {{button:red|Clock Out}} at the end of the day.
 
 ## The other presses on the row
@@ -43,7 +51,7 @@ Opens the Clock In window. Use it to come back on a different job or bid.
 :::
 
 :::card Done for the day
-Ends the break without clocking in again. The row goes back to plain Clock In.
+Ends the break without clocking in again. The row goes back to plain Clock In. If you worked on bids today, a window then lists them.
 :::
 
 :::
@@ -51,8 +59,34 @@ Ends the break without clocking in again. The row goes back to plain Clock In.
 Your time already stopped when you pressed Break. **Done for the day** changes nothing in your hours.
 
 :::fold What if I end my day from a break?
-Nothing is lost from your hours. The questions at clock out are not asked that day. If you list your bids at clock out, press **Back to work** first and then **Clock Out**.
+Nothing is lost from your hours. The questions at clock out are not asked that day.
+
+If you worked on bids today, **Done for the day** opens a window named Your bids today. The window lists the bids of your day, as clock out does. Press {{button:green|Keep my list}} to keep the list for the office.
+
+You can press {{button:outline|Close without keeping}} instead. Your day is ended either way.
 :::
+
+## On Job Mode
+
+Job Mode has the same two presses. Break and Back to work do the same thing there.
+
+:::cards
+
+:::card At a desk
+**Break** is a quiet press under the card, beside **Clock out**.
+:::
+
+:::card On a phone
+**Break** is on the row at the foot of the screen, before **Clock out**.
+:::
+
+:::
+
+While you are on a break the card says **On a break** near its top. At a desk {{button:green|Back to work}} is in that band. On a phone it is on the row at the foot of the screen.
+
+The day's big press still works on a break. Press it to go to a different job instead.
+
+Break is not offered while you are on the way to a job. Press **I'm here** first.
 
 ## With no signal
 

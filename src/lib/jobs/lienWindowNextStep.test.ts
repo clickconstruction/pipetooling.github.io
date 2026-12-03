@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienTimelineNext } from './lienTimeline'
-import { LIEN_RELEASE_TAB_SPOT_SELECTOR, lienNextStepDaysWords, lienReleaseTabSpot, lienWindowNextStep } from './lienWindowNextStep'
+import { LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, lienNextStepDaysWords, lienReleaseTabSpot, lienWindowNextStep } from './lienWindowNextStep'
 
 const next = (over: Partial<LienTimelineNext>): LienTimelineNext => ({ kind: 'notice', words: 'Send the § 53.056 notice by Oct 15.', aside: '', date: '2026-10-15', daysLeft: 10, tone: 'amber', act: { kind: 'footer', label: 'Send for approval ›' }, ...over })
 
@@ -56,6 +56,8 @@ describe('where the release step’s press lands on the Release of record tab (f
   it('lands on the print and save presses of a release that can go', () => {
     expect(lienReleaseTabSpot({ saved: false, held: false })).toBe('actions')
     expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.actions).toBe('[data-lien-release-actions]')
+    // The affidavit step lands on the paper's own presses (v2.9230, finding 820).
+    expect(LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR).toBe('[data-lien-paper-actions]')
   })
 
   it('lands on what holds it while money or a check holds the release', () => {
