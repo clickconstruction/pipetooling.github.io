@@ -130,7 +130,7 @@ import { loadMarketDeskReads, type MarketDeskReads } from '../lib/bridge/market/
 import { buildSalesDesk } from '../lib/bridge/sales/salesDesk'
 import { loadSalesDeskReads, type SalesDeskReads } from '../lib/bridge/sales/loadSalesDesk'
 import { BridgeSalesDesk } from '../components/bridge/BridgeSalesDesk'
-import { BridgePunchListLink } from '../components/bridge/BridgePunchListLink'
+import { BridgeSisterTabs } from '../components/bridge/BridgeSisterTabs'
 
 /**
  * The Bridge (v2.2726 — the plain version). Dev only. Where we stand (net
@@ -1488,8 +1488,10 @@ export default function Bridge() {
 
   return (
     <div style={{ padding: '0.25rem 0 3rem' }}>
+      {/* The row of tabs is the page's name and its door to its sister pages (punch list #463, step 1): the first line
+          lost its own name and the Punch list press in its corner. */}
+      <BridgeSisterTabs role={role} />
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '0.6rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.25rem', letterSpacing: '0.06em', textTransform: 'uppercase' }}>The Bridge</h1>
         {data ? (
           <span style={det} data-testid="bridge-date">
             {new Date(`${data.todayYmd}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
@@ -1503,7 +1505,6 @@ export default function Bridge() {
         <button type="button" onClick={() => setRefreshKey((k) => k + 1)} disabled={loading} style={{ ...btnStyle, marginLeft: 'auto', borderRadius: 6, padding: '0.25rem 0.7rem' }}>
           {loading ? 'Reading…' : 'Refresh'}
         </button>
-        <BridgePunchListLink role={role} />
       </div>
       {leftOutRules && (
         <BridgeLeftOut

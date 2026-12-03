@@ -19,7 +19,17 @@ export function withHistoryRead(held: ReadonlyMap<string, ContactHistory>, read:
   return new Map([...held, ...read])
 }
 
-/** True once the office read has ended and the history has been asked about every name that waits. A failed read counts as ended: the deck stands without it. */
-export function skimInputsSettled(waitingKeys: readonly string[], asked: ReadonlySet<string>, officeSettled: boolean): boolean {
-  return officeSettled && waitingKeys.every((k) => asked.has(k))
+/**
+ * True once the office read has ended, the history has been asked about every name that waits, and the
+ * sheet of what we want has been read (punch list #464, step 2: a sheet somebody changed moves a band,
+ * so a deck drawn before it would say today's rules and take them back). A failed read counts as ended:
+ * the deck stands without it.
+ */
+export function skimInputsSettled(waitingKeys: readonly string[], asked: ReadonlySet<string>, officeSettled: boolean, sheetSettled = true): boolean {
+  return officeSettled && sheetSettled && waitingKeys.every((k) => asked.has(k))
+}
+
+/** The sheet's read has ended for the deck: it answered, or it failed and the sheet stays today's rules. */
+export function sheetReadEnded(sheet: { ready: boolean; failure: string | null }): boolean {
+  return sheet.ready || sheet.failure != null
 }

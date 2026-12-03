@@ -20,6 +20,7 @@ import { BTN, BTN_AMBER, BTN_QUIET, Chip, deskBtn, initials, DESK_LINK_PRESS } f
 import type { PersonDeskUserRow } from '../../hooks/usePersonDesk'
 import type { PersonKeyPersonRow } from '../../lib/people/personKey'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { InviteAsUserModal } from '../people/InviteAsUserModal'
 
 type OpenSession = { id: string; clocked_in_at: string; label: string | null }
 
@@ -96,6 +97,9 @@ export function PersonDeskHeader({
   const [pending, setPending] = useState<{ count: number; hours: number } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [kindPick, setKindPick] = useState<string>('')
+  // The invite window (v2.9262): a dev's Invite as user on a roster row with no login opens it, here on the sheet.
+  const [inviteOpen, setInviteOpen] = useState(false)
+  const mayInviteHere = viewer.isDev && !viewer.readOnly && person != null && !personKey?.userId
 
   const userId = personKey?.userId ?? null
 
@@ -229,12 +233,8 @@ export function PersonDeskHeader({
       } else if (gap === 'no_pay_config') {
         showToast('Pay setup lives on People → Payroll → pay config until the Pay section ships (PR 2).', 'info')
       } else if (gap === 'no_login') {
-        showToast(
-          viewer.isDev
-            ? 'Invite from the Users row: find them under their kind and tap "Invite as user".'
-            : 'Only a dev can send the invite. Ask a dev to invite them from the Users row.',
-          'info',
-        )
+        if (mayInviteHere) setInviteOpen(true)
+        else showToast(viewer.isDev ? 'They have no roster row yet. Create the roster row first, then invite them.' : 'Only a dev can send the invite. Ask a dev to invite them from this sheet.', 'info')
       }
     } catch (e) {
       showToast(formatErrorMessage(e, 'That did not save'), 'error')
@@ -310,7 +310,7 @@ export function PersonDeskHeader({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
             {personKey.gaps.map((gap) => {
               const d = describePersonGap(gap, personKey, { canInvite: viewer.isDev })
-              const actionable = !viewer.readOnly && (gap === 'unlinked_email_match' || gap === 'pay_name_mismatch' || gap === 'no_roster_row')
+              const actionable = !viewer.readOnly && (gap === 'unlinked_email_match' || gap === 'pay_name_mismatch' || gap === 'no_roster_row' || (gap === 'no_login' && mayInviteHere))
               return (
                 // v2.7015: the words on the left (what is missing, then why it matters), the presses together on the right;
                 // on a narrow panel the presses drop under the words as one group.
@@ -400,6 +400,17 @@ export function PersonDeskHeader({
       </div>
   )
 
+  const inviteWindow =
+    inviteOpen && person ? (
+      <InviteAsUserModal
+        person={{ personId: person.id, name: person.name, email: person.email, kind: person.kind, archived: Boolean(person.archived_at), endDate: person.end_date ?? null }}
+        onClose={() => setInviteOpen(false)}
+        onSent={onChanged}
+        onChanged={onChanged}
+        onBringBack={onBringBack}
+      />
+    ) : null
+
   // On a phone's drawer the head scrolls away with the sections and the name's row stays (punch list #365): the
   // simulator's walk of 2026-11-25 measured the head at about 445 of 874 points, with the sections in what was left.
   if (pinName) {
@@ -415,6 +426,7 @@ export function PersonDeskHeader({
             {below}
           </div>
         ) : null}
+        {inviteWindow}
       </>
     )
   }
@@ -427,6 +439,7 @@ export function PersonDeskHeader({
         {idDots}
       </div>
       {below}
+      {inviteWindow}
     </div>
   )
 }
