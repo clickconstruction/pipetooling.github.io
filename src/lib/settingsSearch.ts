@@ -169,6 +169,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
   { label: 'Team review cadence', keywords: ['reviews', 'feedback schedule'], tabId: 'settings-people' },
   // Advanced
   { label: 'Claim code', keywords: ['redeem code', 'advanced tools', 'dev code', 'probe'], tabId: 'settings-advanced-tools', anchorId: 'settings-claim-code' },
+  { label: 'Check my connection', keywords: ['slow', 'network', 'speed test', 'diagnostics', 'wifi', 'report'], tabId: 'settings-advanced-tools', anchorId: 'settings-connection-check' },
   // Guides
   { label: 'Help guides', keywords: ['how do i', 'help', 'documentation', 'manual'], tabId: 'settings-guides' },
   // The finder finds itself (v2.2902, J28-F4): "search" lands on the global-search guide.
