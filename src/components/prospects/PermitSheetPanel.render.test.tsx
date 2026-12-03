@@ -5,7 +5,7 @@ import type { ContactHistory, ResearchPermitRow } from '../../lib/research/permi
 import type { SheetChangeInsert, SheetChangeRow } from '../../lib/research/permitSheet'
 
 // Every name, street and number here is made up.
-const io = vi.hoisted(() => ({ loadSheetChanges: vi.fn(), keepSheetChange: vi.fn(), loadSkimDecks: vi.fn() }))
+const io = vi.hoisted(() => ({ loadSheetChanges: vi.fn(), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn() }))
 vi.mock('../../lib/research/permitSheetIo', () => io)
 
 import { renderWithProviders } from '../../test/renderSmokeMocks'
@@ -67,6 +67,7 @@ describe('the sheet of what we want (punch list #464, step 2)', () => {
     io.loadSkimDecks.mockReset()
     io.loadSheetChanges.mockResolvedValue([])
     io.keepSheetChange.mockImplementation(async (insert: SheetChangeInsert) => kept(insert))
+    io.keepSheetChanges.mockReset().mockImplementation(async (inserts: SheetChangeInsert[]) => inserts.map(kept))
     io.loadSkimDecks.mockResolvedValue([{ cards: skimDeck(rows, ctx, 25_000), ctx }])
   })
 
@@ -90,9 +91,64 @@ describe('the sheet of what we want (punch list #464, step 2)', () => {
     // What follows from a person's number is worked out, never typed: a line leaves no gap between two bands.
     expect(within(sheet).getByText('Over', { exact: false }).textContent).toBe('Over 50 miles')
     expect(within(sheet).getByText('Under', { exact: false }).textContent).toBe('Under $25k')
-    expect(within(sheet).getByText('An addition or a remodel')).toBeTruthy()
-    expect(screen.getByText('A name that only files permits for others. It lands in the last band with a red flag.', { exact: false })).toBeTruthy()
+    // The kinds of work and the Never line are picks, each its own press.
+    for (const name of ['A new commercial building, the band for a new commercial building, press to change', 'An addition, the band for an addition, press to change', 'a remodel, the band for a remodel, press to change', 'Site work alone, the band for site work alone, press to change']) {
+      expect(within(sheet).getByRole('button', { name })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: 'A name that only files permits for others, the Never line, press to change' })).toBeTruthy()
+    expect(screen.getByText('lands in the last band with a red flag.')).toBeTruthy()
     expect(screen.getByText('Every line reads the rules the sheet opened with. A kept change is listed here with who made it.')).toBeTruthy()
+  })
+
+  it('moves a kind of work to another band in one write, and one Undo puts it back (the picks)', async () => {
+    draw()
+    await waitFor(() => expect(screen.getByText(/A change is counted over the 3 permits/)).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'a remodel, the band for a remodel, press to change' }))
+    const field = screen.getByLabelText('the band for a remodel')
+    expect(screen.getByText('Pick another. Nothing moves until you press Keep.')).toBeTruthy()
+    fireEvent.change(field, { target: { value: 'not_fit' } })
+    expect(document.querySelector('.vipPreview')?.textContent).toBe('Keep would move a remodel from Acceptable to Likely not a fit. No permit on the skim today would move.')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+
+    await waitFor(() =>
+      expect(io.keepSheetChanges).toHaveBeenCalledWith([
+        { key: 'acceptable_kinds', value: ['commercial addition'], previous: ['commercial addition', 'commercial remodel'], undoes: null },
+        { key: 'not_fit_kinds', value: ['commercial site work', 'commercial remodel'], previous: ['commercial site work'], undoes: null },
+      ]),
+    )
+    const said = await screen.findByRole('status')
+    expect(said.textContent).toContain('A remodel moved from Acceptable to Likely not a fit. No permit on the skim moved.')
+    // The sheet reads the move at once: the remodel leads the last band's cell, and the addition stands alone.
+    expect(screen.getByRole('button', { name: 'A remodel, the band for a remodel, press to change' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'site work alone, the band for site work alone, press to change' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'An addition, the band for an addition, press to change' })).toBeTruthy()
+
+    fireEvent.click(within(said).getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(io.keepSheetChanges).toHaveBeenCalledTimes(2))
+    const undo = io.keepSheetChanges.mock.calls[1]![0] as SheetChangeInsert[]
+    expect(undo.map((u) => [u.key, u.value, u.undoes != null])).toEqual([
+      ['acceptable_kinds', ['commercial addition', 'commercial remodel'], true],
+      ['not_fit_kinds', ['commercial site work'], true],
+    ])
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('A remodel moved from Likely not a fit to Acceptable.'))
+  })
+
+  it('refuses to leave We want it with no kind of work, and switches the Never line', async () => {
+    draw()
+    await waitFor(() => expect(screen.getByText(/A change is counted over the 3 permits/)).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'A new commercial building, the band for a new commercial building, press to change' }))
+    fireEvent.change(screen.getByLabelText('the band for a new commercial building'), { target: { value: 'acceptable' } })
+    expect(document.querySelector('.vipPreview')?.textContent).toBe('We want it must name a kind of work. Move another kind there first.')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    expect(io.keepSheetChanges).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'A name that only files permits for others, the Never line, press to change' }))
+    fireEvent.change(screen.getByLabelText('the Never line'), { target: { value: 'off' } })
+    expect(document.querySelector('.vipPreview')?.textContent).toBe('Keep would read a name that only files permits for others like any other. No permit on the skim today would move.')
+    fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+    await waitFor(() => expect(io.keepSheetChange).toHaveBeenCalledWith({ key: 'never_files_for_others', value: false, previous: true, undoes: null }))
+    expect(await screen.findByText('is read like any other. The line is switched off.')).toBeTruthy()
   })
 
   it('says what a change would move before it is kept, keeps it, and undoes it', async () => {
