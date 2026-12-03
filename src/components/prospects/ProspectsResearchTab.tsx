@@ -52,6 +52,7 @@ import { PermitFindPanel } from './PermitFindPanel'
 import { WhoPulledItSheet } from './WhoPulledItSheet'
 import { PermitBuildingSheet } from './PermitBuildingSheet'
 import { PermitSkimDeck, type AnsweredPatch, type Researcher } from './PermitSkimDeck'
+import { PermitSheetPanel } from './PermitSheetPanel'
 import { PermitPlaceList } from './PermitPlaceList'
 import { PermitCloseOutSheet, type PermitCloseOut } from './PermitCloseOutSheet'
 import { PermitBuilders } from './PermitBuilders'
@@ -61,7 +62,7 @@ import { usePermitCityQuiet } from '../../hooks/usePermitCityQuiet'
 import { cityPickerTitle, cityPickerWords, isQuiet } from '../../lib/research/permitQuiet'
 import { keepFromPassedReason } from '../../lib/research/permitHistory'
 import { readLastCity, writeLastCity } from '../../lib/research/permitCityDoors'
-import { permitsLinkForView, permitsLinkViewOf, readPermitsLink } from '../../lib/research/permitsLink'
+import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithSheet, readPermitsLink } from '../../lib/research/permitsLink'
 import { secondLookCount, secondLookSegmentWords, showsSecondLookSegment } from '../../lib/research/permitSecondLook'
 import { notPursuingVerdict, placeCounts, pursueReason, stripCounts, type SkimLive } from '../../lib/research/permitBuilders'
 import { GoogleSearchPress } from './GoogleSearchPress'
@@ -134,6 +135,8 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
     const next = permitsLinkForView(searchParams, permitsLinkViewOf(view))
     if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true })
   }, [view, searchParams, setSearchParams])
+  // The sheet of what we want rides the address too (punch list #464, step 2): the Overview's press opens the skim with it open.
+  const sheetOpen = permitsLinkSheetOpen(searchParams)
   const wide = view === 'ledger' || view === 'map'
   // A deck is open: the skim, or the second look at what someone else passed.
   const onDeck = view === 'skim' || view === 'second'
@@ -550,6 +553,21 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
               {t.plumber} · {t.jobs}
             </span>
           ))}
+        </div>
+      )}
+
+      {onDeck && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <button
+            type="button"
+            aria-expanded={sheetOpen}
+            onClick={() => setSearchParams(permitsLinkWithSheet(searchParams, !sheetOpen), { replace: true })}
+            title={sheetOpen ? 'Close the sheet' : 'The sheet every permit is read against'}
+            style={{ alignSelf: 'flex-start', background: 'none', border: 'none', padding: 0, color: 'inherit', fontFamily: 'inherit', fontSize: '0.875rem', textDecoration: 'underline', cursor: 'pointer', minHeight: isMobile ? 44 : undefined }}
+          >
+            {sheetOpen ? 'Hide What we want' : 'What we want'}
+          </button>
+          {sheetOpen && <PermitSheetPanel userId={authUserId} isMobile={isMobile} todayYmd={todayYmd} nameOf={(id) => researchers.find((r) => r.id === id)?.name ?? null} />}
         </div>
       )}
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkViewOf, permitsLinkWithLooks, readPermitsLink } from './permitsLink'
+import { lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithLooks, permitsLinkWithSheet, readPermitsLink } from './permitsLink'
 
 const params = (search: string) => new URLSearchParams(search)
 
@@ -98,5 +98,12 @@ describe('the three places an answered permit sits ride the address (punch list 
 
   it('clears a place with the rest of the tab’s keys', () => {
     expect(permitsLinkCleared(params('tab=permits&view=pursuing')).toString()).toBe('tab=permits')
+  })
+  it('opens and shuts the sheet of what we want on the address, and leaves the rest alone (punch list #464, step 2)', () => {
+    const open = permitsLinkWithSheet(new URLSearchParams('tab=permits&view=second'), true)
+    expect(open.toString()).toBe('tab=permits&view=second&sheet=1')
+    expect(permitsLinkSheetOpen(open)).toBe(true)
+    expect(permitsLinkSheetOpen(new URLSearchParams('tab=permits&sheet=yes'))).toBe(false)
+    expect(permitsLinkWithSheet(open, false).toString()).toBe('tab=permits&view=second')
   })
 })

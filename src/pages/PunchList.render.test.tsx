@@ -141,3 +141,22 @@ describe('PunchList search', () => {
     expect(rowNamed('A receipt by text')).toBeTruthy()
   })
 })
+
+describe("PunchList under the Bridge's row of tabs (punch list #463, step 1)", () => {
+  it('opens under the row with The Punch list lit as its one top heading, and a way back to the Bridge', () => {
+    renderWithProviders(<PunchList />, { route: '/punch-list?view=number&q=ledger' })
+    // first paint
+    const row = screen.getByRole('navigation', { name: 'The Bridge and its sister pages' })
+    const here = within(row).getByRole('link', { name: 'The Punch list' })
+    expect(here.getAttribute('aria-current')).toBe('page')
+    expect(within(row).getByRole('link', { name: 'The Bridge' }).getAttribute('href')).toBe('/bridge')
+    // The open tab is the page's name: the large name under it is gone, and the line about main stays.
+    const tops = screen.getAllByRole('heading', { level: 1 })
+    expect(tops).toHaveLength(1)
+    expect(tops[0]!.contains(here)).toBe(true)
+    expect(screen.getByText('to-dos/ · read against main')).toBeTruthy()
+    // The address still lands where it did: the view and the search it names.
+    expect(field().value).toBe('ledger')
+    expect(screen.getByTestId('punch-by-number')).toBeTruthy()
+  })
+})

@@ -56,7 +56,6 @@ import PayRunPaymentsView from '../components/people/PayRunPaymentsView'
 import { PeopleUsersTab } from '../components/people/PeopleUsersTab'
 import {
   KIND_LABELS,
-  KIND_TO_USER_ROLE,
   KINDS,
 } from '../components/people/peopleUsersTabShared'
 import { PeopleHoursTeams } from '../components/people/PeopleHoursTeams'
@@ -80,7 +79,6 @@ import {
   hoursTabSectionHeaderGap,
 } from '../components/people/peopleHoursTabShared'
 import { useSearchParams } from 'react-router-dom'
-import { FunctionsHttpError } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { buildPayStubHtml, openPayStubWindow } from '../lib/peopleDocuments/buildPayStubHtml'
 import { PayStubViewModal } from '../components/pay/PayStubViewModal'
@@ -103,6 +101,7 @@ import { usePayrollCatchUp } from '../hooks/usePayrollCatchUp'
 import { useBulkGeneratePayStubs } from '../hooks/useBulkGeneratePayStubs'
 import type { PayReportRun } from '../lib/pay/bulkPayReports'
 import { BulkGeneratePayStubsConfirm } from '../components/pay/BulkGeneratePayStubsConfirm'
+import { InviteAsUserModal } from '../components/people/InviteAsUserModal'
 import { payrollForecastUnpaidRows } from '../lib/pay/payrollForecastRows'
 import { RecordPayStubPaymentModal } from '../components/pay/RecordPayStubPaymentModal'
 import { useRecordPayStubPayment } from '../hooks/useRecordPayStubPayment'
@@ -297,7 +296,8 @@ export default function People() {
   const [error, setError] = useState<string | null>(null)
   const [archivingId, setArchivingId] = useState<string | null>(null)
   const [restoringId, setRestoringId] = useState<string | null>(null)
-  const [invitingId, setInvitingId] = useState<string | null>(null)
+  /** The invite window (v2.9262): the roster row a dev pressed Invite as user on. */
+  const [inviteFor, setInviteFor] = useState<Person | null>(null)
   /**
    * Add-to-roster follow-ons (v2.2762): attach a login and/or open the new person's desk. Since v2.6514 the add makes a
    * users row with no login, so the invite was a dead door (invite-user refuses a row that exists); v2.6789 attaches the
@@ -1030,38 +1030,12 @@ export default function People() {
     return users.some((u) => u.email && u.email.toLowerCase() === e)
   }
 
-  async function inviteAsUser(p: Person) {
-    if (!p.email?.trim()) {
-      setError('Add an email in Edit to invite as user.')
-      return
-    }
-    if (isAlreadyUser(p.email)) {
-      setError('This email already has an account.')
-      return
-    }
-    setInvitingId(p.id)
+  /**
+   * After the invite window sent an invite for a roster row: read the roster again, and fold a duplicate the
+   * invite left (a roster row and an account under one address) into the account.
+   */
+  async function afterInvite(sentEmail: string) {
     setError(null)
-    const role = KIND_TO_USER_ROLE[p.kind as PersonKind]
-    const { data, error: eFn } = await supabase.functions.invoke('invite-user', {
-      body: { email: p.email.trim(), role, name: p.name || undefined, redirectTo: `${window.location.origin}/accept-invite` },
-    })
-    setInvitingId(null)
-    if (eFn) {
-      let msg = eFn.message
-      if (eFn instanceof FunctionsHttpError && eFn.context?.json) {
-        try {
-          const b = (await eFn.context.json()) as { error?: string } | null
-          if (b?.error) msg = b.error
-        } catch { /* ignore */ }
-      }
-      setError(msg)
-      return
-    }
-    const err = (data as { error?: string } | null)?.error
-    if (err) {
-      setError(err)
-      return
-    }
     await loadPeople()
     const { data: usersData } = await supabase
       .from('users')
@@ -1070,7 +1044,7 @@ export default function People() {
       .in('role', ['assistant', 'controller' as 'assistant', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent'])
     const usersAfterInvite = (usersData ?? []) as Array<{ id: string; email: string | null; name: string }>
     const dups = findPersonUserDuplicates(people, usersAfterInvite, payConfig)
-    const invitedDup = dups.find((d) => d.email.toLowerCase() === p.email?.trim().toLowerCase())
+    const invitedDup = dups.find((d) => d.email.toLowerCase() === sentEmail.trim().toLowerCase())
     if (invitedDup) {
       const userId = usersAfterInvite.find((u) => u.email?.toLowerCase() === invitedDup.email?.toLowerCase())?.id
       try {
@@ -1087,12 +1061,6 @@ export default function People() {
         setError(formatErrorMessage(mergeErr, 'Merge failed'))
       }
     }
-  }
-
-  /** The ⋯ menu's Invite as user on a roster record with no users row: the app's one confirm window, then invite-user. */
-  async function confirmInvite(p: Person) {
-    const ok = await confirmDialog({ message: `Send ${p.name} an invite at ${p.email ?? 'their email'}? They get an email to set their own password.`, confirmLabel: 'Send the invite' })
-    if (ok) await inviteAsUser(p)
   }
 
   /**
@@ -2034,11 +2002,18 @@ export default function People() {
           restorePerson={restorePerson}
           restoringId={restoringId}
           isAlreadyUser={isAlreadyUser}
-          invitingId={invitingId}
-          inviteAsUser={(p) => void confirmInvite(p)}
+          inviteAsUser={(p) => setInviteFor(p)}
           deleteFreshPerson={canDeleteFreshPerson ? (row) => void deleteFreshRow(row) : undefined}
         />
       )}
+      {inviteFor ? (
+        <InviteAsUserModal
+          person={{ personId: inviteFor.id, name: inviteFor.name, email: inviteFor.email, kind: inviteFor.kind, archived: false, endDate: null }}
+          onClose={() => setInviteFor(null)}
+          onSent={(sent) => void afterInvite(sent.email)}
+          onChanged={() => void loadPeople()}
+        />
+      ) : null}
 
       {activeTab === 'overhead' && canAccessOverheadTab && (
         <PeopleOverheadTab

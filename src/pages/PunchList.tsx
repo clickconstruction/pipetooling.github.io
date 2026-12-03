@@ -6,6 +6,7 @@ import { usePunchListPicks, type PickPatch } from '../hooks/usePunchListPicks'
 import { usePunchListTicks } from '../hooks/usePunchListTicks'
 import { isImpersonationSessionActive } from '../lib/impersonationSession'
 import { canOpenPunchList } from '../lib/todos/punchListAccess'
+import { BridgeSisterTabs } from '../components/bridge/BridgeSisterTabs'
 import { TICKED_FILTER_LABEL, TICKS_READ_FAILED_REST, TICK_BLURB } from '../lib/todos/punchListTicks'
 import {
   FLAGGED_BLURB,
@@ -194,7 +195,7 @@ export default function PunchList() {
   if (authLoading) return <p style={{ padding: '2rem' }}>Loading…</p>
   if (!allowed) return null
 
-  return (
+  const column = (
     // v2.6131: a flex item in Layout's column with auto side margins is sized by its content, so the page drew
     // narrower than the screen when its lines were short and moved as each load landed (v2.6117, Job Parts
     // Tally). Pin it to its container like `.pageWrap` (v2.1003); border-box is global, so the max width
@@ -230,14 +231,12 @@ export default function PunchList() {
           justifyContent: 'space-between',
           gap: '1.5rem',
           flexWrap: 'wrap',
-          padding: '1.5rem 0 1rem',
+          padding: '0.5rem 0 1rem',
           borderBottom: '2px solid var(--text-strong)',
         }}
       >
-        <div>
-          <p style={{ ...eyebrow, margin: '0 0 0.25rem' }}>to-dos/ · read against main</p>
-          <h1 style={{ margin: 0, fontSize: '2rem', lineHeight: 1.1, textWrap: 'balance' }}>Punch list</h1>
-        </div>
+        {/* The open tab over the column is the page's name and its one heading, so the large name left this line. */}
+        <p style={{ ...eyebrow, margin: 0 }}>to-dos/ · read against main</p>
         <div style={{ ...mono, fontSize: '0.8rem', color: 'var(--text-muted)', textAlign: 'right', lineHeight: 1.6 }}>
           Validated against main <b style={{ color: 'var(--text-strong)', fontWeight: 500 }}>{board.validated.date}</b> at{' '}
           <b style={{ color: 'var(--text-strong)', fontWeight: 500 }}>{board.validated.version}</b>
@@ -513,6 +512,15 @@ export default function PunchList() {
         multi-day train; the Shortlist at the top sorts each group by them. “Next” names the smallest shippable step from the to-do’s own plan. Each row links to its file on
         main; the mock-ups open as pages.
       </footer>
+    </div>
+  )
+
+  return (
+    // The row of tabs stands over the column, at the page's left edge and the Bridge's own drop from the bar, so it
+    // is in one spot on every sister page and does not jump sideways on a press (punch list #463, step 1).
+    <div style={{ padding: '0.25rem 0 0', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+      <BridgeSisterTabs role={role} />
+      {column}
     </div>
   )
 }

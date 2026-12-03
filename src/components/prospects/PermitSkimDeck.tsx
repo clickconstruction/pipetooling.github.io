@@ -26,8 +26,11 @@ import {
 } from '../../lib/research/permitSkim'
 import { lotWords, noParcelWords, scoresMiles } from '../../lib/research/permitCityDoors'
 import { cardHistory, earlierWords, type HistoryEvent } from '../../lib/research/permitHistory'
-import { loadContactHistory, loadPermitHistory, lookupParcel, recordVerdict } from '../../lib/research/permitResearchIo'
-import { skimInputsSettled, withAskedKeys, withHistoryRead } from '../../lib/research/skimSettled'
+import { loadContactHistory, loadPermitHistory, lookupParcel, putBackPermit, recordVerdict } from '../../lib/research/permitResearchIo'
+import { sheetReadEnded, skimInputsSettled, withAskedKeys, withHistoryRead } from '../../lib/research/skimSettled'
+import { BAND_PASS_CODE, BAND_PASS_WORDS, bandHeldHeadWords, bandHeldLineWords, bandPassHeadWords, bandPassLabel, lastBandPass } from '../../lib/research/permitBandPass'
+import { batchOutcomeWords } from '../../lib/batchWords'
+import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { passedByWords, secondLookAnsweredWords, secondLookCaughtUpWords, secondLookCount, secondLookDeck, secondLookVerdict, waitsOnSecondLook } from '../../lib/research/permitSecondLook'
 import { swipeAnswer, swipeIsScroll, swipeMayStart, swipeProgress } from '../../lib/research/permitLook'
 import { skimCardSidePadding } from '../../lib/prospects/pagePadding'
@@ -36,6 +39,7 @@ import { PermitSkimLook } from './PermitSkimLook'
 import { PermitBuildingSheet } from './PermitBuildingSheet'
 import { WhoPulledItSheet } from './WhoPulledItSheet'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
+import { usePermitSheet } from '../../hooks/usePermitSheet'
 import { reachWords, recordsReach } from '../../lib/research/permitReach'
 import { BANDS, BAND_WORDS, bandCounts, bandEmptyWords, bandLineWords, permitBand, type BandKey, type PermitBand } from '../../lib/research/permitBand'
 
@@ -83,6 +87,8 @@ type Pending = { card: SkimCard; answer: SkimAnswer; reasonCode: PassReasonCode 
 /** A person a kept permit can be handed to. */
 export type Researcher = { id: string; name: string }
 /** What an answer changed on a row, handed up so the step strip and the lists read it without a reload. */
+/** What the last band's one press left: the permits it passed, and the ones a press or its undo could not write, each with why. */
+type BandRun = { passed: Array<{ id: string; name: string }>; failed: Array<{ name: string; why: string }>; failedVerb: 'pass' | 'put back' }
 export type AnsweredPatch = Pick<ResearchPermitRow, 'verdict' | 'verdict_reason' | 'verdict_reason_code' | 'verdict_for_user' | 'verdict_for_name' | 'verdict_at' | 'verdict_by'>
 type Parcel = { state: 'loading' } | { state: 'done'; facts: ParcelFacts | null }
 
@@ -146,6 +152,9 @@ export function PermitSkimDeck({
   const [dx, setDx] = useState(0)
   /** The band the deck is narrowed to. None when it opens: every permit, best first. */
   const [bandOn, setBandOn] = useState<BandKey | null>(null)
+  // What the last band's one press did, kept while the band is open so one press can put it back.
+  const [bandRun, setBandRun] = useState<BandRun | null>(null)
+  const [bandBusy, setBandBusy] = useState(false)
 
   // Our history with the names in the deck alone, one read, fail-soft: the deck stands without it.
   const waitingKeys = useMemo(() => [...new Set(rowsAboveFloor(rows, floor).filter((r) => (mode === 'second' ? waitsOnSecondLook(r, authUserId) : placeOf(r).place === 'skim')).flatMap((r) => contactKeys(r.contact)))].sort().join('|'), [rows, floor, mode, authUserId])
@@ -168,17 +177,24 @@ export function PermitSkimDeck({
   }, [waitingKeys])
   // The order, the three counts and a card's band all read the history and the office point, so
   // the deck draws once both reads have ended and never says a count it then takes back (finding 853).
-  const settled = useMemo(() => skimInputsSettled(waitingKeys === '' ? [] : waitingKeys.split('|'), askedKeys, officeSettled), [waitingKeys, askedKeys, officeSettled])
+  // The sheet as the office has changed it (step 2) moves a band too, so the deck waits for its read as well.
+  // A sheet that cannot be read is today's rules and holds nothing up.
+  const permitSheet = usePermitSheet(authUserId)
+  const fitSheet = permitSheet.sheet
+  const sheetSettled = sheetReadEnded(permitSheet)
+  const settled = useMemo(() => skimInputsSettled(waitingKeys === '' ? [] : waitingKeys.split('|'), askedKeys, officeSettled, sheetSettled), [waitingKeys, askedKeys, officeSettled, sheetSettled])
 
-  const { deck, bands } = useMemo(() => {
+  const { deck, bands, skimCtx } = useMemo(() => {
     const ctx = { todayYmd, office, history, scoreMiles: scoresMiles(city, office), ...skimBuilderContext(rows) }
     const cards = (mode === 'second' ? secondLookDeck(rows, ctx, floor, authUserId) : skimDeck(rows, ctx, floor)).filter((c) => !done.has(c.row.id))
     // Each card read against what we want. The order stays the score's.
-    return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx)])) }
-  }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city])
+    return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx, fitSheet)])), skimCtx: ctx }
+  }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city, fitSheet])
   const counts = useMemo(() => bandCounts(bands.values()), [bands])
   /** The cards dealt: the whole deck, or the one band a person pressed. */
   const dealt = useMemo(() => (bandOn ? deck.filter((c) => bands.get(c.row.id)?.band === bandOn) : deck), [deck, bands, bandOn])
+  // The last band's one press (step 3): what it would pass and what it holds back for a look. The skim's alone.
+  const lastBand = useMemo(() => (mode === 'skim' && bandOn === 'not_fit' ? lastBandPass(dealt, skimCtx, fitSheet) : null), [mode, bandOn, dealt, skimCtx, fitSheet])
   // How far back the builder's count can see (punch list #307): the day the records start, or a year.
   const recordsStart = usePermitRecordsStart(city)
   const reach = reachWords(recordsReach(recordsStart, todayYmd), todayYmd)
@@ -257,6 +273,55 @@ export function PermitSkimDeck({
     })
     setTally((t) => (p.answer === 'keep' ? { ...t, kept: Math.max(0, t.kept - 1) } : { ...t, passed: Math.max(0, t.passed - 1) }))
   }, [])
+
+  /** Pass what the last band's press is ready to pass, one row a permit. A row that fails is named after, and the rest still pass. */
+  const passBand = useCallback(async () => {
+    const ready = lastBand?.pass ?? []
+    if (ready.length === 0 || bandBusy) return
+    flush()
+    setBandBusy(true)
+    const passed: BandRun['passed'] = []
+    const failed: BandRun['failed'] = []
+    for (const p of ready) {
+      const name = p.card.row.address ?? p.card.row.permit_number
+      try {
+        await recordVerdict({ permitId: p.card.row.id, verdict: 'not_for_us', reason: p.reason, lookAgainOn: null, prospectId: null, userId: authUserId, reasonCode: BAND_PASS_CODE })
+        passed.push({ id: p.card.row.id, name })
+        onAnswered(p.card.row.id, { verdict: 'not_for_us', verdict_reason: p.reason, verdict_reason_code: BAND_PASS_CODE, verdict_for_user: null, verdict_for_name: null, verdict_at: new Date().toISOString(), verdict_by: authUserId })
+      } catch (e) {
+        failed.push({ name, why: formatErrorMessage(e) })
+      }
+    }
+    setTally((t) => ({ ...t, passed: t.passed + passed.length }))
+    // A second press, after a row that failed, adds to what the first passed, so one Undo still puts all of it back.
+    setBandRun((prev) => ({ passed: [...(prev?.passed ?? []), ...passed], failed, failedVerb: 'pass' }))
+    setBandBusy(false)
+  }, [lastBand, bandBusy, flush, authUserId, onAnswered])
+
+  /** Put back every permit the press passed. The table only grows, so each is one more row. */
+  const undoBand = useCallback(async () => {
+    const run = bandRun
+    if (!run || run.passed.length === 0 || bandBusy) return
+    setBandBusy(true)
+    const still: BandRun['passed'] = []
+    const failed: BandRun['failed'] = []
+    let back = 0
+    for (const p of run.passed) {
+      try {
+        await putBackPermit(p.id, authUserId)
+        back++
+        onAnswered(p.id, { verdict: null, verdict_reason: 'Put back on the skim.', verdict_reason_code: null, verdict_for_user: null, verdict_for_name: null, verdict_at: new Date().toISOString(), verdict_by: authUserId })
+      } catch (e) {
+        still.push(p)
+        failed.push({ name: p.name, why: formatErrorMessage(e) })
+      }
+    }
+    setTally((t) => ({ ...t, passed: Math.max(0, t.passed - back) }))
+    const said = batchOutcomeWords({ verb: 'go back', past: 'put back', done: back, failed: failed.length, noun: 'permit' })
+    showToast(said.line, said.tone === 'success' ? 'success' : 'error')
+    setBandRun(failed.length > 0 ? { passed: still, failed, failedVerb: 'put back' } : null)
+    setBandBusy(false)
+  }, [bandRun, bandBusy, authUserId, onAnswered, showToast])
 
   const pickReason = useCallback((code: PassReasonCode) => {
     const p = pendingRef.current
@@ -426,7 +491,10 @@ export function PermitSkimDeck({
             type="button"
             aria-pressed={on}
             aria-label={`${counts[b]} ${BAND_WORDS[b]}`}
-            onClick={() => setBandOn(on ? null : b)}
+            onClick={() => {
+              setBandOn(on ? null : b)
+              setBandRun(null)
+            }}
             title={on ? 'Show every permit again' : `Deal only ${BAND_WORDS[b]}`}
             style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'baseline', gap: isMobile ? 0 : 8, minHeight: 44, minWidth: 0, padding: isMobile ? '5px 8px' : '6px 12px', borderRadius: 8, border: '1px solid var(--border)', borderLeft: `4px solid ${BAND_EDGE[b]}`, background: 'var(--surface)', color: 'var(--text)', fontFamily: 'inherit', fontSize: isMobile ? '0.75rem' : '0.875rem', textAlign: 'left', cursor: 'pointer', outline: on ? '2px solid #2563eb' : undefined, outlineOffset: on ? 1 : undefined }}
           >
@@ -436,6 +504,66 @@ export function PermitSkimDeck({
         )
       })}
     </div>
+  )
+
+  // The last band's box (step 3): the count and the one press, what is held back for a look, and after the press what it did with Undo.
+  const bandReady = lastBand?.pass.length ?? 0
+  const bandHeld = lastBand?.held ?? []
+  const bandPress = bandPassLabel(bandReady, bandHeld.length)
+  const bandHeldHead = bandHeldHeadWords(bandRun && bandRun.passed.length > 0 ? Math.max(1, bandReady) : bandReady, bandHeld.length)
+  const bandSaid = bandRun && bandRun.failedVerb === 'pass' ? batchOutcomeWords({ verb: 'pass', past: 'passed', done: bandRun.passed.length, failed: bandRun.failed.length, noun: 'permit' }) : null
+  const bandFailedHead = bandRun && bandRun.failed.length > 0 ? (bandSaid?.head ?? batchOutcomeWords({ verb: 'go back', past: 'put back', done: 0, failed: bandRun.failed.length, noun: 'permit' }).head) : null
+  const bandBoxPress: CSSProperties = { fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 700, borderRadius: 8, padding: '8px 14px', minHeight: 44, border: 0, cursor: 'pointer' }
+  const bandBox = mode === 'skim' && (bandRun || (lastBand && bandReady + bandHeld.length > 0)) && (
+    <section aria-label="Pass the last band" style={{ border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: '10px 12px', fontSize: '0.875rem', color: 'var(--text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {bandRun && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <span>
+            {bandSaid && <b>{bandSaid.line}</b>}
+            {bandRun.passed.length > 0 && (
+              <span style={muted}>
+                {bandSaid ? ' ' : ''}Each says <i>{BAND_PASS_WORDS.replace(/\.$/, '')}</i>, with the line that put it here.
+              </span>
+            )}
+          </span>
+          {bandRun.passed.length > 0 && (
+            <button type="button" aria-disabled={bandBusy} onClick={() => void undoBand()} style={bandBusy ? { ...bandBoxPress, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' } : { ...bandBoxPress, background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)' }}>
+              {bandBusy ? 'Putting back…' : 'Undo'}
+            </button>
+          )}
+        </div>
+      )}
+      {bandRun && bandFailedHead && (
+        <div role="alert" style={{ color: 'var(--text-red-700)' }}>
+          <div>{bandFailedHead}</div>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            {bandRun.failed.map((f, i) => (
+              <li key={`${f.name}-${i}`}>
+                {f.name}. {f.why}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {lastBand && (!bandRun || bandRun.passed.length === 0 || bandReady > 0) && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <b>{bandPassHeadWords(bandReady + bandHeld.length)}</b>
+          <button type="button" aria-disabled={bandPress.dead || bandBusy} onClick={() => void passBand()} style={bandPress.dead || bandBusy ? { ...bandBoxPress, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' } : { ...bandBoxPress, background: '#2563eb', color: '#ffffff' }}>
+            {bandBusy ? 'Passing…' : bandPress.label}
+          </button>
+        </div>
+      )}
+      {lastBand && bandHeldHead && (
+        <div>
+          <div style={muted}>{bandHeldHead}</div>
+          <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+            {bandHeld.map((h) => (
+              <li key={h.card.row.id}>{bandHeldLineWords(h)}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   )
 
   if (loading || (!error && !settled)) return <div style={muted}>Reading the permits…</div>
@@ -454,6 +582,7 @@ export function PermitSkimDeck({
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {bandPresses}
+        {bandBox}
         <div style={{ maxWidth: 560, margin: '0 auto', width: '100%' }}>
           <div style={{ ...cardStyle, padding: '1.5rem 1rem', textAlign: 'center' }}>
             <EmptyState main={bandEmptyWords(bandOn, mode === 'second')} next={{ label: 'Show every permit', onPress: () => setBandOn(null) }} tail={`deals the ${deck.length} that still ${deck.length === 1 ? 'waits' : 'wait'}.`} compact />
@@ -468,7 +597,8 @@ export function PermitSkimDeck({
     const dig = digInWords(keptCount)
     const again = mode === 'skim' && onSecondLook ? secondLookCount(rows, floor, authUserId) : 0
     return (
-      <div style={{ maxWidth: 560, margin: '0 auto', width: '100%' }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: bandBox ? 10 : 0 }}>
+        {bandBox}
         <div style={{ ...cardStyle, padding: '1.5rem 1rem', textAlign: 'center' }}>
           {mode === 'second' ? <EmptyState main="Nothing waiting on a second look." tail={secondLookCaughtUpWords(tally.kept, tally.passed)} compact /> : <EmptyState main="Nothing waiting on a skim." tail={caughtUpWords(tally.kept, tally.passed, quietSince ? { city, since: quietSince } : null, todayYmd)} compact />}
           {dig && (
@@ -667,6 +797,7 @@ export function PermitSkimDeck({
       )}
 
       {bandPresses}
+      {bandBox}
 
       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : '220px minmax(0, 560px)', gap: 14, alignItems: 'start' }}>
         {!isMobile && (

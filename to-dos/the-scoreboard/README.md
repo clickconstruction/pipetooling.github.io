@@ -2,7 +2,7 @@
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
 group: ready
-status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · nothing on screen yet
+status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · nothing on screen yet
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -12,9 +12,9 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: Step 2. The page at `/scoreboard`, after calls 2 to 6 are answered. Step 1's kernel is built.
+next: Step 2. The page at `/scoreboard`. Calls 2 to 7 are answered and step 1's kernel is built.
 size: M as a train of four (S · M · S · S)
-blocker: Nothing. What is counted is answered.
+blocker: Nothing. All seven calls are answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held
 ---
 
@@ -98,6 +98,8 @@ Three things this card does not claim.
 6. **The name.** The app already has a *Scoreboard*: Bids → Robots → Scoreboard, how close the robots are to our numbers. The search answers to the word for it. The pick: the new page is *The Scoreboard*, and the robots' page is written *Robot scoreboard* in full wherever a person reads it, as the search's own label already does. Card #463 has the same clash with *Console* and the same pick.
 7. **What moves a place.** The pick: the place a month ago, by the same count. It needs one record a month kept, since the feed is read back only so far.
 
+**Answered on 2026-12-02.** Calls 2 to 7 were asked on one question card, each pick listed, and the answer was *Every pick*. The tab sits second, after The Bridge. On a phone the tabs drop *The*. The list reads twelve months, with 90 days and this month as the switch's other sides. The owner and a dev open it. The page is *The Scoreboard*, and the robots' page reads *Robot scoreboard*. A place moves against the place a month ago, with one record a month kept.
+
 ## Where it plugs in
 
 | File | What it holds | What changes |
@@ -127,9 +129,9 @@ Smallest first. Each step is one pull request with its release note and its frag
 Kept current by whoever builds. Read this first.
 
 - **Step 1, the kernel: built** (v2.9235, 2026-12-02). `src/lib/scoreboard/scoreboard.ts` and `plumbersCounted` in `permitMarketShape.ts`. Nothing on screen.
-- **Step 2, the page: not built.** It waits on calls 2 to 6, which have picks and no answers. It must also settle what the card leaves to check: whether the plumbing permits themselves are read, or only the building permits that carry a plumber. The kernel takes either as a list of `ScorePermit`.
+- **Step 2, the page: not built.** Calls 2 to 6 are answered, so nothing holds it. It must also settle what the card leaves to check: whether the plumbing permits themselves are read, or only the building permits that carry a plumber. The kernel takes either as a list of `ScorePermit`.
 - **Step 3, the tab: not built.** It waits on card #463's step 1, which makes the row of tabs.
-- **Step 4, our place by month: not built.** A table and a row a month. It waits on call 7.
+- **Step 4, our place by month: not built.** A table and a row a month. Call 7 is answered, so it waits only on the page.
 
 ## How to verify
 
