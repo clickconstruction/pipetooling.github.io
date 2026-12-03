@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BIDS_TABS } from '../bids/bidsTabAccess'
+import { deskFromSearch } from '../bridge/doors'
 import { MATERIALS_TABS } from '../materials/materialsTabs'
 import { appRoutePathsFromSource, pathMatchesRoute } from '../twins/appDirectoryCheck'
 import { consoleSteps } from './consoleChain'
@@ -39,9 +40,11 @@ describe('the chain’s doors open pages of the app', () => {
     }
   })
 
-  it('opens the Bridge’s own doors where a desk has no address', () => {
+  it('opens a step’s desk on the Bridge by its own address, and Soft numbers by its door', () => {
     const bridge = doors.filter((d) => d.to.startsWith('/bridge'))
-    expect(new Set(bridge.map((d) => d.to))).toEqual(new Set(['/bridge?door=flow', '/bridge?door=soft']))
-    expect(bridge.filter((d) => d.to === '/bridge?door=flow')).toHaveLength(8)
+    expect(new Set(bridge.map((d) => d.to))).toEqual(new Set(['/bridge?desk=build', '/bridge?desk=bill', '/bridge?desk=collect', '/bridge?door=soft']))
+    expect(bridge.filter((d) => d.to.startsWith('/bridge?desk='))).toHaveLength(8)
+    // Every desk a door names is one the Bridge opens from its address.
+    for (const d of bridge.filter((x) => x.to.includes('desk='))) expect(deskFromSearch(new URL(d.to, 'https://app.example').searchParams.get('desk')), d.key).not.toBeNull()
   })
 })
