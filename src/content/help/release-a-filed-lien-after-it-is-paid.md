@@ -150,7 +150,7 @@ Anyone else sees no press there. A grey line says who can release it. Ask one of
 
 **Print for notarization**, **Download PDF** and **Save release record** stay grey until the check clears. A line under them names the day they open. It reads like *Print, download and save open Dec 2, once the check clears.*
 
-The top of the Lien window says the same thing. It reads *Paid. The release waits for the check to clear Dec 2.* and *Waiting on the bank*. Nothing is broken. The release is waiting for the bank.
+The top of the Lien window says the same thing. It reads *Paid. The release waits for the check to clear Dec 2.* and *Waiting on the bank*. Nothing is broken. The release is waiting for the bank. The job's path on the Lien desk reads the same way.
 
 ## Step 3, record it at the county
 

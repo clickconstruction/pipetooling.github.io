@@ -976,6 +976,12 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(lienBoardBinsShown(build({ liens: { ...liens, lapsed: [] } }).affidavits).map((b) => b.stage)).not.toContain('lapsed')
   })
 
+  it('a job with more than one lien in a bin says the count after the chip’s words (the owner’s pick, 2026-12-03)', () => {
+    const two = build({ liens: { ...liens, paid: [lien('31', 'paid', { note: 'release owed', liens: 2 })], inPlace: [lien('23', 'in_place', { liens: 3 })] } })
+    expect(bin(two, 'affidavit:paid').chips.map((c) => [c.label, c.note])).toEqual([['P31', 'release owed · 2 liens']])
+    expect(bin(two, 'affidavit:served').chips.map((c) => [c.label, c.note])).toEqual([['P23', '3 liens']])
+  })
+
   it('a chip past the filing names its day as the suit day on its card, never as a day to file by', () => {
     const facts = { todayYmd: TODAY, jobName: 'ZZ Test job', address: '', customer: '', gc: '', detail: '' }
     const [soon] = bin(flowBoard, 'affidavit:served').chips

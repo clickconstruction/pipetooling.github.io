@@ -39,6 +39,7 @@
  * stands in the bin after them with `unread`, a dashed edge and a ○ mark, and the count leaves it out.
  */
 import { batchWords, countedLabel, type BatchWords } from '../batchWords'
+import { lienChipNote } from './lienInPlace'
 import type { LienFlow, LienFlowLien } from './lienInPlace'
 import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
 import { formatUsdNoCents } from './jobFormatting'
@@ -874,7 +875,7 @@ function lienFlowChips(input: LienBoardInput, liens: LienFlow, filedJobs: Readon
       openBalance: l.open,
       pile: 'filed',
       gcId: null,
-      ...(l.note ? { note: l.note } : {}),
+      ...(lienChipNote(l) ? { note: lienChipNote(l) } : {}),
       ...(l.suitYmd ? { suitDay: true as const } : {}),
       ...(l.releaseDueYmd ? { releaseDay: true as const } : {}),
     }

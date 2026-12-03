@@ -26,6 +26,7 @@
  */
 import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
 import { countedLabel } from '../batchWords'
+import { checkAnswerWords, checkName } from './checkCleared'
 import { LIEN_SUIT_COUNSEL_LEAD_DAYS, suitDeadlineFor } from './lienDeadlines'
 import { COUNSEL_CALLED_DOOR, counselCalledFoot, readCounselCalled, type CounselCalled } from './lienCounselCalled'
 import { LAPSED_ANSWERED_DOOR, lapsedAnswerTitle, lapsedAnsweredFoot, readLapsedAnswer, type LapsedAnswer } from './lienLapsedAnswer'
@@ -63,6 +64,18 @@ export type LienFlowLien = {
   jobName?: string
   /** What the office answered on a lapsed lien, with who and when (v2.9201, `lienLapsedAnswer.ts`). On `lapsedAnswered` alone. */
   answer?: LapsedAnswer
+  /** How many of the job's liens stand in this bin, on the job's one chip, when there is more than one (v2.9269). */
+  liens?: number
+}
+
+/** The words a chip adds after its own when its job has more than one lien in the bin: *release owed · 2 liens*. */
+export function liensInBinWords(count: number): string {
+  return count > 1 ? `${count} liens` : ''
+}
+
+/** A chip's words past the job's number: the lien's own, then the count of the job's liens in the bin when over one. */
+export function lienChipNote(lien: Pick<LienFlowLien, 'note' | 'liens'>): string {
+  return [lien.note, liensInBinWords(lien.liens ?? 0)].filter(Boolean).join(' · ')
 }
 
 /**
@@ -141,6 +154,26 @@ export type LienFlow = {
   counsel?: LienFlowCounsel[]
   /** The same liens one by one, for To do's rows: every release owed, every copy to mail, and each paid lien at the bank. In the bins' own order. Absent on a flow built by hand. */
   owed?: LienFlowOwed[]
+  /** What holds each job's release, by job id, for the desk's path (finding 818, `lienReleaseHoldOf`). A job with nothing holding it has no entry. Absent on a flow built by hand. */
+  holds?: Record<string, LienReleaseHold>
+}
+
+/**
+ * What holds a job's release, as Payoffs reads it (punch list #479 step 9, finding 818). `waits`: its last check has
+ * not cleared, with the day the tab's dead presses name, or null when no day is named. `noPayment`: nothing is open
+ * and the job keeps no payment (#477, finding 810). The liens of one job share its bills and payments, so the hold
+ * is the job's.
+ */
+export type LienReleaseHold = { waits?: { ymd: string | null }; noPayment?: boolean }
+
+/** A lien's hold off its Payoffs row, or null. The day is the gate's own: named only when the wait is *until then*. */
+export function lienReleaseHoldOf(step: LienPayoffRow['step']): LienReleaseHold | null {
+  if (step.step === 'bank') {
+    const named = step.check && checkAnswerWords(step.check, checkName('')).wait === 'until then' ? step.check.clearsYmd : null
+    return { waits: { ymd: named ?? null } }
+  }
+  if (step.step === 'money' && step.noPayment) return { noPayment: true }
+  return null
 }
 
 /** The door on the line under *Lien released* (v2.9159): every released lien, and the way back to the ninety days. */
@@ -187,8 +220,11 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   // The liens in place someone has called counsel about (v2.9207).
   const counselCalled = new Map<string, CounselCalled>()
   const rowOf = new Map<string, LienPayoffRow>()
+  const holds: Record<string, LienReleaseHold> = {}
   for (const row of rows) {
     rowOf.set(row.affidavitId, row)
+    const hold = lienReleaseHoldOf(row.step)
+    if (hold) holds[row.jobId] = { ...holds[row.jobId], ...hold }
     const base = { affidavitId: row.affidavitId, jobId: row.jobId, jobNumber: row.jobNumber, open: row.open }
     if (row.step.step === 'done') {
       const recorded = row.step.recordedYmd ?? ''
@@ -225,9 +261,15 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   // The soonest suit day first, then the liens with no day, by job number.
   const byNumber = (a: LienFlowLien, b: LienFlowLien) => a.jobNumber.localeCompare(b.jobNumber, undefined, { numeric: true })
   const byDay = (a: LienFlowLien, b: LienFlowLien) => (a.daysLeft != null && b.daysLeft != null && a.daysLeft !== b.daysLeft ? a.daysLeft - b.daysLeft : (a.daysLeft == null ? 1 : 0) - (b.daysLeft == null ? 1 : 0) || byNumber(a, b))
+  // The job's one chip says how many of its liens stand in the bin when there is more than one (the owner's pick, 2026-12-03).
+  const counted = (list: ReadonlyArray<LienFlowLien>, shown: LienFlowLien[]): LienFlowLien[] => {
+    const count = new Map<string, number>()
+    for (const l of list) count.set(l.jobId, (count.get(l.jobId) ?? 0) + 1)
+    return shown.map((l) => ((count.get(l.jobId) ?? 0) > 1 ? { ...l, liens: count.get(l.jobId) } : l))
+  }
   const onePerJob = (list: LienFlowLien[], order: (a: LienFlowLien, b: LienFlowLien) => number): LienFlowLien[] => {
     const seen = new Set<string>()
-    return [...list].sort(order).filter((l) => (seen.has(l.jobId) ? false : (seen.add(l.jobId), true)))
+    return counted(list, [...list].sort(order).filter((l) => (seen.has(l.jobId) ? false : (seen.add(l.jobId), true))))
   }
   const placed = onePerJob(inPlace, byDay)
   const next = placed.find((l) => l.suitYmd)
@@ -237,14 +279,27 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   const counsel = toCall.length
   const calledLiens = dueOn.filter((l) => counselCalled.has(l.affidavitId))
   const calledFoot = counselCalledFoot(calledLiens.length)
-  const kept = onePerJob(released, byNumber)
+  // A job keeps one chip a bin, and it is the lien that asks the most of the office (finding 818). The counts and To
+  // do's rows below read every lien, so a second lien of one job is never left out of *Make N release ›*.
+  const firstPerJob = (list: LienFlowLien[], rank: (l: LienFlowLien) => number): LienFlowLien[] => {
+    const best = new Map<string, LienFlowLien>()
+    for (const l of list) {
+      const has = best.get(l.jobId)
+      if (!has || rank(l) < rank(has)) best.set(l.jobId, l)
+    }
+    return counted(list, [...best.values()])
+  }
+  const allReleased = [...released].sort(byNumber)
+  const kept = firstPerJob(released, (l) => (l.note === COPY_TO_MAIL ? 0 : 1)).sort(byNumber)
   // A release with a due day first, the soonest first, then the rest by job number.
   const byReleaseDay = (a: LienFlowLien, b: LienFlowLien) => {
     const x = a.releaseDaysLeft ?? null
     const y = b.releaseDaysLeft ?? null
     return x != null && y != null && x !== y ? x - y : (x == null ? 1 : 0) - (y == null ? 1 : 0) || byNumber(a, b)
   }
-  const waiting = onePerJob(paid, byReleaseDay)
+  const paidRank = (l: LienFlowLien): number => (owedNow.has(l.affidavitId) ? 0 : rowOf.get(l.affidavitId)?.step.step === 'bank' ? 1 : 2)
+  const allPaid = [...paid].sort(byReleaseDay)
+  const waiting = firstPerJob(allPaid, paidRank).sort(byReleaseDay)
   // Every answered lien is listed, two on one job too: an answer is the lien's own, and each must be reachable to take back.
   // Kept in reach for good (v2.9270), so the list can grow long: the newest answer first, then the soonest suit day.
   const answered = [...lapsedAnswered].sort((a, b) => (b.answer?.at ?? '').localeCompare(a.answer?.at ?? '') || byDay(a, b))
@@ -254,16 +309,17 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     return { owes, affidavitId: l.affidavitId, jobId: l.jobId, jobNumber: l.jobNumber, jobName: (row?.jobName ?? '').trim(), paidYmd: row?.step.paid?.ymd ?? '', askedYmd: row?.askedYmd ?? '', dueYmd: owes === 'copy' ? null : l.releaseDueYmd ?? null, daysLeft: owes === 'copy' ? null : l.releaseDaysLeft ?? null, recordedYmd: owes === 'copy' ? row?.step.recordedYmd ?? '' : '' }
   }
   const owed: LienFlowOwed[] = [
-    ...waiting.filter((l) => owedNow.has(l.affidavitId)).map((l) => owedOf(l, 'release')),
-    ...kept.filter((l) => l.note === COPY_TO_MAIL).map((l) => owedOf(l, 'copy')),
-    ...waiting.filter((l) => rowOf.get(l.affidavitId)?.step.step === 'bank').map((l) => owedOf(l, 'bank')),
+    ...allPaid.filter((l) => owedNow.has(l.affidavitId)).map((l) => owedOf(l, 'release')),
+    ...allReleased.filter((l) => l.note === COPY_TO_MAIL).map((l) => owedOf(l, 'copy')),
+    ...allPaid.filter((l) => rowOf.get(l.affidavitId)?.step.step === 'bank').map((l) => owedOf(l, 'bank')),
   ]
   return {
     owed,
+    holds,
     inPlace: placed,
     paid: waiting,
-    toRelease: waiting.filter((l) => owedNow.has(l.affidavitId)).length,
-    copiesToMail: kept.filter((l) => l.note === COPY_TO_MAIL).length,
+    toRelease: allPaid.filter((l) => owedNow.has(l.affidavitId)).length,
+    copiesToMail: allReleased.filter((l) => l.note === COPY_TO_MAIL).length,
     released: kept,
     lapsed: onePerJob(lapsed, byDay),
     lapsedAnswered: answered,

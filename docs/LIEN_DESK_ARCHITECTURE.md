@@ -800,6 +800,11 @@ last_updated: 2026-12-03
 > `releaseMoneyGate` holds that job in red with `why: 'open'`, and the office's boxed override lifts it under the same record as money still open.
 > `releaseHasNoPayment` hands the same reading to the Lien window's head as `releaseNoPayment`, where the path says to record the payment first.
 > The desk's own path still reads `openBalance` alone until punch list #479 step 9.
+> Since v2.9269 (punch list #479 step 9, finding 818) `lienFlowOf` hands back `holds`, what holds each job's release as Payoffs reads it (`lienReleaseHoldOf`: a check not cleared with the gate's own day, or no payment), and `LienDesk` passes the selected job's hold to `buildLienTimelineFromDesk` as `releaseHold`, so the desk's path says the wait where it said *File the release*.
+> `toRelease`, `copiesToMail` and `owed` read every lien of a job, and the job's one chip a bin is the lien that asks the most of the office.
+> That is a release owed, then the bank, then the county, and a copy to mail first among the released.
+> The job's one chip carries `liens`, the count of its liens in that bin when over one, and `lienChipNote` writes the Board's words, like *release owed · 2 liens* (the owner's pick, 2026-12-03).
+> The Book (`lienTimelineBook.ts`) and the affidavit pane build the same path with no hold, since neither reads Payoffs' facts.
 > `releaseWaitNearDue` in `lienPayoffCard.ts` adds one sentence to a place's line when that wait ends within three days of the release's due day or after it (call 5).
 > Since v2.9087 a check is named by `paymentCheckNumber`: the number typed by hand, else the deposit's own `checkNumber`, and never the bank's id that a payment applied from a bank row keeps in `reference_number` (`isBankReference`), in `payWayWords`, both kernels' check sentences and `lienQueuePaymentLabel`.
 > The read is [`checkClearedIo.ts`](../src/lib/jobs/checkClearedIo.ts): sixty days of `checkDeposit` rows, read by `lienPayoffIo.ts` into `LienPayoffFacts.bank` and by the hook `useBankChecks` on the Release of record tab.

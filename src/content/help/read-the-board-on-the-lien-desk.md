@@ -27,6 +27,8 @@ The right column is the lien affidavits. Its first two bins are **Needs the prop
 
 A wide window has a third column, **Liens on record**. *Lien in place*, *Paid awaiting release* and *Lien released* stand in it. An arrow crosses from *Filed · copies to mail* into *Lien in place*. A narrower window keeps two columns. There those three bins stand under *Filed · copies to mail*. A bin has the same name, chips and press in either place.
 
+A job with two filed liens keeps one chip in a bin. The chip shows the lien that asks the most of you. A release that is owed comes first. The chip says the count after its words, like *release owed · 2 liens*. The press on the bin counts every lien, so **Make 2 releases ›** can stand over one chip. To do lists each lien on a row of its own.
+
 One arrow crosses from Sent on the left to Waiting on its notice on the right. The notice on record is the affidavit's gate. When the notice is mailed and recorded, the affidavit moves down to **To send for Master approval**. On a phone the flow is drawn as counts and keeps that arrow. Read [The flow on a phone](#the-flow-on-a-phone).
 
 A bin with a blue left edge has something to do now. Its press is beside its name. Each bin's count sits at its right. A bin with no paper is one quiet line with a zero. An empty bin's name and zero are grey. The column headings are grey too. Red on the Board always means a late day.

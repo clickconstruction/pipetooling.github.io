@@ -429,3 +429,32 @@ describe('the desk’s path reads the notices on record (punch list #415)', () =
     expect(stops(t)).toEqual(['§ 53.056 · Sep · done · sent Nov 12 · dated from the bill'])
   })
 })
+
+describe('the desk’s path knows what holds a release (punch list #479 step 9, finding 818)', () => {
+  const lien = filing({ id: 'f1', job_id: 'j1', kind: 'affidavit', filed_at: '2026-08-10', served_at: '2026-08-12', recording_number: '2026-0412207', county: 'Travis' })
+  const src = { rows: [], items: [], filings: [lien], entry: null, affidavit: null, isSub: false, propertyKind: 'residential' as const, openBalance: 0, todayYmd: TODAY }
+
+  it('says to file the release when nothing holds it, as before', () => {
+    const t = buildLienTimelineFromDesk('j1', src)
+    expect(t.next.words).toBe('Paid — file the release of record.')
+    expect(t.next.act).toEqual({ kind: 'release', label: 'File the release ›' })
+  })
+
+  it('says the release waits for the check, with the day, and offers no press', () => {
+    const t = buildLienTimelineFromDesk('j1', { ...src, releaseHold: { waits: { ymd: '2026-09-30' } } })
+    expect(t.next).toMatchObject({ kind: 'release', words: 'Paid. The release waits for the check to clear Sep 30.', tone: 'amber' })
+    expect(t.waitingOn).toEqual({ who: 'bank', words: 'the check to clear' })
+    expect(t.next.act).toEqual({ kind: 'none', waiting: 'bank' })
+    expect(buildLienTimelineFromDesk('j1', { ...src, releaseHold: { waits: { ymd: null } } }).next.words).toBe('Paid. The release waits for the check to clear.')
+  })
+
+  it('says to record the payment on a job with nothing open and no payment', () => {
+    const t = buildLienTimelineFromDesk('j1', { ...src, releaseHold: { noPayment: true } })
+    expect(t.next.words).toBe('No payment is recorded on this job. Record the payment first.')
+    expect(t.next.act).toEqual({ kind: 'release', label: 'Open the release of record ›' })
+  })
+
+  it('reads no hold while money is still open', () => {
+    expect(buildLienTimelineFromDesk('j1', { ...src, openBalance: 900, releaseHold: { waits: { ymd: '2026-09-30' } } }).next.kind).not.toBe('release')
+  })
+})
