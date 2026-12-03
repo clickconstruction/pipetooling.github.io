@@ -174,6 +174,11 @@ describe('Market, the companies we bid', () => {
     expect(research.loadPermitsOfBuilder).toHaveBeenCalledWith('Austin', 'harborfitouts', TODAY)
     // Austin's permits name a plumber, so the sheet says which.
     expect(within(sheet).getByText(/Plumber they use: Copperline Mechanical on 2\./)).toBeTruthy()
+    // Over Market the sheet offers the company's page, and closes on the way (punch list #465, step 2).
+    const page = within(sheet).getByRole('link', { name: 'Everything they are working on' })
+    expect(page.getAttribute('href')).toBe('/prospects?tab=permits&view=builders&builder=harborfitouts')
+    fireEvent.click(page)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('a fact checked on the builder’s sheet reads the call list’s lookups again (v2.8732)', async () => {

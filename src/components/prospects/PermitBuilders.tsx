@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
@@ -32,7 +32,7 @@ import { byWordWords, openLookAlikes, throughWords, withAnsweredBids } from '../
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import { BuilderNameTies } from './BuilderNameTies'
 import { PermitLookAlikes } from './PermitLookAlikes'
-import { permitsLinkWithBuilder, permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
+import { builderProfileHref, permitsLinkWithBuilder, permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
 import { loadBuildersOf, loadPermitsOfBuilder, markBuilder, pullPermitsBack, saveBuilder } from '../../lib/research/permitResearchIo'
 import { BUILDER_OURS, BUILDER_OURS_WORDS, DEFAULT_BUILDER_SORT, ariaSortOf, barWidth, builderShares, buildersOfOurs, drawnWords, longestShare, oursCounts, pressSort, recordsStartWords, shareWords, sortBuilders, sortMark, type BuilderOurs, type BuilderShare, type BuilderSort, type BuilderSortBy } from '../../lib/research/builderShare'
 import { Money } from '../Money'
@@ -474,7 +474,7 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
  * **Put back** kept the same way. Until that read lands the sheet shows the Google press alone, as it did, so
  * it never says nobody looked before it knows.
  */
-export function BuilderSheet({ row, city, permitCities, authUserId, todayYmd, reach, namesPlumbers, ground, onAnswered, onLookupChecked, onClose, onSaved }: { row: BuilderRow; city: string; /** The cities the name's permits are read in, when the list read more than one. The one city when left out. */ permitCities?: readonly string[]; authUserId: string; todayYmd: string; reach: RecordsReach; /** False where no builder's permits in the city name a plumber: the sheet says nothing of one. */ namesPlumbers: boolean; /** The answers on names. Null before they are read, and before the table is on the database: the section is not drawn. */ ground: BuilderAnswersGround | null; onAnswered: () => void; /** A press on a looked-up fact was kept: a list behind the sheet reads its lookups again. */ onLookupChecked?: () => void; onClose: () => void; onSaved: () => void }) {
+export function BuilderSheet({ row, city, permitCities, authUserId, todayYmd, reach, namesPlumbers, ground, onAnswered, onLookupChecked, pageLink, onClose, onSaved }: { row: BuilderRow; city: string; /** The cities the name's permits are read in, when the list read more than one. The one city when left out. */ permitCities?: readonly string[]; authUserId: string; todayYmd: string; reach: RecordsReach; /** False where no builder's permits in the city name a plumber: the sheet says nothing of one. */ namesPlumbers: boolean; /** The answers on names. Null before they are read, and before the table is on the database: the section is not drawn. */ ground: BuilderAnswersGround | null; onAnswered: () => void; /** A press on a looked-up fact was kept: a list behind the sheet reads its lookups again. */ onLookupChecked?: () => void; /** True where the sheet opens over another view, as on Market: it offers the company's page. Left out on the page itself. */ pageLink?: boolean; onClose: () => void; onSaved: () => void }) {
   const { showToast } = useToastContext()
   const name = builderName(row)
   const [mark, setMark] = useState<BuilderMarkValue | 'none'>(row.mark ?? 'none')
@@ -550,6 +550,13 @@ export function BuilderSheet({ row, city, permitCities, authUserId, todayYmd, re
             <div style={muted}>
               {builderCountWords(row, reachWords(reach, todayYmd))} · last filed {shortDay(row.last_permit_on)}
             </div>
+            {pageLink && (
+              <div style={{ fontSize: '0.875rem', marginTop: 4 }}>
+                <Link to={builderProfileHref(row.key)} onClick={onClose} style={{ color: 'var(--text-link)' }}>
+                  Everything they are working on
+                </Link>
+              </div>
+            )}
           </div>
           <span style={{ flex: '1 1 auto' }} />
           <button type="button" aria-label="Close" onClick={onClose} disabled={saving} style={{ background: 'transparent', border: 0, color: 'var(--text-muted)', width: 36, height: 36, borderRadius: 8, fontSize: 20, lineHeight: 1, cursor: 'pointer' }}>

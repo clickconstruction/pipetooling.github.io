@@ -196,7 +196,11 @@ describe('buildOverview', () => {
     expect(identify(counts).facts).toEqual([{ value: '310', words: 'wait on the skim' }])
     expect(identify({ ...counts, bands: { want: 10, acceptable: 200, not_fit: 100 } }).facts.map((f) => `${f.value} ${f.words}`)).toEqual(['10 We want it', '200 Acceptable', '100 Likely not a fit'])
     // The box opens the sheet the three counts are read against, a quieter press beside Skim permits (step 2).
-    expect(identify(counts).also).toEqual({ label: 'What we want', to: '/prospects?tab=permits&sheet=1' })
+    // And Builders, where a name opens the company's page (punch list #465, step 2).
+    expect(identify(counts).also).toEqual([
+      { label: 'What we want', to: '/prospects?tab=permits&sheet=1' },
+      { label: 'See who is building', to: '/prospects?tab=permits&view=builders' },
+    ])
     expect(funnel(buildOverview(counts, ALL, NOW), 'jobs').steps[1]!.also).toBeUndefined()
   })
 
