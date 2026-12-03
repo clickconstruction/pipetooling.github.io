@@ -20,6 +20,8 @@ import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { paperBoxFloor, paperPressFloor } from '../../lib/documents/agreementsPhonePress'
 import type { PaperSiteColumns } from '../../lib/addresses/paperSite'
 import { SendWindowReadThePaper } from './SendWindowReadThePaper'
+import { SendWindowBlankChips } from './SendWindowBlankChips'
+import { useSendBlankChips } from '../../hooks/useSendBlankChips'
 import { SigningLinkCode } from './SigningLinkCode'
 import { SHOW_CODE_AGAIN_LABEL } from '../../lib/contracts/signingLinkKept'
 import { SigningLinkWindow } from './SigningLinkWindow'
@@ -208,6 +210,8 @@ export function ContractSendWindow({
       }),
     [writtenDocId, quickSendPlan, paperWords, docId, asksWording, wordingAsk],
   )
+  // The blanks of the wording this send carries, each against its value, following the two boxes as they are typed.
+  const blankStrip = useSendBlankChips(paperViews[0]?.source ?? null, { name: signerName, title: signerTitle })
 
   // The signer's portal address, read the way the send function reads it: a saved slug and an unrevoked link.
   useEffect(() => {
@@ -527,6 +531,8 @@ export function ContractSendWindow({
             style={field}
           />
         </label>
+        {/* The paper's blanks against what each reads now, under the two boxes that fill the signer's (way B's last step). */}
+        <SendWindowBlankChips strip={blankStrip} />
         {party?.unlisted ? (
           <label style={{ display: 'block', marginTop: '0.75rem', fontSize: '0.8125rem' }}>
             <span style={{ fontWeight: 600 }}>Company (optional)</span>
@@ -683,6 +689,11 @@ export function ContractSendWindow({
         {error ? (
           <p role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>
             {error}
+          </p>
+        ) : blankStrip.state === 'read' && blankStrip.held && !unsent ? (
+          // A blank is known to be empty: the press stays live and will answer with the hold, and this says so first.
+          <p role="status" data-testid="contract-send-blank-held" style={{ color: 'var(--text-amber-700)', fontSize: '0.875rem', margin: '0 0 0.6rem' }}>
+            {blankStrip.held}
           </p>
         ) : null}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>

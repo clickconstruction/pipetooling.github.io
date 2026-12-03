@@ -8,6 +8,7 @@ import { blankValuesNow, type BlankAdmin } from '../../../supabase/functions/_sh
 import { LINK_WINDOW_ROAD, blankHoldReasons, blankSendHoldWords, type BlankHoldRoad } from './blankSendHold'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 import { BLANK_WORDS, blanksIn, missingBlanks, type BlankSource } from './plainPaperBlanks'
+import { NO_ROW_GROUND, type SendBlankGround } from './sendBlankChips'
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { QuickSendBookRow, QuickSendPlan } from '../contractsQuickSend'
@@ -441,6 +442,31 @@ export async function readPaperWords(documentId: string): Promise<{ body: string
   const row = await withSupabaseRetry(async () => supabase.from('person_contract_documents').select('signing_body_html, signing_body_format').eq('id', documentId).single(), 'read the paper’s words')
   const words = row as unknown as { signing_body_html: string | null; signing_body_format: string | null }
   return { body: words.signing_body_html ?? '', format: (words.signing_body_format ?? '').trim() || 'html' }
+}
+
+/**
+ * What the send window's strip of blanks stands on (`sendBlankChips.ts`): the paper's words and the value each of its
+ * blanks reads now, through the functions' own helper under the sender's row security, as the hold at the press reads
+ * them. A saved copy is read from its row. A send with no row yet gives the words it will write, and only the
+ * company's blanks can be read: the signer's come from the window's boxes and the site's wait for the row. Throws when
+ * a copy or a value cannot be read, and the strip then says so. The press makes its own read and holds on its own.
+ */
+export async function readSendBlankGround(source: { kind: 'copy'; docId: string } | { kind: 'held'; words: { body: string; format: string } }): Promise<{ words: { body: string; format: string }; ground: SendBlankGround }> {
+  if (source.kind === 'held') {
+    const held = blanksIn(source.words.body)
+    const values = held.length > 0 && PLAIN_BLANKS_ARE_FILLED ? await blankValuesNow(supabase as unknown as BlankAdmin, {}, held) : {}
+    return { words: source.words, ground: { ...NO_ROW_GROUND, values } }
+  }
+  const { data, error } = await supabase.from('person_contract_documents').select(BLANK_HOLD_COLUMNS).eq('id', source.docId).maybeSingle()
+  if (error) throw error
+  const row = data as BlankHoldRow | null
+  if (!row) throw new Error('This paper could not be read.')
+  const held = blanksIn(row.signing_body_html)
+  const values = held.length > 0 && PLAIN_BLANKS_ARE_FILLED ? await blankValuesNow(supabase as unknown as BlankAdmin, row, held) : {}
+  return {
+    words: { body: row.signing_body_html ?? '', format: (row.signing_body_format ?? '').trim() || 'html' },
+    ground: { hasRow: true, values, facts: { siteNamed: Boolean(row.job_required_paper_id || row.site_address_key || row.site_development_id), addressCanPrint: Boolean(row.site_address_key && row.site_address) } },
+  }
 }
 
 function keptSignerOf(doc: PaperSendRow): KeptSigner {

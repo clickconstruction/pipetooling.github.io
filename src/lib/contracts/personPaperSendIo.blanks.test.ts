@@ -50,7 +50,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { materializeQuickSendRow, readLinkBlankHold, sendPersonPaperForSignature } from './personPaperSendIo'
+import { materializeQuickSendRow, readLinkBlankHold, readSendBlankGround, sendPersonPaperForSignature } from './personPaperSendIo'
 import { PLAIN_BLANKS_ARE_FILLED } from './plainBlanksLive'
 
 // Placeholder words, made-up names and a 555-01xx number. No agreement wording is in a test.
@@ -194,5 +194,43 @@ describe('what the signing link’s window reads of a paper’s blanks', () => {
     expect(reads.map((r) => r.table)).toEqual(['person_contract_documents'])
     tables = {}
     expect(await readLinkBlankHold('pcd-1')).toBeNull()
+  })
+})
+
+describe('readSendBlankGround, what the send window’s strip of blanks stands on', () => {
+  beforeEach(() => {
+    reads.length = 0
+    writes.length = 0
+    tables = {}
+    lists = {}
+  })
+
+  it.runIf(PLAIN_BLANKS_ARE_FILLED)('reads a saved copy’s words, its values and whether it names a site, and writes nothing', async () => {
+    tables = { person_contract_documents: () => copy({ ...AT_ADDRESS, signer_name: 'Sam Marlow' }), site_secrecy: () => SITE }
+    const got = await readSendBlankGround({ kind: 'copy', docId: 'pcd-1' })
+    expect(got.words.format).toBe('html')
+    expect(got.words.body).toContain('{code_name}')
+    expect(got.ground.hasRow).toBe(true)
+    expect(got.ground.values).toEqual({ code_name: 'Sample Site A', signer_name: 'Sam Marlow' })
+    expect(got.ground.facts).toEqual({ siteNamed: true, addressCanPrint: true })
+    expect(writes).toEqual([])
+  })
+
+  it('throws for a copy that cannot be read, so the strip draws nothing', async () => {
+    await expect(readSendBlankGround({ kind: 'copy', docId: 'gone' })).rejects.toThrow('This paper could not be read.')
+  })
+
+  it.runIf(PLAIN_BLANKS_ARE_FILLED)('reads only the company’s values for a send with no row yet, and no copy or site', async () => {
+    lists = { app_settings: [{ key: 'secrecy_company_legal_name_v1', value_text: 'Sample Plumbing LLC' }] }
+    const got = await readSendBlankGround({ kind: 'held', words: { body: 'By {company_name} and {signer_name} at {code_name}.', format: 'plain' } })
+    expect(got.ground.hasRow).toBe(false)
+    expect(got.ground.values).toEqual({ company_name: 'Sample Plumbing LLC' })
+    expect(reads.map((r) => r.table)).toEqual(['app_settings'])
+  })
+
+  it('reads nothing at all for words that hold no blank', async () => {
+    const got = await readSendBlankGround({ kind: 'held', words: { body: 'Placeholder words.', format: 'plain' } })
+    expect(got.ground.values).toEqual({})
+    expect(reads).toEqual([])
   })
 })
