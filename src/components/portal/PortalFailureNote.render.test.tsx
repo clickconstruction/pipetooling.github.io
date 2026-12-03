@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { PortalFailureNote } from './PortalFailureNote'
 import { portalFailure, portalFailureFromAnswer } from '../../lib/portal/portalFailure'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 const PHONE = '(512) 555-0101'
 
@@ -32,6 +33,14 @@ describe('PortalFailureNote', () => {
     expect(screen.getByText("We couldn't record that. Please call the office.")).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     expect(screen.getByRole('link', { name: 'Call the office' }).getAttribute('href')).toBe('tel:+15125550101')
+  })
+
+  it('Call the office is a press a finger can hit: the height of Try again beside it (finding 828)', () => {
+    render(<PortalFailureNote failure={portalFailure('refused', 'send', 'en', { phone: PHONE })} />)
+    const call = screen.getByRole('link', { name: 'Call the office' })
+    expect(call.style.minHeight).toBe(`${PHONE_PRESS_MIN_HEIGHT}px`)
+    expect(call.style.display).toBe('inline-flex')
+    expect(call.style.alignItems).toBe('center')
   })
 
   it('in Spanish, with no number: asks them to try later, and offers no call', () => {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
 import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
-import { bidDayJobWords, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
+import { bidDayJobWords, bidDaySeenFromDb, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
 import { fetchBidLabelNames, fetchKeptBidDays, type BidDayBidNameRow, type BidDayKeptDbRow } from '../lib/clock/bidDayLabelsIo'
 import { formatBidLedgerNumberLabel, formatBidLedgerShortLine, resolveBidLedgerPrefix, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
@@ -17,6 +17,12 @@ export type SessionBidDay = {
   jobWords: string | null
 }
 
+/** What the hook reads of a session. A `ClockSessionRow` fits, and so does a day editor's session with its person. */
+export type BidDaySession = Pick<
+  ClockSessionRow,
+  'id' | 'user_id' | 'work_date' | 'clocked_in_at' | 'clocked_out_at' | 'rejected_at' | 'revoked_at' | 'notes' | 'bid_id' | 'job_ledger_id'
+>
+
 type Loaded = { key: string; rows: BidDayKeptDbRow[]; names: BidDayBidNameRow[]; jobs: Map<string, string>; officeJobId: string | null }
 
 const dayKey = (userId: string, workDate: string) => `${userId}|${workDate}`
@@ -28,7 +34,7 @@ const dayKey = (userId: string, workDate: string) => `${userId}|${workDate}`
  * job's id so a session on it can say Bids in the job's place. A read that fails answers nothing, and every row draws
  * its note as it always has.
  */
-export function useSessionsBidDay(sessions: readonly ClockSessionRow[], prefixMap: LedgerPrefixMap): (sessionId: string) => SessionBidDay | undefined {
+export function useSessionsBidDay(sessions: readonly BidDaySession[], prefixMap: LedgerPrefixMap): (sessionId: string) => SessionBidDay | undefined {
   const span = useMemo(() => {
     const users = [...new Set(sessions.map((s) => s.user_id).filter(Boolean))].sort()
     const days = sessions.map((s) => s.work_date).filter(Boolean).sort()
@@ -94,12 +100,12 @@ export function useSessionsBidDay(sessions: readonly ClockSessionRow[], prefixMa
         seenSeconds: r.seen_seconds,
         tabs: r.tabs ?? [],
         changes: r.changes ?? 0,
-        // Where in the day each bid was seen is not read yet: a row draws its label and no block on a bar.
-        seen: null,
+        // Null on a row kept before the stretches were saved: it draws its label and no block on a bar.
+        seen: bidDaySeenFromDb(r.seen),
       })
       rowsByDay.set(key, list)
     }
-    const sessionsByDay = new Map<string, ClockSessionRow[]>()
+    const sessionsByDay = new Map<string, BidDaySession[]>()
     for (const s of sessions) {
       const key = dayKey(s.user_id, s.work_date)
       if (!rowsByDay.has(key)) continue

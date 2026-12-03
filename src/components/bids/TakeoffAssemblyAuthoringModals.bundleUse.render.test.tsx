@@ -52,8 +52,7 @@ function Harness({ fromFixture }: { fromFixture: boolean }) {
       takeoffNewTemplateBundleUse={choice}
       setTakeoffNewTemplateBundleUse={setChoice}
       takeoffRoughPartLines={[]}
-      setTakeoffRoughPartLines={() => {}}
-      insertRoughBundleLine={async () => {
+      replaceRowLinesWithBundle={async () => {
         throw new Error('the test never saves')
       }}
       editTemplateModalOpen={false}

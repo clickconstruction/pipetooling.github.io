@@ -51,6 +51,7 @@ import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contra
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
 import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
+import { paperSignedDay } from '../../lib/contracts/paperSignedDay'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { ContractQuickSendPicker } from './ContractQuickSendPicker'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -137,6 +138,9 @@ export type PeopleContractsTabProps = {
   /** Punch list #188 row 60 (v2.6761): the Forms tab of the Contract library — the controller with a dev. */
   canUseFormStudio?: boolean
 }
+
+/** Finding 839: why the four filter presses are dead while a search is typed. One line under them, where a phone shows it. */
+const CONTRACTS_FILTER_HELD_WORDS = 'Search looks across everyone. Clear the search to filter.'
 
 export default function PeopleContractsTab({ people, users, archived = NO_ARCHIVED_ROSTER, canDeletePeopleContracts, currentUserId, canUseFormStudio = false }: PeopleContractsTabProps) {
   const { role: authRole } = useAuth()
@@ -327,6 +331,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   const [contractSignedRecordModalDocId, setContractSignedRecordModalDocId] = useState<string | null>(null)
   const contractAddDocTabBaseId = useId()
   const contractsTabSearchInputId = useId()
+  const contractsFilterHeldLineId = useId()
   /** Assign packets modal (v2.1411): multi-select with a consequences line; Unassign lives behind each assigned row's ⋯ menu. */
   const [assignPacketsSelectedIds, setAssignPacketsSelectedIds] = useState<Set<string>>(new Set())
   const [assignPacketsSaving, setAssignPacketsSaving] = useState(false)
@@ -1933,7 +1938,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                           <span style={{ fontWeight: 600, color: 'var(--text-strong)', minWidth: 140 }}>{q.personName}</span>
                           <span style={{ color: 'var(--text-muted)', flex: 1 }}>
                             {q.documentName}
-                            {q.signedAt ? ` · signed ${q.signedAt.slice(0, 10)}` : ''}{/* tz-ok: person_contract_documents.signed_at is a date column */}
+                            {q.signedAt ? ` · signed ${paperSignedDay(q.signedAt)}` : ''}
                             {/^Form I-9/i.test(q.documentName) ? ' · Section 2 is due within 3 business days of the first day of work' : ''}
                           </span>
                           <button type="button" onClick={() => setOfficeModalDocId(q.id)} style={{ padding: '0.3rem 0.7rem', fontWeight: 700, fontSize: '0.8125rem' }}>
@@ -1945,7 +1950,13 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                   </section>
                 )
               })()}
-              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: '0.75rem' }} role="group" aria-label="Filter people by contract status">
+              {/* Finding 839: the four go dead while a search is typed. One line under them says why, in view on a phone, where a title never shows. */}
+              <div
+                style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', marginBottom: contractsSearchNormalized ? '0.3rem' : '0.75rem' }}
+                role="group"
+                aria-label="Filter people by contract status"
+                aria-describedby={contractsSearchNormalized ? contractsFilterHeldLineId : undefined}
+              >
                 {(
                   [
                     { key: 'attention', label: `Needs attention · ${contractsRosterBuckets.totals.attention}` },
@@ -1961,7 +1972,6 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                       type="button"
                       aria-pressed={active}
                       disabled={!!contractsSearchNormalized}
-                      title={contractsSearchNormalized ? 'Search looks across everyone; clear it to filter' : undefined}
                       onClick={() => setContractsRosterFilter(key)}
                       style={{
                         padding: '0.3rem 0.7rem',
@@ -1989,6 +1999,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                   </button>
                 ) : null}
               </div>
+              {contractsSearchNormalized ? (
+                <p id={contractsFilterHeldLineId} data-contracts-filter-held-line style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', lineHeight: 1.4, color: 'var(--text-muted)' }}>
+                  {CONTRACTS_FILTER_HELD_WORDS}
+                </p>
+              ) : null}
               {contractsSearchNormalized && contractDocumentSearchLines.length > 0 ? (
                 <div
                   role="region"
@@ -2185,7 +2200,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                               : '',
                                             doc && doc.lineage_version > 1 ? `v${doc.lineage_version}` : '',
                                             appliedLabel ? `applied ${appliedLabel}${appliedCustom ? ' (set manually)' : ''}` : '',
-                                            doc?.signed_at ? `signed ${doc.signed_at}` : '',
+                                            doc?.signed_at ? `signed ${paperSignedDay(doc.signed_at)}` : '',
                                             doc?.signing_for?.trim() ? COMPANY_PAPER_WORDS.signingFor(doc.signing_for.trim()) : '',
                                           ].filter(Boolean)
                                           return (
@@ -2339,7 +2354,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                                               <td style={{ padding: '0.5rem' }}>
                                                 <ContractStatusChip status={doc?.status ?? 'unsent'} label={personPaperChipLabel(doc)} title={personPaperChipTip(doc)} />
                                                 {doc?.signed_at ? (
-                                                  <div style={{ marginTop: '0.15rem', fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{doc.signed_at}</div>
+                                                  <div style={{ marginTop: '0.15rem', fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{paperSignedDay(doc.signed_at)}</div>
                                                 ) : null}
                                               </td>
                                               <td style={{ padding: '0.5rem' }}>

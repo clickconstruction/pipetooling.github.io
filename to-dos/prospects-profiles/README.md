@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · nothing built
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · nothing built
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -14,7 +14,7 @@ summary: >
   them into one page a name, one call for every job, and a share for every company.
 next: Step 1. On the Builders list, the two shares beside each name, of the dollars declared and of the permits, sorting on any column, and the three chips Everyone, Ours and Not ours yet.
 size: L as a train of six (M · M · M · M · S · M)
-blocker: Nothing. The share's measure is answered.
+blocker: Nothing. All seven calls are answered.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
 ---
 
@@ -123,6 +123,8 @@ Card #464 has a robot research the builder behind a wanted permit, and writes a 
 5. **What a person's page may hold.** The pick: only what the permits say. The name, the company on the line, and the jobs. No lookup, no mark and no notes on a person.
 6. **Who sees profiles.** The pick: everyone who reads permits today, the office and the estimators.
 7. **Whether one call may answer a job nobody has skimmed.** The pick: yes. A job the builder says is open to us goes to Pursuing with the call as its reason, and the skim never sees it. A job they say has a plumber is closed the same way.
+
+**Answered on 2026-12-02.** Asked on a question card, *Does that take all six picks on its open calls?*, the answer was *Yes, all six*. Calls 2 to 7 stand as picked. The window is twelve months. A name is ours by a bid from us in two years or by a person's word. A profile covers all five cities at once. A person's page holds only what the permits say. Everyone who reads permits today sees profiles. One call may answer a job nobody skimmed.
 
 ## Where it plugs in
 

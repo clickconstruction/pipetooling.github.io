@@ -79,6 +79,7 @@ import { useMyTimeSplitEditor } from './my-time-day-editor/useMyTimeSplitEditor'
 import { useMyTimeBoundaryGestures } from './my-time-day-editor/useMyTimeBoundaryGestures'
 import { useMyTimeDaySessions } from './my-time-day-editor/useMyTimeDaySessions'
 import { rejectClockSession } from '../lib/rejectClockSession'
+import { MyTimeDayBids } from './my-time-day-editor/MyTimeDayBids'
 import { MyTimeDayTimelineBody } from './my-time-day-editor/MyTimeDayTimelineBody'
 import { formatDurationMs } from './my-time-day-editor/myTimeDayEditorDatetime'
 import {
@@ -1237,6 +1238,7 @@ export function DashboardMyTimeDayEditorModal({
                 {layoutModeToggleEl}
               </div>
             ) : null}
+            <MyTimeDayBids userId={effectiveSubjectUserId} editingSelf={editingSelf} sessions={sortedSessions} />
             <MyTimeDayTimelineBody
               myTimeCompactLayout={myTimeCompactLayout}
               editorInitialized={editorInitialized}

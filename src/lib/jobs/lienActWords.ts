@@ -23,7 +23,7 @@ import type { LienNextUpAction } from './lienNextUp'
 import { LIEN_RUN_ACT } from './lienRunWords'
 import { lienLeaderWords } from './lienApprovalWait'
 
-export type LienActPaper = 'notice' | 'affidavit' | 'retainage' | 'release'
+export type LienActPaper = 'notice' | 'affidavit' | 'retainage' | 'release' | 'suit'
 
 export type LienAct = {
   /** The line's words: "Draft the affidavit". */
@@ -51,7 +51,7 @@ export type LienActInput = {
 
 const act = (words: string, why: string, over: Partial<Pick<LienAct, 'dated' | 'under'>> = {}): LienAct => ({ words, why, dated: true, under: '', ...over })
 
-const PAPER_NAME: Record<LienActPaper, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice', release: 'release' }
+const PAPER_NAME: Record<LienActPaper, string> = { notice: 'notice', affidavit: 'affidavit', retainage: 'retainage notice', release: 'release', suit: 'lien' }
 
 /** The affidavit is held by its property facts: the one fact when one is missing, the record when several are. */
 function gateAct(missing: ReadonlyArray<LienAffidavitGateKey>, notice: Pick<LienActInput, 'noticeStanding' | 'waitingOn'> = {}): LienAct {
@@ -144,6 +144,7 @@ export function lienActFor(input: LienActInput): LienAct | null {
     case 'make_release':
     case 'mail_release_copy':
     case 'await_bank':
+    case 'call_counsel':
       return null
   }
 }

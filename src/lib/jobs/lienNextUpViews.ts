@@ -91,6 +91,8 @@ const ACT_OF: Record<LienNextUpAction, Exclude<LienActSection, 'waiting'>> = {
   make_release: 'follow',
   mail_release_copy: 'follow',
   await_bank: 'follow',
+  // Counsel is called about a filed lien nobody paid (v2.9207): a follow-up, beside the release rows.
+  call_counsel: 'follow',
 }
 
 /** The section of To do a row stands in. A row with no press for this viewer waits on someone else, whatever it asks. */

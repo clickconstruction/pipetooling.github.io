@@ -142,7 +142,7 @@ export function WriteupEditorModal({ open, onClose, mode, row, templates, userOp
                 subject_user_id: subjectUserId,
                 filled_by_user_id: authUserId,
                 status: 'draft',
-                answers: validated.answers as Json,
+                answers: validated.answers as NonNullable<Json>,
               })
               .select('id')
               .single(),
@@ -158,7 +158,7 @@ export function WriteupEditorModal({ open, onClose, mode, row, templates, userOp
             supabase
               .from('writeups')
               .update({
-                answers: validated.answers as Json,
+                answers: validated.answers as NonNullable<Json>,
                 updated_at: new Date().toISOString(),
               })
               .eq('id', localId)
@@ -206,7 +206,7 @@ export function WriteupEditorModal({ open, onClose, mode, row, templates, userOp
               filled_by_user_id: authUserId,
               status: 'submitted',
               disclosure,
-              answers: validated.answers as Json,
+              answers: validated.answers as NonNullable<Json>,
               submitted_at: submittedAt,
             }),
           'insert writeup submitted'
@@ -219,7 +219,7 @@ export function WriteupEditorModal({ open, onClose, mode, row, templates, userOp
               .update({
                 status: 'submitted',
                 disclosure,
-                answers: validated.answers as Json,
+                answers: validated.answers as NonNullable<Json>,
                 submitted_at: submittedAt,
                 updated_at: submittedAt,
               })

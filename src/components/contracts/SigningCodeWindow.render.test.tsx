@@ -519,6 +519,37 @@ describe('a code lives only while its window shows', () => {
     expect(world.ended).toHaveLength(1)
   })
 
+  it('keeps the cursor in the window after End the code, on the note and on no press (finding 838)', async () => {
+    open()
+    await shown()
+    const press = screen.getByTestId('signing-code-end')
+    press.focus()
+    expect(document.activeElement).toBe(press)
+    fireEvent.click(press)
+    const ended = await screen.findByTestId('signing-code-ended')
+    await waitFor(() => expect(document.activeElement).toBe(ended))
+    expect(screen.getByTestId('signing-code-window').contains(document.activeElement)).toBe(true)
+    // Never a press: Show a new code would make a code at a stray Enter.
+    expect(document.activeElement).not.toBe(within(ended).getByRole('button', { name: 'Show a new code' }))
+    expect(world.made).toHaveLength(1)
+  })
+
+  it('moves the cursor to the note when the code ends by itself under it, and leaves one still in the window', async () => {
+    open()
+    await shown()
+    screen.getByTestId('signing-code-end').focus()
+    world.code = { ...world.code, ended_at: new Date().toISOString() }
+    const ended = await screen.findByTestId('signing-code-ended')
+    await waitFor(() => expect(document.activeElement).toBe(ended))
+    const close = screen.getByRole('button', { name: 'Close' })
+    close.focus()
+    fireEvent.click(within(ended).getByRole('button', { name: 'Show a new code' }))
+    await shown()
+    world.code = { ...world.code, ended_at: new Date().toISOString() }
+    await screen.findByTestId('signing-code-ended')
+    expect(screen.getByTestId('signing-code-window').contains(document.activeElement)).toBe(true)
+  })
+
   it('ends when the tab goes away, sent so it outlives the page', async () => {
     open()
     await shown()

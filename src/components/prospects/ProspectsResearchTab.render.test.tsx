@@ -45,7 +45,7 @@ const streetView = vi.hoisted(() => ({
   googleStreetViewPanoUrl: (lat: number, lng: number) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lng}`,
 }))
 vi.mock('../../lib/fetchStreetViewPreview', () => streetView)
-vi.mock('../../hooks/useOfficeAnchor', () => ({ useOfficeAnchor: () => null }))
+vi.mock('../../hooks/useOfficeAnchor', () => ({ useOfficeAnchor: () => null, useOfficeAnchorState: () => ({ anchor: null, settled: true }) }))
 vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => false }))
 // The map canvases are lazy and heavy; a list of pin buttons drives the same callbacks (the Bid Board smoke's stand-in).
 vi.mock('../map/PinsMapGoogleCanvas', () => ({ default: () => <div data-testid="google-canvas" /> }))
@@ -314,7 +314,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
       await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
       // The row with a plumbing permit never enters the deck; the one that waits says why it leads.
-      expect(screen.getByText('No plumber yet · a builder we won with · $1.4M')).toBeTruthy()
+      expect(screen.getByText(/A builder we won with\./)).toBeTruthy()
       expect(screen.queryByText('300 HOPKINS ST')).toBeNull()
       expect(io.loadResearchPermits).toHaveBeenCalledWith('San Antonio', '2000-01-01', false)
       // The county's owner of record fills the Property line for the top card.
@@ -336,6 +336,48 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Ledger' }))
       await waitFor(() => expect(io.recordVerdict).toHaveBeenCalledTimes(1))
       expect(io.recordVerdict).toHaveBeenCalledWith({ permitId: 'p1', verdict: 'not_for_us', reason: 'Passed on the skim: too far.', lookAgainOn: null, prospectId: null, userId: 'u1', reasonCode: 'too_far', forUserId: null })
+    })
+
+    it('says its band on a chip and in three lines, and a band press narrows the deck (punch list #464)', async () => {
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      // Three presses over the deck, each with its count. None is lit, so the deck is the one it always was.
+      const group = screen.getByRole('group', { name: 'What we want, in three bands' })
+      const presses = within(group).getAllByRole('button')
+      expect(presses.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false'])
+      const counted = presses.map((b) => Number((b.getAttribute('aria-label') ?? '').split(' ')[0]))
+      expect(counted.reduce((a, b) => a + b, 0)).toBe(1)
+      // The card reads the same three lines, each with its own first word.
+      expect(screen.getByText('Fits.')).toBeTruthy()
+      expect(screen.getByText('Missing.')).toBeTruthy()
+      expect(screen.getByText('Watch for.')).toBeTruthy()
+      // A press on a band that holds nothing says so, and one press deals every permit again.
+      const emptyAt = counted.indexOf(0)
+      const emptyPress = presses[emptyAt]
+      if (!emptyPress) throw new Error('one band holds nothing on a deck of one')
+      fireEvent.click(emptyPress)
+      const after = within(screen.getByRole('group', { name: 'What we want, in three bands' })).getAllByRole('button')
+      expect(after.map((b) => b.getAttribute('aria-pressed'))).toEqual([0, 1, 2].map((i) => String(i === emptyAt)))
+      expect(screen.getByText(/^Nothing waiting on a skim in /)).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Show every permit' }))
+      expect(screen.getByText('Fits.')).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
+    it('waits for our history with the names before it draws a count, and stands without it when the read fails (finding 853)', async () => {
+      const lands: Array<{ resolve: (h: Map<string, unknown>) => void; reject: (e: unknown) => void }> = []
+      io.loadContactHistory.mockReset().mockImplementation(() => new Promise((resolve, reject) => lands.push({ resolve, reject })))
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      await waitFor(() => expect(lands.length).toBeGreaterThan(0))
+      // The permits are in and the history is not: no count is said yet, so none is taken back.
+      expect(screen.getByText('Reading the permits…')).toBeTruthy()
+      expect(screen.queryByRole('group', { name: 'What we want, in three bands' })).toBeNull()
+      // A read that fails still ends the wait.
+      for (const l of lands) l.reject(new Error('the read timed out'))
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      expect(within(group).getAllByRole('button')).toHaveLength(3)
+      expect(screen.queryByText('Reading the permits…')).toBeNull()
     })
 
     it('answers by arrow key on a desk, and Dig in opens the kept ones', async () => {
@@ -417,7 +459,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       expect(screen.getByText('Good')).toBeTruthy()
       await waitFor(() => expect(screen.getByText(`4 permits ${SINCE}. 2 have no plumber yet.`)).toBeTruthy())
       // The mark lifts the card and says so.
-      expect(screen.getByText('No plumber yet · a builder marked Good · a builder we won with')).toBeTruthy()
+      expect(screen.getByText(/A builder we won with, marked Good\./)).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Investigate' }))
       await waitFor(() => expect(screen.getByText('Investigating. Who?')).toBeTruthy())
       fireEvent.click(screen.getByRole('button', { name: 'Sam' }))
@@ -532,7 +574,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         io.loadResearchPermits.mockResolvedValue([samPassed()])
         renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
         fireEvent.click(await screen.findByRole('button', { name: 'Second look: 1 passed by someone else' }))
-        expect(screen.getByText(/^Passed by Sam, .*: too far$/)).toBeTruthy()
+        expect(await screen.findByText(/^Passed by Sam, .*: too far$/)).toBeTruthy()
         expect(screen.getByText('60 MILLRACE ROW, 78245')).toBeTruthy()
 
         fireEvent.click(screen.getByRole('button', { name: 'Pass' }))
@@ -553,7 +595,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         io.loadResearchPermits.mockResolvedValue([samPassed()])
         renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
         fireEvent.click(await screen.findByRole('button', { name: 'Second look: 1 passed by someone else' }))
-        fireEvent.click(screen.getByRole('button', { name: 'Investigate' }))
+        fireEvent.click(await screen.findByRole('button', { name: 'Investigate' }))
         expect(screen.getByRole('button', { name: 'Investigating 1' })).toBeTruthy()
         expect(screen.getByRole('button', { name: 'Closed 0' })).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
@@ -579,7 +621,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
         renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
         expect(await screen.findByText('Nothing waiting on a skim.')).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: 'Second look · 1 someone else passed' }))
-        expect(screen.getByText(/^Passed by Sam/)).toBeTruthy()
+        expect(await screen.findByText(/^Passed by Sam/)).toBeTruthy()
       })
     })
 

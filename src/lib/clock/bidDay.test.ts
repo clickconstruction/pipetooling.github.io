@@ -274,9 +274,42 @@ describe('what the press keeps', () => {
 
   it('keeps every row of the upper shelf, kept or off, and leaves an opened bid alone', () => {
     expect(bidDayEntries(list)).toEqual([
-      { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2 },
-      { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0 },
+      { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2, seen: [[Date.parse(at('17:00')) / 1000, 300]] },
+      { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0, seen: [] },
     ])
+  })
+
+  it('keeps where in the day each bid was seen: each five minutes with its seconds, oldest first', () => {
+    const day = readBidDay(
+      payload({
+        // Three changes in a row with no beat: the two ends are half of five minutes, the middle all of it.
+        changes: [
+          { bid_id: B412, at: at('15:10'), own: 1, app: 0, tables: ['bids_count_rows'] },
+          { bid_id: B412, at: at('15:00'), own: 1, app: 0, tables: ['bids_count_rows'] },
+          { bid_id: B412, at: at('15:05'), own: 2, app: 0, tables: ['bids_count_rows'] },
+        ],
+        beats: [
+          { bid_id: B398, tab: 'pricing', at: at('14:00'), seconds: 45 },
+          { bid_id: B398, tab: 'pricing', at: at('16:30'), seconds: 200 },
+          { bid_id: B398, tab: 'labor', at: at('16:30'), seconds: 200 },
+        ],
+      }),
+    )
+    const sec = (hhmm: string) => Date.parse(at(hhmm)) / 1000
+    expect(day?.bids.find((b) => b.bidId === B412)?.pieces).toEqual([
+      [Date.parse(at('15:00')), 150],
+      [Date.parse(at('15:05')), 300],
+      [Date.parse(at('15:10')), 150],
+    ])
+    // B398 was only opened, so the person ticks it onto the list. Its second stretch is capped at five minutes.
+    const kept = bidDayEntries(buildBidDayList(day, new Map([[B398, 'kept']]), [], names))
+    expect(kept.find((e) => e.bid_id === B398)?.seen).toEqual([
+      [sec('14:00'), 45],
+      [sec('16:30'), 300],
+    ])
+    expect(kept.find((e) => e.bid_id === B412)?.seen.map(([, seconds]) => seconds)).toEqual([150, 300, 150])
+    // What a row keeps adds up to the size it shows.
+    for (const e of kept) expect(e.seen.reduce((sum, [, seconds]) => sum + seconds, 0)).toBe(e.seen_seconds)
   })
 })
 

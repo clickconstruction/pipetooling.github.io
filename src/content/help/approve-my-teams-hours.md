@@ -97,6 +97,10 @@ A label with a solid edge is a bid the person changed. A label with a dashed edg
 Each label says what was done, such as *priced* or *counted*. A size shows only from five minutes up.
 :::
 
+Under the line is a bar as long as the session. A coloured block marks where a bid was in front. Grey is time the app did not see. The hours are written under the bar.
+
+The line also says how much of the session the app saw. It reads like **Seen in Bids for 1 hour 20 minutes of 7h 29m.** A list kept before the bar was built draws no bar.
+
 The first three labels show. Press {{button:outline|All 9 bids}} to see the rest. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid.
 
 What the person typed at clock out shows under the labels. The note starts with the person's first name, like **Dana wrote:**.

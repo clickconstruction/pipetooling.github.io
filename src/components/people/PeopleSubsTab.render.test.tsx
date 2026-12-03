@@ -92,6 +92,17 @@ describe('PeopleSubsTab unattributed panel', () => {
     expect(heading.closest('table')).toBeTruthy()
     expect(heading.closest('tr')?.previousElementSibling?.textContent).toContain('Jesse Ramos')
   })
+
+  it('names the press that files a document File a document, and the empty words name it too (finding 841)', async () => {
+    renderWithProviders(<PeopleSubsTab />)
+    fireEvent.click(await screen.findByRole('button', { name: /Documents \(0\)/ }))
+    const press = screen.getByRole('button', { name: '+ File a document' })
+    expect(screen.queryByRole('button', { name: /Add document/ })).toBeNull()
+    expect(screen.getByText('No documents yet. + File a document files a COI or a W-9. Send a contract from the Contracts tab.')).toBeTruthy()
+    // The press opens the shared form, which wears the same name.
+    fireEvent.click(press)
+    expect(screen.getByLabelText('File a document for Jesse Ramos')).toBeTruthy()
+  })
 })
 
 describe('PeopleSubsTab: a sheet with several names (v2.7169)', () => {
