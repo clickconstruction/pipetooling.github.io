@@ -54116,6 +54116,20 @@ export type Database = {
           updated_at: string
         }[]
       }
+      list_schedule_bid_days: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          bid_id: string
+          bid_number: string
+          changed: boolean
+          project_name: string
+          service_type_id: string
+          source: string
+          tab: string
+          user_id: string
+          work_date: string
+        }[]
+      }
       list_schedule_blocks_for_share: {
         Args: { p_end: string; p_start: string; p_viewer: string }
         Returns: {
