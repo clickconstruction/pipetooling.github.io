@@ -4507,6 +4507,7 @@ Rows removed before the ledger began come from the delete archive, for a dev, an
 A removed row has **Put back** too (v2.5079, `restore_bid_removed_row`), for whoever can edit the bid: it comes back with what was removed with it.
 **Undo** (v2.5098) on an action (one line with its own Put back keeps that instead) takes the whole action back in one press: its changed values, its removed rows, and the rows it added, which go to the delete archive and have Put back there.
 It is off, with the reason said, when a later change hangs on a row it added.
+The chip **On the clock** (v2.9288, punch list #469) lists the bid's kept days from `bid_day_entries`, one line a person a day with what was done and the size the app saw, for whoever the row policies hand the rows to (`lib/bids/bidOnTheClock.ts`).
 
 **Database**: `bid_changes`, `list_bid_history` · kernel `lib/bids/bidHistory.ts`
 
