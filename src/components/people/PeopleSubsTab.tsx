@@ -49,7 +49,7 @@ import { MoneyText } from '../Money'
  *
  * The per-sub Documents expander is the compliance micro-editor: set a
  * document's type and expiry here (writes person_contract_documents
- * directly), or file a new COI / W-9 / license with "+ Add document"
+ * directly), or file a new COI / W-9 / license with "+ File a document"
  * (SubDocumentAddForm — the same door Person Desk → Paperwork mounts;
  * journey-map Tier-2 #33). Sending/signing stays on the Contracts tab.
  * doc_type is NOT NULL DEFAULT 'agreement' in the DB, so rows the Contracts
@@ -612,7 +612,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
                 title="File a COI, W-9, license, or a paper-signed agreement — typed from the start so the badge flips"
                 style={{ padding: '0.15rem 0.55rem', borderRadius: 5, border: '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-link)', fontFamily: 'inherit' }}
               >
-                + Add document
+                + File a document
               </button>
             ) : null}
           </div>
@@ -632,7 +632,7 @@ export default function PeopleSubsTab({ onOpenHire }: { onOpenHire?: () => void 
           {(docsByPerson[personId] ?? []).length === 0 ? (
             <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               {canAddDocument
-                ? 'No documents yet — file a COI or W-9 with + Add document, or send a contract from the Contracts tab.'
+                ? 'No documents yet. + File a document files a COI or a W-9. Send a contract from the Contracts tab.'
                 : 'No documents yet — a contracts role can file a COI or W-9 here, or send a contract from the Contracts tab.'}
             </p>
           ) : (

@@ -51,13 +51,15 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
  * A table on a computer; the same rows as cards on a phone.
  */
 
-const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage', release: 'Release' }
+const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage', release: 'Release', suit: 'Lien' }
 const KIND_TONE: Record<LienNextUpKind, { bg: string; fg: string }> = {
   notice: { bg: 'var(--bg-blue-tint)', fg: 'var(--text-blue-700)' },
   affidavit: { bg: 'var(--bg-red-tint)', fg: 'var(--text-red-700)' },
   retainage: { bg: 'var(--bg-amber-tint)', fg: 'var(--text-amber-800)' },
   // A paid lien (v2.9163): the Board's green, the one tone the three papers do not use.
   release: { bg: 'var(--bg-green-tint)', fg: 'var(--text-green-700)' },
+  // A lien in place counsel is due on (v2.9207): the affidavit column's red, where its chip stands.
+  suit: { bg: 'var(--bg-red-tint)', fg: 'var(--text-red-700)' },
 }
 
 /** A row's kind chip: small and bold, the same on every row. */

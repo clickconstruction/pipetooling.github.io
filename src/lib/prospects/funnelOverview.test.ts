@@ -8,6 +8,7 @@ import {
   foldDeckCounts,
   foldHiringCounts,
   isNextStep,
+  identifyFacts,
   sumPermitCounts,
   throughRatio,
   weekParts,
@@ -159,6 +160,26 @@ describe('sumPermitCounts', () => {
   })
 })
 
+describe('identifyFacts (punch list #464, step 1)', () => {
+  it('says the one count until the bands are read', () => {
+    expect(identifyFacts(310, null)).toEqual([{ value: '310', words: 'wait on the skim' }])
+    expect(identifyFacts(1, null)).toEqual([{ value: '1', words: 'waits on the skim' }])
+  })
+
+  it("says the three bands in the skim's own names when they add up to what waits", () => {
+    expect(identifyFacts(310, { want: 12, acceptable: 208, not_fit: 90 })).toEqual([
+      { value: '12', words: 'We want it' },
+      { value: '208', words: 'Acceptable' },
+      { value: '90', words: 'Likely not a fit' },
+    ])
+  })
+
+  it('keeps the one count when the two reads disagree, and when nothing waits', () => {
+    expect(identifyFacts(310, { want: 12, acceptable: 208, not_fit: 89 })).toEqual([{ value: '310', words: 'wait on the skim' }])
+    expect(identifyFacts(0, { want: 0, acceptable: 0, not_fit: 0 })).toEqual([{ value: '0', words: 'wait on the skim' }])
+  })
+})
+
 describe('buildOverview', () => {
   const counts: OverviewCounts = {
     permits: { onFile: 4200, waiting: 310, oldestWaitingYmd: '2026-11-09', skimmed: 12, investigating: 4, pursuing: 0 },
@@ -169,6 +190,12 @@ describe('buildOverview', () => {
     hiring: { screen: 20, interview: 0, tryout: 0, hired: 2, byRole: [{ name: 'Plumber', n: 10 }], lastAddedIso: '2026-09-15T11:31:00Z' },
   }
   const funnel = (page: ReturnType<typeof buildOverview>, key: string) => page.buckets.flatMap((b) => b.funnels).find((f) => f.key === key)!
+
+  it("draws the skim's wait as three bands on Identify once they are read (punch list #464)", () => {
+    const identify = (c: OverviewCounts) => funnel(buildOverview(c, ALL, NOW), 'jobs').steps[0]!
+    expect(identify(counts).facts).toEqual([{ value: '310', words: 'wait on the skim' }])
+    expect(identify({ ...counts, bands: { want: 10, acceptable: 200, not_fit: 100 } }).facts.map((f) => `${f.value} ${f.words}`)).toEqual(['10 We want it', '200 Acceptable', '100 Likely not a fit'])
+  })
 
   it('draws Jobs, then Hires and Subs under People, for a person who holds every door', () => {
     const page = buildOverview(counts, ALL, NOW)

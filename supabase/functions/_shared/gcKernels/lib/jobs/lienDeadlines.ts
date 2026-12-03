@@ -41,7 +41,7 @@ export type JobLienFilingRow = {
   created_by: string | null
   document_note: string
   document_url: string
-  fields: Json
+  fields: NonNullable<Json>
   filed_at: string | null
   id: string
   invoice_ids: string[]
@@ -51,10 +51,11 @@ export type JobLienFilingRow = {
   packet_id: string | null
   printed_claim: number | null
   recording_number: string
-  sends: Json
+  sends: NonNullable<Json>
   serve_due: string | null
   served_at: string | null
   voided_at: string | null
+  job_activity_line_lien_notice: undefined | null
 }
 
 function rollWeekend(d: Date): Date {

@@ -335,6 +335,24 @@ export function bidDayJobWords(input: { bids: number; onBid: boolean; jobId: str
   return `Bids · ${input.bids}`
 }
 
+/**
+ * A kept row's stretches as the table holds them, for the kernel: pairs of [start in seconds since 1970, seconds
+ * seen] become [start in ms, seconds]. Null when the row was kept before the stretches were saved, or the value is
+ * not a list. A pair that is not two numbers is left out.
+ */
+export function bidDaySeenFromDb(seen: unknown): Array<[number, number]> | null {
+  if (!Array.isArray(seen)) return null
+  const out: Array<[number, number]> = []
+  for (const pair of seen) {
+    if (!Array.isArray(pair)) continue
+    const at: unknown = pair[0]
+    const seconds: unknown = pair[1]
+    if (typeof at !== 'number' || typeof seconds !== 'number' || !Number.isFinite(at) || !(seconds > 0)) continue
+    out.push([at * 1000, Math.min(seconds, 300)])
+  }
+  return out
+}
+
 /** The words a session's labels put on the row, for the search of the list: each bid's number, name and job. */
 export function bidLabelsSearchText(labels: SessionBidLabels | null | undefined): string {
   if (!labels) return ''

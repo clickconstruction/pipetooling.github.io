@@ -261,6 +261,7 @@ Documented in [The save engine](#the-save-engine--payroll-path). Additional piec
 - **Location:** 2811–3018, the `myTimeDayTimelineScroll` div: `timelineItems.map` (2831) renders gap strips ("Off clock · Nh", flex-scaled by duration), per-cluster overlap warning banners (`hasPairwiseClockIntervalOverlap` with `CLOCK_OVERLAP_WARNING_EPS_MS`, 2863–2867), then `MyTimeDayClusterVisual` (2891) or `MyTimeDayClusterForm` (2937) (both **extracted**) with the ~30-prop bundle (33 Visual / 30 Form) (split, labels, gesture callbacks, assign/merge/punch-action callbacks, `showApplyScheduleProportions`, dividers via `getNextSessionClusterInTimeline`); the "+ Add session" tail (2984–3017). The compact-layout toggle row sits just above (≤2810).
 - **Owned state:** none — pure composition over regions 1/4/6/8.
 - **Extraction:** **done v2.4951**: `MyTimeDayTimelineBody`.
+- **Above it since v2.9194:** [`MyTimeDayBids`](../src/components/my-time-day-editor/MyTimeDayBids.tsx), the day's kept bids as labels (punch list #469). It owns its one read through `useSessionsBidDay` and takes the subject's id, `editingSelf` and `sortedSessions`.
 
 ---
 

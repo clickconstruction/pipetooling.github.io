@@ -2,9 +2,9 @@
  * The bids of the day (punch list #445, to-dos/clock-out-bids-of-the-day). At clock out the sheet lists the bids a
  * person worked on, read from what the app already keeps and never typed: their changes in the bid history ledger
  * and the beats a bid in front sends while the person is at work on it. This file turns the day's read
- * (`get_my_bid_day`) into that list, the strip above it, the sizes on its rows and the rows the press keeps. The
- * session's note is what the person typed and nothing else: the office reads the kept rows as labels beside the
- * hours (punch list #469, `bidDayLabels.ts`). Pure.
+ * (`get_my_bid_day`) into that list, the strip above it, the sizes on its rows and the rows the press keeps, each
+ * with where in the day the bid was seen. The session's note is what the person typed and nothing else: the office
+ * reads the kept rows as labels beside the hours (punch list #469, `bidDayLabels.ts`). Pure.
  *
  * What a row claims: "worked on" is a bid the person changed. "Opened, nothing changed" is a bid that was in front
  * for a minute or more with no change of the person's. A size is rough and rounded, never a figure to bill by.
@@ -57,6 +57,8 @@ export type BidDayEvidence = {
   tabs: string[]
   /** Stretches of the day it filled, in ms, for the strip. */
   runs: Array<[number, number]>
+  /** Each five minutes it was seen in, oldest first: the stretch's start in ms and the rough seconds seen in it. */
+  pieces: Array<[number, number]>
   firstAt: number
   lastAt: number
 }
@@ -232,7 +234,8 @@ export function readBidDay(payload: BidDayPayload | null | undefined): BidDayRea
     const tabs = [...a.tabSeconds.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([tab]) => tab)
     const firstAt = sorted[0] ?? a.first
     const lastAt = (sorted[sorted.length - 1] ?? a.first) + BUCKET_MS
-    bids.push({ bidId, kind, seconds, changes: a.ownCount, tabs, runs, firstAt, lastAt })
+    const pieces = sorted.map((bucket): [number, number] => [bucket, buckets.get(bucket) ?? 0])
+    bids.push({ bidId, kind, seconds, changes: a.ownCount, tabs, runs, pieces, firstAt, lastAt })
   }
   bids.sort((x, y) => x.firstAt - y.firstAt || x.bidId.localeCompare(y.bidId))
 
@@ -287,6 +290,11 @@ export type BidDayRow = {
   source: 'app' | 'person'
   /** The bid's colour, or null for a bid with no block on the strip. */
   color: string | null
+  /**
+   * Where in the day it was seen, as the list is kept (punch list #469): the start of each five minutes in seconds
+   * since 1970 and the seconds seen in it. Empty for a bid the app never saw.
+   */
+  seen: Array<[number, number]>
 }
 
 export type BidDaySegment = { bidId: string; leftPct: number; widthPct: number; color: string; filled: boolean; name: string }
@@ -330,6 +338,7 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
     tabs: e.tabs.slice(0, 12),
     source: 'app',
     color: colorOf.get(e.bidId) ?? null,
+    seen: e.pieces.filter(([, seconds]) => seconds >= 0.5).map(([at, seconds]): [number, number] => [Math.round(at / 1000), Math.min(BUCKET_SECONDS, Math.round(seconds))]),
   })
 
   const worked: BidDayRow[] = []
@@ -359,6 +368,7 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
       tabs: [],
       source: 'person',
       color: null,
+      seen: [],
     })
   }
 
@@ -392,7 +402,16 @@ export function bidDayRowLine(row: Pick<BidDayRow, 'size' | 'where'>): string {
 }
 
 /** One row of `save_my_bid_day`'s list. */
-export type BidDayEntry = { bid_id: string; state: 'kept' | 'off'; source: 'app' | 'person'; seen_seconds: number | null; tabs: string[]; changes: number }
+export type BidDayEntry = {
+  bid_id: string
+  state: 'kept' | 'off'
+  source: 'app' | 'person'
+  seen_seconds: number | null
+  tabs: string[]
+  changes: number
+  /** Where in the day the bid was seen: pairs of a five-minute start in seconds since 1970 and the seconds seen in it. */
+  seen: Array<[number, number]>
+}
 
 /** The rows the press keeps: every bid on the upper shelf, kept or taken off. An opened bid left alone is not kept. */
 export function bidDayEntries(list: Pick<BidDayList, 'worked'>): BidDayEntry[] {
@@ -403,6 +422,7 @@ export function bidDayEntries(list: Pick<BidDayList, 'worked'>): BidDayEntry[] {
     seen_seconds: r.seconds == null ? null : Math.round(r.seconds),
     tabs: r.tabs,
     changes: r.changes,
+    seen: r.seen,
   }))
 }
 

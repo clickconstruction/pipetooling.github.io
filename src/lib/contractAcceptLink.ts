@@ -1,3 +1,4 @@
+import type { PortalLang } from './gc/portalI18n'
 import { refusalPhone } from './portal/portalFailure'
 
 /**
@@ -19,17 +20,61 @@ export const CONTRACT_LINK_EXPIRED_WORDS = 'This link has expired. Ask the offic
  */
 export const CONTRACT_PAPER_NOT_READY_WORDS = 'This paper is not ready to sign yet. Ask the office that sent it.'
 
+/** An address that came with no token: the page has nothing to ask the office's function for. */
+export const CONTRACT_LINK_MISSING_WORDS = 'This link is missing required information.'
+
+/**
+ * Why the signing page has no paper to show, kept as a kind and never as a finished sentence (finding 829), so the
+ * page can read it again in the other language: a dead link, an expired one, a paper that is not ready, or an
+ * address with no token.
+ */
+export type ContractDeadLinkKind = 'gone' | 'expired' | 'paper_not_ready' | 'missing'
+
+/** The kind of a link that did not load, by its answer. Null for anything the page does not word itself. */
+export function contractDeadLinkKind(status: number, code?: string | null): ContractDeadLinkKind | null {
+  if (status === 404) return 'gone'
+  if (code === 'expired') return 'expired'
+  if (code === 'paper_not_ready') return 'paper_not_ready'
+  return null
+}
+
+/**
+ * Each kind's sentence in the two languages the signer's pages read in. The Spanish is formal, as the signing code's
+ * page speaks (`CODE_PAGE_WORDS.es`): *enlace* for a link, *documento* for a paper, *la oficina* for the office.
+ */
+const DEAD_LINK_WORDS: Record<PortalLang, Record<ContractDeadLinkKind, string>> = {
+  en: {
+    gone: CONTRACT_LINK_GONE_WORDS,
+    expired: CONTRACT_LINK_EXPIRED_WORDS,
+    paper_not_ready: CONTRACT_PAPER_NOT_READY_WORDS,
+    missing: CONTRACT_LINK_MISSING_WORDS,
+  },
+  es: {
+    gone: 'Este enlace ya no funciona. Puede que un enlace más nuevo lo haya reemplazado. Pida un enlace nuevo a la oficina.',
+    expired: 'Este enlace ya venció. Pida un enlace nuevo a la oficina.',
+    paper_not_ready: 'Este documento todavía no está listo para firmar. Pregunte a la oficina que se lo envió.',
+    missing: 'A este enlace le falta información necesaria.',
+  },
+}
+
+/** The sentence of a kind, in English unless the page asks for Spanish. */
+export function contractDeadLinkWords(kind: ContractDeadLinkKind, lang: PortalLang = 'en'): string {
+  return DEAD_LINK_WORDS[lang][kind]
+}
+
+/** The heading over the page with no paper to show. */
+export const CONTRACT_DEAD_LINK_HEADING: Record<PortalLang, string> = { en: 'Contract', es: 'Contrato' }
+
 /**
  * The page's own words for a link that did not load: a dead link (404), an expired one (`code: 'expired'`) or a paper
  * that is not ready (`code: 'paper_not_ready'`).
  * Anything else is null, and the page reads the failure's class or the function's own known sentence
  * (`lib/portal/portalFailure.ts`, v2.5965), never other server text.
+ * English unless a language is passed, so every caller that passes none reads as it did.
  */
-export function contractLinkErrorWords(status: number, code?: string | null): string | null {
-  if (status === 404) return CONTRACT_LINK_GONE_WORDS
-  if (code === 'expired') return CONTRACT_LINK_EXPIRED_WORDS
-  if (code === 'paper_not_ready') return CONTRACT_PAPER_NOT_READY_WORDS
-  return null
+export function contractLinkErrorWords(status: number, code?: string | null, lang: PortalLang = 'en'): string | null {
+  const kind = contractDeadLinkKind(status, code)
+  return kind ? contractDeadLinkWords(kind, lang) : null
 }
 
 /**

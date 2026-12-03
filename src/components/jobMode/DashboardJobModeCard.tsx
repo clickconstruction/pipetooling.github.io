@@ -64,12 +64,16 @@ import {
   JOB_MODE_PRESS_WORDS,
   LEAVE_REPORT_BLUE,
   pickJobModeDayPress,
+  jobModeBreakOffered,
   turnawayOffered,
   type PressBarButtonId,
 } from '../../lib/jobMode/pressBar'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { JobModePressBar } from './JobModePressBar'
+import { JobModeOnBreak } from './JobModeOnBreak'
+import { useClockBreakDoor } from '../../contexts/ClockBreakDoorContext'
+import { BREAK_LABEL, BREAK_TITLE } from '../../lib/clock/clockBreak'
 import { JobModeShortRow } from './JobModeShortRow'
 import { JOB_MODE_SHORT_WORDS } from '../../lib/jobMode/jobModeShort'
 import SuperintendentCard from './SuperintendentCard'
@@ -342,6 +346,15 @@ const quietClockOutBtn: CSSProperties = {
   padding: '0.1rem 0.4rem',
 }
 
+/** The quiet clock presses on one line at a desk: Break, then Clock out. */
+const quietClockRow: CSSProperties = {
+  alignSelf: 'center',
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'center',
+  gap: '0.75rem',
+}
+
 const railWrap: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
@@ -453,6 +466,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     }
   }, [])
   const { requestOpenUpdateFocus, applyUpdateFocusDirect, requestClockOut, registerOnMyWayOpener, subscribeSessionChanges } = useUpdateFocusOpenerBridge()
+  // The break's door (punch list #473, step 3): the clock bar is out of sight on Job Mode, so the card draws Break and the break in hand, and asks the bar.
+  const breakDoor = useClockBreakDoor()
 
   const [workDateYmd, setWorkDateYmd] = useState<string>(() => denverCalendarDayKey(Date.now()))
   const [loading, setLoading] = useState(true)
@@ -1120,6 +1135,33 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   /** Clock out (lunch, a parts run, leaving early): the quiet link's rule, shared with the bar's button. */
   const clockOutShown = dayOnScreen && clockOutOffered({ sessionOpen: daySession != null, canClockOut, dayPressKind: rightButton.kind })
 
+  /**
+   * Break (punch list #473, step 3): beside the quiet Clock out at a desk and on the phone's bar, through the clock
+   * bar's own kernel and presses. The band is drawn once the card reads no open session, so it never sits beside one.
+   */
+  const breakShown = dayOnScreen && jobModeBreakOffered({ doorOpen: breakDoor.state.offered, sessionOpen: daySession != null, canClockOut, leg })
+  const breakInHand = dayOnScreen && daySession == null ? breakDoor.state.inHand : null
+  const breakSending = breakDoor.state.sending != null
+  /** The job or bid in words for Back to work, where the card can name it. */
+  const breakAbout = picked.currentBlock || currentJobInfo || currentBidInfo ? (leavingLabel ?? undefined) : undefined
+  const takeBreak = () => {
+    breakDoor.requestBreak(breakAbout)
+  }
+  const onBreakBand = breakInHand ? (
+    <JobModeOnBreak
+      brk={breakInHand}
+      phone={phone}
+      held={held}
+      sending={breakDoor.state.sending}
+      onBack={() => {
+        breakDoor.requestBackToWork()
+      }}
+      onDone={() => {
+        breakDoor.requestEndBreak()
+      }}
+    />
+  ) : null
+
   /** % done (punch list #189, PR 2): the My Schedule stepper, opened from the bar on the clocked-in job. */
   const [pctJob, setPctJob] = useState<{ id: string; hcpNumber: string; jobName: string; label: string } | null>(null)
 
@@ -1131,6 +1173,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         sessionOpen: daySession != null,
         canClockOut,
         hasCurrentJob: leaveReportTarget != null,
+        breakOffered: breakShown,
+        onBreak: breakInHand != null,
+        breakSending,
       })
     : null
   function handlePressBar(id: PressBarButtonId) {
@@ -1140,6 +1185,14 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     }
     if (id === 'clock-out') {
       requestClockOut()
+      return
+    }
+    if (id === 'break') {
+      takeBreak()
+      return
+    }
+    if (id === 'back-to-work') {
+      breakDoor.requestBackToWork()
       return
     }
     if (!leaveReportTarget) return
@@ -1459,6 +1512,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         ) : null}
         {loading && !held ? <div style={{ ...headerStatusLine, textAlign: 'center' }}>Loading Job Mode…</div> : null}
         {renderHeader()}
+        {onBreakBand}
         {calendarWindow}
         <JobModeDetailsSection
           key={detailsTarget.id}
@@ -1528,6 +1582,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         <div style={{ ...headerStatusLine, textAlign: 'center' }}>Loading Job Mode…</div>
       ) : null}
       {dayOnScreen ? renderHeader() : null}
+      {onBreakBand}
       {dayOnScreen && jobCalendarTarget ? (
         <div style={jobDoorsRow} data-testid="job-mode-job-doors">
           <button type="button" onClick={() => setJobCalendarOpen(true)} aria-label="Open the job calendar" title="See what days this job is on people's calendars" style={jobDoor}>
@@ -1639,18 +1694,36 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         />
       ) : null}
       {writeUpWizard}
-      {clockOutShown && !phone ? (
-        <button
-          type="button"
-          style={quietClockOutBtn}
-          aria-label="Clock out"
-          title={held ? READING_AGAIN_WORDS : 'Clock out without switching jobs (lunch, leaving early)'}
-          disabled={held}
-          className={held ? 'keptPress' : undefined}
-          onClick={() => requestClockOut()}
-        >
-          {JOB_MODE_PRESS_WORDS.clockOut}
-        </button>
+      {(breakShown || clockOutShown) && !phone ? (
+        <div style={quietClockRow}>
+          {/* Break (punch list #473, step 3) sits beside the quiet Clock out, and stays when Wrap Up Day has taken its place. */}
+          {breakShown ? (
+            <button
+              type="button"
+              style={quietClockOutBtn}
+              data-testid="job-mode-break"
+              title={held ? READING_AGAIN_WORDS : BREAK_TITLE}
+              disabled={held || breakSending}
+              className={held ? 'keptPress' : undefined}
+              onClick={takeBreak}
+            >
+              {BREAK_LABEL}
+            </button>
+          ) : null}
+          {clockOutShown ? (
+            <button
+              type="button"
+              style={quietClockOutBtn}
+              aria-label="Clock out"
+              title={held ? READING_AGAIN_WORDS : 'Clock out without switching jobs (lunch, leaving early)'}
+              disabled={held}
+              className={held ? 'keptPress' : undefined}
+              onClick={() => requestClockOut()}
+            >
+              {JOB_MODE_PRESS_WORDS.clockOut}
+            </button>
+          ) : null}
+        </div>
       ) : null}
       {pctWindow}
       {(() => {
