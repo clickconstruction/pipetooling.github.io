@@ -2319,6 +2319,18 @@ Until then the mail counted everything.
 Since v2.7214 the mail draws the page's cash balance beside its accrual balance with their runway, through the page's own `moneyCard.ts` copied to the kernels (`WeekMail.money`;
 the tile *Cash low point, 8 weeks* until then, and the subject names the cash balance), and from v2.7230 until v2.8630, when the mail's step tile took its two pace lines in place of the wait, the slowest step's wait read as one figure when its range's two rounded ends agreed (`stageFlow.ts`).
 
+### Sister pages · the Bridge's row of tabs
+The pages that share one row of tabs with the Bridge (v2.9256, punch list #463 step 1;
+kernel `src/lib/bridge/sisterPages.ts`, row `BridgeSisterTabs.tsx`).
+The row is **The Bridge** (`/bridge`) and **The Punch list** (`/punch-list`), in that order.
+Each tab is a link to a page with its own address and its own door, and a tab the login cannot open is not drawn.
+The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so neither page says its name under the row.
+The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
+The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
+On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
+The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
+Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
+
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;
 the owner's and a dev's like the page): one row per field person, one cell per day of a month, **green when the day's field hours earned more than they cost, red when less**, the shade by dollars per hour;
