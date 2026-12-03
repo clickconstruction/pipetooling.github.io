@@ -90,7 +90,7 @@ import { ChangeableValue, ValueLine, ValueLines, ValueSentence } from '../values
 import { plainSentence } from '../../lib/valuesInPlace'
 import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
-import { releaseFacts } from '../../lib/jobs/lienReleaseFacts'
+import { releaseByNow, releaseFacts, releaseFactsPatch } from '../../lib/jobs/lienReleaseFacts'
 
 /**
  * The statutory filing tabs of the Lien instruments modal (v2.2645, phase 3):
@@ -218,7 +218,7 @@ export default function LienFilingTabs({
 }) {
   // On a phone the record steps are sheets over the window's card (v2.4422); a computer keeps the boxes in the tab.
   const isMobile = useIsMobile()
-  const { user: authUser, role: authRole } = useAuth()
+  const { user: authUser, role: authRole, profileName } = useAuth()
   const { showToast } = useToastContext()
   const [pdfBusy, setPdfBusy] = useState(false)
   const [encloseInvoice, setEncloseInvoice] = useState(true)
@@ -784,6 +784,8 @@ export default function LienFilingTabs({
     // A print counts as a send (docs/SENT_COPIES.md): the paper is filed on the job as it printed.
     const ok = printAndFile(paperHtml, filing)
     if (!ok) showToast('Popup blocked — allow popups to print.', 'error')
+    // True when the paper went to the printer: a saved release is then marked as out for the notary (v2.9224).
+    return ok
   }, [currentDoc, noticeEnclosureHtml, showToast, job.id, jobNumber, docExtras.letterhead, printOptions, affidavitFields, helpSheetOn, helpPaper, noticeRecordOn, noticeRecord, printNoticeEnvelopes])
 
   // A guide copy (punch list #314): the paper with a mark beside each blank and the notes down the side. It is a copy to learn from, never signed or filed, so nothing is filed on the job.
@@ -806,12 +808,16 @@ export default function LienFilingTabs({
       a.click()
       a.remove()
       URL.revokeObjectURL(url)
+      // A downloaded release is a copy that left the office, as a printed one is (v2.9224, finding 815): until then
+      // it filed nothing, so a check that came back read as if no release had gone out.
+      if (currentDoc.kind === 'release_of_record') void fileSentCopy({ kind: `lien_${currentDoc.kind}`, title: currentDoc.title, jobIds: [job.id], how: 'download' }, { blob, fileName: filingPdfFilename(currentDoc.kind, jobNumber), contentType: 'application/pdf' })
+      return true
     } catch {
       showToast('Could not build the PDF.', 'error')
     } finally {
       setPdfBusy(false)
     }
-  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure])
+  }, [currentDoc, jobNumber, pdfBusy, showToast, withNoticeEnclosure, job.id])
 
   const insertFiling = useCallback(
     async (payload: Record<string, unknown>, successMsg: string) => {
@@ -993,6 +999,25 @@ export default function LienFilingTabs({
     await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releasePaymentDatePatch(row.fields, day) } as never).eq('id', release.id), 'correct the release’s payment date')
     showToast(RELEASE_OF_RECORD_WORDS.paperCorrected, 'success')
     onChanged()
+  }
+  /**
+   * Mark a saved release as out for the notary (v2.9224, finding 815), as the day's run does when it prints one. The
+   * tab's own print and download left no mark, so the run offered the same release to print again. The row is read
+   * fresh and the mark goes over its facts as they stand. A release already marked, recorded or voided is left alone.
+   */
+  const markReleaseOut = async () => {
+    const release = releaseTarget?.release
+    if (!release || !authUser?.id || release.filed_at || releaseFacts(release.fields).printed) return
+    try {
+      const read = await withSupabaseRetry(() => supabase.from('job_lien_filings').select('id, filed_at, voided_at, fields').eq('id', release.id).maybeSingle(), 'mark the release as printed: read it first')
+      const row = read as { filed_at: string | null; voided_at: string | null; fields: unknown } | null
+      if (!row || !releaseCorrectable(row) || releaseFacts(row.fields).printed) return
+      const printed = releaseByNow({ id: authUser.id, name: profileName ?? '' }, new Date().toISOString())
+      await withSupabaseRetry(() => supabase.from('job_lien_filings').update({ fields: releaseFactsPatch(row.fields, { printed }) } as never).eq('id', release.id), 'mark the release as printed for the notary')
+      onChanged()
+    } catch (e) {
+      showToast(formatErrorMessage(e, RELEASE_OF_RECORD_WORDS.markFailed), 'error')
+    }
   }
   /** A corrected date before the lien was filed is asked about once: the first Keep says so, the second takes it. */
   const releaseCorrectAsked = useRef<string | null>(null)
@@ -1872,10 +1897,10 @@ export default function LienFilingTabs({
                   <p style={{ margin: '0.4rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{releaseCorrectable(savedRelease) ? RELEASE_OF_RECORD_WORDS.paperHint : RELEASE_OF_RECORD_WORDS.countyRecord}</p>
                 </div>
                 <div data-lien-release-actions style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '0.5rem' } : { display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <button type="button" onClick={printDoc} disabled={Boolean(releaseSavedHeld)} style={{ ...releaseOutline, ...releaseSavedDead }}>
+                  <button type="button" onClick={() => { if (printDoc()) void markReleaseOut() }} disabled={Boolean(releaseSavedHeld)} style={{ ...releaseOutline, ...releaseSavedDead }}>
                     Print for notarization
                   </button>
-                  <button type="button" onClick={() => void downloadPdf()} disabled={pdfBusy || Boolean(releaseSavedHeld)} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseSavedDead }}>
+                  <button type="button" onClick={() => void downloadPdf().then((went) => { if (went) void markReleaseOut() })} disabled={pdfBusy || Boolean(releaseSavedHeld)} style={{ ...releaseOutline, cursor: pdfBusy ? 'wait' : 'pointer', ...releaseSavedDead }}>
                     {pdfBusy ? 'Building…' : 'Download PDF'}
                   </button>
                 </div>
