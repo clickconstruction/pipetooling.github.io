@@ -94,7 +94,7 @@ describe('a blank where the writer reads the paper back', () => {
 
 describe('the words', () => {
   it('read plainly', () => {
-    const words = [ADD_A_BLANK_WORDS.lead, ADD_A_BLANK_WORDS.readNote, ADD_A_BLANK_WORDS.noSource(['Our company’s name']), ADD_A_BLANK_WORDS.noSource(['Our company’s name', 'The day the base was signed']), ...blanksOffered().map(blankRowSays)]
+    const words = [ADD_A_BLANK_WORDS.lead, ADD_A_BLANK_WORDS.noSource(['Our company’s name']), ADD_A_BLANK_WORDS.noSource(['Our company’s name', 'The day the base was signed']), ...blanksOffered().map(blankRowSays)]
     for (const w of words) expect(plainWordsFailures(w)).toEqual([])
   })
 })

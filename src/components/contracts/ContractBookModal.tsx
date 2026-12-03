@@ -951,7 +951,7 @@ export function ContractBookModal({
                     }}
                   />
                   {/* A blank goes in with a press, where the cursor stood. Nobody types a key (punch list #459). */}
-                  <AddABlank boxId="contract-book-add-library-body" body={addBody} onChange={setAddBody} disabled={addSaving} />
+                  <AddABlank boxId="contract-book-add-library-body" body={addBody} format={addBookFormat} onChange={setAddBody} disabled={addSaving} />
                 </PaperWordsWithRead>
               </div>
               {/* The words come first. What the paper is kept under folds below them, and the fold's own line says what is in it (punch list #459, step 2). */}
@@ -1483,7 +1483,7 @@ export function ContractBookModal({
                               boxSizing: 'border-box',
                             }}
                           />
-                          <AddABlank boxId="contract-book-edit-library-body" body={editBody} onChange={setEditBody} disabled={saving} />
+                          <AddABlank boxId="contract-book-edit-library-body" body={editBody} format={editBookFormat} onChange={setEditBody} disabled={saving} />
                         </PaperWordsWithRead>
                       </div>
                       <details data-testid="contract-book-edit-facts" open={editFactsOpen} onToggle={(e) => setEditFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>

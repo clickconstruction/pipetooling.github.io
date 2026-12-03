@@ -53,15 +53,11 @@ export const ADD_A_BLANK_WORDS = {
   list: 'Blanks to add',
   /** Over the list. */
   lead: 'Pick what the paper should say here. Each signer reads their own value.',
-  /** Over the blanks a paper holds, under the box. */
-  held: BLANK_WORDS.heading,
   /** Of a blank typed by hand that nothing fills. */
   noSource: (labels: ReadonlyArray<string>): string =>
     labels.length === 1
       ? `Nothing fills ${labels[0]} yet. A paper that holds it cannot be signed.`
       : `Nothing fills ${labels.join(', ')} yet. A paper that holds them cannot be signed.`,
-  /** Under the signer's view, once the paper holds a blank. */
-  readNote: 'A pill is a blank. The signer reads its value in its place.',
 } as const
 
 /** What a row of the list says under the blank's name. The site's address has two conditions the kernel's line leaves out. */
