@@ -32,6 +32,7 @@ const io = vi.hoisted(() => ({
   markBuilder: vi.fn(),
   saveBuilder: vi.fn(),
   loadPermitsOfBuilder: vi.fn(),
+  loadBuilderStanding: vi.fn(),
   loadPermitFunnel: vi.fn(),
   loadNewestPermitDay: vi.fn(),
 }))
@@ -162,6 +163,7 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     io.markBuilder.mockReset().mockResolvedValue(undefined)
     io.saveBuilder.mockReset().mockResolvedValue(undefined)
     io.loadPermitsOfBuilder.mockReset().mockResolvedValue([])
+    io.loadBuilderStanding.mockReset().mockResolvedValue([])
     io.loadPermitFunnel.mockReset().mockResolvedValue(null)
     // No newest day is read unless a test says so: the picker's rows are the names alone.
     io.loadNewestPermitDay.mockReset().mockResolvedValue(null)
@@ -875,10 +877,15 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       // Every count says how far back it can see: the line over the list, the column, the sheet.
       await waitFor(() => expect(screen.getByText(`San Antonio's records here start ${SINCE.replace('since ', '')}. Every count is what we can see since then.`)).toBeTruthy())
       expect(screen.getByRole('columnheader', { name: `Permits ${SINCE}` })).toBeTruthy()
+      // A name opens its profile, which covers every city, so the picker says so. The sheet opens from the profile.
       fireEvent.click(screen.getByRole('button', { name: 'Tall Pine Development' }))
+      expect(await screen.findByRole('heading', { level: 2, name: 'Tall Pine Development' })).toBeTruthy()
+      expect((screen.getByLabelText('City') as HTMLSelectElement).value).toBe('*')
+      fireEvent.click(screen.getByRole('button', { name: 'Mark, kind and ties' }))
       const sheet = await screen.findByRole('dialog')
-      expect(within(sheet).getByText(new RegExp(`^5 permits ${SINCE}, 1 with no plumber yet`))).toBeTruthy()
-      expect(within(sheet).getByText(`Their permits ${SINCE}`)).toBeTruthy()
+      // Over every city no one day is where the records start, so the sheet's counts say what we can see.
+      expect(within(sheet).getByText(/^5 permits we can see, 1 with no plumber yet/)).toBeTruthy()
+      expect(within(sheet).getByText('Their permits')).toBeTruthy()
       fireEvent.click(within(sheet).getByRole('button', { name: 'Avoid' }))
       fireEvent.click(within(sheet).getByRole('button', { name: 'Mark as Avoid' }))
       expect(io.markBuilder).not.toHaveBeenCalled()
@@ -886,6 +893,20 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.change(within(sheet).getByLabelText('Why, in a line'), { target: { value: 'Slow pay on the Millrace job.' } })
       fireEvent.click(within(sheet).getByRole('button', { name: 'Mark as Avoid' }))
       await waitFor(() => expect(io.markBuilder).toHaveBeenCalledWith('tallpinedevelopment', 'avoid', 'Slow pay on the Millrace job.', 'u1'))
+    })
+
+    it('a company’s profile reads every city, and a city picked over it goes back to that city’s list (punch list #465, step 2)', async () => {
+      io.loadBuilders.mockResolvedValue([{ key: 'tallpinedevelopment', name: null, sample_contact: 'Tall Pine Development', kind: null, mark: null, mark_reason: null, mark_by_name: null, mark_at: null, permits: 5, open: 1, last_permit_on: '2026-11-08', plumber: null, plumber_jobs: 0, bids: 0, won: 0, last_bid_on: null }])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await openBuildersIn('San Antonio')
+      fireEvent.click(await screen.findByRole('button', { name: 'Tall Pine Development' }))
+      expect(await screen.findByRole('heading', { level: 2, name: 'Tall Pine Development' })).toBeTruthy()
+      const picker = screen.getByLabelText('City') as HTMLSelectElement
+      expect(picker.value).toBe('*')
+      fireEvent.change(picker, { target: { value: 'Austin' } })
+      await waitFor(() => expect(screen.queryByRole('heading', { level: 2, name: 'Tall Pine Development' })).toBeNull())
+      expect(picker.value).toBe('Austin')
+      expect(await screen.findByRole('group', { name: 'Which builders' })).toBeTruthy()
     })
 
     it('lists the names that look like a customer behind a chip, and ties one on the press', async () => {

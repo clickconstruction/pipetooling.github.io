@@ -217,7 +217,23 @@ Press **Looks like a customer** to see names that may be one of our customers. E
 
 The Dashboard's **Needs you** card says how many names wait on that answer. The line adds up the number on the chip in every city. Press **Answer them** there to open this list. That line goes away once every name is answered.
 
-Press a builder's name. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
+### Open a company's page
+
+Press a builder's name on the list. Its page opens in place of the list. The page covers every city the company files in.
+
+The top line has the name and its chips. It also names the other spellings the company files under.
+
+Four numbers come next. The first counts the jobs open now. The second is its share of the dollars, with its rank. The third counts the plumbers its permits name. The fourth counts our bids in two years.
+
+**Working on now** lists every job with no plumbing permit yet. Each job has a chip that says where it stands with us. A job we passed stays on the list. Its chip says why we passed.
+
+**Who to ask for** shows what a lookup found about the company. It also names who files their permits. **Who they use** names their plumbers. **Us and them** has our bids and our mark.
+
+The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
+
+### Mark a builder
+
+Open the company's page and press **Mark, kind and ties**. The builder's sheet opens. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
 
 Pick **Files for others** under what kind of company for a name that pulls permits for other people. Its cards then lead with the county's owner.
 

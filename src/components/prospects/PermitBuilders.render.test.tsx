@@ -5,6 +5,7 @@ import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { answerBook, type CountedBid, type CustomerName } from '../../lib/research/builderAnswers'
 import type { NameAnswerRow } from '../../lib/research/nameAnswers'
 import type { BuilderRow } from '../../lib/research/permitBuilders'
+import type { ResearchPermitRow } from '../../lib/research/permitResearch'
 import type { LookupCheckRow, LookupRow } from '../../lib/research/builderLookups'
 
 /**
@@ -13,7 +14,7 @@ import type { LookupCheckRow, LookupRow } from '../../lib/research/builderLookup
  * is, takes it back, asks *Same company?* of a customer whose name begins this one, and ties
  * any other through a search. Every name here is made up.
  */
-const research = vi.hoisted(() => ({ loadBuilders: vi.fn(), loadBuildersOf: vi.fn(), loadPermitsOfBuilder: vi.fn(), markBuilder: vi.fn(), saveBuilder: vi.fn(), pullPermitsBack: vi.fn(), loadRecordsStart: vi.fn() }))
+const research = vi.hoisted(() => ({ loadBuilders: vi.fn(), loadBuildersOf: vi.fn(), loadPermitsOfBuilder: vi.fn(), loadBuilderStanding: vi.fn(), markBuilder: vi.fn(), saveBuilder: vi.fn(), pullPermitsBack: vi.fn(), loadRecordsStart: vi.fn() }))
 const siteIo = vi.hoisted(() => ({ loadAllNameAnswers: vi.fn(), loadAllNameContactMatches: vi.fn(), loadCustomerNames: vi.fn(), loadRecentBidsWithCustomer: vi.fn(), loadPermitsByHouseNumber: vi.fn(), recordNameAnswer: vi.fn() }))
 const answersIo = vi.hoisted(() => ({ loadBuilderAnswersGround: vi.fn() }))
 const marketIo = vi.hoisted(() => ({ loadBuilderLookupOf: vi.fn(), recordLookupCheck: vi.fn() }))
@@ -49,8 +50,16 @@ function draw(isMobile = false) {
   return renderWithProviders(<PermitBuilders city="San Antonio" authUserId="u1" todayYmd="2026-11-11" isMobile={isMobile} onChanged={() => {}} />)
 }
 
-async function openSheet(name: string) {
+/** A name on the list opens its profile (punch list #465, step 2). */
+async function openProfile(name: string) {
   fireEvent.click(await screen.findByRole('button', { name }))
+  return await screen.findByRole('heading', { level: 2, name })
+}
+
+/** The builder's sheet opens from its profile. */
+async function openSheet(name: string) {
+  await openProfile(name)
+  fireEvent.click(screen.getByRole('button', { name: 'Mark, kind and ties' }))
   return await screen.findByRole('dialog')
 }
 
@@ -59,6 +68,7 @@ beforeEach(() => {
   // The list reads `research_builders_v2` for the cities it is given. Each case sets what a city's read gives, as before.
   research.loadBuildersOf.mockReset().mockImplementation((cities: string[]) => research.loadBuilders(cities[0]))
   research.loadPermitsOfBuilder.mockReset().mockResolvedValue([])
+  research.loadBuilderStanding.mockReset().mockResolvedValue([])
   research.markBuilder.mockReset().mockResolvedValue(undefined)
   research.saveBuilder.mockReset().mockResolvedValue(undefined)
   research.pullPermitsBack.mockReset().mockResolvedValue(0)
@@ -405,13 +415,14 @@ describe('A builder’s sheet, Ask for (punch list #405, v2.8732)', () => {
 
   it('keeps a press of Checked, says so, and reads the name’s facts again', async () => {
     const pressed: LookupCheckRow = { id: 'c1', lookup_id: 'f-phone', verdict: 'checked', said_by: 'u1', said_at: '2026-11-11T15:00:00Z' }
-    marketIo.loadBuilderLookupOf.mockResolvedValueOnce({ rows: FACTS, checks: [] }).mockResolvedValue({ rows: FACTS, checks: [pressed] })
+    // The profile behind the sheet reads the name's facts too, so two reads come before the press and two after.
+    marketIo.loadBuilderLookupOf.mockResolvedValueOnce({ rows: FACTS, checks: [] }).mockResolvedValueOnce({ rows: FACTS, checks: [] }).mockResolvedValue({ rows: FACTS, checks: [pressed] })
     draw()
     const sheet = await openSheet('Ridgeway Builders of Texas LLC')
     fireEvent.click(await within(sheet).findByRole('button', { name: /^Checked.*office phone/i }))
     await waitFor(() => expect(marketIo.recordLookupCheck).toHaveBeenCalledWith({ lookupId: 'f-phone', verdict: 'checked' }))
     expect(await screen.findByText('Checked the office phone of Ridgeway Builders of Texas LLC.')).toBeTruthy()
-    await waitFor(() => expect(marketIo.loadBuilderLookupOf).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(marketIo.loadBuilderLookupOf).toHaveBeenCalledTimes(4))
     await waitFor(() => expect((sheet.querySelector('[data-lookup-fact="phone"]') as HTMLElement).getAttribute('data-lookup-state')).toBe('checked'))
     expect((sheet.querySelector('[data-lookup-fact="phone"]') as HTMLElement).textContent).toContain('Checked by you, ')
   })
@@ -431,7 +442,8 @@ describe('A builder’s sheet, Ask for (punch list #405, v2.8732)', () => {
     const sheet = await openSheet('Ridgeway Builders of Texas LLC')
     fireEvent.click(await within(sheet).findByRole('button', { name: /^Wrong.*office phone/i }))
     expect(await screen.findByText(/the network is down/)).toBeTruthy()
-    expect(marketIo.loadBuilderLookupOf).toHaveBeenCalledTimes(1)
+    // The two reads are the profile's and the sheet's own, as each opened.
+    expect(marketIo.loadBuilderLookupOf).toHaveBeenCalledTimes(2)
     expect((sheet.querySelector('[data-lookup-fact="phone"]') as HTMLElement).getAttribute('data-lookup-state')).toBe('unchecked')
   })
 
@@ -449,5 +461,104 @@ describe('A builder’s sheet, Ask for (punch list #405, v2.8732)', () => {
     draw()
     const sheet = await openSheet('Ridgeway Builders of Texas LLC')
     expect(await within(sheet).findByText('Nobody looked this name up yet.')).toBeTruthy()
+  })
+})
+
+describe('A company’s profile (punch list #465, step 2)', () => {
+  const SABLE = 'sablecreek'
+  const sable = builder({ key: SABLE, sample_contact: 'Dana Whitlock, Sable Creek Construction', kind: 'gc', permits: 5, open: 3, declared: 700_000, declared_permits: 4, cities: ['Austin', 'San Antonio'] })
+  const halden = builder({ key: 'haldencommercial', sample_contact: 'Halden Commercial', permits: 6, open: 3, declared: 300_000, declared_permits: 5, bids: 4, won: 1, last_bid_on: '2026-08-26', cities: ['Austin'] })
+  let n = 0
+  const job = (over: Partial<ResearchPermitRow> = {}): ResearchPermitRow =>
+    ({ id: `p${++n}`, city: 'Austin', stage: 'applied', project_name: null, work_type: 'New commercial', area_sf: null, address: '900 Tanner Row', filed_on: '2026-11-05', declared_value: 2_400_000, contact: 'Dana Whitlock, Sable Creek Construction', plumber: null, plumber_permit_on: null, verdict: null, verdict_reason_code: null, builder_key: SABLE, ...over }) as ResearchPermitRow
+  const JOBS = [
+    job({ id: 'skim' }),
+    job({ id: 'kept', city: 'San Antonio', address: '300 Pell Avenue', filed_on: '2026-10-21', stage: 'issued', declared_value: 1_100_000, verdict: 'look' }),
+    job({ id: 'far', address: null, filed_on: '2026-11-02', declared_value: null, contact: 'Sable Creek Const. LLC', verdict: 'not_for_us', verdict_reason_code: 'too_far' }),
+    job({ id: 'oak1', plumber: 'Lone Oak Plumbing', plumber_permit_on: '2026-10-01' }),
+    job({ id: 'oak2', plumber: 'Lone Oak Plumbing', plumber_permit_on: '2026-10-02' }),
+  ]
+  const everyCity = (route?: string, isMobile = false) => renderWithProviders(<PermitBuilders city="San Antonio" cities={['San Antonio', 'Austin', 'Seguin']} authUserId="u1" todayYmd="2026-11-11" isMobile={isMobile} onChanged={() => {}} />, { route })
+
+  beforeEach(() => {
+    research.loadBuildersOf.mockResolvedValue([sable, halden])
+    research.loadBuilderStanding.mockResolvedValue(JOBS)
+  })
+
+  it('opens from a name on the list: the chips, the four numbers, the open jobs with where each stands, and the rest', async () => {
+    everyCity()
+    await openProfile('Sable Creek Construction')
+    const page = document.querySelector('[data-builder-profile]') as HTMLElement
+    expect(page.getAttribute('data-builder-profile')).toBe(SABLE)
+    // The list is gone while the page is open, and the read is of the cities the name files in.
+    expect(screen.queryByRole('group', { name: 'Which builders' })).toBeNull()
+    expect(research.loadBuilderStanding).toHaveBeenCalledWith(['Austin', 'San Antonio'], SABLE, '2026-11-11')
+    await waitFor(() => expect(page.querySelector('[data-profile-tile="open"]')).not.toBeNull())
+    expect(within(page).getByText('Not ours yet')).toBeTruthy()
+    expect(within(page).getByText('General contractor')).toBeTruthy()
+    expect(within(page).getByText('also files as Sable Creek Const. LLC')).toBeTruthy()
+    const tile = (key: string) => (page.querySelector(`[data-profile-tile="${key}"]`) as HTMLElement).textContent
+    expect(tile('open')).toBe('3jobs open now')
+    expect(tile('share')).toBe('70.0%of the dollars declared · 1st45.5% of the permits · 2nd')
+    expect(tile('plumbers')).toBe('1plumber on 2 jobs that name one')
+    expect(tile('bids')).toBe('0bids from us in two years')
+    // The open jobs, the newest first, each with its chip. A job with a plumbing permit is not one.
+    const now = within(page).getByRole('region', { name: 'Working on now' })
+    expect([...now.querySelectorAll('[data-profile-job]')].map((j) => j.getAttribute('data-profile-job'))).toEqual(['skim', 'far', 'kept'])
+    expect(now.textContent).toContain('3 open jobs in 2 cities. 2 more have a plumbing permit.')
+    expect((now.querySelector('[data-profile-job="skim"]') as HTMLElement).textContent).toBe('New commercial · $2.4M900 Tanner Row · Austin · applied 6 days agoSkim')
+    expect((now.querySelector('[data-profile-job="kept"]') as HTMLElement).textContent).toContain('Investigating')
+    expect((now.querySelector('[data-profile-job="far"]') as HTMLElement).textContent).toBe('New commercialNo address on the permit · Austin · applied 9 days agoPassed: too far')
+    expect(within(page).getByRole('region', { name: 'Who to ask for' }).textContent).toContain('Dana Whitlock, on 4 of the 5.')
+    expect(within(page).getByRole('region', { name: 'Who they use' }).textContent).toBe('Who they useLone Oak Plumbing on 2 of the 2 jobs that name a plumber.')
+    expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and themNo bid in two years.No mark.')
+    expect(page.textContent).toContain('Their commercial building permits of the last twelve months in Austin, San Antonio.')
+    // Back leaves the page for the list.
+    fireEvent.click(within(page).getByRole('button', { name: 'Back to Builders' }))
+    expect(await screen.findByRole('group', { name: 'Which builders' })).toBeTruthy()
+    expect(document.querySelector('[data-builder-profile]')).toBeNull()
+  })
+
+  it('opens straight from its address, with our bids, the mark and the tie in words', async () => {
+    research.loadBuildersOf.mockResolvedValue([sable, builder({ ...halden, mark: 'good', mark_reason: 'Pays on time.', mark_by_name: 'Sam' })])
+    research.loadBuilderStanding.mockResolvedValue([])
+    everyCity('/prospects?tab=permits&view=builders&builder=haldencommercial', true)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Halden Commercial' })).toBeTruthy()
+    const page = document.querySelector('[data-builder-profile]') as HTMLElement
+    await waitFor(() => expect(page.querySelector('[data-profile-tile="open"]')).not.toBeNull())
+    expect(within(page).getByText('Ours')).toBeTruthy()
+    expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and them4 priced, 1 won in two years, the last on Aug 26.Marked Good by Sam: Pays on time.')
+    expect(within(page).getByRole('region', { name: 'Working on now' }).textContent).toBe('Working on nowNo permit in the last twelve months.')
+    expect(within(page).getByRole('region', { name: 'Who they use' }).textContent).toBe('Who they useNo plumbing permit on any of their jobs yet.')
+  })
+
+  it('says so when no permit of the year names the key, and offers the list', async () => {
+    everyCity('/prospects?tab=permits&view=builders&builder=nobodyweknow')
+    expect(await screen.findByText('No permit under this name in the last twelve months.')).toBeTruthy()
+    expect(research.loadBuilderStanding).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Builders' }))
+    expect(await screen.findByRole('group', { name: 'Which builders' })).toBeTruthy()
+  })
+
+  it('names the reason when the jobs cannot be read, and reads again on Retry', async () => {
+    research.loadBuilderStanding.mockRejectedValueOnce(new Error('Could not read this builder’s jobs: the network is down')).mockResolvedValue(JOBS)
+    everyCity()
+    await openProfile('Sable Creek Construction')
+    expect(await screen.findByText(/the network is down/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(document.querySelector('[data-profile-tile="open"]')).not.toBeNull())
+    expect(research.loadBuilderStanding).toHaveBeenCalledTimes(2)
+  })
+
+  it('opens the builder’s sheet for the mark, and reads the jobs again once it is kept', async () => {
+    everyCity()
+    const sheet = await openSheet('Sable Creek Construction')
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Good' }))
+    fireEvent.change(within(sheet).getByLabelText('Why, in a line'), { target: { value: 'Pays on time.' } })
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Mark as Good' }))
+    await waitFor(() => expect(research.markBuilder).toHaveBeenCalledWith(SABLE, 'good', 'Pays on time.', 'u1'))
+    await waitFor(() => expect(research.loadBuilderStanding).toHaveBeenCalledTimes(2))
+    // The page is still the one open behind the sheet.
+    expect(document.querySelector('[data-builder-profile]')?.getAttribute('data-builder-profile')).toBe(SABLE)
   })
 })

@@ -231,6 +231,28 @@ export async function loadPermitsOfBuilder(city: string | readonly string[], bui
   return (data ?? []) as SitePermit[]
 }
 
+/**
+ * One name's commercial building permits of twelve months with where each stands with us (punch list #465):
+ * the tab's own read, a city at a time, held to the name's key. So a company's profile says a job's place by
+ * the rule every list here uses. The read works a city's permits out before it keeps the name's, so it is
+ * asked only of the cities the name files in.
+ */
+export async function loadBuilderStanding(cities: readonly string[], builderKey: string, todayYmd: string): Promise<ResearchPermitRow[]> {
+  const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
+  const doing = "read this builder's jobs"
+  type Narrowed = PromiseLike<SupabaseClientResult<ResearchPermitRow[]>> & { range(from: number, to: number): Narrowed; eq(column: string, value: string): Narrowed }
+  try {
+    const lists = await Promise.all(
+      cities.map((city) =>
+        fetchAllRows<ResearchPermitRow>((from, to) => (supabase.rpc('research_permits_v4' as never, { p_city: city, p_since: since, p_residential: false } as never) as unknown as Narrowed).eq('builder_key', builderKey).range(from, to), doing),
+      ),
+    )
+    return lists.flat()
+  } catch (e) {
+    failed(e, doing)
+  }
+}
+
 /** The count since a day. Null before the migration is pushed. */
 export async function loadPermitFunnel(city: string, sinceYmd: string): Promise<PermitFunnel | null> {
   const { data, error } = await supabase.rpc('permit_funnel' as never, { p_city: city, p_since: sinceYmd } as never)

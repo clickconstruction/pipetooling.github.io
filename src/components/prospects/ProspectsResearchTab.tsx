@@ -63,7 +63,7 @@ import { cityPickerTitle, cityPickerWords, isQuiet } from '../../lib/research/pe
 import { EVERY_CITY, everyCityWords } from '../../lib/research/builderShare'
 import { keepFromPassedReason } from '../../lib/research/permitHistory'
 import { readLastCity, writeLastCity } from '../../lib/research/permitCityDoors'
-import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithSheet, readPermitsLink } from '../../lib/research/permitsLink'
+import { permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithSheet, readPermitsLink } from '../../lib/research/permitsLink'
 import { secondLookCount, secondLookSegmentWords, showsSecondLookSegment } from '../../lib/research/permitSecondLook'
 import { notPursuingVerdict, placeCounts, pursueReason, stripCounts, type SkimLive } from '../../lib/research/permitBuilders'
 import { GoogleSearchPress } from './GoogleSearchPress'
@@ -171,7 +171,9 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
   // picker's first choice on that view, and the one the list opens on unless the address asked for a city, or for
   // the **Looks like a customer** chip, which is one city's.
   const [buildersEveryCity, setBuildersEveryCity] = useState<boolean>(() => !door.city && !door.looks)
-  const buildersOfEveryCity = buildersEveryCity && view === 'builders'
+  // A company's profile covers every city (call 4), so the list behind it reads them all while one is open.
+  const profileOpen = readPermitsLink(searchParams).builder != null
+  const buildersOfEveryCity = (buildersEveryCity || profileOpen) && view === 'builders'
   const [windowDays, setWindowDays] = useState<ResearchWindow>(30)
   const [residential, setResidential] = useState(false)
   const [showing, setShowing] = useState<ResearchShowing>('waiting')
@@ -422,7 +424,11 @@ export function ProspectsResearchTab({ authUserId, step }: { authUserId: string;
             onChange={(e) => {
               const picked = e.target.value
               setBuildersEveryCity(picked === EVERY_CITY)
-              if (picked !== EVERY_CITY) setCity(picked)
+              if (picked !== EVERY_CITY) {
+                setCity(picked)
+                // A city picked over a profile goes back to that city's list.
+                if (profileOpen) setSearchParams(permitsLinkWithBuilder(searchParams, null), { replace: true })
+              }
             }}
             style={buildersOfEveryCity ? selectStyle : { ...selectStyle, ...quietSelect }}
           >

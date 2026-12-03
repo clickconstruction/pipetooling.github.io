@@ -378,8 +378,8 @@ const REASON_WORDS: Record<string, string> = {
   np_not_this_builder: 'not this builder, after a look',
   none: 'no reason given',
 }
-/** A pass reason as the count words it. A second look writes `sl_` and the reason (permitSecondLook). */
-function passReasonWords(code: string | null | undefined): string {
+/** A pass reason as the count words it, and as a company's profile does. A second look writes `sl_` and the reason (permitSecondLook). */
+export function passReasonWords(code: string | null | undefined): string {
   const c = code ?? 'none'
   if (!c.startsWith('sl_')) return REASON_WORDS[c] ?? c
   const base = c === 'sl_none' ? null : REASON_WORDS[c.slice(3)]
