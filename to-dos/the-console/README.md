@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain · step 1 built 2026-12-02 (v2.9256): the row with The Bridge and The Punch list on both pages, the Bridge's mark lit on both, the corner press retired
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain · step 1 built 2026-12-02 (v2.9256): the row with The Bridge and The Punch list on both pages, the Bridge's mark lit on both, the corner press retired · step 2 built 2026-12-02 (v2.9268): the chain and its sums as two kernels, every door held to the router, nothing on screen
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -12,7 +12,7 @@ summary: >
   is a row of three tabs, The Bridge, The Console and The Punch list, each page keeping its own
   address. Then the Console is built a side at a time, the people's side first, since most of its
   counts exist on other pages today.
-next: Step 2. The chain as a kernel, `consoleChain.ts` and `consoleLoad.ts` with their tests, nothing on screen. Then step 3, the Console's page with its tab.
+next: Step 3. The Console's page with its tab, the people's side, which gives each of the chain's forty-four reader names its read. First a small one: an address for each of the Bridge's desks, so eight presses open the desk and not the Bridge.
 size: L as a train of seven (S · S · M · M · M · S · S)
 blocker: Nothing. Calls 1 to 6 are answered, and the forty-eight steps drawn are the chain.
 opinion: build — the app already counts most of what waits on a person, a page at a time, and nowhere shows those counts in the order the work flows or beside what the robots hold
@@ -160,28 +160,28 @@ Each band opens with one line of what the Bridge's desk behind that step already
 
 A first reading of the chain, for the owner to correct. The last column says whether the app holds the count today.
 
-Found by a search of the code on 2026-12-01. Check each source before building on it.
+Found by a search of the code on 2026-12-01, and each row checked against the code on 2026-12-02 for step 2. The chain itself is now `src/lib/console/consoleChain.ts`, and where this table and that file differ the file is right.
 
 | Band | Step | Robots' side | People's side | Counted today |
 |---|---|---|---|---|
 | Prospects | Identify | the morning read of five cities' permits (`permit-pull`, `permit_pulls`) | permits that wait on the skim (`loadPermitCounts`, `PermitCounts.waiting`), on Prospects → Permits | both |
 | Prospects | Decide | the lot and owner looked up when a permit is opened (`permit-lookup`): no line | permits under Investigating, and those marked Pursue (`PermitCounts.investigating`, `pursuing`) | people: yes · robots: not a line |
 | Prospects | Contact | none | builders to call on the deck, and those who wait on us in Messages (`loadDeckCounts`, `DeckCounts.toCall`, `onMessages`) | people: yes |
-| Prospects | Ours | none | builders who sent plans and are not a customer yet | no count yet: the Overview counts customers made (`DeckCounts.landed`) |
-| Market | The ask arrives | the mail reader marks an invitation to bid (`gmail-sync`, `src/lib/emailIn/invitation.ts`, `messages.invitation`) | lines that read **Bid it?** in Messages and are not a bid yet | no count yet: the lines carry the mark, nothing sums them |
+| Prospects | Ours | none | builders who sent plans and are not a customer yet | no count yet: the Overview counts customers made (`DeckCounts.landed`). The door is Prospects → Convert |
+| Market | The ask arrives | the mail reader marks an invitation to bid (`gmail-sync`, `src/lib/emailIn/invitation.ts`, `messages.invitation`) | lines that read **Bid it?** in Messages and are not a bid yet | no count yet: the lines carry the mark, nothing sums them, and no address opens them alone, so the door is `/messages` |
 | Market | Start the bid | none | new bids in an estimator's inbox on the Working board (`useWorkingBoardInboxCount`), on `/bids?tab=working` | one login's own: yes · every estimator's: no count yet |
-| Market | Plans | plan questions for a twin (`bid_plan_questions`) | bids with no plans filed | robots: yes · people: no count yet |
+| Market | Plans | plan questions for a twin (`bid_plan_questions`) | bids with no plans filed | robots: yes · people: no count yet, and no address opens the pile (`usePlanQuestions` reads one bid) |
 | Market | Count, take off and labor | none of its own: a twin does these inside its bid | bids being worked, on `/bids?tab=counts`, `takeoffs` and `labor` | no count yet |
-| Market | Price | price sheets for a twin to build (`bid_price_matrix_requests`) | price requests a supply house has not answered (`src/lib/rfq/rfqDesk.ts`) | both |
-| Market | The robot's own bid | bids in line for a twin's blind bid (`twin_shadow_runs`, `buildRobotBacklog` in `src/lib/bids/robotBacklog.ts`), and whether the rounds are alive (`robot_agents()`) | robot bids that wait on an audit or stopped on a question (`robotAudits` and `robotBlocked` in `src/lib/needsYouSources.ts`), on `/bids?tab=audits` | both |
+| Market | Price | price sheets for a twin to build (`bid_price_matrix_requests`) | price requests a supply house has not answered (`usePriceRequestsLateNudge`, over `src/lib/rfq/rfqDesk.ts`), on `/bids?tab=pricing` | both |
+| Market | The robot's own bid | bids in line for a twin's blind bid (`twin_shadow_runs`, `buildRobotBacklog` in `src/lib/bids/robotBacklog.ts`), and whether the rounds are alive (`robot_agents()`) | robot bids that wait on an audit or stopped on a question (`useBidAuditsPendingCount`; `robotAudits` and `robotBlocked` are the names of its lines in `src/lib/needsYouSources.ts`), on `/bids?tab=audits` | both |
 | Market | Estimate for a customer | none | estimates asked for and not sent, on `/estimates` | no count yet |
-| Sales | Send the bid | none | bids priced and not sent | no count yet |
-| Sales | Chase the answer | the reminders the computer sends (`bid-followup-reminders`) | GCs to call (`useBidFollowupsDue`, `src/lib/bids/callQueue.ts`), on `/bids?tab=call-queue` | people: yes · robots: no count yet |
+| Sales | Send the bid | none | bids priced and not sent, on `/bids?tab=bid-board` | no count yet |
+| Sales | Chase the answer | the reminders the computer sends (the function `remind-bid-followups`, on the timer `bid-followup-reminders`) | GCs to call (`useBidFollowupsDue`, `src/lib/bids/callQueue.ts`), on `/bids?tab=call-queue` | people: yes · robots: no count yet |
 | Sales | Record the answer | none | bids past their asker's own answer pace with no word (the Sales desk fades these to nothing at twice the pace, `SALES_AGING_PACE_MULTIPLE`), and losses with no reason (the Sales desk names them), on `/bids?tab=waiting-to-hear` and `why-we-lost` | the Sales desk reads both · no count on a page |
-| Sales | Estimate: wait for the yes | none | estimates sent with no answer (the Sales desk's `awaiting.estimates`), on `/estimates` | people: yes, on the Bridge |
-| Sales | Sign the paper | signing reminders (`job-contract-reminders`, `person-paper-reminders`) | papers sent and not signed (`useJobContractsNudge`), on Documents → Agreements | people: yes · robots: no count yet |
-| Sales | Make it a job | none | bids marked won that have no job | no count yet |
-| Sales | Open the supply-house account | none | won jobs with no supply-house account (`jobAccountsMissingCount` in `src/hooks/useBidBoardScope.ts`), on `/bids?tab=job-accounts` | people: yes |
+| Sales | Estimate: wait for the yes | none | estimates sent with no answer (the Sales desk's `pile.estimates`), on `/estimates` | people: yes, on the Bridge |
+| Sales | Sign the paper | signing reminders (the functions `remind-job-contracts` and `remind-person-papers`, on the timers `job-contract-reminders` and `person-paper-reminders`) | papers sent and not signed (`useJobContractsNudge`), on Documents → Agreements | people: yes · robots: no count yet |
+| Sales | Make it a job | none | bids marked won that have no job, on `/bids?tab=bid-board` | no count yet |
+| Sales | Open the supply-house account | none | won jobs with no supply-house account (`countBidsMissingAccounts` in `src/lib/bids/bidBoardJobAccounts.ts`, which `useBidBoardScope` returns as `jobAccountsMissingCount`), on `/bids?tab=job-accounts` | people: yes |
 | Hires | Identify | the weekly read of the State's roll (`license-roll-pull`) | plumbers on the roll worth a call (`loadRollCounts`: `licensed`, `journeymen`) | the roll's size: yes · what is new since the last look: no count yet |
 | Hires | Decide | none | candidates on Screen, by role (`loadHiringCounts`, `HiringCounts.screen`) | people: yes |
 | Hires | Contact | none | candidates in Interview or on a Try-out (`interview`, `tryout`) | people: yes |
@@ -190,33 +190,34 @@ Found by a search of the code on 2026-12-01. Check each source before building o
 | Subs | Decide | none | companies not yet ranked (`listed` less `ranked`) | people: yes |
 | Subs | Contact | none | companies never called (`listed` less `called`), those who answered, those who wait in Messages | people: yes |
 | Subs | Ours | none | companies who said yes and are not on the bench yet | no count yet: the Overview counts the landed (`landed`, `bench`) |
-| Build | Put a crew on it | none | requests for a crew (`useDispatchInbox`, `dispatch_requests`), on `/schedule-dispatch` | people: yes |
+| Build | Put a crew on it | none | requests for a crew (`dispatch_requests`; `useDispatchInbox` is the inbox's own heavy hook, not a count), on `/dispatch-mode/inbox` | people: yes |
 | Build | Crew it, or say why it waits | none | jobs quiet for 14 days with nobody on them (the Build desk's `stalled` group, `BUILD_DESK_DAYS`) | people: yes, on the Build desk |
 | Build | Clear what it waits on | none | jobs waiting with one of six reasons (`job_build_waits`, `BUILD_WAIT_REASONS` in `src/lib/bridge/build/buildWaits.ts`) | people: yes |
-| Build | Submittals | submittal tasks for a twin (`bid_submittal_tasks`, `submittal_robot_liveness`) | submittals that wait on an answer (`useSubmittalsNudge`) | both |
+| Build | Submittals | submittal tasks for a twin (the table `bid_submittal_tasks`, the function `submittal_robot_liveness`) | submittals that wait on an answer (`useSubmittalsNudge`), on `/bids?tab=submittals` | both |
 | Build | Do the work | none | none: the crews out today, as a fact and not a line | not a line |
-| Build | File the day's photos | photos the computer files to each job's folder (`photo-save`, with `filed_at` and `fail_why` on each source) | photos that would not file | to check: the search named the marks, and no page sums them |
-| Build | Say how far along | none | open jobs with a contract and no percent (`buildPctPrompt` in `src/lib/bridge/pctPrompt.ts`), and jobs that took hours and moved nothing (the Build desk's `ate` group) | people: yes, on the Bridge |
-| Build | Approve the hours | none | hours that wait on approval (`count_pending_clock_session_approvals`, `list_typed_hours_waiting`) | people: yes |
+| Build | File the day's photos | photos the computer files to each job's folder (`photo-save`, with `filed_at` and `fail_why` on each source) | photos that would not file | no count yet: the marks are on several tables, no kernel sums them, and no address opens them without a job |
+| Build | Say how far along | none | open jobs with a contract and no percent (`buildPctPrompt` in `src/lib/bridge/pctPrompt.ts`), and jobs that took hours and moved nothing (the Build desk's `ate` group), on `/bridge?door=soft` | people: yes, on the Bridge |
+| Build | Approve the hours | none | hours that wait on approval (`count_pending_clock_session_approvals`, `list_typed_hours_waiting`), on `/people?tab=hours&approvals=1` | people: yes |
 | Bill | Price the work | none | jobs with hours and no price (the Bill desk's `no-price` leak) | people: yes, on the Bill desk |
-| Bill | Bill the day it finishes | none | jobs ready to bill, with the days each has sat (`buildReadyToBillStageRows` in `src/lib/jobsStagesBoard.ts`), on `/jobs?tab=stages` | people: yes |
+| Bill | Bill the day it finishes | none | jobs ready to bill, with the days each has sat (`buildReadyToBillStageRows` in `src/lib/jobsStagesBoard.ts`), on `/jobs?tab=stages&stagesSection=readyToBill` | people: yes |
 | Bill | Bill what was missed | none | a job at 100% with nothing billed, and a remainder behind a part-bill (the leaks `never-billed` and `remainder`) | people: yes, on the Bill desk |
-| Bill | GC review | the mail that sends a GC its week | bills that wait on a GC's review (`gc_review_week_status`, `useGcReviewWeekNudge`) | people: yes · robots: to check which mailer's line this is |
+| Bill | GC review | no line of its own: a GC's statement is held until its bills are checked this week (`gcStatementGate.ts`), and that mail is counted at *Send the statement* | bills that wait on a GC's review (the function `gc_review_week_status`, `useGcReviewWeekNudge`), on `/jobs?tab=stages&gcReview=1` | people: yes · robots: not a line |
 | Bill | Send the bill | none | bills marked billed by hand with no send on file (the leak `hand-marked`) | people: yes, on the Bill desk |
-| Bill | Supply-house bills | bill lines the reader works through every ten minutes (`bill-lines-sweep`, `supply_papers`, `supply_paper_lines`) | bills the reader held for a person (`supply_bill_holds`) | both |
-| Collect | Send the statement | the mailers' lines (`gc_statement_email_requests`, `statement_round_email_requests` and their kin, ten rows a pass) | payers whose next move is a statement (`CollectMoveKind` `statement` in `src/lib/bridge/collect/collectMoves.ts`), and a round to approve (`useStatementRoundNudge`) | both |
+| Bill | Supply-house bills | bill lines the reader works through every ten minutes (`bill-lines-sweep`, `supply_papers`, `supply_paper_lines`) | bills the reader held for a person (`supply_bill_holds`, summed by `heldBills`), on `/materials?tab=supply-houses` since no address opens the held window | both |
+| Collect | Send the statement | the mailers' lines (`gc_statement_email_requests`, `statement_round_email_requests` and their kin, ten rows a pass) | payers whose next move is a statement (`CollectMoveKind` `statement` in `src/lib/bridge/collect/collectMoves.ts`; step 3 says whether `statement_call` counts here or at the call), and a round to approve (`useStatementRoundNudge`) | both |
 | Collect | Make the call | none | payers to call, each with its move and the words to say (the Collect desk, `collectMoves.ts`) | people: yes, on the Collect desk |
 | Collect | Hold them to their word | none | promises broken and promises due today (`collectPile.ts` states `broken` and `promised`, `list_job_payment_promises`) | people: yes |
-| Collect | Lien notice | notices in the mail, checked each hour (`mail-poll`, `mail_pieces`) | the Lien desk's notice rows (`lienNextUpCount` and the rows' `kind` in `src/lib/jobs/lienNextUp.ts`), on `/lien-desk` | both |
-| Collect | File the lien | none | the Lien desk's affidavit rows, the same reader | people: yes |
-| Collect | Match the bank | bank reads (`sync-mercury-transactions`, `mercury_reconcile_runs`) | payments with no job (`useArBankUnallocatedCount`), on `/banking` | both |
-| Collect | A check comes back | the hourly look for a returned check (`ar-returned-checks-hourly`, `mercury_bank_return_notices`) | returned checks nobody has answered | robots: yes · people: to check |
-| Collect | Release the lien | none | releases owed on paid liens (`useLienReleasesOwedNudge`, `src/lib/jobs/lienPayoffIo.ts`) | people: yes |
+| Collect | Lien notice | notices in the mail, checked each hour (`mail-poll`, `mail_pieces`) | the Lien desk's notice rows (`lienNextUpCount` and the rows' `kind` in `src/lib/jobs/lienNextUp.ts`), on the Lien desk's notices (`lienDeskHref`) | both |
+| Collect | File the lien | none | the Lien desk's affidavit rows, the same reader, on `/lien-desk?tab=affidavits` | people: yes |
+| Collect | Match the bank | bank reads (`sync-mercury-transactions`, `mercury_reconcile_runs`) | payments with no job (`useArBankUnallocatedCount`), on `/accounts-receivable` | both |
+| Collect | A check comes back | the hourly look for a returned check (the function `ar-returned-checks`, on the timer `ar-returned-checks-hourly`, `mercury_bank_return_notices`) | returned checks nobody has answered (`useBankReturnedPaymentsNudge`), on `/accounts-receivable` | both |
+| Collect | Release the lien | none | releases owed on paid liens (`useLienReleasesOwedNudge`, `src/lib/jobs/lienPayoffIo.ts`), on `/lien-desk?payoffs=1` | people: yes |
 
 Three things the search turned up that shape the build:
 
 - **Most of the people's side exists, a page at a time.** The Dashboard's *Needs you* card already gathers many of these counts (`NEEDS_YOU_SOURCES`, `useNeedsYouInputs`). It lists them by urgency for one login. The Console sets the same counts in the order the work flows, for the whole company.
 - **No page shows the computer's timed work as a whole.** Each mailer keeps its own table of what is in line. Nothing reads the scheduler's own record of what ran and what failed, so *Stopped* has no source yet for most of the timed work. Two robots do have one: the twins, by their heartbeats (`robot_agents()`), and the permit read, by `permit_pulls`. The permit read's log is the pattern for the rest: one row a run, with what it saw and its error.
+- **The Bridge's Build, Bill and Collect desks have no address.** Each opens from a press on the Bridge, so a step worked on a desk opens `/bridge?door=flow`, and its press says *Open the Bridge, then Build*. An address for a desk is a small change to the Bridge, and step 3 should make it before the page ships.
 - **No robot works Contact, Ours, the sending of a bid, the crewing of a job, the hours or the billing itself, and none works Subs at all.** The Console will show those sides empty. That is a finding the page is for, not a gap in the page.
 
 ## The row of three tabs
@@ -328,8 +329,8 @@ Smallest first. Each step is one pull request with its release note and its frag
 Kept current by whoever builds. Read this first.
 
 - **Step 1, the row with two tabs: built** (v2.9256, 2026-12-02). `src/lib/bridge/sisterPages.ts`, `BridgeSisterTabs.tsx`, both pages' first lines, the app's bar, the guide and the docs. `BridgePunchListLink.tsx` is deleted. On a phone the tabs drop *The*, as card #466 picks. The look on the built site is owed: the list under *The tabs* below.
-- **Step 2, the chain as a kernel: not built.** It waits on nothing. Calls 1 to 6 are answered.
-- **Step 3, the Console's page, people's side: not built.** It waits on step 2. It adds the page's row to `SISTER_PAGES`, between the Bridge and the Punch list, and that is all the row needs. Card #466's tab, *The Scoreboard*, joins the same list, second.
+- **Step 2, the chain as a kernel: built** (v2.9268, 2026-12-02). `src/lib/console/consoleChain.ts` is the eight bands and forty-eight steps, each side with its words, its door and its reader's name. `src/lib/console/consoleLoad.ts` is a side as drawn, the bars, a band's totals, the three tiles and the hand-offs. Fifty-seven lines in all, forty-one with a reader named. `consoleChain.routes.test.ts` holds every door to the router. Nothing on screen.
+- **Step 3, the Console's page, people's side: not built.** It waits on nothing now. It owes the desks their addresses first. It adds the page's row to `SISTER_PAGES`, between the Bridge and the Punch list, and that is all the row needs. Card #466's tab, *The Scoreboard*, joins the same list, second.
 - **Step 4, the robots' side, the twins: not built.** It waits on step 3.
 - **Step 5, the robots' side, the timed work: not built.** It waits on step 3. It is the one step that may need a table or a function.
 - **Step 6, the hand-offs and the three tiles: not built.** It waits on steps 4 and 5.
