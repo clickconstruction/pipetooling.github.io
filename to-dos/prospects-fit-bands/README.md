@@ -2,7 +2,7 @@
 name: "Prospects: say what we want, and a robot reads every permit against it"
 number: 464
 group: ready
-status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answers the same day: all office staff may change it, and the estimators too · his word the same day that a build should look like its drawing, so each step is tied to its drawing · step 1 built 2026-12-02: the three bands on the skim, the chip and the three lines (v2.9196), and the three counts on the Overview's Identify box (v2.9199) · nothing else built
+status: asked 2026-12-01 by the owner, from a post he read about a job hunter who used an AI to screen postings · the permit skim read in the code the same day · the card and the mock-up written · the owner's answer the same day: the sheet is close enough · he asked the same day whether a person sets the values and whether this is how it reads, and the sheet was drawn so it can be pressed · his answers the same day: all office staff may change it, and the estimators too · his word the same day that a build should look like its drawing, so each step is tied to its drawing · step 1 built 2026-12-02: the three bands on the skim, the chip and the three lines (v2.9196), and the three counts on the Overview's Identify box (v2.9199) · calls 2, 3, 4, 5 and 7 answered 2026-12-02, every pick stands · step 2 built: the table (v2.9223, pushed), the kernel (v2.9226) and the screen with its numbers changed in place (v2.9231) · the sheet's picks are read and not yet changed · step 3 built: one press passes the last band (v2.9258) · steps 4 to 6 not built
 summary: >
   The owner read how a job hunter cut his applications by most and still landed more interviews. He
   wrote down once what he wanted, and had an AI give each posting a verdict with its reasons, so he
@@ -13,9 +13,9 @@ summary: >
   permit into three bands with what fits, what is missing and what to watch for, lets one press
   pass the last band, has a robot research the first band before a person looks, and lets a
   person's answers correct the sheet. A person still gives every answer.
-next: Step 2. The sheet as a table, a migration alone, then its screen.
+next: Step 2's last piece, the sheet's picks made changeable. Then step 4, the research note.
 size: L as a train of six (S · M · S · L · M · M)
-blocker: Nothing for steps 1 to 3. Step 4, the research, needs the calls on which records a robot may read and how much it may spend.
+blocker: Nothing. All seven calls are answered.
 opinion: build — steps 1 to 3 use nothing the app does not hold today, and they give the office back the time it spends answering permits nobody would pursue
 ---
 
@@ -187,13 +187,14 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 Kept current by whoever builds. Read this first.
 
-- **Step 1, the skim: built** (v2.9196, 2026-12-02). `permitBand.ts`, the three presses over the deck, the chip and the three lines. The live look is owed.
-- **Step 1, the Overview: built** (v2.9199, 2026-12-02). The Identify box says the three counts, read from the waiting rows of all five cities. The live look is owed: the three must add up to the count that waits.
-- **Step 2, the sheet: not built.** Calls 1 and 6 are answered. A migration, alone, before its client.
-- **Step 3: waits on call 3.** Steps 4 and 6 wait on calls 4, 5 and 7. Step 5 needs step 2's record of changes.
-- **Two of the sheet's lines read nothing yet.** *The plumber* needs which plumbers a builder uses, which a skim row does not hold. *A payer the Collect desk reads as doubtful* needs a read the skim does not make. Whoever builds step 2 or step 4 gives each its read.
-- **Call 2, the bands' names, has a pick and no answer.** Step 1 is built on the pick. The names are three words in `BAND_WORDS`.
-- **Step 2's table: written** (v2.9223, 2026-12-02). `permit_sheet_changes`, append-only, the newest row of a key is the sheet's value and a key with no row reads `TODAYS_SHEET`. It owes a `supabase db push` after its merge. The screen is the next pull request: `sheetFromChanges` beside `permitBand`, then the mock-up's section 2.
+- **Step 1, the skim: built** (v2.9196, 2026-12-02). `permitBand.ts`, the three presses over the deck, the chip and the three lines. The deck waits a moment and says its counts once (v2.9249, finding 853).
+- **Step 1, the Overview: built** (v2.9199, 2026-12-02). The Identify box says the three counts, read from the waiting rows of all five cities.
+- **Step 2, the sheet's numbers: built.** The table `permit_sheet_changes` (v2.9223, pushed to prod on 2026-12-02), the kernel `permitSheet.ts` (v2.9226) and the screen (v2.9231): the press *What we want* over the skim and on the Identify box, a number changed in place, the line that says what a change would move, the refusals, the undo and the record of changes. The live look is owed. It writes: a Keep and its Undo leave two rows that no login can delete.
+- **Step 2, the sheet's picks: not built.** The kinds of work in each band and the *Never* line are read and not yet changed. `sheetFromChanges` already folds a kept pick, so this is the panel's press and its refusals. Nothing holds it.
+- **Two of the sheet's lines read nothing yet.** *The plumber* needs which plumbers a builder uses, which a skim row does not hold. *A payer the Collect desk reads as doubtful* needs a read the skim does not make. The screen leaves both out. Whoever builds step 4 gives each its read.
+- **Step 3, one press for the last band: built** (v2.9258). `permitBandPass.ts` and the box under the bands. It holds back a permit whose builder or size line reads *We want it*. The live look is owed, and it writes. One call is open: whether a pass of the whole band should still wait on a teammate's second look, as it does now.
+- **Steps 4 and 6, the research note and the call sheet: not built.** Calls 4, 5 and 7 are answered. Step 4 is a timed function with its log, so it owes a deploy.
+- **Step 5, the answers teach the sheet: not built.** It reads step 2's record of changes, which is on prod now, and step 3's passes.
 
 ## How we will know
 
@@ -211,6 +212,7 @@ A local preview reads the live site. Look only. Give no answer on a real permit.
 - After step 1, the three counts on Identify add up to the count that waits on the skim.
 - The deck's order has not changed: the same permit is first as before the step.
 - A permit's three lines name only facts that are on its card or its builder's record.
+- After step 2, a number kept on the sheet changes the deck's three presses and the Identify box's three counts, and its Undo puts them back. End on the Undo, so the sheet stands at today's rules.
 - After step 3, the press's number is the band's count less what it holds, and each held permit says why.
 - Opening the skim adds no read that runs again and again: count the requests for ten seconds after it has drawn.
 

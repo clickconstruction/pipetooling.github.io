@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ContactHistory } from './permitResearch'
-import { skimInputsSettled, withAskedKeys, withHistoryRead } from './skimSettled'
+import { sheetReadEnded, skimInputsSettled, withAskedKeys, withHistoryRead } from './skimSettled'
 
 // Every name here is made up.
 const h = (key: string, bids: number, won = 0): ContactHistory => ({ key, bids, won, last_bid_on: '2026-06-01', on_deck: false })
@@ -17,6 +17,15 @@ describe('when the skim deck may draw (finding 853)', () => {
   it('has nothing to wait for but the office when no name waits', () => {
     expect(skimInputsSettled([], new Set(), true)).toBe(true)
     expect(skimInputsSettled([], new Set(), false)).toBe(false)
+  })
+
+  it('waits for the sheet of what we want, and a sheet that could not be read holds nothing up (punch list #464, step 2)', () => {
+    const asked = new Set(['ridgewaybuilders'])
+    expect(skimInputsSettled(['ridgewaybuilders'], asked, true, false)).toBe(false)
+    expect(skimInputsSettled(['ridgewaybuilders'], asked, true, true)).toBe(true)
+    expect(sheetReadEnded({ ready: false, failure: null })).toBe(false)
+    expect(sheetReadEnded({ ready: true, failure: null })).toBe(true)
+    expect(sheetReadEnded({ ready: false, failure: 'The sheet could not be read.' })).toBe(true)
   })
 
   it('stays settled when an answer takes a name off the deck and an undo puts it back', () => {

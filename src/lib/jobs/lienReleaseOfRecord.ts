@@ -382,7 +382,7 @@ export function releasePaymentDatePatch(fields: unknown, day: string): Record<st
   return base
 }
 
-/** The database's rule that ties one live release to one lien (finding 817, v2.9240, migration `20261202211100`). */
+/** The database's rule that ties one live release to one lien (finding 817, v2.9240, migration `20261203043643`). */
 export const ONE_LIVE_RELEASE_INDEX = 'job_lien_filings_one_live_release_idx'
 
 /** Whether a failed save was refused by that rule: a second live release for a lien that has one. */

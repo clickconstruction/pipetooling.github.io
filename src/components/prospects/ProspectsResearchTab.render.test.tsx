@@ -6,6 +6,7 @@ import { installDomShims, renderWithProviders } from '../../test/renderSmokeMock
 import { shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
 import { reachDay } from '../../lib/research/permitReach'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { resetPermitSheet } from '../../lib/research/permitSheetStore'
 
 const io = vi.hoisted(() => ({
   loadResearchPermits: vi.fn(),
@@ -38,6 +39,9 @@ vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 // Market's own reads (punch list #405): its render test holds what it draws; here it only has to open.
 const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(async () => ({ rows: [], checks: [] })), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
+// The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
+const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
+vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
   fetchStreetViewImageBlob: vi.fn(),
@@ -338,6 +342,26 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       expect(io.recordVerdict).toHaveBeenCalledWith({ permitId: 'p1', verdict: 'not_for_us', reason: 'Passed on the skim: too far.', lookAgainOn: null, prospectId: null, userId: 'u1', reasonCode: 'too_far', forUserId: null })
     })
 
+    it('opens the sheet of what we want over the deck on a press, and deals the deck by a kept change (punch list #464, step 2)', async () => {
+      resetPermitSheet()
+      // Somebody kept one day as the longest a permit may have been filed, so the one permit that waits is too old.
+      sheetIo.loadSheetChanges.mockResolvedValueOnce([{ id: 'c1', key: 'fresh_days', value: 1, previous: 45, undoes: null, changed_by: 'u1', changed_at: '2026-12-02T16:00:00Z' }])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      const group = () => screen.getByRole('group', { name: 'What we want, in three bands' })
+      await waitFor(() => expect(within(group()).getByRole('button', { name: '1 Likely not a fit' })).toBeTruthy())
+
+      const press = screen.getByRole('button', { name: 'What we want' })
+      expect(press.getAttribute('aria-expanded')).toBe('false')
+      expect(screen.queryByRole('region', { name: 'What we want' })).toBeNull()
+      fireEvent.click(press)
+      const sheet = await screen.findByRole('region', { name: 'What we want' })
+      expect(within(sheet).getByRole('button', { name: '1, the days since it was filed, press to change' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Hide What we want' }))
+      await waitFor(() => expect(screen.queryByRole('region', { name: 'What we want' })).toBeNull())
+      resetPermitSheet()
+    })
+
     it('says its band on a chip and in three lines, and a band press narrows the deck (punch list #464)', async () => {
       renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
       await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
@@ -362,6 +386,36 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show every permit' }))
       expect(screen.getByText('Fits.')).toBeTruthy()
       expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
+    it('passes the last band in one press, holds back what a second line argues for, and puts it back on Undo (punch list #464, step 3)', async () => {
+      // Site work alone is the last band's kind. The large one has its size arguing for a look.
+      io.loadResearchPermits.mockResolvedValue([
+        row(),
+        row({ id: 's1', address: '200 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000002', work_type: 'Commercial site work', declared_value: 60_000, area_sf: null, contact: 'Marlow Sitework' }),
+        row({ id: 's2', address: '500 QUARRY RD', permit_number: 'COM-BLG-PMT26-00000003', work_type: 'Commercial site work', declared_value: 3_400_000, area_sf: null, contact: 'Calder & Finch' }),
+      ])
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      // No band pressed: no box, so the deck is the one it always was.
+      expect(screen.queryByRole('region', { name: 'Pass the last band' })).toBeNull()
+      fireEvent.click(within(group).getByRole('button', { name: /Likely not a fit$/ }))
+      const box = () => within(screen.getByRole('region', { name: 'Pass the last band' }))
+      expect(box().getByText(/^\d+ permits? (is|are) likely not a fit\.$/)).toBeTruthy()
+      expect(box().getByText(/^Held back for a look, \d+:$/)).toBeTruthy()
+      expect(box().getByText('Calder & Finch. Held: $3.4M declared.')).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+
+      fireEvent.click(box().getByRole('button', { name: /^Pass \d+ of \d+$/ }))
+      await waitFor(() => expect(box().getByText(/^Passed \d+ permits?\.$/)).toBeTruthy())
+      expect(io.recordVerdict).toHaveBeenCalledWith(expect.objectContaining({ permitId: 's1', verdict: 'not_for_us', reasonCode: 'likely_not_a_fit', reason: 'Passed on the skim: likely not a fit. Site work alone.', userId: 'u1' }))
+      expect(io.recordVerdict).not.toHaveBeenCalledWith(expect.objectContaining({ permitId: 's2' }))
+      // The held permit is still on the deck, with its reason.
+      expect(box().getByText('Calder & Finch. Held: $3.4M declared.')).toBeTruthy()
+
+      fireEvent.click(box().getByRole('button', { name: 'Undo' }))
+      await waitFor(() => expect(io.putBackPermit).toHaveBeenCalledWith('s1', 'u1'))
+      await waitFor(() => expect(box().getByRole('button', { name: /^Pass \d+ of \d+$/ })).toBeTruthy())
     })
 
     it('waits for our history with the names before it draws a count, and stands without it when the read fails (finding 853)', async () => {

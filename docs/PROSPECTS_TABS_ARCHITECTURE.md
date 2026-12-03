@@ -15,7 +15,7 @@ covers:
   - src/lib/prospects/ (the kernels: prospectKinds, prospectRow, prospectFormat, prospectCopyTemplates, prospectTimerSums, prospectTimerIo, prospectWeekReportIo, subsDeckOrder, benchRead, callingLockIo, subsLane, gcLeadLane, laneLoad, companyDouble, deckWords, windowLeave, zzProspects, stripState, personBlock, mapsShareText, textingRule, subsStages, benchOrigin, subsBoard, subRecord, callRun, subsRanks, benchAsk, needTones, gcNeeds, pagePadding)
 mapped_at: 82094de18b
 audience: Developers, AI Agents
-last_updated: 2026-11-28
+last_updated: 2026-12-03
 sections: What this surface is; Master summary table; Shared substrate; Per-tab dossiers; TeamProspectsTab sub-decomposition; Page-level windows; URL / navigation router; Test coverage by region; Stage-A pure-logic inventory; Preserve-quirks list; Recommended extraction order; Hazards
 ---
 
@@ -94,9 +94,9 @@ The top row draws four pills in the order of the work (since v2.8770 the row is 
 | Prospect List | every lane | every row of the lane, grouped by pipeline stage (by trade on Subs), with the row actions |
 | Convert | Customers | prospect → customer with contact persons and first bids, on one form |
 | Activity | every lane, dev and assistant-like | the week report, Source success on a lane, Marked / Updated by day |
-| Overview (`overview`) | — | `ProspectsOverview`: Jobs, Hires and Subs as funnels of four steps, with their counts, the ratio between two steps, the Next line and a press for each step, and since v2.8778 on Jobs' and Subs' Contact step a line of how many of the funnel's people wait on us in Messages (`waitingOnUs` in `funnelOverview.ts`, the threads read in `funnelOverviewIo.ts` fail-soft); its own four reads, one for each door |
+| Overview (`overview`) | — | `ProspectsOverview`: Jobs, Hires and Subs as funnels of four steps, with their counts, the ratio between two steps, the Next line and a press for each step, and since v2.8778 on Jobs' and Subs' Contact step a line of how many of the funnel's people wait on us in Messages (`waitingOnUs` in `funnelOverview.ts`, the threads read in `funnelOverviewIo.ts` fail-soft); its own four reads, one for each door, and since v2.9199 a fifth that is no part of the store's four, the skim's three bands under Identify's count (`loadPermitBandCounts` in `funnelOverviewIo.ts`, `identifyFacts` in `funnelOverview.ts`, `readFunnelBands` in `funnelCountsStore.ts`), read after the counts and fail-soft |
 | Hiring (`team`) | — | `TeamProspectsTab`: the five-stage hiring board |
-| Permits (`permits`) | — | `ProspectsResearchTab`: the cities' permit feeds, the skim, Investigate / Pursue / Pass / Has a plumber, Builders, Market, Find |
+| Permits (`permits`) | — | `ProspectsResearchTab`: the cities' permit feeds, the skim, Investigate / Pursue / Pass / Has a plumber, Builders, Market, Find; since v2.9196 every permit on the skim sits in one of three bands read against one sheet (`lib/research/permitBand.ts`, `TODAYS_SHEET`), with three presses over `PermitSkimDeck` that narrow it, and since v2.9249 the deck waits until its office point and history reads end (`skimInputsSettled` in `lib/research/skimSettled.ts`); on main with no screen yet: the sheet's table and fold (`permit_sheet_changes`, `lib/research/permitSheet.ts`, v2.9223 and v2.9226) and the Scoreboard's kernel (`lib/scoreboard/scoreboard.ts`, v2.9235) |
 | State roll (`roll`) | `?roll=own` · `?roll=everyone` · `?roll=pulls` | `StateRollTabForUser` → `StateRollTab`: the state's licensed plumbers kept for our counties and our own numbers. Our own (`StateRollOwn`, for `canAccessLicenses`), Everyone (`StateRollEveryone`, which takes the tab's view pills in as `viewPills` and puts its search on their line) and Pulls; a person's sheet (`StateRollSheet`) mounts since v2.8791 [`StateRollToScreen`](../src/components/prospects/StateRollToScreen.tsx) in its foot, **Add to Screen** over `lib/licenseRoll/rollToScreen.ts` and `rollToScreenIo.ts`, which makes the person's `team_prospects` card under Unsorted, for the Hiring switch alone |
 
 One `?tab=` param selects the top tab and the sub-tab together, and `?kind=` selects the lane (`gc-leads` or `subs`; the customer deck keeps its bare URL). See [URL / navigation router](#url--navigation-router-parent-permanent).
@@ -509,7 +509,7 @@ All of this stays in the parent (playbook rule), except the keys the two extract
 
 | Region | Tested kernels (`it` blocks) | Render test | Untested inline logic |
 |---|---|---|---|
-| Overview | `funnelOverview` (23 since v2.8778) | the smoke: the counts and presses, the ratio, Hires, a shared column, a part that cannot be read, the pill and back | the four reads' wiring (`funnelOverviewIo.ts`) |
+| Overview | `funnelOverview` (23 since v2.8778, 27 since v2.9199), `funnelOverviewIo.bands` (3) | the smoke: the counts and presses, the ratio, Hires, a shared column, a part that cannot be read, the pill and back | the four reads' wiring (`funnelOverviewIo.ts`) |
 | Shell / router | `prospectsLanding` (6), `prospectsPills` (4), `funnelPlace` (32), `prospectConversion` (23, incl. `canAccessProspectPipeline`), `laneLoad` (6), `prospectKinds` (21), `pagePadding` (2), `permitsLink` (9) | the smoke: every `?tab=` key on every lane, the lane doors, the roles | the `?tab` rewrite effect 246–329 and `setKindTab`'s param rules 408–427, both pressed by the smoke |
 | Data seam | `subsDeckOrder` (9), `callingOrder` (31), `callLogState` (10) | the smoke: the calling orders, By rank with pins, Soonest bid, the ZZ rule, a lane switch | — |
 | The lanes | `subsLane` (13), `gcNeeds` (13), `subsStages` (12), `gcLeadLane` (14), `stripState` (1), `zzProspects` (2), `companyDouble` (9), `benchAsk` (2), `benchOrigin` (3), `benchRead` (5) | `ProspectJobsBox` (7), `ProspectBenchModal` (6), the smoke | `handleBenchSave`'s cache and pointer patch (page 924–943); `handleAskedUs`'s chain |
@@ -520,7 +520,7 @@ All of this stays in the parent (playbook rule), except the keys the two extract
 | Activity | `prospectTeamActivity` (4), `prospectWeekReport` (9), `prospectTeamActivityChartData` (2, Quickfill's, whose date keys the tab reuses) | the smoke: a week, a caller's week, an empty week, Source success | — |
 | New / Edit windows | `companyOwner` (4), `companyDouble` (9), `windowLeave` (7), `personBlock` (9), `mapsShareText` (4), `prospectKinds` (21) | `ProspectPersonForm` (3), the smoke: both leave questions, New Prospect by kind, the empty lane's press, Edit's warmth and Delete | — |
 | Guard | `src/lib/unsentQueries.test.ts` (3): no source file builds a supabase query and drops it unsent | — | — |
-| Permits (`ProspectsResearchTab`) | the kernels under `lib/research/` | `ProspectsResearchTab` (53), `PermitBuilders` (15), `PermitMarket` (16), `PermitCallList` (13) | outside covers |
+| Permits (`ProspectsResearchTab`) | the kernels under `lib/research/` | `ProspectsResearchTab` (57 since v2.9249), `PermitBuilders` (15), `PermitMarket` (16), `PermitCallList` (13) | outside covers |
 | TPT Screen | `teamProspectRanking` (23), `teamProspectSourceSummary` (16, incl. an `it.each` matrix), `candidateHygiene` (8), `columnShares` (7), `sharedHiringTab` (4) | share chip + column menu; share-holder trimmed board | `parseCandidateLinks`/`serializeCandidateLinks`; `mergeDuplicate` merge rules 1096–1122; `handleDragEnd` wiring |
 | TPT Interview | — | — | review draft ↔ row mapping (1242–1251) |
 | TPT Try-out | `helperTrial` (6), `trialTally` (13) | 3 cases (helper-column gating, trial card dated by the company calendar, tally + nudge + Keep trying) | — |

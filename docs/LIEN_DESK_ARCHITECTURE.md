@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 ---
 
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
@@ -206,6 +206,7 @@ last_updated: 2026-12-02
 > since v2.7527 `lienActFor` takes the standing too, so the Pipeline's lien line, the AR chip and the Lien window's header name the notice's own next step (`lienAffidavitNoticeStandingOnDesk` for a reader that holds only the notice's pile)) and decides the day a head carries (`lienHeadDay`);
 > the bin's name opens the step card (`data-lien-next-up-stage`), a row with no bin keeps `LienStepMark`;
 > since v2.9131 (punch list #460) a computer's row of one job ends that line with the door to its job's Lien window (`data-lien-next-up-window`, *Lien window ›*): [`lienRowWindowDoor.ts`](../src/lib/jobs/lienRowWindowDoor.ts) gives the door and its paper, `LienDeskNextUp`'s `onOpenLienWindow` takes it, and `LienDesk.tsx` opens the window by the paper as the off-list card does, a run, a fold and a phone's row having none;
+> since v2.9245 (finding 848) the kernel's comment and the guide say which paper each kind of row opens on, a notice's tab, an affidavit's, and for a retainage row the window's first tab, the Demand letter, since the window has no tab for a retainage notice;
 > since v2.9134 (punch list #460) a computer's row under a section by act draws its sentence there (`data-lien-next-up-why`, `ValueSentence` over `LienNextUpRow.why`) in place of the stage's word and the one fact: `lienRowLine` takes `sentence` and hands back `why`, the door to the step card follows the sentence as *Steps* with the stage in its `aria-label`, a stack's fold drops `data-lien-next-up-run-sub`, and `lienRowWhy` takes `waitedDays` and `evidence` so the days an approval has waited and what the job shows of unrecorded retainage stay on the row;
 > since v2.9137 a phone's row under a section by act says the same sentence in its words column (`data-lien-next-up-sub` holding `data-lien-next-up-due` then `data-lien-next-up-why`), in place of `sub` with the day after it;
 > a held affidavit's press opens `LienPaperPropertyWindow` at the chip's focus (`actOnNextUp`), and *On track* carries the door to the affidavits' batch print (`trackPress`;
@@ -701,6 +702,7 @@ last_updated: 2026-12-02
 > Since v2.9177 a computer also draws the steps' band and the papers' bar inside the paper's own scroll (`lienWindowBandInPaper`, the person's pick of 2026-12-02): each paper's pane opens with a slot that draws no box of its own (`data-lien-window-head-slot`, `display: contents`, `headSlotRef` on `LienFilingTabs`), the pane is a column of the band, the bar and one row of the paper's columns that takes the rest (`data-lien-window-paper-columns`), so the bar's sticky top holds for the pane's whole scroll and a short paper shows no gap, the window draws the band (`data-lien-window-band`) and the bar (`data-lien-window-papers-stuck`, which stays at the pane's top) into it through a portal, and while no pane is drawn both stand where they did.
 > Since v2.9175 (finding 804) the head's press on a paid lien, **Go to the release of record ›**, sets `landRelease` with the time of the press as well as picking the tab, and `LienFilingTabs` lands on the place `lienReleaseTabSpot` names (`LIEN_RELEASE_TAB_SPOT_SELECTOR` in `lienWindowNextStep.ts`: `[data-lien-release-actions]`, `[data-lien-release-money]` or `[data-lien-release-stamp]`) with the shared `landOnWhenThere` (`src/lib/landOn.ts`), so a second press lands again.
 > **v2.9230 (the affidavit step lands too, finding 820):** **Go to the affidavit ›** sets `landAffidavit`, and the tab lands on the paper's own presses (`LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR`, `[data-lien-paper-actions]`) with the same `landOnWhenThere`.
+> **v2.9242 (the paper row says which paper is open, findings 833 and 849):** on a computer the papers' row is a `tablist` named *Paper* (`data-lien-window-papers-row`) and each paper a `tab` with `aria-selected`, as the phone's bar already was.
 > Since v2.9117 that press is a target 28 px tall with 8 px either side of its words (`lienWindowFoldPressBox` in `lienPhoneWindows.ts`), where it was as tall as its words, 16 px, and its margin gives the height back so the title line does not grow.
 > `lienWindowHeadStartsFolded` is read after every draw until that press: a header that leaves the paper under 140 px starts folded.
 > `LienRunJourney` on a phone is one line from `lienRunJourneyLine` (`data-testid="run-journey-line"`) that unfolds the nodes (the run's three steps since v2.7477, six envelope stages until then);
@@ -748,7 +750,7 @@ last_updated: 2026-12-02
 > The stamp is two `ChangeableValue`s, and each Keep is one update of the release row through `keepReleaseStamp`.
 > A saved release prints from its own saved fields, and a lien with a release draws no save press.
 > Since v2.9179 `releasePaymentDayCheck` in `lienReleaseOfRecord.ts` holds the three presses of a release not yet saved while the payment date is cleared or still to come (`payDayMissing`, `payDayFuture`), with the reason under the date (`data-lien-release-day-why`), and a saved release's two presses are left alone.
-> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508, 22 since v2.9179 and 25 since v2.9190.
+> The tab's render tests are `LienFilingTabs.release.render.test.tsx`, six at v2.8508, 22 since v2.9179, 25 since v2.9190 and 36 since v2.9224.
 > **v2.9216 (the rest of the payment date, finding 811):** the tab's date is `releasePaymentDateShown`, the day a person typed or else the last payment's own day read from the job as it stands, so a payment recorded with the window up moves it.
 > `releasePaymentDayAsk` asks once about a date before the lien's filed day, and the three presses and the save wait for **Keep this date** (`data-lien-release-day-ask`, `data-lien-release-day-kept`).
 > The answer is held for one lien and one day by `releasePaymentDayKey` and is not saved on the row.
@@ -768,7 +770,7 @@ last_updated: 2026-12-02
 > **v2.9238 (the paper as last printed):** `releaseFactsPatch` keeps the nine paper facts under `fields.printedPaper` whenever it sets `printedForNotary`, for the tab, Payoffs and the run alike, and takes it off with the mark.
 > `releasePaperChangedSincePrint` compares the row to it, `releaseReprintWords` says what changed and to print again, and `markReleaseOut` marks a second print when the paper changed since the first.
 > **v2.9239 (the run and Payoffs read fresh too, the rest of finding 819):** `keepReleaseFacts` reads every release it is handed in one read and builds `releaseFactsPatch` on the facts the database holds, a release voided in the meantime is held with `RELEASE_RUN_WORDS.gone`, and a row's own `fields` is no longer written.
-> **v2.9240 (one live release a lien, finding 817):** `recordRelease` takes one save at a time and asks the database for a live `release_of_record` row whose `fields ->> 'releasesFilingId'` is this lien before it inserts, and migration `20261202211100` holds the same rule as the partial unique index `job_lien_filings_one_live_release_idx`.
+> **v2.9240 (one live release a lien, finding 817):** `recordRelease` takes one save at a time and asks the database for a live `release_of_record` row whose `fields ->> 'releasesFilingId'` is this lien before it inserts, and migration `20261203043643` holds the same rule as the partial unique index `job_lien_filings_one_live_release_idx`.
 > `isOneLiveReleaseRefusal` reads the index's refusal by its name, and `loadFilings` in `LienInstrumentsModal` keeps the records it holds when a reload fails.
 > **v2.9255 (a release's line names its lien, finding 816's first half):** a `release_of_record` row under *Filings on this job* draws `releaseLineWords` (`lienReleaseLine.ts`, `data-lien-release-line`): the lien from `releaseLineLien`, read over every filing on the job with the voided ones, then *saved December 2, 2026 · not yet recorded* or *recorded December 4, 2026 · instrument M* from `releaseOwnInstrument`.
 > **v2.9260 (the refused void, the rest of finding 816):** **Void** on a filing's line goes through `pressVoid`, which asks `affidavitVoidRefusal` (`lienVoidRefusal.ts`) whether the affidavit has a live release as `releaseForAffidavit` reads it.
@@ -799,7 +801,7 @@ last_updated: 2026-12-02
 > The window writes nothing: the tab keeps the record for one lien, holds the print and the download until the save (`data-lien-release-save-first`), and `releaseSaveFields` writes it as `fields.releaseOverride` beside `releasedUnpaidReason`, which a saved release draws back with `releaseOverrideKeptLines`.
 > With money open and the job's last check not cleared (`lastCheckWaits`) the gate offers no boxes: the three keep the typed reason, so `releaseNeedsBank` reads the bank with money still open too.
 > Since v2.8742 the table refuses, from anyone but those three, a release that gains `releasedBeforeClearedReason` and any set, change or removal of `fields.fundsConfirmed`, through the trigger `job_lien_filings_early_on_check_guard` of migration `20261127164654`.
-> Since migration `20261203033500` the same function takes `releasedUnpaidReason` from the office on a new row that carries `fields.releaseOverride` whole, and refuses it otherwise.
+> Since migration `20261203044629` the same function takes `releasedUnpaidReason` from the office on a new row that carries `fields.releaseOverride` whole, and refuses it otherwise.
 > The table reads no bank row and no bill, so the screen is still what knows a check has not cleared or that money is open, and the trigger holds who may write the reason for `why: 'open'` as for `why: 'check'`.
 > `lienPlaceCheck` gives a place the bank's deposit for exactly what its liens' open bills come to (`LienPayoffPlace.bank`), and `payoffCheckBank` makes the check pane's press dead for a check the bank has not cleared.
 > No migration and no new write.
@@ -1117,6 +1119,8 @@ last_updated: 2026-12-02
 > `jobReleaseStanding` stands a job on its newest filed lien whose release the county has not recorded, so on a job with two liens one release does not make the job read released.
 > Both timeline builders in `lienTimelineDesk.ts` hand `buildLienTimeline` the county's day as `releasedAt` and a saved release's day as `releaseSavedAt`, the Accounts Receivable chip (`lienArChip.ts`) reads the same standing, and the three stop windows word their line with `releaseStopWords`.
 > A saved release keeps the suit stop counting, its Next line is Payoffs' own sentence, and the path's press reads **Record the county’s stamp ›**.
+> **v2.9213 (the other readers, finding 831):** `isRecordedRelease` in [`lienDeadlines.ts`](../src/lib/jobs/lienDeadlines.ts) is the one test for a release row the county has recorded, its `filed_at` kept.
+> The suit watch (`assessLienWatch`), the billed clocks (`useBilledLienClocks.ts`) and the Legal packet's lien clock (`legalPacket.ts`) read it, so a release saved with no county day leaves the lien on the watch and on its runway.
 > **v2.8554 (the path reads the notices on record, punch list #415):** `lienTimelineMonthsWithNoticeRecords` in the same file adds every month a live § 53.056 record names to the path's months as sent, on the day its packet left.
 > Until then a notice recorded by hand on a job with no live desk paper dropped off the path once the reader stopped returning its month, and the § 53.056 stop read *no work month yet*.
 > `lienDeskDatingMonth` still reads the desk's own months, so a month only a record names dates nothing, and `lienTimelineBook.ts` reads its rows' months the same way.

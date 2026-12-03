@@ -102,7 +102,7 @@ One reading the build made, for the owner to keep or change: with money still op
 
 ## Where it stands
 
-- **PR A, built as v2.9264:** the override with its prompt, the gate, the tab, the kept record, and migration `20261203033500`. It owes one `supabase db push` right after its merge.
+- **PR A, built as v2.9264:** the override with its prompt, the gate, the tab, the kept record, and migration `20261203044629`. It owes one `supabase db push` right after its merge.
 - **PR B, built as v2.9265:** a check waits seven days from the day the bank shows the deposit, or until the bank's own day when that is later. A check the bank never matched never clears by the calendar. Payoffs says so in one line when the wait ends within three days of the release's due day. One case reads as before, for the owner to keep or change: a check paid before the sixty days the bank is read back still counts as cleared, since the app cannot ask the bank about it.
 - **PR C, not built:** a job with nothing open and no payment stops reading paid (finding 810). It moves such a lien on the Board from *Paid awaiting release* back to *Lien in place*.
 - **Already there:** the To do row *Make the release ›* (v2.9163), and the three presses opening with no word once the funds are in.
