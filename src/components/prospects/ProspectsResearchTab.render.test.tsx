@@ -40,7 +40,7 @@ vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 const marketIo = vi.hoisted(() => ({ loadMarketBids: vi.fn(), loadBuildersOfCities: vi.fn(), loadMarketPermits: vi.fn(), loadCallAnswers: vi.fn(), recordCallAnswer: vi.fn(), loadBuilderLookups: vi.fn(), loadBuilderLookupOf: vi.fn(async () => ({ rows: [], checks: [] })), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 // The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
-const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
+const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
 vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),

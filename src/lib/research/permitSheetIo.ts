@@ -2,7 +2,7 @@
  * Permits, the sheet a person can change (punch list #464, step 2): the reads and the one write.
  * `permit_sheet_changes` is newer than the generated types, so the calls use the house `as never`
  * pattern until the next chore(types) regen. The table is append-only: a kept number is one insert
- * and an undo is one more.
+ * and an undo is one more. A moved kind of work is two rows in one insert.
  */
 import { supabase } from '../supabase'
 import { fetchAllRows } from '../supabasePaging'
@@ -47,6 +47,18 @@ export async function keepSheetChange(change: SheetChangeInsert): Promise<SheetC
   const { data, error } = await (supabase.from('permit_sheet_changes' as never).insert(change as never) as unknown as One).select(COLUMNS).single()
   if (error || !data) throw new Error(`Could not keep the change: ${formatErrorMessage(error)}`)
   return data
+}
+
+/**
+ * Keep several changes as one write: a kind of work moved from one band to another changes two lists,
+ * and both land or neither does. Answers the rows as kept, in the order given.
+ */
+export async function keepSheetChanges(changes: readonly SheetChangeInsert[]): Promise<SheetChangeRow[]> {
+  if (changes.length === 0) return []
+  type Many = { select(columns: string): PromiseLike<SupabaseClientResult<SheetChangeRow[]>> }
+  const { data, error } = await (supabase.from('permit_sheet_changes' as never).insert(changes as never) as unknown as Many).select(COLUMNS)
+  if (error || !data) throw new Error(`Could not keep the change: ${formatErrorMessage(error)}`)
+  return changes.map((c, i) => data.find((r) => r.key === c.key) ?? data[i]!)
 }
 
 /**

@@ -106,6 +106,10 @@ The sheet has a line for each subject and a column for each band. An underlined 
 
 The count covers the permits that wait in every city. The sheet refuses a number that makes no sense, and says why. *Acceptable* must reach farther than *We want it*.
 
+A kind of work is changed the same way. Press **a remodel** on the sheet and pick the band it belongs in. The line under the box says how many permits would move. Press {{button:blue|Keep}}. The sheet keeps one kind of work in We want it at all times.
+
+The **Never** line names what is never a fit, whatever else is true. Press **A name that only files permits for others** to switch the line off or on.
+
 A kept change shows under the sheet with **Undo**. **Changes** lists every change with who made it and when. Press **Undo** beside a change to put the number back.
 
 A change is for everyone. The deck, the three presses and the counts on the Overview all read the new number.
