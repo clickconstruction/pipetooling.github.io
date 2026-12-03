@@ -19,6 +19,7 @@
 import type { ServiceCopy } from '../jobs/lienServiceProof'
 import { demandDate, demandMoney } from './demandLetter'
 import type { FilingDocBlock, FilingDocExtras, LienAffidavitFields } from './lienFilingDocuments'
+import { countyBare } from '../jobs/countyWords'
 
 /** Counsel has not read the cover letter's words. The press stays live; the screen says so (the owner's pick, 2026-11-16). */
 export const LIEN_SERVE_LETTER_READ_BY_COUNSEL = false
@@ -129,7 +130,7 @@ function midSentence(s: string): string {
 
 /** "Hays" from "Hays", "Hays County" or " hays county ". */
 function countyName(f: Pick<LienServeFacts, 'county' | 'fields'>): string {
-  return (f.county.trim() || f.fields.county.trim()).replace(/\s+county$/i, '')
+  return countyBare(f.county.trim() || f.fields.county)
 }
 
 /** Where and when the affidavit was filed: "November 13, 2026, County Clerk of Hays County, Texas". */

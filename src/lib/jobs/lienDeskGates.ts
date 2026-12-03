@@ -3,6 +3,7 @@ import { DATED_FROM_CREATION_WORDS } from './lienDesk'
 import { DATED_FROM_BILL_WORDS, MONTH_STAND_IN_DOOR_WORDS } from './lienBillMonths'
 import type { LienAffidavitGateKey } from './lienDeskAffidavits'
 import { lienAffidavitNoticeWaits, lienAffidavitNoticeWords, type LienAffidavitNoticeStanding } from './lienAffidavitNoticeStanding'
+import { countyWords } from './countyWords'
 
 /**
  * The Lien desk's four gates as numbered steps (v2.3657). Each gate has a fixed
@@ -263,7 +264,7 @@ export function lienGateMark(tone: LienGateTone): string {
 /** Gate 3: which clock the kind puts every month's deadline on — or the caveat while it is unknown. */
 export function propertyKindClockWords(propertyKind: string | null | undefined, county: string): string {
   const kind = (propertyKind ?? '').trim()
-  const where = county.trim() ? ` · ${county.trim()} County` : ''
+  const where = countyWords(county) ? ` · ${countyWords(county)}` : ''
   if (kind === 'residential') return `Residential${where} — each month's notice is due by the 15th of the 2nd month after the work.`
   if (kind) return `Commercial${where} — each month's notice is due by the 15th of the 3rd month after the work.`
   return 'Not set — residential dates shown, the earlier ones; a commercial property is a month later. Set the kind.'
@@ -279,7 +280,7 @@ export function ownerSourceWords(source: 'job_override' | 'property_record' | 'n
 /** Gate 3's one line (v2.4718): "Residential · Bexar County", or "Not set" while the kind is blank. */
 export function propertyKindLine(propertyKind: string | null | undefined, county: string): string {
   const kind = (propertyKind ?? '').trim()
-  const where = county.trim() ? ` · ${county.trim()} County` : ''
+  const where = countyWords(county) ? ` · ${countyWords(county)}` : ''
   if (!kind) return `Not set${where}`
   return `${kind === 'residential' ? 'Residential' : 'Commercial'}${where}`
 }
