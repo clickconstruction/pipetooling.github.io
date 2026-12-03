@@ -27,6 +27,8 @@ For a signed-in caller who is not a dev, a leader (`master_technician`) or a con
 
 A leader, a controller and a dev pass all of it, with or without the record. The screen asks them for it too.
 
+A part of the record that is left out counts as not there. Each test is folded to false when it reads `NULL`, so a record with a box missing, a reason missing or a release reason of `null` is refused and not waved through. The SQL bed found this before the push: the first cut let a record with one box left out pass.
+
 ## What stays as it was
 
 - Every other insert and update of the table, for every role the policies pass.

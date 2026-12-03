@@ -68,7 +68,10 @@ BEGIN
 
   -- The prompt's record, whole: the caller's own, every box ticked, a reason and a note in words.
   o := NEW.fields -> 'releaseOverride';
-  whole := o IS NOT NULL
+  -- Every test is folded to false when it reads NULL: a box left out of the record reads NULL, and a NULL here
+  -- would slip past the refusals below, since IF takes NULL as not true.
+  whole := coalesce(
+    o IS NOT NULL
     AND jsonb_typeof(o) = 'object'
     AND (o ->> 'by') = auth.uid()::text
     AND jsonb_typeof(o -> 'boxes') = 'object'
@@ -76,23 +79,24 @@ BEGIN
     AND (o -> 'boxes' -> 'fundsCleared') = 'true'::jsonb
     AND (o -> 'boxes' -> 'chainAgrees') = 'true'::jsonb
     AND btrim(coalesce(o ->> 'reason', '')) <> ''
-    AND btrim(coalesce(o ->> 'note', '')) <> '';
+    AND btrim(coalesce(o ->> 'note', '')) <> '',
+    false);
 
   IF NEW.kind = 'release_of_record' AND (NEW.fields ? 'releasedUnpaidReason')
      AND (TG_OP = 'INSERT' OR (OLD.fields -> 'releasedUnpaidReason') IS DISTINCT FROM (NEW.fields -> 'releasedUnpaidReason')) THEN
-    IF NOT (
+    IF NOT coalesce(
       TG_OP = 'INSERT'
       AND public.is_office_staff()
       AND whole
-      AND (o ->> 'reason') = (NEW.fields ->> 'releasedUnpaidReason')
-    ) THEN
+      AND (o ->> 'reason') = (NEW.fields ->> 'releasedUnpaidReason'),
+      false) THEN
       RAISE EXCEPTION 'A lien is released with money still open only by the office, with all three boxes ticked, a reason and a note.' USING ERRCODE = '42501';
     END IF;
   END IF;
 
   -- The record itself: written once, on a new release that goes with money still open, and never changed after.
   IF TG_OP = 'INSERT' AND (NEW.fields ? 'releaseOverride')
-     AND NOT (NEW.kind = 'release_of_record' AND (NEW.fields ? 'releasedUnpaidReason') AND public.is_office_staff() AND whole) THEN
+     AND NOT coalesce(NEW.kind = 'release_of_record' AND (NEW.fields ? 'releasedUnpaidReason') AND public.is_office_staff() AND whole, false) THEN
     RAISE EXCEPTION 'An override is kept only on a release the office made with all three boxes ticked, a reason and a note.' USING ERRCODE = '42501';
   END IF;
   IF TG_OP = 'UPDATE' AND (OLD.fields -> 'releaseOverride') IS DISTINCT FROM (NEW.fields -> 'releaseOverride') THEN
