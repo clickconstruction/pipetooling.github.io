@@ -68,6 +68,8 @@ A line keeps the name the person typed on the code's page. Someone may sign with
 
 Each paper is also on Documents → Signatures → Agreements, like any paper you send.
 
+A copy of each paper is kept when the person starts it. You find it on [Documents → Signatures → Sent copies](/documents?tab=sent). The copy's line says who started the paper and who showed the code.
+
 ## Pick how you are told
 
 The window shows each signature by itself. The **Tell me** line says how else you are told.
