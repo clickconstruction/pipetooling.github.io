@@ -2,7 +2,7 @@
 name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
 number: 479
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · the first half of step 4 is built (v2.9219) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · the owner answered the three calls on 2026-12-02 · twelve steps are left
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · the first half of step 4 is built (v2.9219) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 10 is built in the tab (v2.9229) · step 12 is built (v2.9232) · the owner answered the three calls on 2026-12-02 · steps 2, 7, 8, 9, 11, 13 and 14 are left, with the second halves of steps 4 and 10
 summary: >
   The owner asked for help releasing a paid lien and printing its release, and for every bug on
   the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
@@ -65,9 +65,9 @@ State is as read on GitHub and on `main` on 2026-12-02 at 19:17 UTC.
 | 816 | Voiding a filed affidavit that has a release leaves the release with no lien. Payoffs, the Board and the tab offer a second release, and the head still says released. Under **Filings on this job** a release's line names no lien, number or day, so two cannot be told apart. A release the county recorded voids with the same two presses and no words. | read, its line seen | Not started. Step 7. |
 | 817 | Around the reload after **Save release record** a second release row can be written. Nothing in the database ties one release to one lien. A reload that fails draws *No recorded lien on this job*. | plausible | Not started. Step 8. |
 | 818 | The desk's path is never told that a release waits on a check. It says *Paid — file the release of record.* with **File the release ›** while the tab's presses are dead. The Board keeps one chip a job in a bin. So on a job with two liens **Make N release ›** can leave one out. | read | Not started. Step 9. |
-| 819 | Keeping the instrument number writes every kept fact of the release back from the window's copy. A fact another screen wrote in the meantime is lost. That can be the notary's day, the copies' day or the mark of a check that came back. | plausible | Not started. Step 10. |
+| 819 | Keeping the instrument number writes every kept fact of the release back from the window's copy. A fact another screen wrote in the meantime is lost. That can be the notary's day, the copies' day or the mark of a check that came back. | plausible | Mended in the tab by v2.9229, step 10: the stamp's write reads the row fresh. The day's run and Payoffs still write from their own copy (`keepReleaseFacts`). |
 | 820 | **Go to the affidavit ›** does nothing a person can see when the **Lien affidavit** tab is already picked. It is the same dead press as 804. | read | Not started. Step 11. |
-| 821 | The stamp box says the stamped copy is saved on the release's line. That line takes a typed Drive link only. The scan press is drawn for a filed affidavit alone. | read | Not started. Step 12. |
+| 821 | The stamp box says the stamped copy is saved on the release's line. That line takes a typed Drive link only. The scan press is drawn for a filed affidavit alone. | read | Built, v2.9232. The release's line draws **Upload the scanned PDF**. Step 12. |
 
 ## Found on the same road
 
@@ -136,10 +136,11 @@ Lien desk lane's note of run 17 and are not on this card.
    ties one live release to one lien. This step is a migration and owes a push.
 9. **The desk's path knows the wait, and one chip a lien (S). 818.** Built after card #477, since
    that card changes what opens the presses.
-10. **Keeping one fact writes one fact (S). 819.** The write reads the row fresh, or merges in the
+10. **Built in the tab, v2.9229. Keeping one fact writes one fact (S). 819.** The write reads the row fresh, or merges in the
     database. If it merges in the database it owes a push.
 11. **Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636.
-12. **The release's line takes a scan (S). 821.** Or the stamp box's words say a link.
+12. **Built, v2.9232. The release's line takes a scan (S). 821.** The saved copy's editor on a release's line has
+    **Upload the scanned PDF**. The scan is named as a release in the job's folder.
 13. **Missing property facts are named before the save (S). 825.**
 14. **The slow link (S). 827.** Measure what the nine seconds are first. Then mend what the
     measure shows.

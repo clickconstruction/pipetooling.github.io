@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { putJobFolderFile } from '../../lib/jobs/jobFolderAddFileIo'
-import { LIEN_FILED_SCAN_WORDS, LIEN_SCAN_ACCEPT, lienFiledScanName, lienScanProblem } from '../../lib/jobs/lienScanFile'
+import { LIEN_FILED_SCAN_WORDS, LIEN_RELEASE_SCAN_WORDS, LIEN_SCAN_ACCEPT, lienFiledScanName, lienReleaseScanName, lienScanProblem } from '../../lib/jobs/lienScanFile'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { useToastContext } from '../../contexts/ToastContext'
 
@@ -13,6 +13,9 @@ import { useToastContext } from '../../contexts/ToastContext'
  * Team only, Sent by us, the moment it is picked, so a failure shows here and not after the record is saved. The link
  * comes back through `onSaved` and the form keeps it as the filing's saved copy until its own press writes the record.
  * A file the folder cannot take is refused with what to do about it.
+ *
+ * `paper="release"` is the same press on a release's line (finding 821, v2.9232): the county's stamped release, named
+ * as a release in the folder.
  */
 export function LienFiledScanPress({
   jobId,
@@ -21,6 +24,7 @@ export function LienFiledScanPress({
   url,
   onSaved,
   compact,
+  paper = 'affidavit',
   put = putJobFolderFile,
 }: {
   jobId: string
@@ -32,15 +36,17 @@ export function LienFiledScanPress({
   onSaved: (url: string) => void
   /** The computer's record box draws small presses; the phone's sheet draws them 44 px tall. */
   compact?: boolean
+  /** Which stamped paper the scan is. A release's scan takes a release's name and words. */
+  paper?: 'affidavit' | 'release'
   put?: typeof putJobFolderFile
 }) {
   const { showToast } = useToastContext()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
-  const words = LIEN_FILED_SCAN_WORDS
+  const words = paper === 'release' ? LIEN_RELEASE_SCAN_WORDS : LIEN_FILED_SCAN_WORDS
 
   const take = async (file: File) => {
-    const problem = lienScanProblem(file, 'affidavit')
+    const problem = lienScanProblem(file, paper)
     if (problem) {
       showToast(problem, 'error')
       if (input.current) input.current.value = ''
@@ -48,7 +54,7 @@ export function LienFiledScanPress({
     }
     setBusy(true)
     try {
-      const named = new File([file], lienFiledScanName(jobNumber, day, file), { type: file.type || 'application/pdf' })
+      const named = new File([file], paper === 'release' ? lienReleaseScanName(jobNumber, day, file) : lienFiledScanName(jobNumber, day, file), { type: file.type || 'application/pdf' })
       const added = await put(jobId, 'sent', named)
       onSaved(added.url)
     } catch (e) {
@@ -64,7 +70,7 @@ export function LienFiledScanPress({
     : { minHeight: 44, padding: '0 0.9rem', fontSize: '0.875rem', fontWeight: 600, background: 'var(--surface)', color: 'inherit', border: '1px solid var(--border-strong)', borderRadius: 8, cursor: busy ? 'wait' : 'pointer' }
 
   return (
-    <span data-lien-filed-scan style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+    <span data-lien-filed-scan={paper} style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
       <input
         ref={input}
         type="file"

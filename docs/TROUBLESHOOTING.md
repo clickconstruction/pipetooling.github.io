@@ -5,7 +5,7 @@ file: TROUBLESHOOTING.md
 type: Troubleshooting guide
 purpose: Common issues and how to resolve them
 audience: Devs + AI agents
-last_updated: 2026-12-02
+last_updated: 2026-12-03
 ---
 
 Common issues and how to resolve them.
@@ -23,6 +23,8 @@ Common issues and how to resolve them.
 **No reload the app starts by itself goes over words someone typed** (v2.8471, `src/lib/typedText.ts`): while a textarea, a box edited in place or a one-line field the person typed into holds words, the recovery reload does not start and the fallback or the window's line shows, and words typed after it started hold it until they are sent or cleared. A window whose code did not come (*The job could not open…*) cannot be loaded again by the same page in Chromium, which keeps a failed import, so once the signal is back and the page is quiet the app asks for its lost windows again (`useWindowCure`, `src/lib/windowCure.ts`): Safari and Firefox load them, Chromium fails the ask and that starts the one recovery reload, so the next press opens the window. Over typed words the line reads *…The app must reload first, and it will not reload over what you typed. Send or clear it, then press again.*
 
 **The page's own script lost (v2.9154, finding 767)**: the recovery above lives in the app's script, so it cannot help a page whose own `assets/index-<hash>.js` answered 404, as a link opened in the minute a deploy lands can. A script in `index.html` itself (between the `entry-load-guard` marks, constants in [src/lib/entryLoadGuard.ts](../src/lib/entryLoadGuard.ts)) hears the failed file, draws *Loading…*, and loads the page again by the hard reload's own road: at once, then after 3, 8 and 20 seconds, four tries in three minutes, then *This page did not load. Check your signal, then try again.* with **Try again**. Offline, inside a frame, or with no `sessionStorage`, it shows the words and the press and reloads nothing by itself. Since v2.9184 that script's comment does not name the app's entry file: `deploy.yml` refuses a built page that still holds `main.tsx`, the build keeps an inline script whole, and v2.9154's comment stopped every client deploy from 14:29 UTC on 2026-12-02 until the fix, so `entryLoadGuard.test.ts` now holds `index.html` to one mention, in the module tag the build rewrites.
+
+**A deploy of `main` that failed (v2.9211 and v2.9215, punch list #480)**: a merge is not live until its **Deploy to GitHub Pages** run is green, and a failed run opens one GitHub issue with the label `deploy-failed` that names the job, the run, the commit and how many merges wait (`.github/workflows/deploy-issue.yml` over `scripts/lib/deployIssue.mjs`, 25 tests); a later failed run adds a line to it, the next green deploy of `main` closes it, a cancelled run does nothing, and the merge queue is not stopped. Read it with `gh issue list --label deploy-failed --state open`, then `gh run view <id> --log-failed`. The check a built page passes before it goes live is `node scripts/check-built-page.mjs dist` (`npm run check:built-page`, rules in `scripts/lib/builtPage.mjs`, held by `src/lib/builtPage.test.ts`), which prints every rule a page breaks and still runs only after the merge.
 
 **Sign-in on a link to a page the phone's copy does not know (v2.9154, finding 762)**: an older kept copy of the app sent an address it did not know to `/`, so a signed-out phone that scanned a new page's code was asked to sign in, and a second scan worked. The last route now draws `UnknownPath` ([src/lib/unknownPath.ts](../src/lib/unknownPath.ts)): with a service worker in charge it asks whether a newer build is out and, on a yes, loads the same address again from the network, once in ten minutes for an address, and never for an address the newest build itself did not know that day. A copy kept from before v2.9154 has neither mend until its next update: scan again, or use **Fix app** below.
 
@@ -216,7 +218,7 @@ Never raise `max_rows` instead — it moves the cliff and hides it again.
 
 **Cause**: Rollup runs the `copy-404` plugin's `closeBundle` even after a failed bundle; before v2.5588 the plugin's `copyFileSync` threw on the missing `index.html` and replaced the build's own error. The real error on 2026-10-16 was every lesson `.md` parsed as JavaScript by a lazy `import.meta.glob` with no `?raw` (fixed in v2.5589).
 
-**Fix**: since v2.5588 the plugin returns when there is no `index.html` to copy, so the log shows the error that stopped the build; read that line. Run `npm run build` locally before merging a change to a glob, an asset import or `vite.config.ts` — only the deploy runs it.
+**Fix**: since v2.5588 the plugin returns when there is no `index.html` to copy, so the log shows the error that stopped the build; read that line. Run `npm run build` locally before arming a change to a glob, an asset import, `vite.config.ts` or `index.html` — a PR's own run never builds, and the merge queue's build leg turns a broken build back.
 
 ## Investigating errors under load (CLI + logs)
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LIEN_CLERK_PAGE_NOTE } from './lienServiceProof'
-import { LIEN_CLERK_SCAN_NOTE, LIEN_SCAN_ACCEPT, lienFiledScanName, lienScanExtension, lienScanIsPdf, lienScanProblem } from './lienScanFile'
+import { LIEN_CLERK_SCAN_NOTE, LIEN_FILED_SCAN_WORDS, LIEN_RELEASE_SCAN_NOTE, LIEN_RELEASE_SCAN_WORDS, LIEN_SCAN_ACCEPT, lienFiledScanName, lienReleaseScanName, lienScanExtension, lienScanIsPdf, lienScanProblem } from './lienScanFile'
 
 describe('lienScanProblem', () => {
   it('takes a PDF, a picture, and a scanner’s file with no type but a PDF name', () => {
@@ -32,5 +32,27 @@ describe('the scan’s name in Drive', () => {
 
   it('has a note of its own, so a photo of the page and a scan are told apart', () => {
     expect(LIEN_CLERK_SCAN_NOTE).not.toBe(LIEN_CLERK_PAGE_NOTE)
+  })
+})
+
+describe('a release’s stamped copy, scanned (finding 821, v2.9232)', () => {
+  it('is named as a release, by its job and the day the county recorded it', () => {
+    expect(lienReleaseScanName('2291', '2026-12-01', { type: 'application/pdf', name: 'SCAN0009.PDF' })).toBe('Lien release, Job 2291, the county’s stamped release, scanned, 2026-12-01.pdf')
+    expect(lienReleaseScanName('2291', '', { type: 'image/png', name: 'shot' })).toBe('Lien release, Job 2291, the county’s stamped release, scanned.png')
+  })
+
+  it('has a note of its own, so the lien’s scan and the release’s are told apart in the folder and on the line', () => {
+    expect(LIEN_RELEASE_SCAN_NOTE).not.toBe(LIEN_CLERK_SCAN_NOTE)
+    expect(lienReleaseScanName('1', '', { type: '', name: 'a.pdf' })).not.toBe(lienFiledScanName('1', '', { type: '', name: 'a.pdf' }))
+  })
+
+  it('keeps the press’s words and names the release where the affidavit was named', () => {
+    expect(LIEN_RELEASE_SCAN_WORDS.press).toBe(LIEN_FILED_SCAN_WORDS.press)
+    expect(LIEN_RELEASE_SCAN_WORDS.title).toContain('stamped release')
+    expect(LIEN_RELEASE_SCAN_WORDS.title).not.toContain('affidavit')
+  })
+
+  it('says to scan the release alone when the file is too big', () => {
+    expect(lienScanProblem({ size: 14 * 1024 * 1024, type: 'application/pdf', name: 'stack.pdf' }, 'release')).toContain('Scan this release alone')
   })
 })
