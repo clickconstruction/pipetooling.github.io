@@ -12,7 +12,7 @@ summary: >
   own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
   share, none is sorted by the person, and a call is logged against one job. This card gathers
   them into one page a name, one call for every job, and a share for every company.
-next: The search (step 2's last way in), then step 3. Step 1's migration (v2.9261) is on prod, its client (v2.9263) merges first, step 2's page (v2.9266) after that client, and the four ways in (v2.9277) after the page. Each owes a look after its deploy: time the first draw on *All five cities* and of a profile, and hold three names' dollars to the Ledger.
+next: The search (step 2's last way in), then step 3. Step 1's migration (v2.9261) is on prod, and its client (v2.9263) and step 2's page (v2.9266) are on main. The four ways in are v2.9277. Each owes a look after its deploy: time the first draw on *All five cities* and of a profile, and hold three names' dollars to the Ledger.
 size: L as a train of six (M · M · M · M · S · M)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
