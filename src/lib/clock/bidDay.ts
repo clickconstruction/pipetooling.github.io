@@ -16,7 +16,8 @@ import { SKY_UNDER_WORDS } from '../skyUnderWords'
 export type BidDayChange = { bid_id: string; at: string; own: number; app: number; tables: string[] }
 /** One five-minute bucket of beats for one bid on one Bids tab. */
 export type BidDayBeat = { bid_id: string; tab: string; at: string; seconds: number }
-export type BidDayKept = { bid_id: string; state: 'kept' | 'off'; source: 'app' | 'person'; saved_at?: string }
+/** `said_seconds` is about how long a bid added by hand took, as the person said (punch list #475). Missing on a row kept before it. */
+export type BidDayKept = { bid_id: string; state: 'kept' | 'off'; source: 'app' | 'person'; saved_at?: string; said_seconds?: number | null }
 export type BidDaySession = { in: string; out: string | null }
 export type BidDayBidName = { id: string; bid_number: string | null; project_name: string | null; service_type_id: string | null }
 
@@ -272,6 +273,31 @@ export function bidDayMarksFromKept(kept: readonly BidDayKept[] | null | undefin
   return marks
 }
 
+/**
+ * About how long? (punch list #475): what the list asks of a bid the person added by hand, which the app never saw.
+ * Four presses, in seconds, and the one a new row starts on. The time is theirs to say and is never called seen.
+ */
+export const BID_DAY_SAID_ASK = 'About how long?'
+export const BID_DAY_SAID_CHOICES = [900, 1800, 3600, 7200] as const
+export const BID_DAY_SAID_START = 900
+
+/** '15 min', '30 min', '1 hour', '2 hours'. A length that is none of the four reads in minutes or hours. */
+export function bidDaySaidLabel(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60))
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.round((minutes / 60) * 10) / 10
+  return hours === 1 ? '1 hour' : `${hours} hours`
+}
+
+/** The said times the day already holds, from an earlier clock out of the same day. */
+export function bidDaySaidFromKept(kept: readonly BidDayKept[] | null | undefined): Map<string, number> {
+  const said = new Map<string, number>()
+  for (const k of kept ?? []) {
+    if (k.bid_id && k.source === 'person' && typeof k.said_seconds === 'number' && k.said_seconds > 0) said.set(k.bid_id, k.said_seconds)
+  }
+  return said
+}
+
 export type BidDayRow = {
   bidId: string
   name: string
@@ -295,6 +321,8 @@ export type BidDayRow = {
    * since 1970 and the seconds seen in it. Empty for a bid the app never saw.
    */
   seen: Array<[number, number]>
+  /** About how long the person says a bid they added took, in seconds. Null on a bid the app saw. */
+  said: number | null
 }
 
 export type BidDaySegment = { bidId: string; leftPct: number; widthPct: number; color: string; filled: boolean; name: string }
@@ -320,9 +348,16 @@ export type BidDayNames = {
 
 /**
  * The list the sheet draws. `marks` holds what the person said (a tick taken off, an opened bid ticked on), and
- * `added` the bids they added that the app never saw, in the order they added them.
+ * `added` the bids they added that the app never saw, in the order they added them. `said` holds about how long
+ * each of those took, and a bid with none starts on the first press.
  */
-export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, added: readonly string[], names: BidDayNames): BidDayList {
+export function buildBidDayList(
+  read: BidDayRead | null,
+  marks: BidDayMarks,
+  added: readonly string[],
+  names: BidDayNames,
+  said: ReadonlyMap<string, number> = new Map(),
+): BidDayList {
   const evidence = read?.bids ?? []
   const colorOf = new Map<string, string>()
   evidence.forEach((e, i) => colorOf.set(e.bidId, BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0]))
@@ -339,6 +374,7 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
     source: 'app',
     color: colorOf.get(e.bidId) ?? null,
     seen: e.pieces.filter(([, seconds]) => seconds >= 0.5).map(([at, seconds]): [number, number] => [Math.round(at / 1000), Math.min(BUCKET_SECONDS, Math.round(seconds))]),
+    said: null,
   })
 
   const worked: BidDayRow[] = []
@@ -369,6 +405,7 @@ export function buildBidDayList(read: BidDayRead | null, marks: BidDayMarks, add
       source: 'person',
       color: null,
       seen: [],
+      said: said.get(bidId) ?? BID_DAY_SAID_START,
     })
   }
 
@@ -411,6 +448,8 @@ export type BidDayEntry = {
   changes: number
   /** Where in the day the bid was seen: pairs of a five-minute start in seconds since 1970 and the seconds seen in it. */
   seen: Array<[number, number]>
+  /** About how long a bid added by hand took, in whole seconds. Null on a bid the app saw. */
+  said_seconds: number | null
 }
 
 /** The rows the press keeps: every bid on the upper shelf, kept or taken off. An opened bid left alone is not kept. */
@@ -423,6 +462,7 @@ export function bidDayEntries(list: Pick<BidDayList, 'worked'>): BidDayEntry[] {
     tabs: r.tabs,
     changes: r.changes,
     seen: r.seen,
+    said_seconds: r.source === 'person' && r.said != null ? Math.round(r.said) : null,
   }))
 }
 

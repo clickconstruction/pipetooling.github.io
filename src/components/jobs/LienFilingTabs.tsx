@@ -98,6 +98,7 @@ import { VOID_REFUSAL_WORDS, affidavitVoidRefusal, affidavitVoidRefusalWindow, f
 import { payoffNote } from '../../lib/jobs/lienPayoffFields'
 import { releaseByNow, releaseFacts, releaseFactsPatch, releasePaperChangedSincePrint } from '../../lib/jobs/lienReleaseFacts'
 import { countedLabel } from '../../lib/batchWords'
+import { countyWords } from '../../lib/jobs/countyWords'
 
 /**
  * The statutory filing tabs of the Lien instruments modal (v2.2645, phase 3):
@@ -2021,7 +2022,7 @@ export default function LienFilingTabs({
               </fieldset>
             ) : null}
             <div style={{ fontSize: '0.8125rem', marginBottom: '0.6rem' }}>
-              <b>Releasing:</b> instrument #{releaseLien.recording_number || '—'} · filed {demandDate(releaseLien.filed_at ?? '')} · {releaseLien.county || property.county} County
+              <b>Releasing:</b> instrument #{releaseLien.recording_number || '—'} · filed {demandDate(releaseLien.filed_at ?? '')} · {countyWords(releaseLien.county || property.county)}
             </div>
             {savedRelease ? (
               <>

@@ -69,6 +69,8 @@ export type GatherSection = { kind: GatherKind; title: string; lines: GatherLine
 
 export const FIND_BY_ADDRESS_WORDS = {
   find: 'Find by address…',
+  /** Under the press's name where the press is an icon (v2.9296): what tells it from **Find by site…** beside it. */
+  hint: 'Everything filed at one address.',
   title: 'Find by address',
   lead: 'Pick an address. Everything filed at that place is listed under it.',
   every: 'Every address',

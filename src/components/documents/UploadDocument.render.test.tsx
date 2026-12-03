@@ -318,6 +318,19 @@ describe('UploadDocument', () => {
     expect(screen.queryByTestId('editor')).toBeNull()
   })
 
+  it('draws its press as the shared icon press when asked, with its name and its window as they were (v2.9296)', () => {
+    renderWithProviders(<UploadDocument iconPress="bar" />)
+    const press = screen.getByRole('button', { name: 'Upload a document' })
+    expect(press.className).toBe('iconPress')
+    expect(press.getAttribute('data-size')).toBe('bar')
+    // The name hangs under the icon on hover and on keyboard focus, and the drawing says nothing of its own.
+    expect(press.querySelector('.iconPressTip')!.textContent).toBe('Upload a document')
+    expect(press.querySelector('svg')!.getAttribute('aria-hidden')).toBe('true')
+    expect(screen.queryByRole('dialog', { name: 'Upload a document' })).toBeNull()
+    fireEvent.click(press)
+    expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
+  })
+
   it('with no press of its own, a new ask opens the window and one already there as it is drawn does not (finding 772)', () => {
     // A phone's More sheet draws the press and closes first. This copy stands in the page and is asked to open.
     const first = {}

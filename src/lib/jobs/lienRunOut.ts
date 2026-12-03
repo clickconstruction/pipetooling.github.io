@@ -20,6 +20,7 @@
 import { val } from '../valuesInPlace'
 import type { LienGetItRight, LienRunLine } from './lienGetItRight'
 import { lienRunActLabel } from './lienRunWords'
+import { countyWords } from './countyWords'
 
 /** The words the card, its smokes and the guide share. */
 export const LIEN_RUN_OUT_WORDS = {
@@ -68,9 +69,9 @@ const count = (n: number) => val('count', String(n))
 
 /** *Marlow County clerk*; a county that already says *County* takes *clerk* alone. */
 export function lienRunOutClerkLabel(county: string): string {
-  const c = county.trim()
+  const c = countyWords(county)
   if (!c) return LIEN_RUN_OUT_WORDS.clerkUnknown
-  return /\bcounty$/i.test(c) ? `${c} clerk` : `${c} County clerk`
+  return `${c} clerk`
 }
 
 export function buildLienRunOut(input: LienRunOutInput): LienRunOut {

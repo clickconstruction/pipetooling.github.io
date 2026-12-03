@@ -18,6 +18,8 @@ import type { ContractBookTemplate } from '../../lib/contracts/contractsLibraryI
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { IconPress, type IconPressSize } from '../IconPress'
+import { UploadDocumentIcon } from '../icons/AgreementsHeaderIcons'
 
 /**
  * Documents → Agreements, **Upload a document** (punch list #453): someone in the office brings a document of their
@@ -54,6 +56,7 @@ const TONE: Record<CheckLine['tone'], { mark: string; ink: string; fill: string;
 
 export function UploadDocument({
   pressStyle,
+  iconPress,
   onChanged,
   onSend,
   reopen = null,
@@ -62,6 +65,11 @@ export function UploadDocument({
 }: {
   /** The look of the tab's own quiet presses, so this one stands with them. */
   pressStyle?: CSSProperties
+  /**
+   * The press is the shared icon press at this size, with its name on hover and on keyboard focus (v2.9296):
+   * the Agreements bar at a desk.
+   */
+  iconPress?: IconPressSize
   /** A document was kept or changed: the tab may read again. */
   onChanged?: () => void
   /** A document was kept as a paper: the tab's Send a paper starts on its name, at who it is with. */
@@ -228,7 +236,9 @@ export function UploadDocument({
 
   return (
     <>
-      {noPress ? null : (
+      {noPress ? null : iconPress ? (
+        <IconPress icon={<UploadDocumentIcon />} label={UPLOAD_A_DOCUMENT_LABEL} size={iconPress} onClick={() => setOpen(true)} />
+      ) : (
         <button type="button" style={{ ...(pressStyle ?? quiet), ...floor }} onClick={() => setOpen(true)}>
           {UPLOAD_A_DOCUMENT_LABEL}
         </button>

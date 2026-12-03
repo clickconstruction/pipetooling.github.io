@@ -44,6 +44,14 @@ The sizes are rough. The sizes are rounded, and nobody is billed by a size.
 
 :::
 
+### Say how long an added bid took
+
+The app never saw a bid you add by hand. So its row asks **About how long?** with four presses.
+
+Press **15 min**, **30 min**, **1 hour** or **2 hours**. A new row starts on **15 min**.
+
+The time is your own estimate, and it is kept with your list. A bid the app saw is asked nothing.
+
 ## Clock out
 
 With one bid on the list, {{button:red|Complete clock out}} is ready at once. The button says how many bids it keeps.

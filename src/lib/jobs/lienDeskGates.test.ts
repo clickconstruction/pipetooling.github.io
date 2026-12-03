@@ -88,6 +88,8 @@ describe('a job with no clock hours is dated from its creation month (v2.3747)',
 
   it('gate 3 as one line (v2.4718): the kind and county, the rule under it, the warning while the chooser is open, and who shares the record', () => {
     expect(propertyKindLine('residential', 'Bexar')).toBe('Residential · Bexar County')
+    // Finding 877: a county typed with the word says it once.
+    expect(propertyKindLine('residential', 'Bexar County')).toBe('Residential · Bexar County')
     expect(propertyKindLine('non_residential', '')).toBe('Commercial')
     expect(propertyKindLine('', 'Comal')).toBe('Not set · Comal County')
     expect(propertyKindRuleWords('residential')).toBe('Notice due the 15th of the 2nd month after the work')

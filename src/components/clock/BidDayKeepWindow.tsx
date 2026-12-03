@@ -127,6 +127,7 @@ export function BidDayKeepWindow({ words, bidDay, boardPicks, inPlaceOfList = nu
             board={bidDay.board}
             disabled={saving}
             onToggle={bidDay.toggle}
+            onSay={bidDay.say}
             onAddFromBoard={(bidId) => {
               const pick = boardPicks.find((b) => b.id === bidId)
               if (pick) bidDay.add(pick)

@@ -10,7 +10,7 @@ A job happens at an address. On Documents you can pick an address and see every 
 
 ## See what is filed at one address
 
-Open **Documents** from the gear menu. Press {{button:outline|Find by address…}} under the tabs. Type three letters or more of the address. Press the address in the list.
+Open **Documents** from the gear menu. Press {{button:outline|Find by address…}} under the tabs. On the **Agreements** tab it is the house icon beside the find box. Type three letters or more of the address. Press the address in the list.
 
 The page now shows that one address. **Jobs**, **Bids** and **Estimates** list what is filed there. **Agreements**, **Supply invoices**, **Photos** and **Painted maps** follow. Each line shows its state and its day. Press a line's name to open it.
 
