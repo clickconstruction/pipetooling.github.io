@@ -2333,6 +2333,18 @@ On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
 The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
+### The Console's chain
+The company's work from Prospects to Paid as one list, for the coming page *The Console* (v2.9268, punch list #463 step 2;
+kernels `src/lib/console/consoleChain.ts` and `consoleLoad.ts`).
+Eight **bands** in the order the work moves: Prospects, Market, Sales, Hires, Subs, Build, Bill and Collect, with Hires and Subs as side roads that join at Build.
+Forty-eight **steps**, each with two **sides**: what waits on a robot, and what waits on a person.
+A robot is anything that works with no person pressing, a digital twin or the computer's timed work.
+A side is a **line** (so many of a thing wait), a **note** (a robot that keeps no line), a **fact** (the crews out today) or nothing.
+A person's line has one **door**, the page where the work is done, and `consoleChain.routes.test.ts` holds each door to the router.
+A line names its **reader**, where its count comes from.
+A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
+Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.
+
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;
 the owner's and a dev's like the page): one row per field person, one cell per day of a month, **green when the day's field hours earned more than they cost, red when less**, the shade by dollars per hour;
