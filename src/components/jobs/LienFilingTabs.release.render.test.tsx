@@ -274,6 +274,27 @@ describe('Release of record: money holds the release', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalled())
   })
 
+  it('spends the override at the save, so a release voided afterwards takes the prompt again (finding 875)', async () => {
+    draw({})
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    fill()
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save release record' }))
+    await waitFor(() => expect(writes.inserts).toHaveLength(1))
+    // The window's filings are as they were: what a person sees once the saved release is voided again.
+    await waitFor(() => expect(money().dataset.lienReleaseMoney).toBe('red'))
+    expect(money().textContent).not.toContain('The release goes out anyway.')
+    expect(document.querySelector('[data-lien-release-override-taken]')).toBeNull()
+    expect(actions().every((b) => b.disabled)).toBe(true)
+    fireEvent.click(actions()[2]!)
+    expect(writes.inserts).toHaveLength(1)
+    // The prompt opens empty: no box ticked, no reason, no note.
+    fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
+    expect(Array.from(document.querySelectorAll<HTMLInputElement>('[data-lien-release-override-box]')).map((b) => b.checked)).toEqual([false, false, false])
+    expect(document.querySelector<HTMLInputElement>('[data-lien-release-override-reason]')!.value).toBe('')
+    expect(document.querySelector<HTMLTextAreaElement>('[data-lien-release-override-note]')!.value).toBe('')
+  })
+
   it('takes the override back before the save, and holds the release again', () => {
     draw({})
     fireEvent.click(screen.getByRole('button', { name: 'Release it anyway…' }))
