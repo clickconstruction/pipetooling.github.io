@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   BID_DAY_COLORS,
+  BID_DAY_SAID_CHOICES,
+  BID_DAY_SAID_START,
   bidDayEmptyWords,
   bidDayEntries,
   bidDayMarksFromKept,
+  bidDaySaidFromKept,
+  bidDaySaidLabel,
   bidDayPressLabel,
   bidDayRowLine,
   bidDaySize,
@@ -275,8 +279,17 @@ describe('what the press keeps', () => {
 
   it('keeps every row of the upper shelf, kept or off, and leaves an opened bid alone', () => {
     expect(bidDayEntries(list)).toEqual([
-      { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2, seen: [[Date.parse(at('17:00')) / 1000, 300]] },
-      { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0, seen: [] },
+      { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2, seen: [[Date.parse(at('17:00')) / 1000, 300]], said_seconds: null },
+      { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0, seen: [], said_seconds: 900 },
+    ])
+  })
+
+  it('keeps about how long the person said a bid they added took, and no said time on a bid the app saw (punch list #475)', () => {
+    const said = new Map([[B420, 3600], [B398, 1800]])
+    const kept = bidDayEntries(buildBidDayList(read, new Map(), [B420], names, said))
+    expect(kept.map((k) => [k.bid_id, k.source, k.said_seconds])).toEqual([
+      [B398, 'app', null],
+      [B420, 'person', 3600],
     ])
   })
 
@@ -311,6 +324,40 @@ describe('what the press keeps', () => {
     expect(kept.find((e) => e.bid_id === B412)?.seen.map(([, seconds]) => seconds)).toEqual([150, 300, 150])
     // What a row keeps adds up to the size it shows.
     for (const e of kept) expect(e.seen.reduce((sum, [, seconds]) => sum + seconds, 0)).toBe(e.seen_seconds)
+  })
+})
+
+describe('About how long? (punch list #475)', () => {
+  it('offers four lengths and starts a new row on the first', () => {
+    expect(BID_DAY_SAID_CHOICES.map(bidDaySaidLabel)).toEqual(['15 min', '30 min', '1 hour', '2 hours'])
+    expect(BID_DAY_SAID_START).toBe(BID_DAY_SAID_CHOICES[0])
+  })
+
+  it('reads a length that is none of the four in minutes or hours', () => {
+    expect(bidDaySaidLabel(2700)).toBe('45 min')
+    expect(bidDaySaidLabel(5400)).toBe('1.5 hours')
+    expect(bidDaySaidLabel(20)).toBe('1 min')
+  })
+
+  it('reads back what an earlier clock out of the day said, for a bid added by hand alone', () => {
+    const said = bidDaySaidFromKept([
+      { bid_id: B420, state: 'kept', source: 'person', said_seconds: 1800 },
+      { bid_id: B398, state: 'kept', source: 'app', said_seconds: 600 },
+      { bid_id: B431, state: 'kept', source: 'person', said_seconds: null },
+      { bid_id: B412, state: 'kept', source: 'person' },
+    ])
+    expect([...said]).toEqual([[B420, 1800]])
+    expect(bidDaySaidFromKept(null).size).toBe(0)
+  })
+
+  it('draws a bid added by hand on what was said, on 15 minutes with nothing said, and a bid the app saw on none', () => {
+    const read = readBidDay(payload({ beats: [{ bid_id: B398, tab: 'pricing', at: at('17:00'), seconds: 300 }], changes: [{ bid_id: B398, at: at('17:00'), own: 1, app: 0, tables: ['bid_pricing_assignments'] }] }))
+    const list = buildBidDayList(read, new Map([[B431, 'kept']]), [B420], names, new Map([[B431, 7200]]))
+    expect(list.worked.map((r) => [r.bidId, r.said])).toEqual([
+      [B398, null],
+      [B431, 7200],
+      [B420, 900],
+    ])
   })
 })
 

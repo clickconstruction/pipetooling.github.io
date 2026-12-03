@@ -2622,6 +2622,7 @@ export default function ClockInOutButton({
                 disabled={clockOutSaving}
                 noteBelow
                 onToggle={bidDay.toggle}
+                onSay={bidDay.say}
                 onAddFromBoard={(bidId) => {
                   const pick = workingBoardBidPicks.find((b) => b.id === bidId)
                   if (pick) bidDay.add(pick)
