@@ -2,7 +2,7 @@
 name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
 number: 479
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · step 4 is built (v2.9219, v2.9238) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 10 is built (v2.9229, v2.9239) · step 12 is built (v2.9232) · step 13 is built (v2.9234) · the owner answered the three calls on 2026-12-02 · steps 2, 7, 8, 9, 11 and 14 are left
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 2 is built (v2.9195) · step 3 is built (v2.9216) · step 4 is built (v2.9219, v2.9238) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 8 is built and owes a push (v2.9240) · step 10 is built (v2.9229, v2.9239) · step 11 is built (v2.9230) · step 12 is built (v2.9232) · step 13 is built (v2.9234) · the owner answered the three calls on 2026-12-02 · step 14 is measured · steps 7 and 9 are left, and the word on step 14
 summary: >
   The owner asked for help releasing a paid lien and printing its release, and for every bug on
   the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
@@ -12,11 +12,11 @@ summary: >
   the most serious first. Two can mislead on a real lien today. On a job with two liens the
   county's stamp can land on the wrong release. And a release that is only saved already reads
   Released.
-next: Step 2, finding 809. A release that is only saved stops reading Released, and one reading says where a release stands.
-ask: owner · decide · A look at one drawing, still to be made. The window that refuses the void of an affidavit with a live release, and where its Take me there press lands.
-size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: steps 2 and 4 to 14
-blocker: Steps 2, 4 to 6 and 10 to 14 have none. Step 7 waits on the owner's look at its drawing. Step 8 owes a migration. Step 9 is built after card #477.
-opinion: build — step 2 next. With step 1 it is the pair that can mislead on a real lien, and a release cannot be taken back once the county records it.
+next: Step 7, finding 816. A release's line names its lien, its number and its day. The void of an affidavit with a live release is refused by the window as drawn.
+ask: owner · look · A look at the refused void on a ZZ Test lien once step 7 is built: the window, its Take me there press, and the way back to the affidavit.
+size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: steps 7 and 9
+blocker: Step 7 has none: the owner said *Yes, build it* on its drawing. Step 8 is built and owes one push after its merge. Step 9 is built after card #477. Step 14 is measured, and the measure found nothing of this door's to mend.
+opinion: build — step 7 next. A voided affidavit that leaves its release behind makes the desk offer a second release on the same lien.
 mockup: mockup.html — the window that refuses the void of an affidavit with a live release, and where Take me there lands (call 2, step 7). Every other step mends a press, a line or a guard on a screen that is already drawn.
 ---
 
@@ -55,7 +55,7 @@ State is as read on GitHub and on `main` on 2026-12-02 at 19:17 UTC.
 | # | What a person sees | Sure | State |
 | --- | --- | --- | --- |
 | 808 | A job has two filed liens, each with a saved release. **Record the county's stamp ›** on the second lien's Payoffs row opens the tab on the first lien. The day and the number are kept on the wrong release. | read | Built in step 1, v2.9190. Every door from a lien's own row names that lien. |
-| 809 | A release that is only saved reads *Released* in five places. They are the window's head, its suit stop, the stop's window, the desk's path and the Accounts Receivable chip. The day its row was made stands in for the county's day. The tab, Payoffs and the Board still say it waits for the county. The chip also shows the lien's own number as the release's. On a job with two liens, one release makes the whole job read released. | seen | Not started. Step 2. |
+| 809 | A release that is only saved reads *Released* in five places. They are the window's head, its suit stop, the stop's window, the desk's path and the Accounts Receivable chip. The day its row was made stands in for the county's day. The tab, Payoffs and the Board still say it waits for the county. The chip also shows the lien's own number as the release's. On a job with two liens, one release makes the whole job read released. | seen | Built in step 2, v2.9195. One reading says where a release stands, saved or recorded, and the five places read it. |
 | 810 | A job has nothing open and no payment. It reads *The bills read paid. The release is owed.* A filed lien whose bill goes back to draft is one such job. The tab then prints a paper that swears payment as of today. | seen | Decided on card #477, call 2. Not built. Not a step here. |
 | 811 | **Payment / satisfaction date** is not checked. Cleared, the paper prints *as of —*. A day still to come is taken. A day before the lien was filed is taken. The date is set once, from the window's kept copy of the job. So it can show today while the money line shows the real day. | read | Mended in part by v2.9179 (PR #10639), on `main`. It stops an empty day and a day still to come. The rest is mended by v2.9216, step 3: the date follows the job as it stands, and a day before the lien was filed is asked about once. |
 | 812 | A saved release cannot be corrected, and nothing says so. The only way is **Void**, **Confirm void** and making it again. Print needs no save, so a paper printed and signed can differ from the one saved after it. | read | Mended, v2.9219 and v2.9238, step 4. A saved release's payment date is corrected in place until the county's day is kept. It takes the records' facts again on one press. A line says when the paper changed after its print. Left: the run's stage for a release corrected after its print. |
@@ -63,10 +63,10 @@ State is as read on GitHub and on `main` on 2026-12-02 at 19:17 UTC.
 | 814 | A release is saved and the county has not recorded it. The job's bills owe again. The tab still says *Sign it before a notary. Then record it at the county.* Its print is live. Payoffs and the day's run hold the same release. | read | Mended by v2.9222, step 5: the tab reads the same hold, its two presses wait and the reason stands under them. |
 | 815 | **Download PDF** files no copy. Neither press marks the release as printed for the notary. When a check then comes back, the app says no release has left the office. The day's run prints it again. | read | Mended by v2.9224, step 6: a download files a copy, and the tab's print or download marks a saved release as printed for the notary. |
 | 816 | Voiding a filed affidavit that has a release leaves the release with no lien. Payoffs, the Board and the tab offer a second release, and the head still says released. Under **Filings on this job** a release's line names no lien, number or day, so two cannot be told apart. A release the county recorded voids with the same two presses and no words. | read, its line seen | Not started. Step 7. |
-| 817 | Around the reload after **Save release record** a second release row can be written. Nothing in the database ties one release to one lien. A reload that fails draws *No recorded lien on this job*. | plausible | Not started. Step 8. |
+| 817 | Around the reload after **Save release record** a second release row can be written. Nothing in the database ties one release to one lien. A reload that fails draws *No recorded lien on this job*. | plausible | Built, v2.9240, step 8. The save asks the database first, and a partial unique index holds the rule. It owes one push after its merge. |
 | 818 | The desk's path is never told that a release waits on a check. It says *Paid — file the release of record.* with **File the release ›** while the tab's presses are dead. The Board keeps one chip a job in a bin. So on a job with two liens **Make N release ›** can leave one out. | read | Not started. Step 9. |
 | 819 | Keeping the instrument number writes every kept fact of the release back from the window's copy. A fact another screen wrote in the meantime is lost. That can be the notary's day, the copies' day or the mark of a check that came back. | plausible | Mended, v2.9229 and v2.9239, step 10. The tab's writes read the row fresh. The day's run, Payoffs and the returned check's mark write through `keepReleaseFacts`, which now reads each release fresh too. |
-| 820 | **Go to the affidavit ›** does nothing a person can see when the **Lien affidavit** tab is already picked. It is the same dead press as 804. | read | Not started. Step 11. |
+| 820 | **Go to the affidavit ›** does nothing a person can see when the **Lien affidavit** tab is already picked. It is the same dead press as 804. | read | Built in step 11, v2.9230. The press lands on the paper and lights its presses. |
 | 821 | The stamp box says the stamped copy is saved on the release's line. That line takes a typed Drive link only. The scan press is drawn for a filed affidavit alone. | read | Built, v2.9232. The release's line draws **Upload the scanned PDF**. Step 12. |
 
 ## Found on the same road
@@ -79,7 +79,7 @@ State is as read on GitHub and on `main` on 2026-12-02 at 19:17 UTC.
 | 824 | The bin *Paid awaiting release* counts liens. Its press leaves no To do row for a paid lien that owes its release. | seen | Mended, v2.9163 (PR #10623), on `main`. It is step 6 of card #472. |
 | 825 | On a job with no property facts, the paper's owner and property description are blank lines. The tab says nothing before **Save release record** takes it. | seen | Built, v2.9234. A line above the presses names each blank and where it is fixed. Step 13. |
 | 826 | A lien was filed and then released. It never had a To do row, while the Board and Payoffs showed it. | seen | v2.9163 (PR #10623) added the rows, on `main`. This case is still to check on the live site. |
-| 827 | A link that opens the Lien window on a job took about nine seconds to draw the window. | seen | Not started. Step 14. |
+| 827 | A link that opens the Lien window on a job took about nine seconds to draw the window. | seen | Measured on 2026-12-02. The door costs about a second on a warm load. Step 14. |
 
 Findings 822 and 823 are faults of the desk's Board and To do, not of the road. They are in the
 Lien desk lane's note of run 17 and are not on this card.
@@ -88,8 +88,8 @@ Lien desk lane's note of run 17 and are not on this card.
 
 - **Card #477**, [*Lien release: what opens it once a payment is in*](../lien-release-opens-when-funds-land/README.md).
   It holds what opens the three presses, the wait on a check, the override and its prompt. It
-  also holds 810's mend: a job with no payment stops reading paid. Nothing of it is built: the
-  override prompt's mock-up waits for the owner's look.
+  also holds 810's mend: a job with no payment stops reading paid. Nothing of it is built. The
+  owner said *Yes, build it* on the override prompt's mock-up on 2026-12-02.
 - **Card #472**, [*Lien desk Board: the flow after a lien is filed*](../lien-desk-board-flow-after-filing/README.md).
   Its step 6 is the two To do rows of 824 and 826. Its steps 7 and 8 are the lapsed lien's answer
   and the counsel row.
@@ -99,8 +99,8 @@ Lien desk lane's note of run 17 and are not on this card.
 - Check **Payment / satisfaction date** before printing. It is the day the paper swears to.
 - Print and save the same paper. Save before the paper is signed, and change nothing between.
 - A print before the save files a copy on the job. Each print press files another.
-- After **Save release record** the head reads *Released* at once. The county's day is still
-  owed in **The county's stamp**.
+- After **Save release record** nothing reads *Released* until the county's day is kept in
+  **The county's stamp** (v2.9195).
 
 ## The steps left, one PR each
 
@@ -109,7 +109,7 @@ Lien desk lane's note of run 17 and are not on this card.
    doors are a lien's row in Payoffs and a release's line on the day's run. A door that names no
    lien is left to the tab's own rule: the Accounts Receivable chip, a deep link and the head's
    step.
-2. **Saved is not released (M). 809.** One reading says where a release stands: saved, or
+2. **Built, v2.9195. Saved is not released (M). 809.** One reading says where a release stands: saved, or
    recorded with the county's day. The five places read it. The chip shows the release's own
    number. On a job with two liens each lien reads for itself.
 3. **Built, v2.9216. The rest of the payment date (S). 811.** The date follows the payment's own day, not the
@@ -129,24 +129,28 @@ Lien desk lane's note of run 17 and are not on this card.
 7. **Voids that leave nothing behind (M). 816.** The void of an affidavit with a live release
    is refused by a window with a **Take me there** press, which brings the person to the release
    and shows where to press (call 2). The window and its flow are drawn in
-   [`mockup.html`](mockup.html), *Now* beside the suggestion, and the owner looks at the drawing
-   before this half is built. The other half does not wait: a release's line
+   [`mockup.html`](mockup.html), *Now* beside the suggestion. The owner said *Yes, build it* on
+   the drawing on 2026-12-02. Neither half is built yet. The other half: a release's line
    under **Filings on this job** names its lien, its number and its day, and voiding a release
    the county recorded takes words.
-8. **One release a lien (M). 817.** The save is guarded in the client. A rule in the database
-   ties one live release to one lien. This step is a migration and owes a push.
+8. **Built, v2.9240. One release a lien (M). 817.** The save is guarded in the client. A rule in the database
+   ties one live release to one lien. This step is a migration and owes a push after its merge.
 9. **The desk's path knows the wait, and one chip a lien (S). 818.** Built after card #477, since
    that card changes what opens the presses.
 10. **Built, v2.9229 and v2.9239. Keeping one fact writes one fact (S). 819.** Every writer reads the row fresh: the
     tab (v2.9229), and the run, Payoffs and the returned check's mark through `keepReleaseFacts`
     (v2.9239). No merge in the database was needed, so nothing owes a push.
-11. **Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636.
+11. **Built, v2.9230. Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636.
 12. **Built, v2.9232. The release's line takes a scan (S). 821.** The saved copy's editor on a release's line has
     **Upload the scanned PDF**. The scan is named as a release in the job's folder.
 13. **Built, v2.9234. Missing property facts are named before the save (S). 825.** A line above the presses names
     each fact the paper would print blank. It names and does not hold.
-14. **The slow link (S). 827.** Measure what the nine seconds are first. Then mend what the
-    measure shows.
+14. **Measured, 2026-12-02. The slow link (S). 827.** Measure what the nine seconds are first. Then mend what the
+    measure shows. Two warm loads of the link on a ZZ Test job drew the window 2.5 and 1.5 seconds
+    after the load began. The one job's read took between half a second and a second and a half.
+    The window was up at once after it. So the door costs about a second. The nine seconds was a
+    cold load of the Jobs page's scripts, which is the app's own start. The measure shows nothing
+    of this door's to mend. Whether the step closes with no build is asked of the owner.
 
 ## The calls, each answered
 
@@ -201,7 +205,9 @@ files have landed since, and the lines have moved.
 
 ## Where it stands
 
-Written on 2026-12-02 (UTC), brought current at 19:17 UTC the same day. Of the fourteen faults
-of the read, two are built in step 1 (808 and 813, v2.9190), one is mended in part on `main` (811)
-and one is decided on card #477 (810). Of the seven neighbours, five are mended on `main` by four
-PRs, and their looks on the live site are owed. Thirteen steps are left. Step 2 is next.
+Written on 2026-12-02 (UTC), brought current on 2026-12-03 (UTC). Of the fourteen steps, eleven
+are built: 1 to 6, 8, 10, 11, 12 and 13. Step 8 owes one push after its merge. Step 14 is
+measured, and the measure found nothing of this door's to mend. Two steps are left. Step 7 is
+next, both halves: the release's line that names its lien, and the refused void as drawn. Step 9
+is built after card #477. Finding 810 is decided on card #477 and is built with it. The looks on
+the live site are owed for every step.

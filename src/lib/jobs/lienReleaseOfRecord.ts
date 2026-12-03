@@ -77,6 +77,8 @@ export const RELEASE_OF_RECORD_WORDS = {
   payDayLabel: 'Payment / satisfaction date',
   paperHint: 'You can correct this date until the county records the release.',
   paperCorrected: 'The release has the new payment date.',
+  /** One live release a lien (finding 817, v2.9240): the save found one already there. */
+  alreadyReleased: 'This lien already has a saved release. It is shown now.',
   /** A saved release takes the records' facts again, and says when it changed after its print (v2.9238). */
   recordSays: 'the record says',
   recordBlank: 'blank on the paper',
@@ -316,6 +318,16 @@ export function releasePaymentDatePatch(fields: unknown, day: string): Record<st
   const base = fields && typeof fields === 'object' && !Array.isArray(fields) ? { ...(fields as Record<string, unknown>) } : {}
   base.paymentDate = day.trim()
   return base
+}
+
+/** The database's rule that ties one live release to one lien (finding 817, v2.9240, migration `20261203043643`). */
+export const ONE_LIVE_RELEASE_INDEX = 'job_lien_filings_one_live_release_idx'
+
+/** Whether a failed save was refused by that rule: a second live release for a lien that has one. */
+export function isOneLiveReleaseRefusal(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const e = error as { code?: unknown; message?: unknown; details?: unknown }
+  return String(e.code ?? '') === '23505' && `${String(e.message ?? '')} ${String(e.details ?? '')}`.includes(ONE_LIVE_RELEASE_INDEX)
 }
 
 /** The facts a release draws from the records, which a saved release can take again until the county records it (finding 812, v2.9238). */

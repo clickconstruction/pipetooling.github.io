@@ -46,6 +46,7 @@ export const SETTINGS_HASH_ANCHOR_TO_TAB: Readonly<Record<string, string>> = {
   'settings-recently-deleted': 'settings-data',
   'settings-page-pins': 'settings-dashboard',
   'settings-claim-code': 'settings-advanced-tools',
+  'settings-connection-check': 'settings-advanced-tools',
   // Jobs, bills and liens (punch list #261): every card and heading, from the kernel; the Legal desk's firm window has opened `settings-legal-firm` since v2.4711.
   ...jobsBillingAnchorToTab(),
   // The three cards that left Jobs, bills and liens (punch list #261 PR 2): each on its new tab, by its new anchor and its old one.

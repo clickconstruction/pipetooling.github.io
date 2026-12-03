@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
 import { releaseFactsPatch } from './lienReleaseFacts'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { ONE_LIVE_RELEASE_INDEX, RELEASE_OF_RECORD_WORDS, canReleaseAnyway, isOneLiveReleaseRefusal, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -456,5 +457,28 @@ describe('a saved release takes the records’ facts again, and says when it cha
     expect(releaseReprintWords(saved)).toBeNull()
     const corrected = releaseRecordFactsPatch(releaseFactsPatch(saved, { printed: WHO }), record)
     expect(plainWordsFailures(plainSentence(releaseReprintWords(corrected) ?? ''))).toEqual([])
+  })
+})
+
+describe('one live release a lien: the database’s refusal (finding 817, v2.9240)', () => {
+  it('knows the rule’s own refusal by its code and the index’s name', () => {
+    expect(isOneLiveReleaseRefusal({ code: '23505', message: `duplicate key value violates unique constraint "${ONE_LIVE_RELEASE_INDEX}"` })).toBe(true)
+    expect(isOneLiveReleaseRefusal({ code: '23505', message: 'duplicate key', details: `Key ... ${ONE_LIVE_RELEASE_INDEX}` })).toBe(true)
+  })
+
+  it('is not any other refusal', () => {
+    expect(isOneLiveReleaseRefusal({ code: '23505', message: 'duplicate key value violates unique constraint "job_lien_filings_pkey"' })).toBe(false)
+    expect(isOneLiveReleaseRefusal({ code: '42501', message: ONE_LIVE_RELEASE_INDEX })).toBe(false)
+    expect(isOneLiveReleaseRefusal(null)).toBe(false)
+    expect(isOneLiveReleaseRefusal('x')).toBe(false)
+  })
+
+  it('carries the name the migration gives the index, and says it in plain words', () => {
+    expect(ONE_LIVE_RELEASE_INDEX).toBe('job_lien_filings_one_live_release_idx')
+    const sql = readFileSync('supabase/migrations/20261203043643_one_live_release_a_lien.sql', 'utf8')
+    expect(sql).toContain(`CREATE UNIQUE INDEX IF NOT EXISTS ${ONE_LIVE_RELEASE_INDEX}`)
+    expect(sql).toContain("(fields ->> 'releasesFilingId')")
+    expect(sql).toContain('voided_at IS NULL')
+    expect(plainWordsFailures(RELEASE_OF_RECORD_WORDS.alreadyReleased)).toEqual([])
   })
 })

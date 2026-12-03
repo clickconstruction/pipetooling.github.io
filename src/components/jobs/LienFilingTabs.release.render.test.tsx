@@ -20,7 +20,9 @@ vi.mock('../../hooks/useBankChecks', () => ({
   },
 }))
 
-const writes = vi.hoisted(() => ({ inserts: [] as Array<Record<string, unknown>>, updates: [] as Array<{ patch: Record<string, unknown>; id: string }> }))
+const writes = vi.hoisted(() => ({ inserts: [] as Array<Record<string, unknown>>, updates: [] as Array<{ patch: Record<string, unknown>; id: string }>, insertError: null as Record<string, unknown> | null }))
+/** The live releases the database holds for the lien a save names (finding 817): what the save's own look finds. */
+const guard = vi.hoisted(() => ({ live: [] as Array<{ id: string }>, asked: [] as Array<[string, unknown]> }))
 /** The release row as the database holds it now, for the fresh read a correction makes first (v2.9219). */
 const reads = vi.hoisted(() => ({ fresh: null as Record<string, unknown> | null, rows: {} as Record<string, Record<string, unknown>> }))
 
@@ -65,8 +67,22 @@ vi.mock('../../lib/supabase', async () => {
         if (table !== 'job_lien_filings') return from(table)
         return {
           ...(from(table) as object),
-          select: (cols: string) => (cols === 'id, filed_at, voided_at, fields' ? { eq: (_col: string, id: string) => ({ maybeSingle: () => Promise.resolve({ data: reads.fresh ?? reads.rows[id] ?? null, error: null }) }) } : (from(table) as { select: (c: string) => unknown }).select(cols)),
+          select: (cols: string) => {
+            // The fresh read of one row before a write (v2.9229).
+            if (cols === 'id, filed_at, voided_at, fields') return { eq: (_col: string, id: string) => ({ maybeSingle: () => Promise.resolve({ data: reads.fresh ?? reads.rows[id] ?? null, error: null }) }) }
+            // The save's look for a live release of the lien (v2.9240).
+            if (cols === 'id') {
+              const chain = {
+                eq: (col: string, v: unknown) => (guard.asked.push([col, v]), chain),
+                is: (col: string, v: unknown) => (guard.asked.push([col, v]), chain),
+                limit: () => Promise.resolve({ data: guard.live, error: null }),
+              }
+              return chain
+            }
+            return (from(table) as { select: (c: string) => unknown }).select(cols)
+          },
           insert: (row: Record<string, unknown>) => {
+            if (writes.insertError) return { select: () => ({ single: () => Promise.resolve({ data: null, error: writes.insertError }) }) }
             writes.inserts.push(row)
             return { select: () => ({ single: () => Promise.resolve({ data: { id: 'new-release' }, error: null }) }) }
           },
@@ -88,6 +104,9 @@ afterEach(() => {
   auth.role = 'assistant'
   writes.inserts.length = 0
   writes.updates.length = 0
+  writes.insertError = null
+  guard.live = []
+  guard.asked.length = 0
   reads.fresh = null
   reads.rows = {}
   printer.opens = true
@@ -738,5 +757,42 @@ describe('Release of record: a saved release takes the records’ facts again, a
     const kept = writes.updates[0]!.patch.fields as Record<string, unknown>
     expect((kept.printedPaper as Record<string, unknown>).paymentDate).toBe('2026-11-21')
     expect((kept.printedForNotary as Record<string, unknown>).at).not.toBe(printedThen.at)
+  })
+})
+
+describe('Release of record: one live release a lien (finding 817, v2.9240)', () => {
+  const save = () => screen.getByRole('button', { name: 'Save release record' })
+
+  it('asks the database for a live release of this lien before it saves, then saves', async () => {
+    draw({ job: paid() })
+    fireEvent.click(save())
+    await waitFor(() => expect(writes.inserts).toHaveLength(1))
+    expect(guard.asked).toEqual([['job_id', 'job-2041'], ['kind', 'release_of_record'], ['voided_at', null], ['fields->>releasesFilingId', 'a1']])
+  })
+
+  it('saves nothing when the database already holds one, says so and reads the job again', async () => {
+    guard.live = [{ id: 'r-other-window' }]
+    const { onChanged } = draw({ job: paid() })
+    fireEvent.click(save())
+    expect(await screen.findByText('This lien already has a saved release. It is shown now.')).toBeTruthy()
+    expect(writes.inserts).toEqual([])
+    expect(onChanged).toHaveBeenCalled()
+  })
+
+  it('takes one save from two fast presses', async () => {
+    draw({ job: paid() })
+    fireEvent.click(save())
+    fireEvent.click(save())
+    await waitFor(() => expect(writes.inserts).toHaveLength(1))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(writes.inserts).toHaveLength(1)
+  })
+
+  it('reads the database’s own refusal of a second release as the same sentence', async () => {
+    writes.insertError = { code: '23505', message: 'duplicate key value violates unique constraint "job_lien_filings_one_live_release_idx"', details: null, hint: null }
+    const { onChanged } = draw({ job: paid() })
+    fireEvent.click(save())
+    expect(await screen.findByText('This lien already has a saved release. It is shown now.')).toBeTruthy()
+    expect(onChanged).toHaveBeenCalled()
   })
 })
