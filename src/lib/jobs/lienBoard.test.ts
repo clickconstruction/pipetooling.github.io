@@ -1006,6 +1006,13 @@ describe('the flow past the filing: every lien on record (v2.9141, `lienInPlace.
     expect(bin(flowBoard, 'affidavit:released').footDoor).toBeUndefined()
   })
 
+  it('Lien in place carries a door when a call to counsel is on record, and none without one (v2.9271)', () => {
+    const called = build({ liens: { ...liens, inPlaceFoot: 'Next suit day Dec 3 · counsel is due on 1 · called on 1', inPlaceDoor: 'Show ›' } })
+    expect([bin(called, 'affidavit:served').foot, bin(called, 'affidavit:served').footDoor]).toEqual(['Next suit day Dec 3 · counsel is due on 1 · called on 1', 'Show ›'])
+    expect(bin(build({ liens: { ...liens, inPlaceDoor: '' } }), 'affidavit:served').footDoor).toBeUndefined()
+    expect(bin(flowBoard, 'affidavit:served').footDoor).toBeUndefined()
+  })
+
   it('the tiles do not count a lien past its filing: nothing there is still to file or send', () => {
     const plain = build({ affidavits: [affidavit('1', 'filed'), affidavit('3', 'filed'), affidavit('4', 'filed')], serve: [{ jobId: '1', serveDue: '2026-11-18' }] })
     expect(flowBoard.tiles.map((t) => [t.key, t.figure])).toEqual(plain.tiles.map((t) => [t.key, t.figure]))
