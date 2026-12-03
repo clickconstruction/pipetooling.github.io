@@ -14,10 +14,6 @@
  * (finding 348's trade). Each marks itself here as such a window, a second count beside the sheets', and the pill
  * waits: it is not drawn while one is open and shows at the bottom the moment the last one closes. The cost is that a
  * person who keeps a thread open on a phone is not told of a new version until they close it.
- *
- * Since v2.9297 the plain notice on a page inside the Layout is a line above the app's bar (`updateLine.ts`), which
- * covers nothing and so neither moves nor waits. The stands here are the pill's alone: on a page with no Layout, and
- * for the warning over typed words and *Updating…* everywhere.
  */
 
 let open = 0

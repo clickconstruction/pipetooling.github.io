@@ -11,9 +11,6 @@
  * A second holder since finding 865: the permit skim's answer bar, for the few seconds an answer is held with its
  * reasons and **Undo** at the foot of the window (`useAnswerBarHoldsUpdatePill`). One store, since the pill asks one
  * question of it: is the foot of this page taken by something a person is in the middle of?
- *
- * Since v2.9297 a page inside the Layout draws the plain notice as a line above the app's bar (`updateLine.ts`), which
- * is never at the foot, so the hold is felt only where the pill is still drawn: the signing pages, which have no Layout.
  */
 let holds = 0
 const listeners = new Set<() => void>()

@@ -5,20 +5,9 @@ import { getUpdateLineState, markUpdateLineMounted, pressUpdateLine, subscribeUp
 import { UPDATE_PILL_PRESS, UPDATE_PILL_READY_WORDS } from '../../lib/updatePillWarn'
 
 /**
- * *A new version is ready*, as a line above the app's bar (v2.9297, the owner's pick of 2026-12-03). It is one
- * more `AppTopBanner` in the page's flow, so it pushes the page down by its own height and covers nothing. The
- * pill it takes the place of was fixed to the foot of the screen, over whatever the page kept there.
- *
- * `Layout` mounts it after Customer Waiting and before the View-as strip. It draws what `UpdatePrompt` says
- * (`updateLine.ts`) and hands its two presses back to it: the rules of the update all stay there. Behind a window
- * the line stays where it is, unseen, and nothing moves.
- *
- * While the pill has the answer (the warning over typed words, or *Updating…*) the line keeps its room with both
- * presses dead, so the page does not jump and a double press's second half lands on nothing.
- *
- * The look is the pill's own, laid flat: the surface, the orange **Reload** under white words and a quiet
- * **Not now**. Amber above the bar already says training mode and View as, and this line is neither. The presses'
- * heights are `.updateLinePress` in `index.css`: a thumb's 44 px on a phone.
+ * *A new version is ready*, as a line above the app's bar (v2.9297): one more `AppTopBanner` in the page's flow,
+ * so it covers nothing. It draws what `UpdatePrompt` says (`updateLine.ts`) and hands its presses back. While the
+ * pill has the answer it keeps its room with both presses dead, so the page does not jump.
  */
 export function UpdateLine() {
   useEffect(() => markUpdateLineMounted(), [])
@@ -63,7 +52,6 @@ export function UpdateLine() {
             opacity: line.updating ? 0.7 : 1,
           }}
         >
-          {/* The press is as tall as a thumb and the fill inside it is the pill's own size, so the line stays thin. */}
           <span
             style={{
               padding: '0.3rem 1rem',

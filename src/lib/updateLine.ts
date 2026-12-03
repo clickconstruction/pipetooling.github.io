@@ -1,17 +1,7 @@
 /**
- * The update line (v2.9297, the owner's pick of 2026-12-03): on a signed-in page *A new version is ready* is a
- * line above the app's bar, in the page's own flow. It pushes the page down by its own height, so it covers
- * nothing. Until then the notice was a pill fixed to the foot of the screen, which sat over whatever the page kept
- * there, and a string of rules moved it or held it back (`phoneSheetOpen.ts`, `updatePillSigningHold.ts`).
- *
- * `UpdatePrompt` still owns every rule of the update: the registration, the automatic reload and its second look,
- * the warning over typed words. It is mounted outside the Layout, and the line is drawn inside it, so the two meet
- * here: the Layout's `UpdateLine` says it is mounted, `UpdatePrompt` says what the line shows and hands it the two
- * presses, and the line reads that with `useSyncExternalStore`. Module state with a subscribe, the shape of
- * `phoneSheetOpen.ts`.
- *
- * Where no Layout is mounted (sign-in, the public pages, a signing page) no line is mounted, and the pill is
- * drawn as it always was, with its own stands and waits.
+ * The update line (v2.9297): on a page inside the Layout *A new version is ready* is a line above the app's bar,
+ * in the page's flow. `UpdatePrompt` owns every rule and is mounted outside the Layout, so the two meet in this
+ * store. With no line mounted the pill is drawn as before. The whole account: `docs/APP_SHELL_ARCHITECTURE.md`.
  */
 
 /** The attribute the line carries. A touch inside it is a touch on the update notice, as one on the pill is. */
@@ -32,29 +22,15 @@ export type UpdateSurfaces = {
 }
 
 /**
- * Pure: which of the two draws the update notice.
- *
- * - Nothing to say, or a framed page (the top window owns the reload): neither.
- * - No line mounted: the pill, as before.
- * - The plain notice with a line mounted: the line, and no pill.
- * - The warning over typed words and *Updating…* are the pill's, since the walk through what was typed scrolls
- *   the page and a line in the flow would leave the screen. The line then keeps what it had: its room if it was
- *   up, so the page does not jump under a double press, and nothing if it was not, so a reload that starts by
- *   itself never moves the page a moment before it lands.
- *
- * So the line comes only when a new version is found or comes back, and goes only at **Not now** or the reload.
- * A window, a sheet or the warning never brings it or takes it away.
+ * Pure: which of the two draws the notice. The warning over typed words and *Updating…* are the pill's, and the
+ * line then keeps what it had: its room if it was up, nothing if it was not. So the line comes only when a new
+ * version is found or comes back, and goes only at **Not now** or the reload.
  */
 export function updateSurfaces(input: {
-  /** An update waits and has not been put off. */
   shown: boolean
-  /** The page is drawn inside a frame. */
   framed: boolean
-  /** A Layout is on the screen with its line's slot. */
   lineMounted: boolean
-  /** The warning over typed words is up. */
   warned: boolean
-  /** A reload the app started by itself is in flight. */
   autoUpdating: boolean
   /** The line is drawn now, before this decision. */
   lineUp: boolean

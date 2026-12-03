@@ -700,9 +700,7 @@ button:focus-visible {
 .appTopBanner ~ .appNavChrome {
   --app-nav-safe-top: 0px;
 }
-/* The update line's two presses (v2.9297, `UpdateLine`): a thumb's 44 px on a phone, where the line is
-   answered with one, and 30 px past it. Their colours are the component's, since a dead one reads
-   `deadPress.ts`. */
+/* The update line's presses (v2.9297, `UpdateLine`): a thumb's 44 px on a phone, 30 px past it. */
 .updateLinePress {
   display: inline-flex;
   align-items: center;
