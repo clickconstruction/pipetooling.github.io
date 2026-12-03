@@ -10,7 +10,8 @@
 # mode, a twin and nobody write none; the beat is read by the person, the owner, a dev and an app activity viewer; a
 # day's read holds the person's own changes with the app's writes counted apart; a list is kept, changed, refused for
 # an old day and read by whoever reads the person's clock sessions and by whoever can read the row's bid; a list keeps
-# where in the day each bid was seen (punch list #469). It raises on its first failed assertion and ends
+# where in the day each bid was seen (punch list #469), and a bid added by hand keeps the time the person said for
+# it (punch list #475). It raises on its first failed assertion and ends
 # with "bid_day PASSED". PGTEST_KEEP=1 leaves the container up. Needs docker; the SQL beds workflow runs it from
 # scripts/sql-beds.txt on a ready PR that touches a migration. Never touches prod.
 set -euo pipefail
@@ -19,7 +20,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55935}"
 NAME="pgtest-bid-day"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_bid_day_ground.sql supabase/migrations/*_bid_day_entries_seen.sql supabase/migrations/*_bid_day_read_by_bid.sql)"
+WRITES="$(ls supabase/migrations/*_bid_day_ground.sql supabase/migrations/*_bid_day_entries_seen.sql supabase/migrations/*_bid_day_read_by_bid.sql supabase/migrations/*_bid_day_said_seconds.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

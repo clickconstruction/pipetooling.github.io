@@ -4,7 +4,8 @@
 -- the person, the owner, a dev and an app activity viewer and by nobody else; the day's read holds the person's own
 -- changes and not another's, counts the app's own writes apart and leaves yesterday out; the list is kept, changed
 -- and read back, is refused for an old day, and is read by whoever reads the person's clock sessions and by whoever
--- can read the row's bid (punch list #469, migration *_bid_day_read_by_bid).
+-- can read the row's bid (punch list #469, migration *_bid_day_read_by_bid); a bid added by hand keeps the time the
+-- person said for it, and a bid the app saw keeps none (punch list #475, migration *_bid_day_said_seconds).
 -- Everything rolls back. Raises on the first failed assertion; ends with "bid_day PASSED". See scripts/pgtest-bid-day.sh. Never against prod.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -110,6 +111,11 @@ CREATE FUNCTION bdt.seen_of(p_bid uuid) RETURNS text LANGUAGE sql AS $$
                              FROM jsonb_array_elements(k.seen) WITH ORDINALITY AS t(p, ord)), 'none') END
   FROM public.bid_day_entries k WHERE k.bid_id = p_bid AND k.work_date = public.app_today()
 $$;
+-- About how long the signed-in reader said one of today's rows took, in seconds, or "-" when the row holds none.
+CREATE FUNCTION bdt.said_of(p_bid uuid) RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce(k.said_seconds::text, '-')
+  FROM public.bid_day_entries k WHERE k.bid_id = p_bid AND k.work_date = public.app_today()
+$$;
 GRANT USAGE ON SCHEMA bdt TO anon, authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA bdt TO anon, authenticated, service_role;
 
@@ -206,6 +212,26 @@ SELECT bdt.same('... and does not wipe the stretches already there', bdt.seen_of
 SELECT bdt.same('a list that names none says the app saw nothing of the bid', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": []}]'::jsonb)::text, '1');
 SELECT bdt.same('... as an empty list, not as a row from before', bdt.seen_of('00000000-0000-0000-0000-0000000bdd02'), 'none');
 SELECT bdt.refused('a row whose stretches are not a list', $$UPDATE public.bid_day_entries SET seen = '{"at": 1}'::jsonb WHERE work_date = public.app_today()$$, 'bid_day_entries_seen_is_a_short_list');
+
+-- 3c) About how long, said for a bid added by hand (punch list #475, migration *_bid_day_said_seconds)
+SELECT bdt.same('a bid added by hand before the column holds no said time', bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '-');
+SELECT bdt.same('she says the bid she added took half an hour', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": [], "said_seconds": 1800}]'::jsonb)::text, '1');
+SELECT bdt.same('... and the row holds it', bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '1800');
+SELECT bdt.same('... and the day''s read hands it back on that row and on no other', (SELECT string_agg('B' || right(k ->> 'bid_id', 1) || ' ' || coalesce(k ->> 'said_seconds', '-'), '; ' ORDER BY k ->> 'bid_id') FROM jsonb_array_elements(public.get_my_bid_day() -> 'kept') AS k), 'B1 -; B2 1800');
+SELECT bdt.same('a page that names no said time keeps the list', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": []}]'::jsonb)::text, '1');
+SELECT bdt.same('... and does not wipe the one already there', bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '1800');
+SELECT bdt.same('a said time is held to a day', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": [], "said_seconds": 1e9}]'::jsonb)::text, '1');
+SELECT bdt.same('... as 86400 seconds', bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '86400');
+SELECT bdt.same('a said time that is not a number is left out', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": [], "said_seconds": "long"}]'::jsonb)::text, '1');
+SELECT bdt.same('... and the row keeps what it held', bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '86400');
+SELECT bdt.same('a said time on a bid the app saw is not kept', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd01", "state": "kept", "source": "app", "seen_seconds": 420, "tabs": ["pricing"], "changes": 3, "said_seconds": 600}]'::jsonb)::text, '1');
+SELECT bdt.same('... the row holds none', bdt.said_of('00000000-0000-0000-0000-0000000bdd01'), '-');
+SELECT bdt.same('once the app has seen the added bid, its said time goes', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "app", "seen_seconds": 300, "changes": 0}]'::jsonb)::text, '1');
+SELECT bdt.same('... the row holds none', bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '-');
+SELECT bdt.same('she adds it by hand again, at the press''s 15 minutes', public.save_my_bid_day(public.app_today(), '[{"bid_id": "00000000-0000-0000-0000-0000000bdd02", "state": "kept", "source": "person", "seen": [], "said_seconds": 900}]'::jsonb)::text, '1');
+SELECT bdt.same('... and the said time is on the added bid alone', bdt.said_of('00000000-0000-0000-0000-0000000bdd01') || ' ' || bdt.said_of('00000000-0000-0000-0000-0000000bdd02'), '- 900');
+SELECT bdt.refused('a said time written onto a bid the app saw', $$UPDATE public.bid_day_entries SET said_seconds = 600 WHERE source = 'app' AND work_date = public.app_today()$$, 'bid_day_entries_said_by_the_person');
+SELECT bdt.refused('a said time of no length', $$UPDATE public.bid_day_entries SET said_seconds = 0 WHERE source = 'person' AND work_date = public.app_today()$$, 'bid_day_entries_said_by_the_person');
 
 SELECT bdt.refused('a list for the day before yesterday', $$SELECT public.save_my_bid_day(public.app_today() - 2, '[]'::jsonb)$$, 'today''s list and yesterday''s');
 SELECT bdt.refused('a list for tomorrow', $$SELECT public.save_my_bid_day(public.app_today() + 1, '[]'::jsonb)$$, 'today''s list and yesterday''s');
