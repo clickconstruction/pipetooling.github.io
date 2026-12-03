@@ -1,8 +1,8 @@
 ---
 name: "Lien desk Board: shorter than a laptop's screen"
 number: 483
-group: close
-status: found 2026-12-02 on the live desk at 1,440 by 900 (finding 822) · measured the same day on made-up rows · the owner's *Yes, third column* the same day · built: the third column and the shorter arrows (v2.9244) · left: a read of the live Board's height
+group: gated
+status: found 2026-12-02 on the live desk at 1,440 by 900 (finding 822) · measured the same day on made-up rows · the owner's *Yes, third column* the same day · built: the third column and the shorter arrows (v2.9244) · the live read failed on 2026-12-03 (finding 863): the Board is 727 px and the list still starts under the screen · step 2, the fold, is drawn (2026-12-03) and waits on two calls · nothing of step 2 is built
 summary: >
   On a 1,440 by 900 laptop the Lien desk's To do view shows the Board and no row of the list. The
   Board stood 930 px in a 675 px frame, so the list starts under the bottom of the screen. This is
@@ -10,14 +10,15 @@ summary: >
   v2.7367. What changed is the Board's height, about 600 px then and over 900 px now, since the
   affidavit column gained the bins after the filing. The pick is a shorter Board: those bins get a
   third column, **Liens on record**, and the arrows between bins get shorter. On made-up rows that
-  takes the Board from 798 px to 592 px. A second step, a press that folds the Board to its tiles,
-  is drawn only if the live desk still hides the list after the first.
-next: A read of the live desk at 1280 by 800 and at 1,440 by 900, the Board whole with the list's first row in sight. Step 2 only if the list is still under the screen.
-ask: owner · look · Look at the Board's three columns on the live Lien desk, and say whether the list under it is in sight on your screen.
+  takes the Board from 798 px to 592 px. That step is live, and the live Board still stands 727
+  px, so the list is still under the screen. The second step is drawn and waits on the owner: a
+  press that folds the Board to its four tiles.
+next: The owner looks at the fold's drawing and answers its two calls. Then step 2 is built, client only.
+ask: owner · look · Open the drawing of the folded Board and say how the Board starts and where its press stands.
 size: S as a train of two (S · S); step 1 built, step 2 only if step 1 is not enough
-blocker: Nothing. The one call is answered.
+blocker: The owner's look at the fold's drawing, and its two calls.
 ver: v2.9244
-opinion: build — the Board's own height is what hides the list, and a third column takes a quarter off it and changes no bin
+opinion: build — the third column was not enough on the live desk, and a fold gives the list the screen without changing a bin
 ---
 
 # Lien desk Board: shorter than a laptop's screen (#483)
@@ -51,6 +52,32 @@ Measured 2026-12-02 in a scratch page that draws the real Board (`LienBoard.tsx`
 - The notice column ends 145 px above it, so the Board's lower left is empty.
 
 The live Board stood 930 px, 132 px more than the made-up one. A read of the live Board's parts is asked of the walking desk and goes here when it comes.
+
+## The live read after step 1
+
+Read on the live desk on 2026-12-03, by the walking desk (finding 863). The Board draws its three columns. It still stands 727 px.
+
+| Screen | The To do view's frame, px | The list |
+|---|---|---|
+| 1280 by 800 | 575 | starts 152 px under the screen |
+| 1,440 by 900 | 675 | starts 52 px under the screen |
+
+So step 1 was not enough, and step 2 is asked for.
+
+## Step 2, the fold, as drawn
+
+The top of [`mockup.html`](mockup.html) draws it, on 2026-12-03 (UTC), at half size on made-up rows.
+
+- **The Board open.** As today, with one new press, **Fold ▴**, at the right end of the line that names the columns. No line is added between the tiles and the bins, which the owner asked to keep clear on 2026-11-17.
+- **The Board folded.** The four tiles stay. One line under them reads like *The flow is folded · 31 papers in 12 bins*, with **Show the flow ▾**. The list starts 118 px down.
+- The fold is kept for the person's login on that device. The phone's Board is not changed.
+
+Two calls are on the drawing, each with the builder's pick.
+
+| | The question | The pick |
+|---|---|---|
+| 1 | How does the Board start? (a) Open, as today, until a person folds it. (b) Folded by itself the first time, on a screen too short for the Board and one row. | (a) |
+| 2 | Does the press stand at the right end of the line that names the columns, as drawn? | Yes |
 
 ## The pick
 
@@ -91,7 +118,7 @@ On made-up rows the list gets one row at 1,440 by 900. The live Board is taller,
 ## Steps
 
 1. **A third column and shorter arrows (S). Built, v2.9244.** The Board draws three columns from a grid 1,100 px wide, where a column is 329 px, and two under it. On made-up rows in a 675 px frame it stands 607 px at 1,232 wide, and 661 px with twice the rows at 1,140. Left: the read of the live Board's height. As planned: the Board's kernel gives the bins after the filing a column; the component draws three columns at a width that holds them and two under it; the arrows' paths follow. Kernel tests, the render test, the map's lines, the guide [read the Board on the Lien desk](../../src/content/help/read-the-board-on-the-lien-desk.md). A read of the live Board's height after it.
-2. **Fold to the tiles (S), only if step 1 leaves the live list under the screen.** A mock-up and a call first.
+2. **Fold to the tiles (S). Asked for by the live read (finding 863). Drawn 2026-12-03, not built.** It waits on the two calls above. As planned: a pure kernel for the folded line's words and its count, the fold kept for the login on the device, the press on the column heads' line, a render test, and the guide.
 
 ## Not in this card
 

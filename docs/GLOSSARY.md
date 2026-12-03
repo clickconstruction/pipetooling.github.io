@@ -409,6 +409,7 @@ Since v2.9199 the Overview's Identify box says the same three counts under its c
 Since v2.9249 (finding 853) the skim says *Reading the permits…* until the office point and our history with every waiting name are read, and since v2.9231 the sheet too, so its three counts are said once (`skimInputsSettled`, `sheetReadEnded` in `skimSettled.ts`).
 Since v2.9223 the sheet has its table, `permit_sheet_changes`, which is append-only, and since v2.9226 its fold and its refusals (`sheetFromChanges`, `sheetRefusal` in `permitSheet.ts`), read by the skim, the sheet's own panel and the Overview since v2.9231 through one shared read (`permitSheetStore.ts`).
 **What we want** (v2.9231) is the press over the skim that opens the sheet, where the office and the estimators change a number in place, read how many permits on the skim it would move before it is kept, and undo it, with **Changes** as the record of who changed what.
+A **pick** on the sheet (v2.9259) is a kind of work or the **Never** line, changed in place as a number is: a kind of work is pressed and moved to another band, written as one row for each list that changes in one write, and the Never line for a name that only files permits for others is pressed and switched on or off.
 The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
 A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
 Our place among the plumbers the permits name has its working in a kernel no screen reads yet (v2.9235, punch list #466, `src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`).
@@ -2337,6 +2338,18 @@ The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
 The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
+
+### The Console's chain
+The company's work from Prospects to Paid as one list, for the coming page *The Console* (v2.9268, punch list #463 step 2;
+kernels `src/lib/console/consoleChain.ts` and `consoleLoad.ts`).
+Eight **bands** in the order the work moves: Prospects, Market, Sales, Hires, Subs, Build, Bill and Collect, with Hires and Subs as side roads that join at Build.
+Forty-eight **steps**, each with two **sides**: what waits on a robot, and what waits on a person.
+A robot is anything that works with no person pressing, a digital twin or the computer's timed work.
+A side is a **line** (so many of a thing wait), a **note** (a robot that keeps no line), a **fact** (the crews out today) or nothing.
+A person's line has one **door**, the page where the work is done, and `consoleChain.routes.test.ts` holds each door to the router.
+A line names its **reader**, where its count comes from.
+A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
+Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.
 
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;
@@ -7006,11 +7019,12 @@ since v2.9180 (finding 776) the card a chip shows when it is pointed at names th
 since v2.9244 (punch list #483, the owner's *Yes, third column* of 2026-12-02) a wide Board has a third column, **Liens on record**, which holds Lien in place, Paid awaiting release, Lien released and the lapsed end, with an arrow crossing into it from Filed · copies to mail, while a narrower Board keeps two columns with those bins under the filing (`lienBoardColumns`), and two bins stand 12 px apart;
 a lien still owed past its suit day stands at a second closed end, *Suit day passed · lien lapsed*;
 since v2.9201 the office answers a lapsed lien from that bin's press **Answer N ›** or from its chip, in **the lapsed window** (`LienLapsedWindow`): *Suit was filed*, *Released* or *Let it lapse, ask the attorney*, kept on the lien with who and when, after which the lien leaves the bin;
-the line under the bin counts the liens answered in the last 90 days and its door **Show ›** opens each one with its answer and **Take the answer back**, and an answer files, releases and voids nothing;
+the line under the bin counts the answered liens, which stay in reach for good since v2.9270, and its door **Show ›** opens each one with its answer and **Take the answer back**, and an answer files, releases and voids nothing;
 since v2.9173 a pressed bin narrows To do by paper, the bin's own papers and no other paper of the same jobs, where it narrowed by job before (`papers` on `lienBoardPick`, the owner's yes of 2026-12-02);
 since v2.9168 a To do row's press says more (punch list #460's call 6): **Send to** the leader's name on a paper to send for approval (*Open the notice* before, which the leader himself still reads), **Record it closed** on a closed notice window and **Choose how to close it** once the job's lien day has passed too (*Note it* on both before), **See what came back** on a returned envelope, and **Enter N mail numbers** with its count on the printed run (`LIEN_CLOSE_PRESS`, `lienSendToWords`);
 since v2.9163 a release owed and a stamped copy to mail are To do rows of their own kind, `release`, under **Follow up and release** (*Follow up on a sent notice* until then), each with a press that opens Payoffs (**Make the release ›**, **Mail the copy ›**) and each counted on the tab, while a paid lien the bank has not cleared is a row with no press under *Waiting on someone else* (`LienFlow.owed`, punch list #472 step 6);
 since v2.9207 a lien in place has a To do row from 90 days before its suit day, of the kind `suit`, under **Follow up and release** with the press **Call counsel ›**, which opens **the counsel window** (`LienCounselWindow`) to record the day counsel was called and who recorded it, after which the row leaves the list and the line under Lien in place reads *called on N* beside its count (punch list #472 step 8);
+since v2.9271 that line ends with the door **Show ›** while a call is on record, which opens **Counsel was called** (`LienCounselCalledWindow`), the list of called liens where the office's **Take the call back** puts a lien back in To do with **Call counsel ›**;
 since v2.9142 each of the three bins has one press that opens Payoffs: **Someone paid ›** on Lien in place, **Make N release ›** on Paid awaiting release while a release is owed now, **Mail N copy ›** on Lien released while a stamped copy has not gone out;
 the last two were one bin, *Filed · Served*, until v2.7497, punch list #366, when a filed lien's copies got a bin of their own with the press that mails them together;
 **Waiting on its notice** since v2.7457, the owner's pick of 2026-11-16, holds an affidavit whose one closed gate is its § 53.056 notice, the pile of the same name on By paper, paired with its notice chip, its row saying where that notice stands from `lienAffidavitNoticeStanding.ts`), every job a chip in the bin of its stage coloured by how soon its day is (red within a day or past, amber this week, purple waiting on the leader, grey later;

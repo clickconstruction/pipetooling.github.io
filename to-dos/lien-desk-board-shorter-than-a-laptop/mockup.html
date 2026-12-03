@@ -32,12 +32,50 @@ table{border-collapse:collapse;font-size:13px;margin:8px 0;width:100%}
 td,th{border:1px solid var(--border);padding:4px 8px;text-align:left}
 th{font-weight:600;color:var(--text-2)}
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:0 7px;border-radius:999px;background:var(--accent-bg);color:var(--accent);font-size:11px;font-weight:600;vertical-align:middle}
+.s2{position:relative;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);padding:6px 10px 0;overflow:hidden;margin:8px 0 4px}
+.s2 .t{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;height:39px}
+.s2 .t span{border:1px solid var(--border);border-radius:6px;font-size:9px;color:var(--text-3);padding:3px 6px}
+.s2 .heads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin-top:6px;font-size:8px;letter-spacing:.04em;color:var(--text-3);font-weight:600;position:relative}
+.s2 .press{position:absolute;right:0;top:-2px;font-size:9px;letter-spacing:0;color:var(--accent);font-weight:600;border:1px solid var(--accent);border-radius:4px;padding:0 5px;background:var(--surface)}
+.s2 .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 16px;margin-top:4px}
+.s2 .cols div{border:1px dashed var(--border);border-radius:5px;font-size:9px;color:var(--text-3);padding:4px 6px}
+.s2 .line{display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:10px;color:var(--text-2);border:1px solid var(--border);border-radius:5px;padding:3px 6px}
+.s2 .line b{color:var(--accent);font-weight:600}
+.s2 .rows{margin-top:6px;border-top:2px solid var(--accent)}
+.s2 .rows div{border-bottom:1px solid var(--border);font-size:10px;color:var(--text-2);padding:5px 4px}
 </style>
 </head>
 <body>
 <main>
 <h1>The Lien desk's Board, shorter than a laptop's screen</h1>
 <p>Punch list #483, finding 822. Each drawing is the Board at half size, 1,392 px wide, on made-up rows. Bins are boxes with their names. The red line is the bottom of the To do view on a 1,440 by 900 screen.</p>
+
+<h2>Step 2: fold the Board to its tiles <span class="tag">drawn 2026-12-03 · not built</span></h2>
+<p>Step 1 is live. The live read after it failed (finding 863): the Board draws three columns and still stands 727 px. The To do view is 575 px tall on a 1280 by 800 screen and 675 px on a 1,440 by 900 one. So the list still starts under the screen. These two drawings are half size at 1280 by 800, on made-up rows.</p>
+
+<p><b>The Board open, as it is today.</b> One new press, <b>Fold ▴</b>, at the right end of the line that names the columns. No line is added between the tiles and the bins.</p>
+<div class="s2" style="height:287.5px">
+  <div class="t"><span>21 by Monday</span><span>8 waiting</span><span>12 to print</span><span>$84,200 unpaid</span></div>
+  <div class="heads"><span>MONTHLY NOTICES</span><span>LIEN AFFIDAVITS</span><span>LIENS ON RECORD</span><span class="press">Fold ▴</span></div>
+  <div class="cols"><div style="height:262px">seven bins</div><div style="height:300px">six bins</div><div style="height:220px">three bins and the closed end</div></div>
+  <div class="fold" style="top:286px"><span>the bottom of the screen · the list starts 152 px under it</span></div>
+</div>
+
+<p class="pick"><b>The Board folded.</b> The four tiles stay. One line under them says the flow is folded and counts what it holds. <b>Show the flow ▾</b> opens it again. The list starts 118 px down, with about 450 px of rows in sight.</p>
+<div class="s2" style="height:287.5px">
+  <div class="t"><span>21 by Monday</span><span>8 waiting</span><span>12 to print</span><span>$84,200 unpaid</span></div>
+  <div class="line"><span>The flow is folded · 31 papers in 12 bins</span><b>Show the flow ▾</b></div>
+  <div class="rows"><div>Send for Master approval · 1203 ZZ Test Oak St</div><div>Print and mail · 1187 ZZ Test Elm Ct</div><div>Call counsel · 1164 ZZ Test Fir Ln</div><div>Make the release · 1232 ZZ Test Pine Rd</div><div>Mail the copy · 1240 ZZ Test Ash Way</div><div>Draft the retainage notice · 1251 ZZ Test Bay St</div></div>
+  <div class="fold" style="top:286px"><span>the bottom of the screen</span></div>
+</div>
+<p>The fold is kept for the person's login on that device. A press on a tile still narrows the list. The phone's Board is not changed: it already shows the tiles over the list.</p>
+
+<table>
+<tr><th>Yours to say</th><th>The pick</th></tr>
+<tr><td><b>1. How the Board starts.</b> (a) Open, as today, until a person folds it. (b) Folded by itself the first time, on a screen too short for the Board and one row.</td><td>(a)</td></tr>
+<tr><td><b>2. The press's place.</b> At the right end of the line that names the columns, as drawn.</td><td>Yes, as drawn</td></tr>
+</table>
 
 <h2>My suggestion: three columns, and shorter arrows</h2>
 <p class="pick">The three bins after the filing stand in a column of their own, <b>Liens on record</b>. The arrow between two bins is 12 px, not 22. The Board is 592 px, and the list's first row shows under it.</p>

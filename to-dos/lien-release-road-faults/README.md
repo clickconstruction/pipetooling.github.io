@@ -2,7 +2,7 @@
 name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
 number: 479
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · the first half of step 4 is built (v2.9219) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 10 is built in the tab (v2.9229) · step 12 is built (v2.9232) · step 13 is built (v2.9234) · the owner answered the three calls on 2026-12-02 · steps 2, 7, 8, 9, 11 and 14 are left, with the second halves of steps 4 and 10
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 3 is built (v2.9216) · step 4 is built (v2.9219, v2.9238) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 10 is built (v2.9229, v2.9239) · step 12 is built (v2.9232) · step 13 is built (v2.9234) · the owner answered the three calls on 2026-12-02 · steps 2, 7, 8, 9, 11 and 14 are left
 summary: >
   The owner asked for help releasing a paid lien and printing its release, and for every bug on
   the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
@@ -58,14 +58,14 @@ State is as read on GitHub and on `main` on 2026-12-02 at 19:17 UTC.
 | 809 | A release that is only saved reads *Released* in five places. They are the window's head, its suit stop, the stop's window, the desk's path and the Accounts Receivable chip. The day its row was made stands in for the county's day. The tab, Payoffs and the Board still say it waits for the county. The chip also shows the lien's own number as the release's. On a job with two liens, one release makes the whole job read released. | seen | Not started. Step 2. |
 | 810 | A job has nothing open and no payment. It reads *The bills read paid. The release is owed.* A filed lien whose bill goes back to draft is one such job. The tab then prints a paper that swears payment as of today. | seen | Decided on card #477, call 2. Not built. Not a step here. |
 | 811 | **Payment / satisfaction date** is not checked. Cleared, the paper prints *as of —*. A day still to come is taken. A day before the lien was filed is taken. The date is set once, from the window's kept copy of the job. So it can show today while the money line shows the real day. | read | Mended in part by v2.9179 (PR #10639), on `main`. It stops an empty day and a day still to come. The rest is mended by v2.9216, step 3: the date follows the job as it stands, and a day before the lien was filed is asked about once. |
-| 812 | A saved release cannot be corrected, and nothing says so. The only way is **Void**, **Confirm void** and making it again. Print needs no save, so a paper printed and signed can differ from the one saved after it. | read | Mended in part by v2.9219, step 4's first half: a saved release's payment date is corrected in place until the county's day is kept. Left: the facts drawn from the records, and the printed copy. |
+| 812 | A saved release cannot be corrected, and nothing says so. The only way is **Void**, **Confirm void** and making it again. Print needs no save, so a paper printed and signed can differ from the one saved after it. | read | Mended, v2.9219 and v2.9238, step 4. A saved release's payment date is corrected in place until the county's day is kept. It takes the records' facts again on one press. A line says when the paper changed after its print. Left: the run's stage for a release corrected after its print. |
 | 813 | A job has two liens. Keeping **Recorded on** throws the tab onto the other lien before **Instrument number** is typed. | read | Built in step 1, v2.9190. The tab holds the lien it stands on. |
 | 814 | A release is saved and the county has not recorded it. The job's bills owe again. The tab still says *Sign it before a notary. Then record it at the county.* Its print is live. Payoffs and the day's run hold the same release. | read | Mended by v2.9222, step 5: the tab reads the same hold, its two presses wait and the reason stands under them. |
 | 815 | **Download PDF** files no copy. Neither press marks the release as printed for the notary. When a check then comes back, the app says no release has left the office. The day's run prints it again. | read | Mended by v2.9224, step 6: a download files a copy, and the tab's print or download marks a saved release as printed for the notary. |
 | 816 | Voiding a filed affidavit that has a release leaves the release with no lien. Payoffs, the Board and the tab offer a second release, and the head still says released. Under **Filings on this job** a release's line names no lien, number or day, so two cannot be told apart. A release the county recorded voids with the same two presses and no words. | read, its line seen | Not started. Step 7. |
 | 817 | Around the reload after **Save release record** a second release row can be written. Nothing in the database ties one release to one lien. A reload that fails draws *No recorded lien on this job*. | plausible | Not started. Step 8. |
 | 818 | The desk's path is never told that a release waits on a check. It says *Paid — file the release of record.* with **File the release ›** while the tab's presses are dead. The Board keeps one chip a job in a bin. So on a job with two liens **Make N release ›** can leave one out. | read | Not started. Step 9. |
-| 819 | Keeping the instrument number writes every kept fact of the release back from the window's copy. A fact another screen wrote in the meantime is lost. That can be the notary's day, the copies' day or the mark of a check that came back. | plausible | Mended in the tab by v2.9229, step 10: the stamp's write reads the row fresh. The day's run and Payoffs still write from their own copy (`keepReleaseFacts`). |
+| 819 | Keeping the instrument number writes every kept fact of the release back from the window's copy. A fact another screen wrote in the meantime is lost. That can be the notary's day, the copies' day or the mark of a check that came back. | plausible | Mended, v2.9229 and v2.9239, step 10. The tab's writes read the row fresh. The day's run, Payoffs and the returned check's mark write through `keepReleaseFacts`, which now reads each release fresh too. |
 | 820 | **Go to the affidavit ›** does nothing a person can see when the **Lien affidavit** tab is already picked. It is the same dead press as 804. | read | Not started. Step 11. |
 | 821 | The stamp box says the stamped copy is saved on the release's line. That line takes a typed Drive link only. The scan press is drawn for a filed affidavit alone. | read | Built, v2.9232. The release's line draws **Upload the scanned PDF**. Step 12. |
 
@@ -114,13 +114,14 @@ Lien desk lane's note of run 17 and are not on this card.
    number. On a job with two liens each lien reads for itself.
 3. **Built, v2.9216. The rest of the payment date (S). 811.** The date follows the payment's own day, not the
    window's kept copy. A day before the lien was filed is asked about once and then taken (call 3).
-4. **First half built, v2.9219. A saved release, and the paper that was printed (S). 812.** A saved release is corrected in
+4. **Built, v2.9219 and v2.9238. A saved release, and the paper that was printed (S). 812.** A saved release is corrected in
    place until the county's day is kept (call 1). After that the tab says it is the county's
    record. The tab also says when the facts on the screen differ from the last printed copy.
    Built: the payment date, the one fact a person types, is a value in place under **The paper**,
-   and is locked once the county's day is kept. Left, as a second PR: a press that reads the
-   facts drawn from the records again (the owner, the legal description, the county), and the
-   line that says the screen differs from the last printed copy.
+   and is locked once the county's day is kept. The second PR, v2.9238: **The paper** lists each
+   fact the records now give differently, and one counted press takes them. A print keeps the
+   paper as it stood, and a line says what changed after it and to print again. Left: the day's
+   run still reads a release printed and then corrected as waiting on its notary.
 5. **Built, v2.9222. Bills that owe again hold the print (S). 814.** The tab reads the same hold as Payoffs and
    the run, and says why.
 6. **Built, v2.9224. A download is a copy, and a print is marked (S). 815.** **Download PDF** files a copy as the
@@ -136,8 +137,9 @@ Lien desk lane's note of run 17 and are not on this card.
    ties one live release to one lien. This step is a migration and owes a push.
 9. **The desk's path knows the wait, and one chip a lien (S). 818.** Built after card #477, since
    that card changes what opens the presses.
-10. **Built in the tab, v2.9229. Keeping one fact writes one fact (S). 819.** The write reads the row fresh, or merges in the
-    database. If it merges in the database it owes a push.
+10. **Built, v2.9229 and v2.9239. Keeping one fact writes one fact (S). 819.** Every writer reads the row fresh: the
+    tab (v2.9229), and the run, Payoffs and the returned check's mark through `keepReleaseFacts`
+    (v2.9239). No merge in the database was needed, so nothing owes a push.
 11. **Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636.
 12. **Built, v2.9232. The release's line takes a scan (S). 821.** The saved copy's editor on a release's line has
     **Upload the scanned PDF**. The scan is named as a release in the job's folder.

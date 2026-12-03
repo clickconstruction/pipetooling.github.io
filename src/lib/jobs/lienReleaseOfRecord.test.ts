@@ -3,7 +3,8 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { releaseFactsPatch } from './lienReleaseFacts'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -409,5 +410,51 @@ describe('the facts a release would print as blank lines are named before the sa
 
   it('reads as plain words', () => {
     for (const blanks of [['owner', 'legal'], ['address'], ['county', 'owner', 'legal', 'address']] as const) expect(plainWordsFailures(releasePaperBlanksWords(blanks) ?? '')).toEqual([])
+  })
+})
+
+describe('a saved release takes the records’ facts again, and says when it changed after its print (finding 812, v2.9238)', () => {
+  const saved = { releasesFilingId: 'a1', county: 'Travis', ownerName: '', legalDescription: '', propertyAddress: '212 Larkspur Court, Austin, TX', paymentDate: '2026-11-20', notarizedYmd: '' }
+  const record = { county: 'Travis', ownerName: 'Marisol Okafor', legalDescription: 'LOT 1 BLK 2 LARKSPUR SUBD', propertyAddress: '212 Larkspur Court, Austin, TX' }
+  const WHO = { by: 'u1', name: 'Alex Rivera', at: '2026-12-02T18:00:00Z' }
+
+  it('names each fact the records now give differently, and nothing when they agree', () => {
+    expect(releaseRecordDrift(saved, record)).toEqual([
+      { key: 'ownerName', saved: '', record: 'Marisol Okafor' },
+      { key: 'legalDescription', saved: '', record: 'LOT 1 BLK 2 LARKSPUR SUBD' },
+    ])
+    expect(releaseRecordDrift({ ...saved, ...record }, record)).toEqual([])
+  })
+
+  it('never counts a record that holds nothing: the paper keeps the fact it has', () => {
+    expect(releaseRecordDrift({ ...saved, ownerName: 'Marisol Okafor' }, { ...record, ownerName: '  ', legalDescription: '' })).toEqual([])
+  })
+
+  it('never counts a fact the row does not keep: the print draws that one from the record already', () => {
+    expect(releaseRecordDrift({ releasesFilingId: 'a1', paymentDate: '2026-11-20' }, record)).toEqual([])
+  })
+
+  it('patches the drifted facts alone and keeps every other fact on the row', () => {
+    const row = { ...saved, releaseInstrument: '2026-0431955', copiesSent: { ymd: '2026-12-01' } }
+    expect(releaseRecordFactsPatch(row, record)).toEqual({ ...row, ownerName: 'Marisol Okafor', legalDescription: 'LOT 1 BLK 2 LARKSPUR SUBD' })
+  })
+
+  it('says to print again once the paper changed after its print, and names what changed', () => {
+    const printed = releaseFactsPatch(saved, { printed: WHO })
+    expect(releaseReprintWords(printed)).toBeNull()
+    const corrected = releaseRecordFactsPatch(printed, record)
+    expect(plainSentence(releaseReprintWords(corrected) ?? '')).toBe('The legal description and the owner of record changed after this release was printed Dec 2. Print it again before the notary signs.')
+    expect(releaseReprintWords(corrected)).toContain(val('day', 'Dec 2'))
+  })
+
+  it('says to notarize again when the notary’s day is already kept', () => {
+    const notarized = { ...releaseFactsPatch(saved, { printed: WHO }), notarizedYmd: '2026-12-02', paymentDate: '2026-11-21' }
+    expect(plainSentence(releaseReprintWords(notarized) ?? '')).toBe('The payment date changed after this release was printed Dec 2. Print it again and have it notarized again.')
+  })
+
+  it('says nothing of a release never printed, and reads as plain words', () => {
+    expect(releaseReprintWords(saved)).toBeNull()
+    const corrected = releaseRecordFactsPatch(releaseFactsPatch(saved, { printed: WHO }), record)
+    expect(plainWordsFailures(plainSentence(releaseReprintWords(corrected) ?? ''))).toEqual([])
   })
 })

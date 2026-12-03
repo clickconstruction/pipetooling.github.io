@@ -53,6 +53,8 @@ export const RELEASE_RUN_WORDS = {
   popup: 'The print window was blocked. Allow pop-ups for this site, then print again.',
   kept: 'The release took the change.',
   failed: 'The release did not take the change.',
+  /** The release was voided on another screen after this one read it (finding 819, v2.9239). */
+  gone: 'This release was voided on another screen. Close this and open it again.',
 } as const
 
 export type ReleaseRunLine = {

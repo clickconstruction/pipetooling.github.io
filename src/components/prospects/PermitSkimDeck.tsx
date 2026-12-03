@@ -40,6 +40,7 @@ import { PermitBuildingSheet } from './PermitBuildingSheet'
 import { WhoPulledItSheet } from './WhoPulledItSheet'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
 import { usePermitSheet } from '../../hooks/usePermitSheet'
+import { useAnswerBarHoldsUpdatePill } from '../../hooks/useAnswerBarHoldsUpdatePill'
 import { reachWords, recordsReach } from '../../lib/research/permitReach'
 import { BANDS, BAND_WORDS, bandCounts, bandEmptyWords, bandLineWords, permitBand, type BandKey, type PermitBand } from '../../lib/research/permitBand'
 
@@ -63,6 +64,11 @@ import { BANDS, BAND_WORDS, bandCounts, bandEmptyWords, bandLineWords, permitBan
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8125rem' }
 const cardStyle: CSSProperties = { position: 'relative', touchAction: 'pan-y', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 14, boxShadow: '0 2px 6px rgba(0,0,0,0.06)' }
 // On a phone the two answers stay at the foot of the screen, over the app's own bottom bar, however tall the card is.
+/**
+ * At a desk the answer bar is drawn under the card, which at 1280 by 800 put its reasons and **Undo** under the
+ * window's foot (finding 864). It keeps the foot of the window for as long as it is up, as the two answers do on a phone.
+ */
+const stickyBar: CSSProperties = { position: 'sticky', bottom: 16, zIndex: 6 }
 const stickyAnswers: CSSProperties = { position: 'sticky', bottom: 'calc(var(--app-bottom-chrome, 0px) + 8px)', background: 'var(--surface)', borderTop: '1px solid var(--border)', borderRadius: '0 0 14px 14px', zIndex: 5 }
 const factRow: CSSProperties = { display: 'grid', gridTemplateColumns: '74px minmax(0, 1fr) auto', gap: 8, alignItems: 'start', padding: '10px 0', borderTop: '1px solid var(--border)', fontSize: '0.875rem', textAlign: 'left', width: '100%', background: 'transparent', color: 'var(--text)', fontFamily: 'inherit' }
 const factName: CSSProperties = { fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', paddingTop: 2 }
@@ -205,6 +211,8 @@ export function PermitSkimDeck({
   // The strip above is the one count on the page, so it reads the deck's number and the held answer.
   const left = deck.length
   const heldAnswer = pending?.answer ?? null
+  // Finding 865: the bar's reasons and Undo stand where the *A new version is ready* pill is pinned, so the pill waits.
+  useAnswerBarHoldsUpdatePill(pending != null)
   const deckReady = !loading && !error && settled
   useEffect(() => {
     onLive?.(deckReady ? { mode, left, held: heldAnswer } : null)
@@ -453,7 +461,7 @@ export function PermitSkimDeck({
   }
 
   const bar = pending && (
-    <div role="status" style={{ margin: isMobile ? '0 0 10px' : '14px 0 0', padding: '10px 12px', borderRadius: 10, background: 'var(--text-strong)', color: 'var(--surface)', fontSize: '0.8125rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+    <div role="status" data-skim-answer-bar="" style={{ margin: isMobile ? '0 0 10px' : '14px 0 0', padding: '10px 12px', borderRadius: 10, background: 'var(--text-strong)', color: 'var(--surface)', fontSize: '0.8125rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, ...(isMobile ? null : stickyBar) }}>
       <span>{pending.answer === 'keep' && researchers.length > 0 ? 'Investigating. Who?' : mode === 'second' ? secondLookAnsweredWords(pending.answer) : answeredWords(pending.answer)}</span>
       {pending.answer === 'keep' &&
         researchers.length > 0 &&

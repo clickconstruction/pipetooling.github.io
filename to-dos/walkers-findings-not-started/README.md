@@ -2,7 +2,7 @@
 name: "Agreements and signing codes: nine small things the walkers found and nobody started"
 number: 482
 group: ready
-status: found in run 17's looks, 2026-12-01 and 2026-12-02 (UTC) · every call answered by the owner 2026-12-02 (UTC) · 785, 786, 788, 790, 792 and 793 built and merged · 789, 782, 783 and 758's first half closed as built by the owner · nothing of the nine is left to build · of the nine, the look for 792 alone is not made
+status: found in run 17's looks, 2026-12-01 and 2026-12-02 (UTC) · every call answered by the owner 2026-12-02 (UTC) · 785, 786, 788, 790, 792 and 793 built and merged · 789, 782, 783 and 758's first half closed as built by the owner · nothing of the nine is left to build · every look of the nine passed on the live site · the look of the later finding 836 not made
 summary: >
   Run 17's walkers found nine small faults on Documents, Agreements, in the signing code's
   window and on the signed record. A thread was opened for them and wound down before it began.
@@ -10,10 +10,10 @@ summary: >
   change, and a cursor that lands nowhere after a window closes. This card keeps one line for
   each: what a person sees, where, and the smallest step that mends it. They fall into four
   small PRs. The card's three calls are answered by the owner.
-next: The look on the live site for 792, and the looks of the later findings 836, 838 and S7-1. Then the card is retired.
-size: S as a train of four (S · S · XS · XS); left: the looks
+next: The look on the live site for the later finding 836, made across a deploy. Then the card is retired.
+size: S as a train of four (S · S · XS · XS); left: one look
 blocker: None. Every call is answered, nothing of the nine is left to build, and nothing is owed on prod.
-opinion: build — all nine are built or closed on the owner's word, and what is left is the looks
+opinion: build — all nine are built or closed on the owner's word, and what is left is one look, of a later finding
 mockup: not required — heights, words and where the cursor lands, on screens that are already drawn.
 ---
 
@@ -91,7 +91,7 @@ Three more findings came from a later look on the same screens.
 | 829 | The code's page in **Español** does not tell the browser its language. | **Built and merged.** v2.9193, PR #10671. Its second half is built on the owner's yes, below: the dead link's page gets an **Español** press and tells the browser its language. v2.9250, PR #10735, merged on 2026-12-02 (UTC). A walker passed it on the live site on 2026-12-03 (UTC). |
 | 830 | A code's address answers 404 from the host while the app draws the page. | **Closed as built.** |
 
-PRs #10660, #10661, #10662, #10670, #10671, #10687, #10690 and #10735 are merged. None owes anything on prod. A walker passed 785, 786, 788, 790, 793 and 828 on the live site, and both halves of 829. The look for 790 was made by script, and the same look by keyboard is still to make. The look for 792 is not made: it wants a ZZ Test code whose signer types two names.
+PRs #10660, #10661, #10662, #10670, #10671, #10687, #10690 and #10735 are merged. None owes anything on prod. A walker passed 785, 786, 788, 790, 792, 793 and 828 on the live site, and both halves of 829. The look for 790 was made twice, each time by script. The look for 792 was made on 2026-12-03 (UTC), on a ZZ Test code whose signer typed two names: the signed record showed both.
 
 ## The owner's answers, 2026-12-02 (UTC)
 
@@ -144,7 +144,7 @@ So 782, 783 and the first half of 758 are closed as built. Nothing is built for 
 
 ## More findings from run 18's looks on the same screens
 
-Run 18's walker found these on Agreements, the signing code's page and the signed record. None was among the nine. Where the owner was asked, the words are quoted as the managing session relayed them. The six PRs for 836 to 841 are merged, each on 2026-12-02 (UTC). None owes anything on prod. A walker passed 837, 839, 840 and 841 on the live site on 2026-12-03 (UTC). The looks for 836 and 838 are not made.
+Run 18's walker found these on Agreements, the signing code's page and the signed record. None was among the nine. Where the owner was asked, the words are quoted as the managing session relayed them. The six PRs for 836 to 841 are merged, each on 2026-12-02 (UTC). None owes anything on prod. A walker passed 837, 838, 839, 840 and 841 on the live site on 2026-12-03 (UTC), 838 by keyboard. The look for 836 is not made. It is made across a deploy, with a paper open to sign.
 
 | # | What a person sees | Where it stands | The owner's words |
 | --- | --- | --- | --- |
@@ -154,4 +154,4 @@ Run 18's walker found these on Agreements, the signing code's page and the signe
 | 839 | On People, Contracts, the four filter presses are dead while a search is typed, and only a hover says why. | **Built.** v2.9248, PR #10733. One line stands under them: *Search looks across everyone. Clear the search to filter.* | *Yes, one line* |
 | 840 | A paper filed by hand shows its day in two ways. | **Built.** v2.9228, PR #10714. The Contracts tab and the signed record's sentence read the day one way. | not asked |
 | 841 | Two presses are named **Add document** and do different things. | **Built.** v2.9247, PR #10731. The Person desk's press and the Subs row's press read **File a document**. The Contracts row keeps its name. | *File a document* |
-| S7-1 | A paper a person starts off a printed signing code is not listed under Sent copies. | **Built, merged and deployed.** v2.9252, PR #10738, merged on 2026-12-03 (UTC). One sent copy is kept when the person starts the paper, in the name of whoever showed the code. Its one deploy of `signing-code-open` was made the same day, and nothing is owed on prod. The owner was asked whether three things it does beyond the answer stand as built, and the words relayed were *Every pick, both*, so they stand. A paper started before the deploy, or one whose copy failed, gets its copy at the person's next open. The open waits four seconds at the most for the copy. Whoever showed the code is told once when a paper with no link maker is signed. The look on the live site is not made. | pressed **File a sent copy**, which was not this card's pick |
+| S7-1 | A paper a person starts off a printed signing code is not listed under Sent copies. | **Built, merged and deployed.** v2.9252, PR #10738, merged on 2026-12-03 (UTC). One sent copy is kept when the person starts the paper, in the name of whoever showed the code. Its one deploy of `signing-code-open` was made the same day, and nothing is owed on prod. The owner was asked whether three things it does beyond the answer stand as built, and the words relayed were *Every pick, both*, so they stand. A paper started before the deploy, or one whose copy failed, gets its copy at the person's next open. The open waits four seconds at the most for the copy. Whoever showed the code is told once when a paper with no link maker is signed. A walker passed it on the live site on 2026-12-03 (UTC): one row under Sent copies for the paper, and no second row after a second open. | pressed **File a sent copy**, which was not this card's pick |

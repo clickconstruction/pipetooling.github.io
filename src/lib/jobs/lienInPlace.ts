@@ -27,8 +27,8 @@
 import { daysBetweenYmd, formatYmdMonthDay } from './billedExpectedPay'
 import { countedLabel } from '../batchWords'
 import { LIEN_SUIT_COUNSEL_LEAD_DAYS, suitDeadlineFor } from './lienDeadlines'
-import { counselCalledFoot, readCounselCalled } from './lienCounselCalled'
-import { LAPSED_ANSWERED_DOOR, lapsedAnswerInReach, lapsedAnswerTitle, lapsedAnsweredFoot, readLapsedAnswer, type LapsedAnswer } from './lienLapsedAnswer'
+import { COUNSEL_CALLED_DOOR, counselCalledFoot, readCounselCalled, type CounselCalled } from './lienCounselCalled'
+import { LAPSED_ANSWERED_DOOR, lapsedAnswerTitle, lapsedAnsweredFoot, readLapsedAnswer, type LapsedAnswer } from './lienLapsedAnswer'
 import { LIEN_PAYOFF_WORDS, type LienPayoffRow } from './lienPayoff'
 import { releaseDue } from './lienPayoffCard'
 
@@ -93,6 +93,9 @@ export type LienFlowOwed = {
  * A lien in place that counsel is due on and nobody has called about (v2.9207, punch list #472 step 8): inside the
  * ninety days before its suit day, with no call on record. One To do row each, **Call counsel ›**.
  */
+/** A lien in place whose call to counsel is on record, with the call (v2.9271). */
+export type LienFlowCounselCalled = { affidavitId: string; jobId: string; jobNumber: string; jobName: string; call: CounselCalled }
+
 export type LienFlowCounsel = {
   affidavitId: string
   jobId: string
@@ -110,9 +113,9 @@ export type LienFlow = {
   released: LienFlowLien[]
   /** The liens past their suit day that nobody has answered yet. An answered one leaves the closed end (v2.9201). */
   lapsed: LienFlowLien[]
-  /** The lapsed liens the office answered in the last ninety days, each with its answer. Off the Board, and reached from the line under the closed end so a wrong answer can be taken back. Absent on a flow built by hand. */
+  /** The lapsed liens the office answered, each with its answer, the newest answer first. Off the Board, and reached from the line under the closed end so a wrong answer can be taken back. Absent on a flow built by hand. */
   lapsedAnswered?: LienFlowLien[]
-  /** The line under the closed end while one is in reach: *2 answered in the last 90 days*. '' with none. */
+  /** The line under the closed end while one is in reach: *2 answered*. '' with none. */
   lapsedFoot?: string
   /** The door on that line. '' with none. */
   lapsedDoor?: string
@@ -120,6 +123,10 @@ export type LienFlow = {
   releasedOlder: number
   /** The line under *Lien in place*: the soonest suit day and how many liens counsel is due on, *none* included. '' with no suit day. */
   inPlaceFoot: string
+  /** The door at the end of that line while a call to counsel is on record (v2.9271): *Show ›*. '' with none. Absent on a flow built by hand. */
+  inPlaceDoor?: string
+  /** The liens in place with a call to counsel on record, the soonest suit day first, for the list behind that door. Absent on a flow built by hand. */
+  counselCalled?: LienFlowCounselCalled[]
   /** The line under *Lien released*; '' with none. */
   releasedFoot: string
   /** Every released lien is listed, the older ones too (v2.9159, **Show all**). */
@@ -178,7 +185,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   // The paid liens whose release is the office's to make now, whatever their chips say (Payoffs' stop `release`).
   const owedNow = new Set<string>()
   // The liens in place someone has called counsel about (v2.9207).
-  const counselCalled = new Set<string>()
+  const counselCalled = new Map<string, CounselCalled>()
   const rowOf = new Map<string, LienPayoffRow>()
   for (const row of rows) {
     rowOf.set(row.affidavitId, row)
@@ -203,15 +210,16 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     const suitYmd = suitDeadlineFor((opts.filingDeadline(row.jobId) ?? '').slice(0, 10)) || null
     const daysLeft = suitYmd ? daysBetweenYmd(opts.todayYmd, suitYmd) : null
     if (suitYmd && daysLeft != null && daysLeft < 0) {
-      // An answered lien leaves the closed end (v2.9201). It stays in reach for ninety days, then it is off the Board for good.
+      // An answered lien leaves the closed end (v2.9201). It stays in reach from the line under the bin for good (v2.9270).
       const answer = readLapsedAnswer(row.fields)
       const lien: LienFlowLien = { ...base, bin: 'lapsed', suitYmd, daysLeft, tone: 'quiet', note: '', jobName: (row.jobName ?? '').trim() }
       if (!answer) lapsed.push(lien)
-      else if (lapsedAnswerInReach(answer, opts.todayYmd)) lapsedAnswered.push({ ...lien, note: lapsedAnswerTitle(answer.answer), answer })
+      else lapsedAnswered.push({ ...lien, note: lapsedAnswerTitle(answer.answer), answer })
       continue
     }
     const due = daysLeft != null && daysLeft <= LIEN_SUIT_AMBER_DAYS
-    if (due && readCounselCalled(row.fields)) counselCalled.add(row.affidavitId)
+    const called = due ? readCounselCalled(row.fields) : null
+    if (called) counselCalled.set(row.affidavitId, called)
     inPlace.push({ ...base, bin: 'in_place', suitYmd, daysLeft, tone: daysLeft != null && daysLeft <= LIEN_SUIT_RED_DAYS ? 'red' : due ? 'amber' : 'quiet', note: due ? daysWords(daysLeft!) : '' })
   }
   // The soonest suit day first, then the liens with no day, by job number.
@@ -227,7 +235,8 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   const dueOn = placed.filter((l) => l.daysLeft != null && l.daysLeft <= LIEN_SUIT_AMBER_DAYS)
   const toCall = dueOn.filter((l) => !counselCalled.has(l.affidavitId))
   const counsel = toCall.length
-  const calledFoot = counselCalledFoot(dueOn.length - toCall.length)
+  const calledLiens = dueOn.filter((l) => counselCalled.has(l.affidavitId))
+  const calledFoot = counselCalledFoot(calledLiens.length)
   const kept = onePerJob(released, byNumber)
   // A release with a due day first, the soonest first, then the rest by job number.
   const byReleaseDay = (a: LienFlowLien, b: LienFlowLien) => {
@@ -237,7 +246,8 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
   }
   const waiting = onePerJob(paid, byReleaseDay)
   // Every answered lien is listed, two on one job too: an answer is the lien's own, and each must be reachable to take back.
-  const answered = [...lapsedAnswered].sort(byDay)
+  // Kept in reach for good (v2.9270), so the list can grow long: the newest answer first, then the soonest suit day.
+  const answered = [...lapsedAnswered].sort((a, b) => (b.answer?.at ?? '').localeCompare(a.answer?.at ?? '') || byDay(a, b))
   // One entry a lien the bins count, so To do's rows and the bins' presses can never disagree.
   const owedOf = (l: LienFlowLien, owes: LienFlowOwed['owes']): LienFlowOwed => {
     const row = rowOf.get(l.affidavitId)
@@ -262,6 +272,8 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     releasedOlder,
     // The count is said when it is none too (v2.9156, finding 766): a line with no count read as a count not made.
     inPlaceFoot: next ? `Next suit day ${suitDayWords(next.suitYmd!, opts.todayYmd)} · counsel is due on ${counsel > 0 ? counsel : 'none'}${calledFoot ? ` · ${calledFoot}` : ''}` : '',
+    inPlaceDoor: next && calledLiens.length > 0 ? COUNSEL_CALLED_DOOR : '',
+    counselCalled: calledLiens.map((l) => ({ affidavitId: l.affidavitId, jobId: l.jobId, jobNumber: l.jobNumber, jobName: (rowOf.get(l.affidavitId)?.jobName ?? '').trim(), call: counselCalled.get(l.affidavitId)! })),
     counsel: toCall.map((l) => ({ affidavitId: l.affidavitId, jobId: l.jobId, jobNumber: l.jobNumber, jobName: (rowOf.get(l.affidavitId)?.jobName ?? '').trim(), suitYmd: l.suitYmd!, daysLeft: l.daysLeft! })),
     releasedFoot: opts.keepAll && releasedOlder > 0 ? `Every released lien · ${releasedOlder} older than ${LIEN_RELEASED_KEEP_DAYS} days` : kept.length > 0 || releasedOlder > 0 ? `The last ${LIEN_RELEASED_KEEP_DAYS} days${releasedOlder > 0 ? ` · ${releasedOlder} older on Payoffs` : ''}` : '',
     releasedAll: Boolean(opts.keepAll),
