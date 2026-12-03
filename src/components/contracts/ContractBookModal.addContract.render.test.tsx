@@ -303,10 +303,10 @@ describe('what the signer reads, beside the words (punch list #459, step 3)', ()
     expect(screen.queryByTestId('contract-book-add-read')).toBeNull()
     fireEvent.click(views().getByRole('button', { name: 'Read' }))
     await waitFor(() => expect(screen.getByTestId('contract-book-add-read').textContent).toContain('Typed words.'))
-    expect(box().parentElement!.style.display).toBe('none')
+    expect(screen.getByTestId('contract-book-add-write').style.display).toBe('none')
     fireEvent.click(views().getByRole('button', { name: 'Both' }))
     expect(box().value).toBe('Typed words.')
-    expect(box().parentElement!.style.display).toBe('block')
+    expect(screen.getByTestId('contract-book-add-write').style.display).toBe('block')
   })
 
   it('Edit: a paper kept as HTML reads as the signer reads it, and the form says the PDF prints it plain', async () => {
