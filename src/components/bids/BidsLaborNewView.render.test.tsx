@@ -126,6 +126,14 @@ describe('BidsLaborNewView · kinds and units (v2.3291)', () => {
 
 describe('BidsLaborNewView · the crew rate and the bottom line (v2.3294)', () => {
   const crewRate = { avgFieldWage: 29.8, fieldHours: 3_120, burden: 1.2, companyRate: 35.76, overheadPerFieldHour: 11.5, fromYmd: '2026-06-13', toYmd: '2026-09-11' }
+  it('a reader of no wage reads the bid labor recorded as hours alone, with the part split from office days (punch list #475)', async () => {
+    renderView({ teamLabor: { hours: 5.5, cost: 0, people: ['Dana'], note: '2.5 h of it split from office days', showDollars: false } })
+    await settle()
+    const line = screen.getByTestId('labor-bid-labor-recorded')
+    expect(line.textContent).toContain('5.5 h · 2.5 h of it split from office days · in the overhead pool')
+    expect(line.textContent).not.toContain('$')
+  })
+
   it('with no rate on the bid, costs at the company rate and offers to save it; the overhead tile and bid labor are facts', async () => {
     const onUseCompanyRate = vi.fn()
     renderView({ ratePerHour: null, crewRate, onUseCompanyRate, teamLabor: { hours: 12.5, cost: 446, people: ['Wendi'] }, materials: { rough: 40_000, top: 15_000, trim: 6_300 }, costEstimate: { driving_cost_rate: 0.7, hours_per_trip: 8 } as never, distanceFromOffice: '41', countRowsLength: 4, directCostTables: { sub: [{ rough_in: 6_500 }], permit: [{ rough_in: 1_240 }] } })

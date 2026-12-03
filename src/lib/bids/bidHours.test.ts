@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bidHoursByBid, bidHoursCalls, bidHoursSeenOnlyLine, bidHoursWords, bidSplitCost, readBidHours } from './bidHours'
+import { bidHoursByBid, bidHoursCalls, bidHoursSeenOnlyLine, bidHoursWords, bidLaborRecordedNote, bidSplitCost, readBidHours } from './bidHours'
 
 const B412 = '00000000-0000-0000-0000-000000000412'
 const B431 = '00000000-0000-0000-0000-000000000431'
@@ -86,5 +86,14 @@ describe('bidSplitCost', () => {
     const rows = readBidHours(answered).filter((r) => r.bidId === B412)
     const usd = bidSplitCost(rows, (r) => (r.personId === 'p-dana' ? 22 : null))
     expect(usd).toBeCloseTo(((12750 + 3000 + 1500) / 3600) * 22, 6)
+  })
+})
+
+describe('bidLaborRecordedNote', () => {
+  it('says the part split from office days, and the older days after it', () => {
+    expect(bidLaborRecordedNote(0, 3)).toBe('')
+    expect(bidLaborRecordedNote(undefined, undefined)).toBe('')
+    expect(bidLaborRecordedNote(2.54, 0)).toBe('2.5 h of it split from office days')
+    expect(bidLaborRecordedNote(2.5, 2)).toBe('2.5 h of it split from office days, 2 days are seen time only before 2 Dec 2026')
   })
 })

@@ -164,3 +164,14 @@ export function bidSplitCost(rows: ReadonlyArray<BidHoursRow>, rateOf: (r: BidHo
   }
   return usd
 }
+
+/**
+ * What the Labor tab's *Bid labor recorded* line says after its hours, where some of them were split from office
+ * days: '2.5 h of it split from office days', with the older days' line after it. '' where none was.
+ */
+export function bidLaborRecordedNote(splitHours: number | null | undefined, seenOnlyDays: number | null | undefined): string {
+  if (!(splitHours != null && splitHours > 0)) return ''
+  const split = `${splitHours.toLocaleString('en-US', { maximumFractionDigits: 1 })} h of it split from office days`
+  const older = bidHoursSeenOnlyLine(seenOnlyDays ?? 0)
+  return older ? `${split}, ${older}` : split
+}
