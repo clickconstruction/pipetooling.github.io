@@ -107,15 +107,36 @@ A job with two filed liens asks **Which lien** first. Pick the one that was paid
 
 ## Release a lien with money still open
 
-Sometimes a lien is settled for less than the bills. The red line holds the buttons. A leader, a controller or a dev presses **Release it anyway…** and types why. The buttons wake, and the reason is saved with the release.
+Sometimes a lien is settled for less than the bills. The red line holds the buttons. The office can release it anyway. That is a leader, a controller, a dev or an assistant.
 
-Anyone else sees no press there. A grey line says who can release it. Ask one of them, or record the payment first.
+Wait until the funds land if you can. Release early only when there is a legal reason. A released lien cannot be put back.
+
+:::steps
+
+1. Press **Release it anyway…** under the red line. A window opens. It shows the job, how it was paid and what is still open.
+2. Read the three boxes and tick each one. The first says there is no way to lien again. The second says you checked that the money cleared. The third says everyone in your chain of command agrees.
+3. Type the legal reason. Then type your note. Say what you checked and who you spoke with.
+4. Read the line over the buttons. It counts what is left. It reads *Still to do: nothing.* when you are done.
+5. Press {{button:red|Release it anyway}}. It stays grey until every box is ticked and both fields hold words.
+6. Press {{button:green|Save release record}}. The print and the download wake once the release is saved.
+
+:::
+
+{{button:blue|Keep waiting}} closes the window and keeps nothing. So does a press outside the window.
+
+The saved release keeps your name, the day and time, the three boxes, the reason and the note. Anyone who opens the release reads them there.
+
+Changed your mind before the save? Press **Keep waiting** beside the amber line. The release is held again.
+
+Is the job's last check still at the bank? Then the window is not offered. A grey line says who can release it. Read the next section.
+
+Anyone outside the office sees no press there. A grey line says the office can release it.
 
 The three buttons stay grey while the money is open. A line under them says they open once the payment is recorded.
 
 ## Release a lien before its check clears
 
-A leader, a controller or a dev may decide a release goes out before the bank clears the check. A cashier's check is one case. The amber line holds the buttons. Press **Release it anyway…** and type why. The reason is saved with the release.
+A leader, a controller or a dev may decide a release goes out before the bank clears the check. A cashier's check is one case. The amber line holds the buttons. Press **Release it anyway…** and type why. The reason is saved with the release. There are no boxes here. Nobody can say the money cleared while the check is still at the bank.
 
 Anyone else sees no press there. A grey line says who can release it. Ask one of them, or wait for the day the line names.
 

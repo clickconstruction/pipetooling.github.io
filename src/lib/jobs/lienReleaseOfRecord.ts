@@ -13,8 +13,9 @@
  *     piece 1, a check the bank has not cleared holds the tab the same way (`checkCleared.ts`), and the same
  *     typed reason lifts it. The owner's rule of 2026-11-24: a release waits until the check clears. Since
  *     v2.8735 (punch list #437, call 4) only a leader, a controller or a dev lifts that one: anyone else reads who
- *     can and gets no press. Since v2.8740 the same three alone lift the hold of money still open too (the
- *     person's answer of 2026-11-27), so *Release it anyway…* is theirs wherever it stands. Since punch
+ *     can and gets no press. Since punch list #477 money still open is the office's override, the assistant
+ *     included: *Release it anyway…* opens the prompt with its three boxes (`lienReleaseOverride.ts`), and what
+ *     the prompt kept lifts the hold. The typed reason is then only for a check that has not cleared. Since punch
  *     list #435, piece 4, a leader's, a controller's or a dev's word that the bank confirmed the funds, kept on the
  *     affidavit row (`lienPayoffFields.ts`), lets the release go before the bank's day, and the release saved then
  *     carries that word (`releasedOnConfirmedFunds`).

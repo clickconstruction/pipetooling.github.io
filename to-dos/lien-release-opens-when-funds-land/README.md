@@ -2,7 +2,7 @@
 name: "Lien release: what opens it once a payment is in"
 number: 477
 group: ready
-status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · nothing built
+status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days (PR B) and finding 810 (PR C) not built
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -15,11 +15,11 @@ summary: >
   office, the assistant included, keeps a press that overrides anything. That press opens a
   strong prompt that says to wait, and going on takes a typed note and a reason saved with the
   job. The owner then took the picks on calls 1, 2, 3 and 5. Every call is answered. The
-  prompt was drawn for the owner first, and the owner said yes to the drawing. Nothing is built
-  yet.
-next: Build the calls as answered, the migration and the client together, with the override's prompt as drawn. The owner said *Yes, build it* on the mock-up.
-size: M once answered (one migration for the roles and the wait, the tab and Payoffs in the client)
-blocker: Nothing. The owner said *Yes, build it* on the prompt's mock-up on 2026-12-02.
+  prompt was drawn for the owner first, and the owner said yes to the drawing. The override
+  and its prompt are built (v2.9264). The seven-day wait and the job with no payment are not.
+next: PR B, the seven days counted from the bank's deposit day and Payoffs' line on the ten days. Then PR C, a job with nothing open and no payment stops reading paid (finding 810).
+size: S for each of the two PRs left (client only)
+blocker: Nothing. v2.9264 owes one `supabase db push` right after its merge.
 opinion: draw first — the owner asked for a prompt strong enough for a person who is only clicking, and wants to see it before it is built; the change also moves three rules of theirs that the database enforces
 mockup: to-dos/lien-release-opens-when-funds-land/mockup.html
 ---
@@ -66,6 +66,12 @@ And on what the warning holds:
 
 *Perhaps* is the owner's word. The second answer is a thought to shape, not a decision. The ones after it are decisions. Together they make one question: what opens a release once a payment is in.
 
+Then, on 2026-12-03 (UTC), on a sheet of nine calls that held this card's build and one question it left open, and again on a sheet of five more the build found, each call with a pick:
+
+> Every pick, both
+
+What those picks were is under *Answered on 2026-12-03* below.
+
 ## Decided
 
 - **The office keeps an override.** Whatever opens a release by itself, funds landed or a check's seven days, the office keeps a press that overrides the wait. The office here includes the assistant. The owner, 2026-12-02.
@@ -79,6 +85,26 @@ And on what the warning holds:
 
   The owner wrote *Council* and *conformation date*. This card reads them as counsel, the attorney, and the day the bank confirms the funds. The owner confirmed both readings on 2026-12-02 (*every other A call is correct*).
 - **Calls 1, 2, 3 and 5 stand at their picks.** The owner, 2026-12-02: "R1-4 your picks are good" and "r5 your pick too". Funds in open the three presses with no word from anyone, and a To do row *Make the release ›* appears. Funds are known only from a payment row, and a job with nothing open and no payment stops reading paid. A check waits seven days from the day the bank shows the deposit, and a check marked as come back holds the release. A leader, a controller or a dev may still open a check sooner with a typed reason. The seven-day wait is kept against the ten days, and Payoffs says so in one line when the wait ends within three days of the release's due day.
+
+## Answered on 2026-12-03
+
+Six calls the card and its drawing left open, found reading the code for the build. The owner took each pick (*Every pick, both*).
+
+- **A check that has not cleared, for the three.** A leader, a controller or a dev keeps today's press there: a typed reason and no boxes. Nobody can honestly tick the second box on a check that has not cleared.
+- **Payoffs' press *The bank confirmed the funds ›*** stays with a leader, a controller and a dev. It opens a release on a check with no boxes, so giving it to the assistant would be a way round them.
+- **Money still open and a check not cleared.** The app reads the bank in this case too. The assistant gets no press while the check has not cleared, and the three keep their typed reason.
+- **The second box's words.** The sentence on a check shows only when the job was paid by check.
+- **A check typed by hand that the bank never matched to a deposit** never clears by the calendar. The way out is the three roles' press or *The bank confirmed the funds ›*, and the guide says so. This is PR B.
+- **Print before save.** After the boxed prompt, **Print for notarization** and **Download PDF** wait until the release is saved, since the override is kept only at the save.
+
+One reading the build made, for the owner to keep or change: with money still open, a leader, a controller and a dev go through the same window as the assistant. The card says the override's press opens the prompt, and the three are in the office. The database lets them through without the record, so changing this back is one line in the gate.
+
+## Where it stands
+
+- **PR A, built as v2.9264:** the override with its prompt, the gate, the tab, the kept record, and migration `20261203033500`. It owes one `supabase db push` right after its merge.
+- **PR B, not built:** a check waits seven days from the day the bank shows the deposit, a check the bank never matched never clears by the calendar, and Payoffs says so in one line when the wait ends within three days of the release's due day.
+- **PR C, not built:** a job with nothing open and no payment stops reading paid (finding 810). It moves such a lien on the Board from *Paid awaiting release* back to *Lien in place*.
+- **Already there:** the To do row *Make the release ›* (v2.9163), and the three presses opening with no word once the funds are in.
 
 ## The mock-up
 
