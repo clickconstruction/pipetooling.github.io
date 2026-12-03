@@ -131,6 +131,8 @@ Back on the Lien desk, press {{button:blue|Record the county’s stamp ›}} on 
 
 Until that day is kept, nothing reads *Released*. The top of the Lien window says *The release was made* with its day. The job's row in Accounts Receivable reads *Release saved*. The lien stands on the county's record until the county records the release.
 
+Under **Filings on this job** the release's line names its lien by instrument number. It shows the day the release was saved and says *not yet recorded*. After the county's day is kept it shows that day and the release's own instrument number.
+
 The stamped copy goes on the release's line under **Filings on this job**. Press *link the saved copy* there. Then press {{button:outline|Upload the scanned PDF}} and pick the scan from this computer. The scan goes in the job's Drive folder and its link is kept on the line. A Drive link can be pasted there too.
 
 ## Print the releases in the run
@@ -164,6 +166,14 @@ The **Release of record** tab shows the same words in red over **The county's st
 The office takes a returned check off its job in Accounts Receivable. The check's case there has a button that marks each saved release. A marked release stays held here after the payment is off the job. Its place stays in the open list while it is held. The row then reads *The release waits for a payment that holds.* Record the new payment on the bill. The release is let go once that payment clears.
 
 Accounts Receivable shows the liens too. The check's case has a box named **Liens on this money**. Read [the liens on a check that came back](/help/match-bank-deposits-to-bills#the-liens-on-a-check-that-came-back).
+
+## Void a release
+
+A release is voided on its line under **Filings on this job**. Press **Void**, then **Confirm void**. You can then make the release again.
+
+Has the county already recorded the release? **Void** opens a window first. It says that voiding the release here does not undo the county's record. Press {{button:blue|Keep the release}} to leave it as it is. Press {{button:red|Void the release anyway}} only after you ask counsel.
+
+A lien that has a release is not voided first. The app sends you to the release. Read [file a lien and never miss its deadlines](/help/file-a-lien-and-never-miss-its-deadlines).
 
 ## What the window does not do
 
