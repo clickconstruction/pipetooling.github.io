@@ -410,6 +410,8 @@ Since v2.9249 (finding 853) the skim says *Reading the permits…* until the off
 Since v2.9223 the sheet has its table, `permit_sheet_changes`, which is append-only, and since v2.9226 its fold and its refusals (`sheetFromChanges`, `sheetRefusal` in `permitSheet.ts`), read by the skim, the sheet's own panel and the Overview since v2.9231 through one shared read (`permitSheetStore.ts`).
 **What we want** (v2.9231) is the press over the skim that opens the sheet, where the office and the estimators change a number in place, read how many permits on the skim it would move before it is kept, and undo it, with **Changes** as the record of who changed what.
 A **pick** on the sheet (v2.9259) is a kind of work or the **Never** line, changed in place as a number is: a kind of work is pressed and moved to another band, written as one row for each list that changes in one write, and the Never line for a name that only files permits for others is pressed and switched on or off.
+The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
+A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
 Our place among the plumbers the permits name has its working in a kernel no screen reads yet (v2.9235, punch list #466, `src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
@@ -2320,6 +2322,18 @@ Until then the mail counted everything.
 Since v2.7214 the mail draws the page's cash balance beside its accrual balance with their runway, through the page's own `moneyCard.ts` copied to the kernels (`WeekMail.money`;
 the tile *Cash low point, 8 weeks* until then, and the subject names the cash balance), and from v2.7230 until v2.8630, when the mail's step tile took its two pace lines in place of the wait, the slowest step's wait read as one figure when its range's two rounded ends agreed (`stageFlow.ts`).
 
+### Sister pages · the Bridge's row of tabs
+The pages that share one row of tabs with the Bridge (v2.9256, punch list #463 step 1;
+kernel `src/lib/bridge/sisterPages.ts`, row `BridgeSisterTabs.tsx`).
+The row is **The Bridge** (`/bridge`) and **The Punch list** (`/punch-list`), in that order.
+Each tab is a link to a page with its own address and its own door, and a tab the login cannot open is not drawn.
+The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so neither page says its name under the row.
+The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
+The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
+On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
+The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
+Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
+
 ### Vectors by the day (the Bridge)
 The grid under Vectors on `/bridge` (v2.4217, punch list #69;
 the owner's and a dev's like the page): one row per field person, one cell per day of a month, **green when the day's field hours earned more than they cost, red when less**, the shade by dollars per hour;
@@ -2458,6 +2472,8 @@ the chip on their Users row, the *no login* fact on their rail, the Account lens
 since v2.6789 also the Hire form's end and the roster form's *Also attach a login* box) creates the sign-in on the same id, so nothing that points at the person moves;
 since v2.7901 the desk's form asks *How they sign in*, **Email them a link** (the sign-in email) or **Set a password now** (typed twice, **Attach with this password**, no email: `attachFormProblem` in `src/lib/people/attachLogin.ts`);
 deleting the sign-in detaches it (`on_auth_user_deleted`) and the person stays — the desk's Sign-in row's **Remove the login…** (dev, v2.6532, punch list #266, `detach-login` by the row's id) is the press, with *Attach a login…* the way back on the same id.
+A roster row with no `users` row at all is the other kind of *no login*: a dev's **Invite as user**, on the row's ⋯ or on the desk's *No login* banner, opens the **invite window** (v2.9262, `InviteAsUserModal` over `src/lib/people/inviteWindow.ts`).
+The invite window draws the email with its From, To and Subject before the send, takes a new address on its To line, and restores an archived roster row first.
 A person made by mistake is deleted, not archived, while nothing points at them yet: **Delete…** on the desk's Status row or the row's ⋯ (v2.6789, `delete_fresh_person`, [ACCESS_CONTROL.md](./ACCESS_CONTROL.md)).
 A deleted **test person**, one whose name or card name starts with ZZ, can be put back by a dev for 90 days: the delete keeps a copy of the users row and the workday template, its confirm says so, and **Preview restore** then **Restore** on the person's line in Recently deleted return the users row, the People record, the pay row and the workday template together (v2.8677, punch list #443 row 12, `restore_deleted_test_person`, `restoreFunctionFor`, `freshDeleteConfirmWords`).
 The three hide flags (sample, twin, walk tester) never cover a person with no login: every roster, crew, approval and pay list shows them;

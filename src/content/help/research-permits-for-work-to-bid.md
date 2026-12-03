@@ -124,6 +124,25 @@ Press the name beside **Who** to see who pulled it. Press the line beside **Prop
 
 The count says how many are left. A permit stays in the deck until someone answers it. The Dashboard's **Needs you** card says when permits wait. It counts every city and names each one that has some. The Leader is asked first. The rest of the team is asked once a permit has waited two days. When none are left the card says so. Press **Dig in** to open the ones marked to investigate.
 
+### Pass the last band in one press
+
+Most permits in {{chip:gray|Likely not a fit}} are ones nobody would pursue. One press passes them together.
+
+:::steps
+
+1. Press the **Likely not a fit** band over the deck.
+2. Read the box under the three bands. It says how many permits the band holds.
+3. Read **Held back for a look**. Each permit there says why it is held.
+4. Press {{button:blue|Pass 11 of 13}}. The numbers on the press are your own.
+
+:::
+
+The press holds back a permit when another rule argues for it. A builder we won with is held. So is a builder marked Good. A size the sheet reads as We want it is held too. A held permit stays on the deck, and you answer it by hand.
+
+Each passed permit says *Passed on the skim: likely not a fit*, with the rule that put it there. Press **Undo** in the box to put them all back. A permit that could not be saved is named with the reason. The rest still pass.
+
+A teammate still sees each passed permit on a [second look](#take-a-second-look-at-what-someone-else-passed).
+
 ## Work the ones you are investigating
 
 A strip under the filters counts where every permit is. **Skim** waits on an answer. **Investigating** waits on a closer look. **Pursuing** has a lead. **Closed** is done. The number on **Skim** is how many cards are left. It drops as you answer.

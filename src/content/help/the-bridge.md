@@ -2,7 +2,7 @@
 title: read the Bridge
 category: Billing & Money
 roles: dev, master_technician
-keywords: bridge, market worth, won rate, bids won, estimates sold, vectors, who moved the number, by the day, profitable day, red day, green day, truth check, paper vs bank, net position, cash forecast, cash on hand, cash floor, bills due, receipts expected, profit rate, overhead, earned revenue
+keywords: bridge, market worth, won rate, bids won, estimates sold, vectors, who moved the number, by the day, profitable day, red day, green day, truth check, paper vs bank, net position, cash forecast, cash on hand, cash floor, bills due, receipts expected, profit rate, overhead, earned revenue, row of tabs, tabs, punch list, sister pages
 order: 62
 ---
 1. Read the numbers at the top. The numbers are what the field made last week, the narrowest step, and your two balances.
@@ -11,13 +11,31 @@ order: 62
 
 **The Bridge** answers three questions on one page: where we stand, where cash is going, and what would change it. The Bridge runs on one clock: days.
 
-The line beside the page's name says today's date and the pay week. That line also says the window the page reads: the last 8 weeks, since the day it names.
+The first line under the tabs says today's date and the pay week. That line also says the window the page reads: the last 8 weeks, since the day it names.
 
 The line under it says [what the Bridge leaves out](#what-the-bridge-leaves-out).
 
-Press {{button:outline|Punch list}} at the top right of the page to open the [Punch list](/punch-list). On a phone the button sits under the page's name.
+A row of tabs sits at the top of the page. The row joins the Bridge to the [Punch list](/punch-list). Read [The row of tabs](#the-row-of-tabs).
 
 The Bridge is for the owner and devs. A dev lands here when they open the app or sign in. Press **Dashboard** in the header to see your day. You can also open the Bridge from the compass icon in the header, or **Bridge** in the ☰ menu. The page’s address is `/bridge`.
+
+## The row of tabs
+
+The Bridge and the Punch list share one row of tabs. The row sits at the top left of both pages.
+
+:::example The row with the Bridge open
+
+{{button:blue|The Bridge}} The Punch list
+
+:::
+
+- The blue tab is the page you are on. The blue tab is also the page's name.
+- Press **The Punch list** to open the [Punch list](/punch-list).
+- Press **The Bridge** on the Punch list to come back.
+- Each tab is a page with its own address. The Back button of your browser returns to the tab before.
+- The compass icon in the header stays lit on both pages.
+- On a phone the tabs read **Bridge** and **Punch list**.
+- You see a tab only for a page you can open.
 
 ## The first screen
 
@@ -119,7 +137,7 @@ Press a card to read it. The pressed card has the red border.
 
 ## What the Bridge leaves out
 
-A line under the page's name says what the Bridge leaves out. It reads *Leaves out Oak Hollow.* or *Nothing is left out.*
+A line under the date says what the Bridge leaves out. It reads *Leaves out Oak Hollow.* or *Nothing is left out.*
 
 The Bridge does not count the jobs, bids and estimates of anything on that list. The bank's cash and the overhead stay whole. [The weekly email](#the-weekly-email) leaves the same things out.
 

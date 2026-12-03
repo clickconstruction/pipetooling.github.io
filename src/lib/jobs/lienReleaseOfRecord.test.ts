@@ -3,7 +3,7 @@ import { plainWordsFailures } from '../plainWords'
 import { plainSentence, val } from '../valuesInPlace'
 import type { LienPayoffAffidavit, LienPayoffPayment, LienPayoffRelease } from './lienPayoff'
 import type { BankCheck } from './checkCleared'
-import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
+import { RELEASE_OF_RECORD_WORDS, canReleaseAnyway, pickReleaseTarget, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDay, releaseSavedPaymentDay, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayCheck, releasePaymentDayKey, releaseRecordedSentence, releaseSaveFields, releaseSavedHold, releaseStampDayCheck, releaseStampPatch, releaseTargets, releaseWaitsOnCheck } from './lienReleaseOfRecord'
 
 // Every job, instrument and amount here is made up.
 const TODAY = '2026-11-24'
@@ -381,5 +381,33 @@ describe('releasePaymentDayCheck (v2.9179)', () => {
     expect(releasePaymentDayCheck('', '2026-11-24')).toBe(RELEASE_OF_RECORD_WORDS.payDayMissing)
     expect(releasePaymentDayCheck('  ', '2026-11-24')).toBe(RELEASE_OF_RECORD_WORDS.payDayMissing)
     expect(releasePaymentDayCheck('2026-11-25', '2026-11-24')).toBe(RELEASE_OF_RECORD_WORDS.payDayFuture)
+  })
+})
+
+describe('the facts a release would print as blank lines are named before the save (finding 825, v2.9234)', () => {
+  const full = { county: 'Travis', ownerName: 'Marisol Okafor', legalDescription: 'LOT 1 BLK 2 LARKSPUR SUBD', propertyAddress: '212 Larkspur Court, Austin, TX' }
+
+  it('names nothing when the paper has every fact', () => {
+    expect(releasePaperBlanks(full)).toEqual([])
+    expect(releasePaperBlanksWords([])).toBeNull()
+  })
+
+  it('names each blank in the paper’s order, and spaces alone are a blank', () => {
+    expect(releasePaperBlanks({ ...full, ownerName: '  ', legalDescription: '' })).toEqual(['owner', 'legal'])
+    expect(releasePaperBlanks({ county: '', ownerName: '', legalDescription: '', propertyAddress: '' })).toEqual(['county', 'owner', 'legal', 'address'])
+  })
+
+  it('says which lines are blank and where a property fact is fixed', () => {
+    expect(releasePaperBlanksWords(['owner', 'legal'])).toBe('The paper has a blank line for the owner of record and the legal description. Property facts are fixed in the customer’s address book. Fix them before you print, or the release prints with the lines blank.')
+    expect(releasePaperBlanksWords(['legal'])).toBe('The paper has a blank line for the legal description. Property facts are fixed in the customer’s address book. Fix it before you print, or the release prints with the line blank.')
+  })
+
+  it('sends a blank address to the job, and a list of three reads with its commas', () => {
+    expect(releasePaperBlanksWords(['address'])).toBe('The paper has a blank line for the property address. The property address is the job’s own address. Fix it before you print, or the release prints with the line blank.')
+    expect(releasePaperBlanksWords(['county', 'owner', 'legal'])).toContain('for the county, the owner of record and the legal description.')
+  })
+
+  it('reads as plain words', () => {
+    for (const blanks of [['owner', 'legal'], ['address'], ['county', 'owner', 'legal', 'address']] as const) expect(plainWordsFailures(releasePaperBlanksWords(blanks) ?? '')).toEqual([])
   })
 })

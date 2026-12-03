@@ -324,11 +324,42 @@ SELECT ps.same('in San Antonio a sprinkler permit on the job''s own number close
    FROM public.research_permits_v4('San Antonio', CURRENT_DATE - 60, false) WHERE permit_number = 'SA-APP-1'),
   'none:open:open:1:2');
 
+-- Builders, the dollars declared and every city in one read (migration *_research_builders_v2, punch list #465,
+-- step 1). One city of the new read is the old read, column for column, in every city of this bed.
+SELECT ps.same('one city of research_builders_v2 is research_builders, column for column',
+  (SELECT count(*)::text FROM (VALUES ('Skim City'), ('San Antonio'), ('Elm City'), ('Fern City'), ('No Such City')) c(city),
+     LATERAL ((SELECT key, name, sample_contact, kind, mark, mark_reason, mark_by_name, mark_at, permits, open, last_permit_on, plumber, plumber_jobs, bids, won, last_bid_on
+                 FROM public.research_builders_v2(ARRAY[c.city])
+               EXCEPT SELECT * FROM public.research_builders(c.city))
+              UNION ALL
+              (SELECT * FROM public.research_builders(c.city)
+               EXCEPT SELECT key, name, sample_contact, kind, mark, mark_reason, mark_by_name, mark_at, permits, open, last_permit_on, plumber, plumber_jobs, bids, won, last_bid_on
+                 FROM public.research_builders_v2(ARRAY[c.city]))) d),
+  '0');
+-- Ridgeline declares a value on two of its three San Antonio permits and a zero on the third. Brookline's first Fern
+-- City job declares one, and it files a job in Elm City too. Harbor Fitouts declares nothing.
+UPDATE public.permits SET declared_value = 250000 WHERE id = '00000000-0000-0000-0000-0000003020d1';
+UPDATE public.permits SET declared_value = 0 WHERE id = '00000000-0000-0000-0000-0000003020d6';
+UPDATE public.permits SET declared_value = 750000.50 WHERE id = '00000000-0000-0000-0000-0000003020d7';
+UPDATE public.permits SET declared_value = 90000 WHERE id = '00000000-0000-0000-0000-0000003021a1';
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003021b1', 'Elm City', 'bed', 'EC-9', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '31 BIRCH RD', '31 birch rd', CURRENT_DATE - 1, NULL, 'Ada Brook, Brookline Build', 'brooklinebuild', 10000);
+SELECT ps.same('every city in one read: a name is one row, with its dollars, how many permits declare some, and its cities',
+  (SELECT string_agg(key || ':' || permits || '/' || open || ':' || COALESCE(declared::text, 'none') || '/' || declared_permits || ':' || array_to_string(cities, '+'), ' ' ORDER BY key)
+   FROM public.research_builders_v2(ARRAY['San Antonio', 'Elm City', 'Fern City'])
+   WHERE key IN ('ridgelineinteriors', 'brooklinebuild', 'harborfitouts')),
+  'brooklinebuild:3/2:100000/2:Elm City+Fern City harborfitouts:1/0:none/0:San Antonio ridgelineinteriors:3/1:1000000.50/2:San Antonio');
+SELECT ps.same('a city not asked for adds nothing, and no city reads nothing',
+  (SELECT permits || ':' || declared::text || ':' || array_to_string(cities, '+') FROM public.research_builders_v2(ARRAY['Fern City']) WHERE key = 'brooklinebuild')
+  || ' ' || (SELECT count(*)::text FROM public.research_builders_v2(ARRAY[]::text[]))
+  || ' ' || (SELECT count(*)::text FROM public.research_builders_v2(NULL)),
+  '2:90000:Fern City 0 0');
+
 -- The fences reached the two new tables, and the new reads are closed to the anon key.
 SELECT ps.same('both tables carry the read-only fence',
   (SELECT count(DISTINCT tablename)::text FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('builders', 'builder_marks') AND permissive = 'RESTRICTIVE'), '2');
 SELECT ps.same('anon runs none of the new functions',
-  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
+  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'research_builders_v2', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
 
 DO $$ BEGIN RAISE NOTICE 'permit_skim PASSED'; END $$;
 ROLLBACK;
