@@ -44,4 +44,4 @@ A function's return type cannot change with `CREATE OR REPLACE`, and the client 
 
 ## Applied
 
-Not yet. This section is written when the push is read back.
+Pushed to prod on 2026-12-03 at 04:21 UTC with `supabase db push`, from a clean checkout of `origin/main`. The dry run named this migration alone. `npm run check:migration-drift` then read 1,548 local files and 1,548 remote versions, fully applied.

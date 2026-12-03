@@ -31,6 +31,14 @@ One arrow crosses from Sent on the left to Waiting on its notice on the right. T
 
 A bin with a blue left edge has something to do now. Its press is beside its name. Each bin's count sits at its right. A bin with no paper is one quiet line with a zero. An empty bin's name and zero are grey. The column headings are grey too. Red on the Board always means a late day.
 
+## Fold the Board
+
+On a computer the Board can be taller than the screen. The list then starts under it. A press named **Fold ▴** sits at the right end of the line that names the columns. Press it. The bins fold away and the four tiles stay. The list moves up.
+
+One line under the tiles then reads like *The flow is folded · 31 papers in 12 bins*. Press **Show the flow ▾** on that line to see the bins again.
+
+The Board opens the way you left it. That holds for your login on that computer. A press on a tile still narrows the list while the Board is folded. A phone has no fold.
+
 ## What a chip's colour means
 
 A chip is a job's number. Its colour says how soon its day is.
