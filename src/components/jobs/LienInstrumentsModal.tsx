@@ -60,7 +60,7 @@ import type { LienTimelineCourtesy } from '../../lib/jobs/lienTimeline'
 import LienTimelineStrip from './LienTimelineStrip'
 import { LienLastWorkDayLine } from './LienLastWorkDayLine'
 import { isLienOffice } from '../../lib/jobs/lienDesk'
-import { LIEN_WINDOW_TAB_LABEL, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
+import { LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
 import { lienApproverFor } from '../../lib/jobs/lienApprovalWait'
 import { LIEN_LAST_WORK_COLUMNS, lienLastWorkFactsOf, type LienLastWorkFacts } from '../../lib/jobs/lienLastWorkJobs'
 import LienWindowFoldedSteps from './LienWindowFoldedSteps'
@@ -350,17 +350,20 @@ export default function LienInstrumentsModal({
       setFilings([])
       return
     }
+    // A read that fails keeps the records the window holds (finding 817, v2.9240). It used to draw none, so a lien
+    // with a saved release read as *No recorded lien on this job* and its release could be saved a second time.
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('job_lien_filings')
         .select('*')
         .eq('job_id', job.id)
         .order('created_at', { ascending: false })
+      if (error) throw error
       setFilings((data ?? []) as JobLienFilingRow[])
     } catch {
-      setFilings([])
+      showToast(LIEN_WINDOW_FILINGS_UNREAD, 'error')
     }
-  }, [job?.id])
+  }, [job?.id, showToast])
 
   // The job's property (v2.5832), read first and on its own from the job's row: the kind was the last of five
   // reads and came from the opener's copy of the row, so the window drew the residential dates until it landed.
