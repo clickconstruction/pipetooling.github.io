@@ -1377,6 +1377,8 @@ export default function LienDesk({
           lastWorkDate: job?.last_work_date ?? null,
           job: job ?? null,
           openBalance,
+          // What holds the job's release, as Payoffs reads it (finding 818): the path then says the wait, not *File the release*.
+          releaseHold: liens?.holds?.[selected.jobId] ?? null,
           todayYmd,
           demandLetters: data.demandLettersByJob?.[selected.jobId] ?? null,
           // The path names the leader a paper sent for approval waits on, as the row does (punch list #335).

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, paidLienNote, suitDayWords } from './lienInPlace'
+import { LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienFlowOf, lienFlowPresses, lienReleaseHoldOf, paidLienNote, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -128,6 +128,37 @@ describe('lienFlowOf · every lien on record, where it stands after it is filed 
   it('a job with two filed liens is one chip a bin, the sooner day kept', () => {
     const two = [row('1203', 'money'), { ...row('1203', 'money'), affidavitId: 'a-second' }]
     expect(flow(two).inPlace).toHaveLength(1)
+  })
+
+  it('counts every lien of a job with two, and the job’s one chip is the lien that asks the most (punch list #479 step 9, finding 818)', () => {
+    const second = (step: LienPayoffStep['step'], over: Partial<LienPayoffStep> = {}): LienPayoffRow => ({ ...row('1122', step, over), affidavitId: 'a-1122-second' })
+    // One release saved and one still owed: the chip is the owed one, wherever it sits in the list.
+    for (const rows of [[row('1122', 'county'), second('release')], [second('release'), row('1122', 'county')]]) {
+      const f = flow(rows)
+      expect(f.paid.map((l) => [l.affidavitId, l.note])).toEqual([['a-1122-second', 'release owed']])
+      expect(f.toRelease).toBe(1)
+    }
+    // Two releases owed on one job: one chip, and both are counted and listed for To do.
+    const both = flow([row('1122', 'release'), second('release')])
+    expect(both.paid).toHaveLength(1)
+    expect(both.toRelease).toBe(2)
+    expect(both.owed!.filter((o) => o.owes === 'release').map((o) => o.affidavitId)).toEqual(['a-1122', 'a-1122-second'])
+    expect(lienFlowPresses(both).find((p) => p.bin === 'paid')?.label).toBe('Make 2 releases ›')
+    // Two recorded releases, one with its copy still to mail: the chip says so, and the copy is counted.
+    const copies = flow([row('1122', 'done', { recordedYmd: '2026-11-18' }), second('done', { recordedYmd: '2026-11-20', copiesOwed: true })])
+    expect(copies.released.map((l) => [l.affidavitId, l.note])).toEqual([['a-1122-second', 'copy to mail']])
+    expect(copies.copiesToMail).toBe(1)
+  })
+
+  it('hands the desk what holds each job’s release, as Payoffs reads it (finding 818)', () => {
+    const atBank = { state: 'at_bank', cleared: false, clearsYmd: '2026-12-08', check: null } as unknown as LienPayoffStep['check']
+    const noDeposit = { state: 'no_deposit', cleared: false, clearsYmd: null, check: null } as unknown as LienPayoffStep['check']
+    expect(lienReleaseHoldOf(row('1140', 'bank', { check: atBank }).step)).toEqual({ waits: { ymd: '2026-12-08' } })
+    expect(lienReleaseHoldOf(row('1140', 'bank', { check: noDeposit }).step)).toEqual({ waits: { ymd: null } })
+    expect(lienReleaseHoldOf(row('1232', 'money', { noPayment: true }, 0).step)).toEqual({ noPayment: true })
+    for (const step of ['money', 'release', 'county', 'done'] as const) expect(lienReleaseHoldOf(row('1122', step).step)).toBeNull()
+    const f = flow([row('1140', 'bank', { check: atBank }), row('1232', 'money', { noPayment: true }, 0), row('1122', 'release')])
+    expect(f.holds).toEqual({ '1140': { waits: { ymd: '2026-12-08' } }, '1232': { noPayment: true } })
   })
 
   it('a paid lien the bank sent back is red', () => {
