@@ -132,6 +132,8 @@ Wait until the funds land if you can. Release early only when there is a legal r
 
 The saved release keeps your name, the day and time, the three boxes, the reason and the note. Anyone who opens the release reads them there.
 
+The boxes serve one release. Was that release voided? A new one asks for the boxes, the reason and the note again.
+
 Changed your mind before the save? Press **Keep waiting** beside the amber line. The release is held again.
 
 Does the red line read *No payment is recorded on this job.*? Record the payment if you can. The office can release that job through the same window. The window then shows no amount still open.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import { retainageDeadlineFor } from './lienDeadlines'
-import { LIEN_RETAINAGE_TAB_DAY_DOOR, LIEN_RETAINAGE_TAB_DESK_DOOR, LIEN_RETAINAGE_TAB_DONE, LIEN_RETAINAGE_TAB_NONE, LIEN_RETAINAGE_TAB_NONE_NEXT, LIEN_RETAINAGE_TAB_NOTE, LIEN_RETAINAGE_TAB_PAGE_DOOR, buildLienRetainageTab, retainageGoesTo, retainageMailedAgainst, type LienRetainageTabInput } from './lienRetainageTab'
+import { LIEN_RETAINAGE_TAB_DAY_DOOR, LIEN_RETAINAGE_TAB_DESK_DOOR, LIEN_RETAINAGE_TAB_DONE, LIEN_RETAINAGE_TAB_NONE, LIEN_RETAINAGE_TAB_NONE_NEXT, LIEN_RETAINAGE_TAB_NOTE, LIEN_RETAINAGE_TAB_PAGE_DOOR, buildLienRetainageTab, retainageContractFacts, retainageGoesTo, retainageMailedAgainst, type LienRetainageTabInput } from './lienRetainageTab'
 
 // Every name, number and day here is made up. Today is 2026-12-03.
 const TODAY = '2026-12-03'
@@ -38,6 +38,9 @@ describe('the Lien window’s Retainage tab (punch list #486, finding 848)', () 
     expect(tab({ pile: 'needs_owner' }).standing).toBe('The retainage notice needs the owner of the property first.')
     expect(tab({ pile: 'held' }).standing).toBe('The retainage notice is held on the Lien desk.')
     for (const pile of [null, undefined, 'clock_not_started', 'sent', 'missed'] as const) expect([tab({ pile }).standing, tab({ pile }).next]).toEqual(['The retainage notice is still to send.', 'Next: it is drafted, approved and mailed on the Lien desk.'])
+    // The Next line already says where the notice is made, so the note under the doors is left out and nothing is said twice.
+    expect(tab({ pile: null }).note).toBe('')
+    expect(tab({ pile: 'to_draft' }).note).toBe(LIEN_RETAINAGE_TAB_NOTE)
   })
 
   it('leaves out a line the window cannot say, and says the last day and no retainage plainly', () => {
@@ -97,5 +100,19 @@ describe('the Lien window’s Retainage tab (punch list #486, finding 848)', () 
     expect(retainageGoesTo(true, ' ZZ Test Builder ')).toBe('The owner and ZZ Test Builder')
     expect(retainageGoesTo(true, null)).toBe('The owner and the general contractor')
     expect(retainageGoesTo(false, 'ZZ Test Builder')).toBe('')
+  })
+})
+
+describe('the contract facts the tab counts from (finding 874)', () => {
+  it('takes the window’s own read over the opener’s row, which can be a save behind', () => {
+    expect(retainageContractFacts({ lien_contract_ended_on: '2026-11-20', lien_retainage_held: 1250 }, { lien_contract_ended_on: null, lien_retainage_held: null })).toEqual({ contractEndedOn: '2026-11-20', held: 1250 })
+    // A day taken off in Edit Job reads as off, not as the opener's older day.
+    expect(retainageContractFacts({ lien_contract_ended_on: null, lien_retainage_held: null }, { lien_contract_ended_on: '2026-11-20', lien_retainage_held: 1250 })).toEqual({ contractEndedOn: null, held: null })
+  })
+
+  it('stands on the opener’s row until the read lands, and when the read holds no such column', () => {
+    expect(retainageContractFacts(null, { lien_contract_ended_on: '2026-11-20T00:00:00Z', lien_retainage_held: '980.50' })).toEqual({ contractEndedOn: '2026-11-20', held: 980.5 })
+    expect(retainageContractFacts({}, { lien_contract_ended_on: '2026-11-20', lien_retainage_held: 0 })).toEqual({ contractEndedOn: '2026-11-20', held: 0 })
+    expect(retainageContractFacts(null, null)).toEqual({ contractEndedOn: null, held: null })
   })
 })

@@ -165,6 +165,16 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(document.querySelector('[data-lien-retainage-standing]')?.textContent).toBe('No retainage is recorded on this job.')
   })
 
+  it('reads the day our contract ended from its own read of the job, when the opener’s row is a save behind (finding 874)', async () => {
+    // Edit Job has just kept the day and the retainage. The row the Pipeline holds has neither yet.
+    vi.mocked(fetchJobWithDetailsById).mockResolvedValueOnce(job({ lien_contract_ended_on: '2099-01-05', lien_retainage_held: 1250 } as never))
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job()} initialTab="retainage" />)
+    await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')?.getAttribute('data-lien-retainage-tab')).toBe('to_send'))
+    expect(document.querySelector('[data-lien-retainage-line="ended"]')?.textContent).toBe('Jan 5, 2099')
+    expect(document.querySelector('[data-lien-retainage-line="deadline"]')?.textContent).toBe('Feb 4, 2099')
+    expect(document.querySelector('[data-lien-retainage-line="held"]')?.textContent?.replace(/\s/g, '')).toBe('$1,250.00')
+  })
+
   it('opened on the Retainage tab with the desk’s word, a job whose contract ended reads where its notice stands', async () => {
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ lien_contract_ended_on: '2099-01-05' } as never)} initialTab="retainage" deskRetainagePile="awaiting" />)
     await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')).toBeTruthy())

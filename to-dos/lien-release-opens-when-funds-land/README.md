@@ -2,7 +2,7 @@
 name: "Lien release: what opens it once a payment is in"
 number: 477
 group: close
-status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days from the deposit and the line on the ten days built as v2.9265 (PR B) · finding 810 built as v2.9267 (PR C) · the three merged as one PR and the migration is pushed (2026-12-03, 17:25 UTC)
+status: asked 2026-12-02 by the owner · the code read the same day · every call answered the same day (1, 2, 3 and 5 at their picks, the override in the owner's own words) · the warning's three boxes added in the owner's words the same day · the override's prompt is drawn as a mock-up (2026-12-02) · the owner's *Yes, build it* on the drawing (2026-12-02) · its two readings and its question on a check that has not cleared are answered (2026-12-02) · six calls the build found answered at their picks (2026-12-03, *Every pick, both*) · the override and its prompt built as v2.9264 (PR A, owes one db push) · the seven days from the deposit and the line on the ten days built as v2.9265 (PR B) · finding 810 built as v2.9267 (PR C) · the three merged as one PR and the migration is pushed (2026-12-03, 17:25 UTC) · the live look passed for the boxed prompt and its save with money open (2026-12-03) · that look found the override still armed after its release (finding 875), mended in v2.9295
 summary: >
   The owner asked what stands between a paid lien and its release. Today the Release of record
   tab opens at once on cash, on a card and on a transfer. On a check it waits for the bank to
@@ -18,7 +18,7 @@ summary: >
   prompt was drawn for the owner first, and the owner said yes to the drawing. The override
   and its prompt are built (v2.9264), and so are the seven-day wait (v2.9265) and the job with
   no payment (v2.9267). All three are on main and the migration is pushed.
-next: The looks on a ZZ Test lien: the boxed prompt on Release it anyway, with money open and with no payment.
+next: Two looks on a ZZ Test lien: a release voided after an override asks for the boxes again (finding 875), and the boxed prompt on a job with no payment.
 size: S, built; left: none to build
 blocker: None to build. The looks are left.
 opinion: close out — the override, the seven days and the no-payment hold are built and on main, and the card closes once the looks are taken
