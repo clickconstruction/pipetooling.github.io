@@ -37,6 +37,8 @@ The row says how much is still open on the job's bills. Press {{button:blue|Reco
 
 Close the job when you are done. The row moves to step 2 by itself.
 
+Some jobs show nothing open and still have no payment recorded. A job brought in from HouseCall Pro can read that way. The row then reads *No payment is recorded on this job.* The app knows money came in only from a payment. So the lien stays on step 1, and the Board keeps it under **Lien in place**. Press {{button:blue|Record the payment ›}} and record the payment on the job. Are many jobs like that? Read [Backfill payment history from HCP](/help/backfill-payment-history-from-hcp).
+
 ## Record one check that pays several bills
 
 One check may pay several bills on several jobs. Type it once. Press {{button:outline|One check for this place ›}} beside the place's name.
@@ -93,7 +95,7 @@ The row reads *Paid*, with the day and how the money came. Press {{button:blue|M
 
 The window's blue press {{button:blue|Go to the release of record ›}} takes you to the same tab. It scrolls to the print and save buttons and lights them for a moment.
 
-A line at the top says what the money says. Green means the bills read paid. Amber means a check has not cleared, and the buttons wait. Red means money is still open, and the buttons wait.
+A line at the top says what the money says. Green means a payment is recorded and nothing is open. Amber means a check has not cleared, and the buttons wait. Red means money is still open or no payment is recorded, and the buttons wait.
 
 The payment date is already the day of the last payment. It prints on the paper, so check it. The buttons wait while the date is empty or a day still to come. A date before the day the lien was filed asks you once. Press **Keep this date** if it is right. A saved release keeps its date. You can correct it under **The paper** until the county records the release. Press **Print for notarization**. Then press **Save release record**. A lien takes one release, so the save press goes away once it is saved.
 
@@ -131,6 +133,8 @@ Wait until the funds land if you can. Release early only when there is a legal r
 The saved release keeps your name, the day and time, the three boxes, the reason and the note. Anyone who opens the release reads them there.
 
 Changed your mind before the save? Press **Keep waiting** beside the amber line. The release is held again.
+
+Does the red line read *No payment is recorded on this job.*? Record the payment if you can. The office can release that job through the same window. The window then shows no amount still open.
 
 Is the job's last check still at the bank? Then the window is not offered. A grey line says who can release it. Read the next section.
 

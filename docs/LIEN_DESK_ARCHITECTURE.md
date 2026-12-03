@@ -788,6 +788,10 @@ last_updated: 2026-12-02
 > **v2.8525 (no release before the bank, punch list #437 piece 1):** [`checkCleared.ts`](../src/lib/jobs/checkCleared.ts) (21 tests) answers whether a check has cleared from the bank's own row: posted, and the day the bank names (`raw.estimatedDeliveryDate`) has come.
 > A payment finds its deposit by `mercury_transaction_id`, else by the check's number.
 > Since v2.9265 (punch list #477, call 3) a check clears once it is posted and its wait has ended, the later of seven days from `depositedYmd` and the bank's own day (`checkWaitEndsYmd`), and a check with no deposit (`no_deposit`) never clears by the calendar, unless it was paid before the sixty days the bank is read back, which reads cleared as before.
+> Since v2.9267 (punch list #477, finding 810) funds are known only from a payment row: `lienPayoffStep` keeps a lien with nothing open and no payment on `money` with `noPayment: true` and the bills' door, so `lienFlowOf` bins it under *Lien in place* and no release is owed.
+> `releaseMoneyGate` holds that job in red with `why: 'open'`, and the office's boxed override lifts it under the same record as money still open.
+> `releaseHasNoPayment` hands the same reading to the Lien window's head as `releaseNoPayment`, where the path says to record the payment first.
+> The desk's own path still reads `openBalance` alone until punch list #479 step 9.
 > `releaseWaitNearDue` in `lienPayoffCard.ts` adds one sentence to a place's line when that wait ends within three days of the release's due day or after it (call 5).
 > Since v2.9087 a check is named by `paymentCheckNumber`: the number typed by hand, else the deposit's own `checkNumber`, and never the bank's id that a payment applied from a bank row keeps in `reference_number` (`isBankReference`), in `payWayWords`, both kernels' check sentences and `lienQueuePaymentLabel`.
 > The read is [`checkClearedIo.ts`](../src/lib/jobs/checkClearedIo.ts): sixty days of `checkDeposit` rows, read by `lienPayoffIo.ts` into `LienPayoffFacts.bank` and by the hook `useBankChecks` on the Release of record tab.
