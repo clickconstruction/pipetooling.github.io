@@ -413,7 +413,7 @@ Since v2.9223 the sheet has its table, `permit_sheet_changes`, which is append-o
 A **pick** on the sheet (v2.9259) is a kind of work or the **Never** line, changed in place as a number is: a kind of work is pressed and moved to another band, written as one row for each list that changes in one write, and the Never line for a name that only files permits for others is pressed and switched on or off.
 The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
 A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
-**The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
+**The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310, its tab in the Bridge's row v2.9329) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
 The page reads once, through `scoreboard_permits` (`20261204083200`), which answers twelve months of every permit of kind plumbing, grouped, with each one's own type, and the commercial jobs that name a plumber as the Market counts them.
 Its two switches, **Every plumbing permit** or **Commercial jobs only** and **12 months**, **90 days** or **This month**, and its chip a city count what the page already holds, so a press reads nothing.
 A permit **counts** on the Scoreboard when it is a building's own plumbing permit that names a plumber (`countsAsPlumbing` in `scoreboardRead.ts`, the rule `permit_is_building_plumbing` holds in the database).
@@ -425,6 +425,11 @@ A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permi
 A builder's **share of dollars** and **share of permits** (v2.9263, punch list #465, `builderShare.ts`) are its parts of the dollars declared and of the permits on the Builders list as it was read, drawn as a dark bar and a light bar, so every name's shares add up to the whole list.
 A name on Builders is **ours** when we priced a job for it in two years or a person tied it to a customer, and **not ours yet** otherwise: its bars are green or grey, and the chips **Everyone**, **Ours** and **Not ours yet** narrow the list.
 Builders reads **All five cities** at once unless a city is picked, one row a name, through `research_builders_v2` (`20261203033600`, `loadBuildersOf`), which adds the dollars a name's permits declare, how many declare some and the cities they are in.
+**People** (v2.9322, punch list #465 step 4, `builderPeople.ts`, `PermitPeople`) is the other side of Builders, behind the switch **Companies** or **People** over the list: the same permits counted by the person who filed them, read as lines through `research_builder_contacts` (`20261204095200`, `loadBuilderContacts`) and split in the browser with `contactParts`.
+A person is on that side when a permit's line names them with a company, a name alone on its line stays on the Companies side, and a person is **ours** when a company they file for is ours.
+A **person's page** opens from a name there in place of the list: the companies they file for, one row a company with its permits, its open jobs and its newest permit, each a press to the company's profile, and nothing about the person beyond what the permits say.
+The side rides the address as `who=people` and a person's page as `person=<key>` (`readPeopleLink`, `permitsLinkWithPeople`, `permitsLinkWithPerson`, `personProfileHref`).
+Since v2.9323 the header's search is a way in to a person's page too: a person's name finds their row under **Builders on permits**, with who they file for, read once a session through `research_builder_contacts` for the office and an estimator (`personSearch.ts`, `personSearchIo.ts`).
 A **company's profile** (v2.9266, punch list #465 step 2, `builderProfile.ts`, `PermitBuilderProfile`) is the page a name on Builders opens in place of the list, on an address of its own (`view=builders&builder=<key>`): the name with its chips and the other spellings it files under, four numbers, **Working on now**, **Who to ask for**, **Who they use** and **Us and them**, over every city the name files in.
 On a profile a job is **open now** while no plumbing permit sits on it, whatever we answered, which is the rule behind the list's **Open now**, and its chip says where it stands with us in the tab's own words.
 Since v2.9277 the page has four more ways in: **Everything they are working on** on the card of who pulled a permit and on the builder's sheet over Market, *See who is building* on the Overview's Identify box, and a tied name on a customer's **Permits** tab, where *Us and them* on the page links back to each tied customer.
@@ -434,6 +439,7 @@ Since v2.9291 the open Permits tab **follows its address** (finding 870, `permit
 **Market** (v2.7978, punch list #405, `permitMarket.ts`) is the Permits view beside Builders that says what the permits mean for us: every **company we bid** in two years beside the commercial permits its names pulled in twelve months, each row reading *Builds, and we win*, *Builds, we never win*, too early to say or *No permit on record*, and **the clock**, the middle wait between two dates on a city's permits.
 A **company we bid** there is a bid's customer or the old builders list's name on it, keyed as permits are, with practice bids (a project name that starts with the word ZZ) and a bid platform's catch-all customer left out, in the last two years.
 That is **the one rule for our bids**: in the client `src/lib/research/ourBids.ts` (`bidCounts`, `bidPartyKey`), on the database `research_bid_counts` and `research_bid_party_key`, and since v2.8138, v2.8147 and v2.8181 Builders' **Our bids**, the call list's *We bid N, won N* and *Never bid*, a tied customer's bids and the skim's *warm · cold · seen · new name* word all count by it.
+**Who holds the work, by company** (v2.9325, punch list #465 step 5, `builderHolders.ts`, `WhoHoldsByCompany`) is Market's box under the clock for the builders that hire the plumbers: the ten names with the most dollars declared over all five cities, each with Builders' two bars, and a line of what part is ours, what part is not ours yet and how many smaller names hold the rest.
 The **call list** (v2.7993, `permitCallList.ts`) is Market's first part, **Call this week**: five builders with three or more commercial jobs in twelve months, each with its reasons as tags and no score.
 Since v2.8112 a **job** there is one name's permit rows of one day at one address counted once (`marketJobs`), and a name with a building word leads the list (`saysItBuilds`).
 A builder there is **picking up** on two or more jobs more in the last 90 days than in the 90 before, **new and busy** on three or more with none before, and has a job **open now** on an application with no plumbing permit and no answer that closes it.
@@ -1409,6 +1415,7 @@ Still approved-only: `jobs_ledger.last_work_date`, the History day grid, and Peo
 **Office share** is office plus bids, out of field plus office plus bids;
 time not on a job is in the total and out of the share.
 The split is by session, not by the person's role.
+One exception since punch list #475's step 5: office hours a person split onto bids at clock out count as **bids** on People → Overhead, in hours and in dollars, capped at the office hours that person's day holds ([PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md](./PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md) → *Office hours split onto bids*).
 Card and kernel: [PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md](./PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md) → *Man hours card*.
 
 ### Overhead allocation — smoothing window · carry share · idle cap (Job Summary, v2.3259)
@@ -2346,9 +2353,9 @@ the tile *Cash low point, 8 weeks* until then, and the subject names the cash ba
 ### Sister pages · the Bridge's row of tabs
 The pages that share one row of tabs with the Bridge (v2.9256, punch list #463 step 1;
 kernel `src/lib/bridge/sisterPages.ts`, row `BridgeSisterTabs.tsx`).
-The row is **The Bridge** (`/bridge`) and **The Punch list** (`/punch-list`), in that order.
+The row is **The Bridge** (`/bridge`), **The Scoreboard** (`/scoreboard`, second since v2.9329, punch list #466 step 3) and **The Punch list** (`/punch-list`), in that order.
 Each tab is a link to a page with its own address and its own door, and a tab the login cannot open is not drawn.
-The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so neither page says its name under the row.
+The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so no page says its name under the row.
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
@@ -2356,7 +2363,7 @@ The row took the place of the **Punch list** press in the Bridge's top right cor
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
 ### The Console's chain
-The company's work from Prospects to Paid as one list, for the coming page *The Console* (v2.9268, punch list #463 step 2;
+The company's work from Prospects to Paid as one list, for the page *The Console* (v2.9268, punch list #463 step 2;
 kernels `src/lib/console/consoleChain.ts` and `consoleLoad.ts`).
 Eight **bands** in the order the work moves: Prospects, Market, Sales, Hires, Subs, Build, Bill and Collect, with Hires and Subs as side roads that join at Build.
 Forty-eight **steps**, each with two **sides**: what waits on a robot, and what waits on a person.
@@ -2366,6 +2373,14 @@ A person's line has one **door**, the page where the work is done, and `consoleC
 Since v2.9280 a step worked on a Bridge desk opens the desk by its own address, `/bridge?desk=build`, `?desk=bill` or `?desk=collect` (`bridgeDeskHref`, `deskFromSearch` in `src/lib/bridge/doors.ts`), which the Bridge writes when a desk opens and drops when it shuts.
 A line names its **reader**, where its count comes from.
 A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
+**The Console** (`/console`, v2.9321, `src/pages/Console.tsx`) is the owner's and a dev's page that draws the chain as one chart, opened by its address or the search until its tab joins the Bridge's row.
+A line is **read here** when the page gives its reader a read, and since v2.9321 the seven people's lines of the Prospects, Hires and Subs bands are, through Prospects → Overview's own counts (`consoleFunnels.ts`).
+Since v2.9324 two lines of the Sales band are read here too (`consoleSales.ts`): **GCs to call** is the builders with a promised call that is due (`bidFollowupsDue`), and **papers waiting on a signature** is the live jobs whose agreement is sent and not signed (`summarizeContractNudge`).
+Since v2.9326 two lines of the Market band are read here (`consoleMarket.ts`): **price requests to chase** is the price requests past the date asked for with nothing in (`loadPriceRequestsLate`), and **robot bids to audit** is the robot bids a person can judge now (`loadBidAuditsPending`).
+A line the app counts on another page and the Console does not read yet says *Not read here yet* on the people's side and *Not read yet* on the robots', and keeps its door.
+A step behind a door the reader does not hold on Prospects is **closed**: the Overview's words, no count and no door.
+A reader **folds** a band to its bar with a press, and the device keeps the folded bands (`console_folded_bands_v1`).
+Guide `read-the-console` (*read the Console*).
 Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.
 
 ### Vectors by the day (the Bridge)

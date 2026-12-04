@@ -1,0 +1,89 @@
+---
+title: read the Console
+category: Office
+roles: dev, master_technician
+keywords: console, the console, chain, supply chain, flowchart, robots, people, what waits, backlog, waiting on a person, waiting on a robot, bands, steps, prospects to paid, hide the steps, show the steps, not read here yet, no count yet, ratio
+where: /console
+order: 130
+---
+**The Console** draws the company's work as one long chart, from Prospects to Paid. Each step of the chart has two sides. The left side says what waits on a robot. The right side says what waits on a person.
+
+1. Open the Console. Press ⌘K or Ctrl+K and type *console*. The page's address is `/console`.
+2. Read the chart from the top down. The work moves that way.
+3. Find a step with a large number on its right side. That many things wait on a person there.
+4. Press the step's press. The press opens the page where that work is done.
+
+The Console is for the owner and devs. The page only reads. Nothing you press here changes the work.
+
+## The bands
+
+The chart has eight bands. A band is a dark bar with its steps under it.
+
+- **Prospects** comes first. Prospects is the work we could win.
+- **Market**, **Sales**, **Build**, **Bill** and **Collect** are the five steps of the Bridge.
+- **Hires** and **Subs** are drawn with dashes. The two bands are side roads that bring people into Build.
+
+A band's bar shows two totals. The first is what waits on robots in that band. The second is what waits on people.
+
+## A step's two sides
+
+:::example One step of the Prospects band
+
+**46** permits to skim. The oldest has waited 10 days. {{button:outline-blue|Skim permits ›}}
+
+:::
+
+- The large number is how many wait at the step.
+- The words beside the number say what they are.
+- The line under them says how long the oldest has waited.
+- The bar sets this line against the fullest line on its side.
+- The press is named for the page it opens.
+
+A robot is anything that works with no person pressing. The digital twins are robots. So is the computer's own timed work.
+
+## What a quiet side means
+
+A side with no number says why in words.
+
+- *Nothing here for a robot* means no robot does this step.
+- *Nothing here for a person* means no person does this step.
+- *Nothing waiting.* means the step was read and the line is empty.
+- *No count yet* means the app does not count this line anywhere yet.
+- *Not read here yet* means another page counts this line. The press still opens that page.
+- *Reading…* means the count is on its way.
+
+Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines each of the Market and Sales bands. A line above the chart says how many lines are read so far.
+
+## The Market and Sales lines
+
+- **Price requests to chase** counts the price requests past the date asked for with nothing in.
+- **Robot bids to audit** counts the robot bids you can judge now. The line also says how many robot questions wait on an answer.
+- **GCs to call** counts the builders with a promised call that is due. A call is promised when someone picks a day to call again.
+- **Papers waiting on a signature** counts the jobs whose agreement is sent and not signed. The line also says how many were sent 7 days ago or more.
+
+A count that could not be read says so. Press **Retry** above the chart to read the count again.
+
+## The ratio under a step
+
+Some steps have a small ratio under their name, such as *↓ 12:1*. Twelve go into that step for each one that goes on. The numbers are the ones on [Prospects](/prospects), on its Overview.
+
+## Hide a band's steps
+
+- Press a band's bar to hide its steps. The bar keeps its two totals.
+- Press the bar again to show them.
+- **Hide every band's steps** folds the whole chart to eight bars.
+- **Show every band's steps** opens them all.
+
+The page opens with every band open. Your device remembers the bands you hide.
+
+## The three tiles
+
+Three tiles sit above the chart.
+
+- **Robots** adds up every line that waits on a robot.
+- **People** adds up every line that waits on a person. The tile also says how many steps have someone waiting.
+- **Where it is stuck** will name the Bridge's narrowest step. For now it opens [the Bridge](/bridge), which names it.
+
+## The other console
+
+Bids has a page for running the robots. The app calls that page the *Robot console*. Type *robot console* in the search to open it.

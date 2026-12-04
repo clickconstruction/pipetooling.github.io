@@ -217,6 +217,26 @@ Press **Looks like a customer** to see names that may be one of our customers. E
 
 The Dashboard's **Needs you** card says how many names wait on that answer. The line adds up the number on the chip in every city. Press **Answer them** there to open this list. That line goes away once every name is answered.
 
+### See the people who file the permits
+
+Press **People** over the list. The list turns to the people who file the permits. Press **Companies** to turn it back.
+
+Each row is one person. The row counts the permits that name them. It shows the same two bars as a company's row. **Files for** names the company they file for. A person who files for several companies gets a count there.
+
+**Our bids** shows our bids with those companies. A green bar means one of those companies is ours.
+
+Press a heading to sort. Press **Ours** or **Not ours yet** to see one side. Type a person's name or a company's name to find a row.
+
+Press a person's name. Their page opens in place of the list. The page lists every company they file for. Each company has its permits, its open jobs and its newest permit. Press a company's name to open the company's page.
+
+A person is on the list when a permit names them with a company. A name alone on a permit stays on the Companies side.
+
+The page holds only what the permits say. Nothing about a private person is looked up.
+
+The side you are on is part of the address. So is a person's page. Copy the address to send either one to a teammate. Press **Back to People** to return to the list.
+
+The app's search finds a person too. Press ⌘K or Ctrl+K and type the person's name. The person is a row under **Builders on permits**. The row says who they file for. Press the row to open their page.
+
 ### Open a company's page
 
 Press a builder's name on the list. Its page opens in place of the list. The page covers every city the company files in.
@@ -341,6 +361,16 @@ The line under the bars says how tied the builders are to one plumber. A builder
 The builders that shop around are the open doors. The names of those builders sit under the line. Press one to open the builder.
 
 San Antonio's permits never name a plumber. The box is not drawn there.
+
+### See which companies hold the work
+
+**Who holds the work, by company** sits under the clock on **Market**. The box lists the ten companies with the most dollars declared on their permits. It counts all five cities at once, whichever city is picked.
+
+Each company has two bars. The dark bar is its share of the dollars declared. The light bar is its share of the permits. A green pair is a company that is ours. A grey pair is one that is not ours yet.
+
+The line over the bars adds them up. It says what part the companies that are ours hold. It says what part the others hold. It says how many smaller names hold the rest.
+
+Press a company's name to open the builder. A share is a part of the permits we hold. It is not a share of the whole market.
 
 ## See how much is being built
 

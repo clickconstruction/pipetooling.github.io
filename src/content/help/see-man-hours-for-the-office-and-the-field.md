@@ -38,7 +38,7 @@ Each row is one period. The oldest period is at the top.
 
 - **Field** is time clocked to a job.
 - **Office** is time clocked to the Office job.
-- **Bids** is time clocked to a bid.
+- **Bids** is time clocked to a bid. Office hours that a person split onto bids at clock out count here too.
 - **Not on a job** is time with no job and no bid on it.
 - **Total** adds the four together.
 - **Office share** is office plus bids, out of all time on a job or a bid. Time not on a job is left out.

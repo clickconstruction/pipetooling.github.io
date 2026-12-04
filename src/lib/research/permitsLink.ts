@@ -4,6 +4,7 @@
  * that has some. Builders and the chip ride the address, so a reload comes back to them. Market
  * rides it the same way (punch list #405). A company's profile rides it on Builders (punch list #465):
  * `builder` is the name's key, so a profile has an address of its own and Back leaves it. The
+ * People side of Builders rides it too (`who=people`), and so does a person's page (`person`). The
  * city is taken once when the tab opens and remembered by the browser from there, as every city
  * a person picks is. No React, no Supabase.
  */
@@ -14,6 +15,8 @@ const VIEW = 'view'
 const LOOKS = 'looks'
 const CITY = 'city'
 const BUILDER = 'builder'
+const WHO = 'who'
+const PERSON = 'person'
 
 /**
  * The views of the Permits tab that ride the address. Every other view opens from Skim. The three places an
@@ -112,6 +115,8 @@ export function permitsLinkForView(params: URLSearchParams, view: PermitsLinkVie
   if (view !== 'builders') {
     next.delete(LOOKS)
     next.delete(BUILDER)
+    next.delete(WHO)
+    next.delete(PERSON)
   }
   return next
 }
@@ -134,6 +139,8 @@ export function permitsLinkWithBuilder(params: URLSearchParams, builderKey: stri
     next.set(VIEW, 'builders')
     next.set(BUILDER, builderKey)
     next.delete(LOOKS)
+    // A company opened from a person's page takes the page's place, and the browser's Back returns to the person.
+    next.delete(PERSON)
   } else next.delete(BUILDER)
   return next
 }
@@ -141,7 +148,7 @@ export function permitsLinkWithBuilder(params: URLSearchParams, builderKey: stri
 /** The address with nothing of the Permits tab's own on it: the tab opens on Skim when its name is pressed. */
 export function permitsLinkCleared(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams(params)
-  for (const key of [VIEW, LOOKS, CITY, BUILDER]) next.delete(key)
+  for (const key of [VIEW, LOOKS, CITY, BUILDER, WHO, PERSON]) next.delete(key)
   return next
 }
 
@@ -155,4 +162,51 @@ export function permitsLinkWithSheet(params: URLSearchParams, open: boolean): UR
   if (open) next.set(SHEET, '1')
   else next.delete(SHEET)
   return next
+}
+
+// ---------- The People side of Builders (punch list #465, step 4) ----------
+
+/** What the address asks of Builders' other side: the list by person, and one person's page. Both only on Builders. */
+export type PeopleLink = {
+  /** The People side is showing, or a person's page is open. */
+  people: boolean
+  /** The key of the person whose page is open. */
+  person: string | null
+}
+
+export function readPeopleLink(params: URLSearchParams): PeopleLink {
+  if (params.get(VIEW) !== 'builders') return { people: false, person: null }
+  const person = (params.get(PERSON) ?? '').trim() || null
+  return { people: person != null || params.get(WHO) === 'people', person }
+}
+
+/**
+ * The address with Builders on its People side, or back on Companies. The switch is the list's own, so it
+ * closes a page and drops the chip, which is the Companies side's.
+ */
+export function permitsLinkWithPeople(params: URLSearchParams, people: boolean): URLSearchParams {
+  const next = new URLSearchParams(params)
+  next.set(VIEW, 'builders')
+  if (people) next.set(WHO, 'people')
+  else next.delete(WHO)
+  for (const key of [PERSON, BUILDER, LOOKS]) next.delete(key)
+  return next
+}
+
+/** The address with a person's page open, or with it closed (`null`). A person's page lives on the People side. */
+export function permitsLinkWithPerson(params: URLSearchParams, personKey: string | null): URLSearchParams {
+  const next = new URLSearchParams(params)
+  if (personKey) {
+    next.set(VIEW, 'builders')
+    next.set(WHO, 'people')
+    next.set(PERSON, personKey)
+    next.delete(BUILDER)
+    next.delete(LOOKS)
+  } else next.delete(PERSON)
+  return next
+}
+
+/** A person's page: Builders, on its People side, with the person's key. It reads every city, so it names none. */
+export function personProfileHref(personKey: string): string {
+  return `/prospects?${new URLSearchParams({ tab: 'permits', [VIEW]: 'builders', [WHO]: 'people', [PERSON]: personKey }).toString()}`
 }

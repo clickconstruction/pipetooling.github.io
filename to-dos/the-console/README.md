@@ -2,7 +2,7 @@
 name: "The Console: the supply chain as one flowchart, a side for robots and a side for people"
 number: 463
 group: ready
-status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain · step 1 built 2026-12-02 (v2.9256): the row with The Bridge and The Punch list on both pages, the Bridge's mark lit on both, the corner press retired · step 2 built 2026-12-02 (v2.9268): the chain and its sums as two kernels, every door held to the router, nothing on screen · step 3's first piece built 2026-12-03 (v2.9280): each of the Bridge's desks has an address, and the chain's eight desk steps open it
+status: asked 2026-12-01 by the owner · the Bridge and the Punch list looked at on the live site the same day · the three tabs written as this card and merged · the owner said what the Console is the same day, and it is drawn here · the Prospects band redrawn the same day in the owner's four steps, Identify, Decide, Contact, Ours · the owner's answer the same day: Hires and Subs get bands of their own · the Market band redrawn the same day at his ask, from the invitation to the robot's own bid · Sales, Build, Bill and Collect redrawn the same way the same day, on his word · his answer the same day: the page opens with every band open · his word the same day that a build should look like its drawing, so each step is tied to its drawing · calls 1 to 6 answered 2026-12-02, every pick stands, so the forty-eight steps are the chain · step 1 built 2026-12-02 (v2.9256): the row with The Bridge and The Punch list on both pages, the Bridge's mark lit on both, the corner press retired · step 2 built 2026-12-02 (v2.9268): the chain and its sums as two kernels, every door held to the router, nothing on screen · step 3's first piece built 2026-12-03 (v2.9280): each of the Bridge's desks has an address, and the chain's eight desk steps open it · step 3's second piece built 2026-12-04 (v2.9321): the page at /console, opened by its address and the search, with the Prospects, Hires and Subs bands read · step 3's third piece begun 2026-12-04 (v2.9324): the Sales band's GCs to call and its papers waiting on a signature · and the Market band's price requests to chase and its robot bids to audit (v2.9326)
 summary: >
   The owner wants a new page, the Console, as a sister to the Bridge, the way the Punch list is one
   already. The Bridge says where the company stands on its five steps. The Console ties together
@@ -12,9 +12,10 @@ summary: >
   is a row of three tabs, The Bridge, The Console and The Punch list, each page keeping its own
   address. Then the Console is built a side at a time, the people's side first, since most of its
   counts exist on other pages today.
-next: Step 3. The Console's page with its tab, the people's side, which gives each of the chain's forty-four reader names its read. The desks' addresses are built (v2.9280) and owe a look that only reads.
+next: Step 3, its third piece. The people's side of Market, Sales, Build, Bill and Collect, a band a pull request, then the tab. The page (v2.9321) and the desks' addresses (v2.9280) each owe a look that only reads.
+ask: owner · decide · How does the Console get the Bridge's five steps: one reading both pages share, or the Bridge's last reading kept on the device?
 size: L as a train of seven (S · S · M · M · M · S · S)
-blocker: Nothing. Calls 1 to 6 are answered, and the forty-eight steps drawn are the chain.
+blocker: Nothing for the people's side. The Bridge's dollars and its narrowest step on the bands wait on the pick in ask.
 opinion: build — the app already counts most of what waits on a person, a page at a time, and nowhere shows those counts in the order the work flows or beside what the robots hold
 ---
 
@@ -324,13 +325,41 @@ Smallest first. Each step is one pull request with its release note and its frag
 6. **The hand-offs and the three tiles (S).** A robot's line that waits on a person, counted on both sides. The tiles' sums.
 7. **The steps with no count (S each).** One small change per step still marked *no count yet* in the list above.
 
+## Step 3, a piece at a time
+
+Step 3 is cut into six pieces, each one pull request. A line the page does not read yet says *Not read here yet* and keeps its press, so every piece leaves a page that says only what it read.
+
+| Piece | What | Stands |
+|---|---|---|
+| 1 | Each of the Bridge's desks has an address, and the chain's eight desk steps open it. | built, v2.9280 |
+| 2 | The page at `/console`, its chart, its three tiles and its folds. The Prospects, Hires and Subs bands read through the store Prospects → Overview reads, with the ratio under a step's name. The guide, the search door and the dev door. | built, v2.9321 |
+| 3 | The people's side of the five Bridge bands where a hook or a function already holds the count: twenty-four reader names, a band a pull request. Each read is counted, and none runs on a timer. | begun, v2.9324 and v2.9326: four of the twenty-four, `gcs_to_call`, `papers_unsigned`, `price_requests` and `robot_bids_to_audit` |
+| 4 | Each desk's top line, and the steps the table marks *on the desk*, read when the band is open and not before. | not built |
+| 5 | The Bridge's dollars a week on its five bands, the narrowest one in red, and the third tile. | waits on the pick below |
+| 6 | The tab, *The Console*, in the Bridge's row: one row in `SISTER_PAGES`, between the Bridge and the Punch list. | not built, last |
+
+**The tab comes last, and that was picked on 2026-12-04 with nobody to ask.** The owner's answer to call 5 is that the tab joins the row with the Console's first screen. A page with three bands of eight read is not that screen. Until piece 6 the page opens by its address, from the search and from Settings → Dev doors, as The Scoreboard does. Moving the tab earlier is one row in one file.
+
+**The pick piece 5 waits on.** The Bridge works out its five steps inside `src/pages/Bridge.tsx`, near line 744, from twelve reads that page makes for itself. No kernel hands the reading to a second page. Two ways to give it to the Console:
+
+- **One reading both pages share.** The Bridge's reads and its working move out of the page into one hook, and both pages use it. The two pages can never disagree. It is the larger change: it moves about five hundred lines of the Bridge, and a visit to the Console then costs what a visit to the Bridge costs.
+- **The Bridge's last reading, kept on the device.** The Bridge writes its five dollars a week and its narrowest step where the device keeps them, with the time. The Console draws them and says when they were read. It is small and costs no read. It shows nothing on a device that has not opened the Bridge, and it can be a day old.
+
+The designer's lean is the first, since the card's own rule is that the two pages never disagree. Nothing is built on either.
+
+**What piece 3 found in the Sales band (v2.9324).** Two of its five reader names had a read a second page could share. `gcs_to_call` reads through `loadBidFollowupRows` and `bidFollowupsDue`, the Dashboard's own. `papers_unsigned` reads through `loadContractNudgeSummary`, the contract watch's read moved out of its hook. Three wait: `bids_past_their_pace` and `estimates_unanswered` are worked out by the Sales desk inside the Bridge and come with piece 4, and `job_accounts_missing` lives inside `useBidBoardScope`, which reads the whole Bid board, so it needs a small read of its own first.
+
+**What piece 3 found in the Market band (v2.9326).** Both of its people's reader names are read: `price_requests` through `loadPriceRequestsLate` and `robot_bids_to_audit` through `loadBidAuditsPending`, each the read of its hook moved into a loader. The band's other five people's lines have no count anywhere yet.
+
+**A rule for every read in piece 3.** A hook that hides a failed read as *none* is not read as it stands. Its read moves into a loader that throws, the hook keeps its behaviour, and the Console says *This count could not be read.* on that line.
+
 ## Left to do
 
 Kept current by whoever builds. Read this first.
 
 - **Step 1, the row with two tabs: built** (v2.9256, 2026-12-02). `src/lib/bridge/sisterPages.ts`, `BridgeSisterTabs.tsx`, both pages' first lines, the app's bar, the guide and the docs. `BridgePunchListLink.tsx` is deleted. On a phone the tabs drop *The*, as card #466 picks. The look on the built site is owed: the list under *The tabs* below.
 - **Step 2, the chain as a kernel: built** (v2.9268, 2026-12-02). `src/lib/console/consoleChain.ts` is the eight bands and forty-eight steps, each side with its words, its door and its reader's name. `src/lib/console/consoleLoad.ts` is a side as drawn, the bars, a band's totals, the three tiles and the hand-offs. Fifty-seven lines in all, forty-one with a reader named. `consoleChain.routes.test.ts` holds every door to the router. Nothing on screen.
-- **Step 3, the Console's page, people's side: not built.** It waits on nothing now. It owes the desks their addresses first. It adds the page's row to `SISTER_PAGES`, between the Bridge and the Punch list, and that is all the row needs. Card #466's tab, *The Scoreboard*, joins the same list, second.
+- **Step 3, the Console's page, people's side: two pieces of six built and the third begun.** The list is under *Step 3, a piece at a time* below.
 - **Step 4, the robots' side, the twins: not built.** It waits on step 3.
 - **Step 5, the robots' side, the timed work: not built.** It waits on step 3. It is the one step that may need a table or a function.
 - **Step 6, the hand-offs and the three tiles: not built.** It waits on steps 4 and 5.

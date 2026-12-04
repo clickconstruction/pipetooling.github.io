@@ -89,7 +89,7 @@ The list is not a new page. It is the **Builders** view the Permits tab has toda
 1. **The Permits tab.** Prospects → Permits → **Builders**. The tab's row of views reads *Skim · Investigating · Pursuing · Closed · Builders · Market · Ledger · Map* today, and Builders already rides the address (`/prospects?tab=permits&view=builders`, `src/lib/research/permitsLink.ts`). Under it, the switch **Companies** or **People**. The switch rides the address too, so a link opens on the side it was sent from.
 2. **A name, anywhere it is drawn.** On a skim card's *Who* line, in the ledger, on Market's call list and its table. A press on the name opens its sheet over the permit, and the sheet's press **Everything they are working on** opens that company's profile. The sheet comes first by the owner's answer on 2026-12-03, call 8.
 3. **The calling deck.** A lead that came from a permit gets a press, *Everything they are working on*, which opens the profile with the call's screen one press away. Built on 2026-12-04 (v2.9317).
-4. **The search.** A company's name or a person's, typed in the app's search, opens its profile. Built for a company on 2026-12-04 (v2.9312). A person's name waits for step 4, which makes a person's page.
+4. **The search.** A company's name or a person's, typed in the app's search, opens its profile. Built for a company on 2026-12-04 (v2.9312). A person's page is built (v2.9322), and a person's name opens it from the search since 2026-12-04 (v2.9323).
 5. **Prospects → Overview.** The Jobs funnel's Identify box gets a second press beside *Skim permits*: *See who is building*.
 6. **A customer's record.** Where a name is tied to a customer, the customer's page links to the profile, and the profile links back.
 
@@ -159,7 +159,13 @@ Smallest first. Each step is one pull request with its release note and its frag
    - **Left to do:** nothing on this step but its look after the deploy. The calling deck's press is step 3's.
 3. **One call, every job (M).** The call's screen, the four answers, and the one save. The calling deck's press on a lead that came from a permit.
 4. **People (M).** The *People* side of the list, and a person's page.
+   - **The read is written** (v2.9320, 2026-12-04, a migration alone): `research_builder_contacts(p_cities)` hands over Builders' own permits counted by the company's key and the line the city wrote, in one value. The five cities hold 1,789 lines. The browser splits each line into its person and its company with `contactParts`, the one copy of that rule, so no second copy lives in SQL. The lines of a company add up to its row on Builders, and the bed holds the two together. Pushed on 2026-12-04, and on prod its answer agrees with Builders: 1,726 companies, 4,668 permits and 2,444 open on both.
+   - **The People side is written** (v2.9322, 2026-12-04): the switch **Companies** or **People** over the list, on the address as `who=people`, the People list with *Files for* where *Their plumber* is, and a person's page on `person=<key>` with one row a company (`builderPeople.ts`, `PermitPeople`). Five small picks nobody was asked about are in its fragment, each with its undo: who is a person, what a person's share is a part of, when a person is ours, our bids for a person with several companies, and the words for the window.
+   - **A person's name in the search is written** (v2.9323, 2026-12-04): the name finds the person under *Builders on permits* and opens their page (`personSearch.ts`).
+   - **Left to do:** *Also files for 2 other companies* on a company's profile, and the first look on the live site.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
+   - **The box is written** (v2.9325, 2026-12-04): **Who holds the work, by company** under the clock on Market, the ten names with the most dollars declared over all five cities, each with its two bars, and the line of what part is ours (`builderHolders.ts`, `WhoHoldsByCompany`). Six small picks nobody was asked about are in its fragment, each with its undo.
+   - **Left to do:** the first look on the live site.
 6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
 
 ## How to verify

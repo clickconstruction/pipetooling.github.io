@@ -320,6 +320,8 @@ const PAGE_DOORS: readonly Door[] = [
   p({ label: 'The Bridge', where: 'Bridge', words: ['bridge', 'where the company stands', 'weakest link', 'monday sheet', 'the link', 'collect desk'], to: '/bridge', gate: ownerOrDev }),
   // Punch list #466 (step 2): our plumbing permits beside every other plumber's. The Bridge's own door. The robots' page answers to *scoreboard* too, as *Robot scoreboard*.
   p({ label: 'The Scoreboard', where: 'Bridge · our place among the plumbers', words: ['scoreboard', 'our place', 'plumbers ranked', 'permits ranked', 'who pulls the most permits', 'market share', 'competitors'], to: '/scoreboard', gate: ownerOrDev }),
+  // Punch list #463 (step 3): the chain from Prospects to Paid. The robots' page answers to *console* too, as *Robot console*.
+  p({ label: 'The Console', where: 'Bridge · the chain from Prospects to Paid', words: ['console', 'the console', 'supply chain', 'the chain', 'flowchart', 'what waits on a robot', 'what waits on a person', 'backlog', 'robots and people'], to: '/console', gate: ownerOrDev }),
   p({ label: 'Punch list', where: 'Settings · the board', words: ['punch list', 'to-dos', 'todos', 'the board', 'to do list', 'mock-ups'], to: PUNCH_LIST_PATH, gate: (v) => canOpenPunchList(v.role) }),
   p({ label: 'Projects', where: 'Projects', words: ['projects', 'project workflow', 'workflows', 'project'], to: '/projects', gate: officeOrSuper }),
   p({ label: 'New project', kind: 'window', where: 'Projects · the project form', words: ['add project', 'create project', 'new project'], to: '/projects/new', gate: officeOrSuper }),

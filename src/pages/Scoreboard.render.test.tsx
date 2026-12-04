@@ -141,6 +141,24 @@ describe('The Scoreboard page (punch list #466, step 2)', () => {
     expect(screen.getByTestId('scoreboard-our-names').textContent).toContain('No counted permit carries a name that is ours.')
   })
 
+  it('opens under the Bridge\'s row of tabs, with The Scoreboard lit as its one top heading (step 3)', async () => {
+    await open()
+    await screen.findByTestId('scoreboard-our-place')
+    const row = screen.getByRole('navigation', { name: 'The Bridge and its sister pages' })
+    expect(within(row).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['The Bridge', '/bridge'],
+      ['The Scoreboard', '/scoreboard'],
+      ['The Punch list', '/punch-list'],
+    ])
+    const here = within(row).getByRole('link', { name: 'The Scoreboard' })
+    expect(here.getAttribute('aria-current')).toBe('page')
+    const tops = screen.getAllByRole('heading', { level: 1 })
+    expect(tops).toHaveLength(1)
+    expect(tops[0]!.contains(here)).toBe(true)
+    // The row is the first thing the page draws.
+    expect(screen.getByTestId('scoreboard-page').firstElementChild).toBe(row)
+  })
+
   it('says the count is not on the database yet before the read exists', async () => {
     io.loadScoreboardDoc.mockResolvedValue(null)
     await open()

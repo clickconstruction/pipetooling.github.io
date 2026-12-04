@@ -1,6 +1,7 @@
 import type { OverheadSessionDetailLine } from './overheadDailyLabor'
 import type { OverheadPeoplePartsInput, OverheadPeopleTable } from './overheadPeopleTable'
 import { OVERHEAD_PEOPLE_NO_PERSON_LABEL, overheadPeopleDisplayName } from './overheadPeopleTable'
+import { isOverheadSplitLine } from './overheadBidSplit'
 
 /**
  * "Behind the cell" (v2.3264): the lines that add up to one cell of People →
@@ -153,8 +154,9 @@ function sessionLine(l: OverheadSessionDetailLine): OverheadCellSessionLine {
     wageUsdPerHour: l.wageUsdPerHour ?? (l.missingWage || !(l.hours > 0) ? null : l.laborUsd / l.hours),
     approved: l.approved ?? true,
     missingWage: l.missingWage,
-    long: l.hours > OVERHEAD_LONG_SESSION_HOURS,
-    stray: l.hours > 0 && l.hours < OVERHEAD_STRAY_PUNCH_HOURS,
+    // A line the split made is not a punch: it is never a forgotten clock out, and never a stray tap.
+    long: !isOverheadSplitLine(l) && l.hours > OVERHEAD_LONG_SESSION_HOURS,
+    stray: !isOverheadSplitLine(l) && l.hours > 0 && l.hours < OVERHEAD_STRAY_PUNCH_HOURS,
     weekend: isWeekend(l.workDate),
     clockedInAt: l.clockedInAt ?? null,
     clockedOutAt: l.clockedOutAt ?? null,

@@ -8,6 +8,7 @@
  *   - `none`: nobody on this side does the step.
  *   - `note` and `fact`: work that makes no line. A robot that answers when asked, or the crews out today.
  *   - `no_count`: a line the app keeps no count of yet. The chain says so, and step 7 gives each its count.
+ *   - `not_wired`: a line the app counts on another page, which the Console does not read yet (step 3 goes a band at a time).
  *   - `unread`: a line with a reader that has not answered, or that failed.
  *   - `clear`: read, and nothing waits.
  *   - `line`: read, with its count.
@@ -39,6 +40,7 @@ export type SideLoad =
   | { kind: 'none'; words: string }
   | { kind: 'note' | 'fact'; words: string; state: RobotState | null }
   | { kind: 'no_count'; words: string; door: ConsoleDoor | null }
+  | { kind: 'not_wired'; words: string; door: ConsoleDoor | null }
   | { kind: 'unread'; words: string; door: ConsoleDoor | null }
   | { kind: 'clear'; words: string; state: RobotState | null; door: ConsoleDoor | null }
   | {
@@ -57,6 +59,8 @@ export type SideLoad =
 
 export const NOTHING_WORDS: Record<ConsoleSideKey, string> = { robots: 'Nothing here for a robot', people: 'Nothing here for a person' }
 export const NO_COUNT_WORDS: Record<ConsoleSideKey, string> = { robots: 'Not read yet', people: 'No count yet' }
+/** A line counted on another page that the Console does not read yet. The press still opens the page that counts it. */
+export const NOT_WIRED_WORDS: Record<ConsoleSideKey, string> = { robots: 'Not read yet', people: 'Not read here yet' }
 export const UNREAD_WORDS = 'Reading…'
 export const CLEAR_WORDS: Record<ConsoleSideKey, string> = { robots: 'Caught up. Nothing in line.', people: 'Nothing waiting.' }
 
@@ -77,13 +81,18 @@ export function fullestLines(chain: readonly ConsoleBand[], reads: ConsoleReads)
   return out
 }
 
+/** The readers the page has given a read. With no list, every named reader counts as wired. */
+export type WiredReaders = ReadonlySet<string> | null | undefined
+const isWired = (reader: string, wired: WiredReaders): boolean => wired == null || wired.has(reader)
+
 /** One side of one step, as it is drawn. */
-export function sideLoad(step: ConsoleStep, side: ConsoleSideKey, reads: ConsoleReads, fullest: Record<ConsoleSideKey, number>): SideLoad {
+export function sideLoad(step: ConsoleStep, side: ConsoleSideKey, reads: ConsoleReads, fullest: Record<ConsoleSideKey, number>, wired?: WiredReaders): SideLoad {
   const s = sideOf(step, side)
   if (s.kind === 'none') return { kind: 'none', words: NOTHING_WORDS[side] }
   const read = reads.get(sideKey(step.key, side))
   if (s.kind === 'note' || s.kind === 'fact') return { kind: s.kind, words: s.words, state: read?.state ?? null }
   if (s.reader == null) return { kind: 'no_count', words: NO_COUNT_WORDS[side], door: s.door }
+  if (!isWired(s.reader, wired)) return { kind: 'not_wired', words: NOT_WIRED_WORDS[side], door: s.door }
   if (!read) return { kind: 'unread', words: UNREAD_WORDS, door: s.door }
   const count = countOf(read)
   if (count === 0) return { kind: 'clear', words: CLEAR_WORDS[side], state: read.state ?? null, door: s.door }
@@ -124,12 +133,14 @@ export type ConsoleTiles = {
   noCount: number
   /** Lines with a reader that have not answered. While any is out, the tiles' sums are still growing. */
   unread: number
+  /** Lines the app counts on another page that the Console does not read yet. */
+  notWired: number
 }
 
 const older = (a: string | null, b: string | null | undefined): string | null => (b && (!a || b < a) ? b : a)
 
-export function consoleTiles(chain: readonly ConsoleBand[], reads: ConsoleReads): ConsoleTiles {
-  const out: ConsoleTiles = { robots: { inLine: 0, running: 0, stopped: 0, oldestYmd: null }, people: { waiting: 0, steps: 0, oldestYmd: null }, noCount: 0, unread: 0 }
+export function consoleTiles(chain: readonly ConsoleBand[], reads: ConsoleReads, wired?: WiredReaders): ConsoleTiles {
+  const out: ConsoleTiles = { robots: { inLine: 0, running: 0, stopped: 0, oldestYmd: null }, people: { waiting: 0, steps: 0, oldestYmd: null }, noCount: 0, unread: 0, notWired: 0 }
   for (const band of chain) {
     for (const step of band.steps) {
       for (const side of ['robots', 'people'] as const) {
@@ -141,6 +152,10 @@ export function consoleTiles(chain: readonly ConsoleBand[], reads: ConsoleReads)
         if (s.kind !== 'line') continue
         if (s.reader == null) {
           out.noCount += 1
+          continue
+        }
+        if (!isWired(s.reader, wired)) {
+          out.notWired += 1
           continue
         }
         if (!read) {

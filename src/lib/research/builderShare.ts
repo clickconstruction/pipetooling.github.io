@@ -135,12 +135,12 @@ export function pressSort(now: BuilderSort, pressed: BuilderSortBy): BuilderSort
 }
 
 /** The mark a lit heading carries, and nothing on the others. */
-export function sortMark(sort: BuilderSort, column: BuilderSortBy): string {
+export function sortMark<K extends string>(sort: { by: K; down: boolean }, column: K): string {
   return sort.by !== column ? '' : sort.down ? ' ▾' : ' ▴'
 }
 
 /** What a heading tells a screen reader about the order. */
-export function ariaSortOf(sort: BuilderSort, column: BuilderSortBy): 'ascending' | 'descending' | 'none' {
+export function ariaSortOf<K extends string>(sort: { by: K; down: boolean }, column: K): 'ascending' | 'descending' | 'none' {
   return sort.by !== column ? 'none' : sort.down ? 'descending' : 'ascending'
 }
 

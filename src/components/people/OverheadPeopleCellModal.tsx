@@ -16,6 +16,7 @@ import {
   type OverheadPeopleCellModel,
 } from '../../lib/overheadPeopleCellModel'
 import type { OverheadSessionDetailLine } from '../../lib/overheadDailyLabor'
+import { isOverheadSplitLine } from '../../lib/overheadBidSplit'
 import type { OverheadPeoplePartsInput, OverheadPeopleTable } from '../../lib/overheadPeopleTable'
 import { USERS_TAB_PAY_LENS_PATH } from '../../lib/people/usersTabLens'
 import { MoneyText } from '../Money'
@@ -63,11 +64,20 @@ const punchBand = (l: Extract<OverheadCellLine, { kind: 'session' }>): string =>
   return Number.isFinite(inMs) && Number.isFinite(outMs) ? formatDenverTimeRangeSameDay(inMs, outMs) : `${l.hours.toFixed(2)} h`
 }
 
+/** ' · 3 punches' for a group's real punches, and ' · 2 split onto bids' for the office hours the split moved there (punch list #475). */
+function punchWords(lines: ReadonlyArray<OverheadCellLine>): string {
+  const split = lines.filter((l) => isOverheadSplitLine(l)).length
+  const punches = lines.length - split
+  return `${punches > 0 ? ` · ${punches} punch${punches === 1 ? '' : 'es'}` : ''}${split > 0 ? ` · ${split} split onto ${split === 1 ? 'a bid' : 'bids'}` : ''}`
+}
+
 /** One person-day: the day's total on the row, every punch inside it in clock order. */
 function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerson: boolean; bidLabelById: ReadonlyMap<string, string> }) {
   const rates = [...new Set(d.punches.map((p) => p.wageUsdPerHour).filter((r): r is number => r != null))]
   const rate = rates.length === 1 ? `$${rates[0]!.toFixed(2)}/h` : rates.length > 1 ? `${rates.length} rates` : '—'
   const notes = [...new Set(d.punches.map((p) => p.notes).filter((n): n is string => !!n))]
+  // Office hours split onto a bid draw beside the punches and are not punches (punch list #475).
+  const punchCount = d.punches.filter((p) => !isOverheadSplitLine(p)).length
   return (
     <tr>
       <td style={{ ...td, textAlign: 'left', color: 'var(--text-700)', verticalAlign: 'top' }}>{formatStagesNextDateLabel(d.ymd)}</td>
@@ -86,7 +96,7 @@ function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerso
         {d.pending ? <span style={chipWarn}>awaiting approval</span> : null}
         {d.stray > 0 ? <span style={chipMuted}>{d.stray} stray {d.stray === 1 ? 'punch' : 'punches'}</span> : null}
         {d.weekend ? <span style={chipMuted}>weekend</span> : null}
-        {d.punches.length > 1 ? <span style={{ ...chipMuted, background: 'transparent', color: 'var(--text-faint)' }}>{d.punches.length} punches</span> : null}
+        {punchCount > 1 ? <span style={{ ...chipMuted, background: 'transparent', color: 'var(--text-faint)' }}>{punchCount} punches</span> : null}
         {notes.length > 0 ? <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.78rem' }}>{notes.join(' · ')}</div> : null}
       </td>
       <td style={{ ...td, verticalAlign: 'top' }}>{d.hours.toFixed(2)} h</td>
@@ -275,7 +285,7 @@ export function OverheadPeopleCellModal({ table, person, unattributed, column, l
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', padding: '0.35rem 0 0.2rem', borderBottom: '1px solid var(--border-strong)', flexWrap: 'wrap' }}>
                           <span style={{ fontWeight: 600, fontSize: '0.86rem' }}>{pool ? g.title : `Week of ${formatStagesNextDateLabel(g.key)}`}</span>
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                            {sec.kind === 'parts' ? `${g.lines.length} purchase${g.lines.length === 1 ? '' : 's'}` : `${(g.days ?? []).length} day${(g.days ?? []).length === 1 ? '' : 's'} · ${g.lines.length} punch${g.lines.length === 1 ? '' : 'es'}`}
+                            {sec.kind === 'parts' ? `${g.lines.length} purchase${g.lines.length === 1 ? '' : 's'}` : `${(g.days ?? []).length} day${(g.days ?? []).length === 1 ? '' : 's'}${punchWords(g.lines)}`}
                             {g.hours > 0 ? ` · ${g.hours.toFixed(1)} h` : ''}
                             {g.flagged > 0 ? <span style={{ color: 'var(--text-amber-800)' }}> · {g.flagged} to review</span> : null}
                           </span>

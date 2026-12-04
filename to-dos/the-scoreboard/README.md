@@ -2,7 +2,7 @@
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
 group: ready
-status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search
+status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search · step 3's tab built 2026-12-04 (v2.9329), second in the Bridge's row, with no place on it yet
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -12,7 +12,7 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: Step 3. The tab beside The Bridge, with our place on it. Card #463's row of tabs is built, so nothing holds it.
+next: Step 4. Our place by month: a table, the morning's one row, the line on the third tile and the places moved. The tab's pill reads that row, so our place rides the tab from this step.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held
@@ -135,7 +135,9 @@ Kept current by whoever builds. Read this first.
   - **Picked with a call unanswered, not one of the seven: an irrigation, gas, sewer or backflow permit is not counted.** San Antonio files them under plumbing: of 23,339 plumbing permits in twelve months, 9,106 are general plumbing permits and 6,302 are irrigation. The pick is the rule the skim, Builders and the Market read by, a building's own plumbing permit. The foot of the page counts what it left out. **To undo it:** `countsAsPlumbing` in `scoreboardRead.ts` is one predicate, and the function leaves nothing out by type, so no migration is owed either way.
   - **Where the page differs from the drawing.** Two tiles, not three: *Our place by month*, the places moved under our place and the list's *Moved* column are step 4's. Whom a plumber plumbs most for comes from the year's commercial jobs, since a plumber's own permit names no builder. A plumber's name is not a press yet.
   - **The plan's row for step 2 also names the robots' lens on Bids** (`src/lib/bids/bidsLenses.ts`). It is renamed *Robot scoreboard*, call 6, in a change of its own (#10816).
-- **Step 3, the tab: not built, and nothing holds it.** Card #463's step 1 made the row of tabs (v2.9256, `src/lib/bridge/sisterPages.ts`). The pill needs a small read of its own: the page's read is a year of permits, too much for a tab drawn on three other pages. Step 4's row a month would serve it.
+- **Step 3, the tab: built** (v2.9329, 2026-12-04). *The Scoreboard* is the second tab of the Bridge's row (`src/lib/bridge/sisterPages.ts`), drawn for whoever may open the page (`canOpenScoreboard` in `src/lib/scoreboard/scoreboardAccess.ts`, the line the page gates itself by). The page draws the row first, and its lit tab is its one heading. On a phone the three tabs read *Bridge*, *Scoreboard*, *Punch list* and end at 273 px of 343.
+  - **Our place is not on the tab yet.** The page's read is a year of permits, too much for a tab drawn on three other pages. Step 4's row a month is what the pill reads, so the pill comes with step 4.
+  - **For card #463's Console tab:** three tabs leave 70 px of a 375 px phone's row, and *Console* at this type is about 83 px wide. Four tabs do not fit one line as the row is drawn today.
 - **Step 4, our place by month: not built.** A table and a row a month. Call 7 is answered, so it waits on nothing.
 
 ## How to verify

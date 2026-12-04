@@ -15,26 +15,27 @@ The first line under the tabs says today's date and the pay week. That line also
 
 The line under it says [what the Bridge leaves out](#what-the-bridge-leaves-out).
 
-A row of tabs sits at the top of the page. The row joins the Bridge to the [Punch list](/punch-list). Read [The row of tabs](#the-row-of-tabs).
+A row of tabs sits at the top of the page. The row joins the Bridge to the [Scoreboard](/scoreboard) and the [Punch list](/punch-list). Read [The row of tabs](#the-row-of-tabs).
 
 The Bridge is for the owner and devs. A dev lands here when they open the app or sign in. Press **Dashboard** in the header to see your day. You can also open the Bridge from the compass icon in the header, or **Bridge** in the ☰ menu. The page’s address is `/bridge`.
 
 ## The row of tabs
 
-The Bridge and the Punch list share one row of tabs. The row sits at the top left of both pages.
+The Bridge, the Scoreboard and the Punch list share one row of tabs. The row sits at the top left of each page.
 
 :::example The row with the Bridge open
 
-{{button:blue|The Bridge}} The Punch list
+{{button:blue|The Bridge}} The Scoreboard The Punch list
 
 :::
 
 - The blue tab is the page you are on. The blue tab is also the page's name.
+- Press **The Scoreboard** to open the [Scoreboard](/scoreboard). That page is [our place among the plumbers](/help/see-our-place-among-the-plumbers).
 - Press **The Punch list** to open the [Punch list](/punch-list).
-- Press **The Bridge** on the Punch list to come back.
+- Press **The Bridge** on either page to come back.
 - Each tab is a page with its own address. The Back button of your browser returns to the tab before.
-- The compass icon in the header stays lit on both pages.
-- On a phone the tabs read **Bridge** and **Punch list**.
+- The compass icon in the header stays lit on every page of the row.
+- On a phone the tabs read **Bridge**, **Scoreboard** and **Punch list**.
 - You see a tab only for a page you can open.
 
 ## The first screen

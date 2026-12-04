@@ -34,6 +34,7 @@ LATER="$(ls supabase/migrations/*_permit_first_plumbing_day.sql)"
 RULE="$(ls supabase/migrations/*_permit_building_plumbing_only.sql)"
 EVERY_CITY="$(ls supabase/migrations/*_research_builders_v2.sql)"
 SCOREBOARD="$(ls supabase/migrations/*_scoreboard_permits.sql)"
+PEOPLE="$(ls supabase/migrations/*_research_builder_contacts.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -67,6 +68,8 @@ done
 psql_as postgres -f - < "$EVERY_CITY" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $EVERY_CITY"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 # The Scoreboard's read is a function of its own too, and a second run must change nothing.
 psql_as postgres -f - < "$SCOREBOARD" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $SCOREBOARD"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+# The People side's read is a function of its own as well, and a second run must change nothing.
+psql_as postgres -f - < "$PEOPLE" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $PEOPLE"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/permit_skim/20_scenario.sql 2>&1 || true)"
 if ! grep -q "permit_skim PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"
