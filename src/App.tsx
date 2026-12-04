@@ -42,6 +42,7 @@ const Banking = lazy(() => import('./pages/Banking'))
 const Materials = lazy(() => import('./pages/Materials'))
 const Quickfill = lazy(() => import('./pages/Quickfill'))
 const Bridge = lazy(() => import('./pages/Bridge'))
+const Scoreboard = lazy(() => import('./pages/Scoreboard'))
 const GcProjects = lazy(() => import('./pages/GcProjects'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Training = lazy(() => import('./pages/Training'))
@@ -495,6 +496,8 @@ function AppContent() {
           <Route path="banking" element={<Banking />} />
           <Route path="quickfill" element={<RoutePageBoundary><Quickfill /></RoutePageBoundary>} />
           <Route path="bridge" element={<RoutePageBoundary><Bridge /></RoutePageBoundary>} />
+          {/* The Scoreboard (punch list #466): our permits beside every other plumber's. The owner and a dev, as the Bridge. */}
+          <Route path="scoreboard" element={<RoutePageBoundary><Scoreboard /></RoutePageBoundary>} />
           <Route path="gc" element={<RoutePageBoundary><GcProjects /></RoutePageBoundary>} />
           <Route path="messages" element={<RoutePageBoundary><Messages /></RoutePageBoundary>} />
           {/* A training course, read at the person's own pace (punch list #111): the lessons ride in this lazy chunk. */}
