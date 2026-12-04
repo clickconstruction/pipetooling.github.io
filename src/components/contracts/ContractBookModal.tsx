@@ -677,9 +677,11 @@ export function ContractBookModal({
     applyEditFields(opening.kept?.fields ?? opening.own)
     startMarkFor.current = opening.kept ? { paperId: row.id, mark: libraryFormMark(opening.own) } : null
     // Kept words carry the stamp of the paper they were typed over: a save since then holds this form's save.
-    formPaperStamp.current = opening.kept ? opening.kept.paperStamp : (row.updated_at ?? null)
-    formOpenedAudience.current = opening.own.audience
-    setWordsPredatePaper(opening.kept != null && opening.paperSavedSince)
+    const predates = opening.kept != null && opening.paperSavedSince
+    formPaperStamp.current = opening.kept?.paperStamp ?? row.updated_at ?? null
+    // The audience the paper held when the words were typed is known only while no save came since.
+    formOpenedAudience.current = predates ? null : opening.own.audience
+    setWordsPredatePaper(predates)
     lastOver.current = null
     setBroughtBack(opening.kept ? { paperId: row.id, keptAt: opening.kept.keptAt, savedSince: opening.paperSavedSince } : null)
     setHeldSave(null)
@@ -698,6 +700,10 @@ export function ContractBookModal({
     formPaperStamp.current = editingRow.updated_at ?? null
     formOpenedAudience.current = paperFormFields(editingRow).audience
     setWordsPredatePaper(false)
+    // The form holds the saved paper now: a hold or a failed save was about the words just put aside.
+    lastOver.current = null
+    setHeldSave(null)
+    setSaveFailure(null)
     setBroughtBack(null)
     setFormTurn((n) => n + 1)
     editForm.current?.focus()
@@ -711,9 +717,14 @@ export function ContractBookModal({
     applyEditFields(words.fields)
     startMarkFor.current = { paperId: editingId, mark: libraryFormMark(paperFormFields(editingRow)) }
     // The words keep the stamp of the paper they were typed over, so a save since then holds this form's save.
-    formPaperStamp.current = words.paperStamp
-    formOpenedAudience.current = paperFormFields(editingRow).audience
-    setWordsPredatePaper(paperSavedSince(words, editingRow))
+    const predates = paperSavedSince(words, editingRow)
+    formPaperStamp.current = words.paperStamp ?? editingRow.updated_at ?? null
+    formOpenedAudience.current = predates ? null : paperFormFields(editingRow).audience
+    setWordsPredatePaper(predates)
+    // Another set of words: a hold, a failed save and a save agreed to were about the set that left the form.
+    lastOver.current = null
+    setHeldSave(null)
+    setSaveFailure(null)
     setBroughtBack(null)
     setFormTurn((n) => n + 1)
     editForm.current?.focus()
@@ -841,6 +852,9 @@ export function ContractBookModal({
         return
       }
       setHeldSave(null)
+      // The paper this save writes over is the one just read. If the save lands without its audience, the next try
+      // finds every other box as the form holds them, and the audience as this read found it.
+      if (verdict.fresh) formOpenedAudience.current = paperFormFields(verdict.fresh).audience
       // A kept paper keeps the tags that say where its words came from: the Tags box never held them.
       // A copy keeps the tag that says which paper it was copied from: the Tags box never held it either.
       // Read from the paper as it stands now, so a save written over another keeps the tags that one set.

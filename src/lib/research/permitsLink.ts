@@ -8,6 +8,7 @@
  * a person picks is. No React, no Supabase.
  */
 import { permitCity } from '../../../supabase/functions/_shared/permitCities'
+import { builderKeyOf } from '../../../supabase/functions/_shared/permitLookup'
 
 const VIEW = 'view'
 const LOOKS = 'looks'
@@ -75,6 +76,19 @@ export function lookAlikesHref(city: string | null | undefined): string {
 /** A company's profile: Builders, with the name's key. It reads every city, so it names none. */
 export function builderProfileHref(builderKey: string): string {
   return `/prospects?${new URLSearchParams({ tab: 'permits', [VIEW]: 'builders', [BUILDER]: builderKey }).toString()}`
+}
+
+/** The source Pursue writes on a lead it makes from a permit (`leadFromPermit`). */
+export const PERMIT_LEAD_SOURCE = 'A permit'
+
+/**
+ * The calling deck's press on a lead that came from a permit (punch list #465, way in 3): its company's
+ * profile, by the key its name makes. Null for any other lead, and for a name that makes no key.
+ */
+export function leadProfileHref(lead: { source?: string | null; company_name?: string | null }): string | null {
+  if ((lead.source ?? '').trim() !== PERMIT_LEAD_SOURCE) return null
+  const key = builderKeyOf(lead.company_name)
+  return key ? builderProfileHref(key) : null
 }
 
 /** Market, in a city when one is named. */

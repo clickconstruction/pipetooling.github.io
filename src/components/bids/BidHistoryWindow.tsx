@@ -16,7 +16,9 @@ import {
   type BidHistoryTab,
 } from '../../lib/bids/bidHistory'
 import { loadBidHistory, loadBidOnTheClock, loadBidRemovedRows, loadBidUndoUnseen, loadCanEditBid, putBackBidChange, removeBidAddedRows, restoreBidRemovedRow } from '../../lib/bids/loadBidHistory'
-import { BID_ON_THE_CLOCK_LABEL, BID_ON_THE_CLOCK_LEAD, bidOnTheClockCountWords, bidOnTheClockLines, type BidOnTheClockRow } from '../../lib/bids/bidOnTheClock'
+import { BID_ON_THE_CLOCK_LABEL, BID_ON_THE_CLOCK_LEAD, bidOnTheClockCountWords, bidOnTheClockHoursWords, bidOnTheClockLines, type BidOnTheClockRow } from '../../lib/bids/bidOnTheClock'
+import type { BidHoursRow } from '../../lib/bids/bidHours'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import {
   BID_HISTORY_PUT_BACK_EVENT,
@@ -125,7 +127,7 @@ export function BidHistoryWindow({
   /** What hangs on count rows outside the ledger, read before Undo removes any. A test stands one in. */
   loadUnseen?: (countRowIds: ReadonlyArray<string>) => Promise<Map<string, BidUndoUnseen>>
   /** The bid's kept days with the names of their people, read once when the window opens. A test stands one in. */
-  loadOnClock?: (bidId: string) => Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string> }>
+  loadOnClock?: (bidId: string) => Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string>; hours?: BidHoursRow[] }>
   now?: () => Date
 }) {
   const [rows, setRows] = useState<BidHistoryRow[] | null>(null)
@@ -142,7 +144,7 @@ export function BidHistoryWindow({
   const [removed, setRemoved] = useState<BidRemovedRow[]>([])
   const [canEdit, setCanEdit] = useState(false)
   // The bid's kept days, and whether the chip that shows them is on.
-  const [onClock, setOnClock] = useState<{ rows: BidOnTheClockRow[]; names: Record<string, string> } | null>(null)
+  const [onClock, setOnClock] = useState<{ rows: BidOnTheClockRow[]; names: Record<string, string>; hours?: BidHoursRow[] } | null>(null)
   const [clockOn, setClockOn] = useState(false)
   // What hangs outside the ledger on the count rows the Undo plans would remove, keyed by those ids.
   const [unseen, setUnseen] = useState<{ key: string; read: Map<string, BidUndoUnseen> | 'failed' } | null>(null)
@@ -302,7 +304,8 @@ export function BidHistoryWindow({
         })
       : emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'changes', query: search }), { onPress: () => setSearch('') })
   const authors = useMemo(() => bidHistoryAuthors(actions), [actions])
-  const clockLines = useMemo(() => bidOnTheClockLines(onClock?.rows ?? [], (id) => onClock?.names[id], todayYmdInAppTz(now())), [onClock, now])
+  const clockLines = useMemo(() => bidOnTheClockLines(onClock?.rows ?? [], (id) => onClock?.names[id], todayYmdInAppTz(now()), onClock?.hours ?? []), [onClock, now])
+  const clockHours = useMemo(() => bidOnTheClockHoursWords(clockLines), [clockLines])
   const showClock = clockOn && clockLines.length > 0
   const tabsPresent = useMemo(() => BID_HISTORY_TABS.filter((t) => actions.some((a) => a.rows.some((r) => bidHistoryTabOf(r) === t.key))), [actions])
   const otherBids = useMemo(() => new Set((rows ?? []).filter((r) => r.bidId !== bid.id).map((r) => r.bidNumber ?? 'an adopted bid')), [rows, bid.id])
@@ -480,9 +483,11 @@ export function BidHistoryWindow({
                         <span style={{ flex: '0 0 6.5rem', color: 'var(--text-700)', whiteSpace: 'nowrap' }}>{l.day}</span>
                         <span style={{ flex: '1 1 6rem', minWidth: 0, overflowWrap: 'anywhere' }}>{l.did}</span>
                         <span style={{ flex: '0 0 8.5rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{l.size}</span>
+                        <span style={{ flex: '0 0 6rem', textAlign: 'right', whiteSpace: 'nowrap' }} title={l.seenOnly ? 'Seen time only: this day was kept before 2 Dec 2026' : undefined}>{l.hours ? <WorkedOutValue>{l.hours}</WorkedOutValue> : null}</span>
                       </li>
                     ))}
                   </ul>
+                  {clockHours ? <p style={{ margin: 0, fontSize: '0.8125rem', color: 'var(--text-700)' }}>{clockHours}.</p> : null}
                   <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-faint)' }}>{bidOnTheClockCountWords(clockLines)}.</p>
                 </section>
               ) : actions.length > 0 ? (

@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
-import type { TeamLaborBidRow } from '../../utils/teamLabor'
+import type { BidLaborRow } from '../../utils/teamLaborBidHours'
+import { bidHoursSeenOnlyLine } from '../../lib/bids/bidHours'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { formatCurrency } from '../../lib/format'
 import type { BidAssignedCosts } from '../../lib/bids/bidAssignedCosts'
@@ -66,7 +67,7 @@ const SETTINGS_BACKFILL_HREF = '/settings?tab=settings-data#settings-bid-job-bac
 const jobWindowHref = (jobId: string) => `/jobs?jobDetail=${jobId}`
 type BidsBidCostsTabProps = {
   bids: BidWithBuilder[]
-  teamLaborData: TeamLaborBidRow[]
+  teamLaborData: BidLaborRow[]
   /** Costs migrated onto bids (v2.1165 mirrors), keyed by bid id. */
   bidAssignedCosts: Map<string, BidAssignedCosts>
   onSelectBid: (bid: BidWithBuilder) => void
@@ -105,6 +106,8 @@ export function BidsBidCostsTab({ bids, teamLaborData, bidAssignedCosts, onSelec
 
   const bidById = useMemo(() => new Map(bids.map((b) => [b.id, b])), [bids])
   const laborByBid = useMemo(() => new Map(teamLaborData.map((r) => [r.bidId, r])), [teamLaborData])
+  // Days kept before the times of day were kept hold seen time only, and the lead says how many (punch list #475).
+  const seenOnlyLine = useMemo(() => bidHoursSeenOnlyLine(teamLaborData.reduce((n, r) => n + (r.seenOnlyDays ?? 0), 0)), [teamLaborData])
   const rows = useMemo(() => buildPursuitRows({ bids, laborByBid, assignedByBid: bidAssignedCosts }), [bids, laborByBid, bidAssignedCosts])
 
   const inWindow = useMemo(() => pursuitRowsInWindow(rows, filter.window, todayYmd, filter.showRobots), [rows, filter.window, filter.showRobots, todayYmd])
@@ -195,7 +198,7 @@ export function BidsBidCostsTab({ bids, teamLaborData, bidAssignedCosts, onSelec
       <h2 style={{ margin: '0 0 0.25rem', fontSize: '1.25rem' }}>Bid Costs</h2>
       <p style={{ margin: '0 0 0.75rem', color: 'var(--text-muted)', fontSize: '0.875rem' }}>
         {lens === 'pursuit'
-          ? <>What it costs us to bid: clocked estimating time{showDollars ? ' at recorded wages' : ''}, plus card charges and materials moved onto a bid from a job (Edit Job → Delete → Reassign). Robot bids and bids with no time are folded.</>
+          ? <>What it costs us to bid: clocked estimating time{showDollars ? ' at recorded wages' : ''}, with a day's office hours split onto the bids kept at clock out, plus card charges and materials moved onto a bid from a job (Edit Job → Delete → Reassign). Robot bids and bids with no time are folded.{seenOnlyLine ? ` ${seenOnlyLine}.` : ''}</>
           : lens === 'cost-to-win'
             ? <>What bidding costs and what it wins, by estimator or by GC. Counts and values read every bid in the window; {showDollars ? 'spend and ' : ''}hours read the bids someone clocked against. Click a row to open the ledger for that {group === 'estimator' ? 'person' : 'GC'}.</>
             : lens === 'bid-vs-actual'

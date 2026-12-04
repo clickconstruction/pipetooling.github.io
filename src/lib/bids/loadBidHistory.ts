@@ -6,6 +6,7 @@ import { BID_HISTORY_PAGE, bidHistoryRowFromRpc, type BidHistoryRow, type BidHis
 import { bidRemovedRowFromRpc, type BidPutBackResult, type BidRemovedRow, type BidRemovedRpcRow, type BidRestoreResult } from './bidHistoryPutBack'
 import { BID_UNDO_UNSEEN_NONE, BID_UNDO_UNSEEN_TABLES, type BidUndoUnseen } from './bidHistoryUndo'
 import type { BidOnTheClockRow } from './bidOnTheClock'
+import { readBidHours, type BidHoursRow } from './bidHours'
 import { fetchUserDisplayNames } from '../userDisplayNames'
 
 /**
@@ -136,7 +137,12 @@ export async function loadBidOnTheClock(
   bidId: string,
   client: SupabaseClient<Database> = supabase,
   loadNames: (ids: string[]) => Promise<ReadonlyArray<{ id: string; name: string }>> = fetchUserDisplayNames,
-): Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string> }> {
+): Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string>; hours: BidHoursRow[] }> {
+  // The hours are read beside the kept days, and a failed read of them leaves the days as they were.
+  const hoursRead = client.rpc('list_bid_hours', { p_bid_ids: [bidId] }).then(
+    (res) => (res.error ? [] : readBidHours(res.data)),
+    () => [] as BidHoursRow[],
+  )
   const { data, error } = await client
     .from('bid_day_entries')
     .select('user_id, work_date, source, seen_seconds, tabs, changes')
@@ -154,8 +160,9 @@ export async function loadBidOnTheClock(
     tabs: r.tabs,
     changes: r.changes,
   }))
-  const ids = [...new Set(rows.map((r) => r.userId).filter(Boolean))]
+  const hours = await hoursRead
+  const ids = [...new Set([...rows.map((r) => r.userId), ...hours.map((h) => h.userId ?? '')].filter(Boolean))]
   const names: Record<string, string> = {}
   if (ids.length > 0) for (const n of await loadNames(ids)) names[n.id] = n.name
-  return { rows, names }
+  return { rows, names, hours }
 }

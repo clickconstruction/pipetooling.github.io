@@ -8,7 +8,7 @@ import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/up
 import { updateRefused } from '../lib/refusedWrite'
 import type { RoughLineDbRow } from '../lib/bids/takeoffOrderRounding'
 import { combinedMaterials } from '../lib/bids/bidMaterials'
-import { loadTeamLaborDataForBids, type TeamLaborBidRow } from '../utils/teamLabor'
+import { loadBidLaborWithHours, type BidLaborRow } from '../utils/teamLaborBidHours'
 import { loadBidAssignedCosts } from '../lib/bids/loadBidAssignedCosts'
 import type { BidAssignedCosts } from '../lib/bids/bidAssignedCosts'
 import { pickActiveVersion, deriveActivePricingId, coverLetterPricingTarget, resolveTaggedVersion, versionSwitchStillActive } from '../lib/bids/pickActiveVersion'
@@ -142,7 +142,7 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
   const [pricingOtherRows, setPricingOtherRows] = useState<CostEstimateOtherRow[]>([])
 
   // --- Team labor (clocked) used in Pricing cost breakdown ---
-  const [teamLaborDataForBids, setTeamLaborDataForBids] = useState<TeamLaborBidRow[]>([])
+  const [teamLaborDataForBids, setTeamLaborDataForBids] = useState<BidLaborRow[]>([])
   // --- Costs assigned to bids (v2.1165 mirrors), shown on the Bid Costs tab ---
   const [bidAssignedCosts, setBidAssignedCosts] = useState<Map<string, BidAssignedCosts>>(new Map())
 
@@ -1547,7 +1547,7 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
 
   useEffect(() => {
     if (activeTab !== 'pricing' && activeTab !== 'labor' && activeTab !== 'bid-costs') return
-    loadTeamLaborDataForBids(supabase).then(setTeamLaborDataForBids).catch(() => setTeamLaborDataForBids([]))
+    loadBidLaborWithHours(supabase).then(setTeamLaborDataForBids).catch(() => setTeamLaborDataForBids([]))
   }, [activeTab])
 
   // Assigned costs are only rendered on Bid Costs, so only load them there.

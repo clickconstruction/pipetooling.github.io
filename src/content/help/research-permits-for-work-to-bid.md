@@ -231,7 +231,9 @@ Four numbers come next. The first counts the jobs open now. The second is its sh
 
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 
-Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page.
+Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page. On the calling deck, a lead that came from a permit has the same press.
+
+The app's search finds a company too. Press ⌘K or Ctrl+K and type the company's name. The company is a row under **Builders on permits**. Press the row to open its page.
 
 ### Mark a builder
 

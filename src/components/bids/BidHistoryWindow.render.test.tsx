@@ -14,6 +14,7 @@ import type { BidHistoryRow } from '../../lib/bids/bidHistory'
 import { BID_HISTORY_PUT_BACK_EVENT, type BidPutBackResult, type BidRemovedRow, type BidRestoreResult } from '../../lib/bids/bidHistoryPutBack'
 import { BID_UNDO_UNSEEN_NONE, type BidUndoUnseen } from '../../lib/bids/bidHistoryUndo'
 import type { BidOnTheClockRow } from '../../lib/bids/bidOnTheClock'
+import type { BidHoursRow } from '../../lib/bids/bidHours'
 
 afterEach(cleanup)
 
@@ -46,7 +47,7 @@ async function open(
     canEdit?: boolean
     removeAdded?: (table: string, ids: ReadonlyArray<string>) => Promise<number>
     loadUnseen?: (ids: ReadonlyArray<string>) => Promise<Map<string, BidUndoUnseen>>
-    loadOnClock?: (bidId: string) => Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string> }>
+    loadOnClock?: (bidId: string) => Promise<{ rows: BidOnTheClockRow[]; names: Record<string, string>; hours?: BidHoursRow[] }>
   } = {},
 ) {
   renderWithProviders(
@@ -382,6 +383,22 @@ describe('BidHistoryWindow · On the clock (punch list #469, step 5)', () => {
     names: { 'u-dana': 'Dana Whitlock', 'u-ben': 'Ben Arroyo' },
   })
 
+  it('a line says the hours on the clock, hours clocked onto the bid make lines of their own, and the list adds them up (punch list #475)', async () => {
+    const hrs = (over: Partial<BidHoursRow>): BidHoursRow => ({ kind: 'split', bidId: 'b-1', userId: 'u-dana', personId: 'p-dana', personName: 'Dana Whitlock', workDate: '2026-10-06', seconds: 12750, basis: 'timed', ...over })
+    const d = await open(undefined, undefined, undefined, undefined, {
+      loadOnClock: async () => ({ ...(await onClock()), hours: [hrs({}), hrs({ kind: 'clocked', basis: 'clocked', userId: null, workDate: '2026-10-05', seconds: 7200 })] }),
+    })
+    fireEvent.click(within(d).getByRole('button', { name: 'On the clock' }))
+    const list = within(d).getByRole('region', { name: 'On the clock' })
+    expect(within(list).getAllByRole('listitem').map((li) => [...li.children].map((c) => c.textContent).join(' | '))).toEqual([
+      'Ben Arroyo | Wed, Oct 7 | opened |  | ',
+      'Dana Whitlock | Tue, Oct 6 | priced | 50 minutes seen | 3 h 33 min',
+      'Dana Whitlock | Mon, Oct 5 | clocked onto the bid |  | 2 h',
+    ])
+    expect(within(list).getByText('5 h 33 min on the clock.')).toBeTruthy()
+    expect(within(list).queryByText(/\$/)).toBeNull()
+  })
+
   it('no kept day, no chip', async () => {
     const d = await open()
     expect(within(d).queryByRole('button', { name: 'On the clock' })).toBeNull()
@@ -392,10 +409,11 @@ describe('BidHistoryWindow · On the clock (punch list #469, step 5)', () => {
     fireEvent.click(within(d).getByRole('button', { name: 'On the clock' }))
     const list = within(d).getByRole('region', { name: 'On the clock' })
     expect(within(list).getAllByRole('listitem').map((li) => [...li.children].map((c) => c.textContent).join(' | '))).toEqual([
-      'Ben Arroyo | Wed, Oct 7 | opened | ',
-      'Dana Whitlock | Tue, Oct 6 | priced | 50 minutes seen',
+      'Ben Arroyo | Wed, Oct 7 | opened |  | ',
+      'Dana Whitlock | Tue, Oct 6 | priced | 50 minutes seen | ',
     ])
     expect(within(list).getByText('2 days kept by 2 people.')).toBeTruthy()
+    expect(within(list).queryByText(/on the clock\./)).toBeNull()
     expect(within(list).queryByRole('button')).toBeNull()
     expect(within(d).queryByText('Changed Lav-1 price')).toBeNull()
     expect(within(d).queryByRole('searchbox')).toBeNull()

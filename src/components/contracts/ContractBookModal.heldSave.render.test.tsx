@@ -14,6 +14,8 @@ const db = vi.hoisted(() => ({
   fresh: null as unknown,
   /** What the save function answers with. */
   rpcError: null as unknown,
+  /** What the write of the audience, the save's second call, answers with. */
+  updateError: null as unknown,
   rpc: [] as Array<{ name: string; args: Record<string, unknown> }>,
   updates: [] as unknown[],
 }))
@@ -31,7 +33,7 @@ vi.mock('../../lib/supabase', () => {
     b.single = () => Promise.resolve({ data: null, error: null })
     b.maybeSingle = () => Promise.resolve({ data: null, error: null })
     // A read of the paper's own table answers with the paper as it stands. Every other read is empty.
-    b.then = (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) => Promise.resolve({ data: table === 'contract_template_documents' && !wrote && db.fresh ? [db.fresh] : [], error: null, count: 0 }).then(ok, no)
+    b.then = (ok: (v: unknown) => unknown, no: (e: unknown) => unknown) => Promise.resolve({ data: table === 'contract_template_documents' && !wrote && db.fresh ? [db.fresh] : [], error: wrote ? db.updateError : null, count: 0 }).then(ok, no)
     return b
   }
   return {
@@ -113,6 +115,7 @@ beforeEach(() => {
   localStorage.clear()
   db.fresh = null
   db.rpcError = null
+  db.updateError = null
   db.rpc.length = 0
   db.updates.length = 0
 })
@@ -242,13 +245,34 @@ describe('a save reads the paper first', () => {
   })
 
   it('a save that changed only a tag is held too, though the words are the same', async () => {
-    db.fresh = theirs({ book_body_html: SITE.book_body_html, tags: ['north'] })
+    // The paper already holds the form's name, words, format and link. Only the tag is someone else's.
+    db.fresh = theirs({ book_body_html: SITE.book_body_html, tags: ['north'], canonical_document_url: 'https://example.com/paper' })
     openBook()
     fireEvent.click(press('Edit ZZ Test site rules'))
     fireEvent.change(screen.getByLabelText('Canonical document URL (optional)'), { target: { value: 'https://example.com/paper' } })
     fireEvent.click(press('Save'))
     await waitFor(() => expect(held()).not.toBeNull())
     expect(saves()).toHaveLength(0)
+  })
+
+  it('a save agreed to that landed without its audience goes on at Retry, and is not held as someone else’s', async () => {
+    db.fresh = theirs({ audience: 'customer' })
+    openBook()
+    editAndSave('Placeholder words. My line.')
+    await waitFor(() => expect(held()).not.toBeNull())
+    // The words land and the audience call loses the signal.
+    db.updateError = new TypeError('Failed to fetch')
+    fireEvent.click(press(HELD_SAVE_WORDS.saveOver))
+    await screen.findByText(SAVE_NOT_SENT_WORDS.offline)
+    expect(saves()).toHaveLength(1)
+    // The paper now holds the form's words under a newer stamp, and the audience the other save set.
+    db.fresh = theirs({ book_body_html: 'Placeholder words. My line.', audience: 'customer', updated_at: '2026-12-04T14:20:00+00:00' })
+    db.updateError = null
+    fireEvent.click(press('Retry'))
+    await waitFor(() => expect(document.querySelector('[data-testid="contract-book-edit-form"]')).toBeNull())
+    expect(held()).toBeNull()
+    expect(saves()).toHaveLength(2)
+    expect(db.updates[db.updates.length - 1]).toEqual({ audience: 'staff' })
   })
 })
 
@@ -288,6 +312,31 @@ describe('words kept on the computer, typed before the paper was saved again', (
     expect(saves()).toHaveLength(0)
     unmount()
     expect(stored().b1?.live?.paperStamp).toBe(OPENED)
+  })
+
+  it('kept words that change the audience alone are held against a save that set another audience', async () => {
+    const words = { fields: { name: SITE.document_name, body: SITE.book_body_html, format: 'plain', tags: '', audience: 'sub', secrecy: false, link: '', versionDate: '' }, keptAt: '2026-12-01T10:00:00.000Z', paperStamp: OPENED }
+    localStorage.setItem(typedWordsStorageKey(SMOKE_AUTH_USER_ID), JSON.stringify({ b1: { live: words } }))
+    const now = { ...SITE, audience: 'customer', updated_at: THEIRS }
+    db.fresh = now
+    openBook(() => {}, undefined, [now])
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.click(press('Save'))
+    await waitFor(() => expect(held()).not.toBeNull())
+    expect(saves()).toHaveLength(0)
+    expect(db.updates).toHaveLength(0)
+  })
+
+  it('Put my words aside after a hold takes the hold’s panel away with the words', async () => {
+    keep('live')
+    db.fresh = NEWER
+    openBook(() => {}, undefined, [NEWER])
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.click(press('Save'))
+    await waitFor(() => expect(held()).not.toBeNull())
+    fireEvent.click(press(/Put my words aside/))
+    expect(held()).toBeNull()
+    expect(editBox().value).toBe(NEWER.book_body_html)
   })
 })
 
