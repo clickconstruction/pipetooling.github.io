@@ -235,6 +235,8 @@ The page holds only what the permits say. Nothing about a private person is look
 
 The side you are on is part of the address. So is a person's page. Copy the address to send either one to a teammate. Press **Back to People** to return to the list.
 
+The app's search finds a person too. Press ⌘K or Ctrl+K and type the person's name. The person is a row under **Builders on permits**. The row says who they file for. Press the row to open their page.
+
 ### Open a company's page
 
 Press a builder's name on the list. Its page opens in place of the list. The page covers every city the company files in.
