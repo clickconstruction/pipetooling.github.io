@@ -2147,7 +2147,7 @@ the queue counts a past day still held (deposits · contracts · billing) are re
 
 ### Scores (People → Review · the team scorecard)
 People → Review → **Scores** (`?tab=scores`, punch list #360: **v2.7325** the tab, **v2.7347** a bid says when it cannot be scored, **v2.7361** the target on Pricing rules, **v2.7365** the read on the server, **v2.7369** the estimator's own row, **v2.7370** a sent bid judged by the labor it went out with, **v2.7397** the fixes from the walk at every width): the team's two numbers over one window (**Last 4 weeks** · **Last 8 weeks** · **Last 90 days**), one formula each, both held to the **hurdle** (`PeopleScoresTab.tsx`, kernels in `src/lib/scorecard/`).
-It is not the superintendents' **Scoreboard** beside it in the Review group (*Projects board* below), nor the Development page's Scoreboard, nor the robots' Scoreboard lens on Bids.
+It is not the superintendents' **Scoreboard** beside it in the Review group (*Projects board* below), nor the Development page's Scoreboard, nor the robots' lens on Bids, which reads **Robot scoreboard** since v2.9313 so that *The Scoreboard* names one page (punch list #466, call 6).
 The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`canSeeScoreboardTab`).
 
 - **The hurdle** (`hurdle.ts`): break-even, the window's overhead pool over the same window's paid field hours, plus the **target** profit per paid field hour.
