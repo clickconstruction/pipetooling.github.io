@@ -90,7 +90,9 @@ describe('HeaderGlobalSearch — the box for every role', () => {
     fireEvent.change(box, { target: { value: '1418' } })
     await pastTheDebounce()
     await waitFor(() => expect(screen.getByText(/No matches\./).textContent).toBe('No matches. The box looks in pages, settings and guides.'))
-    expect(rpc).not.toHaveBeenCalled()
+    // One read and no more: the builders on permits, whose pages an estimator may open (punch list #465). No job, bid or customer read.
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith('research_builders_v2', expect.anything())
   })
 
   it('an estimator sees a guide for everyone without its Go there, since the Pipeline is not a door for the role', async () => {

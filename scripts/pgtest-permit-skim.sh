@@ -18,7 +18,8 @@
 # *_builders_customer_id_dropped); only the building's own plumbing permit closes a job, on every read (migration
 # *_permit_building_plumbing_only, which runs last and twice: the two files before it pair any plumbing permit); Builders reads
 # every city at once with the dollars declared, and one city of that read is the old read (migration *_research_builders_v2, which
-# also runs twice); the count adds up; a helper reads and marks nothing; the fences reached both tables and anon
+# also runs twice); the Scoreboard reads every plumbing permit of the cities asked for in one value, with the commercial
+# jobs research_permits names a plumber on (migration *_scoreboard_permits, which runs twice too); the count adds up; a helper reads and marks nothing; the fences reached both tables and anon
 # runs none of the new functions. It raises on its first failed assertion and ends with "permit_skim PASSED".
 # PGTEST_KEEP=1 leaves the container up. Needs docker; the SQL beds workflow runs it from scripts/sql-beds.txt. Never
 # touches prod.
@@ -32,6 +33,7 @@ WRITES="$(ls supabase/migrations/*_builders_customer_id_dropped.sql)"
 LATER="$(ls supabase/migrations/*_permit_first_plumbing_day.sql)"
 RULE="$(ls supabase/migrations/*_permit_building_plumbing_only.sql)"
 EVERY_CITY="$(ls supabase/migrations/*_research_builders_v2.sql)"
+SCOREBOARD="$(ls supabase/migrations/*_scoreboard_permits.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -63,6 +65,8 @@ for _ in 1 2; do
 done
 # Builders' read of every city is a function of its own, made after the rule: a second run must change nothing.
 psql_as postgres -f - < "$EVERY_CITY" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $EVERY_CITY"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+# The Scoreboard's read is a function of its own too, and a second run must change nothing.
+psql_as postgres -f - < "$SCOREBOARD" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $SCOREBOARD"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/permit_skim/20_scenario.sql 2>&1 || true)"
 if ! grep -q "permit_skim PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"

@@ -53394,6 +53394,19 @@ export type Database = {
           table_name: string
         }[]
       }
+      list_bid_hours: {
+        Args: { p_bid_ids: string[] }
+        Returns: {
+          basis: string
+          bid_id: string
+          kind: string
+          person_id: string
+          person_name: string
+          seconds: number
+          user_id: string
+          work_date: string
+        }[]
+      }
       list_bid_job_account_strip: {
         Args: { p_bid_ids: string[] }
         Returns: {

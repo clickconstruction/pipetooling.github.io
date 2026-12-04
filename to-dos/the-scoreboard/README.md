@@ -2,7 +2,7 @@
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
 group: ready
-status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · nothing on screen yet
+status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -12,7 +12,7 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: Step 2. The page at `/scoreboard`. Calls 2 to 7 are answered and step 1's kernel is built.
+next: Step 3. The tab beside The Bridge, with our place on it. Card #463's row of tabs is built, so nothing holds it.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held
@@ -129,9 +129,14 @@ Smallest first. Each step is one pull request with its release note and its frag
 Kept current by whoever builds. Read this first.
 
 - **Step 1, the kernel: built** (v2.9235, 2026-12-02). `src/lib/scoreboard/scoreboard.ts` and `plumbersCounted` in `permitMarketShape.ts`. Nothing on screen.
-- **Step 2, the page: not built.** Calls 2 to 6 are answered, so nothing holds it. It must also settle what the card leaves to check: whether the plumbing permits themselves are read, or only the building permits that carry a plumber. The kernel takes either as a list of `ScorePermit`.
-- **Step 3, the tab: not built.** It waits on card #463's step 1, which makes the row of tabs.
-- **Step 4, our place by month: not built.** A table and a row a month. Call 7 is answered, so it waits only on the page.
+- **Step 2, the page: built** (v2.9310, 2026-12-04). `src/pages/Scoreboard.tsx` at `/scoreboard`, over `scoreboardRead.ts` and `scoreboardIo.ts`. Opened by its address, the search and Settings → Dev doors. Guide `see-our-place-among-the-plumbers`.
+  - **What the card left to check is settled: the plumbing permits themselves are read.** In San Antonio three in four plumbing permits are a trade's own permit, on a number no building permit carries (the read of 2026-12-03). A plumbing row on a building's own number names the building's applicant, never the plumber, so such a row counts for nobody.
+  - **The read (v2.9309, 2026-12-04, a migration alone).** `scoreboard_permits(p_cities, p_since)` hands the page every plumbing permit of the cities in one value, grouped, with the city's own type on each entry, and the commercial jobs as `research_permits` names their plumber. A year is 27,067 permits, so a read a page at a time would be 27 requests.
+  - **Picked with a call unanswered, not one of the seven: an irrigation, gas, sewer or backflow permit is not counted.** San Antonio files them under plumbing: of 23,339 plumbing permits in twelve months, 9,106 are general plumbing permits and 6,302 are irrigation. The pick is the rule the skim, Builders and the Market read by, a building's own plumbing permit. The foot of the page counts what it left out. **To undo it:** `countsAsPlumbing` in `scoreboardRead.ts` is one predicate, and the function leaves nothing out by type, so no migration is owed either way.
+  - **Where the page differs from the drawing.** Two tiles, not three: *Our place by month*, the places moved under our place and the list's *Moved* column are step 4's. Whom a plumber plumbs most for comes from the year's commercial jobs, since a plumber's own permit names no builder. A plumber's name is not a press yet.
+  - **The plan's row for step 2 also names the robots' lens on Bids** (`src/lib/bids/bidsLenses.ts`). It is renamed *Robot scoreboard*, call 6, in a change of its own (#10816).
+- **Step 3, the tab: not built, and nothing holds it.** Card #463's step 1 made the row of tabs (v2.9256, `src/lib/bridge/sisterPages.ts`). The pill needs a small read of its own: the page's read is a year of permits, too much for a tab drawn on three other pages. Step 4's row a month would serve it.
+- **Step 4, our place by month: not built.** A table and a row a month. Call 7 is answered, so it waits on nothing.
 
 ## How to verify
 

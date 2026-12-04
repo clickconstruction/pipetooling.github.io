@@ -285,7 +285,7 @@ export function BidsRobotScoreboardTab({
   }
 
   if (loadError) {
-    return <div style={{ color: 'var(--text-red-700)', padding: '1rem 0' }}>Scoreboard failed to load: {loadError}</div>
+    return <div style={{ color: 'var(--text-red-700)', padding: '1rem 0' }}>The Robot scoreboard failed to load: {loadError}</div>
   }
   if (scores === null || shadows === null) {
     return <div style={{ color: 'var(--text-muted)', padding: '1rem 0' }}>Loading scoreboard…</div>

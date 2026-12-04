@@ -51,7 +51,7 @@ describe('BidsLensBar', () => {
 
   it('draws the Robots pills with the DEV mark on the dev ones', () => {
     render(<BidsLensBar lenses={robotLenses({ role: 'dev', activeTab: 'robot-queue', mirrorCount: 12, auditsPending: 3 })} activeKey="robot-queue" onSelect={() => {}} />)
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Robot Board · 12', 'Audits · 3', 'Scoreboard', 'Queue DEV', 'Console DEV'])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Robot Board · 12', 'Audits · 3', 'Robot scoreboard', 'Queue DEV', 'Console DEV'])
     expect(screen.getByRole('button', { name: 'Queue DEV' }).style.fontWeight).toBe('700')
   })
 
