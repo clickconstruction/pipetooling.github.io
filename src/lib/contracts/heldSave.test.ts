@@ -86,6 +86,12 @@ describe('a save that changed only a fact of the paper', () => {
     expect(saveVerdict({ fresh, openedStamp: OPENED, agreedStamp: null, mine: form, openedAudience: 'staff' }).kind).toBe('go')
   })
 
+  it('holds for a save that only put the paper on the template shelf, or took it off', () => {
+    expect(saveVerdict({ fresh: row({ ...landedWords, tags: ['shelf:template'] }), openedStamp: OPENED, agreedStamp: null, mine, openedAudience: 'staff' }).kind).toBe('held')
+    expect(saveVerdict({ fresh: row(landedWords), openedStamp: OPENED, agreedStamp: null, mine: { ...mine, template: true }, openedAudience: 'staff' }).kind).toBe('held')
+    expect(saveVerdict({ fresh: row({ ...landedWords, tags: ['shelf:template'] }), openedStamp: OPENED, agreedStamp: null, mine: { ...mine, template: true }, openedAudience: 'staff' }).kind).toBe('go')
+  })
+
   it('reads the form’s own save, landed without its audience, as its own', () => {
     const form: LibraryFormFields = { ...mine, audience: 'sub' }
     // The save function wrote the words and the second call, the audience, did not land.

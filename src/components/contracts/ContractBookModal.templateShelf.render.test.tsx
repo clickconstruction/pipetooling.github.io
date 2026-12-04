@@ -63,8 +63,8 @@ const STARTED = doc({ id: 'st', document_name: 'ZZ Test gate rules', sequence_or
 const PLAIN = doc()
 const SHELF = [PLAIN, TEMPLATE, STARTED]
 
-function ui(docs: ContractBookTemplateDocument[], over: { onQuickSend?: (name: string) => void; onPickEntry?: () => void } = {}) {
-  return <ContractBookModal open embedded onClose={() => {}} templates={PACKETS} templateDocuments={docs} onSaved={() => {}} onQuickSend={over.onQuickSend} onPickEntry={over.onPickEntry} />
+function ui(docs: ContractBookTemplateDocument[], over: { onQuickSend?: (name: string) => void; onPickEntry?: () => void; onUnsaved?: (held: boolean) => void } = {}) {
+  return <ContractBookModal open embedded onClose={() => {}} templates={PACKETS} templateDocuments={docs} onSaved={() => {}} onQuickSend={over.onQuickSend} onPickEntry={over.onPickEntry} onUnsaved={over.onUnsaved} />
 }
 const box = (label: string) => screen.getByLabelText(label) as HTMLInputElement
 const tick = () => screen.getByRole('checkbox', { name: 'Keep it on the template shelf' }) as HTMLInputElement
@@ -251,6 +251,27 @@ describe('Start from, on a new paper', () => {
     expect(box('Library body (optional)').value).toBe('Template placeholder words.')
     expect(box('Document name').value).toBe('ZZ Test dock rules')
     expect(screen.queryByTestId('contract-book-start-from')).toBeNull()
+  })
+
+  it('a name typed before the pick is still the form’s change, so the library asks before it closes on it', async () => {
+    const onUnsaved = vi.fn()
+    const lastTold = () => onUnsaved.mock.calls[onUnsaved.mock.calls.length - 1]?.[0] as boolean | undefined
+    renderWithProviders(ui(SHELF, { onUnsaved }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    fireEvent.change(box('Document name'), { target: { value: 'ZZ Test dock rules' } })
+    fireEvent.change(box('Start from'), { target: { value: 'tp' } })
+    await waitFor(() => expect(lastTold()).toBe(true))
+    await new Promise((done) => setTimeout(done, 30))
+    expect(lastTold()).toBe(true)
+  })
+
+  it('a start with nothing typed before it holds nothing unsaved', async () => {
+    const onUnsaved = vi.fn()
+    const lastTold = () => onUnsaved.mock.calls[onUnsaved.mock.calls.length - 1]?.[0] as boolean | undefined
+    renderWithProviders(ui(SHELF, { onUnsaved }))
+    fireEvent.click(screen.getByRole('button', { name: 'Start a paper from this: ZZ Test rules template' }))
+    await new Promise((done) => setTimeout(done, 30))
+    expect(lastTold()).not.toBe(true)
   })
 
   it('a paper picked there opens as its copy', () => {

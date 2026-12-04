@@ -640,7 +640,8 @@ export function ContractBookModal({
     const typedName = addDocumentName
     const pickedPacket = addTemplateId
     const typedPacketName = addNewPacketName
-    openCopyPanel(row)
+    // The form starts from the copy as it opens, so a name or a packet kept from before the pick reads as its change.
+    addStartMark.current = openCopyPanel(row)
     if (typedName.trim()) setAddDocumentName(typedName)
     if (pickedPacket) {
       setAddTemplateId(pickedPacket)
@@ -823,11 +824,12 @@ export function ContractBookModal({
         name: trimmedName,
         body: bodyStored ?? '',
         format: editBookFormat,
-        tags: tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(parseCommaTags(editTagsStr)))).join(', '),
+        tags: tagsWithoutTemplate(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(parseCommaTags(editTagsStr))))).join(', '),
         audience: editAudience,
         secrecy: editSecrecy && canBeSecrecyPaper(editAudience),
         link: editCanonicalUrl.trim(),
         versionDate: editVersionDate.trim(),
+        template: editTemplate && copyRefusal(editingRow) == null,
       }
       const read = await withSupabaseRetry<ContractBookTemplateDocument[] | null>(
         async () => supabase.from('contract_template_documents').select(CONTRACT_BOOK_COLUMNS).eq('id', editingId),
