@@ -22,12 +22,16 @@ import { LibraryLostChanges } from './LibraryLostChanges'
  * `readLost` is what the form would lose (finding 793): the ask reads it at the press, as it reads `readUnsaved`,
  * and lists it under its words, one changed box a line, the old words and then the new. It is the same window on
  * every road into it, so the list shows on each. The form's own **Cancel** comes through `askBefore` too.
+ *
+ * `onDrop` is told when **Close without saving** is pressed, before the press's own act (punch list #459, step 5):
+ * the form's words are kept on this computer as they are typed, and the person has just said to drop them.
  */
 export function useLibraryCloseAsk(
   open: boolean,
   readUnsaved: () => boolean,
   onClose: () => void,
   readLost?: () => LibraryFormChange[],
+  onDrop?: () => void,
 ): { asking: boolean; askClose: () => void; askBefore: (act: () => void) => void; ask: ReactNode } {
   const [asking, setAsking] = useState(false)
   /** What the form would lose, read as the ask opened. */
@@ -61,8 +65,9 @@ export function useLibraryCloseAsk(
     waiting.current = null
     from.current = null
     setAsking(false)
+    onDrop?.()
     act?.()
-  }, [])
+  }, [onDrop])
 
   // The cursor goes back once the confirm is gone, so a person who kept editing types on where they were.
   useEffect(() => {

@@ -37,8 +37,12 @@ import { PaperWordsWithRead } from './PaperWordsWithRead'
 import { AddABlank } from './AddABlank'
 import { PaperWordsBox } from './PaperWordsBox'
 import { useLibraryCloseAsk } from './LibraryCloseAsk'
-import { libraryFormChanges, libraryFormMark, libraryFormUnsaved, type LibraryFormChange, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
+import { libraryFormChanges, libraryFormMark, libraryFormUnsaved, type LibraryFormChange, type LibraryFormFields, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
 import { SaveChangesNote } from './SaveChangesNote'
+import { useOptionalAuth } from '../../hooks/useAuth'
+import { paperFormFields, wordsMayBeKept, wordsToOpenOn } from '../../lib/contracts/typedWords'
+import { TypedWordsAsideLine, TypedWordsBack, TypedWordsQuietLine, TypedWordsRowNote } from './LibraryTypedWords'
+import { useLibraryTypedWords } from './useLibraryTypedWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 // On a line of its own, apart from the kept-paper import above: another change in flight adds an import right under that one.
@@ -79,9 +83,10 @@ type ContractBookModalProps = {
   /**
    * Told when the Add or Edit form holds words that are not saved, and when it no longer does (finding 755), so the
    * window around the library asks before it closes. `lost` reads what the form would lose, for that ask to list
-   * (finding 793): it is read at the press, never kept from a draw.
+   * (finding 793): it is read at the press, never kept from a draw. `forget` drops the words the form kept on this
+   * computer (punch list #459, step 5): the ask calls it on **Close without saving**.
    */
-  onUnsaved?: (held: boolean, lost: () => LibraryFormChange[]) => void
+  onUnsaved?: (held: boolean, lost: () => LibraryFormChange[], forget?: () => void) => void
   /**
    * The window round the library's own ask (finding 757). A press here that would replace a changed form, **Edit**
    * or **Make a copy** on another row or **Add Contract**, goes through it, so the one window asks for the tab
@@ -274,6 +279,15 @@ export function ContractBookModal({
   /** Counts each time a form is opened, so a form opened again on the same paper reads as a new form (finding 755). */
   const [formTurn, setFormTurn] = useState(0)
   const [formStart, setFormStart] = useState<LibraryFormStart | null>(null)
+  // Words typed into an Edit form are kept on this computer until they are saved (punch list #459, step 5), so a
+  // tab closed or a page read again, which never reach the ask, lose nothing. The next **Edit** opens on them.
+  const typedWords = useLibraryTypedWords(useOptionalAuth()?.user?.id ?? null, open)
+  /** The saved paper's own mark, for an Edit form that opened on kept words: the form starts from the paper, so the kept words are its change. */
+  const startMarkFor = useRef<{ paperId: string; mark: string } | null>(null)
+  /** The paper's last save as the words in the form first read it. Kept words carry theirs, so a save in between shows. */
+  const formPaperStamp = useRef<string | null>(null)
+  /** The Edit form that opened on kept words, for the panel that says so. */
+  const [broughtBack, setBroughtBack] = useState<{ paperId: string; keptAt: string; savedSince: boolean } | null>(null)
   /** Phones (v2.1413): title on its own line, chips under it, centered action row — the inline header wraps raggedly there. */
   const narrowViewport = useNarrowViewport660()
 
@@ -379,6 +393,7 @@ export function ContractBookModal({
       setFindTyped('')
       setSendAfterSave(null)
       setHistoryId(null)
+      setBroughtBack(null)
     }
   }, [open])
 
@@ -386,13 +401,17 @@ export function ContractBookModal({
   // the first draw of a form, after the press that opened it has set every box, so a copy's words and a paper's own
   // are where a form starts and neither is a change.
   const formKey = addPanelOpen ? `add:${formTurn}` : editingId ? `edit:${editingId}:${formTurn}` : null
+  /** Every box of the Edit form as it stands. */
+  const editFields: LibraryFormFields = { name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate }
   const formMark = addPanelOpen
     ? libraryFormMark({ name: addDocumentName, body: addBody, format: addBookFormat, tags: addTagsStr, audience: addAudience, secrecy: addSecrecy, link: addCanonicalUrl, versionDate: addVersionDate, packet: addTemplateId, newPacket: addNewPacketName })
     : editingId
-      ? libraryFormMark({ name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate })
+      ? libraryFormMark(editFields)
       : null
   useEffect(() => {
-    setFormStart(formKey != null && formMark != null ? { key: formKey, mark: formMark } : null)
+    // An Edit form opened on kept words starts from the saved paper, so the kept words read as its change.
+    const from = !addPanelOpen && editingId != null && startMarkFor.current?.paperId === editingId ? startMarkFor.current.mark : null
+    setFormStart(formKey != null && formMark != null ? { key: formKey, mark: from ?? formMark } : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once as a form opens: what it holds later is the change
   }, [formKey])
   const unsaved = open && libraryFormUnsaved(formStart, formKey, formMark)
@@ -407,9 +426,19 @@ export function ContractBookModal({
   // Told as the draw lands, not after it (finding 771): a close pressed right after a letter reads this answer, so
   // it has to be the one the letter made. A layout effect runs inside the draw's own commit.
   const unsavedNow = useRef(false)
+  // The words an Edit form kept on this computer are dropped by **Close without saving**: the ask calls this at the
+  // press, whichever window asks. The paper is read at the press, as the answer above is.
+  const editingNow = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    editingNow.current = addPanelOpen ? null : editingId
+  }, [addPanelOpen, editingId])
+  const forgetTypedWords = typedWords.forgetLive
+  const forgetOpenForm = useCallback(() => {
+    if (editingNow.current) forgetTypedWords(editingNow.current)
+  }, [forgetTypedWords])
   useLayoutEffect(() => {
     unsavedNow.current = unsaved
-    onUnsaved?.(unsaved, readLost)
+    onUnsaved?.(unsaved, readLost, forgetOpenForm)
     return () => {
       unsavedNow.current = false
       onUnsaved?.(false, readLost)
@@ -418,7 +447,26 @@ export function ContractBookModal({
   }, [unsaved])
   const readUnsaved = useCallback(() => unsavedNow.current, [])
   // Opened by itself, this window asks before it closes on a changed form. Inside the library the window round it asks.
-  const closeAsk = useLibraryCloseAsk(open && !embedded, readUnsaved, onClose, readLost)
+  const closeAsk = useLibraryCloseAsk(open && !embedded, readUnsaved, onClose, readLost, forgetOpenForm)
+
+  // Kept as the words change, and dropped once the form reads as the saved paper again. A secrecy paper's words
+  // are never kept on a computer, and ticking the box drops what was.
+  const editIsOpen = open && !addPanelOpen && editingId != null
+  const formStarted = formStart != null && formStart.key === formKey
+  const mayKeepWords = editIsOpen && wordsMayBeKept(editingRow?.tags, editFields)
+  const keepTypedWordsSoon = typedWords.keepSoon
+  useEffect(() => {
+    if (!editIsOpen || !editingId || !formStarted) return
+    if (!unsaved || !mayKeepWords) {
+      forgetTypedWords(editingId)
+      return
+    }
+    keepTypedWordsSoon(editingId, { fields: editFields, paperStamp: formPaperStamp.current })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `formMark` is every box of `editFields` as one word
+  }, [editIsOpen, editingId, formStarted, unsaved, mayKeepWords, formMark, forgetTypedWords, keepTypedWordsSoon])
+  // A form left by a road that never asked, the window closed from outside or the page gone, keeps what it held.
+  const flushTypedWords = typedWords.flush
+  useEffect(() => () => flushTypedWords(), [editingId, open, flushTypedWords])
   // A press that opens another form over a changed one asks first (finding 757), through the library's ask when
   // this list stands inside it. With nothing changed the press acts at once.
   const beforeReplacing = embedded && askBefore ? askBefore : closeAsk.askBefore
@@ -536,27 +584,65 @@ export function ContractBookModal({
     copyOpenedFrom.current = { id: row.id, page: Boolean(version) }
   }
 
+  /** Sets every box of the Edit form. */
+  function applyEditFields(f: LibraryFormFields) {
+    setEditDocumentName(f.name)
+    setEditBody(f.body)
+    setEditBookFormat(parseContractBodyFormat(f.format))
+    // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
+    setEditTagsStr(f.tags)
+    setEditSecrecy(f.secrecy)
+    setEditAudience(f.audience === 'customer' ? 'customer' : f.audience === 'sub' ? 'sub' : 'staff')
+    setEditCanonicalUrl(f.link)
+    setEditVersionDate(f.versionDate)
+  }
+
   function startEdit(row: ContractBookTemplateDocument) {
     setBookEntryDeleteConfirmOpen(false)
     setFormTurn((n) => n + 1)
     setEditingId(row.id)
     setViewingId(null)
-    setEditDocumentName(row.document_name)
-    setEditBody(row.book_body_html ?? '')
-    setEditBookFormat(parseContractBodyFormat(row.book_body_format))
+    // Words typed here before and never saved are what the form opens on (punch list #459, step 5). The form still
+    // starts from the saved paper, so they read as its change: Save keeps them and the ask lists them.
+    const opening = wordsToOpenOn(typedWords.read(), row)
+    if (opening.stale) typedWords.forgetLive(row.id)
+    applyEditFields(opening.kept?.fields ?? opening.own)
+    startMarkFor.current = opening.kept ? { paperId: row.id, mark: libraryFormMark(opening.own) } : null
+    formPaperStamp.current = opening.kept ? opening.kept.paperStamp : (row.updated_at ?? null)
+    setBroughtBack(opening.kept ? { paperId: row.id, keptAt: opening.kept.keptAt, savedSince: opening.paperSavedSince } : null)
     setEditFactsOpen(false)
-    // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
-    setEditTagsStr(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).join(', '))
-    setEditSecrecy(isSecrecyPaper(row.tags))
-    setEditAudience(row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff')
-    setEditCanonicalUrl(row.canonical_document_url?.trim() ?? '')
-    setEditVersionDate(row.book_version_date ?? '')
     setError(null)
     setAddPanelOpen(false)
   }
 
+  /** **Put my words aside**: the form opens on the saved paper, and the words stay one press away. */
+  function putTypedWordsAside() {
+    if (!editingId || !editingRow) return
+    typedWords.putAside(editingId, { fields: editFields, paperStamp: formPaperStamp.current })
+    applyEditFields(paperFormFields(editingRow))
+    startMarkFor.current = null
+    formPaperStamp.current = editingRow.updated_at ?? null
+    setBroughtBack(null)
+    setFormTurn((n) => n + 1)
+    editForm.current?.focus()
+  }
+
+  /** **Bring my words back**: the set put aside goes to the form. Unsaved words the form holds are put aside in its place. */
+  function bringTypedWordsBack() {
+    if (!editingId || !editingRow) return
+    const words = typedWords.bringBack(editingId, unsaved && mayKeepWords ? { fields: editFields, paperStamp: formPaperStamp.current } : null)
+    if (!words) return
+    applyEditFields(words.fields)
+    startMarkFor.current = { paperId: editingId, mark: libraryFormMark(paperFormFields(editingRow)) }
+    formPaperStamp.current = words.paperStamp
+    setBroughtBack(null)
+    setFormTurn((n) => n + 1)
+    editForm.current?.focus()
+  }
+
   function cancelEdit() {
     setBookEntryDeleteConfirmOpen(false)
+    setBroughtBack(null)
     setEditingId(null)
     setEditDocumentName('')
     setEditBody('')
@@ -586,6 +672,8 @@ export function ContractBookModal({
       )
       setBookEntryDeleteConfirmOpen(false)
       setViewingId((v) => (v === editingId ? null : v))
+      // The paper is gone, and so are the words this computer kept for it.
+      typedWords.forgetPaper(editingId)
       onSaved()
       showToast(librarySavedWords('deleted', editingRow?.document_name ?? ''), 'success')
       cancelEdit()
@@ -642,6 +730,8 @@ export function ContractBookModal({
         () => supabase.from('contract_template_documents').update({ audience: editAudience }).eq('id', editingId!),
         'update contract book entry audience',
       )
+      // Saved: the library holds the words now, so this computer lets its own go.
+      typedWords.forgetLive(editingId)
       onSaved()
       // Finding 521: the form closes on a save, so the save says it is done.
       showToast(librarySavedWords('saved', trimmedName), 'success')
@@ -1108,6 +1198,8 @@ export function ContractBookModal({
               const hasLoadableContent = hasLibraryBody || hasCanonicalUrl
               const canPreview = contractBodyHasRenderableDisplay(row.book_body_html, row.book_body_format)
               const keptWords = keptRowWords(row, templateDocuments)
+              /** What this computer keeps of words typed into this paper's form. */
+              const typedHere = typedWords.store[row.id]
               const entryChips = (
                 <>
                     <span style={badgeStyle}>{tname}</span>
@@ -1132,6 +1224,8 @@ export function ContractBookModal({
                         {keptWords}
                       </span>
                     ) : null}
+                    {/* Words typed into this paper's form and never saved, or put aside, on this computer (punch list #459, step 5). */}
+                    {isEditing ? null : <TypedWordsRowNote paper={typedHere} />}
                     {/* A copy says which paper it was made from, by that paper's name today. */}
                     {copiedFromId(row.tags) ? (
                       <span data-copy-of style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -1397,6 +1491,21 @@ export function ContractBookModal({
                         ) : null}
                         {editPacketWords(templateById.get(row.template_id)?.name).where}
                       </p>
+                      {/* The form opened on words kept on this computer: said on top, with the way back to the saved paper. A form ticked as a secrecy paper since keeps nothing, so it offers no putting aside. */}
+                      {broughtBack?.paperId === row.id && unsaved && mayKeepWords ? (
+                        <TypedWordsBack
+                          keptAt={broughtBack.keptAt}
+                          savedSince={broughtBack.savedSince}
+                          changes={() => (formStart && formMark != null ? libraryFormChanges(formStart.mark, formMark) : [])}
+                          onCarryOn={() => {
+                            setBroughtBack(null)
+                            document.getElementById('contract-book-edit-library-body')?.focus()
+                          }}
+                          onPutAside={putTypedWordsAside}
+                          disabled={saving || deleting}
+                        />
+                      ) : null}
+                      {mayKeepWords && typedHere?.aside ? <TypedWordsAsideLine aside={typedHere.aside} formUnsaved={unsaved} onBringBack={bringTypedWordsBack} disabled={saving || deleting} /> : null}
                       <div>
                         <label htmlFor="contract-book-edit-document-name" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Document name</label>
                         <input id="contract-book-edit-document-name"
@@ -1553,6 +1662,8 @@ export function ContractBookModal({
                       </details>
                       {/* What this save changes, before Save: the paragraphs that differ, and who signed the old words (punch list #459, step 4). */}
                       <SaveChangesNote paper={{ id: row.id, document_name: row.document_name, book_body_html: row.book_body_html ?? null, book_body_format: parseContractBodyFormat(row.book_body_format) }} typedBody={editBody} typedFormat={editBookFormat} />
+                      {/* Unsaved words are kept on this computer as they are typed: the line says so, and when. */}
+                      {unsaved && typedWords.signedIn ? <TypedWordsQuietLine keptAt={typedHere?.live?.keptAt ?? null} mayKeep={mayKeepWords} refused={typedWords.refused} /> : null}
                       {/* Delete… asks first and stands apart on the left. Cancel and Save, the two that leave the form, stand together (finding 420). */}
                       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', width: '100%', gap: '0.5rem' }}>
                         <div style={{ flex: 1, display: 'flex', justifyContent: 'flex-start' }}>

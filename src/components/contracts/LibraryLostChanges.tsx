@@ -14,14 +14,14 @@ const emptyWord: CSSProperties = { fontStyle: 'italic', fontWeight: 400, color: 
  * words and the new with an arrow between. The old side is muted and the new one plain bold, so the eye can run
  * down the values. A long list scrolls inside its own box, so the two presses stay on a phone's screen.
  */
-export function LibraryLostChanges({ changes }: { changes: LibraryFormChange[] }) {
+export function LibraryLostChanges({ changes, label = LIBRARY_LOST_WORDS.list }: { changes: LibraryFormChange[]; /** The list's name where it is not the ask's: words brought back to a form lose nothing (punch list #459, step 5). */ label?: string }) {
   return (
     <ul
       // Said outright: a list drawn with no bullets is read as plain lines by Safari's reader. The box takes the
       // cursor so the keys can scroll it when it is longer than its height.
       role="list"
       tabIndex={0}
-      aria-label={LIBRARY_LOST_WORDS.list}
+      aria-label={label}
       data-library-lost-changes
       style={{ listStyle: 'none', margin: 0, padding: '0.5rem 0.625rem', maxHeight: 'min(40vh, 15rem)', overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg-subtle)', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8125rem', lineHeight: 1.45 }}
     >
