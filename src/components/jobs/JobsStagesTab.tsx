@@ -169,6 +169,7 @@ import { moveAsks, moveMoment } from '../../lib/tellCustomer/moveOffer'
 import type { MoveMoment } from '../../lib/tellCustomer/tellCustomer'
 import GcOnNoticeModal from './GcOnNoticeModal'
 import { useLienDeskData } from '../../hooks/useLienDeskData'
+import { lienDeskFactsMoved, lienDeskFactsOf } from '../../lib/jobs/lienDeskFacts'
 import { useLienWindowReturn } from '../../hooks/useLienWindowReturn'
 import { buildLienDeskMoneyCard, lienDeskCount as lienDeskCountOf } from '../../lib/jobs/lienDeskMoneyCard'
 import { syncLienDeskAfterRecord } from '../../lib/jobs/lienDeskIo'
@@ -1672,6 +1673,16 @@ const JobsStagesTab = forwardRef(function JobsStagesTabInner(
   const [gcNotice, setGcNotice] = useState<{ gcId: string } | null>(null)
   const [gcNoticeRereadKey, setGcNoticeRereadKey] = useState(0)
   const { data: lienDeskData, refetch: refetchLienDesk } = useLienDeskData(lienDeskEligible, forecastTodayYmd, { light: true, hideZzTestJobs: zzTestJobsHiddenForNudges })
+  // Finding 878: the rows' lien chips read this light copy, and it was read again only by the presses that asked. A
+  // reload of the jobs that moved a fact the desk's lists are built on (the day our contract ended, the retainage
+  // held, the GC) reads it again, whoever made the save.
+  const lienDeskFacts = useMemo(() => lienDeskFactsOf(jobs), [jobs])
+  const lienDeskFactsSeenRef = useRef(lienDeskFacts)
+  useEffect(() => {
+    const before = lienDeskFactsSeenRef.current
+    lienDeskFactsSeenRef.current = lienDeskFacts
+    if (lienDeskFactsMoved(before, lienDeskFacts)) refetchLienDesk()
+  }, [lienDeskFacts, refetchLienDesk])
   const lienDeskCount = lienDeskCountOf(lienDeskData?.summary)
   // The Legal desk's doors outside the Collections header (v2.5750): the stage bar's scales and the ☰ menu's
   // Collections row, for the header's own set (`canManageCollections`), with the firm's acts awaiting the office
