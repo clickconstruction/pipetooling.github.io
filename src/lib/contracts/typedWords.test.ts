@@ -76,7 +76,14 @@ describe('paperFormFields', () => {
       link: 'https://example.com/a',
       versionDate: '2026-11-30',
       template: false,
+      secrecyWho: '',
     })
+  })
+
+  it('opens on who signs a ticked paper, and on nothing where nobody chose or the tick is off (punch list #457)', () => {
+    expect(paperFormFields(row({ tags: ['secrecy', 'secrecy-outside-company', 'yard'] }))).toMatchObject({ secrecy: true, secrecyWho: 'outside', tags: 'yard' })
+    expect(paperFormFields(row({ tags: ['secrecy', 'yard'] }))).toMatchObject({ secrecy: true, secrecyWho: '', tags: 'yard' })
+    expect(paperFormFields(row({ tags: ['secrecy-outside-company', 'yard'] }))).toMatchObject({ secrecy: false, secrecyWho: '', tags: 'yard' })
   })
 
   it('keeps the tick out of the Tags box and reads an unknown audience as staff', () => {

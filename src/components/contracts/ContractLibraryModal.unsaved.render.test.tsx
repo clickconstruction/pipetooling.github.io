@@ -145,6 +145,24 @@ describe('the Contract library, closing on unsaved words (finding 755)', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('a new choice of who signs a secrecy paper asks too, by the choice’s own words (punch list #457)', () => {
+    const onClose = vi.fn()
+    renderWithProviders(<ContractLibraryModal open onClose={onClose} templates={any(TEMPLATES)} templateDocuments={any([{ ...BOOK[0], tags: ['secrecy'] }])} assignments={[]} personDocuments={[]} canDeletePeopleContracts onSaved={() => {}} canUseFormStudio={false} />)
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    // The form as it opened holds nothing unsaved.
+    escape()
+    expect(ask()).toBeNull()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    fireEvent.change(screen.getByLabelText('Who signs it'), { target: { value: 'everyone' } })
+    escape()
+    const window = ask() as HTMLElement
+    expect(window).not.toBeNull()
+    expect(window.textContent).toContain('Who signs it')
+    expect(window.textContent).toContain('Not said yet')
+    expect(window.textContent).toContain('Everyone on the team, once')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
   it('the Add form asks once something is typed, and not while it is empty', () => {
     const onClose = vi.fn()
     openLibrary(onClose)
