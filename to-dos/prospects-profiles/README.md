@@ -164,6 +164,8 @@ Smallest first. Each step is one pull request with its release note and its frag
    - **A person's name in the search is written** (v2.9323, 2026-12-04): the name finds the person under *Builders on permits* and opens their page (`personSearch.ts`).
    - **Left to do:** *Also files for 2 other companies* on a company's profile, and the first look on the live site.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
+   - **The box is written** (v2.9325, 2026-12-04): **Who holds the work, by company** under the clock on Market, the ten names with the most dollars declared over all five cities, each with its two bars, and the line of what part is ours (`builderHolders.ts`, `WhoHoldsByCompany`). Six small picks nobody was asked about are in its fragment, each with its undo.
+   - **Left to do:** the first look on the live site.
 6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
 
 ## How to verify
