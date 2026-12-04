@@ -50,6 +50,7 @@
     "../supabase/functions/_shared/devMcpPersonFile.ts",
     "../supabase/functions/_shared/devMcpPersonManifest.ts",
     "../supabase/functions/_shared/devMcpReplyFit.ts",
+    "../supabase/functions/_shared/devMcpShortFirst.ts",
     "../supabase/functions/_shared/devMcpSubLabor.ts",
     "../supabase/functions/_shared/discountLine.ts",
     "../supabase/functions/_shared/documentBuilderLink.ts",
