@@ -52,7 +52,7 @@ A side with no number says why in words.
 - *Not read here yet* means another page counts this line. The press still opens that page.
 - *Reading…* means the count is on its way.
 
-Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines each of the Market, Sales and Collect bands. The Build band has one line read. A line above the chart says how many lines are read so far.
+Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines each of the Market, Sales, Build and Collect bands. A line above the chart says how many lines are read so far.
 
 ## The Market, Sales, Build and Collect lines
 
@@ -61,6 +61,7 @@ Today the Console reads the Prospects, Hires and Subs bands. The Console also re
 - **GCs to call** counts the builders with a promised call that is due. A call is promised when someone picks a day to call again.
 - **Papers waiting on a signature** counts the jobs whose agreement is sent and not signed. The line also says how many were sent 7 days ago or more.
 
+- **Answers to chase** counts the submittals shared 3 days ago or more that nobody has opened. The line also says how long ago the oldest was shared.
 - **Time cards to approve** counts the clock sessions that wait on approval. The line also says how many people they are from.
 - **Payments with no job** counts the bank payments with money still to set against a bill. The count follows your own bank filter.
 - **Releases owed** counts the lien releases to issue now that the money has landed. The line also says how many jobs they are on.
