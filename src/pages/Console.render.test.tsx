@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Render smoke for The Console (punch list #463, step 3): the page at `/console`. The chain is drawn whole, the
- * Prospects, Hires and Subs bands read through the Overview's own readers, and a band folds to its bar. Every
- * count here is made up.
+ * Prospects, Hires and Subs bands read through the Overview's own readers, two lines of the Sales band read through
+ * their own pages' reads, and a band folds to its bar. Every count here is made up.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -10,7 +10,8 @@ import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
 import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
-const { auth, io } = vi.hoisted(() => ({
+const { auth, io, sales } = vi.hoisted(() => ({
+  sales: { loadBidFollowupRows: vi.fn(), loadContractNudgeSummary: vi.fn() },
   auth: { role: 'dev' as string, teamProspectsAccess: true },
   io: { loadPermitCounts: vi.fn(), loadDeckCounts: vi.fn(), loadRollCounts: vi.fn(), loadHiringCounts: vi.fn(), loadPermitBandCounts: vi.fn() },
 }))
@@ -22,6 +23,8 @@ vi.mock('../hooks/useAuth', async () => {
 })
 vi.mock('../lib/prospects/funnelOverviewIo', () => io)
 vi.mock('../lib/jobs/zzTestJobSwitch', () => ({ useZzTestJobsHidden: () => false }))
+vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
+vi.mock('../hooks/useJobContractsNudge', () => ({ loadContractNudgeSummary: sales.loadContractNudgeSummary }))
 
 installDomShims()
 
@@ -38,8 +41,12 @@ async function settled(hiring = true) {
     expect(text('console-people-prospects.identify-count')).toBe('46')
     expect(text('console-people-prospects.contact-count')).toBe('18')
     if (hiring) expect(text('console-people-hires.decide-count')).toBe('6')
+    expect(text('console-people-sales.chase-count')).toBe('2')
   })
 }
+
+/** A sent bid with no answer and a call-again day long past. */
+const call = (id: string, builderName: string) => ({ id, project_name: `Job ${id}`, bid_value: 1000, bid_date_sent: '2020-01-02', outcome: null, last_contact: null, next_followup_on: '2020-02-03', builderName })
 
 beforeEach(() => {
   resetFunnelCounts()
@@ -55,6 +62,17 @@ beforeEach(() => {
   })
   io.loadRollCounts.mockResolvedValue({ licensed: 700, journeymen: 300 })
   io.loadHiringCounts.mockResolvedValue({ screen: 6, interview: 2, tryout: 1, hired: 1, byRole: [], lastAddedIso: null })
+  for (const fn of Object.values(sales)) fn.mockReset()
+  // Three promised calls to two builders, and two papers out of three jobs with an agreement.
+  sales.loadBidFollowupRows.mockResolvedValue([call('a', 'Acme Builders'), call('b', 'Acme Builders'), call('c', 'Birch Homes')])
+  sales.loadContractNudgeSummary.mockResolvedValue({
+    coverage: new Map<string, unknown>([
+      ['j1', { kind: 'sent', contractId: 'c1', revision: 1, sentAt: '2026-11-03T15:00:00Z', viewCount: 0, recipientEmail: null }],
+      ['j2', { kind: 'signed', source: 'contract', signedAt: null, signerName: null, contractId: 'c2' }],
+      ['j3', { kind: 'sent', contractId: 'c3', revision: 1, sentAt: '2026-12-01T15:00:00Z', viewCount: 2, recipientEmail: null }],
+    ]),
+    stale: { count: 1, jobIds: ['j1'], oldestDays: 31 },
+  })
 })
 
 describe('The Console', () => {
@@ -72,8 +90,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('127 waiting')
-    expect(text('console-tile-people')).toContain('Across 7 steps')
+    expect(text('console-tile-people')).toContain('131 waiting')
+    expect(text('console-tile-people')).toContain('Across 9 steps')
 
     // Each part is read once on opening, and the heavy read by band is never asked for.
     expect(io.loadPermitCounts).toHaveBeenCalledTimes(1)
@@ -81,6 +99,33 @@ describe('The Console', () => {
     expect(io.loadRollCounts).toHaveBeenCalledTimes(1)
     expect(io.loadHiringCounts).toHaveBeenCalledTimes(1)
     expect(io.loadPermitBandCounts).not.toHaveBeenCalled()
+  })
+
+  it('reads two lines of the Sales band once each, through their own pages’ reads', async () => {
+    await open()
+    await settled()
+    expect(text('console-people-sales.chase')).toContain('GCs to call')
+    expect(text('console-people-sales.chase')).toContain('3 promised calls are due. 3 are past the day picked.')
+    expect(screen.getByTestId('console-people-sales.chase').querySelector('a')?.getAttribute('href')).toBe('/bids?tab=call-queue')
+    expect(text('console-people-sales.sign-count')).toBe('2')
+    expect(text('console-people-sales.sign')).toContain('papers waiting on a signature')
+    expect(text('console-people-sales.sign')).toContain('1 sent 7 days ago or more.')
+    expect(text('console-band-sales-people')).toBe('4 waiting')
+    expect(sales.loadBidFollowupRows).toHaveBeenCalledTimes(1)
+    expect(sales.loadContractNudgeSummary).toHaveBeenCalledTimes(1)
+  })
+
+  it('says a count could not be read, keeps the other lines, and reads the failed one again on Retry', async () => {
+    sales.loadContractNudgeSummary.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await open()
+    await settled()
+    await waitFor(() => expect(text('console-people-sales.sign')).toBe('This count could not be read.'))
+    expect(screen.getByTestId('console-people-sales.sign').querySelector('a')).toBeNull()
+    expect(text('console-people-sales.chase-count')).toBe('2')
+    fireEvent.click(await screen.findByRole('button', { name: /retry/i }))
+    await waitFor(() => expect(text('console-people-sales.sign-count')).toBe('2'))
+    expect(sales.loadContractNudgeSummary).toHaveBeenCalledTimes(2)
+    expect(sales.loadBidFollowupRows).toHaveBeenCalledTimes(1)
   })
 
   it('names the page that counts a line it does not read yet, and says which side nobody works', async () => {
@@ -92,7 +137,7 @@ describe('The Console', () => {
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('7 of the chain’s')
+    expect(text('console-read-here')).toContain('9 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })
