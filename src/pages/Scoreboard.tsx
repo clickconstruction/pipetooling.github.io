@@ -183,7 +183,9 @@ export default function Scoreboard() {
   const leftOut = doc && measure === 'permits' ? leftOutWords(leftOutOf(doc, { todayYmd, span, city })) : null
   const unnamed = view && city == null ? unnamedCitiesWords(view.cities) : null
   const reach = span === 'year' ? reachLineWords(city == null ? starts : starts.filter((s) => s.city === city), todayYmd) : null
-  const barWidth = phone ? 56 : 150
+  // A phone gives the plumber's name the room: a shorter bar and tighter cells.
+  const barWidth = phone ? 30 : 150
+  const tight: CSSProperties = phone ? { paddingLeft: 6, paddingRight: 6 } : {}
   const countHead = measure === 'jobs' ? 'Jobs' : 'Permits'
 
   return (
@@ -191,7 +193,7 @@ export default function Scoreboard() {
       <h1 style={{ margin: '0 0 0.15rem', fontSize: '1.25rem' }}>The Scoreboard</h1>
       <p style={{ ...small, color: 'var(--text-muted)', margin: '0 0 0.7rem' }}>Our plumbing permits beside every other plumber’s, Austin to San Antonio.</p>
 
-      <OfflineRetryPanel failure={failure} onRetry={load} idempotent />
+      <OfflineRetryPanel surface="scoreboard" failure={failure} onRetry={load} idempotent />
 
       {failure ? null : doc === undefined ? (
         <p style={{ ...small, color: 'var(--text-muted)' }} data-testid="scoreboard-reading">
@@ -241,7 +243,7 @@ export default function Scoreboard() {
 
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', margin: '0 0 0.6rem' }} role="group" aria-label="City">
             <button type="button" aria-pressed={city == null} onClick={() => pick(setCity)(null)} style={chipStyle(city == null, phone)}>
-              All five cities{view.all.ours ? <b>#{view.all.ours.place}</b> : null}
+              All five cities{view.all.ours ? <b> #{view.all.ours.place}</b> : null}
             </button>
             {view.cities.map((c) =>
               c.named ? (
@@ -251,7 +253,7 @@ export default function Scoreboard() {
                   </span>
                 </button>
               ) : (
-                <span key={c.city} style={{ ...chipStyle(false, phone), color: 'var(--text-muted)' }}>
+                <span key={c.city} style={{ ...chipStyle(false, false), color: 'var(--text-muted)' }}>
                   {cityChipWords(c)}
                 </span>
               ),
@@ -272,10 +274,10 @@ export default function Scoreboard() {
               <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.84rem', background: 'var(--surface)', border: '1px solid var(--border)' }} data-testid="scoreboard-list">
                 <thead>
                   <tr>
-                    <th style={{ ...head, width: 52 }}>Place</th>
-                    <th style={head}>Plumber</th>
-                    <th style={{ ...head, textAlign: 'right' }}>{countHead}</th>
-                    <th style={head}>Share</th>
+                    <th style={{ ...head, ...tight, width: phone ? 38 : 52 }}>Place</th>
+                    <th style={{ ...head, ...tight }}>Plumber</th>
+                    <th style={{ ...head, ...tight, textAlign: 'right' }}>{countHead}</th>
+                    <th style={{ ...head, ...tight }}>Share</th>
                     {phone ? null : <th style={head}>Plumbs most for</th>}
                   </tr>
                 </thead>
@@ -284,10 +286,10 @@ export default function Scoreboard() {
                     const mine: CSSProperties = l.ours ? { background: 'var(--bg-green-tint)', fontWeight: 700 } : {}
                     return (
                       <tr key={l.key} data-ours={l.ours ? 'yes' : undefined}>
-                        <td style={{ ...cell, ...mine, fontWeight: 800, color: l.ours ? 'var(--text-green-700)' : undefined }}>#{l.place}</td>
-                        <td style={{ ...cell, ...mine, overflowWrap: 'anywhere' }}>{l.name}</td>
-                        <td style={{ ...cell, ...mine, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{l.count.toLocaleString('en-US')}</td>
-                        <td style={{ ...cell, ...mine, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                        <td style={{ ...cell, ...tight, ...mine, fontWeight: 800, color: l.ours ? 'var(--text-green-700)' : undefined }}>#{l.place}</td>
+                        <td style={{ ...cell, ...tight, ...mine, overflowWrap: 'anywhere' }}>{l.name}</td>
+                        <td style={{ ...cell, ...tight, ...mine, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{l.count.toLocaleString('en-US')}</td>
+                        <td style={{ ...cell, ...tight, ...mine, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                           <span
                             aria-hidden="true"
                             style={{ display: 'inline-block', height: 9, borderRadius: 4, verticalAlign: 'middle', marginRight: 6, background: l.ours ? '#15803d' : 'var(--border-400)', width: Math.max(3, Math.round((barWidth * l.count) / (first?.count || 1))) }}

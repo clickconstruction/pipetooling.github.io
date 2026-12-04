@@ -25,7 +25,7 @@ The Scoreboard is for the owner and devs. The page only reads. Nothing you press
 
 :::
 
-- **Our place** is our rank. Under it sit the number of plumbers, our count and our share.
+- **Our place** is our rank. Under the rank sit the number of plumbers, our count and our share.
 - **The next place up** names the plumber just ahead of us. The line says how many more permits pass them.
 - When no counted permit names us, the tile says so. Press **Check the names that are us** to open the list of our names.
 

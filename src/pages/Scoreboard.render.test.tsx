@@ -120,7 +120,7 @@ describe('The Scoreboard page (punch list #466, step 2)', () => {
     await open()
     await screen.findByTestId('scoreboard-our-place')
     const cities = screen.getByRole('group', { name: 'City' })
-    expect(within(cities).getByRole('button', { name: /All five cities/ }).textContent).toBe('All five cities#4')
+    expect(within(cities).getByRole('button', { name: /All five cities/ }).textContent).toBe('All five cities #4')
     expect(within(cities).getByRole('button', { name: /Austin/ }).textContent).toBe('Austin #2 · 1')
     expect(within(cities).queryByRole('button', { name: /Seguin/ })).toBeNull()
     expect(within(cities).getByText('Seguin, no plumber named')).toBeTruthy()
@@ -128,7 +128,7 @@ describe('The Scoreboard page (punch list #466, step 2)', () => {
     expect(rows()).toEqual(['#1Juniper Pipe Co787.5%·', '#2Alder Creek Plumbing112.5%Halden Commercial'])
     expect(screen.getByTestId('scoreboard-counted').textContent).toBe('Counted: 8 plumbing permits that name a plumber, in Austin.')
     // The chip for every city keeps the place over all five.
-    expect(within(cities).getByRole('button', { name: /All five cities/ }).textContent).toBe('All five cities#4')
+    expect(within(cities).getByRole('button', { name: /All five cities/ }).textContent).toBe('All five cities #4')
   })
 
   it('says so when no counted permit names us, and points at the names that are us', async () => {
