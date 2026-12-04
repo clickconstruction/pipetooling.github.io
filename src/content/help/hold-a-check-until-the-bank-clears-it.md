@@ -9,9 +9,9 @@ A paper check is not money until the bank makes it good. The app can hold a chec
 
 ## Where a check shows
 
-Deposit the check the way you always do. The **Checks** card on the Dashboard then says *A check is at the bank*. It gives the amount, the check number and the day the bank says it clears.
+Deposit the check the way you always do. The **Checks** card on the Dashboard then says *A check is at the bank*. The card gives the amount, the check number and the day the bank says the check clears.
 
-The card also says what the check fits. Those are the open bills that come to the check to the cent.
+The card also says what the check fits. A fit is the open bills that come to the check to the cent.
 
 :::example a check that fits four bills at one place
 
@@ -25,7 +25,7 @@ It fits 4 bills at 212 Larkspur Court to the cent. Those bills sit behind 3 file
 
 ## Hold it
 
-Press {{button:blue|Hold it for these 4 bills}}. That is the whole job. Nobody types the check.
+Press {{button:blue|Hold it for these 4 bills}}. One press is the whole job. Nobody types the check.
 
 The bills stay open. Nothing reads paid. The check is counted on the bank's day, by itself, with no second press.
 
@@ -33,7 +33,7 @@ The bills stay open. Nothing reads paid. The check is counted on the bank's day,
 
 Press **It is for something else ›**. The hold opens with nothing placed.
 
-Type a job, a payer or an address in the box. Its open bills show under it. Press the amount under **Holds** on a bill. Type what the check is for, then press **Keep**.
+Type a job, a payer or an address in the box. The open bills show under the box. Press the amount under **Holds** on a bill. Type what the check is for, then press **Keep**.
 
 Three totals sit under the bills. **The check** is the check's amount. **Held for bills** is what you have placed. **Left** is what remains.
 
@@ -43,7 +43,7 @@ Press {{button:blue|Hold this check for 2 bills}} when the lines are right.
 
 The card is quiet while a held check waits at the bank. Money in still shows the deposit.
 
-On the Lien desk, **Payoffs** says where the check is. It reads *Check 1184 is at the bank. It clears Dec 2. The release waits for it.* No release is offered until the check clears.
+On the Lien desk, **Payoffs** says where the check is. The line reads *Check 1184 is at the bank. It clears Dec 2. The release waits for it.* No release is offered until the check clears.
 
 ## When the bank answers
 
@@ -53,9 +53,9 @@ The card speaks again when the bank does.
 
 {{chip:yellow|late}} The bank's day has come and the bank has not posted the check. Nothing is counted. The hold stands.
 
-{{chip:yellow|not read}} The bank could not read the check. It is back in the drawer. Deposit it again.
+{{chip:yellow|not read}} The bank could not read the check. The check is back in the drawer. Deposit the check again.
 
-{{chip:red|came back}} The payer's bank refused the check. It was never counted, so nothing has to be undone. Press {{button:outline|Open the case ›}}.
+{{chip:red|came back}} The payer's bank refused the check. The check was never counted, so nothing has to be undone. Press {{button:outline|Open the case ›}}.
 
 ## Held for the wrong bills
 
