@@ -2,7 +2,7 @@
 
 The database takes a lien release with money still open from the whole office, on one condition: the row carries the record of the prompt with its three boxes. Punch list #477. The owner's words of 2026-12-02: "the office should still be able to override and release a lien", and the warning "should have checkboxes in it forcing the person overriding it to mark" three things. The owner's *Yes, build it* on the drawing is of the same day.
 
-**Not applied yet.** It is pushed with `supabase db push` right after its PR merges, and read back with `npm run check:migration-drift`.
+**Applied.** On prod: `npm run check:migration-drift` read 1,554 local files and 1,554 remote versions, fully applied, on 2026-12-04 at 08:31 UTC, and the ledger lists this version.
 
 ## Why
 

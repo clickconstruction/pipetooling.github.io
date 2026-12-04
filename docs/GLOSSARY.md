@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -2678,6 +2678,7 @@ Since v2.9272 the pill waits the same way while the permits skim's answer bar is
 Since v2.8875 on a phone the pill also waits while the page is held still by the app's one scroll lock (`subscribeBodyScrollLock` in `bodyScrollLock.ts`), which is while any window is open, hand-made or not, and a phone sheet keeps its own rule.
 Since v2.9297 on a page inside the Layout the plain *A new version is ready* is the **update line**, one more line above the app's bar in the page's flow (`UpdateLine` over `updateLine.ts`), which pushes the page down by its own height, covers nothing and stays where it is behind a window.
 The pill is still drawn for the warning over typed words, for *Updating…* and on a page with no Layout, such as sign-in or a signing page, and the stands and waits above are that pill's (`updateSurfaces`).
+The waits that held the plain pill back on a page inside the Layout, `markPhoneWindowOpen` and `useAnswerBarHoldsUpdatePill`, are left in the code and decide nothing there since v2.9297, since the plain pill is no longer drawn on such a page.
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
@@ -4561,8 +4562,10 @@ Its notes leave out the list a clock out wrote into them before v2.9158 (`weekRo
 Since v2.9290 a schedule block on the office job, on a day whose bids the person kept, reads **Bids · 9** on the Schedule's People view and on Dispatch Mode's Schedule tab, with the office job on hover (`lib/schedule/scheduleBidDays.ts`, `hooks/useScheduleBidDays.ts`, `contexts/ScheduleBidDaysContext.tsx`).
 A press on it opens the day's labels in a window (`schedule/ScheduleBidDayWindow.tsx`): a bid's number, its name and what was done, with no size and no time of day, and **Open the office job** behind them.
 The read is `list_schedule_bid_days` (v2.9289), one for the days on screen, for the five roles the Schedule opens for, so a superintendent reads the count and the labels.
+Since v2.9302 (punch list #475) `list_bid_hours` answers a bid's hours, a person a day, to whoever can open the bid, with no dollars and with nothing on screen reading it yet (`20261203231056_bid_hours_read.sql`).
+Its hours are of two kinds: a day's office hours split onto the bids the person kept, where the bid being changed keeps the clock and a bid added by hand takes the time said, and the hours clocked straight onto the bid.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
 ### Gap line (off the clock, between two sessions)
 The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).

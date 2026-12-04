@@ -1,6 +1,8 @@
 # 20261203080345_bid_day_read_by_bid.sql (2026-12-03, v2.9287)
 
-One more read rule on the kept list of the day's bids, so a bid can show who had it in front (punch list #469, step 5). A migration alone: no screen reads by bid yet.
+One more read rule on the kept list of the day's bids, so a bid can show who had it in front (punch list #469, step 5). A migration alone: the first screen to read by bid is the History window's chip **On the clock**, v2.9288.
+
+**Applied.** On prod: `npm run check:migration-drift` read 1,554 local files and 1,554 remote versions, fully applied, on 2026-12-04 at 08:31 UTC, and the ledger lists this version.
 
 ## What it does
 
