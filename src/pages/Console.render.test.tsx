@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * Render smoke for The Console (punch list #463, step 3): the page at `/console`. The chain is drawn whole, the
- * Prospects, Hires and Subs bands read through the Overview's own readers, two lines of the Sales band read through
- * their own pages' reads, and a band folds to its bar. Every count here is made up.
+ * Prospects, Hires and Subs bands read through the Overview's own readers, two lines each of the Market and Sales bands read
+ * through their own pages' reads, and a band folds to its bar. Every count here is made up.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
@@ -10,7 +10,8 @@ import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
 import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
-const { auth, io, sales } = vi.hoisted(() => ({
+const { auth, io, market, sales } = vi.hoisted(() => ({
+  market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
   sales: { loadBidFollowupRows: vi.fn(), loadContractNudgeSummary: vi.fn() },
   auth: { role: 'dev' as string, teamProspectsAccess: true },
   io: { loadPermitCounts: vi.fn(), loadDeckCounts: vi.fn(), loadRollCounts: vi.fn(), loadHiringCounts: vi.fn(), loadPermitBandCounts: vi.fn() },
@@ -23,6 +24,8 @@ vi.mock('../hooks/useAuth', async () => {
 })
 vi.mock('../lib/prospects/funnelOverviewIo', () => io)
 vi.mock('../lib/jobs/zzTestJobSwitch', () => ({ useZzTestJobsHidden: () => false }))
+vi.mock('../hooks/usePriceRequestsLateNudge', () => ({ loadPriceRequestsLate: market.loadPriceRequestsLate }))
+vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: market.loadBidAuditsPending }))
 vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
 vi.mock('../hooks/useJobContractsNudge', () => ({ loadContractNudgeSummary: sales.loadContractNudgeSummary }))
 
@@ -42,6 +45,7 @@ async function settled(hiring = true) {
     expect(text('console-people-prospects.contact-count')).toBe('18')
     if (hiring) expect(text('console-people-hires.decide-count')).toBe('6')
     expect(text('console-people-sales.chase-count')).toBe('2')
+    expect(text('console-people-market.price-count')).toBe('3')
   })
 }
 
@@ -62,7 +66,9 @@ beforeEach(() => {
   })
   io.loadRollCounts.mockResolvedValue({ licensed: 700, journeymen: 300 })
   io.loadHiringCounts.mockResolvedValue({ screen: 6, interview: 2, tryout: 1, hired: 1, byRole: [], lastAddedIso: null })
-  for (const fn of Object.values(sales)) fn.mockReset()
+  for (const fn of [...Object.values(market), ...Object.values(sales)]) fn.mockReset()
+  market.loadPriceRequestsLate.mockResolvedValue({ count: 3, first: { bidId: 'b1', bidLabel: 'BP100', project: 'ZZ Test job', house: 'ZZ Supply', daysLate: 5 } })
+  market.loadBidAuditsPending.mockResolvedValue({ pending: 4, anyAudits: true, questions: 2, plansAsks: { count: 0, first: null } })
   // Three promised calls to two builders, and two papers out of three jobs with an agreement.
   sales.loadBidFollowupRows.mockResolvedValue([call('a', 'Acme Builders'), call('b', 'Acme Builders'), call('c', 'Birch Homes')])
   sales.loadContractNudgeSummary.mockResolvedValue({
@@ -90,8 +96,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('131 waiting')
-    expect(text('console-tile-people')).toContain('Across 9 steps')
+    expect(text('console-tile-people')).toContain('138 waiting')
+    expect(text('console-tile-people')).toContain('Across 11 steps')
 
     // Each part is read once on opening, and the heavy read by band is never asked for.
     expect(io.loadPermitCounts).toHaveBeenCalledTimes(1)
@@ -99,6 +105,20 @@ describe('The Console', () => {
     expect(io.loadRollCounts).toHaveBeenCalledTimes(1)
     expect(io.loadHiringCounts).toHaveBeenCalledTimes(1)
     expect(io.loadPermitBandCounts).not.toHaveBeenCalled()
+  })
+
+  it('reads two lines of the Market band once each, through their own pages’ reads', async () => {
+    await open()
+    await settled()
+    expect(text('console-people-market.price')).toContain('price requests to chase')
+    expect(text('console-people-market.price')).toContain('The longest is 5 days past the date asked for.')
+    expect(screen.getByTestId('console-people-market.price').querySelector('a')?.getAttribute('href')).toBe('/bids?tab=pricing')
+    expect(text('console-people-market.robot_bid-count')).toBe('4')
+    expect(text('console-people-market.robot_bid')).toContain('robot bids to audit')
+    expect(text('console-people-market.robot_bid')).toContain('2 robot questions wait on an answer.')
+    expect(text('console-band-market-people')).toBe('7 waiting')
+    expect(market.loadPriceRequestsLate).toHaveBeenCalledTimes(1)
+    expect(market.loadBidAuditsPending).toHaveBeenCalledTimes(1)
   })
 
   it('reads two lines of the Sales band once each, through their own pages’ reads', async () => {
@@ -126,6 +146,7 @@ describe('The Console', () => {
     await waitFor(() => expect(text('console-people-sales.sign-count')).toBe('2'))
     expect(sales.loadContractNudgeSummary).toHaveBeenCalledTimes(2)
     expect(sales.loadBidFollowupRows).toHaveBeenCalledTimes(1)
+    expect(market.loadPriceRequestsLate).toHaveBeenCalledTimes(1)
   })
 
   it('names the page that counts a line it does not read yet, and says which side nobody works', async () => {
@@ -137,7 +158,7 @@ describe('The Console', () => {
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('9 of the chain’s')
+    expect(text('console-read-here')).toContain('11 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })
