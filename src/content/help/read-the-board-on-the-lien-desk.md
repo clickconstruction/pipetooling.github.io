@@ -441,6 +441,6 @@ On a computer the first tab carries the desk's name and its count. The tab reads
 
 ## Where the old strips went
 
-The Board took the place of two strips. One was the lien month bar with its five zones. The other was the rails named Steps of each paper. The days of the lien month still sit in {{button:outline|§ Rules}} under **The lien month**. On a computer, point at a row's bin name to read where that paper stands. On a phone every row still has its four dots.
+The Board took the place of two strips. One was the lien month bar with its five zones. The other was the rails named Steps of each paper. The days of the lien month still sit in {{button:outline|§ Rules}} under **The lien month**. On a computer, point at a row's bin name to read where that paper stands. A phone row says the same sentence and has no dots.
 
 A sent notice's reminders still run as before. The courtesy notice and the attorney's letter sit under the **Reminders** heading in the list. Read [send a courtesy notice before a lien](/help/send-a-courtesy-notice-before-a-lien) for the courtesy itself. Read [send lien notices from the Lien desk](/help/send-lien-notices-from-the-lien-desk) for the whole flow.
