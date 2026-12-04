@@ -6,16 +6,18 @@
  * keep the Bridge's mark lit on every one of them.
  *
  * A later step adds a page by adding its row here, in its place: *The Console* with its first screen (this card's
- * step 3) and *The Scoreboard*, second, from punch list #466. Nothing else in the row names a page.
+ * step 3). *The Scoreboard* is second (punch list #466, step 3), by the owner's answer to that card's call 2.
+ * Nothing else in the row names a page.
  *
  * Pure: no React, no supabase.
  */
 import type { UserRole } from '../../types/userRole'
 import { BRIDGE_PATH } from '../devBridgeLanding'
 import { isOwnerOrDev } from '../doorRoles'
+import { canOpenScoreboard, SCOREBOARD_PATH } from '../scoreboard/scoreboardAccess'
 import { canOpenPunchList, PUNCH_LIST_PATH } from '../todos/punchListAccess'
 
-export type SisterPageKey = 'bridge' | 'punch-list'
+export type SisterPageKey = 'bridge' | 'scoreboard' | 'punch-list'
 
 export interface SisterPage {
   key: SisterPageKey
@@ -30,6 +32,7 @@ export interface SisterPage {
 /** The row, in order. */
 export const SISTER_PAGES: readonly SisterPage[] = [
   { key: 'bridge', label: 'The Bridge', path: BRIDGE_PATH, canOpen: isOwnerOrDev },
+  { key: 'scoreboard', label: 'The Scoreboard', path: SCOREBOARD_PATH, canOpen: canOpenScoreboard },
   { key: 'punch-list', label: 'The Punch list', path: PUNCH_LIST_PATH, canOpen: canOpenPunchList },
 ]
 

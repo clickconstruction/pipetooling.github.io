@@ -413,7 +413,7 @@ Since v2.9223 the sheet has its table, `permit_sheet_changes`, which is append-o
 A **pick** on the sheet (v2.9259) is a kind of work or the **Never** line, changed in place as a number is: a kind of work is pressed and moved to another band, written as one row for each list that changes in one write, and the Never line for a name that only files permits for others is pressed and switched on or off.
 The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
 A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
-**The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
+**The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310, its tab in the Bridge's row v2.9329) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
 The page reads once, through `scoreboard_permits` (`20261204083200`), which answers twelve months of every permit of kind plumbing, grouped, with each one's own type, and the commercial jobs that name a plumber as the Market counts them.
 Its two switches, **Every plumbing permit** or **Commercial jobs only** and **12 months**, **90 days** or **This month**, and its chip a city count what the page already holds, so a press reads nothing.
 A permit **counts** on the Scoreboard when it is a building's own plumbing permit that names a plumber (`countsAsPlumbing` in `scoreboardRead.ts`, the rule `permit_is_building_plumbing` holds in the database).
@@ -2351,9 +2351,9 @@ the tile *Cash low point, 8 weeks* until then, and the subject names the cash ba
 ### Sister pages · the Bridge's row of tabs
 The pages that share one row of tabs with the Bridge (v2.9256, punch list #463 step 1;
 kernel `src/lib/bridge/sisterPages.ts`, row `BridgeSisterTabs.tsx`).
-The row is **The Bridge** (`/bridge`) and **The Punch list** (`/punch-list`), in that order.
+The row is **The Bridge** (`/bridge`), **The Scoreboard** (`/scoreboard`, second since v2.9329, punch list #466 step 3) and **The Punch list** (`/punch-list`), in that order.
 Each tab is a link to a page with its own address and its own door, and a tab the login cannot open is not drawn.
-The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so neither page says its name under the row.
+The open tab is a blue pill (`pageTabStyle`), the page's name and its one top heading, so no page says its name under the row.
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
