@@ -54,10 +54,13 @@ const small = { declared_value: 9_000, area_sf: null }
 
 const draw = (sheet: FitSheet = TODAYS_SHEET, isMobile = false) => renderWithProviders(<PermitSheetLessons sheet={sheet} todayYmd="2026-11-10" isMobile={isMobile} />)
 const box = () => document.querySelector('[data-sheet-lessons]') as HTMLElement
+// Five kept at $12k to $20k, under the sheet's $25k: a handful, so the sheet offers Acceptable a lower start.
+const fiveSmall = () => Array.from({ length: 5 }, (_, at) => answered(String(500 + at), 'keep', null, { declared_value: 12_000 + at * 2_000, area_sf: null }))
 
 describe('the answers under the sheet (punch list #464, step 5)', () => {
   beforeEach(() => {
     io.loadSheetAnswers.mockReset()
+    window.localStorage.clear()
   })
 
   it('says the count in its heading and one paragraph a pattern, the passes first', async () => {
@@ -117,5 +120,59 @@ describe('the answers under the sheet (punch list #464, step 5)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
     await waitFor(() => expect(document.querySelector('[data-sheet-lessons-agree]')).toBeTruthy())
     expect(io.loadSheetAnswers).toHaveBeenCalledTimes(2)
+  })
+
+  describe('the offered change', () => {
+    const drawWith = (onKeep: (key: string, value: number) => Promise<void>, isMobile = false) =>
+      renderWithProviders(<PermitSheetLessons sheet={TODAYS_SHEET} todayYmd="2026-11-10" isMobile={isMobile} onKeep={onKeep} preview={(key, value) => <span data-preview>{`${key} ${value}`}</span>} />)
+
+    it('offers the number a handful agree on, as a press named for the change beside Leave it', async () => {
+      io.loadSheetAnswers.mockResolvedValue(fiveSmall())
+      const onKeep = vi.fn(async () => {})
+      drawWith(onKeep)
+      const press = await screen.findByRole('button', { name: 'Set Acceptable to $10k' })
+      const offer = document.querySelector('[data-sheet-offer="acceptable_usd"]') as HTMLElement
+      expect(offer.textContent).toContain('The sheet says Acceptable starts at $25k. The answers say it starts nearer $10k.')
+      // What the change would move on the skim is said before the press, by the panel.
+      expect(offer.querySelector('[data-preview]')!.textContent).toBe('acceptable_usd 10000')
+      fireEvent.click(press)
+      await waitFor(() => expect(onKeep).toHaveBeenCalledWith('acceptable_usd', 10_000))
+      expect(onKeep).toHaveBeenCalledTimes(1)
+    })
+
+    it('says no change is offered for a pattern with too few', async () => {
+      io.loadSheetAnswers.mockResolvedValue(fiveSmall().slice(0, 3))
+      drawWith(vi.fn(async () => {}))
+      await waitFor(() => expect(document.querySelector('[data-sheet-lesson-words]')!.textContent).toBe('3 times a permit in Likely not a fit was kept. Each declared $12k to $16k. No change is offered for 3.'))
+      expect(box().querySelectorAll('button')).toHaveLength(0)
+    })
+
+    it('leaves an offer on Leave it, and keeps it left on the device until the pattern grows', async () => {
+      io.loadSheetAnswers.mockResolvedValue(fiveSmall())
+      const first = drawWith(vi.fn(async () => {}), true)
+      fireEvent.click(await screen.findByRole('button', { name: 'Leave it' }))
+      await waitFor(() => expect(document.querySelector('[data-sheet-offer-left]')!.textContent).toBe('Left as it is. Change the number on the sheet above at any time.'))
+      expect(screen.queryByRole('button', { name: 'Set Acceptable to $10k' })).toBeNull()
+      first.unmount()
+      // Opened again with the same five: still left.
+      const second = drawWith(vi.fn(async () => {}))
+      await waitFor(() => expect(document.querySelector('[data-sheet-offer-left]')).toBeTruthy())
+      second.unmount()
+      // A sixth agrees: the offer is asked again.
+      io.loadSheetAnswers.mockResolvedValue([...fiveSmall(), answered('599', 'keep', null, { declared_value: 15_000, area_sf: null })])
+      drawWith(vi.fn(async () => {}))
+      expect(await screen.findByRole('button', { name: 'Set Acceptable to $10k' })).toBeTruthy()
+    })
+
+    it('says why a kept offer was refused, and leaves the press to try again', async () => {
+      io.loadSheetAnswers.mockResolvedValue(fiveSmall())
+      const onKeep = vi.fn(async () => {
+        throw new Error('Could not keep the change: this login only reads')
+      })
+      drawWith(onKeep)
+      fireEvent.click(await screen.findByRole('button', { name: 'Set Acceptable to $10k' }))
+      expect((await screen.findByRole('alert')).textContent).toContain('Could not keep the change: this login only reads')
+      expect(screen.getByRole('button', { name: 'Set Acceptable to $10k' })).toBeTruthy()
+    })
   })
 })

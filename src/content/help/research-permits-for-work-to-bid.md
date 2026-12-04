@@ -124,7 +124,13 @@ Each kind of miss has a paragraph with its count. A pass is sorted by the reason
 
 The count covers everyone's answers in every city. It reads the sheet as it stands now. Change a number on the sheet and the count follows at once.
 
-Nothing here changes the sheet. Read the paragraphs, then change a line above if the answers are right.
+Five misses of one kind are a handful. Past a handful, the sheet offers the number that would have agreed with them. The offer says what the sheet holds now and what the answers say. It also says how many permits on the skim would move.
+
+Press the blue press named for the change, like **Set Acceptable to $10k**, to keep that number. It is kept like any number on the sheet. **Undo** shows under the sheet, and **Changes** lists it.
+
+Press **Leave it** to turn the offer down. It stays turned down on your device until one more answer joins that kind of miss.
+
+A kind of miss with fewer than five says no change is offered. Some kinds never get an offer, because the sheet has no single number for them. A builder passed by name is one.
 
 Two pictures sit at the top of the card. One is a street view of the address, with the month it was taken. The other is a map with the miles from the office. Press either one to open it in Google.
 
