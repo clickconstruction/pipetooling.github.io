@@ -2340,6 +2340,17 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **Scope**: **excludes the caller's own deletions** by design — other devs still see your bursts, so no spree is invisible to everyone.
   Thresholds live in `app_settings` (`bulk_delete_alert_*_v1`, all-read/dev-write) and are read server-side so the notice and its numbers cannot disagree.
 
+### A held check — the record (v2.9344, `20261204140200_held_check_tables.sql`)
+- **What**: `held_checks` and `held_check_lines` keep a check that is held for its bills until the bank makes it good (punch list #437, piece 3).
+  Nothing reads them to count a payment, chase a bill or release a lien yet.
+- **Who reads**: a line is read by whoever reads its bill, since its policy asks the bill table (`jobs_ledger_invoices`) under the caller's own rules.
+  So office staff (`is_office_staff()`) read every line and a `primary` reads the lines on the bills of their own jobs.
+  A check is read by office staff and by whoever reads one of its lines.
+- **Who writes**: nobody at the table, which has no write policy and grants `authenticated` `SELECT` alone.
+  `hold_check_for_bills()`, `let_held_check_go()` and `pair_held_check()` are office staff only, SECURITY DEFINER, revoked from `anon`.
+  `_held_check_deposit_refusal()` is revoked from every client role.
+  The SQL bed `held-check` reads each of these back.
+
 ### Checks that came back — the case (v2.4320, `20261001230000_ar_returned_check_cases.sql`)
 - **What**: `mercury_transaction_ar_returned` grows into the case of a returned check (source, reason, opened, closed, replaced by).
   Its four existing RLS policies (the AR roles) are unchanged.
