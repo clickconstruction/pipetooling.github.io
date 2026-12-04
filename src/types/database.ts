@@ -55905,6 +55905,7 @@ export type Database = {
         Returns: boolean
       }
       research_bid_party_key: { Args: { p_name: string }; Returns: string }
+      research_builder_contacts: { Args: { p_cities: string[] }; Returns: Json }
       research_builders: {
         Args: { p_city: string }
         Returns: {
@@ -56400,9 +56401,9 @@ export type Database = {
         Args: { p_reference_bid_id?: string }
         Returns: number
       }
-      sealed_robot_copy_ids: {
-        Args: Record<PropertyKey, never>
-        Returns: string[]
+      scoreboard_permits: {
+        Args: { p_cities: string[]; p_since: string }
+        Returns: Json
       }
       search_bids_for_clock: {
         Args: {
