@@ -8,7 +8,7 @@ import { APP_CALENDAR_TZ, calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../
 import { getPersonFile, resolvePerson } from '../_shared/devMcpPersonFile.ts'
 import { getCaseBrief } from '../_shared/devMcpCaseBrief.ts'
 import { whoamiReply } from '../_shared/devMcpWhoami.ts'
-import { BID_PARTS, CASE_BRIEF_PARTS, bidShortReply, caseBriefShortReply, personFileShortFirst, shortFirstAsk } from '../_shared/devMcpShortFirst.ts'
+import { BID_PARTS, CASE_BRIEF_PARTS, asksTrue, bidShortReply, caseBriefShortReply, personFileShortFirst, shortFirstAsk } from '../_shared/devMcpShortFirst.ts'
 import { caseArgsForLog, exhibitAppliedWords, exhibitNoOf, exhibitPlanWords, isCaseVerb } from '../_shared/devMcpCase.ts'
 import { engagementArgsForLog, isEngagementVerb } from '../_shared/devMcpEngagement.ts'
 import { decideBody, hrEntryReplacedKinds, keepAsk, keepBody, keptPlanByHashQuery, keptPlanOffQuery, keptPlanOffWords, keptPlanPersonOfArgs, keptPlanVerbOfApply, keptPlanWholeQuery, keptPlanWholeReply, keptPlansInput, keptPlansListQuery, keptPlansListReply, keptWords, notKeptWords, settledWords, staleCandidates, staleSentence, withReplaces, type KeepAsk, type KeptPlanRead } from '../_shared/devMcpKeptPlans.ts'
@@ -149,7 +149,7 @@ import { backfillAfterFilter, backfillApplyReply, backfillBatch, backfillCommitm
 // The note each server version carries (what it added and why, in the words of the day) lives in
 // docs/dev-mcp/SERVER_NOTES.md, oldest first, and a new version adds its note there. They were comments here until
 // they weighed 44 KB of this function's upload, which the deploy refuses past 5 MB (npm run check:edge-bundles).
-const SERVER_VERSION = '0.139.0'
+const SERVER_VERSION = '0.140.0'
 const UUID_SHAPE = /^[0-9a-fA-F-]{36}$/
 
 /** v2.7987 (punch list #315, upgrade 3a): what a person-file plan takes for the approvals list, and what its description says of it. */
@@ -2097,7 +2097,8 @@ async function runVerb(who: Identity, jwt: () => Promise<string>, name: string, 
             rpcs: Object.keys(CATALOG_RPCS).length,
             server: `pipetooling-dev-mcp ${SERVER_VERSION}`,
           },
-          args.detail === true,
+          // 0.140.0: true, or the word a client sends for an argument its list does not know yet.
+          asksTrue(args.detail),
         ),
       )
 

@@ -2,7 +2,7 @@
 name: "The dev seat answers short first: whoami, the bid read and the HR file read"
 number: 484
 group: ready
-status: asked and answered 2026-12-02 (UTC) by the owner, "s6-2 yes" · mend 1, a short whoami, built as v2.9220 and live as server 0.138.0 · mend 2, short first on the bid read and the HR file read, built as v2.9307 and waiting for its deploy
+status: asked and answered 2026-12-02 (UTC) by the owner, "s6-2 yes" · mend 1, a short whoami, built as v2.9220 and live as server 0.138.0 · mend 2, short first on the bid read and the HR file read, built as v2.9307 and live as server 0.139.0 · a fault found on its read-back, detail read only as a boolean, mended as v2.9315 and waiting for its deploy
 summary: >
   The dev seat is how an agent reads the app. Three of its replies are heavy, and every reply
   lands whole in the agent's window. The measurement on punch list #478 found them: whoami, which
@@ -11,10 +11,10 @@ summary: >
   short first, with the whole reply on asking. It saves room for every client of the seat, the
   connector and any command line alike. No verb is added, no row rule moves, and nothing a key
   can read or write changes.
-next: Mend 2's deploy of dev-mcp at its merge, and its read-back through the seat. Then the card retires.
+next: The deploy of v2.9315 at its merge, and get_bid with detail read whole through the seat. Then the card retires.
 ask: owner · look · Mend 2 changed what the bid read and the HR file read answer first. Say so if a part you read every time ended up behind the asking.
-size: S as two mends (XS · S); left: the deploy of mend 2
-blocker: Mend 2 owes a deploy of dev-mcp at its merge.
+size: S as two mends (XS · S); left: the deploy of v2.9315
+blocker: v2.9315 owes a deploy of dev-mcp at its merge.
 mockup: not required — the seat has no screen. The replies are shown below in words.
 ---
 
@@ -50,7 +50,7 @@ So the weight sits in three replies. The rest of the seat's replies are light.
 | Mend | What | Size |
 |---|---|---|
 | 1 — **built, v2.9220** | **A short `whoami`.** The reply counts the write verbs and the tables the door never reads, and gives the write rule in one line: under 700 characters. `whoami { detail: true }` answers the whole reply as it was. Server 0.138.0, deployed and read back on 2026-12-04. | XS |
-| 2 — **built, v2.9307** | **Short first on the bid read and the HR file read.** `get_bid` answers the bid's row without its empty columns, the header, `totals` and a count of each list. `get_case_brief` answers the person, the reading rules, the manifest, what could not be read, the counts and the first lines of the Agent notes. `get_person_file` answers `brief`, the short reply it already had. `detail: true` answers each whole reply as it was, and `parts` on the first two adds named blocks. Server 0.139.0. It owes a deploy of `dev-mcp`. | S |
+| 2 — **built, v2.9307** | **Short first on the bid read and the HR file read.** `get_bid` answers the bid's row without its empty columns, the header, `totals` and a count of each list. `get_case_brief` answers the person, the reading rules, the manifest, what could not be read, the counts and the first lines of the Agent notes. `get_person_file` answers `brief`, the short reply it already had. `detail: true` answers each whole reply as it was, and `parts` on the first two adds named blocks. Server 0.139.0, deployed and read back on 2026-12-04. | S |
 
 ## What mend 2 picked
 
@@ -60,10 +60,16 @@ The parts of each short reply were settled from the heavy replies, as the plan s
 - **The short brief keeps the Agent notes' first lines and leaves the summary's text behind the asking.** The manifest is whole in both, since the rule of v2.7651 is that it is never shortened.
 - **The file read takes `brief` as its default.** It is the short reply the verb has had since server 0.63.0, not a new and shorter shape.
 
+## Read back on 2026-12-04
+
+Mend 2 was deployed at 09:14 UTC as version 510 of `dev-mcp`, and `whoami` answered `pipetooling-dev-mcp 0.139.0`. On a ZZ Shadow bid of 44 count rows, `get_bid` answered the six counts in about 3,000 characters where it had been 63,477. On a ZZ Test person, `get_case_brief` answered the person, the rules, the manifest and `more`, and `get_person_file` said "Short first".
+
+One fault came out of it. A session that had connected before the deploy sent `detail: true` as the word "true", and the seat read only the boolean, so the whole reply could not be had from that session. v2.9315 (server 0.140.0) reads the word too, and reads `parts` as a list or as words.
+
 ## Left to do
 
-- **Mend 2's deploy.** After its PR merges: `bash scripts/deploy-functions.sh dev-mcp` from `main`, then a read-back: `supabase functions list` shows a new version, and `whoami` answers `server: pipetooling-dev-mcp 0.139.0`.
-- **Each reply proved through the deployed seat.** `get_bid` answers `lists` and no `count_rows` block, and the whole reply with `detail: true`. `get_case_brief` answers `manifest` and `more` and no `documents` block. `get_person_file` answers `shortened.why` beginning "Short first".
+- **The deploy of v2.9315.** After its PR merges: `bash scripts/deploy-functions.sh dev-mcp` from `main`, then `whoami` answers `server: pipetooling-dev-mcp 0.140.0`.
+- **The whole bid read through the seat.** `get_bid { detail: true }` answers `count_rows` whole from a session that connected before the deploy.
 - **Then the card retires**, in a PR of its own.
 
 ## How to verify

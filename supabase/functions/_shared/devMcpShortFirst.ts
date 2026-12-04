@@ -10,13 +10,38 @@ import type { Shortened } from './devMcpReplyFit.ts'
 
 export type ShortFirstAsk = { ok: true; detail: boolean; parts: string[] } | { ok: false; error: string }
 
+/**
+ * True, or the word "true" (0.140.0). A session that connected before a deploy holds the old list of a verb's
+ * arguments, and its client sends an argument it does not know as a word: `detail: "true"` reached the seat from such
+ * a session on 2026-12-04 and was read as not asked, so the whole reply could not be had until the session reconnected.
+ */
+export const asksTrue = (v: unknown): boolean => v === true || (typeof v === 'string' && v.trim().toLowerCase() === 'true')
+/** False, or the word "false". */
+export const asksFalse = (v: unknown): boolean => v === false || (typeof v === 'string' && v.trim().toLowerCase() === 'false')
+
+/** `parts` as a list of names: a list, or from a client that sends a word, a list written as JSON or names set apart by commas. */
+function partNamesAsked(raw: unknown): string[] | null {
+  if (Array.isArray(raw)) return raw.every((p) => typeof p === 'string') ? (raw as string[]) : null
+  if (typeof raw !== 'string') return null
+  const text = raw.trim()
+  if (text.startsWith('[')) {
+    try {
+      const list: unknown = JSON.parse(text)
+      return Array.isArray(list) && list.every((p) => typeof p === 'string') ? (list as string[]) : null
+    } catch {
+      return null
+    }
+  }
+  return text.split(',')
+}
+
 /** What a call asks: the whole reply, or the short one with these blocks. `parts` come back in the reply's own order. */
 export function shortFirstAsk(verb: string, args: Record<string, unknown>, partNames: readonly string[]): ShortFirstAsk {
-  const detail = args.detail === true
-  const raw = args.parts
-  if (raw == null) return { ok: true, detail, parts: [] }
-  if (!Array.isArray(raw) || raw.some((p) => typeof p !== 'string')) return { ok: false, error: `${verb}: parts is a list of block names. It takes: ${partNames.join(', ')}.` }
-  const asked = new Set((raw as string[]).map((p) => p.trim()).filter(Boolean))
+  const detail = asksTrue(args.detail)
+  if (args.parts == null) return { ok: true, detail, parts: [] }
+  const raw = partNamesAsked(args.parts)
+  if (!raw) return { ok: false, error: `${verb}: parts is a list of block names. It takes: ${partNames.join(', ')}.` }
+  const asked = new Set(raw.map((p) => p.trim()).filter(Boolean))
   const unknown = [...asked].filter((p) => !partNames.includes(p))
   if (unknown.length > 0) return { ok: false, error: `${verb} has no block named ${unknown.join(', ')}. parts takes: ${partNames.join(', ')}.` }
   return { ok: true, detail, parts: partNames.filter((n) => asked.has(n)) }
@@ -118,9 +143,11 @@ export type PersonFileShortFirst = { ok: true; brief: unknown; short_first: bool
  */
 export function personFileShortFirst(args: Record<string, unknown>): PersonFileShortFirst {
   const asksChars = args.line_chars != null && args.line_chars !== ''
-  const asksBrief = args.brief === true || asksChars
-  if (args.detail === true && asksBrief) return { ok: false, error: 'get_person_file: detail: true answers every line whole, and brief or line_chars answers each line short. Ask for one.' }
-  if (args.detail === true || args.brief === false) return { ok: true, brief: false, short_first: false }
-  if (asksBrief) return { ok: true, brief: args.brief, short_first: false }
+  const asksBrief = asksTrue(args.brief) || asksChars
+  const detail = asksTrue(args.detail)
+  if (detail && asksBrief) return { ok: false, error: 'get_person_file: detail: true answers every line whole, and brief or line_chars answers each line short. Ask for one.' }
+  if (detail || asksFalse(args.brief)) return { ok: true, brief: false, short_first: false }
+  // The kernel reads brief as a boolean: a word that asked for it goes on as true.
+  if (asksBrief) return { ok: true, brief: asksTrue(args.brief) ? true : args.brief, short_first: false }
   return { ok: true, brief: true, short_first: true }
 }

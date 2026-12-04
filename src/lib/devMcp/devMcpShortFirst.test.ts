@@ -45,15 +45,27 @@ describe('short first, the ask (punch list #484, mend 2)', () => {
   it('answers short unless detail is true, and takes parts in the reply\'s own order', () => {
     expect(shortFirstAsk('get_bid', {}, BID_PARTS)).toEqual({ ok: true, detail: false, parts: [] })
     expect(shortFirstAsk('get_bid', { detail: true }, BID_PARTS)).toEqual({ ok: true, detail: true, parts: [] })
-    // Only true asks for the whole reply: a word or a 1 does not.
-    expect(shortFirstAsk('get_bid', { detail: 'true' }, BID_PARTS)).toMatchObject({ detail: false })
+    // A client that does not know the argument yet sends it as a word (0.140.0): the word asks too. A 1 or a yes does not.
+    expect(shortFirstAsk('get_bid', { detail: 'true' }, BID_PARTS)).toMatchObject({ detail: true })
+    expect(shortFirstAsk('get_bid', { detail: ' True ' }, BID_PARTS)).toMatchObject({ detail: true })
+    for (const not of [1, 'yes', 'false', '', null, false]) expect(shortFirstAsk('get_bid', { detail: not }, BID_PARTS)).toMatchObject({ detail: false })
     expect(shortFirstAsk('get_bid', { parts: ['sends', ' count_rows ', 'sends'] }, BID_PARTS)).toEqual({ ok: true, detail: false, parts: ['count_rows', 'sends'] })
+  })
+
+  it('takes parts as a word too: a list written as JSON, or names set apart by commas', () => {
+    expect(shortFirstAsk('get_bid', { parts: '["sends","count_rows"]' }, BID_PARTS)).toEqual({ ok: true, detail: false, parts: ['count_rows', 'sends'] })
+    expect(shortFirstAsk('get_bid', { parts: 'sends, count_rows' }, BID_PARTS)).toEqual({ ok: true, detail: false, parts: ['count_rows', 'sends'] })
+    expect(shortFirstAsk('get_bid', { parts: 'count_rows' }, BID_PARTS)).toEqual({ ok: true, detail: false, parts: ['count_rows'] })
+    expect(shortFirstAsk('get_bid', { parts: '' }, BID_PARTS)).toEqual({ ok: true, detail: false, parts: [] })
+    for (const bad of ['["sends", 3]', '[sends', 7, { sends: true }, ['sends', 3]]) expect(shortFirstAsk('get_bid', { parts: bad }, BID_PARTS).ok).toBe(false)
+    const unknown = shortFirstAsk('get_bid', { parts: 'count_rows, takeoff_lines' }, BID_PARTS)
+    expect(!unknown.ok && unknown.error).toContain('no block named takeoff_lines')
   })
 
   it('refuses a block it does not have, in words that name the ones it has', () => {
     const unknown = shortFirstAsk('get_bid', { parts: ['takeoff_lines'] }, BID_PARTS)
     expect(unknown).toEqual({ ok: false, error: `get_bid has no block named takeoff_lines. parts takes: ${BID_PARTS.join(', ')}.` })
-    const notAList = shortFirstAsk('get_case_brief', { parts: 'summary' }, CASE_BRIEF_PARTS)
+    const notAList = shortFirstAsk('get_case_brief', { parts: 7 }, CASE_BRIEF_PARTS)
     expect(notAList.ok).toBe(false)
     expect(!notAList.ok && notAList.error).toContain('parts is a list of block names')
   })
@@ -170,6 +182,11 @@ describe('get_person_file, short first', () => {
     // A call that asks for brief itself is answered as it always was.
     expect(personFileShortFirst({ brief: true })).toEqual({ ok: true, brief: true, short_first: false })
     expect(personFileShortFirst({ line_chars: 60 })).toEqual({ ok: true, brief: undefined, short_first: false })
+    // The words a client sends for a boolean it does not know (0.140.0).
+    expect(personFileShortFirst({ detail: 'true' })).toEqual({ ok: true, brief: false, short_first: false })
+    expect(personFileShortFirst({ brief: 'false' })).toEqual({ ok: true, brief: false, short_first: false })
+    expect(personFileShortFirst({ brief: 'true' })).toEqual({ ok: true, brief: true, short_first: false })
+    expect(personFileShortFirst({ detail: 'true', brief: 'true' }).ok).toBe(false)
   })
 
   it('refuses a call that asks for whole and short at once', () => {
@@ -197,7 +214,7 @@ describe('get_person_file, short first', () => {
 
 describe('short first, the seat\'s wiring', () => {
   it('the three verbs take detail, and the handlers answer through the kernel', () => {
-    expect(SERVER).toContain("const SERVER_VERSION = '0.139.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.140.0'")
     expect(SERVER).toContain("const ask = shortFirstAsk('get_bid', args, BID_PARTS)")
     expect(SERVER).toContain("return composite('refused' in out || ask.detail ? out : bidShortReply(out, ask.parts), 'bids')")
     expect(SERVER).toContain("const ask = shortFirstAsk('get_case_brief', args, CASE_BRIEF_PARTS)")
@@ -213,6 +230,7 @@ describe('short first, the seat\'s wiring', () => {
 
   it('the seat\'s own docs say so', () => {
     expect(NOTES).toContain('0.139.0')
+    expect(NOTES).toContain('0.140.0')
     expect(README).toContain('detail: true')
     expect(README).toContain('0.139.0')
   })

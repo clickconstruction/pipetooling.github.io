@@ -57,7 +57,7 @@ describe('whoami, short first (punch list #484)', () => {
 
   it('the server, the README and the notes carry it', () => {
     expect(SERVER).toContain("import { whoamiReply } from '../_shared/devMcpWhoami.ts'")
-    expect(SERVER).toContain('args.detail === true')
+    expect(SERVER).toContain('asksTrue(args.detail),')
     expect(SERVER).toContain("detail: { type: 'boolean'")
     expect(NOTES).toContain('0.138.0 (v2.9220, punch list #484')
     expect(README).toContain('`whoami`')
