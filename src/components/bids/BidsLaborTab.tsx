@@ -26,7 +26,8 @@ import { useFleetTruckRate } from '../../hooks/useFleetTruckRate'
 import { useLaborBookCalibration } from '../../hooks/useLaborBookCalibration'
 import { useJobBaselineRates } from '../../hooks/useJobBaselineRates'
 import { baselineReading, baselineReadingWords } from '../../lib/bids/bidBaselineRates'
-import type { TeamLaborBidRow } from '../../utils/teamLabor'
+import type { BidLaborRow } from '../../utils/teamLaborBidHours'
+import { bidLaborRecordedNote } from '../../lib/bids/bidHours'
 import { computeBidCostBreakdown, directCostRowsFromTables } from '../../lib/bids/bidTotalCostBreakdown'
 import { BidsDirectCostsSection } from './BidsDirectCostsSection'
 import { directCostHandlersByKind } from '../../lib/bids/directCostHandlers'
@@ -119,7 +120,9 @@ type BidsLaborTabProps = {
   costEstimateMaterialTotalTopOut: number | null
   costEstimateMaterialTotalTrimSet: number | null
   /** Hours clocked on each bid (People → Bids); the Labor tab shows this bid's as a fact (v2.3294). */
-  teamLaborDataForBids?: TeamLaborBidRow[]
+  teamLaborDataForBids?: BidLaborRow[]
+  /** False for a reader of no wage: the clocked line draws its hours alone (punch list #475). */
+  showLaborDollars?: boolean
   laborRateInput: string
   setLaborRateInput: Dispatch<SetStateAction<string>>
   drivingCostRate: string
@@ -199,6 +202,7 @@ export function BidsLaborTab({
   costEstimateMaterialTotalTopOut,
   costEstimateMaterialTotalTrimSet,
   teamLaborDataForBids = [],
+  showLaborDollars = true,
   laborRateInput,
   setLaborRateInput,
   drivingCostRate,
@@ -870,7 +874,7 @@ export function BidsLaborTab({
                     fleetTruckRate={fleetTruckRate}
                     onUseCompanyRate={(rate) => { markCell('rate:labor'); setLaborRateInput(rate.toFixed(2)) }}
                     onClearRate={() => { markCell('rate:labor'); setLaborRateInput('') }}
-                    teamLabor={bidTeamLabor ? { hours: bidTeamLabor.manHours, cost: bidTeamLabor.bidCost, people: bidTeamLabor.people } : null}
+                    teamLabor={bidTeamLabor ? { hours: bidTeamLabor.manHours, cost: bidTeamLabor.bidCost, people: bidTeamLabor.people, note: bidLaborRecordedNote(bidTeamLabor.splitHours, bidTeamLabor.seenOnlyDays), showDollars: showLaborDollars } : null}
                     materials={{ rough: costEstimateMaterialTotalRoughIn, top: costEstimateMaterialTotalTopOut, trim: costEstimateMaterialTotalTrimSet }}
                     costEstimate={costEstimate}
                     distanceFromOffice={selectedBidForCostEstimate.distance_from_office ?? null}
@@ -1196,7 +1200,8 @@ export function BidsLaborTab({
                 <span style={{ fontSize: '0.875rem', color: 'var(--text-700)' }}>
                   {bidTeamLabor && bidTeamLabor.manHours > 0 ? (
                     <>
-                      {bidTeamLabor.manHours.toLocaleString('en-US', { maximumFractionDigits: 1 })} h · <span style={{ fontWeight: 700 }}><Money amount={bidTeamLabor.bidCost} /></span>
+                      {bidTeamLabor.manHours.toLocaleString('en-US', { maximumFractionDigits: 1 })} h{showLaborDollars ? <> · <span style={{ fontWeight: 700 }}><Money amount={bidTeamLabor.bidCost} /></span></> : null}
+                      {bidLaborRecordedNote(bidTeamLabor.splitHours, bidTeamLabor.seenOnlyDays) ? <span style={{ color: 'var(--text-muted)' }}> · {bidLaborRecordedNote(bidTeamLabor.splitHours, bidTeamLabor.seenOnlyDays)}</span> : null}
                       {bidTeamLabor.people.length > 0 ? <span style={{ color: 'var(--text-muted)' }}> · {bidTeamLabor.people.join(', ')}</span> : null}
                       <span style={{ color: 'var(--text-muted)' }}> · clocked on this bid — already in the overhead pool, not in this bid's cost</span>
                     </>

@@ -95,7 +95,8 @@ export type BidsLaborNewViewProps = {
   /** Clears the bid's own rate so the company rate applies. */
   onClearRate?: () => void
   /** Hours clocked on this bid (People → Bids) — a fact, already in the overhead pool. */
-  teamLabor?: { hours: number; cost: number; people: string[] } | null
+  /** `note` says what part was split from office days; `showDollars: false` draws the hours alone (punch list #475). */
+  teamLabor?: { hours: number; cost: number; people: string[]; note?: string; showDollars?: boolean } | null
   /** For the bottom line: the takeoff / PO material totals, the cost_estimates row (driving, travel), the distance, the count rows, the five direct-cost tables. */
   materials?: { rough: number | null; top: number | null; trim: number | null }
   costEstimate?: CostEstimate | null
@@ -649,7 +650,7 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
             bid labor recorded{' '}
             {p.teamLabor && p.teamLabor.hours > 0 ? (
               <>
-                <b>{p.teamLabor.hours.toLocaleString('en-US', { maximumFractionDigits: 1 })} h · <Money amount={p.teamLabor.cost} /></b> · in the overhead pool, not in this bid's cost
+                <b>{p.teamLabor.hours.toLocaleString('en-US', { maximumFractionDigits: 1 })} h{p.teamLabor.showDollars === false ? null : <> · <Money amount={p.teamLabor.cost} /></>}</b>{p.teamLabor.note ? ` · ${p.teamLabor.note}` : ''} · in the overhead pool, not in this bid's cost
               </>
             ) : (
               <>none yet · sits in the overhead pool, not in this bid's cost</>

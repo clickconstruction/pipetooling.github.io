@@ -136,3 +136,20 @@ describe('BidsBidCostsTab · an empty window names itself (punch list #184, swee
     expect(emptyLines()).toEqual(['No bids yet.'])
   })
 })
+
+describe('BidsBidCostsTab · the office hours split onto bids (punch list #475)', () => {
+  const labor = (seenOnlyDays: number) => [{ bidId: 'b-1', bidNumber: '412', projectName: 'Ridgeway Clinic', address: '', people: ['Dana'], manHours: 5.5, bidCost: 121, breakdown: [], splitHours: 2.5, splitCost: 55, seenOnlyDays }]
+
+  it('the lead says the split, and how many days hold seen time only', async () => {
+    renderWithProviders(<BidsBidCostsTab bids={[]} teamLaborData={labor(2)} bidAssignedCosts={new Map()} onSelectBid={vi.fn()} onCostIt={vi.fn()} onOpenBid={vi.fn()} showDollars />)
+    await settle()
+    expect(document.body.textContent).toContain("with a day's office hours split onto the bids kept at clock out")
+    expect(document.body.textContent).toContain('2 days are seen time only before 2 Dec 2026.')
+  })
+
+  it('says nothing of older days when there is none', async () => {
+    renderWithProviders(<BidsBidCostsTab bids={[]} teamLaborData={labor(0)} bidAssignedCosts={new Map()} onSelectBid={vi.fn()} onCostIt={vi.fn()} onOpenBid={vi.fn()} showDollars={false} />)
+    await settle()
+    expect(document.body.textContent).not.toContain('seen time only')
+  })
+})

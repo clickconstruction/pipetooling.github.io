@@ -9,6 +9,8 @@ Bids → Bid Costs is the pursuit ledger. It shows what it costs us to bid.
 
 Every bid someone clocked time against shows its time. You clock time against a bid with Clock In → pick the bid. The office roles see that time priced at recorded wages. They also see any card charges or materials moved onto the bid from a job. See [move a job's costs onto a bid](/help/move-a-jobs-costs-onto-a-bid).
 
+A day on the Office job counts too. The app splits that day's hours onto the bids you kept at clock out. The bid you were changing keeps the clock until you change another bid or clock out. A bid you only opened takes the time the app saw it. A bid you added by hand takes the time you said. Days kept before 2 Dec 2026 count only the time the app saw. See [clock out with the bids of the day](/help/clock-out-with-the-bids-of-the-day).
+
 Dev, master and controller read dollars. Assistants and estimators read the same ledger in hours. The columns that would show a wage are simply not there.
 
 ## The four tiles

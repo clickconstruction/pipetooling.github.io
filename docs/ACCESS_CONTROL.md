@@ -2530,6 +2530,8 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **A bid's hours** (v2.9302, `20261203231056_bid_hours_read.sql`, punch list #475 step 3): `list_bid_hours()` runs as its caller, keeps the bids the caller reads from `bids` under their own rules, and answers each person's hours on them a day, split from office days and clocked straight on, with no dollars, no wage and no time of day.
 - It reads through `app_private.bid_hours_core()`, which is `SECURITY DEFINER`, does not ask who its caller is and sits in a schema the API does not serve, so `app_private` is never added to the API's schemas.
 - The core refuses a request whose path names it, a digital twin is answered nothing, and `app_private` holds no table and no function open to `PUBLIC` or `anon`.
+- Since v2.9308 the pages draw it: whoever can open a bid reads who spent how long on it, on the History window's **On the clock** chip and on the Labor tab's **Bid labor recorded** line, as hours with no dollars.
+- The dollars of those hours are worked out in the page and drawn only for a dev, a master technician and the controller (`canSeeBidCostDollars`), so an estimator reads hours and no wage.
 - Through it a person who can open a bid reads a teammate's hours on that bid, which before were read by a dev, a person with pay access, the controller and an assistant (the person's answer *A read function*, 2026-12-03).
 - **Test**: `npm run test:pg:bid-hours` (`supabase/tests/bid_hours/`).
 

@@ -2439,6 +2439,7 @@ export default function Bids() {
           costEstimateMaterialTotalTopOut={costEstimateMaterialTotalTopOut}
           costEstimateMaterialTotalTrimSet={costEstimateMaterialTotalTrimSet}
           teamLaborDataForBids={teamLaborDataForBids}
+          showLaborDollars={canSeeBidCostDollars(myRole)}
           laborRateInput={laborRateInput}
           setLaborRateInput={setLaborRateInput}
           drivingCostRate={drivingCostRate}
