@@ -13,18 +13,20 @@ A quiet moment is one of these. You first open a page and have not touched anyth
 Updating to the newest version…
 :::
 
-Nothing you were doing is lost. The app never reloads on its own over words you typed. A message, a note or a report you have not sent stays on the screen. Those words stay until you send or clear them, however long the tab sits. The app never reloads on its own while a window is open. The app waits while a field has the cursor in it. The app also waits while something is still saving. The app checks all of this again at the moment it reloads. If you touched the page in between, it does not reload. Your other open tabs are not reloaded with it. Each tab takes its own quiet moment. On the settings blocks and the Form Studio, unsaved edits are kept in the tab while you work. If the app updates under them, they come straight back after the reload. A note says so. Save when ready. When the app cannot find a quiet moment, it asks instead:
+Nothing you were doing is lost. The app never reloads on its own over words you typed. A message, a note or a report you have not sent stays on the screen. Those words stay until you send or clear them, however long the tab sits. The app never reloads on its own while a window is open. The app waits while a field has the cursor in it. The app also waits while something is still saving. The app checks all of this again at the moment it reloads. If you touched the page in between, it does not reload. Your other open tabs are not reloaded with it. Each tab takes its own quiet moment. On the settings blocks and the Form Studio, unsaved edits are kept in the tab while you work. If the app updates under them, they come straight back after the reload. A note says so. Save when ready. When the app cannot find a quiet moment, it asks instead. A line shows at the top of the page, above the app's bar:
 
-:::example The update pill
-A new version is ready. {{button:blue|Reload}} Not now
+:::example The update line
+A new version is ready. {{button:amber|Reload}} Not now
 :::
 
 - **Reload** applies the update right away. The app refreshes once and brings you back where you were. A reload clears words you typed and have not sent, just like a browser refresh. So **Reload** asks first when the page holds such words.
-- **Not now** hides the pill so you can keep working. The app leaves you alone for ten minutes, then takes the next quiet moment. The pill also comes back on its own. Closing and reopening the app picks up the update automatically.
+- **Not now** hides the line so you can keep working. The app leaves you alone for ten minutes, then takes the next quiet moment. The line also comes back on its own. Closing and reopening the app picks up the update automatically.
 
-The pill sits at the bottom of the screen. On a phone, a sheet that rises from the bottom keeps its last button there. While such a sheet is open, the pill sits at the top of the screen. So it never covers a button like **Send write-up to HR**.
+The line is part of the page. The page moves down by the height of the line, so the line covers nothing. The line scrolls away with the page. Scroll back to the top of the page to see it. A window that opens over the page leaves the line where it is.
 
-On a phone, the pill waits while any window is open. A window can keep its last button at the bottom of the screen, where the pill would cover it. The pill shows at the bottom of the screen as soon as you close the window.
+Some pages have no app bar. The sign-in page is one. A page where a customer signs a paper is another. On those pages the notice is a pill at the bottom of the screen. The pill waits while a paper is open to be signed.
+
+On a phone, a sheet that rises from the bottom keeps its last button there. While such a sheet is open, a pill sits at the top of the screen. So the pill never covers a button like **Send write-up to HR**. On a phone, the pill on a page with no app bar also waits while any window is open. The pill shows as soon as you close the window.
 
 The app also checks for new versions on its own about once an hour. It checks again when you return to a tab that has been sitting in the background. So a phone left open overnight finds the morning's update by itself.
 
@@ -36,7 +38,7 @@ Once the files are saved, the app opens with no signal. A new version saves its 
 
 ## When you press Reload over words you typed
 
-The app does not reload yet. The app takes you to each place you typed. Each place shows an orange ring for a second. If you typed in several places, the page moves from one to the next. Then the pill offers two presses:
+The app does not reload yet. The app takes you to each place you typed. Each place shows an orange ring for a second. If you typed in several places, the page moves from one to the next. Then a pill at the bottom of the screen offers two presses:
 
 :::example The update pill over words you typed
 Reloading clears what you typed. {{button:amber|Reload anyway}} Not now
@@ -45,7 +47,7 @@ Reloading clears what you typed. {{button:amber|Reload anyway}} Not now
 - **Reload anyway** reloads the app, and your words are gone. Press it only when you do not need them.
 - **Not now** keeps your words. Send or clear them, and the app updates at the next quiet moment.
 
-Touch anywhere else on the page and the pill goes back to **Reload**. Your words stay where they are.
+Touch anywhere else on the page and the warning goes away. The app offers **Reload** again. Your words stay where they are. While the warning is up, the line at the top stays in its place with its buttons greyed out.
 
 A form with answers that are not typed words asks too. A ticked box, a picked date or a drawn signature counts. The pill then reads *Reloading clears your answers on this page.* The app also does not reload such a form by itself.
 

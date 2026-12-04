@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router-dom'
 import { shouldResurfaceUpdatePill } from '../lib/updatePillResurface'
 import { isPhoneSheetOpen, isPhoneWindowOpen, subscribePhoneSheetOpen, updatePillPlace, updatePillStands } from '../lib/phoneSheetOpen'
@@ -32,6 +32,15 @@ import {
   type UpdatePillWarn,
 } from '../lib/updatePillWarn'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
+import {
+  UPDATE_LINE_ATTR,
+  isUpdateLineMounted,
+  isUpdateLineUp,
+  publishUpdateLine,
+  setUpdateLinePresses,
+  subscribeUpdateLine,
+  updateSurfaces,
+} from '../lib/updateLine'
 import { registerSW } from 'virtual:pwa-register'
 
 /** Long-lived tabs poll for a new deploy this often. */
@@ -92,7 +101,8 @@ function ownWorkerChanges(): void {
  * modal open and no field focused; idle —
  * hidden five minutes or untouched half an hour (v2.3741) — with nothing unsaved and no write
  * in flight; the decision lives in src/lib/autoReload.ts) and otherwise shows the persistent "new
- * version" pill; Reload posts SKIP_WAITING (listener in src/sw.ts) and this component reloads
+ * version" notice: a line above the app's bar where a Layout is mounted (v2.9297, `updateLine.ts`, drawn by the
+ * Layout's `UpdateLine`), and the pill drawn here everywhere else; Reload posts SKIP_WAITING (listener in src/sw.ts) and this component reloads
  * the page once the new SW takes control. An automatic reload looks a second time at that
  * moment (`decideReloadLanding`): a write in flight is waited out, and a touch, a dialog, a
  * focused field or an unsaved hold hands it back to the pill. Words someone typed and has not
@@ -291,13 +301,25 @@ export function UpdatePrompt() {
     applyUpdate(true)
   }, [warn, applyUpdate])
 
+  /** **Not now**: the notice goes, the warning with it, and nothing reloads. */
+  const pressNotNow = useCallback(() => {
+    if (updatePillIgnoresPress(warn, warnedAtRef.current == null ? null : Date.now() - warnedAtRef.current)) return
+    endWarning()
+    dismissedAtRef.current = Date.now()
+    setNeedRefresh(false)
+  }, [warn, endWarning])
+
   // Any touch on the page ends the first-paint window, and stands down an automatic reload
   // that was decided and has not landed (capture phase: before the press's own handler runs).
   // A touch off the pill also ends its warning: the person went back to their words.
   useEffect(() => {
     const mark = (event: Event) => {
       const target = event.target
-      if (!(target instanceof Node && pillRef.current?.contains(target))) endWarning()
+      // The line above the bar is the notice too: a double press's second half lands on it, where the first did.
+      const onNotice =
+        (target instanceof Node && pillRef.current?.contains(target)) ||
+        (target instanceof Element && target.closest(`[${UPDATE_LINE_ATTR}]`) != null)
+      if (!onNotice) endWarning()
       interactedRef.current = true
       lastInteractionAtRef.current = Date.now()
       const pending = pendingRef.current
@@ -420,11 +442,29 @@ export function UpdatePrompt() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // v2.2772: a framed page (Settings → What customers see renders the public pages in iframes)
-  // never shows the pill — the top window owns the reload.
-  if (!needRefresh || (typeof window !== 'undefined' && window.self !== window.top)) return null
-
   const view = updatePillView(warn, stake)
+  // The line above the app's bar (v2.9297): where a Layout is mounted the plain notice is its line, in the page's
+  // flow, and the pill here is drawn only for the warning and *Updating…* (`updateSurfaces`).
+  const lineMounted = useSyncExternalStore(subscribeUpdateLine, isUpdateLineMounted, () => false)
+  const lineUp = useSyncExternalStore(subscribeUpdateLine, isUpdateLineUp, () => false)
+  const surfaces = updateSurfaces({
+    shown: needRefresh,
+    // v2.2772: a framed page (Settings → What customers see renders the public pages in iframes)
+    // never shows the notice — the top window owns the reload.
+    framed: typeof window !== 'undefined' && window.self !== window.top,
+    lineMounted,
+    warned: view.warned,
+    autoUpdating,
+    lineUp,
+  })
+  // A layout effect, so the line and the pill change places in one paint.
+  useLayoutEffect(() => {
+    publishUpdateLine({ show: surfaces.line, updating: surfaces.line !== 'none' && updating })
+  }, [surfaces.line, updating])
+  useEffect(() => () => publishUpdateLine({ show: 'none', updating: false }), [])
+  useEffect(() => setUpdateLinePresses({ reload: pressReload, notNow: pressNotNow }), [pressReload, pressNotNow])
+
+  if (!surfaces.pill) return null
   // The warning over typed words and *Updating…* are a pill the person is in the middle of: those never wait.
   const stands = updatePillStands({ sheetOpen, windowOpen, pageHeld, signing, held: view.warned || autoUpdating })
   if (stands === 'wait') return null
@@ -496,12 +536,7 @@ export function UpdatePrompt() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (updatePillIgnoresPress(warn, warnedAtRef.current == null ? null : Date.now() - warnedAtRef.current)) return
-              endWarning()
-              dismissedAtRef.current = Date.now()
-              setNeedRefresh(false)
-            }}
+            onClick={pressNotNow}
             aria-label="Dismiss update notice until the next deploy"
             style={{
               padding: '0.375rem 0.5rem',
