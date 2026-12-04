@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs supabase/tests/robot_copy_seal against a throwaway copy of the WHOLE schema (a robot's own copy of a bid is
-# closed while the estimator's bid has not gone out, punch list #468, step 1: sealed_robot_copy_ids() and the three
-# robot_copy_seal policies).
+# closed while the estimator's bid has not gone out and no run of it is scored, punch list #468, step 1:
+# sealed_robot_copy_ids() and the three robot_copy_seal policies).
 #
 #   npm run test:pg:robot-copy-seal
 #
@@ -10,7 +10,8 @@
 # that rolls back: a person of every bid role reads none of a sealed copy's count rows, prices or notes and all of
 # an open copy's; a dev reads every row; a robot reads its own copies and not another robot's; a copy paired by its
 # run alone is sealed too; each person's own bid reads as it did; a person can change and delete nothing of a sealed
-# copy; the copy opens the moment the bid is sent and closes again if the date is taken off; and the read is worked
+# copy; the copy opens the moment the bid is sent and closes again if the date is taken off; a scored run opens its copy
+# before the send, a void run opens nothing; and the read is worked
 # out once a statement, not once a row. It raises on its first failed assertion and ends with
 # "robot_copy_seal PASSED". PGTEST_KEEP=1 leaves the container up. Needs docker; the SQL beds workflow runs it from
 # scripts/sql-beds.txt on a ready PR that touches a migration. Never touches prod.
@@ -20,7 +21,8 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55972}"
 NAME="pgtest-robot-copy-seal"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_robot_copy_seal.sql)"
+# Both files, in stamp order: the second replaces the first one's function, and a re-run of the first alone would put the old one back.
+WRITES="$(ls supabase/migrations/*_robot_copy_seal.sql supabase/migrations/*_robot_copy_seal_opens_on_score.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

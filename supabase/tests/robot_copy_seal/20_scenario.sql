@@ -1,5 +1,5 @@
--- A robot's own copy of a bid is closed while the estimator's bid has not gone out (punch list #468, step 1,
--- migration *_robot_copy_seal). Three made-up bids: one not sent, with a robot's copy stamped to it; one sent, with a
+-- A robot's own copy of a bid is closed while the estimator's bid has not gone out and no run of the copy is scored
+-- (punch list #468, step 1, migrations *_robot_copy_seal and *_robot_copy_seal_opens_on_score). Three made-up bids: one not sent, with a robot's copy stamped to it; one sent, with a
 -- copy; one not sent, whose copy carries no stamp and is paired by its run alone. Each copy holds a count row, a
 -- price and a note. A person of every bid role reads none of the sealed copies' rows and all of the open copy's. A
 -- dev reads every row. The robot reads its own copies and not another robot's. Each person's own bid reads as it
@@ -151,6 +151,31 @@ UPDATE public.bids SET bid_date_sent = public.app_today() WHERE id = rcs.id('d3'
 SET LOCAL ROLE authenticated;
 SELECT rcs.as_user(rcs.id('01'));
 SELECT rcs.same('the date taken off closes them, and the run''s bid sent opens the copy with no stamp', rcs.reads(), 'copy-by-run, copy-open, hers-sent, hers-unsent, hers-unstamped');
+
+-- 6b. A scored run opens its copy while her bid is still not sent (migration *_robot_copy_seal_opens_on_score). A
+--     best effort scores a run before the send, and the robot's envelope then reads the copy's rows. Another
+--     robot's copy of the same bid has no scored run of its own and stays closed. A void run opens nothing, and a
+--     run put back to locked closes the copy again.
+RESET ROLE;
+UPDATE public.twin_shadow_runs SET status = 'scored' WHERE shadow_bid_id = rcs.id('c1');
+SET LOCAL ROLE authenticated;
+SELECT rcs.as_user(rcs.id('01'));
+SELECT rcs.same('a scored run opens its copy before the send, and not another robot''s copy of that bid', rcs.reads(), 'copy-by-run, copy-open, copy-sealed, hers-sent, hers-unsent, hers-unstamped');
+SELECT rcs.same('the array then names the other robot''s copy alone', (SELECT string_agg(rcs.name(x), ', ' ORDER BY rcs.name(x)) FROM unnest(public.sealed_robot_copy_ids()) AS x WHERE rcs.name(x) <> 'other'), 'copy-other-robot');
+SELECT rcs.as_user(rcs.id('02'));
+SELECT rcs.same('an assistant reads the scored copy too', rcs.reads(), 'copy-by-run, copy-open, copy-sealed, hers-sent, hers-unsent, hers-unstamped');
+SELECT rcs.as_user(rcs.id('08'));
+SELECT rcs.same('the other robot reads the scored copy as it reads an open one', rcs.reads(), 'copy-by-run, copy-open, copy-other-robot, copy-sealed, hers-sent, hers-unsent, hers-unstamped');
+RESET ROLE;
+UPDATE public.twin_shadow_runs SET status = 'void' WHERE shadow_bid_id = rcs.id('c1');
+SET LOCAL ROLE authenticated;
+SELECT rcs.as_user(rcs.id('01'));
+SELECT rcs.same('a void run opens nothing', rcs.reads(), 'copy-by-run, copy-open, hers-sent, hers-unsent, hers-unstamped');
+RESET ROLE;
+UPDATE public.twin_shadow_runs SET status = 'locked' WHERE shadow_bid_id = rcs.id('c1');
+SET LOCAL ROLE authenticated;
+SELECT rcs.as_user(rcs.id('01'));
+SELECT rcs.same('a run put back to locked closes its copy again', rcs.reads(), 'copy-by-run, copy-open, hers-sent, hers-unsent, hers-unstamped');
 
 -- 7. The array is worked out once a statement. The plan names the read as the output of a node of its own (an
 --    InitPlan), and no row filter calls it. Other fences have InitPlans too, so the word alone would prove nothing.
