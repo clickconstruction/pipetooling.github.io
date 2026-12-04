@@ -106,6 +106,8 @@ export type ProspectsFollowUpTabProps = {
   openEditModal: () => void
   /** The card's door to their Messages thread (punch list #450). Null for a role Messages is closed to: no press is drawn. */
   thread: { opening: boolean; open: () => void } | null
+  /** The address of the company's profile on Permits, for a lead that came from a permit (punch list #465). Null draws no press. */
+  workingOnHref: string | null
   handleAddComment: () => void | Promise<void>
   handleQuickNoteClick: (label: string) => void
   handleAddQuickNote: () => void | Promise<void>
@@ -202,6 +204,7 @@ export function ProspectsFollowUpTab(props: ProspectsFollowUpTabProps) {
     openCallbackModal,
     openEditModal,
     thread,
+    workingOnHref,
     handleAddComment,
     handleQuickNoteClick,
     handleAddQuickNote,
@@ -465,6 +468,11 @@ export function ProspectsFollowUpTab(props: ProspectsFollowUpTabProps) {
                           const lead = currentProspect.kind === 'sub' ? '· ' : ''
                           return <span>{lead}{facts.join(' · ')}</span>
                         })()}
+                        {workingOnHref && (
+                          <Link to={workingOnHref} data-working-on="" style={{ color: 'var(--text-link)', fontWeight: 600 }}>
+                            Everything they are working on
+                          </Link>
+                        )}
                       </div>
                     )}
                   </div>

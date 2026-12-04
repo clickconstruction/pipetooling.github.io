@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { builderProfileHref, lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithLooks, permitsLinkWithSheet, permitsViewAsked, readPermitsLink } from './permitsLink'
+import { builderKeyOf } from '../../../supabase/functions/_shared/permitLookup'
+import { leadFromPermit } from './permitResearch'
+import { PERMIT_LEAD_SOURCE, builderProfileHref, leadProfileHref, lookAlikesHref, marketHref, permitsLinkCleared, permitsLinkForView, permitsLinkSheetOpen, permitsLinkViewOf, permitsLinkWithBuilder, permitsLinkWithLooks, permitsLinkWithSheet, permitsViewAsked, readPermitsLink } from './permitsLink'
 
 const params = (search: string) => new URLSearchParams(search)
 
@@ -160,5 +162,26 @@ describe('the view an address asks of a tab that is already open (finding 870)',
       const written = permitsLinkForView(params('tab=permits&view=builders&builder=abc&looks=1&city=Austin'), permitsLinkViewOf(view))
       expect(permitsViewAsked(readPermitsLink(written), view, 'skim')).toBe(view)
     }
+  })
+})
+
+describe('the calling deck’s press on a lead that came from a permit (punch list #465, way in 3)', () => {
+  it('opens the company’s profile by the key its name makes, a contact line included', () => {
+    expect(leadProfileHref({ source: 'A permit', company_name: 'Sable Creek Construction LLC' })).toBe(builderProfileHref(builderKeyOf('Sable Creek Construction LLC')!))
+    expect(leadProfileHref({ source: 'A permit', company_name: 'Dana Whitlock, Sable Creek Construction' })).toBe(leadProfileHref({ source: 'A permit', company_name: 'Sable Creek Construction' }))
+  })
+
+  it('is the source a pursue writes on the lead it makes', () => {
+    const made = leadFromPermit({ contact: 'Sable Creek Construction', address: '900 Tanner Row', city: 'Austin', zip: '78701', permit_number: 'BP-1', permit_type: 'Commercial building', work_type: 'New commercial', area_sf: null, declared_value: null, project_name: null, filed_on: '2026-11-05', stage: 'applied' }, 'gc', { userId: 'u1', masterUserId: 'u1' })
+    expect(made.prospect.source).toBe(PERMIT_LEAD_SOURCE)
+    expect(leadProfileHref({ source: made.prospect.source as string, company_name: made.companyName })).toContain('view=builders&builder=')
+  })
+
+  it('draws nothing for a lead from anywhere else, or for a name that makes no key', () => {
+    expect(leadProfileHref({ source: 'PlanHub', company_name: 'Sable Creek Construction' })).toBeNull()
+    expect(leadProfileHref({ source: null, company_name: 'Sable Creek Construction' })).toBeNull()
+    expect(leadProfileHref({ company_name: 'Sable Creek Construction' })).toBeNull()
+    expect(leadProfileHref({ source: 'A permit', company_name: '' })).toBeNull()
+    expect(leadProfileHref({ source: 'A permit', company_name: null })).toBeNull()
   })
 })
