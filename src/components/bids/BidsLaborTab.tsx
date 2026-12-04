@@ -26,7 +26,7 @@ import { useFleetTruckRate } from '../../hooks/useFleetTruckRate'
 import { useLaborBookCalibration } from '../../hooks/useLaborBookCalibration'
 import { useJobBaselineRates } from '../../hooks/useJobBaselineRates'
 import { baselineReading, baselineReadingWords } from '../../lib/bids/bidBaselineRates'
-import type { TeamLaborBidRow } from '../../utils/teamLabor'
+import type { BidLaborRow } from '../../utils/teamLaborBidHours'
 import { bidLaborRecordedNote } from '../../lib/bids/bidHours'
 import { computeBidCostBreakdown, directCostRowsFromTables } from '../../lib/bids/bidTotalCostBreakdown'
 import { BidsDirectCostsSection } from './BidsDirectCostsSection'
@@ -120,7 +120,7 @@ type BidsLaborTabProps = {
   costEstimateMaterialTotalTopOut: number | null
   costEstimateMaterialTotalTrimSet: number | null
   /** Hours clocked on each bid (People → Bids); the Labor tab shows this bid's as a fact (v2.3294). */
-  teamLaborDataForBids?: TeamLaborBidRow[]
+  teamLaborDataForBids?: BidLaborRow[]
   /** False for a reader of no wage: the clocked line draws its hours alone (punch list #475). */
   showLaborDollars?: boolean
   laborRateInput: string

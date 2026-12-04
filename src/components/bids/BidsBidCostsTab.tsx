@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
-import type { TeamLaborBidRow } from '../../utils/teamLabor'
+import type { BidLaborRow } from '../../utils/teamLaborBidHours'
 import { bidHoursSeenOnlyLine } from '../../lib/bids/bidHours'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { formatCurrency } from '../../lib/format'
@@ -67,7 +67,7 @@ const SETTINGS_BACKFILL_HREF = '/settings?tab=settings-data#settings-bid-job-bac
 const jobWindowHref = (jobId: string) => `/jobs?jobDetail=${jobId}`
 type BidsBidCostsTabProps = {
   bids: BidWithBuilder[]
-  teamLaborData: TeamLaborBidRow[]
+  teamLaborData: BidLaborRow[]
   /** Costs migrated onto bids (v2.1165 mirrors), keyed by bid id. */
   bidAssignedCosts: Map<string, BidAssignedCosts>
   onSelectBid: (bid: BidWithBuilder) => void
