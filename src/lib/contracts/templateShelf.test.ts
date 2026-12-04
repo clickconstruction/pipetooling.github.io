@@ -3,9 +3,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { copyDraft } from './libraryCopy'
-import { libraryFormChanges, libraryFormMark, type LibraryFormFields } from './libraryUnsaved'
+import { libraryFormChangedOnly, libraryFormChanges, libraryFormMark, type LibraryFormFields } from './libraryUnsaved'
 import { paperFormFields, parseTypedWords } from './typedWords'
-import { TEMPLATE_TAG, isTemplatePaper, madeFromWords, shelfCounts, shelfList, startFormWords, startedCount, startedWords, tagsWithoutTemplate, withTemplateTag } from './templateShelf'
+import { KEPT_THROUGH_A_START, TEMPLATE_TAG, isTemplatePaper, madeFromWords, shelfCounts, shelfList, startFormWords, startedCount, startedWords, tagsWithoutTemplate, withTemplateTag } from './templateShelf'
 
 const paper = (id: string, tags: string[] | null = []) => ({ id, tags })
 
@@ -106,5 +106,16 @@ describe('beside the copy, the form’s mark and the kept words', () => {
     const store = parseTypedWords(JSON.stringify({ old: { live: { fields, keptAt: '2026-12-04T10:00:00Z', paperStamp: null } }, ticked: { live: { fields: { ...fields, template: true }, keptAt: '2026-12-04T10:00:00Z', paperStamp: null } } }), now)
     expect(store.old?.live?.fields.template).toBe(false)
     expect(store.ticked?.live?.fields.template).toBe(true)
+  })
+
+  it('Start from stays through a typed name and a picked packet, and goes at any other changed box', () => {
+    const empty: LibraryFormFields = { name: '', body: '', format: 'plain', tags: '', audience: 'staff', secrecy: false, link: '', versionDate: '', packet: '', newPacket: '', template: false }
+    const offered = (change: Partial<LibraryFormFields>) => libraryFormChangedOnly(libraryFormMark(empty), libraryFormMark({ ...empty, ...change }), KEPT_THROUGH_A_START)
+    expect(offered({})).toBe(true)
+    expect(offered({ name: 'ZZ Test dock rules', packet: 't1' })).toBe(true)
+    expect(offered({ newPacket: 'ZZ Test dock papers' })).toBe(true)
+    for (const change of [{ tags: 'north' }, { link: 'https://example.com/paper' }, { audience: 'sub' }, { secrecy: true }, { versionDate: '2026-12-01' }, { template: true }, { format: 'html' }] as Array<Partial<LibraryFormFields>>) {
+      expect(offered({ name: 'ZZ Test dock rules', ...change })).toBe(false)
+    }
   })
 })

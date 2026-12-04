@@ -199,6 +199,11 @@ function pickWords(field: LibraryFormField, held: string | boolean, names: Libra
  * order. `startMark` is the form as it opened and `nowMark` as it stands, both from `libraryFormMark`. A mark that
  * cannot be read lists nothing, and the ask still asks.
  */
+/** Whether every box that differs between two marks is one of `fields`. Marks that cannot be read differ in nothing. */
+export function libraryFormChangedOnly(startMark: string, nowMark: string, fields: ReadonlyArray<LibraryFormField>): boolean {
+  return libraryFormChanges(startMark, nowMark).every((change) => fields.includes(change.field))
+}
+
 export function libraryFormChanges(startMark: string, nowMark: string, names: LibraryFormChangeNames = {}): LibraryFormChange[] {
   const start = readMark(startMark)
   const now = readMark(nowMark)

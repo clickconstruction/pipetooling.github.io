@@ -269,7 +269,9 @@ describe('Start from, on a new paper', () => {
     const onUnsaved = vi.fn()
     const lastTold = () => onUnsaved.mock.calls[onUnsaved.mock.calls.length - 1]?.[0] as boolean | undefined
     renderWithProviders(ui(SHELF, { onUnsaved }))
-    fireEvent.click(screen.getByRole('button', { name: 'Start a paper from this: ZZ Test rules template' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    fireEvent.change(box('Start from'), { target: { value: 'tp' } })
+    expect(box('Library body (optional)').value).toBe('Template placeholder words.')
     await new Promise((done) => setTimeout(done, 30))
     expect(lastTold()).not.toBe(true)
   })
@@ -280,6 +282,17 @@ describe('Start from, on a new paper', () => {
     fireEvent.change(box('Start from'), { target: { value: 'd1' } })
     expect(screen.getByTestId('contract-book-copy-lead').textContent).toContain('A copy of ZZ Test site rules')
     expect(box('Document name').value).toBe('ZZ Test site rules (copy)')
+  })
+
+  it('stays through a typed name, and goes when a fact is changed, which the pick would replace unseen', () => {
+    renderWithProviders(ui(SHELF))
+    fireEvent.click(screen.getByRole('button', { name: 'Add Contract' }))
+    fireEvent.change(box('Document name'), { target: { value: 'ZZ Test dock rules' } })
+    expect(screen.getByTestId('contract-book-start-from')).toBeTruthy()
+    fireEvent.click(tick())
+    expect(screen.queryByTestId('contract-book-start-from')).toBeNull()
+    fireEvent.click(tick())
+    expect(screen.getByTestId('contract-book-start-from')).toBeTruthy()
   })
 
   it('goes at the first typed word', () => {

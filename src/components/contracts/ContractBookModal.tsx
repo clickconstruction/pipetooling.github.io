@@ -10,7 +10,7 @@ import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperName
 import { ADD_CONTRACT_WORDS, BODY_FORMAT_HINT, NEW_PACKET, NEW_PAPER_FORMAT, PAPER_FACTS_WORDS, addContractRefusal, editPacketWords, libraryDeleteStaysWords, librarySavedWords, paperFactsSummary, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
 import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
-import { TEMPLATE_WORDS, isTemplatePaper, madeFromWords, shelfCounts, shelfList, startedCount, tagsWithoutTemplate, withTemplateTag, type ShelfFilter } from '../../lib/contracts/templateShelf'
+import { KEPT_THROUGH_A_START, TEMPLATE_WORDS, isTemplatePaper, madeFromWords, shelfCounts, shelfList, startedCount, tagsWithoutTemplate, withTemplateTag, type ShelfFilter } from '../../lib/contracts/templateShelf'
 import { ShelfFilterPresses, ShelfHeading, StartFormLead, StartFromRow, StartFromThisPress, TemplateRowNote, TemplateTick } from './ContractBookShelfParts'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
@@ -39,7 +39,7 @@ import { PaperWordsWithRead } from './PaperWordsWithRead'
 import { AddABlank } from './AddABlank'
 import { PaperWordsBox } from './PaperWordsBox'
 import { useLibraryCloseAsk } from './LibraryCloseAsk'
-import { libraryFormChanges, libraryFormMark, libraryFormUnsaved, type LibraryFormChange, type LibraryFormFields, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
+import { libraryFormChangedOnly, libraryFormChanges, libraryFormMark, libraryFormUnsaved, type LibraryFormChange, type LibraryFormFields, type LibraryFormStart } from '../../lib/contracts/libraryUnsaved'
 import { SaveChangesNote } from './SaveChangesNote'
 import { useOptionalAuth } from '../../hooks/useAuth'
 import { paperFormFields, paperSavedSince, wordsMayBeKept, wordsToOpenOn } from '../../lib/contracts/typedWords'
@@ -456,6 +456,9 @@ export function ContractBookModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- read once as a form opens: what it holds later is the change
   }, [formKey])
   const unsaved = open && libraryFormUnsaved(formStart, formKey, formMark)
+  // **Start from** fills every box but the name and the packet, so it is offered only while no other box was changed.
+  const startFromOffered =
+    !copySource && addBody.trim() === '' && !onPickEntry && (formStart == null || formStart.key !== formKey || formMark == null || libraryFormChangedOnly(formStart.mark, formMark, KEPT_THROUGH_A_START))
   // What the form would lose, for the ask to list (finding 793). Worked out at the press, from what the last draw
   // held, so no letter typed pays for reading a whole paper back out of its mark.
   const lostNow = useRef<() => LibraryFormChange[]>(() => [])
@@ -1110,8 +1113,8 @@ export function ContractBookModal({
               <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>{ADD_FORM_NAME}</div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              {/* **Start from**, above the empty page: a blank page, the shelf, or a copy of any paper. It goes at the first typed word (punch list #459, step 6). */}
-              {!copySource && addBody.trim() === '' && !onPickEntry ? <StartFromRow templates={startFromChoices.templates} papers={startFromChoices.papers} onPick={startFromPaper} disabled={addSaving} /> : null}
+              {/* **Start from**, above the empty page: a blank page, the shelf, or a copy of any paper. It goes at the first typed word, and at the first change to one of the paper's facts (punch list #459, step 6). */}
+              {startFromOffered ? <StartFromRow templates={startFromChoices.templates} papers={startFromChoices.papers} onPick={startFromPaper} disabled={addSaving} /> : null}
               <div>
                 <label htmlFor="contract-book-add-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
                 <select id="contract-book-add-packet"

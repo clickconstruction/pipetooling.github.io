@@ -115,7 +115,7 @@ A template's row has no **Send to…**. It has {{button:outline|Start a paper fr
 
 The new paper is a paper in use. Its row says *Started from* and the template's name. The template stays as it is.
 
-A new paper can also start from the shelf. Press **Add Contract**. The **Start from** pick lists the templates and every paper you can copy. Leave it on **A blank page** to write from nothing. The pick goes away when you type a word.
+A new paper can also start from the shelf. Press **Add Contract**. The **Start from** pick lists the templates and every paper you can copy. Leave it on **A blank page** to write from nothing. The pick goes away when you type a word. It also goes when you change one of the paper's facts.
 
 A template still belongs to a packet. Assigning that packet to a person sends every paper in it, the template too. Keep your templates in a packet you do not assign.
 

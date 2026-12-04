@@ -119,3 +119,9 @@ export function shelfCounts(rows: ReadonlyArray<ShelfRow>): { templates: number;
   const templates = rows.filter((r) => isTemplatePaper(r.tags)).length
   return { templates, inUse: rows.length - templates }
 }
+
+/**
+ * The boxes a **Start from** pick leaves as the person set them: the name and the packet. The pick fills every other
+ * box from the picked paper, so once one of those is changed the form takes the pick away and nothing is replaced unseen.
+ */
+export const KEPT_THROUGH_A_START = ['name', 'packet', 'newPacket'] as const
