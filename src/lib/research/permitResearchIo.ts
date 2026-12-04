@@ -12,6 +12,7 @@ import { formatErrorMessage, type SupabaseClientResult } from '../../utils/error
 import { fetchAllRows } from '../supabasePaging'
 import { leadFromPermit, ymdPlusDays, type BuilderMarkValue, type ContactHistory, type LeadFacts, type PermitLeadDeck, type PermitLeadRole, type PermitVerdict, type PursueFor, type ResearchPermitRow } from './permitResearch'
 import type { BuilderKind, BuilderRow, PermitFunnel } from './permitBuilders'
+import { contactLinesOf, type ContactLine } from './builderPeople'
 import type { CompanyFacts, ParcelFacts } from '../../../supabase/functions/_shared/permitLookup'
 import { BUILDER_PERMIT_DAYS, type SitePermit } from './permitPublic'
 import { recordsStartOf } from './permitReach'
@@ -201,6 +202,20 @@ export async function loadBuilders(city: string): Promise<BuilderRow[] | null> {
  */
 export async function loadBuildersOf(cities: readonly string[]): Promise<BuilderRow[] | null> {
   return readEveryRow<BuilderRow>('research_builders_v2', { p_cities: [...cities] }, 'read the builders')
+}
+
+/**
+ * The lines Builders' permits were filed under, for its People side (punch list #465, step 4):
+ * `research_builder_contacts`, one value for every city asked for. Null before the migration is pushed.
+ */
+export async function loadBuilderContacts(cities: readonly string[]): Promise<ContactLine[] | null> {
+  const doing = 'read the people on the permits'
+  const { data, error } = await supabase.rpc('research_builder_contacts' as never, { p_cities: [...cities] } as never)
+  if (error) {
+    if (missingFunction(error)) return null
+    failed(error, doing)
+  }
+  return contactLinesOf(data)
 }
 
 /** Our mark on a builder: good or avoid with its reason, or none to clear it. Append-only; the newest wins. */

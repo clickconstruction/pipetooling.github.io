@@ -32,7 +32,7 @@ import { byWordWords, openLookAlikes, throughWords, withAnsweredBids } from '../
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import { BuilderNameTies } from './BuilderNameTies'
 import { PermitLookAlikes } from './PermitLookAlikes'
-import { builderProfileHref, permitsLinkWithBuilder, permitsLinkWithLooks, readPermitsLink } from '../../lib/research/permitsLink'
+import { builderProfileHref, permitsLinkWithBuilder, permitsLinkWithLooks, permitsLinkWithPeople, permitsLinkWithPerson, readPeopleLink, readPermitsLink } from '../../lib/research/permitsLink'
 import { loadBuildersOf, loadPermitsOfBuilder, markBuilder, pullPermitsBack, saveBuilder } from '../../lib/research/permitResearchIo'
 import { BUILDER_OURS, BUILDER_OURS_WORDS, DEFAULT_BUILDER_SORT, ariaSortOf, barWidth, builderShares, buildersOfOurs, drawnWords, longestShare, oursCounts, pressSort, recordsStartWords, shareWords, sortBuilders, sortMark, type BuilderOurs, type BuilderShare, type BuilderSort, type BuilderSortBy } from '../../lib/research/builderShare'
 import { Money } from '../Money'
@@ -41,6 +41,7 @@ import { GoogleSearchPress } from './GoogleSearchPress'
 import { PermitAskFor } from './PermitAskFor'
 import { MarkPill, OursPill } from './BuilderPills'
 import { PermitBuilderProfile } from './PermitBuilderProfile'
+import { PermitPeople } from './PermitPeople'
 import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
 
 /**
@@ -59,6 +60,10 @@ import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
  *
  * A company's profile (punch list #465, step 2): a press on a name opens its page in place of the list, on an
  * address of its own (`builder=<key>`), and the page opens the builder's sheet for the mark, the kind and the ties.
+ *
+ * People (punch list #465, step 4): a switch over the list, **Companies** or **People**, rides the address
+ * (`who=people`). The People side is `PermitPeople`: the same permits by the person who filed them, and a
+ * person's page (`person=<key>`).
  */
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.78rem' }
 const chip = (on: boolean): CSSProperties => ({ padding: '5px 11px', borderRadius: 999, fontSize: '0.78rem', border: `1px solid ${on ? '#2563eb' : 'var(--border)'}`, background: on ? 'var(--bg-blue-tint)' : 'var(--surface)', color: on ? 'var(--text-blue-800)' : 'var(--text)', fontWeight: on ? 600 : 400, minHeight: 32, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' })
@@ -198,6 +203,20 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
   const openProfile = (key: string) => setSearchParams(permitsLinkWithBuilder(searchParams, key))
   const closeProfile = () => setSearchParams(permitsLinkWithBuilder(searchParams, null))
   const [sheetKept, setSheetKept] = useState(0)
+  // The other side of the list: the same permits by the person who filed them. The side and a person's page ride the address.
+  const peopleLink = readPeopleLink(searchParams)
+  const whoSwitch = (
+    <div role="group" aria-label="Companies or people" style={{ display: 'inline-flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden', alignSelf: 'flex-start' }}>
+      {([false, true] as const).map((people) => {
+        const on = peopleLink.people === people
+        return (
+          <button key={String(people)} type="button" aria-pressed={on} onClick={() => setSearchParams(permitsLinkWithPeople(searchParams, people))} style={{ padding: '6px 14px', border: 0, borderLeft: people ? '1px solid var(--border)' : 0, background: on ? 'var(--bg-blue-tint)' : 'var(--surface)', color: on ? 'var(--text-blue-800)' : 'var(--text)', fontWeight: on ? 700 : 400, fontSize: '0.8125rem', minHeight: 34, cursor: 'pointer', fontFamily: 'inherit' }}>
+            {people ? 'People' : 'Companies'}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   if (loading && rows == null) return <div style={muted}>Reading the builders…</div>
   if (error) {
@@ -246,8 +265,18 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
     )
   }
 
+  if (peopleLink.people) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {!peopleLink.person && whoSwitch}
+        <PermitPeople cities={reads} builders={all} shares={shares} todayYmd={todayYmd} isMobile={isMobile} personKey={peopleLink.person} onOpenPerson={(key) => setSearchParams(permitsLinkWithPerson(searchParams, key))} onOpenCompany={openProfile} />
+      </div>
+    )
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {whoSwitch}
       <div role="group" aria-label="Which builders" style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
         {SHOWING.map((s) => (
           <button key={s} type="button" aria-pressed={showing === s} onClick={() => setShowing(s)} style={chip(showing === s)}>
