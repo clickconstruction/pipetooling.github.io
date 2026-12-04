@@ -161,6 +161,8 @@ Press {{button:outline|↑ The Board}} to go back to the top.
 
 On a computer the list under the Board is sorted by what you do. Each section is one kind of act, in the order you would work a stack.
 
+**Start here** sits above the sections, in a blue ring. It holds the rows you can move whose last day is today or has passed. Today's rows come first, then the days that passed. A row in **Start here** is not shown again in its section below. When no such row exists, the list has no **Start here**. A phone shows it too, above its first section.
+
 - **Print and mail** holds the papers that are approved and ready for the printer.
 - **Record what was mailed** holds printed papers that still need their mail numbers.
 - **Send for approval** holds drafted papers the leader has not seen. The heading names the leader those papers go to.
@@ -169,7 +171,7 @@ On a computer the list under the Board is sorted by what you do. Each section is
 - **Follow up and release** holds the reminders on a mailed notice that is still unpaid. It also holds a paid lien whose release is owed, with **Make the release ›**. A release whose stamped copy has not gone out is there too, with **Mail the copy ›**. Each of those two opens Payoffs. A lien that is still owed has a row from 90 days before its suit day, with **Call counsel ›**. Press it and pick the day counsel was called. Then press the blue button that starts with **Record the call on**. The row leaves the list. To undo a call, read [Take a call to counsel back](#take-a-call-to-counsel-back).
 - **Waiting on someone else** comes last. It holds what you cannot move. A paid lien the bank has not cleared waits here.
 
-Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. The headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
+Each heading says how many rows the section holds and what their jobs still owe. A row that stands for several papers is a stack, and the row says how many. **Start here** and the headings above **Waiting on someone else** add up to the number on the tab. A line under it says what the section is for. Inside a section the soonest day comes first.
 
 Each row names its paper on a chip. It also says the stage it stands in, in the Board's own words. So a row reads like *Window closed · no notice* beside a **Notice** chip. Press a bin on the Board to narrow the list to that bin's papers. Another paper of the same job stays out of the list until you show every row.
 

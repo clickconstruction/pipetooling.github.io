@@ -12,7 +12,7 @@
  */
 import { formatAppliedVersionPlainDate } from '../personContractAppliedDate'
 import { ADD_CONTRACT_WORDS, NEW_PACKET } from './libraryAddContract'
-import { SECRECY_TICK_WORDS } from './secrecyTag'
+import { SECRECY_TICK_WORDS, SECRECY_WHO_WORDS, parseSecrecyWho } from './secrecyTag'
 import { TEMPLATE_WORDS } from './templateShelf'
 
 /** Every box of the Add or Edit form, as the form holds it. */
@@ -30,13 +30,15 @@ export type LibraryFormFields = {
   /** The Add form's packet pick, and the name typed for a new packet. An Edit form has neither. */
   packet?: string
   newPacket?: string
+  /** **Who signs it**, beside the tick (punch list #457): one of the three, or nothing while nobody has chosen or the tick is off. */
+  secrecyWho?: string
 }
 
 /**
  * The boxes in the order the mark holds them. The mark names no box, so this one list is what writes it and what
  * reads it back: a box added here is in both.
  */
-export const LIBRARY_FORM_FIELDS = ['name', 'body', 'format', 'tags', 'audience', 'secrecy', 'link', 'versionDate', 'packet', 'newPacket', 'template'] as const satisfies ReadonlyArray<keyof LibraryFormFields>
+export const LIBRARY_FORM_FIELDS = ['name', 'body', 'format', 'tags', 'audience', 'secrecy', 'link', 'versionDate', 'packet', 'newPacket', 'template', 'secrecyWho'] as const satisfies ReadonlyArray<keyof LibraryFormFields>
 export type LibraryFormField = (typeof LIBRARY_FORM_FIELDS)[number]
 
 /** What a form holds, as one word that differs when any box does. */
@@ -78,6 +80,7 @@ export const LIBRARY_FORM_FIELD_LABELS: Record<LibraryFormField, string> = {
   packet: 'Packet',
   newPacket: ADD_CONTRACT_WORDS.newPacketName,
   template: TEMPLATE_WORDS.tick,
+  secrecyWho: SECRECY_WHO_WORDS.label,
 }
 
 /** The words of the list under the ask. `was` and `now` are read aloud where the eye sees the arrow. */
@@ -183,6 +186,10 @@ function readMark(mark: string): Array<string | boolean> | null {
 function pickWords(field: LibraryFormField, held: string | boolean, names: LibraryFormChangeNames): string | null {
   if (field === 'secrecy' || field === 'template') return held === true ? LIBRARY_LOST_WORDS.ticked : LIBRARY_LOST_WORDS.notTicked
   const value = String(held)
+  if (field === 'secrecyWho') {
+    const who = parseSecrecyWho(value)
+    return who ? SECRECY_WHO_WORDS.options[who] : SECRECY_WHO_WORDS.unsaid
+  }
   if (field === 'format') return FORMAT_WORDS[value] ?? value
   if (field === 'audience') return AUDIENCE_WORDS[value] ?? value
   if (field === 'versionDate') return value.trim() === '' ? LIBRARY_LOST_WORDS.fromLastEdit : (formatAppliedVersionPlainDate(value) ?? value)

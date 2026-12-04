@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import { CONSOLE_CHAIN, CONSOLE_READERS } from './consoleChain'
 import { sideKey } from './consoleLoad'
-import { COLLECT_READERS, COLLECT_STEPS, bankRead, collectSides, releasesRead } from './consoleCollect'
+import { COLLECT_READERS, COLLECT_STEPS, bankRead, collectSides, releasesRead, returnedRead } from './consoleCollect'
 import { READ_FAILED_WORDS } from './onceRead'
 
 const words = (text: string | null | undefined): string => (text == null ? '' : plainSentence(text))
@@ -38,12 +38,27 @@ describe('bankRead', () => {
   })
 })
 
+describe('returnedRead', () => {
+  it('counts the open cases and names the day the oldest was opened, by the company’s calendar', () => {
+    // 03:30 UTC on the 2nd is still the evening of the 1st where the company works.
+    const read = returnedRead([{ opened_at: '2026-12-03T16:00:00Z' }, { opened_at: '2026-12-02T03:30:00Z' }, { opened_at: null }])
+    expect(read.count).toBe(3)
+    expect(read.oldestYmd).toBe('2026-12-01')
+  })
+
+  it('reads no open case as an empty line', () => {
+    expect(returnedRead([])).toEqual({ count: 0 })
+  })
+})
+
 describe('collectSides', () => {
   it('draws nothing for a read still on its way, and says a failed one could not be read', () => {
-    expect(collectSides({ bank: { status: 'reading' }, releases: { status: 'reading' } }).reads.size).toBe(0)
-    const sides = collectSides({ bank: { status: 'ok', value: 7 }, releases: { status: 'failed' } })
+    const reading = { status: 'reading' } as const
+    expect(collectSides({ bank: reading, returned: reading, releases: reading }).reads.size).toBe(0)
+    const sides = collectSides({ bank: { status: 'ok', value: 7 }, returned: { status: 'failed' }, releases: { status: 'failed' } })
+    expect(sides.closed.get('collect.returned')).toBe(READ_FAILED_WORDS)
     expect(sides.closed.get('collect.release')).toBe(READ_FAILED_WORDS)
     expect(sides.reads.get(sideKey('collect.bank', 'people'))).toEqual({ count: 7 })
-    expect(collectSides({ bank: { status: 'failed' }, releases: { status: 'ok', value: { count: 2, jobIds: ['a'] } } }).reads.get(sideKey('collect.release', 'people'))?.count).toBe(2)
+    expect(collectSides({ bank: { status: 'failed' }, returned: reading, releases: { status: 'ok', value: { count: 2, jobIds: ['a'] } } }).reads.get(sideKey('collect.release', 'people'))?.count).toBe(2)
   })
 })
