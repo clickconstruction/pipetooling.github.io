@@ -42,6 +42,8 @@ import {
   type OverheadPayConfigInput,
   type OverheadSessionDetailLine,
 } from '../../lib/overheadDailyLabor'
+import { moveSplitInLines, moveSplitInPoolTrend, moveSplitOntoBids } from '../../lib/overheadBidSplit'
+import { loadOverheadBidSplit, OVERHEAD_BID_SPLIT_NONE, type OverheadBidSplit } from '../../lib/overheadBidSplitReads'
 import {
   formatOverheadHygienePersonNames,
   type OverheadHygieneSummary,
@@ -819,16 +821,44 @@ export default function PeopleOverheadTab({
     return () => clearTimeout(t)
   }, [overheadJobSearch, overheadJobPickerOpen])
 
+  // A day's office hours that were split onto bids show under those bids (punch list #475, P7): read once, then
+  // moved from office labor to bid labor on the week table, the people table and the pool chart. No total changes.
+  const [overheadBidSplit, setOverheadBidSplit] = useState<OverheadBidSplit>(OVERHEAD_BID_SPLIT_NONE)
+  useEffect(() => {
+    if (!canAccessOverheadTab || !authUser?.id) return
+    let cancelled = false
+    void loadOverheadBidSplit(supabase).then((split) => {
+      if (!cancelled) setOverheadBidSplit(split)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [canAccessOverheadTab, authUser?.id])
+
   const overheadLabor = useMemo(
     () =>
-      buildOverheadDailyLabor({
-        sessions: overheadSessions,
-        officeJobLedgerId: overheadOfficeJobLedgerId,
-        wageByNormalizedName: overheadWageLookup.byName,
-        wageByPersonId: overheadWageLookup.byPersonId,
-        personIdByUserId: overheadPersonIdByUserId ?? undefined,
-      }),
-    [overheadWageLookup, overheadSessions, overheadOfficeJobLedgerId, overheadPersonIdByUserId],
+      moveSplitOntoBids(
+        buildOverheadDailyLabor({
+          sessions: overheadSessions,
+          officeJobLedgerId: overheadOfficeJobLedgerId,
+          wageByNormalizedName: overheadWageLookup.byName,
+          wageByPersonId: overheadWageLookup.byPersonId,
+          personIdByUserId: overheadPersonIdByUserId ?? undefined,
+        }),
+        overheadBidSplit.rows,
+        overheadBidSplit.userIdBySession,
+      ),
+    [overheadWageLookup, overheadSessions, overheadOfficeJobLedgerId, overheadPersonIdByUserId, overheadBidSplit],
+  )
+
+  // The 90-day lines and the pool's trend with the same move made.
+  const overheadPeopleMoved = useMemo(
+    () => moveSplitInLines(overheadPeopleLines?.labor ?? [], overheadBidSplit.rows, overheadBidSplit.userIdBySession),
+    [overheadPeopleLines, overheadBidSplit],
+  )
+  const overheadPoolTrendShown = useMemo(
+    () => (overheadPoolTrend.trend ? moveSplitInPoolTrend(overheadPoolTrend.trend, overheadPeopleMoved.movedUsdByDay) : null),
+    [overheadPoolTrend.trend, overheadPeopleMoved],
   )
 
   const overheadOtherJobsLabor = useMemo(
@@ -1047,12 +1077,12 @@ export default function PeopleOverheadTab({
   const overheadPoolDayIndex = useMemo(() => {
     if (!overheadPeopleLines || !overheadPoolTrend.trend) return null
     return buildOverheadPoolDayIndex({
-      labor: overheadPeopleLines.labor,
+      labor: overheadPeopleMoved.lines,
       parts: overheadPeopleLines.parts,
       bucketByTxId: overheadPeopleLines.bucketByTxId,
       ymds: overheadPoolTrend.trend.days.map((d) => d.ymd),
     })
-  }, [overheadPeopleLines, overheadPoolTrend.trend])
+  }, [overheadPeopleLines, overheadPeopleMoved, overheadPoolTrend.trend])
   const overheadPoolCardLabel = (l: OverheadPoolPartsLine): string => overheadCardLabelForLine({ source: l.source, label: l.label, amountUsd: l.amountUsd, sortKey: '', mercuryDebitCardId: l.mercuryDebitCardId ?? null })
   const openOverheadPoolDay = (ymd: string, category: OverheadPoolDayModalCategory) => {
     setOverheadPoolDay({ ymd, category })
@@ -1379,13 +1409,14 @@ export default function PeopleOverheadTab({
       <ManHoursCard
         officeJobLedgerId={overheadOfficeJobLedgerId}
         officeJobLoading={overheadSettingsLoading}
+        bidSplit={overheadBidSplit.rows}
         onShowWeek={(ymd) => {
           scrollToDayTableAfterLoadRef.current = showOverheadWeekOf(ymd)
           scrollToOverheadDayTable()
         }}
       />
       <OverheadPoolTrendCard
-        trend={overheadPoolTrend.trend}
+        trend={overheadPoolTrendShown}
         loading={overheadPoolTrend.loading}
         windowLabel={lensWindowLabel}
         dayIndex={overheadPoolDayIndex}
@@ -1408,14 +1439,14 @@ export default function PeopleOverheadTab({
         <OverheadLensModal
           lens={overheadLensModal}
           windowLabel={lensWindowLabel}
-          pool={overheadPoolTrend.trend?.totals ?? null}
+          pool={overheadPoolTrendShown?.totals ?? null}
           rates={{ A: overheadRateLenses.methodA, B: overheadRateLenses.methodB, C: overheadRateLenses.methodC }}
           detail={overheadLensDetail}
           onClose={() => setOverheadLensModal(null)}
         />
       ) : null}
       <OverheadPeopleTable
-        labor={overheadPeopleLines?.labor ?? []}
+        labor={overheadPeopleMoved.lines}
         parts={overheadPeopleParts}
         endYmd={overheadPeopleLines?.endYmd ?? null}
         loading={overheadPoolTrend.loading}
