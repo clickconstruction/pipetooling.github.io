@@ -2357,7 +2357,7 @@ The row took the place of the **Punch list** press in the Bridge's top right cor
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 
 ### The Console's chain
-The company's work from Prospects to Paid as one list, for the coming page *The Console* (v2.9268, punch list #463 step 2;
+The company's work from Prospects to Paid as one list, for the page *The Console* (v2.9268, punch list #463 step 2;
 kernels `src/lib/console/consoleChain.ts` and `consoleLoad.ts`).
 Eight **bands** in the order the work moves: Prospects, Market, Sales, Hires, Subs, Build, Bill and Collect, with Hires and Subs as side roads that join at Build.
 Forty-eight **steps**, each with two **sides**: what waits on a robot, and what waits on a person.
@@ -2367,6 +2367,12 @@ A person's line has one **door**, the page where the work is done, and `consoleC
 Since v2.9280 a step worked on a Bridge desk opens the desk by its own address, `/bridge?desk=build`, `?desk=bill` or `?desk=collect` (`bridgeDeskHref`, `deskFromSearch` in `src/lib/bridge/doors.ts`), which the Bridge writes when a desk opens and drops when it shuts.
 A line names its **reader**, where its count comes from.
 A line with no reader says so: *No count yet* on the people's side and *Not read yet* on the robots'.
+**The Console** (`/console`, v2.9321, `src/pages/Console.tsx`) is the owner's and a dev's page that draws the chain as one chart, opened by its address or the search until its tab joins the Bridge's row.
+A line is **read here** when the page gives its reader a read, and since v2.9321 the seven people's lines of the Prospects, Hires and Subs bands are, through Prospects → Overview's own counts (`consoleFunnels.ts`).
+A line the app counts on another page and the Console does not read yet says *Not read here yet* on the people's side and *Not read yet* on the robots', and keeps its door.
+A step behind a door the reader does not hold on Prospects is **closed**: the Overview's words, no count and no door.
+A reader **folds** a band to its bar with a press, and the device keeps the folded bands (`console_folded_bands_v1`).
+Guide `read-the-console` (*read the Console*).
 Not to be confused with the **Console** under Bids → Robots, which is written *Robot console* wherever the two could meet.
 
 ### Vectors by the day (the Bridge)

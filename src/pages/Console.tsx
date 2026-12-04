@@ -1,0 +1,168 @@
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../hooks/useAuth'
+import { useFunnelCounts } from '../hooks/useFunnelCounts'
+import { useIsNarrowScreen } from '../hooks/useIsNarrowScreen'
+import { BRIDGE_PATH } from '../lib/devBridgeLanding'
+import { isOwnerOrDev } from '../lib/doorRoles'
+import { useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
+import { canAccessProspectPipeline } from '../lib/prospects/prospectConversion'
+import { FUNNEL_PARTS, ensureFunnelPart, readFunnelPart } from '../lib/prospects/funnelCountsStore'
+import type { OverviewDoors, OverviewPart } from '../lib/prospects/funnelOverview'
+import { canResearchPermits } from '../lib/research/permitResearch'
+import { pageGate } from '../lib/roleGate'
+import { todayYmdInAppTz } from '../utils/dateUtils'
+import OfflineRetryPanel from '../components/OfflineRetryPanel'
+import { ValueSentence, WorkedOutValue } from '../components/valuesInPlace/ValuesInPlace'
+import { ConsoleChart } from '../components/console/ConsoleChart'
+import type { ConsoleBandKey } from '../lib/console/consoleChain'
+import { FUNNEL_READERS, funnelSides } from '../lib/console/consoleFunnels'
+import { peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
+import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords, toggleFolded } from '../lib/console/consoleView'
+
+/**
+ * The Console (punch list #463, step 3): the company's chain as one long flowchart, from Prospects to Paid. Eight
+ * bands and forty-eight steps, each with a side for robots and a side for people. A side says how many wait
+ * there, and a person's side has one press, named for the page where the work is done.
+ *
+ * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
+ * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), so
+ * the two pages can never disagree. A line it does not read yet says so and keeps its press. The owner and a
+ * dev open it, as they open the Bridge. The rules are `lib/console`.
+ *
+ * Still to come on this card: the Bridge's dollars a week on its five bands and its narrowest step in red, each
+ * desk's top line, the rest of the people's side, the robots' side, and the tab in the Bridge's row.
+ */
+
+const WIRED: ReadonlySet<string> = new Set(FUNNEL_READERS)
+
+const tile: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', minWidth: 0 }
+const tileLabel: CSSProperties = { fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }
+const tileBig: CSSProperties = { display: 'block', fontSize: '1.25rem', lineHeight: 1.15 }
+const tileSmall: CSSProperties = { fontSize: '0.72rem', color: 'var(--text-600)' }
+const small: CSSProperties = { fontSize: '0.82rem', lineHeight: 1.45, margin: '0.2rem 0 0' }
+
+function Tile({ label, edge, word, testId, children }: { label: string; edge: string; word: string; testId: string; children: ReactNode }) {
+  return (
+    <div style={{ ...tile, borderTop: `3px solid ${edge}` }} data-testid={testId}>
+      <div style={{ ...tileLabel, color: word }}>{label}</div>
+      {children}
+    </div>
+  )
+}
+
+function readFolded(): ConsoleBandKey[] {
+  try {
+    return parseFolded(window.localStorage.getItem(CONSOLE_FOLDED_KEY))
+  } catch {
+    return []
+  }
+}
+
+export default function Console() {
+  const { user, role, loading: authLoading, estimatorProspectsAccess, teamProspectsAccess } = useAuth()
+  const phone = useIsNarrowScreen()
+  const hideZz = useZzTestJobsHidden(role)
+  const todayYmd = useMemo(() => todayYmdInAppTz(), [])
+  const userId = user?.id ?? null
+  const allowed = isOwnerOrDev(role) && !!userId
+
+  // The reader's own doors on Prospects, the ones the Overview reads by. A step behind a closed door is words alone.
+  const doors = useMemo<OverviewDoors>(
+    () => ({
+      deck: !!userId && canAccessProspectPipeline(role, estimatorProspectsAccess),
+      permits: canResearchPermits(role),
+      hiring: teamProspectsAccess,
+      hiringWhole: teamProspectsAccess,
+      roll: teamProspectsAccess,
+      report: false,
+    }),
+    [userId, role, estimatorProspectsAccess, teamProspectsAccess],
+  )
+  const partsHeld = useMemo<OverviewPart[]>(() => {
+    const out: OverviewPart[] = []
+    if (doors.permits) out.push('permits')
+    if (doors.deck) out.push('deck')
+    if (doors.roll) out.push('roll')
+    if (doors.hiring) out.push('hiring')
+    return out
+  }, [doors])
+
+  // One read of each part on opening, and none after: a part Prospects read a moment ago is not read again.
+  useEffect(() => {
+    if (!allowed || !userId) return
+    for (const part of partsHeld) ensureFunnelPart(part, { userId, hideZz })
+  }, [allowed, userId, hideZz, partsHeld])
+
+  const snapshot = useFunnelCounts()
+  const failedParts = useMemo(() => FUNNEL_PARTS.filter((part) => partsHeld.includes(part) && snapshot.parts[part].failure != null), [snapshot, partsHeld])
+  const failure = failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null
+  const retry = useCallback(() => {
+    if (!userId) return
+    for (const part of failedParts) void readFunnelPart(part, { userId, hideZz })
+  }, [failedParts, userId, hideZz])
+
+  const view = useMemo(() => {
+    const sides = funnelSides(snapshot.counts, doors, Date.now(), new Set(failedParts))
+    return consoleView({ reads: sides.reads, wired: WIRED, ratios: sides.ratios, closed: sides.closed })
+  }, [snapshot.counts, doors, failedParts])
+
+  const [folded, setFolded] = useState<ConsoleBandKey[]>(readFolded)
+  const keep = useCallback((next: ConsoleBandKey[]) => {
+    setFolded(next)
+    try {
+      window.localStorage.setItem(CONSOLE_FOLDED_KEY, JSON.stringify(next))
+    } catch {
+      // A device that keeps nothing still folds for this visit.
+    }
+  }, [])
+
+  // A hard load waits for the role before it decides (`pageGate`), as the Bridge does.
+  const gate = pageGate({ loading: authLoading, user, role }, (r) => isOwnerOrDev(r))
+  if (gate === 'wait') return null
+  if (gate === 'away') return <Navigate to="/dashboard" replace />
+
+  const { tiles } = view
+  const readHere = readHereWords(view.lines)
+  return (
+    <div style={{ padding: '0.25rem 0 3rem' }} data-testid="console-page">
+      <h1 style={{ margin: '0 0 0.15rem', fontSize: '1.25rem' }}>The Console</h1>
+      <p style={{ ...small, color: 'var(--text-muted)', margin: '0 0 0.7rem' }}>The company’s chain from Prospects to Paid. Each step says what waits on a robot and what waits on a person.</p>
+
+      <OfflineRetryPanel surface="console" failure={failure} onRetry={retry} idempotent />
+
+      <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 10 }}>
+        <Tile label="Robots" edge="#6d28d9" word="var(--text-violet-700)" testId="console-tile-robots">
+          <span style={tileBig}>
+            <WorkedOutValue>{tiles.robots.inLine.toLocaleString('en-US')}</WorkedOutValue> in line
+          </span>
+          <span style={tileSmall}>
+            <ValueSentence text={robotsTileWords(tiles.robots, todayYmd)} />
+          </span>
+        </Tile>
+        <Tile label="People" edge="#b45309" word="var(--text-amber-700)" testId="console-tile-people">
+          <span style={tileBig}>
+            <WorkedOutValue>{tiles.people.waiting.toLocaleString('en-US')}</WorkedOutValue> waiting
+          </span>
+          <span style={tileSmall}>
+            <ValueSentence text={peopleTileWords(tiles.people, todayYmd)} />
+          </span>
+        </Tile>
+        <Tile label="Where it is stuck" edge="#b91c1c" word="var(--text-red-700)" testId="console-tile-stuck">
+          <span style={{ ...tileBig, fontSize: '1rem', lineHeight: 1.3 }}>The Bridge names the narrowest step.</span>
+          <span style={tileSmall}>
+            The Console does not read it yet. <Link to={BRIDGE_PATH}>Open the Bridge</Link>
+          </span>
+        </Tile>
+      </div>
+
+      {readHere ? (
+        <p style={{ ...small, color: 'var(--text-600)', margin: '0 0 0.5rem' }} data-testid="console-read-here">
+          <ValueSentence text={readHere} />
+        </p>
+      ) : null}
+
+      <ConsoleChart bands={view.bands} folded={folded} onToggle={(key) => keep(toggleFolded(folded, key))} onFoldAll={(fold) => keep(fold ? allFolded() : [])} phone={phone} todayYmd={todayYmd} />
+    </div>
+  )
+}
