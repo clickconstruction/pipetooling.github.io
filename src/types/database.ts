@@ -56400,6 +56400,10 @@ export type Database = {
         Args: { p_reference_bid_id?: string }
         Returns: number
       }
+      sealed_robot_copy_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       search_bids_for_clock: {
         Args: {
           p_search_text?: string

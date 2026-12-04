@@ -2,7 +2,7 @@
 name: "Bids: a robot bids beside the estimator, and she sees its work by checking it"
 number: 468
 group: ready
-status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · his word the same day, *I like what we are building*, and his question of where and how it is offered, answered here as five places and two stages · his answer the same day: every estimator tries it first, on test bids · his question the same day of how a bid shows whether a robot has it and where the robot is, answered here as one line of words and a bar of five · his answer the same day: the line replaces the ring · step 1 checked on 2026-12-04: no table rule set a robot's copy apart, and the sample estimator read a sealed copy's rows through the dev seat · its mend is v2.9331, a migration alone that closes a copy while the bid has not gone out, to push after its merge · nothing else built
+status: asked 2026-12-01 by the owner, as a decision already made · how the robots bid today read in the code and the twins' docs the same day · the card and the mock-up written · the owner's answer the same day: the estimator chooses, bid by bid · his word the same day, *I like what we are building*, and his question of where and how it is offered, answered here as five places and two stages · his answer the same day: every estimator tries it first, on test bids · his question the same day of how a bid shows whether a robot has it and where the robot is, answered here as one line of words and a bar of five · his answer the same day: the line replaces the ring · step 1 checked on 2026-12-04: no table rule set a robot's copy apart, and the sample estimator read a sealed copy's rows through the dev seat · its mend is v2.9331, a migration alone that closes a copy while the bid has not gone out, pushed and read back the same day · nothing else built
 summary: >
   The owner has decided to change how the robots work on the Bids page. Today a robot bids a job
   alone and blind, and the estimator is offered its results at the end. From now on the robots
@@ -14,7 +14,7 @@ summary: >
   her answer in time to use it. This card moves the gate from the end of the run to the end of
   each step, makes the check the price of seeing, sends her corrections into the robot's next
   step, and scores each step as it stood before she looked.
-next: Push step 1's migration after its merge and read it back as an estimator. Then the words a person reads on a sealed copy opened from the picker, and step 2, the fixtures window opened at the fixtures and by answering every row.
+next: A word on step 1's three build choices, under *Step 1: what the check found*. Then step 2, the choice of three and the fixtures window opened at the fixtures and by answering every row, which stands on call 2.
 size: L as a train of seven (S · M · M · M · M · S · M)
 blocker: Nothing. Which bids go side by side is answered.
 opinion: build — the end-of-bid audit is the part nobody has time for, and this puts the same correction inside the estimator's own work, where she gets something back for it
@@ -231,12 +231,15 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 - **The blind rule was held by the screens alone.** The Audits tab draws a sealed copy as a lock row, the Robot Board reads a copy only once the bid is sent, and `list_shadow_runs()` holds the money back until a run is scored. The tables held no rule: the read policies on `bids_count_rows`, `bid_pricing_assignments` and `bids_submission_entries` name a role and never a robot's copy.
 - **Who could read a copy's rows:** an estimator, an assistant, a controller, a master technician and a dev, and a primary inside their own scope. A robot too, another robot's copy included.
-- **Proven, not only read.** Through the dev seat as the sample estimator, all 22 count rows and all 22 prices of a copy whose bid had not been sent came back.
+- **Read as a person.** Through the dev seat as the sample estimator, all 22 count rows and all 22 prices of a robot's copy came back. That copy's bid had been sent, so the read showed the role rule and not a sealed copy.
+- **Pushed on 2026-12-04 and read back.** As the sample estimator the one sealed copy with rows answers no count row, no price and no note. An ordinary bid and a copy of a sent bid read as before, and a dev reads the sealed copy's rows.
 - **The number sits in three places on a copy:** its count rows and its prices make it up, and the robot's lock note says it in words. 76 of the 80 copies on prod hold a note with a dollar figure in it.
 - **How many are sealed today.** 80 copies, 78 of them of bids already sent. 2 are of bids not sent, one with rows in it.
 - **The mend (v2.9331, `20261204105800_robot_copy_seal.sql`).** A copy's count rows, prices and notes are closed while the bid it was made from has no `bid_date_sent`, which is the Audits tab's own rule. A dev reads every copy and a robot reads its own. The copy opens by itself when the bid is sent, so the audit, the envelope window and the Robot Board's diff read as they did.
 - **Why not closed for good.** The plan's words were *for everyone but a dev and the robot*. A copy closed after the send as well would empty the audit of a robot's bid and the envelope window, which an estimator reads. So the mend closes a copy for as long as the blind rule asks, and no longer. This is the build's reading of the plan, and one more migration changes it.
 - **Left open, for a call.** `bid_audits.self_assessment` may say the number in words, and the row must stay readable for the lock row. Four copies hold a `cost_estimates` row. A robot signed in to the app reads a person's bid under an estimator's rules, the other way round. And a person who opens a sealed copy from the picker finds Counts, Pricing and the notes empty, with no words to say why: those words are a small client change, not built.
+- **The fixtures window's seal is in the page alone too.** The window opens by `fixturesOpen = hasPull && sealed` in `src/lib/bids/robotStage.ts`. `robot_fixture_gate` checks who may price the bid and that the bid is not sent, and never the seal. `bid_fixture_pulls` and its rows are read by whoever may price the bid. So the robot's fixtures on her bid, with the robot's unit prices and their total, can be read from the table before the run seals. One pull exists on prod today, on a bid already sent. Step 2 moves this gate, so the rule belongs in step 2's migration.
+- **So step 2's *gate moved* is not a function.** No SQL holds the seal on the window today. The migration that ships alone before step 2's client is the new column for the bid's way, and the page's line then reads it.
 
 ## How to verify
 
