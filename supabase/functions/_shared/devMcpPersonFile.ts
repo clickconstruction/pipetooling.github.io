@@ -51,6 +51,7 @@ import {
 } from './personTimeline.ts'
 import { evidenceDriveWords, sortEvidenceNewestFirst, type PersonEvidenceFile } from './personEvidence.ts'
 import { counselOnlyHeldReason, counselOnlyStillHeld } from './devMcpCounselOnly.ts'
+import { PERSON_FILE_SHORT_FIRST_WHY } from './devMcpShortFirst.ts'
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const YMD_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -83,6 +84,11 @@ export type PersonFileAsk = {
   brief?: unknown
   /** How many characters of a line's words brief keeps, 40 to 2,000; asking it asks for brief. */
   line_chars?: unknown
+  /**
+   * True when nobody asked for brief and the door made it the reply (punch list #484, 0.139.0: short first, through
+   * `personFileShortFirst` in devMcpShortFirst.ts). The kernel reads it only to word `shortened.why`.
+   */
+  short_first?: boolean
 }
 
 /** A Timeline line as `brief` answers it: the words cut, the row behind it one read away. */
@@ -451,7 +457,7 @@ export async function getPersonFile(reader: Reader, ask: PersonFileAsk, who: Per
   const lineNote = (max: number): ShortenedBlock => ({
     block: 'ahead and months',
     kept: `each line short: the day, the lane, the kind, the first ${max} characters of its words (more counts the rest), who, and row, the table and id behind it`,
-    read_whole: 'read_rows on the row\'s table with id eq (row is table:id), or get_person_file without brief over a shorter stretch (since, until)',
+    read_whole: 'read_rows on the row\'s table with id eq (row is table:id), or get_person_file with detail: true over a shorter stretch (since, until)',
   })
   const evidenceNote = (max: number, newest: number | null): ShortenedBlock => ({
     block: 'evidence',
@@ -474,7 +480,7 @@ export async function getPersonFile(reader: Reader, ask: PersonFileAsk, who: Per
     // v2.7651: this reply is the Timeline, and a long file shortens it. The brief's manifest counts every part of the file whole.
     read_first: 'get_case_brief { person } answers the manifest (every part of this file with its whole count and the call that opens it) and the reading rules. On a large file this reply is shortened: shortened says of what, and the manifest by how much.',
     // v2.6935: null when the reply is whole; else why it was shortened and each block with what it kept and the call that reads the rest.
-    shortened: (filter.brief ? { why: filter.lineChars === PERSON_FILE_LINE_CHARS ? 'You asked for brief.' : `You asked for brief, ${filter.lineChars} characters a line.`, blocks: asked } : null) as Shortened | null,
+    shortened: (filter.brief ? { why: ask.short_first === true ? PERSON_FILE_SHORT_FIRST_WHY : filter.lineChars === PERSON_FILE_LINE_CHARS ? 'You asked for brief.' : `You asked for brief, ${filter.lineChars} characters a line.`, blocks: asked } : null) as Shortened | null,
     // The day to pass as until to read the lines this reply left out; null when every line asked for is here.
     next_until: null as string | null,
     source: 'buildPersonTimeline + personFileFacts — the People → HR tab\'s own kernel (supabase/functions/_shared/personTimeline.ts) over the tab\'s sources and keys',

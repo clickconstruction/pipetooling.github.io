@@ -5,7 +5,7 @@ file: docs/HR_FILES.md
 type: Feature reference + agent writing convention
 purpose: The dev-only per-person HR files system — schema, access model, the People → HR tab, and (most importantly) the convention any agent or dev follows when writing to it.
 audience: Developers, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-04
 ---
 
 ## What this is
@@ -37,7 +37,7 @@ Shipped in the v2.2220–v2.2221 train: migration `20260824025109_person_hr_file
 
 ## Reading a file
 
-An agent that opens an HR file calls the dev seat's `get_case_brief` first ([`dev-mcp/README.md`](./dev-mcp/README.md)). Since v2.7651 its reply opens with `reading`, the rules for an HR file and the receipt that shows what was read, and `manifest`, every part of the file with its whole count and the call that opens it. A large file is never whole in one reply, so the manifest's counts are what a read is checked against. The rules and the parts are one kernel, `supabase/functions/_shared/devMcpPersonManifest.ts`, and are stated nowhere else: change them there, in the PR that changes an HR verb. A file's own rules and map stay in its *Agent notes* document, and the manifest says how many entries were written after those notes last changed.
+An agent that opens an HR file calls the dev seat's `get_case_brief` first ([`dev-mcp/README.md`](./dev-mcp/README.md)). Since v2.7651 its reply opens with `reading`, the rules for an HR file and the receipt that shows what was read, and `manifest`, every part of the file with its whole count and the call that opens it. A large file is never whole in one reply, so the manifest's counts are what a read is checked against. Since v2.9307 the brief is short first: those two blocks, what could not be read, the counts and the first lines of the *Agent notes*, with `detail: true` for the whole brief and `parts` for named blocks, and `get_person_file` answers `brief` unless a call asks for `detail: true`. The rules and the parts are one kernel, `supabase/functions/_shared/devMcpPersonManifest.ts`, and are stated nowhere else: change them there, in the PR that changes an HR verb. A file's own rules and map stay in its *Agent notes* document, and the manifest says how many entries were written after those notes last changed.
 
 ## The writing convention (the load-bearing part)
 

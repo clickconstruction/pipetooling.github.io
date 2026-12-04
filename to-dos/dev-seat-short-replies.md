@@ -2,7 +2,7 @@
 name: "The dev seat answers short first: whoami, the bid read and the HR file read"
 number: 484
 group: ready
-status: asked and answered 2026-12-02 (UTC) by the owner, "s6-2 yes" · mend 1, a short whoami, built as v2.9220 and waiting for its deploy · mend 2, summary first on the bid read and the HR file read, not built
+status: asked and answered 2026-12-02 (UTC) by the owner, "s6-2 yes" · mend 1, a short whoami, built as v2.9220 and live as server 0.138.0 · mend 2, short first on the bid read and the HR file read, built as v2.9307 and waiting for its deploy
 summary: >
   The dev seat is how an agent reads the app. Three of its replies are heavy, and every reply
   lands whole in the agent's window. The measurement on punch list #478 found them: whoami, which
@@ -11,10 +11,10 @@ summary: >
   short first, with the whole reply on asking. It saves room for every client of the seat, the
   connector and any command line alike. No verb is added, no row rule moves, and nothing a key
   can read or write changes.
-next: Mend 1's deploy of dev-mcp at its merge, with the push slot, and its read-back. Then mend 2.
-ask: owner · look · Mend 2 changes what the bid read and the HR file read answer first. Say so if a part you read every time ends up behind the asking.
-size: S as two mends (XS · S); left: the deploy of mend 1, and mend 2
-blocker: Each mend owes a deploy of dev-mcp, one at a time on the push slot.
+next: Mend 2's deploy of dev-mcp at its merge, and its read-back through the seat. Then the card retires.
+ask: owner · look · Mend 2 changed what the bid read and the HR file read answer first. Say so if a part you read every time ended up behind the asking.
+size: S as two mends (XS · S); left: the deploy of mend 2
+blocker: Mend 2 owes a deploy of dev-mcp at its merge.
 mockup: not required — the seat has no screen. The replies are shown below in words.
 ---
 
@@ -49,15 +49,25 @@ So the weight sits in three replies. The rest of the seat's replies are light.
 
 | Mend | What | Size |
 |---|---|---|
-| 1 — **built, v2.9220** | **A short `whoami`.** The reply counts the write verbs and the tables the door never reads, and gives the write rule in one line: under 700 characters. `whoami { detail: true }` answers the whole reply as it was. Server 0.138.0. It owes a deploy of `dev-mcp`. | XS |
-| 2 | **Summary first on the bid read and the HR file read.** `get_bid` answers the bid's head, its money and a count of each long list (count rows, pricing lines, takeoff lines), and the lists come on asking. The HR file read (`get_person_file`, `get_case_brief`) is read first to see what its short reply already leaves out, since it shortens a large file today. The parts kept in the short reply are settled from the heavy replies themselves before anything is written. It owes a deploy of `dev-mcp`. | S |
+| 1 — **built, v2.9220** | **A short `whoami`.** The reply counts the write verbs and the tables the door never reads, and gives the write rule in one line: under 700 characters. `whoami { detail: true }` answers the whole reply as it was. Server 0.138.0, deployed and read back on 2026-12-04. | XS |
+| 2 — **built, v2.9307** | **Short first on the bid read and the HR file read.** `get_bid` answers the bid's row without its empty columns, the header, `totals` and a count of each list. `get_case_brief` answers the person, the reading rules, the manifest, what could not be read, the counts and the first lines of the Agent notes. `get_person_file` answers `brief`, the short reply it already had. `detail: true` answers each whole reply as it was, and `parts` on the first two adds named blocks. Server 0.139.0. It owes a deploy of `dev-mcp`. | S |
+
+## What mend 2 picked
+
+The parts of each short reply were settled from the heavy replies, as the plan said. One `get_bid` was read on 2026-12-04 on a bid of 44 count rows: 63,477 characters, with 23,286 in the count rows, 21,122 in the pricing assignments, 11,083 in the submission ledger and 3,720 in the bid's own row, 80 of whose 110 columns were empty. Three picks came out of it. Nobody has looked at them yet, and one later PR undoes any of them.
+
+- **The bid read counts the six lists it holds.** The plan named count rows, pricing lines and takeoff lines. The reply holds no takeoff lines. It holds count rows, pricing assignments, versions, sends, the submission ledger and the account strip, and each is counted.
+- **The short brief keeps the Agent notes' first lines and leaves the summary's text behind the asking.** The manifest is whole in both, since the rule of v2.7651 is that it is never shortened.
+- **The file read takes `brief` as its default.** It is the short reply the verb has had since server 0.63.0, not a new and shorter shape.
 
 ## Left to do
 
-- **Mend 1's deploy.** After its PR merges: `bash scripts/deploy-functions.sh dev-mcp` on the push slot, then a read-back: `whoami` answers `server: pipetooling-dev-mcp 0.138.0` with `writes.verbs` as a number, and `whoami { detail: true }` names the verbs.
-- **Mend 2.** Not started.
+- **Mend 2's deploy.** After its PR merges: `bash scripts/deploy-functions.sh dev-mcp` from `main`, then a read-back: `supabase functions list` shows a new version, and `whoami` answers `server: pipetooling-dev-mcp 0.139.0`.
+- **Each reply proved through the deployed seat.** `get_bid` answers `lists` and no `count_rows` block, and the whole reply with `detail: true`. `get_case_brief` answers `manifest` and `more` and no `documents` block. `get_person_file` answers `shortened.why` beginning "Short first".
+- **Then the card retires**, in a PR of its own.
 
 ## How to verify
 
-- `npx vitest run src/lib/devMcp/devMcpWhoami.test.ts` holds the short reply under 700 characters with every real write verb, and the whole reply as it was.
+- `npx vitest run src/lib/devMcp/devMcpWhoami.test.ts` holds the short `whoami` under 700 characters with every real write verb, and the whole reply as it was.
+- `npx vitest run src/lib/devMcp/devMcpShortFirst.test.ts` holds the three short replies, the whole ones behind `detail: true`, and the refusal of a block a verb does not have.
 - After the deploy, the read-back above through the connector.
