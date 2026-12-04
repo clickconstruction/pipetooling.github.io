@@ -134,7 +134,7 @@ Same high-level routing and subcontractor-parity policies as **subcontractor** (
 Stored role: PostgreSQL **`user_role`** enum value **`helpers`**.
 Service-type column: **`users.helpers_service_type_ids`** (Clock/Dispatch), analogous to **`subcontractor_service_type_ids`**.
 **`people.kind` = `helper`** for off‑roster People rows.
-An **individual contractor** (v2.9345, punch list #457, call A) is a sub who is one person working for themselves and not a worker of a sub that is a company, kept as `people.individual_contractor` on the sub's People file, false by default, which nothing reads yet.
+An **individual contractor** (v2.9345, punch list #457, call A) is a sub who is one person working for themselves and not a worker of a sub that is a company, kept as `people.individual_contractor`, false by default, ticked on a sub's file in the roster's **Edit person** window since v2.9347 (`individualContractor.ts`, `IndividualContractorTick`), which nothing else reads yet.
 See [ACCESS_CONTROL.md](./ACCESS_CONTROL.md) **`### helpers (Helper)`**.
 
 ### estimator (Estimator)

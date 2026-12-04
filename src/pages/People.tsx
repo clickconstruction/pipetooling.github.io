@@ -93,6 +93,8 @@ import {
   type PersonKind,
   type UsePeopleRosterDeps,
 } from '../hooks/usePeopleRoster'
+import { canBeIndividualContractor } from '../lib/people/individualContractor'
+import { IndividualContractorTick } from '../components/people/IndividualContractorTick'
 import { useUsersTabTags } from '../hooks/useUsersTabTags'
 import { usePayStubsData } from '../hooks/usePayStubsData'
 import { usePayrollPreviewPricing } from '../hooks/usePayrollPreviewPricing'
@@ -267,6 +269,8 @@ export default function People() {
     setPhone,
     notes,
     setNotes,
+    individualContractor,
+    setIndividualContractor,
     saving,
     loadPeople,
     loadArchivedPeople,
@@ -2814,6 +2818,8 @@ export default function People() {
                 <label htmlFor="p-notes" style={{ display: 'block', marginBottom: 4, fontSize: '0.8125rem', fontWeight: 600 }}>Notes</label>
                 <textarea id="p-notes" value={notes} onChange={(e) => setNotes(e.target.value)} disabled={saving} rows={2} style={{ width: '100%', padding: '0.45rem' }} />
               </div>
+              {/* One person working for themselves, or a worker of a sub that is a company: the office says so on the sub's own file (punch list #457, call A). */}
+              {editing && canBeIndividualContractor(kind) ? <IndividualContractorTick checked={individualContractor} onChange={setIndividualContractor} disabled={saving} /> : null}
               {!editing ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8125rem' }}>
                   {isDev ? (
