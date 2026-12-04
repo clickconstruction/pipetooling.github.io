@@ -2527,6 +2527,11 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **The Schedule's read** (v2.9289, `20261203173245_schedule_bid_days.sql`, punch list #469 step 6): `list_schedule_bid_days()` is `SECURITY DEFINER` and answers, to the five roles the Schedule page opens for and never to a person who has left, the kept bids of a person with an office block that day as a number, a name, changed or added, and one tab.
 - It hands out no size and no time of day, and through it a superintendent reads those numbers and names though they open no bid (the person's answer *Count and labels*, 2026-12-03).
 - **The time said for a bid added by hand** (v2.9299, `20261203221937_bid_day_said_seconds.sql`): `bid_day_entries.said_seconds` is written by the person alone through `save_my_bid_day()`, only on a row whose source is `person`, and is read by whoever reads the row.
+- **A bid's hours** (v2.9302, `20261203231056_bid_hours_read.sql`, punch list #475 step 3): `list_bid_hours()` runs as its caller, keeps the bids the caller reads from `bids` under their own rules, and answers each person's hours on them a day, split from office days and clocked straight on, with no dollars, no wage and no time of day.
+- It reads through `app_private.bid_hours_core()`, which is `SECURITY DEFINER`, does not ask who its caller is and sits in a schema the API does not serve, so `app_private` is never added to the API's schemas.
+- The core refuses a request whose path names it, a digital twin is answered nothing, and `app_private` holds no table and no function open to `PUBLIC` or `anon`.
+- Through it a person who can open a bid reads a teammate's hours on that bid, which before were read by a dev, a person with pay access, the controller and an assistant (the person's answer *A read function*, 2026-12-03).
+- **Test**: `npm run test:pg:bid-hours` (`supabase/tests/bid_hours/`).
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
