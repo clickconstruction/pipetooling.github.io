@@ -46,9 +46,9 @@ async function open() {
 const text = (testId: string) => screen.getByTestId(testId).textContent ?? ''
 
 /** Every part the reader holds has answered and is on screen, so no count lands after a test ends. */
-async function settled(hiring = true) {
+async function settled(hiring = true, skim = '46') {
   await waitFor(() => {
-    expect(text('console-people-prospects.identify-count')).toBe('46')
+    expect(text('console-people-prospects.identify-count')).toBe(skim)
     expect(text('console-people-prospects.contact-count')).toBe('18')
     if (hiring) expect(text('console-people-hires.decide-count')).toBe('6')
     expect(text('console-people-sales.chase-count')).toBe('2')
@@ -194,6 +194,14 @@ describe('The Console', () => {
     expect(text('console-read-here')).toContain('16 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
+  })
+
+  it('groups the thousands of a band’s total, as the step’s own count and the tile do (finding 885)', async () => {
+    io.loadPermitCounts.mockResolvedValue({ onFile: 1680, waiting: 1246, oldestWaitingYmd: '2026-11-24', skimmed: 434, investigating: 40, pursuing: 3 })
+    await open()
+    await settled(true, '1,246')
+    expect(text('console-band-prospects-people')).toBe('1,304 waiting')
+    expect(text('console-tile-people')).toContain('1,364 waiting')
   })
 
   it('folds a band to its bar with its two totals, and the device remembers', async () => {
