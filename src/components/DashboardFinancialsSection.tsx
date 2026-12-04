@@ -29,6 +29,9 @@ import { formatMoneyShortK } from '../lib/formatMoneyShortK'
 import { financeCardBarSegments, financeCardRisk } from '../lib/financeCardAging'
 import DashboardMoneyInStrip from './DashboardMoneyInStrip'
 import DashboardProjectsStrip from './dashboard/DashboardProjectsStrip'
+import DashboardHeldChecks from './dashboard/DashboardHeldChecks'
+import { DashboardArDepositsModal } from './dashboard/DashboardArDepositsModal'
+import { LIEN_DESK_PATH } from '../lib/lien/lienDeskRoute'
 import { useDashboardFinancials } from '../hooks/useDashboardFinancials'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { useAuth } from '../hooks/useAuth'
@@ -1650,6 +1653,9 @@ export default function DashboardFinancialsSection({ overheadCard = null }: { ov
   const [dispatchItem, setDispatchItem] = useState<FinancialItem | null>(null)
   const [apBill, setApBill] = useState<DashboardApBill | null>(null)
   const jobDetailModal = useJobDetailModal()
+  /** A returned check's case, opened from the held checks' card: the deposit's id, or null. */
+  const [heldCheckCase, setHeldCheckCase] = useState<string | null>(null)
+  const heldCheckNavigate = useNavigate()
 
   // Card anatomy (v2.1562, mockup-approved): total → thin aging bar (same
   // 0–14/15–30/30d+ bands and colors as the modal's aging strip; uncolored
@@ -1835,6 +1841,10 @@ export default function DashboardFinancialsSection({ overheadCard = null }: { ov
           {overheadCard}
         </div>
       )}
+      {/* Held checks (punch list #437, piece 3): a check at the bank, said the day it is deposited, with the press that
+          holds it for its bills. It reads for itself and draws nothing with nothing to say. */}
+      <DashboardHeldChecks todayYmd={cardsTodayYmd} role={role} onOpenCase={setHeldCheckCase} onOpenPayoffs={() => heldCheckNavigate(`${LIEN_DESK_PATH}?payoffs=1`)} />
+      {heldCheckCase ? <DashboardArDepositsModal open initialDepositId={heldCheckCase} onClose={() => setHeldCheckCase(null)} /> : null}
       {/* Money in (punch list #191): the closed-by-default bar under the cards — this week's
           money as a week line, pressed open. Mounted here so both Financials homes (the
           Dashboard and Dispatch Mode home) carry it, and so it reuses the cards' AR items. */}

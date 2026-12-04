@@ -9,11 +9,14 @@
  * job with no lien is shown, and each job's sent bills that still owe, for the check pane (`lienPayoffCheck.ts`).
  *
  * Since punch list #437, piece 1, it reads the bank's check deposits too (`checkClearedIo.ts`), so a release waits
- * for the bank and a place can say its check is there.
+ * for the bank and a place can say its check is there. Since piece 3 it reads the live held checks on these jobs'
+ * bills (`heldCheckIo.ts`), so a lien whose money is held as a check says so and offers no second payment.
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { readBankChecks } from './checkClearedIo'
+import { heldByJobForPayoffs } from './heldCheck'
+import { readLiveHeldForJobs } from './heldCheckIo'
 import { lienBilledOpen, type LienClaimInvoice } from './lienBilledOpen'
 import { lienPayoffBills, type LienPayoffAffidavit, type LienPayoffBill, type LienPayoffFacts, type LienPayoffJob, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
 
@@ -82,9 +85,10 @@ export async function readLienPayoffFacts(todayYmd: string): Promise<LienPayoffF
     billsByJob[j.id] = lienPayoffBills(j.id, bills, paid, j.revenue)
   }
   const named = (j: JobRow): LienPayoffJob => ({ id: j.id, hcp_number: j.hcp_number, click_number: j.click_number, job_name: j.job_name, job_address: j.job_address, customer_id: j.customer_id, customer_name: j.customer_id ? (nameById.get(j.customer_id) ?? null) : null })
-  const bank = await readBankChecks(
-    todayYmd,
-    payments.map((p) => p.mercury_transaction_id),
-  )
-  return { affidavits, releases, jobs: jobs.map(named), otherJobs: others.map(named), openByJob, billsByJob, paymentsByJob, bank, todayYmd }
+  // The live checks held for these jobs' bills (#437, piece 3). A seat that may not read them, or a read that fails,
+  // gets none: Payoffs then reads the bills as open with no check, as it did before a check could be held.
+  const held = await readLiveHeldForJobs(allJobs.map((j) => j.id)).catch(() => ({ holds: [], lines: [] }))
+  const bank = await readBankChecks(todayYmd, [...payments.map((p) => p.mercury_transaction_id), ...held.holds.map((h) => h.mercury_transaction_id)])
+  const heldByJob = heldByJobForPayoffs(held.holds, held.lines, bank, todayYmd)
+  return { affidavits, releases, jobs: jobs.map(named), otherJobs: others.map(named), openByJob, billsByJob, paymentsByJob, bank, heldByJob, todayYmd }
 }

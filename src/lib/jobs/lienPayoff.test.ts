@@ -39,6 +39,21 @@ describe('lienPayoffStep', () => {
     expect(s.warn).toBeNull()
   })
 
+  it('says a check is held for the bills, and takes the payment press away when it covers them', () => {
+    // Punch list #437, piece 3: nothing is counted, so the lien stays on the money and the line says where the check is.
+    const say = 'Check 1184 is at the bank. It clears Dec 2. The release waits for it.'
+    const whole = step({ open: 7420, held: { amount: 7420, say } })
+    expect(whole).toMatchObject({ step: 'money', press: null, warn: say, warnTone: 'amber', heldCheck: true })
+    expect(plainSentence(whole.say)).toBe('$7,420.00 is still open on this job’s bills.')
+    // A check held for part of what is open leaves the press for the rest.
+    const part = step({ open: 7420, held: { amount: 4420, say } })
+    expect(part).toMatchObject({ step: 'money', warn: say, heldCheck: true })
+    expect(part.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
+    // No hold, or one with nothing on this job, changes nothing.
+    expect(step({ open: 7420, held: { amount: 0, say } }).heldCheck).toBeUndefined()
+    expect(step({ open: 7420, held: null }).warn).toBeNull()
+  })
+
   it('says part paid when money came in and the lien is not covered', () => {
     const s = step({ open: 1455.5, payments: [check({ amount: 5964.5 })] })
     expect(s.step).toBe('money')
