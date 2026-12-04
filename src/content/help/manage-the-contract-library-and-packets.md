@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, unsaved, close without saving, keep editing, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -108,6 +108,32 @@ The window has two presses.
 - {{button:red|Close without saving}} does what you pressed. The words you did not save are gone.
 
 A form you did not change closes at once. So does a form whose change you put back. **Cancel** on such a form asks nothing.
+
+## Get back words you typed and did not save
+
+A paper's **Edit** form keeps your words on this computer as you type. A line under the form says when they were last kept.
+
+So a closed tab does not lose them. Nor does a page that loads again.
+
+The paper's row then says **Unsaved words on this computer**. Press **Edit** on that row. The form opens on your words.
+
+A panel on top says when you typed them. It has three presses.
+
+- {{button:outline|Carry on writing}} puts the panel away. Your words stay in the form.
+- {{button:outline|See how they differ}} lists each box you changed. Each line shows the saved words, then yours.
+- {{button:outline|Put my words aside}} opens the saved paper. Your words stay one press away for 30 days.
+
+A paper with words put aside says so on its row. Its **Edit** form has a line with {{button:outline|Bring my words back}}.
+
+The panel also says when the paper was saved again after you typed. Press **See how they differ** before you save.
+
+**Save** puts your words in the library, and this computer lets its own go. **Close without saving** drops them too.
+
+The words are kept for you alone, on this one computer. Another computer does not have them.
+
+A secrecy paper's words are never kept on a computer. Its form says so.
+
+A new paper's form keeps nothing yet. Nor does a copy's form. Each still asks before it closes.
 
 ## Find a paper in the library
 

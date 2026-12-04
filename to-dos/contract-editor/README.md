@@ -2,7 +2,7 @@
 name: "A feature-complete contract editor: the words first, read as the signer reads them, blanks, what a save changes, who signed each version, templates, and a phone"
 number: 459
 group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 to 4 and finding 667's mend merged 2026-11-30 (steps 3 and 4 as one PR, #10481; the mend as #10483) · steps 5 to 12 are not started
+status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 to 4 and finding 667's mend merged 2026-11-30 (steps 3 and 4 as one PR, #10481; the mend as #10483) · step 5's first part, words kept on the computer for a paper's Edit form, built 2026-12-04 as v2.9314 · the rest of step 5 and steps 6 to 12 are not started
 summary: >
   The Contract library is strong on the record: every version, what changed between two, which copy
   carries which words. It is weak on the writing. The words are a bare box at the foot of a long form.
@@ -14,10 +14,10 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: Step 5, typed words kept through a closed window, then step 6, the template shelf. Each is client only and owes nothing on prod.
+next: The rest of step 5, the panel for a save with no signal and the save held when the paper changed since it was opened, then step 6, the template shelf. Each is client only and owes nothing on prod. The look of v2.9314 on a ZZ Test paper is owed.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 5 to 12 (M · S to M · M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
-ver: v2.9056 · 9058 · 9061 · 9063 · 9065 · 9074 · 9080 · 9083
+ver: v2.9056 · 9058 · 9061 · 9063 · 9065 · 9074 · 9080 · 9083 · 9314
 opinion: build — steps 1 to 5 are small, client only, and each one mends a thing a person meets on every edit; the toolbar is the only large step and can wait
 ---
 
@@ -181,7 +181,11 @@ B's page, with what the critique changed, reached through A's steps so each step
 - **Typed words are never lost.** The words are kept on the computer every few seconds, for that
   paper and that person. A closed window or the app's own reload never asks and never loses: the
   library's row says *Unsaved words on this computer*, and opening the paper brings them back with
-  **Carry on writing**, **See how they differ**, **Put my words aside**. A save with no signal says
+  **Carry on writing**, **See how they differ**, **Put my words aside**. (Built in v2.9314 for the
+  Edit form. Since 2026-12-01 the window asks before it closes, Taunya's call on findings 755 to 793,
+  so the ask stays, **Close without saving** drops the kept words, and the kept words serve the roads
+  that never reach the ask: a closed tab, a reload, a sign-in that ran out. A secrecy paper's words
+  are never kept. Each is a pick made while Taunya was away, with its undo in the fragment.) A save with no signal says
   so, keeps the words, and offers **Try again**. A second person in the paper shows as one quiet
   line. Whoever saves second is held and shown both sets of changes: **Save mine onto theirs**, **See
   both**, or **Keep mine as a copy**. A paragraph both changed is shown both ways, and the one not
@@ -230,7 +234,7 @@ Smallest first. Each step is one PR and ships alone. Steps 1 to 7 need no migrat
 | 2 | **Merged, v2.9058 (#10475).** **The words first, and a new paper opens on plain text.** The body moves above the facts, the facts fold under **The paper's facts**, the format presses move into that fold. A paper already kept as HTML or Markdown keeps its format. | S | Nothing. |
 | 3 | **Merged, in #10481 with step 4 (v2.9063, v2.9061).** **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
 | 4 | **Merged, #10481, without Next change.** **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
-| 5 | **Typed words are never lost.** Words kept on the computer and brought back, the lost-signal panel, and a save held when the paper changed since it was opened, read just before the write. | M | Nothing. A later S step puts the same check inside the save function, with one migration. |
+| 5 | **First part built, v2.9314: words kept on the computer and brought back, for a paper's Edit form.** **Typed words are never lost.** Words kept on the computer and brought back, the lost-signal panel, and a save held when the paper changed since it was opened, read just before the write. Left: the lost-signal panel, the held save, and the Add form's words. | M | Nothing. A later S step puts the same check inside the save function, with one migration. |
 | 6 | **Templates.** The tick, a reserved tag beside the copy tag, the shelf, **Start a paper from this**, the **Start from** row. | S to M | Nothing. |
 | 7 | **The editor as its own page.** D's page without the toolbar: the name in place, the facts panel, **In this paper**, the foot. A cut of `ContractBookModal.tsx`. | M | Nothing. |
 | 8 | **Blanks.** Card #457's step 2 builds the keys, **Add a blank**, the fill when a paper is read and the held send (its PRs 2a to 2e). This card's part is the look: the chip in the words once the toolbar stands, and the underlined value in **Read**. | S here, on top of M to L there | On card #457: one migration and three deploys. Nothing more here. |
@@ -273,8 +277,10 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 Read, drawn, critiqued and written up on 2026-11-30 (UTC), and the person said the same day to build all
 of it. Steps 1 and 2 are on main. Steps 3 and 4 are on main as one PR (#10481), and so is the mend for finding 667,
 **Preview** saying so when the browser holds its tab back (#10483). Each step's state is in its row of
-*The plan*. Nothing owes a push or a deploy. Steps 5 to 12 are not started: typed words kept through a
-closed window, templates, the editor as its own page, the look of blanks, everyone signs again, the
+*The plan*. Nothing owes a push or a deploy. Step 5's first part is built (v2.9314, 2026-12-04): a paper's
+Edit form keeps its unsaved words on the computer and the next **Edit** opens on them. The rest of step 5
+is not started, the panel for a save with no signal and the save held when the paper changed, and nor
+are steps 6 to 12: templates, the editor as its own page, the look of blanks, everyone signs again, the
 toolbar, the PDF drawing headings, and the phone.
 
 Findings on these files from the walks of 2026-11-30: 651 and 655 (where the cursor stands when the library

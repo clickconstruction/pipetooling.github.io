@@ -212,13 +212,17 @@ export function ContractLibraryModal({
   const formUnsaved = useRef(false)
   /** The form's own reader of what it would lose, for the ask to list (finding 793). Kept only while it holds a change. */
   const formLost = useRef<(() => LibraryFormChange[]) | null>(null)
-  const noteFormUnsaved = useCallback((held: boolean, lost: () => LibraryFormChange[]) => {
+  /** The form's own way to drop the words it kept on this computer (punch list #459, step 5), for **Close without saving**. */
+  const formForget = useRef<(() => void) | null>(null)
+  const noteFormUnsaved = useCallback((held: boolean, lost: () => LibraryFormChange[], forget?: () => void) => {
     formUnsaved.current = held
     formLost.current = held ? lost : null
+    formForget.current = held ? (forget ?? null) : null
   }, [])
   const readFormUnsaved = useCallback(() => formUnsaved.current, [])
   const readFormLost = useCallback(() => formLost.current?.() ?? [], [])
-  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose, readFormLost)
+  const dropFormWords = useCallback(() => formForget.current?.(), [])
+  const closeAsk = useLibraryCloseAsk(open, readFormUnsaved, onClose, readFormLost, dropFormWords)
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
