@@ -16,6 +16,7 @@ import {
   type OverheadPeopleCellModel,
 } from '../../lib/overheadPeopleCellModel'
 import type { OverheadSessionDetailLine } from '../../lib/overheadDailyLabor'
+import { isOverheadSplitLine } from '../../lib/overheadBidSplit'
 import type { OverheadPeoplePartsInput, OverheadPeopleTable } from '../../lib/overheadPeopleTable'
 import { USERS_TAB_PAY_LENS_PATH } from '../../lib/people/usersTabLens'
 import { MoneyText } from '../Money'
@@ -68,6 +69,8 @@ function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerso
   const rates = [...new Set(d.punches.map((p) => p.wageUsdPerHour).filter((r): r is number => r != null))]
   const rate = rates.length === 1 ? `$${rates[0]!.toFixed(2)}/h` : rates.length > 1 ? `${rates.length} rates` : '—'
   const notes = [...new Set(d.punches.map((p) => p.notes).filter((n): n is string => !!n))]
+  // Office hours split onto a bid draw beside the punches and are not punches (punch list #475).
+  const punchCount = d.punches.filter((p) => !isOverheadSplitLine(p)).length
   return (
     <tr>
       <td style={{ ...td, textAlign: 'left', color: 'var(--text-700)', verticalAlign: 'top' }}>{formatStagesNextDateLabel(d.ymd)}</td>
@@ -86,7 +89,7 @@ function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerso
         {d.pending ? <span style={chipWarn}>awaiting approval</span> : null}
         {d.stray > 0 ? <span style={chipMuted}>{d.stray} stray {d.stray === 1 ? 'punch' : 'punches'}</span> : null}
         {d.weekend ? <span style={chipMuted}>weekend</span> : null}
-        {d.punches.length > 1 ? <span style={{ ...chipMuted, background: 'transparent', color: 'var(--text-faint)' }}>{d.punches.length} punches</span> : null}
+        {punchCount > 1 ? <span style={{ ...chipMuted, background: 'transparent', color: 'var(--text-faint)' }}>{punchCount} punches</span> : null}
         {notes.length > 0 ? <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.78rem' }}>{notes.join(' · ')}</div> : null}
       </td>
       <td style={{ ...td, verticalAlign: 'top' }}>{d.hours.toFixed(2)} h</td>
