@@ -98,6 +98,8 @@ import { UploadedDocumentsList } from './UploadedDocumentsList'
 import type { FormTemplateRow } from '../../lib/forms/formTemplateRepo'
 import { UPLOAD_A_DOCUMENT_LABEL, canUploadDocuments } from '../../lib/documents/uploadFile'
 import { EmptyState } from '../EmptyState'
+import { IconPress } from '../IconPress'
+import { ContractLibraryIcon, FindByAddressIcon, FindBySiteIcon } from '../icons/AgreementsHeaderIcons'
 import JobContractModal from '../jobs/JobContractModal'
 import { buildJobContractRecordHtml } from '../jobs/JobContractRecordModal'
 import { documentsLinkButton, documentsQuietButton } from '../jobs/jobDocumentsStyles'
@@ -126,6 +128,13 @@ import { documentsLinkButton, documentsQuietButton } from '../jobs/jobDocumentsS
  * line's name is a press that opens the signed record, the one window their role reads whole (`agreementReaderDoor`):
  * a waiting paper's name and a job are plain words. A training account reads the lines and opens nothing
  * (`canOpenSignedRecord`). Sending stays with the four roles, and the server holds that too.
+ *
+ * At a desk the header is four rows (v2.9296, the owner's pick of header way E): the bar, the Kind chips, the State
+ * chips with **Sort** at the row's end, and the count. On the bar **Send a paper** keeps its words beside the find
+ * box, and **Show a signing code**, **Contract library**, **Upload a document**, **Find by site…** and **Find by
+ * address…** are icons (`IconPress`), each with its name on hover and on keyboard focus. The presses are one group
+ * that never breaks: in a window too narrow for the box and the group on one line, the box takes its own row and the
+ * group stands in one row under it.
  *
  * On a phone (640 px and under) every press stands a fingertip tall: a line's name, its acts, the chips, the find box,
  * Contract library and Show more (`lib/documents/agreementsPhonePress.ts`). A desk's look is as it was. A job's name
@@ -182,6 +191,15 @@ const kindTag: CSSProperties = { background: 'transparent', color: 'var(--text-7
 const actBusy: CSSProperties = { ...documentsQuietButton, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'wait' }
 /** Add to a list: the one press on a line that makes a record, so it reads as the main press. */
 const addPress: CSSProperties = { ...documentsQuietButton, background: '#2563eb', border: '1px solid #2563eb', color: 'white', fontWeight: 600 }
+/**
+ * The least the find box is given on the bar's line before the presses fold under it (v2.9296). With the five icons
+ * and Send a paper beside it, the fold comes at about 880 px of page.
+ */
+const FIND_BOX_FLOOR = '27rem'
+/** The bar's presses: one group that wraps under the find box whole, and never breaks apart. */
+const barPresses: CSSProperties = { display: 'flex', flex: '0 0 auto', flexWrap: 'nowrap', gap: '0.5rem', alignItems: 'stretch' }
+/** The State chips and Sort on one row: Sort at the row's end, and under the chips at their start when it wraps. */
+const stateRow: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem 1rem' }
 /** Take back deletes a paper, so its words are red: the one press on a line that removes something. */
 const takeBackPress: CSSProperties = { ...documentsQuietButton, color: 'var(--text-red-700)' }
 
@@ -215,7 +233,10 @@ export function DocumentsAgreementsTab({
 }: {
   embedSearch?: string
   onClearEmbedSearch?: () => void
-  /** Opens the page's own **Find by address…**. Given on a phone, where that press stands under **More**. */
+  /**
+   * Opens the page's own **Find by address…**. On this tab that press stands in the tab's header: an icon on the bar
+   * at a desk, and a line under **More** on a phone.
+   */
   onFindByAddress?: () => void
 } = {}) {
   const embedded = embedSearch !== undefined
@@ -545,44 +566,45 @@ export function DocumentsAgreementsTab({
 
   const empty = agreementsEmptyWords(query, reader)
 
-  // The picks for kind, state and sort. At a desk they stand in the page. On a phone they stand in one sheet.
-  const filters = (
-    <>
-      <div role="group" aria-label="Kind of agreement" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-        {agreementKindChips(reader).map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={kind === c.key}
-            onClick={() => {
-              setKind(c.key)
-              setLimit(AGREEMENTS_PAGE)
-            }}
-            style={pickChipStyle(kind === c.key, narrow)}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <div role="group" aria-label="State" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
-        {agreementStateChips(notSent, state).map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            aria-pressed={state === c.key}
-            onClick={() => {
-              setState(c.key)
-              setLimit(AGREEMENTS_PAGE)
-            }}
-            style={pickChipStyle(state === c.key, narrow)}
-          >
-            {c.key === 'waiting' ? waitingChipLabel(c.label, waiting) : c.key === 'not_sent' ? waitingChipLabel(c.label, notSent) : c.label}
-          </button>
-        ))}
-      </div>
-      <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
-    </>
+  // The picks for kind, state and sort. At a desk they stand in the page: the kinds on a row, then the states with
+  // Sort at the row's end. On a phone they stand in one sheet, one under another.
+  const kindChips = (
+    <div role="group" aria-label="Kind of agreement" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
+      {agreementKindChips(reader).map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          aria-pressed={kind === c.key}
+          onClick={() => {
+            setKind(c.key)
+            setLimit(AGREEMENTS_PAGE)
+          }}
+          style={pickChipStyle(kind === c.key, narrow)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
   )
+  const stateChips = (
+    <div role="group" aria-label="State" style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', minWidth: 0 }}>
+      {agreementStateChips(notSent, state).map((c) => (
+        <button
+          key={c.key}
+          type="button"
+          aria-pressed={state === c.key}
+          onClick={() => {
+            setState(c.key)
+            setLimit(AGREEMENTS_PAGE)
+          }}
+          style={pickChipStyle(state === c.key, narrow)}
+        >
+          {c.key === 'waiting' ? waitingChipLabel(c.label, waiting) : c.key === 'not_sent' ? waitingChipLabel(c.label, notSent) : c.label}
+        </button>
+      ))}
+    </div>
+  )
+  const sortControl = <AddressSortControl on={addressSort.on} onChange={addressSort.setOn} />
   const filtersOn = agreementsFiltersOn({ kind, state, byAddress: addressSort.on })
   /** Opens a phone's sheet and keeps the press that opened it, where the cursor goes back to. */
   const openSheet = (press: HTMLElement, open: (on: boolean) => void) => {
@@ -601,7 +623,8 @@ export function DocumentsAgreementsTab({
     <section aria-label="Agreements" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       {!embedded && !phoneHeader ? (
         // The bar's presses and its find box stand one height on a line (finding 727): the quiet presses stood 28 px
-        // beside Send a paper's 36. Each stretches to the tallest on its line, and keeps its own floor on a phone.
+        // beside Send a paper's 36. The find box and the group of presses stretch to the tallest on the line, and each
+        // press stretches inside its group. The group wraps under the box whole (v2.9296).
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'stretch' }} data-testid="documents-agreements-bar">
           <input
             type="search"
@@ -612,33 +635,35 @@ export function DocumentsAgreementsTab({
             }}
             placeholder={findAgreementHint(narrow)}
             aria-label="Find an agreement"
-            style={{ flex: '1 1 16rem', minWidth: 0, padding: '0.5rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', font: 'inherit', boxSizing: 'border-box', ...pressFloor }}
+            style={{ flex: `1 1 ${FIND_BOX_FLOOR}`, minWidth: 0, textOverflow: 'ellipsis', padding: '0.5rem 0.7rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', font: 'inherit', boxSizing: 'border-box', ...pressFloor }}
           />
-          {canAct ? (
-            <>
-              <AgreementsSendPaper onSent={retry} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
-              {/* Punch list #458: one code for everyone at the table. No job is open here, so the press asks which site first. */}
-              <SigningCodePress role={role} site={null} askSite bare buttonStyle={{ ...documentsQuietButton, ...pressFloor }} testId="agreements-signing-code" onChanged={retry} />
-              <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setLibraryOpen(true)}>
-                Contract library
-              </button>
-              {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
-              {canUploadDocuments(role) ? (
-                <UploadDocument
-                  pressStyle={documentsQuietButton}
-                  reopen={uploadReopen}
-                  onChanged={() => {
-                    retry()
-                    setUploadsVersion((n) => n + 1)
-                  }}
-                  onSend={(documentName) => setSendStart({ documentName })}
-                />
-              ) : null}
-            </>
-          ) : null}
-          <button type="button" style={{ ...documentsQuietButton, ...pressFloor }} onClick={() => setSitePicking(true)}>
-            {AGREEMENTS_SITE_WORDS.find}
-          </button>
+          <div style={barPresses} data-testid="documents-agreements-bar-presses">
+            {canAct ? (
+              <>
+                {/* The one press in words, and the one filled: it is what most people come for. */}
+                <AgreementsSendPaper onSent={retry} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
+                {/* Punch list #458: one code for everyone at the table. No job is open here, so the press asks which site first. */}
+                <SigningCodePress role={role} site={null} askSite bare iconPress="bar" testId="agreements-signing-code" onChanged={retry} />
+                <IconPress icon={<ContractLibraryIcon />} label="Contract library" size="bar" onClick={() => setLibraryOpen(true)} />
+                {/* Punch list #453: a document of the office's own, uploaded to be marked and sent. */}
+                {canUploadDocuments(role) ? (
+                  <UploadDocument
+                    iconPress="bar"
+                    reopen={uploadReopen}
+                    onChanged={() => {
+                      retry()
+                      setUploadsVersion((n) => n + 1)
+                    }}
+                    onSend={(documentName) => setSendStart({ documentName })}
+                  />
+                ) : null}
+              </>
+            ) : null}
+            {/* A pin and a house are near in meaning, so each says under its name what it finds. The two stand at the
+                bar's end, and hang their labels from their own end so none runs past the page. */}
+            <IconPress icon={<FindBySiteIcon />} label={AGREEMENTS_SITE_WORDS.find} hint={AGREEMENTS_SITE_WORDS.hint} size="bar" tipSide="end" onClick={() => setSitePicking(true)} />
+            {onFindByAddress ? <IconPress icon={<FindByAddressIcon />} label={FIND_BY_ADDRESS_WORDS.find} hint={FIND_BY_ADDRESS_WORDS.hint} size="bar" tipSide="end" onClick={onFindByAddress} /> : null}
+          </div>
         </div>
       ) : null}
       {phoneHeader ? (
@@ -684,7 +709,9 @@ export function DocumentsAgreementsTab({
           {filtersOpen ? (
             <PhoneSheet label={AGREEMENTS_PHONE_WORDS.sheetTitle} title={AGREEMENTS_PHONE_WORDS.sheetTitle} titleRef={filtersTitle} onClose={() => setFiltersOpen(false)} dataAttrs={{ 'data-agreements-filters': '' }}>
               <div style={{ ...AGREEMENTS_SHEET_BODY, gap: '0.75rem' }} data-testid="documents-agreements-sheet-body">
-                {filters}
+                {kindChips}
+                {stateChips}
+                {sortControl}
                 <button type="button" style={{ ...addPress, ...pressFloor }} onClick={() => setFiltersOpen(false)}>
                   {AGREEMENTS_PHONE_WORDS.done}
                 </button>
@@ -784,7 +811,11 @@ export function DocumentsAgreementsTab({
         <>
           {!embedded && !phoneHeader ? (
             <>
-              {filters}
+              {kindChips}
+              <div style={stateRow} data-testid="documents-agreements-state-row">
+                {stateChips}
+                {sortControl}
+              </div>
               <AddressSortSentence text={addressSort.sentence} />
             </>
           ) : null}

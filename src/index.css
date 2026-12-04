@@ -221,6 +221,13 @@ button:focus-visible {
   width: 17px;
   height: 17px;
 }
+/* On a bar of presses (v2.9296, the Agreements header): 38 px wide beside a find box and a press in words, and
+   as tall as the bar stretches it, 36 px at the least. No height of its own, which would stop the stretch. */
+.iconPress[data-size='bar'] {
+  width: 38px;
+  height: auto;
+  min-height: 36px;
+}
 .iconPress[data-stacked] {
   flex-direction: column;
   justify-content: flex-start;

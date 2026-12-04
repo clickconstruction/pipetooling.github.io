@@ -1027,6 +1027,7 @@ export type Database = {
         Row: {
           bid_id: string
           changes: number
+          said_seconds: number | null
           saved_at: string
           seen: Json | null
           seen_seconds: number | null
@@ -1040,6 +1041,7 @@ export type Database = {
         Insert: {
           bid_id: string
           changes?: number
+          said_seconds?: number | null
           saved_at?: string
           seen?: Json | null
           seen_seconds?: number | null
@@ -1052,6 +1054,7 @@ export type Database = {
         Update: {
           bid_id?: string
           changes?: number
+          said_seconds?: number | null
           saved_at?: string
           seen?: Json | null
           seen_seconds?: number | null
@@ -35012,6 +35015,52 @@ export type Database = {
         }
         Relationships: []
       }
+      permit_sheet_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: string
+          key: string
+          previous: Json | null
+          undoes: string | null
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key: string
+          previous?: Json | null
+          undoes?: string | null
+          value: NonNullable<Json>
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: string
+          key?: string
+          previous?: Json | null
+          undoes?: string | null
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "permit_sheet_changes_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "permit_sheet_changes_undoes_fkey"
+            columns: ["undoes"]
+            isOneToOne: false
+            referencedRelation: "permit_sheet_changes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       permit_verdicts: {
         Row: {
           decided_at: string
@@ -53165,6 +53214,14 @@ export type Database = {
         Returns: string
       }
       lien_retainage_deadline: { Args: { p_ended_on: string }; Returns: string }
+      lien_retainage_standing: {
+        Args: { p_job_id: string; p_within_days?: number }
+        Returns: {
+          job_id: string
+          on_desk: boolean
+          why_off: string
+        }[]
+      }
       lien_sign_code_status: { Args: { p_user_id: string }; Returns: Json }
       lien_void_memory_since: {
         Args: Record<PropertyKey, never>
@@ -55839,6 +55896,30 @@ export type Database = {
         Args: { p_city: string }
         Returns: {
           bids: number
+          key: string
+          kind: string
+          last_bid_on: string
+          last_permit_on: string
+          mark: string
+          mark_at: string
+          mark_by_name: string
+          mark_reason: string
+          name: string
+          open: number
+          permits: number
+          plumber: string
+          plumber_jobs: number
+          sample_contact: string
+          won: number
+        }[]
+      }
+      research_builders_v2: {
+        Args: { p_cities: string[] }
+        Returns: {
+          bids: number
+          cities: string[]
+          declared: number
+          declared_permits: number
           key: string
           kind: string
           last_bid_on: string

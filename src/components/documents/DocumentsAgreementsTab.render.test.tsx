@@ -925,16 +925,92 @@ describe('DocumentsAgreementsTab', () => {
     expect(screen.queryByRole('button', { name: 'Contract library' })).toBeNull()
   })
 
-  it('stands the bar’s presses and its find box one height on a line: each is the bar’s own child and stretches (finding 727)', async () => {
+  it('stands the bar’s presses and its find box one height on a line: the box and the group of presses stretch on the bar, and each press in its group (finding 727)', async () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findByTestId('documents-agreements-empty')
     const bar = screen.getByTestId('documents-agreements-bar')
     expect(bar.style.alignItems).toBe('stretch')
-    // A press inside a wrapper would keep its own height, so each one is a child of the bar itself.
-    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).parentElement, name).toBe(bar)
+    // The presses are one group since v2.9296, so the group is the bar's own child and stretches its presses itself.
+    const group = screen.getByTestId('documents-agreements-bar-presses')
+    expect(group.parentElement).toBe(bar)
+    expect(group.style.alignItems).toBe('stretch')
+    for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).parentElement, name).toBe(group)
     expect(screen.getByLabelText('Find an agreement').parentElement).toBe(bar)
     // Nothing pins a press to a height of its own at a desk, which would stop the stretch.
     for (const name of ['Send a paper', 'Show a signing code', 'Contract library']) expect(screen.getByRole('button', { name }).style.height, name).toBe('')
+  })
+
+  it('a desk’s bar draws Send a paper in words and the other presses as icons, each found by its name (v2.9296)', async () => {
+    const onFindByAddress = vi.fn()
+    io.role = 'dev'
+    renderWithProviders(<DocumentsAgreementsTab onFindByAddress={onFindByAddress} />)
+    await screen.findByTestId('documents-agreements-empty')
+    const group = screen.getByTestId('documents-agreements-bar-presses')
+    const names = Array.from(group.querySelectorAll('button')).map((b) => b.getAttribute('aria-label') ?? b.textContent)
+    // Send a paper stands first after the find box, in words. The five after it are icons, in the order of the pick.
+    expect(names).toEqual(['Send a paper', 'Show a signing code', 'Contract library', 'Upload a document', 'Find by site…', 'Find by address…'])
+    const send = screen.getByRole('button', { name: 'Send a paper' })
+    expect(send.textContent).toBe('Send a paper')
+    expect(send.className).not.toContain('iconPress')
+    for (const name of ['Show a signing code', 'Contract library', 'Upload a document', 'Find by site…', 'Find by address…']) {
+      const press = screen.getByRole('button', { name })
+      expect(press.className, name).toBe('iconPress')
+      expect(press.getAttribute('data-size'), name).toBe('bar')
+      // The name hangs under the icon on hover and on keyboard focus. The drawing is silent.
+      expect(press.querySelector('.iconPressTip')!.firstChild!.textContent, name).toBe(name)
+      expect(press.querySelector('svg')!.getAttribute('aria-hidden'), name).toBe('true')
+      expect(press.hasAttribute('title'), name).toBe(false)
+    }
+    expect(screen.getByTestId('agreements-signing-code')).toBe(screen.getByRole('button', { name: 'Show a signing code' }))
+    // A pin and a house are near in meaning, so each says under its name what it finds, to a screen reader too.
+    const describes = (name: string) => document.getElementById(screen.getByRole('button', { name }).getAttribute('aria-describedby')!)!.textContent
+    expect(describes('Find by site…')).toBe('The papers for one site and its development.')
+    expect(describes('Find by address…')).toBe('Everything filed at one address.')
+    // The two at the bar's end hang their labels from their own end, so none runs past the page.
+    expect(screen.getByRole('button', { name: 'Find by site…' }).getAttribute('data-tip-side')).toBe('end')
+    expect(screen.getByRole('button', { name: 'Find by address…' }).getAttribute('data-tip-side')).toBe('end')
+    // Find by address… opens the page's own picker: the tab only asks for it.
+    expect(onFindByAddress).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Find by address…' }))
+    expect(onFindByAddress).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('the presses are one group that wraps under the find box whole, and the box keeps a floor (v2.9296)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const bar = screen.getByTestId('documents-agreements-bar')
+    const group = screen.getByTestId('documents-agreements-bar-presses')
+    // The bar wraps, the group never does: in a narrow window the group goes under the box in one row.
+    expect(bar.style.flexWrap).toBe('wrap')
+    expect(group.style.flexWrap).toBe('nowrap')
+    expect(group.style.flex).toBe('0 0 auto')
+    expect(Array.from(bar.children)).toEqual([screen.getByLabelText('Find an agreement'), group])
+    // The box's floor decides where the fold comes. It gives the box the row when the group no longer fits beside it.
+    const box = screen.getByLabelText('Find an agreement')
+    expect(box.style.flex).toBe('1 1 27rem')
+    expect(box.style.minWidth).toBe('0')
+    // With nobody handing it the page's picker, the tab draws no Find by address…, and Find by site… is the last.
+    expect(screen.queryByRole('button', { name: 'Find by address…' })).toBeNull()
+    expect(group.lastElementChild).toBe(screen.getByRole('button', { name: 'Find by site…' }))
+  })
+
+  it('Sort stands at the end of the State row at a desk, and the kinds keep their own row (v2.9296)', async () => {
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await screen.findByTestId('documents-agreements-empty')
+    const row = screen.getByTestId('documents-agreements-state-row')
+    const state = screen.getByRole('group', { name: 'State' })
+    const sort = screen.getByTestId('documents-address-sort')
+    expect(Array.from(row.children)).toEqual([state, sort])
+    // Sort is pushed to the row's end, and it wraps under the chips by itself in a narrow window.
+    expect(row.style.justifyContent).toBe('space-between')
+    expect(row.style.flexWrap).toBe('wrap')
+    const kinds = screen.getByRole('group', { name: 'Kind of agreement' })
+    expect(row.contains(kinds)).toBe(false)
+    expect(kinds.nextElementSibling).toBe(row)
+    // The sort still sorts.
+    fireEvent.click(within(sort).getByRole('button', { name: 'By address' }))
+    expect(within(sort).getByRole('button', { name: 'By address' }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('Send a paper and Contract library sit beside the find box, and the library opens in place', async () => {
@@ -1060,6 +1136,34 @@ describe('DocumentsAgreementsTab · the presses on a phone', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Upload a document' }))
     expect(screen.getByRole('dialog', { name: 'Upload a document' })).toBeTruthy()
     expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+  })
+
+  it('a phone’s header is as it was: no icon press, and Find by address… in words under More (v2.9296)', async () => {
+    stubPhoneWidth(true)
+    io.role = 'dev'
+    io.rows = rows()
+    const onFindByAddress = vi.fn()
+    renderWithProviders(<DocumentsAgreementsTab onFindByAddress={onFindByAddress} />)
+    await lines()
+    const tab = screen.getByRole('region', { name: 'Agreements' })
+    // The icons are a desk's. A phone keeps its three rows: the find box with Filters, Send a paper with Code and More, and the line.
+    expect(tab.querySelector('.iconPress')).toBeNull()
+    expect(screen.queryByTestId('documents-agreements-bar-presses')).toBeNull()
+    expect(screen.queryByTestId('documents-agreements-state-row')).toBeNull()
+    expect(Array.from(screen.getByTestId('documents-agreements-bar').children).map((el) => el.textContent || el.getAttribute('aria-label'))).toEqual(['Find an agreement', 'Filters'])
+    expect(Array.from(screen.getByTestId('documents-agreements-presses').querySelectorAll('button')).map((el) => el.textContent)).toEqual(['Send a paper', 'Code', 'More'])
+    expect(screen.getByTestId('agreements-signing-code').getAttribute('aria-label')).toBe('Show a signing code')
+    // More holds the quiet presses in words, Find by address… among them, and its press opens the page's picker.
+    fireEvent.click(screen.getByTestId('documents-agreements-more'))
+    const more = screen.getByRole('dialog', { name: 'More for agreements' })
+    expect(Array.from(more.querySelectorAll('button')).map((el) => el.textContent).filter((t) => t !== '×')).toEqual(['Contract library', 'Upload a document', 'Find by address…', 'Find by site…'])
+    fireEvent.click(within(more).getByRole('button', { name: 'Find by address…' }))
+    expect(onFindByAddress).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog', { name: 'More for agreements' })).toBeNull()
+    // The sheet of filters keeps its three groups one under another.
+    fireEvent.click(screen.getByTestId('documents-agreements-filters'))
+    const body = within(screen.getByRole('dialog', { name: 'What the list shows' })).getByTestId('documents-agreements-sheet-body')
+    expect(Array.from(body.children).map((el) => el.getAttribute('aria-label') ?? el.textContent)).toEqual(['Kind of agreement', 'State', 'Sort', 'Done'])
   })
 
   it('a desk draws Upload a document’s own press in the bar, as it was', async () => {

@@ -293,6 +293,8 @@ export function agreementsSiteAsked(site: AgreementsSiteAsk | null | undefined):
 /** The words of the site's press and its line on the tab. */
 export const AGREEMENTS_SITE_WORDS = {
   find: 'Find by site…',
+  /** Under the press's name where the press is an icon (v2.9296): what tells it from **Find by address…** beside it. */
+  hint: 'The papers for one site and its development.',
   clear: 'Clear the site',
   lead: 'Pick an address. The list then shows the papers that name it, and the papers for its development.',
   every: 'Every site',

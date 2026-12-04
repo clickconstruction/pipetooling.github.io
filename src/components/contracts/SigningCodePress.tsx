@@ -5,6 +5,8 @@ import { CODE_SITE_PICK_WORDS, SHOW_SIGNING_CODE_LABEL, SIGNING_CODE_WINDOW_WORD
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { canActOnAgreements } from '../../lib/documents/agreementsLedger'
 import { PaperSitePicker } from '../documents/PaperSitePicker'
+import { IconPress, type IconPressSize } from '../IconPress'
+import { SigningCodeIcon } from '../icons/AgreementsHeaderIcons'
 
 const SigningCodeWindow = lazy(() => import('./SigningCodeWindow'))
 
@@ -32,6 +34,7 @@ export function SigningCodePress({
   askSite = false,
   bare = false,
   short = false,
+  iconPress,
   buttonStyle,
   boxed = true,
   testId = 'signing-code-press',
@@ -50,6 +53,11 @@ export function SigningCodePress({
   bare?: boolean
   /** The press reads *Code* beside a small mark, with its full name kept for a screen reader: a phone's header. */
   short?: boolean
+  /**
+   * The press is the shared icon press at this size, with its name on hover and on keyboard focus (v2.9296):
+   * the Agreements bar at a desk. Dead, the reason stands under the name.
+   */
+  iconPress?: IconPressSize
   /** The press's own look on a bar, in the bar's style. */
   buttonStyle?: CSSProperties
   /** False where the page's sections carry no box of their own, as a job's Documents tab. */
@@ -72,17 +80,20 @@ export function SigningCodePress({
     setStage('closed')
     onOpenChange?.(false)
   }
-  const button = (
+  const open = () => {
+    setStage(askSite ? 'site' : 'window')
+    onOpenChange?.(true)
+  }
+  const button = iconPress ? (
+    <IconPress icon={<SigningCodeIcon />} label={SHOW_SIGNING_CODE_LABEL} hint={dead ?? undefined} size={iconPress} disabled={!!dead} data-testid={bare ? testId : undefined} onClick={open} />
+  ) : (
     <button
       type="button"
       style={dead ? pressDead : (buttonStyle ?? press)}
       disabled={!!dead}
       data-testid={bare ? testId : undefined}
       aria-label={short ? SHOW_SIGNING_CODE_LABEL : undefined}
-      onClick={() => {
-        setStage(askSite ? 'site' : 'window')
-        onOpenChange?.(true)
-      }}
+      onClick={open}
     >
       {short ? (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>

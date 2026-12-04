@@ -62,8 +62,8 @@ function chipOf(line: GatherLine): Chip | null {
 
 /** The press over the page's lists. It opens the window that finds an address on file. */
 /**
- * `hidden` draws no press of its own: on a phone's Agreements tab the press stands under **More**, and that press
- * opens this picker by raising `openKey`.
+ * `hidden` draws no press of its own: on the Agreements tab the press stands in the tab's header, an icon on its bar
+ * at a desk and a line under **More** on a phone, and that press opens this picker by raising `openKey`.
  */
 export function FindByAddressPress({ onPick, hidden = false, openKey = 0 }: { onPick: (site: PaperSite | null) => void; hidden?: boolean; openKey?: number }) {
   const [picking, setPicking] = useState(false)
