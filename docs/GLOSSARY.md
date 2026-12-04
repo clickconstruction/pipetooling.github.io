@@ -2382,6 +2382,7 @@ Since v2.9326 two lines of the Market band are read here (`consoleMarket.ts`): *
 Since v2.9328 one line of the Build band is read here (`consoleBuild.ts`): **time cards to approve** is the closed clock sessions that wait on approval (`count_pending_clock_session_approvals`).
 Since v2.9340 **answers to chase** is read here too: the submittals shared three days or more that nobody has opened since (`loadSubmittalNudgeOrThrow`, the `unopened` count of `summarizeSubmittalNudge`).
 Since v2.9330 one line of the Collect band is read here (`consoleCollect.ts`): **releases owed** is the conditional lien releases whose money has landed and whose unconditional release is not issued (`loadLienReleasesOwed`).
+Since v2.9341 **returned checks to answer** is read here too: the open cases of a check that came back, on a job or not (`loadOpenArReturnCases`, `list_ar_return_cases`).
 Since v2.9336 **payments with no job** is read here too: the bank payments with money still to set against a bill, by the reader's own bank filter (`loadArBankUnallocatedCount`).
 A line the app counts on another page and the Console does not read yet says *Not read here yet* on the people's side and *Not read yet* on the robots', and keeps its door.
 A step behind a door the reader does not hold on Prospects is **closed**: the Overview's words, no count and no door.
