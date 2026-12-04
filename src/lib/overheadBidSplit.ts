@@ -1,6 +1,6 @@
 /**
- * People → Overhead: a day's office hours that were split onto bids show under those bids (punch list #475, the
- * person's answer P7). Pure.
+ * People → Overhead: a day's office hours that were split onto bids show under those bids (punch list #475,
+ * Taunya's answer P7). Pure.
  *
  * `list_bid_hours` answers, a person a day a bid, the office hours the split gave that bid. Overhead already draws
  * that time as office labor, on the person's office sessions. This moves it: the person's office lines of the day
