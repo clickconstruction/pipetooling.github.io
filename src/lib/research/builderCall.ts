@@ -137,6 +137,11 @@ export function callLandsWords(deckWords: string): string {
   return `The call is logged on their lead on the ${deckWords} deck. A lead of the same name is reused, and one is made when there is none.`
 }
 
+/** After a save, where the call went: "A lead was made for them on the Customers deck." or "It is on their lead on the Customers deck." */
+export function callLeadWords(made: boolean, deckWords: string): string {
+  return made ? `A lead was made for them on the ${deckWords} deck.` : `It is on their lead on the ${deckWords} deck.`
+}
+
 /** A job the save could not write, with the reason. */
 export type CallFailure = { jobId: string; reason: string }
 
