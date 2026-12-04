@@ -2,6 +2,8 @@
 
 The bids of the day, read from the Schedule (punch list #469, `to-dos/bids-on-my-time/README.md`, step 6). An office block on a day whose bids were kept is to read *Bids · 9* on the Schedule page and on Dispatch Mode's Schedule tab, with the labels on a press, for everyone who can open the Schedule. A superintendent opens the Schedule and reads no bid, so no row rule can hand them the rows or the bids' names. This migration adds the one read that does.
 
+**Applied.** On prod: `npm run check:migration-drift` read 1,554 local files and 1,554 remote versions, fully applied, on 2026-12-04 at 08:31 UTC, and the ledger lists this version. The Schedule reads it since v2.9290.
+
 ## What it changes
 
 Every statement is safe to run twice. It makes no table, so it ends with no fence call. It writes no row.

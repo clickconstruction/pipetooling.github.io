@@ -2,6 +2,8 @@
 
 A day's office hours split onto its bids (punch list #475, `to-dos/bid-hours-split.md`), the first of two migrations. A bid the person adds to the clock-out list by hand was never seen by the app, so its row holds no time. The person answered that the list asks *About how long?* of such a bid, and that the answer is kept as whole seconds in a column of its own.
 
+**Applied.** On prod: `npm run check:migration-drift` read 1,554 local files and 1,554 remote versions, fully applied, on 2026-12-04 at 08:31 UTC, and the ledger lists this version. The clock-out list sends a said time since v2.9300.
+
 ## What it changes
 
 Every statement is safe to run twice. It makes no table, so it ends with no fence call. It writes no row.
