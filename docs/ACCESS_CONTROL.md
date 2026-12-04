@@ -2534,10 +2534,9 @@ A training-mode account cannot sign, since starting a paper is a write.
 - The dollars of those hours are worked out in the page and drawn only for a dev, a master technician and the controller (`canSeeBidCostDollars`), so an estimator reads hours and no wage.
 - Through it a person who can open a bid reads a teammate's hours on that bid, which before were read by a dev, a person with pay access, the controller and an assistant (the person's answer *A read function*, 2026-12-03).
 - **Test**: `npm run test:pg:bid-hours` (`supabase/tests/bid_hours/`).
-- **A robot's own copy of a bid** (v2.9331, `20261204105800_robot_copy_seal.sql`, punch list #468 step 1): the restrictive `SELECT` policy `robot_copy_seal` on `bids_count_rows`, `bid_pricing_assignments` and `bids_submission_entries` holds back the rows of a copy whose bid has no `bid_date_sent`, read once a statement from `sealed_robot_copy_ids()`.
-  A dev reads every copy, a digital twin reads its own (`created_by` or `estimator_id`), and an estimator, assistant, controller, master technician or primary reads a copy's rows once the bid is sent.
-  The copy's own `bids` row and its `bid_audits` row stay readable, and anon cannot run the function.
-  **Test**: `npm run test:pg:robot-copy-seal` (`supabase/tests/robot_copy_seal/`).
+- **A robot's own copy of a bid** (punch list #468 step 1): no table rule sets a copy apart, so whoever reads a bid's count rows, prices and notes by role reads a copy's too, and the screens alone hold the blind rule.
+  The restrictive `SELECT` policy `robot_copy_seal` of v2.9331 (`20261204105800_robot_copy_seal.sql`) was taken back the same day by v2.9339 (`20261204121600_robot_copy_seal_taken_back.sql`), since its rule closed a copy until the bid was sent and a best effort opens the robot's envelope before that.
+  A corrected seal, open once the bid is sent or the copy's run is scored, waits for Taunya's word.
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
