@@ -16,6 +16,33 @@ export type PendingHoursApprovals = {
 }
 
 /**
+ * The read behind the card. It throws when the count cannot be read, so a caller that draws a count can say the
+ * read failed. The Console reads through it too. Null when nothing waits. A caller without approval powers gets
+ * the zero row from the function, which reads as null here.
+ */
+export async function loadPendingHoursApprovals(): Promise<(PendingHoursApprovals & { oldestWorkDate: string }) | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rpc = (supabase as any).rpc.bind(supabase)
+  const rows = await withSupabaseRetry(
+    async () => await rpc('count_pending_clock_session_approvals'),
+    'count pending hours approvals',
+  )
+  const row = Array.isArray(rows) ? (rows[0] as Record<string, unknown> | undefined) : undefined
+  const sessions = typeof row?.sessions === 'number' ? row.sessions : 0
+  const oldest = typeof row?.oldest_work_date === 'string' ? row.oldest_work_date : null
+  if (sessions <= 0 || oldest == null) return null
+  const todayYmd = denverCalendarDayKey(Date.now())
+  const ageMs = Date.parse(`${todayYmd}T00:00:00Z`) - Date.parse(`${oldest}T00:00:00Z`)
+  return {
+    sessions,
+    totalHours: typeof row?.total_hours === 'number' ? row.total_hours : Number(row?.total_hours ?? 0) || 0,
+    people: typeof row?.people === 'number' ? row.people : 0,
+    oldestAgeDays: Math.max(0, Math.round(ageMs / 86_400_000)),
+    oldestWorkDate: oldest.slice(0, 10),
+  }
+}
+
+/**
  * Closed clock sessions awaiting approval, for the Needs You card (v2.2671).
  *
  * All gating lives in count_pending_clock_session_approvals() — a caller
@@ -46,28 +73,13 @@ export function usePendingHoursApprovalsNudge(enabled: boolean): {
     let cancelled = false
     void (async () => {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const rpc = (supabase as any).rpc.bind(supabase)
-        const rows = await withSupabaseRetry(
-          async () => await rpc('count_pending_clock_session_approvals'),
-          'count pending hours approvals',
-        )
+        const found = await loadPendingHoursApprovals()
         if (cancelled) return
-        const row = Array.isArray(rows) ? (rows[0] as Record<string, unknown> | undefined) : undefined
-        const sessions = typeof row?.sessions === 'number' ? row.sessions : 0
-        const oldest = typeof row?.oldest_work_date === 'string' ? row.oldest_work_date : null
-        if (sessions <= 0 || oldest == null) {
+        if (!found) {
           setApprovals(null)
           return
         }
-        const todayYmd = denverCalendarDayKey(Date.now())
-        const ageMs = Date.parse(`${todayYmd}T00:00:00Z`) - Date.parse(`${oldest}T00:00:00Z`)
-        setApprovals({
-          sessions,
-          totalHours: typeof row?.total_hours === 'number' ? row.total_hours : Number(row?.total_hours ?? 0) || 0,
-          people: typeof row?.people === 'number' ? row.people : 0,
-          oldestAgeDays: Math.max(0, Math.round(ageMs / 86_400_000)),
-        })
+        setApprovals({ sessions: found.sessions, totalHours: found.totalHours, people: found.people, oldestAgeDays: found.oldestAgeDays })
       } catch {
         // Never break the dashboard over a nudge; a failed poll just shows nothing this round.
         if (!cancelled) setApprovals(null)
