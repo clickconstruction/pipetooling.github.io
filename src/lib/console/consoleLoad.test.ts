@@ -75,7 +75,7 @@ describe('a band’s totals and the three tiles', () => {
 
   it('sums the chain, counts the steps with someone waiting, and keeps the oldest day of each side', () => {
     const tiles = consoleTiles(CHAIN, ALL)
-    expect(tiles).toEqual({ robots: { inLine: 7, running: 0, stopped: 0, oldestYmd: '2026-11-30' }, people: { waiting: 69, steps: 2, oldestYmd: '2026-11-20' }, noCount: 1, unread: 0 })
+    expect(tiles).toEqual({ robots: { inLine: 7, running: 0, stopped: 0, oldestYmd: '2026-11-30' }, people: { waiting: 69, steps: 2, oldestYmd: '2026-11-20' }, noCount: 1, unread: 0, notWired: 0 })
     expect(plainSentence(robotsTileWords(tiles.robots, TODAY))).toBe('0 running · 0 stopped. The oldest has waited 2 days.')
     expect(plainSentence(peopleTileWords(tiles.people, TODAY))).toBe('Across 2 steps. The oldest has waited 12 days.')
   })
@@ -86,6 +86,21 @@ describe('a band’s totals and the three tiles', () => {
     expect(tiles.unread).toBe(3)
     expect(plainSentence(robotsTileWords(tiles.robots, TODAY))).toBe('1 running · 1 stopped.')
     expect(plainSentence(peopleTileWords(tiles.people, TODAY))).toBe('Across 0 steps.')
+  })
+
+  it('sets apart a line the page does not read yet from one nobody counts and one still being read', () => {
+    const wired = new Set(['permits_waiting'])
+    const fullest = fullestLines(CHAIN, ALL)
+    expect(sideLoad(CHAIN[0]!.steps[0]!, 'people', ALL, fullest, wired)).toMatchObject({ kind: 'line', count: 46 })
+    expect(sideLoad(CHAIN[0]!.steps[1]!, 'people', ALL, fullest, wired)).toEqual({ kind: 'not_wired', words: 'Not read here yet', door: null })
+    expect(sideLoad(CHAIN[1]!.steps[0]!, 'robots', ALL, fullest, wired)).toEqual({ kind: 'not_wired', words: 'Not read yet', door: null })
+    expect(sideLoad(CHAIN[0]!.steps[2]!, 'people', ALL, fullest, wired)).toMatchObject({ kind: 'no_count' })
+    // A robot's note is words whether its reader is wired or not.
+    expect(sideLoad(CHAIN[0]!.steps[0]!, 'robots', ALL, fullest, wired)).toMatchObject({ kind: 'note' })
+    const tiles = consoleTiles(CHAIN, ALL, wired)
+    expect(tiles.people).toEqual({ waiting: 46, steps: 1, oldestYmd: '2026-11-24' })
+    expect(tiles.robots.inLine).toBe(0)
+    expect(tiles).toMatchObject({ notWired: 3, noCount: 1, unread: 0 })
   })
 
   it('says how many of the chain’s lines are counted', () => {

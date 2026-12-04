@@ -43,6 +43,7 @@ const Materials = lazy(() => import('./pages/Materials'))
 const Quickfill = lazy(() => import('./pages/Quickfill'))
 const Bridge = lazy(() => import('./pages/Bridge'))
 const Scoreboard = lazy(() => import('./pages/Scoreboard'))
+const Console = lazy(() => import('./pages/Console'))
 const GcProjects = lazy(() => import('./pages/GcProjects'))
 const Messages = lazy(() => import('./pages/Messages'))
 const Training = lazy(() => import('./pages/Training'))
@@ -498,6 +499,8 @@ function AppContent() {
           <Route path="bridge" element={<RoutePageBoundary><Bridge /></RoutePageBoundary>} />
           {/* The Scoreboard (punch list #466): our permits beside every other plumber's. The owner and a dev, as the Bridge. */}
           <Route path="scoreboard" element={<RoutePageBoundary><Scoreboard /></RoutePageBoundary>} />
+          {/* The Console (punch list #463, step 3): the chain from Prospects to Paid, a side for robots and a side for people. The owner and a dev, as the Bridge. */}
+          <Route path="console" element={<RoutePageBoundary><Console /></RoutePageBoundary>} />
           <Route path="gc" element={<RoutePageBoundary><GcProjects /></RoutePageBoundary>} />
           <Route path="messages" element={<RoutePageBoundary><Messages /></RoutePageBoundary>} />
           {/* A training course, read at the person's own pace (punch list #111): the lessons ride in this lazy chunk. */}
