@@ -105,6 +105,8 @@ const fieldInputStyle = {
 }
 
 type JobFormEditFactRowsProps = {
+  /** Finding 879: a save that landed on *Our contract on this job*, which writes straight to the job. Edit Job passes it on as its own `onSaved`. */
+  onLienContractSaved?: () => void
   /** Contract Desk PR 3: when set, a read-only Contract row (chip + send / view record) follows the customer rows. */
   contractJob?: JobWithDetails | null
   /** Work Orders tab PR 3: a Sub work order row under Contract — chip + the door into the assembler. */
@@ -1100,6 +1102,7 @@ export function JobFormEditFactRows(props: JobFormEditFactRowsProps) {
               onToggle={() => toggleRow('lien-contract')}
               flash={rowFlash === 'lien-contract'}
               anchorRef={focusRow === 'lien-contract' ? focusRowAnchorRef : undefined}
+              onSaved={props.onLienContractSaved}
             />
           ) : null}
           <JobFormOwnerLookupBox

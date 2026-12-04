@@ -22,7 +22,7 @@ const draftSpy = vi.fn((_args: Record<string, unknown>) => Promise.resolve({ inv
 vi.mock('../../lib/ar/retainageHeldIo', () => ({ draftRetainageReleaseBill: (args: Record<string, unknown>) => draftSpy(args) }))
 
 const writes: Array<Record<string, unknown>> = []
-const state: { job: Record<string, unknown> } = { job: {} }
+const state: { job: Record<string, unknown>; refuse: boolean } = { job: {}, refuse: false }
 
 vi.mock('../../lib/supabase', () => ({
   supabase: {
@@ -31,7 +31,7 @@ vi.mock('../../lib/supabase', () => ({
       update: (patch: Record<string, unknown>) => ({
         eq: () => {
           writes.push(patch)
-          return Promise.resolve({ error: null })
+          return Promise.resolve({ error: state.refuse ? { message: 'refused' } : null })
         },
       }),
     }),
@@ -40,14 +40,15 @@ vi.mock('../../lib/supabase', () => ({
 
 beforeEach(() => {
   writes.length = 0
+  state.refuse = false
 })
 afterEach(cleanup)
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 
-async function mount(job: Record<string, unknown>) {
+async function mount(job: Record<string, unknown>, onSaved?: () => void) {
   state.job = { last_work_date: '2026-09-12', lien_contract_ended_on: null, lien_contract_ended_how: null, lien_retainage_held: null, lien_payment_bond: null, ...job }
-  renderWithProviders(<JobFormLienContractRow jobId="j1" gcName="Acme GC" expanded onToggle={() => {}} flash={false} />)
+  renderWithProviders(<JobFormLienContractRow jobId="j1" gcName="Acme GC" expanded onToggle={() => {}} flash={false} onSaved={onSaved} />)
   return (await screen.findByLabelText('Day our contract ended')) as HTMLInputElement
 }
 
@@ -229,5 +230,33 @@ describe('JobFormLienContractRow · the figure the bills show (fix A of the reta
     await settle()
     expect(screen.queryByTestId('lien-retainage-suggested')).toBeNull()
     expect(writes).toHaveLength(0)
+  })
+})
+
+describe('JobFormLienContractRow · it tells Edit Job of a save (finding 879)', () => {
+  it('a day that saved calls onSaved once, and so does a state pressed', async () => {
+    const onSaved = vi.fn()
+    const box = await mount({ lien_contract_ended_on: '2026-09-10', lien_contract_ended_how: 'complete' }, onSaved)
+    expect(onSaved).not.toHaveBeenCalled()
+    fireEvent.change(box, { target: { value: '2026-09-30' } })
+    await waitFor(() => expect(writes).toHaveLength(1))
+    await settle()
+    expect(onSaved).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Terminated' }))
+    await waitFor(() => expect(writes).toHaveLength(2))
+    await settle()
+    expect(onSaved).toHaveBeenCalledTimes(2)
+  })
+
+  it('a save the database refused calls nothing, and a half-typed day calls nothing', async () => {
+    const onSaved = vi.fn()
+    const box = await mount({ lien_contract_ended_on: '2026-09-10', lien_contract_ended_how: 'complete' }, onSaved)
+    fireEvent.change(box, { target: { value: '0002-09-30' } })
+    await settle()
+    state.refuse = true
+    fireEvent.change(box, { target: { value: '2026-09-30' } })
+    await waitFor(() => expect(writes).toHaveLength(1))
+    await settle()
+    expect(onSaved).not.toHaveBeenCalled()
   })
 })

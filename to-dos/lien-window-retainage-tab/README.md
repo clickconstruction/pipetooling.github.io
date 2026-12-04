@@ -80,6 +80,7 @@ A walker read the live tab on a ZZ Test job. The tab stands third. The words for
 - **Finding 878, the chip mended (v2.9304), the strip not built.** After Edit Job changed the day our contract ended, the Pipeline row's own retainage chip kept the old last day until the page loaded again. The Pipeline now reads its copy of the desk's lists again when a reload of the jobs moved the day, the retainage held or the GC.
 - **Still open from finding 878: the window's calendar strip reads the old days for about two seconds, then follows.** The window opens on the row its opener holds, and follows once its own read of the job lands. What it would take: the opener hands the window the reloaded row, or the strip waits for the window's own read after a save. That is a call on what the strip shows while it waits, so nothing is built.
 - In run 20 the person asked to be shown the live tab before the picks on the drawing's three calls stand.
+- **Finding 879, mended (v2.9305).** After a door landed on Edit Job's *Our contract on this job* and a value was saved there, closing Edit Job did not bring the Lien window back. The row wrote straight to the job and told Edit Job nothing. It now tells Edit Job of each save that landed. The walker's other looks at the doors passed: no retainage held, no day, closed inside and past 7 days, no GC, and the desk row's door.
 
 ## The doors, answered and drawn (2026-12-03, finding 873)
 
