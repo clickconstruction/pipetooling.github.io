@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, saved again, save mine over that save, keep mine as a copy, no signal, retry, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -134,6 +134,36 @@ The words are kept for you alone, on this one computer. Another computer does no
 A secrecy paper's words are never kept on a computer. Its form says so.
 
 A new paper's form keeps nothing yet. Nor does a copy's form. Each still asks before it closes.
+
+## Save when someone else saved the paper first
+
+**Save** on a paper's **Edit** form reads the paper first.
+
+Someone may have saved the paper after you opened it. Then your save is held. Nothing is written, and your words stay in the form.
+
+A panel above **Save** says when the paper was saved. It has three presses.
+
+- {{button:outline|See both sets of changes}} lists what that save changed. Under it is what your words change.
+- {{button:outline|Save mine over that save}} writes your words. The other save's words stay in the paper's history.
+- {{button:outline|Keep mine as a copy}} opens a new paper on your words. The first paper stays as it is.
+
+The history keeps the other save's name, words and version date. It does not keep its tags or its link. Press **See both sets of changes** first to read those.
+
+A save that changed only a tag, a link or a tick holds your save too.
+
+Words you bring back may be older than the paper's last save. Your save is held then too. The panel lists what your words change in the paper as it stands.
+
+A copy opened by **Keep mine as a copy** is not saved yet. The library asks before it closes on it.
+
+## Save with no signal
+
+A save needs a signal. With none, the form stays open and keeps your words.
+
+A line under the form says **Not saved**. Press {{button:outline|Retry}} when the signal is back.
+
+The app never saves again by itself. The press is yours.
+
+A save the app refuses shows its reason. It offers no **Retry**.
 
 ## Find a paper in the library
 
