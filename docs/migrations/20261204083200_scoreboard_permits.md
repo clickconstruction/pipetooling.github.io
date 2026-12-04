@@ -55,4 +55,4 @@ Timed on prod the same day, as a plain read with the same body: 410 ms for the y
 
 ## Applied
 
-Not yet. It owes a push after the PR merges, in the order of the stamps.
+Pushed to prod on 2026-12-04 at 09:20 UTC, a minute after #10812's merge, with `bash scripts/db-push.sh` from a detached checkout of `origin/main`. The dry run named this one file. `npm run check:migration-drift` then read 1,556 local files against 1,556 remote versions, fully applied. Read back on prod: the function is there, it runs as its caller, and `authenticated` may run it where `anon` may not.

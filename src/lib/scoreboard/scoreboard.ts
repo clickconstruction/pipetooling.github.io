@@ -193,7 +193,8 @@ export function placeByCity(permits: readonly ScorePermit[], cities: readonly st
 }
 
 const pct = (share: number): string => `${Math.round(share * 1000) / 10}%`
-const permitsWords = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'permit' : 'permits'}`
+/** A count in the measure's own noun: permits, or the commercial jobs a plumber is named on. */
+const countedWords = (n: number, measure: ScoreMeasure): string => `${n.toLocaleString('en-US')} ${measure === 'jobs' ? (n === 1 ? 'job' : 'jobs') : n === 1 ? 'permit' : 'permits'}`
 const plumbersWords = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'plumber' : 'plumbers'}`
 
 /** What rides the tab: *#14*. Null when nothing names us. */
@@ -202,17 +203,17 @@ export function placePill(board: Scoreboard): string | null {
 }
 
 /** Under our place: *of 212 plumbers*, our count and our share. Values marked. */
-export function ourPlaceWords(board: Scoreboard): string {
-  if (!board.ours) return `No counted permit names us. ${val('plumbers', plumbersWords(board.lines.length))} ${board.lines.length === 1 ? 'is' : 'are'} on the list.`
-  return `of ${val('plumbers', plumbersWords(board.lines.length))}. ${val('count', permitsWords(board.ours.count))}, ${val('share', pct(board.ours.share))} of all of it.`
+export function ourPlaceWords(board: Scoreboard, measure: ScoreMeasure = SCORE_OPENS_ON.measure): string {
+  if (!board.ours) return `No counted ${measure === 'jobs' ? 'job' : 'permit'} names us. ${val('plumbers', plumbersWords(board.lines.length))} ${board.lines.length === 1 ? 'is' : 'are'} on the list.`
+  return `of ${val('plumbers', plumbersWords(board.lines.length))}. ${val('count', countedWords(board.ours.count, measure))}, ${val('share', pct(board.ours.share))} of all of it.`
 }
 
 /** *3 more permits passes Marlow Mechanical, who has 40.* Values marked. */
-export function nextUpWords(board: Scoreboard): string {
-  if (!board.ours) return 'A permit that names us puts us on the list.'
+export function nextUpWords(board: Scoreboard, measure: ScoreMeasure = SCORE_OPENS_ON.measure): string {
+  if (!board.ours) return `A ${measure === 'jobs' ? 'job' : 'permit'} that names us puts us on the list.`
   if (!board.nextUp) return 'Nobody is above us.'
   const n = board.nextUp
-  return `${val('more', `${n.more.toLocaleString('en-US')} more ${n.more === 1 ? 'permit' : 'permits'}`)} passes ${val('name', n.name)}, who has ${val('count', n.count.toLocaleString('en-US'))}.`
+  return `${val('more', `${n.more.toLocaleString('en-US')} more ${measure === 'jobs' ? (n.more === 1 ? 'job' : 'jobs') : n.more === 1 ? 'permit' : 'permits'}`)} passes ${val('name', n.name)}, who has ${val('count', n.count.toLocaleString('en-US'))}.`
 }
 
 /** A share as the bar says it: 4.2%. */
