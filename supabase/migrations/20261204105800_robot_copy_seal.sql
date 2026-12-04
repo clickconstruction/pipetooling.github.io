@@ -14,42 +14,46 @@ SET lock_timeout = '3s';
 -- No table is made. One read function, and one restrictive SELECT policy on each of three tables. To undo: drop the
 -- three policies named robot_copy_seal, then the function.
 
--- The copies the caller may not read yet, as one array a statement works out once.
+-- The copies the caller may not read yet, as one array a statement works out once. plpgsql, so a connection keeps
+-- the plan of the read and does not plan it again on every request.
 CREATE OR REPLACE FUNCTION public.sealed_robot_copy_ids()
 RETURNS uuid[]
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
 AS $$
-  SELECT CASE
-    -- A dev reads every copy. No caller at all is the service role, which no row policy holds.
-    WHEN auth.uid() IS NULL OR public.is_dev() THEN '{}'::uuid[]
-    ELSE COALESCE(
-      (
-        SELECT array_agg(DISTINCT c.id)
-        FROM (
-          -- A copy names the bid it was made from.
-          SELECT b.id AS copy_id, b.twin_source_bid_id AS source_id
-          FROM public.bids b
-          WHERE b.twin_source_bid_id IS NOT NULL
-          UNION
-          -- A run names both, for a copy made before the stamp was kept.
-          SELECT r.shadow_bid_id, r.reference_bid_id
-          FROM public.twin_shadow_runs r
-        ) p
-        JOIN public.bids c ON c.id = p.copy_id
-        JOIN public.bids src ON src.id = p.source_id
-        WHERE src.bid_date_sent IS NULL
-          -- The robot whose copy it is, by the same two columns the write fence reads.
-          AND NOT (
-            public.is_digital_twin()
-            AND (c.created_by = auth.uid() OR c.estimator_id = auth.uid())
-          )
-      ),
-      '{}'::uuid[]
-    )
-  END
+DECLARE
+  v_uid uuid := auth.uid();
+  v_twin boolean;
+BEGIN
+  -- A dev reads every copy. No caller at all is the service role, which no row policy holds.
+  IF v_uid IS NULL OR public.is_dev() THEN
+    RETURN '{}'::uuid[];
+  END IF;
+  v_twin := public.is_digital_twin();
+  RETURN COALESCE(
+    (
+      SELECT array_agg(DISTINCT c.id)
+      FROM (
+        -- A copy names the bid it was made from.
+        SELECT b.id AS copy_id, b.twin_source_bid_id AS source_id
+        FROM public.bids b
+        WHERE b.twin_source_bid_id IS NOT NULL
+        UNION
+        -- A run names both, for a copy made before the stamp was kept.
+        SELECT r.shadow_bid_id, r.reference_bid_id
+        FROM public.twin_shadow_runs r
+      ) p
+      JOIN public.bids c ON c.id = p.copy_id
+      JOIN public.bids src ON src.id = p.source_id
+      WHERE src.bid_date_sent IS NULL
+        -- The robot whose copy it is, by the same two columns the write fence reads.
+        AND NOT (v_twin AND (c.created_by = v_uid OR c.estimator_id = v_uid))
+    ),
+    '{}'::uuid[]
+  );
+END
 $$;
 
 COMMENT ON FUNCTION public.sealed_robot_copy_ids() IS
