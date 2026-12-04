@@ -78,6 +78,7 @@ A walker read the live tab on a ZZ Test job. The tab stands third. The words for
 - **Finding 874, mended (v2.9295).** Opened right after Edit Job kept the day and the retainage, the window still read *No retainage is recorded on this job.* until a page load. The window now counts from its own read of the job.
 - **Seen beside them, mended (v2.9295).** Opened from anywhere but the desk's row, a notice still to send said twice that it is made on the Lien desk.
 - In run 20 the person asked to be shown the live tab before the picks on the drawing's three calls stand.
+- **Finding 879, mended (v2.9305).** After a door landed on Edit Job's *Our contract on this job* and a value was saved there, closing Edit Job did not bring the Lien window back. The row wrote straight to the job and told Edit Job nothing. It now tells Edit Job of each save that landed. The walker's other looks at the doors passed: no retainage held, no day, closed inside and past 7 days, no GC, and the desk row's door.
 
 ## The doors, answered and drawn (2026-12-03, finding 873)
 

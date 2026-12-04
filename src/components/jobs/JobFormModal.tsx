@@ -2776,6 +2776,7 @@ export default function JobFormModal({
               {/* Punch list #192, write A (v2.8726): a Build job that waits says so under its status, with Lift the wait for the office. Nothing on a job that does not wait. */}
               <JobBuildWaitFactRow jobId={editing.id} jobLabel={[editing.hcp_number || editing.click_number, editing.job_name].map((v) => (v ?? '').trim()).filter(Boolean).join(' · ') || 'this job'} canLift={isOfficeRole(authRole)} />
             <JobFormEditFactRows
+              onLienContractSaved={() => onSavedRef.current?.()}
               contractJob={initialJob ?? editing}
               workOrderJob={initialJob ?? editing}
               workOrderAuthUserId={authUser?.id}
