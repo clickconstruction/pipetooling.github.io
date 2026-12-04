@@ -157,6 +157,7 @@ export const ON_DEMAND_WINDOWS: ReadonlyArray<string> = [
   'src/components/paintedMap/PaintedMapWindow.tsx',
   'src/components/paintedMap/PaintAMapStartSheet.tsx',
   'src/components/EditCustomerForm.tsx',
+  'src/components/jobs/JobContractAfterCreatePrompt.tsx',
 ]
 
 /**

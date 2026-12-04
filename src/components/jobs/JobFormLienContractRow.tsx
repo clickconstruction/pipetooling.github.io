@@ -45,7 +45,18 @@ const seg = (on: boolean, disabled = false): CSSProperties => ({ padding: '3px 1
 const segGroup: CSSProperties = { display: 'inline-flex', borderRadius: 6, overflow: 'hidden' }
 const chip = (bg: string, fg: string): CSSProperties => ({ display: 'inline-block', padding: '0 6px', borderRadius: 5, fontSize: '0.68rem', fontWeight: 600, lineHeight: '18px', whiteSpace: 'nowrap', background: bg, color: fg, verticalAlign: 'middle', marginLeft: 6 })
 
-export function JobFormLienContractRow({ jobId, gcName, expanded, onToggle, flash, anchorRef }: { jobId: string | null; gcName: string; expanded: boolean; onToggle: () => void; flash: boolean; anchorRef?: React.Ref<HTMLDivElement> }) {
+export function JobFormLienContractRow({ jobId, gcName, expanded, onToggle, flash, anchorRef, onSaved }: {
+  jobId: string | null
+  gcName: string
+  expanded: boolean
+  onToggle: () => void
+  flash: boolean
+  anchorRef?: React.Ref<HTMLDivElement>
+  /** Finding 879: the row writes straight to the job, so it tells Edit Job of each save that landed, as every other row's save does. */
+  onSaved?: () => void
+}) {
+  const onSavedRef = useRef(onSaved)
+  onSavedRef.current = onSaved
   const { showToast } = useToastContext()
   const { user: authUser } = useAuth()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
@@ -113,6 +124,7 @@ export function JobFormLienContractRow({ jobId, gcName, expanded, onToggle, flas
         return
       }
       reloadRetainageRef.current()
+      onSavedRef.current?.()
     }
     const next = saveQueue.current.then(run)
     saveQueue.current = next
@@ -300,7 +312,7 @@ export function JobFormLienContractRow({ jobId, gcName, expanded, onToggle, flas
                 <p data-testid="lien-retainage-release-state" style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Retainage release: {releaseWords}.</p>
               ) : null}
               {jobId && lastWork ? (
-                <LienLastWorkDayLine jobId={jobId} job={{ ...lastWork, last_work_date: loaded.lastWorkDate }} todayYmd={todayYmdInAppTz()} canEdit userId={authUser?.id ?? null} onSaved={() => setLastWorkTick((t) => t + 1)} />
+                <LienLastWorkDayLine jobId={jobId} job={{ ...lastWork, last_work_date: loaded.lastWorkDate }} todayYmd={todayYmdInAppTz()} canEdit userId={authUser?.id ?? null} onSaved={() => { setLastWorkTick((t) => t + 1); onSavedRef.current?.() }} />
               ) : null}
               <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>The retainage is named inside every § 53.056 notice the desk sends on this job, and is what the § 53.057 form claims. Counsel: check each job for a bond before telling an owner to hold 10 percent. Saved on the job as you pick.</p>
             </div>

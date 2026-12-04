@@ -96,6 +96,7 @@ import {
 import { impersonationExitDisplayLabel, impersonationExitPlacement, impersonationExitPressName, impersonationExitTitle } from '../lib/impersonationUiLabels'
 import { ViewAsExitStrip } from './layout/ViewAsExitStrip'
 import { AppTopBanner } from './layout/AppTopBanner'
+import { UpdateLine } from './layout/UpdateLine'
 import { GearModeList } from './layout/GearModeList'
 import { ModeRow, ThreeThirdsIcon } from './layout/ModeRow'
 import { MODE_ROW_HOME_ATTR, modeRowDrawnHere, modeRowLandingPath, modeRowPressWrites, modeRowThirdOn, type ModeRowThird } from '../lib/modeRow'
@@ -1099,6 +1100,8 @@ export default function Layout() {
       )}
       {/* Customer Waiting (v2.3248): a portal request is open and high — follows inbox members on every page. */}
       <CustomerWaitingBanner />
+      {/* A new version is ready (v2.9297): a line in the page's flow, so it covers nothing. `UpdatePrompt` says when. */}
+      <UpdateLine />
       {/* The way back from View as, on a phone (v2.7782): its own line above the header, never a press of the icon row. */}
       {impersonationExitWhere === 'strip' && (
         <ViewAsExitStrip label={impersonationExitLabel} title={impersonationTooltipTitle} onExit={handleBackToMyAccount} />
