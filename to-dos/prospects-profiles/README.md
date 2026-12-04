@@ -159,6 +159,8 @@ Smallest first. Each step is one pull request with its release note and its frag
    - **Left to do:** nothing on this step but its look after the deploy. The calling deck's press is step 3's.
 3. **One call, every job (M).** The call's screen, the four answers, and the one save. The calling deck's press on a lead that came from a permit.
 4. **People (M).** The *People* side of the list, and a person's page.
+   - **The read is written** (v2.9320, 2026-12-04, a migration alone): `research_builder_contacts(p_cities)` hands over Builders' own permits counted by the company's key and the line the city wrote, in one value. The five cities hold 1,789 lines. The browser splits each line into its person and its company with `contactParts`, the one copy of that rule, so no second copy lives in SQL. The lines of a company add up to its row on Builders, and the bed holds the two together. It owes a push before the People side's PR is armed.
+   - **Left to do:** the switch and its place in the address, the People list with *Files for*, a person's page, and a person's name in the search.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
 6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
 

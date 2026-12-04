@@ -389,11 +389,56 @@ SET LOCAL ROLE authenticated;
 SELECT ps.same('a helper reads none of them', public.scoreboard_permits(ARRAY['Skim City', 'San Antonio', 'Elm City'], CURRENT_DATE - 60)::text, '{"jobs": [], "permits": []}');
 RESET ROLE;
 
+-- Builders, the People side's read (migration *_research_builder_contacts, punch list #465, step 4): the same permits
+-- research_builders_v2 counts, by the company's key and the line the city wrote. A second person files a job for
+-- Brookline, so one company has two lines.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003021d1', 'Fern City', 'bed', 'FC-9', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '40 PINE ST', '40 pine st', CURRENT_DATE - 3, NULL, '  Cy Dale, Brookline Build ', 'brooklinebuild', 5000);
+SELECT ps.same('the lines of a company, each with its permits, its open jobs, its dollars, its newest day and its cities, the most permits first',
+  (SELECT string_agg((e->>'contact') || '=' || (e->>'key') || ':' || (e->>'permits') || '/' || (e->>'open') || ':' || COALESCE(e->>'declared', 'none') || '/' || (e->>'declared_permits')
+                     || ':' || (CURRENT_DATE - (e->>'last_permit_on')::date) || ':' || (SELECT string_agg(c, '+') FROM jsonb_array_elements_text(e->'cities') c), ' | ' ORDER BY n)
+   FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['San Antonio', 'Elm City', 'Fern City'])->'lines') WITH ORDINALITY AS l(e, n)
+   WHERE e->>'key' IN ('ridgelineinteriors', 'brooklinebuild', 'harborfitouts')),
+  'Ada Brook, Brookline Build=brooklinebuild:3/2:100000/2:1:Elm City+Fern City | Nora Vance, Ridgeline Interiors=ridgelineinteriors:3/1:1000000.50/2:6:San Antonio | Cy Dale, Brookline Build=brooklinebuild:1/1:5000/1:3:Fern City | Otis Reed, Harbor Fitouts=harborfitouts:1/0:none/0:20:San Antonio');
+-- The lines of a key add up to its row in research_builders_v2, in every city of this bed and in all of them at once.
+SELECT ps.same('the lines of every company add up to its row in research_builders_v2',
+  (SELECT count(*)::text
+   FROM (VALUES (ARRAY['Skim City']), (ARRAY['San Antonio']), (ARRAY['Elm City']), (ARRAY['Oak City']), (ARRAY['Fern City']),
+                (ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City'])) c(cities),
+     LATERAL ((SELECT key, permits, open, last_permit_on, declared, declared_permits FROM public.research_builders_v2(c.cities)
+               EXCEPT
+               SELECT e->>'key', sum((e->>'permits')::integer)::integer, sum((e->>'open')::integer)::integer, max((e->>'last_permit_on')::date),
+                      sum((e->>'declared')::numeric), sum((e->>'declared_permits')::integer)::integer
+               FROM jsonb_array_elements(public.research_builder_contacts(c.cities)->'lines') e GROUP BY e->>'key')
+              UNION ALL
+              (SELECT e->>'key', sum((e->>'permits')::integer)::integer, sum((e->>'open')::integer)::integer, max((e->>'last_permit_on')::date),
+                      sum((e->>'declared')::numeric), sum((e->>'declared_permits')::integer)::integer
+               FROM jsonb_array_elements(public.research_builder_contacts(c.cities)->'lines') e GROUP BY e->>'key'
+               EXCEPT
+               SELECT key, permits, open, last_permit_on, declared, declared_permits FROM public.research_builders_v2(c.cities))) d)
+  || ' ' || ((SELECT count(*) FROM public.research_builders_v2(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City']))
+             = (SELECT count(DISTINCT e->>'key') FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City'])->'lines') e))::text,
+  '0 true');
+SELECT ps.same('a city not asked for adds nothing, a city listed twice counts once, and no city reads nothing',
+  (SELECT string_agg((e->>'contact') || ':' || (e->>'permits'), ' ' ORDER BY e->>'contact') FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Elm City', 'Elm City'])->'lines') e)
+  || ' ' || public.research_builder_contacts(ARRAY[]::text[])::text
+  || ' ' || public.research_builder_contacts(NULL)::text,
+  'Ada Brook, Brookline Build:1 Pat Lime, Lime Build:1 {"lines": []} {"lines": []}');
+-- The caller's own row policies decide: an estimator reads the lines, a helper reads none.
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a1');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('an estimator reads the lines', jsonb_array_length(public.research_builder_contacts(ARRAY['Fern City'])->'lines')::text, '2');
+RESET ROLE;
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a3');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('a helper reads none of them', public.research_builder_contacts(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Fern City'])::text, '{"lines": []}');
+RESET ROLE;
+
 -- The fences reached the two new tables, and the new reads are closed to the anon key.
 SELECT ps.same('both tables carry the read-only fence',
   (SELECT count(DISTINCT tablename)::text FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('builders', 'builder_marks') AND permissive = 'RESTRICTIVE'), '2');
 SELECT ps.same('anon runs none of the new functions',
-  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'research_builders_v2', 'scoreboard_permits', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
+  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'research_builders_v2', 'research_builder_contacts', 'scoreboard_permits', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
 
 DO $$ BEGIN RAISE NOTICE 'permit_skim PASSED'; END $$;
 ROLLBACK;
