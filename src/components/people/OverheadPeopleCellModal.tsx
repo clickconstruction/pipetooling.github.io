@@ -64,6 +64,13 @@ const punchBand = (l: Extract<OverheadCellLine, { kind: 'session' }>): string =>
   return Number.isFinite(inMs) && Number.isFinite(outMs) ? formatDenverTimeRangeSameDay(inMs, outMs) : `${l.hours.toFixed(2)} h`
 }
 
+/** ' · 3 punches' for a group's real punches, and ' · 2 split onto bids' for the office hours the split moved there (punch list #475). */
+function punchWords(lines: ReadonlyArray<OverheadCellLine>): string {
+  const split = lines.filter((l) => isOverheadSplitLine(l)).length
+  const punches = lines.length - split
+  return `${punches > 0 ? ` · ${punches} punch${punches === 1 ? '' : 'es'}` : ''}${split > 0 ? ` · ${split} split onto ${split === 1 ? 'a bid' : 'bids'}` : ''}`
+}
+
 /** One person-day: the day's total on the row, every punch inside it in clock order. */
 function DayRow({ d, showPerson, bidLabelById }: { d: OverheadCellDay; showPerson: boolean; bidLabelById: ReadonlyMap<string, string> }) {
   const rates = [...new Set(d.punches.map((p) => p.wageUsdPerHour).filter((r): r is number => r != null))]
@@ -278,7 +285,7 @@ export function OverheadPeopleCellModal({ table, person, unattributed, column, l
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', padding: '0.35rem 0 0.2rem', borderBottom: '1px solid var(--border-strong)', flexWrap: 'wrap' }}>
                           <span style={{ fontWeight: 600, fontSize: '0.86rem' }}>{pool ? g.title : `Week of ${formatStagesNextDateLabel(g.key)}`}</span>
                           <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>
-                            {sec.kind === 'parts' ? `${g.lines.length} purchase${g.lines.length === 1 ? '' : 's'}` : `${(g.days ?? []).length} day${(g.days ?? []).length === 1 ? '' : 's'} · ${g.lines.length} punch${g.lines.length === 1 ? '' : 'es'}`}
+                            {sec.kind === 'parts' ? `${g.lines.length} purchase${g.lines.length === 1 ? '' : 's'}` : `${(g.days ?? []).length} day${(g.days ?? []).length === 1 ? '' : 's'}${punchWords(g.lines)}`}
                             {g.hours > 0 ? ` · ${g.hours.toFixed(1)} h` : ''}
                             {g.flagged > 0 ? <span style={{ color: 'var(--text-amber-800)' }}> · {g.flagged} to review</span> : null}
                           </span>
