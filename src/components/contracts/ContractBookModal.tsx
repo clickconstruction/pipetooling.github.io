@@ -5,11 +5,13 @@ import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { addABlankListIsOpen } from '../../lib/contracts/addABlank'
 import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
-import { copiedFromId, copyOfWords, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
+import { copiedFromId, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
 import { ADD_CONTRACT_WORDS, BODY_FORMAT_HINT, NEW_PACKET, NEW_PAPER_FORMAT, PAPER_FACTS_WORDS, addContractRefusal, editPacketWords, libraryDeleteStaysWords, librarySavedWords, paperFactsSummary, startingPacket } from '../../lib/contracts/libraryAddContract'
 import { MAKE_A_COPY_PRESS, SAVE_AND_SEND_PRESS, copyDraft, copyDraftFromVersion, copyRefusal, type CopyFromVersion, libraryPapersMatching, libraryShowsFind, saveAndSendRefusal } from '../../lib/contracts/libraryCopy'
 import { CopyFormLead, LibraryFindBox, LibraryFindEmpty } from './ContractBookCopyParts'
+import { TEMPLATE_WORDS, isTemplatePaper, madeFromWords, shelfCounts, shelfList, startedCount, tagsWithoutTemplate, withTemplateTag, type ShelfFilter } from '../../lib/contracts/templateShelf'
+import { ShelfFilterPresses, ShelfHeading, StartFormLead, StartFromRow, StartFromThisPress, TemplateRowNote, TemplateTick } from './ContractBookShelfParts'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { PAPER_HISTORY_PRESS } from '../../lib/contracts/paperHistory'
 import { ContractPaperHistory } from './ContractPaperHistory'
@@ -191,6 +193,8 @@ export function ContractBookModal({
   const [editTagsStr, setEditTagsStr] = useState('')
   const [editAudience, setEditAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
   const [editSecrecy, setEditSecrecy] = useState(false)
+  /** **Keep it on the template shelf**, the Edit form's tick (punch list #459, step 6). */
+  const [editTemplate, setEditTemplate] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -203,6 +207,9 @@ export function ContractBookModal({
   const [addTagsStr, setAddTagsStr] = useState('')
   const [addAudience, setAddAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
   const [addSecrecy, setAddSecrecy] = useState(false)
+  const [addTemplate, setAddTemplate] = useState(false)
+  /** Which half of the list shows, once the shelf holds a paper: all of it, the templates, or the papers in use. */
+  const [shelfFilter, setShelfFilter] = useState<ShelfFilter>('all')
   const [addCanonicalUrl, setAddCanonicalUrl] = useState('')
   const [editCanonicalUrl, setEditCanonicalUrl] = useState('')
   const [addBody, setAddBody] = useState('')
@@ -218,7 +225,7 @@ export function ContractBookModal({
   const [deleting, setDeleting] = useState(false)
   const [bookEntryDeleteConfirmOpen, setBookEntryDeleteConfirmOpen] = useState(false)
   /** The paper **Make a copy** opened the new-paper form on, with what the copy left behind. Null for an empty form. */
-  const [copySource, setCopySource] = useState<{ id: string; name: string; leftBehind: string[]; version?: string } | null>(null)
+  const [copySource, setCopySource] = useState<{ id: string; name: string; leftBehind: string[]; version?: string; fromTemplate?: boolean } | null>(null)
   /** The paper whose own page is open in place of the list: every version and every copy sent. */
   const [historyId, setHistoryId] = useState<string | null>(null)
   /** What the last Preview press did when no tab opened, said under that paper's row (finding 667). */
@@ -341,7 +348,7 @@ export function ContractBookModal({
         finding,
         (id) => templateById.get(id)?.name,
         // A copy's row reads *Copy of …*, so those words find it too (finding 638).
-        (row) => (copiedFromId(row.tags) ? copyOfWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags))?.document_name ?? null) : null),
+        (row) => (copiedFromId(row.tags) ? madeFromWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags)) ?? null) : null),
       ),
     [sortedRows, finding, templateById, templateDocuments],
   )
@@ -350,6 +357,17 @@ export function ContractBookModal({
     const found = new Set(foundRows.map((r) => r.id))
     return sortedRows.filter((r) => found.has(r.id) || r.id === editingId)
   }, [finding, editingId, foundRows, sortedRows])
+
+  // The template shelf (punch list #459, step 6): **Templates** stand above **Papers in use**, each under its
+  // heading, once a paper is ticked onto the shelf. A library with no template draws its list as it always did.
+  const hasShelf = useMemo(() => sortedRows.some((r) => isTemplatePaper(r.tags)), [sortedRows])
+  const shelfListed = useMemo(() => shelfList(shownRows, hasShelf ? shelfFilter : 'all', editingId), [shownRows, hasShelf, shelfFilter, editingId])
+  // What **Start from** offers a new paper: the shelf, and a copy of any paper the library can copy.
+  const startFromChoices = useMemo(() => {
+    const choice = (r: ContractBookTemplateDocument) => ({ id: r.id, label: repeatedNames.has(paperNameKey(r.document_name)) ? `${r.document_name}, ${templateById.get(r.template_id)?.name ?? ''}` : r.document_name })
+    const able = sortedRows.filter((r) => copyRefusal(r) == null)
+    return { templates: able.filter((r) => isTemplatePaper(r.tags)).map(choice), papers: able.filter((r) => !isTemplatePaper(r.tags)).map(choice) }
+  }, [sortedRows, repeatedNames, templateById])
 
   // **Save and send…**: the save's own read brings the new paper into the list, and only then is it handed on, so
   // Send a paper never opens on a paper it cannot find.
@@ -383,6 +401,7 @@ export function ContractBookModal({
       setEditBody('')
       setEditTagsStr('')
       setEditSecrecy(false)
+      setEditTemplate(false)
       setError(null)
       setSaving(false)
       setAddPanelOpen(false)
@@ -391,6 +410,7 @@ export function ContractBookModal({
       setAddDocumentName('')
       setAddTagsStr('')
       setAddSecrecy(false)
+      setAddTemplate(false)
       setAddCanonicalUrl('')
       setEditCanonicalUrl('')
       setAddBody('')
@@ -414,9 +434,9 @@ export function ContractBookModal({
   // are where a form starts and neither is a change.
   const formKey = addPanelOpen ? `add:${formTurn}` : editingId ? `edit:${editingId}:${formTurn}` : null
   /** Every box of the Edit form as it stands. */
-  const editFields: LibraryFormFields = { name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate }
+  const editFields: LibraryFormFields = { name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate, template: editTemplate }
   const formMark = addPanelOpen
-    ? libraryFormMark({ name: addDocumentName, body: addBody, format: addBookFormat, tags: addTagsStr, audience: addAudience, secrecy: addSecrecy, link: addCanonicalUrl, versionDate: addVersionDate, packet: addTemplateId, newPacket: addNewPacketName })
+    ? libraryFormMark({ name: addDocumentName, body: addBody, format: addBookFormat, tags: addTagsStr, audience: addAudience, secrecy: addSecrecy, link: addCanonicalUrl, versionDate: addVersionDate, packet: addTemplateId, newPacket: addNewPacketName, template: addTemplate })
     : editingId
       ? libraryFormMark(editFields)
       : null
@@ -526,6 +546,7 @@ export function ContractBookModal({
     setAddDocumentName('')
     setAddTagsStr('')
     setAddSecrecy(false)
+    setAddTemplate(false)
     setAddCanonicalUrl('')
     setAddBody('')
     setAddBookFormat(NEW_PAPER_FORMAT)
@@ -564,6 +585,7 @@ export function ContractBookModal({
     setAddDocumentName('')
     setAddTagsStr('')
     setAddSecrecy(false)
+    setAddTemplate(false)
     setAddCanonicalUrl('')
     setAddBody('')
     setAddBookFormat(NEW_PAPER_FORMAT)
@@ -592,8 +614,28 @@ export function ContractBookModal({
     setAddSecrecy(draft.secrecy)
     setAddCanonicalUrl(draft.canonicalUrl)
     setAddVersionDate(draft.versionDate)
-    setCopySource({ id: draft.copiedFrom.id, name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}) })
+    setCopySource({ id: draft.copiedFrom.id, name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}), ...(isTemplatePaper(row.tags) ? { fromTemplate: true } : {}) })
     copyOpenedFrom.current = { id: row.id, page: Boolean(version) }
+  }
+
+  /**
+   * **Start from**, picked in a new paper's own form (punch list #459, step 6): the form takes the picked paper's
+   * words as a copy does. A name already typed and a packet already picked stay the person's own.
+   */
+  function startFromPaper(paperId: string) {
+    const row = templateDocuments.find((d) => d.id === paperId)
+    if (!row || copyRefusal(row) != null) return
+    const typedName = addDocumentName
+    const pickedPacket = addTemplateId
+    const typedPacketName = addNewPacketName
+    openCopyPanel(row)
+    if (typedName.trim()) setAddDocumentName(typedName)
+    if (pickedPacket) {
+      setAddTemplateId(pickedPacket)
+      setAddNewPacketName(typedPacketName)
+    }
+    // The form was opened by **Add Contract**, so its Cancel goes back there, not to the picked paper's row.
+    copyOpenedFrom.current = null
   }
 
   /** Sets every box of the Edit form. */
@@ -604,6 +646,7 @@ export function ContractBookModal({
     // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
     setEditTagsStr(f.tags)
     setEditSecrecy(f.secrecy)
+    setEditTemplate(f.template === true)
     setEditAudience(f.audience === 'customer' ? 'customer' : f.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(f.link)
     setEditVersionDate(f.versionDate)
@@ -665,6 +708,7 @@ export function ContractBookModal({
     setEditBody('')
     setEditTagsStr('')
     setEditSecrecy(false)
+    setEditTemplate(false)
     setEditCanonicalUrl('')
     setEditBookFormat('html')
     setEditVersionDate('')
@@ -716,6 +760,9 @@ export function ContractBookModal({
     setAddAudience(mine.audience === 'customer' ? 'customer' : mine.audience === 'sub' ? 'sub' : 'staff')
     setAddTagsStr(mine.tags)
     setAddSecrecy(mine.secrecy)
+    setAddTemplate(mine.template === true)
+    // The copy holds this form's words, not a template's: its heading is a copy's.
+    setCopySource((c) => (c ? { ...c, fromTemplate: false } : c))
     setAddCanonicalUrl(mine.link)
     setAddVersionDate(mine.versionDate)
     setHeldSave(null)
@@ -765,7 +812,7 @@ export function ContractBookModal({
       const tagsBefore = verdict.fresh?.tags ?? templateDocuments.find((d) => d.id === editingId)?.tags
       /** The words this save replaces: the paper as just read, so a save over another's is marked against that one. */
       const wordsBefore = verdict.fresh ?? editingRow
-      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), tagsBefore), copiedFromId(tagsBefore))
+      const tags = withCopyOfTag(withKeptTags(withTemplateTag(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), editTemplate && copyRefusal(editingRow) == null), tagsBefore), copiedFromId(tagsBefore))
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -844,7 +891,7 @@ export function ContractBookModal({
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
       // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
       // A paper opened by Make a copy remembers the paper it was copied from, in one tag of the app's own.
-      const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), null), copySource?.id ?? null)
+      const tags = withCopyOfTag(withKeptTags(withTemplateTag(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), addTemplate), null), copySource?.id ?? null)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -995,7 +1042,7 @@ export function ContractBookModal({
             ref={addForm}
             tabIndex={-1}
             role="group"
-            aria-label={copySource ? `${MAKE_A_COPY_PRESS} of ${copySource.name}` : ADD_FORM_NAME}
+            aria-label={copySource ? (copySource.fromTemplate ? `A paper started from ${copySource.name}` : `${MAKE_A_COPY_PRESS} of ${copySource.name}`) : ADD_FORM_NAME}
             data-testid="contract-book-add-form"
             style={{
               border: '1px solid var(--border-strong)',
@@ -1006,12 +1053,16 @@ export function ContractBookModal({
               outline: 'none',
             }}
           >
-            {copySource ? (
+            {copySource?.fromTemplate ? (
+              <StartFormLead templateName={copySource.name} leftBehind={copySource.leftBehind} />
+            ) : copySource ? (
               <CopyFormLead sourceName={copySource.name} leftBehind={copySource.leftBehind} versionTitle={copySource.version} />
             ) : (
               <div style={{ fontWeight: 600, fontSize: '0.9rem', marginBottom: '0.65rem' }}>{ADD_FORM_NAME}</div>
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              {/* **Start from**, above the empty page: a blank page, the shelf, or a copy of any paper. It goes at the first typed word (punch list #459, step 6). */}
+              {!copySource && addBody.trim() === '' && !onPickEntry ? <StartFromRow templates={startFromChoices.templates} papers={startFromChoices.papers} onPick={startFromPaper} disabled={addSaving} /> : null}
               <div>
                 <label htmlFor="contract-book-add-packet" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Packet</label>
                 <select id="contract-book-add-packet"
@@ -1096,7 +1147,7 @@ export function ContractBookModal({
               <details data-testid="contract-book-add-facts" open={addFactsOpen} onToggle={(e) => setAddFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>
                 <summary style={{ cursor: 'pointer', fontSize: '0.875rem' }}>
                   <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{PAPER_FACTS_WORDS.heading}</span>{' '}
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{paperFactsSummary({ audience: addAudience, tags: parseCommaTags(addTagsStr).length, secrecy: addSecrecy, format: addBookFormat, hasLink: addCanonicalUrl.trim() !== '', hasVersionDate: addVersionDate.trim() !== '' })}</span>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{paperFactsSummary({ audience: addAudience, tags: parseCommaTags(addTagsStr).length, secrecy: addSecrecy, format: addBookFormat, hasLink: addCanonicalUrl.trim() !== '', hasVersionDate: addVersionDate.trim() !== '', template: addTemplate })}</span>
                 </summary>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.65rem' }}>
               <div>
@@ -1151,6 +1202,8 @@ export function ContractBookModal({
                   </label>
                 </div>
               ) : null}
+              {/* A paper kept on the template shelf is started from, never sent from the library (punch list #459, step 6). */}
+              <TemplateTick form="add" checked={addTemplate} onChange={setAddTemplate} disabled={addSaving} />
               <div>
                 <label htmlFor="contract-book-add-version-date" style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>
                   Version date (optional — otherwise follows the last edit)
@@ -1187,8 +1240,8 @@ export function ContractBookModal({
                   </button>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                  {/* The one press from a new paper to its send: the same save, then Send a paper's own road. */}
-                  {onQuickSend ? (
+                  {/* The one press from a new paper to its send: the same save, then Send a paper's own road. A template is not sent. */}
+                  {onQuickSend && !addTemplate ? (
                     <button
                       type="button"
                       onClick={() => void saveNew(true)}
@@ -1246,9 +1299,16 @@ export function ContractBookModal({
             }}
           /> : null}
 
-        {shownRows.length === 0 ? null : (
+        {hasShelf && shownRows.length > 0 ? <ShelfFilterPresses value={shelfFilter} onChange={setShelfFilter} counts={shelfCounts(shownRows)} phone={narrowViewport} /> : null}
+        {hasShelf && shownRows.length > 0 && shelfListed.length === 0 ? (
+          <p role="status" data-testid="contract-book-shelf-empty" style={{ color: 'var(--text-muted)', fontSize: '0.875rem', margin: '0 0 0.75rem' }}>
+            {TEMPLATE_WORDS.halfEmpty}
+          </p>
+        ) : null}
+        {shelfListed.length === 0 ? null : (
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {shownRows.map((row) => {
+            {shelfListed.flatMap(({ row, half, first }) => {
+              const isTemplate = half === 'templates'
               const tname = templateById.get(row.template_id)?.name ?? '—'
               const isEditing = editingId === row.id
               const hasLibraryBody = Boolean(row.book_body_html?.trim())
@@ -1266,12 +1326,13 @@ export function ContractBookModal({
                     ) : row.audience === 'sub' ? (
                       <span style={{ ...badgeStyle, backgroundColor: 'var(--bg-violet-100)', color: 'var(--text-violet-700)' }}>For subs</span>
                     ) : null}
+                    {isTemplate ? <TemplateRowNote started={startedCount(row.id, templateDocuments)} /> : null}
                     {isSecrecyPaper(row.tags) ? (
                       <span data-secrecy-chip style={{ ...badgeStyle, backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>
                         {SECRECY_TICK_WORDS.chip}
                       </span>
                     ) : null}
-                    {tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).map((tag) => (
+                    {tagsWithoutTemplate(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags)))).map((tag) => (
                       <span key={tag} style={{ ...badgeStyle, backgroundColor: 'var(--bg-blue-200)', color: 'var(--text-blue-800)' }}>
                         {tag}
                       </span>
@@ -1287,7 +1348,7 @@ export function ContractBookModal({
                     {/* A copy says which paper it was made from, by that paper's name today. */}
                     {copiedFromId(row.tags) ? (
                       <span data-copy-of style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                        {copyOfWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags))?.document_name ?? null)}
+                        {madeFromWords(templateDocuments.find((d) => d.id === copiedFromId(row.tags)) ?? null)}
                       </span>
                     ) : null}
                     {hasCanonicalUrl ? (
@@ -1309,8 +1370,12 @@ export function ContractBookModal({
               // The row's presses (v2.9294): **Send to…** keeps its words, and every other press is an icon with its
               // name on hover and on keyboard focus. On a phone **Send to…** takes the row's width and each icon
               // stands over its word, in one row of equal columns.
-              const sendPress =
-                onQuickSend && hasLoadableContent ? (
+              // A template is not sent from here: where a paper has **Send to…**, its row starts a new paper (punch list #459, step 6).
+              const sendPress = isTemplate ? (
+                !onPickEntry && copyRefusal(row) == null ? (
+                  <StartFromThisPress paperId={row.id} label={pressName(`${TEMPLATE_WORDS.start}:`, row)} onClick={() => beforeReplacing(() => openCopyPanel(row))} phone={narrowViewport} disabled={busy} />
+                ) : null
+              ) : onQuickSend && hasLoadableContent ? (
                   <button
                     type="button"
                     aria-label={pressName('Send to…', row)}
@@ -1382,7 +1447,7 @@ export function ContractBookModal({
                   />
                   {/* A new paper from this one, with this one left as it is. Never on a form or a built paper, and
                       not in the window that loads a paper into another form. */}
-                  {!onPickEntry && copyRefusal(row) == null ? (
+                  {!onPickEntry && !isTemplate && copyRefusal(row) == null ? (
                     <IconPress
                       icon={<MakeACopyIcon />}
                       label={MAKE_A_COPY_PRESS}
@@ -1476,7 +1541,8 @@ export function ContractBookModal({
               const versionBlock = versionText ? (
                 <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginBottom: '0.35rem' }}>{versionText}</div>
               ) : null
-              return (
+              return [
+                hasShelf && first ? <ShelfHeading key={`shelf-${half}`} half={half} /> : null,
                 <li
                   key={row.id}
                   style={{
@@ -1593,7 +1659,7 @@ export function ContractBookModal({
                       <details data-testid="contract-book-edit-facts" open={editFactsOpen} onToggle={(e) => setEditFactsOpen(e.currentTarget.open)} style={{ border: '1px solid var(--border)', borderRadius: 6, padding: '0.5rem 0.65rem', background: 'var(--surface)' }}>
                         <summary style={{ cursor: 'pointer', fontSize: '0.875rem' }}>
                           <span style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{PAPER_FACTS_WORDS.heading}</span>{' '}
-                          <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{paperFactsSummary({ audience: editAudience, tags: parseCommaTags(editTagsStr).length, secrecy: editSecrecy, format: editBookFormat, hasLink: editCanonicalUrl.trim() !== '', hasVersionDate: editVersionDate.trim() !== '' })}</span>
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{paperFactsSummary({ audience: editAudience, tags: parseCommaTags(editTagsStr).length, secrecy: editSecrecy, format: editBookFormat, hasLink: editCanonicalUrl.trim() !== '', hasVersionDate: editVersionDate.trim() !== '', template: editTemplate })}</span>
                         </summary>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.65rem' }}>
                       <div>
@@ -1647,6 +1713,8 @@ export function ContractBookModal({
                           </label>
                         </div>
                       ) : null}
+                      {/* The shelf holds papers a new one can start from: a form or a paper built from settings is never copied, so it has no tick. */}
+                      {copyRefusal(row) == null ? <TemplateTick form="edit" checked={editTemplate} onChange={setEditTemplate} /> : null}
                       <div>
                         <label style={{ display: 'block', fontSize: '0.8125rem', marginBottom: '0.25rem' }}>Version date</label>
                         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1800,8 +1868,8 @@ export function ContractBookModal({
                       </div>
                     </div>
                   ) : null}
-                </li>
-              )
+                </li>,
+              ]
             })}
           </ul>
         )}

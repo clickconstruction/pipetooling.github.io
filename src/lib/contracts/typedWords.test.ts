@@ -75,6 +75,7 @@ describe('paperFormFields', () => {
       secrecy: false,
       link: 'https://example.com/a',
       versionDate: '2026-11-30',
+      template: false,
     })
   })
 
