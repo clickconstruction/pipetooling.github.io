@@ -9,6 +9,7 @@ import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../
 import { lienKindLadder, lienStepCard, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
 import { lienPhoneActGroups, lienPhoneGroups, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhonePressShortened, lienPhonePressWords, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
+import { LIEN_ROW_PAPER_WIDTH_PX, lienRowPaper, lienRowPaperWords } from '../../lib/jobs/lienRowPaperWords'
 import { LIEN_ROW_PRESS_WIDTH_PX, lienRowPressBox, lienRowQuietBox } from '../../lib/jobs/lienRowPress'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { LIEN_JOB_DOOR_TITLE } from './LienJobNumber'
@@ -51,7 +52,6 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
  * A table on a computer; the same rows as cards on a phone.
  */
 
-const KIND_WORDS: Record<LienNextUpKind, string> = { notice: 'Notice', affidavit: 'Affidavit', retainage: 'Retainage', release: 'Release', suit: 'Lien' }
 const KIND_TONE: Record<LienNextUpKind, { bg: string; fg: string }> = {
   notice: { bg: 'var(--bg-blue-tint)', fg: 'var(--text-blue-700)' },
   affidavit: { bg: 'var(--bg-red-tint)', fg: 'var(--text-red-700)' },
@@ -65,6 +65,11 @@ const KIND_TONE: Record<LienNextUpKind, { bg: string; fg: string }> = {
 /** A row's kind chip: small and bold, the same on every row. */
 export const lienKindTagStyle = (kind: LienNextUpKind): CSSProperties => ({ display: 'inline-block', padding: '0 7px', borderRadius: 5, fontSize: '0.68rem', fontWeight: 700, lineHeight: '18px', whiteSpace: 'nowrap', background: KIND_TONE[kind].bg, color: KIND_TONE[kind].fg })
 const tag = lienKindTagStyle
+/** A row's chip in its paper's tone (v2.9335): a reminder on a mailed notice is violet, the tone of what waits on someone else, so it never reads as a notice still to send. */
+const REMINDER_TONE: CSSProperties = { background: 'var(--bg-violet-tint)', color: 'var(--text-violet-700)' }
+const paperTone = (r: Pick<LienNextUpRow, 'kind' | 'action'>): CSSProperties | null => (lienRowPaper(r) === 'reminder' ? REMINDER_TONE : null)
+/** A computer's chip column and the indent of what reads under a row's words. */
+const ROW_PAPER_PX = LIEN_ROW_PAPER_WIDTH_PX
 /**
  * The chip that opens its paper (v2.4632), drawn as the plain chip is. Only the font's family is inherited (v2.7442): a whole
  * `font: inherit`, set after the chip's size, weight and line height, wiped all three, so it drew at the row's size and weight.
@@ -261,11 +266,11 @@ export default function LienDeskNextUp({
   }
   // The chip: a door to the paper when the desk offers one (v2.4632), ringed on hover, a red count of blanks or a tick.
   const chip = (r: LienNextUpRow) => {
-    // A folded row stands for several papers of one kind (v2.7456): the kind, in the plural.
-    if (isLienFoldRow(r)) return <span style={tag(r.kind)}>{KIND_WORDS[r.kind]}s</span>
-    if (r.jobs) return <span style={{ ...tag('retainage') }}>Run</span>
-    const canOpen = onOpenPaper && r.jobId && r.kind !== 'retainage' && r.kind !== 'release'
-    if (!canOpen) return <span style={tag(r.kind)}>{KIND_WORDS[r.kind]}</span>
+    // The paper in plain words (v2.9335, punch list #460, call 11): *Monthly notice*, never *Notice*. A row that stands
+    // for several papers, a fold or a run, says its paper as a row of one does: its own words carry the count.
+    const words = lienRowPaperWords(r)
+    const canOpen = onOpenPaper && r.jobId && !r.jobs && r.kind !== 'retainage' && r.kind !== 'release'
+    if (!canOpen) return <span data-lien-next-up-paper={lienRowPaper(r)} style={{ ...tag(r.kind), ...paperTone(r) }}>{words}</span>
     const gaps = gapsFor?.(r) ?? null
     return (
       <button
@@ -277,9 +282,10 @@ export default function LienDeskNextUp({
           ev.stopPropagation()
           onOpenPaper(r)
         }}
-        style={lienPaperDoorStyle(r.kind, isMobile)}
+        data-lien-next-up-paper={lienRowPaper(r)}
+        style={{ ...lienPaperDoorStyle(r.kind, isMobile), ...paperTone(r) }}
       >
-        {KIND_WORDS[r.kind]}
+        {words}
         {gaps == null ? null : gaps > 0 ? (
           <span data-testid="lien-paper-gap-count" style={{ background: '#dc2626', color: '#fff', borderRadius: 999, minWidth: 14, height: 14, display: 'inline-grid', placeItems: 'center', fontSize: '0.6rem', padding: '0 4px', lineHeight: 1 }}>{gaps}</span>
         ) : (
@@ -331,7 +337,7 @@ export default function LienDeskNextUp({
     if (!r.jobs || r.jobs.length === 0) return null
     const open = Boolean(foldsOpen) || folds.has(r.key)
     return (
-      <div style={{ gridColumn: '1 / -1', paddingLeft: isMobile ? 0 : 'calc(84px + 0.75rem)' }} onClick={(ev) => ev.stopPropagation()}>
+      <div style={{ gridColumn: '1 / -1', paddingLeft: isMobile ? 0 : `calc(${ROW_PAPER_PX}px + 0.75rem)` }} onClick={(ev) => ev.stopPropagation()}>
         {/* On a computer the row's question reads here in full: its own column is narrowed by the two buttons. */}
         {/* …and its quieter button follows the question it answers, so the row's last column keeps one button. */}
         {isMobile ? null : (
@@ -534,12 +540,12 @@ export default function LienDeskNextUp({
                   {due ? <span style={{ fontWeight: 600, color: dueColor(r) }}>{r.sub ? ' · ' : ''}{due}</span> : null}
                 </div>
                 )}
-                <div data-lien-next-up-meta style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                {/* The paper's words are longer than the bare kind was (v2.9335), so a row that says its sentence leaves its dots off, as the card's call 8 picks: the sentence says the step, and the row and its name open the same screen the dots did. What a wide amount cannot share with the chip goes to a line of its own, at the right. */}
+                <div data-lien-next-up-meta style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px', minWidth: 0 }}>
                   {chip(r)}
-                  {mark(r)}
-                  {stepWords ? <span data-lien-next-up-step-words style={{ minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
-                  <span style={{ flex: 1 }} />
-                  {amount != null ? <span data-lien-next-up-amount style={{ flex: 'none', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(amount)}</span> : null}
+                  {g.act && r.why ? null : mark(r)}
+                  {stepWords ? <span data-lien-next-up-step-words style={{ flex: '1 1 0', minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
+                  {amount != null ? <span data-lien-next-up-amount style={{ flex: 'none', marginLeft: 'auto', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(amount)}</span> : null}
                 </div>
                 {/* The second way out is a quiet line here, so the press column holds one press on every row. */}
                 {quiet ? <div data-lien-next-up-quiet style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px' }}>{quiet}</div> : null}
@@ -620,7 +626,7 @@ export default function LienDeskNextUp({
                   data-lien-next-up-row={r.key}
                   data-layout="two-line"
                   onClick={() => onAct(r)}
-                  style={{ display: 'grid', gridTemplateColumns: `84px minmax(0, 1fr) auto ${ROW_PRESS_PX}px`, columnGap: '0.75rem', rowGap: 2, alignItems: 'center', padding: '0.45rem 0.8rem', borderTop: i === 0 ? 'none' : '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}
+                  style={{ display: 'grid', gridTemplateColumns: `${ROW_PAPER_PX}px minmax(0, 1fr) auto ${ROW_PRESS_PX}px`, columnGap: '0.75rem', rowGap: 2, alignItems: 'center', padding: '0.45rem 0.8rem', borderTop: i === 0 ? 'none' : '1px solid var(--border)', background: 'var(--surface)', cursor: 'pointer' }}
                 >
                   <span>{chip(r)}</span>
                   <span style={{ minWidth: 0, overflow: 'hidden' }}>{title(r, { fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' })}</span>
@@ -663,7 +669,7 @@ export default function LienDeskNextUp({
                   {fold(r)}
                   {/* The row's other doors (punch list #353) read on a line of their own under the row, so the title keeps its column. */}
                   {!r.jobs && r.doors?.length ? (
-                    <div data-lien-next-up-doors={r.key} style={{ gridColumn: '1 / -1', paddingLeft: 'calc(84px + 0.75rem)', display: 'flex', flexWrap: 'wrap', gap: '4px 8px' }} onClick={(ev) => ev.stopPropagation()}>
+                    <div data-lien-next-up-doors={r.key} style={{ gridColumn: '1 / -1', paddingLeft: `calc(${ROW_PAPER_PX}px + 0.75rem)`, display: 'flex', flexWrap: 'wrap', gap: '4px 8px' }} onClick={(ev) => ev.stopPropagation()}>
                       {secondary(r)}
                     </div>
                   ) : null}
