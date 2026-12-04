@@ -4516,6 +4516,7 @@ A removed row has **Put back** too (v2.5079, `restore_bid_removed_row`), for who
 **Undo** (v2.5098) on an action (one line with its own Put back keeps that instead) takes the whole action back in one press: its changed values, its removed rows, and the rows it added, which go to the delete archive and have Put back there.
 It is off, with the reason said, when a later change hangs on a row it added.
 The chip **On the clock** (v2.9288, punch list #469) lists the bid's kept days from `bid_day_entries`, one line a person a day with what was done and the size the app saw, for whoever the row policies hand the rows to (`lib/bids/bidOnTheClock.ts`).
+Since v2.9308 (punch list #475) a kept day's line there carries its hours on the clock, hours clocked straight onto the bid draw as lines of their own, *clocked onto the bid*, and a total stands under the list with a line for the days that are seen time only (`lib/bids/bidHours.ts`, `list_bid_hours`).
 
 **Database**: `bid_changes`, `list_bid_history` · kernel `lib/bids/bidHistory.ts`
 
@@ -4556,13 +4557,15 @@ That count is the clock out's own, the bids the person changed with a kept list 
 A press on it opens **Your bids today** in a window, read when it opens, with **Keep my list · N bids** (`clock/BidDayKeepWindow.tsx`, the window *Done for the day* opens too).
 An empty list names a typed note only on the clock out's sheet, and everywhere else it names the next press that is there (`bidDayEmptyWords`).
 Since v2.9283 the office job's row in My time's **This week detail** and **Last week detail** reads **Bids · 7** when any of its days kept a list, with the office job on hover, and counts the bids of those days (`lib/dashboard/myTimeWeekBids.ts`, `hooks/useMyTimeWeekBids.ts`, the person's answers of 2026-12-03).
-Opened, that row draws one line of labels above its notes, the first three and **All 7 bids** (`dashboard/MyTimeWeekBidLabels.tsx`), and a label carries no hours, since how a day's hours fall on its bids is punch list #475's question.
+Opened, that row draws one line of labels above its notes, the first three and **All 7 bids** (`dashboard/MyTimeWeekBidLabels.tsx`), and a label carries no hours: a bid's hours read on the History window's chip and on the Labor tab since v2.9308.
 Its notes leave out the list a clock out wrote into them before v2.9158 (`weekRowTypedNotes`).
 
 Since v2.9290 a schedule block on the office job, on a day whose bids the person kept, reads **Bids · 9** on the Schedule's People view and on Dispatch Mode's Schedule tab, with the office job on hover (`lib/schedule/scheduleBidDays.ts`, `hooks/useScheduleBidDays.ts`, `contexts/ScheduleBidDaysContext.tsx`).
 A press on it opens the day's labels in a window (`schedule/ScheduleBidDayWindow.tsx`): a bid's number, its name and what was done, with no size and no time of day, and **Open the office job** behind them.
 The read is `list_schedule_bid_days` (v2.9289), one for the days on screen, for the five roles the Schedule opens for, so a superintendent reads the count and the labels.
-Since v2.9302 (punch list #475) `list_bid_hours` answers a bid's hours, a person a day, to whoever can open the bid, with no dollars and with nothing on screen reading it yet (`20261203231056_bid_hours_read.sql`).
+Since v2.9302 (punch list #475) `list_bid_hours` answers a bid's hours, a person a day, to whoever can open the bid, with no dollars (`20261203231056_bid_hours_read.sql`).
+Since v2.9308 the pages read it: the History window's **On the clock** chip, the Labor tab's **Bid labor recorded** line, which draws hours alone for a reader of no wage (`showLaborDollars`), Bid Costs' lead, and through the same loader Pricing's total cost, which rises by the split's dollars for a reader of wages (`loadBidHoursForOpenBids` in `utils/teamLabor.ts`, `bidSplitCost`, priced at `officeHourRate`).
+A day kept before 2 Dec 2026 holds no times of day, so its split is the time the app saw and the pages say *seen time only* (`bidHoursSeenOnlyLine`).
 Its hours are of two kinds: a day's office hours split onto the bids the person kept, where the bid being changed keeps the clock and a bid added by hand takes the time said, and the hours clocked straight onto the bid.
 
 **Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
