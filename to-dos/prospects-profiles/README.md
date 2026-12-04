@@ -88,7 +88,7 @@ The list is not a new page. It is the **Builders** view the Permits tab has toda
 
 1. **The Permits tab.** Prospects → Permits → **Builders**. The tab's row of views reads *Skim · Investigating · Pursuing · Closed · Builders · Market · Ledger · Map* today, and Builders already rides the address (`/prospects?tab=permits&view=builders`, `src/lib/research/permitsLink.ts`). Under it, the switch **Companies** or **People**. The switch rides the address too, so a link opens on the side it was sent from.
 2. **A name, anywhere it is drawn.** On a skim card's *Who* line, in the ledger, on Market's call list and its table. A press on the name opens its sheet over the permit, and the sheet's press **Everything they are working on** opens that company's profile. The sheet comes first by the owner's answer on 2026-12-03, call 8.
-3. **The calling deck.** A lead that came from a permit gets a press, *Everything they are working on*, which opens the profile with the call's screen one press away.
+3. **The calling deck.** A lead that came from a permit gets a press, *Everything they are working on*, which opens the profile with the call's screen one press away. Built on 2026-12-04 (v2.9317).
 4. **The search.** A company's name or a person's, typed in the app's search, opens its profile. Built for a company on 2026-12-04 (v2.9312). A person's name waits for step 4, which makes a person's page.
 5. **Prospects → Overview.** The Jobs funnel's Identify box gets a second press beside *Skim permits*: *See who is building*.
 6. **A customer's record.** Where a name is tied to a customer, the customer's page links to the profile, and the profile links back.
