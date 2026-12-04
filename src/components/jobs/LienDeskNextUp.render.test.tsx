@@ -8,6 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import LienDeskNextUp, { lienKindTagStyle, lienNextUpDueWords, lienPaperDoorStyle } from './LienDeskNextUp'
 import type { LienNextUpRow } from '../../lib/jobs/lienNextUp'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
+import { LIEN_ROW_PAPER_WIDTH_PX } from '../../lib/jobs/lienRowPaperWords'
 import { LIEN_ROW_PRESS_MIN_HEIGHT_PX, LIEN_ROW_PRESS_WIDTH_PX } from '../../lib/jobs/lienRowPress'
 import { val } from '../../lib/valuesInPlace'
 
@@ -30,7 +31,7 @@ describe('LienDeskNextUp', () => {
     expect(now.textContent).toContain('Needs you now · 2')
     expect(screen.getByRole('region', { name: 'Coming up' }).textContent).toContain('Coming up · 1')
     const first = document.querySelector('[data-lien-next-up-row="notice:j1"]') as HTMLElement
-    expect(first.textContent).toContain('Notice')
+    expect(first.textContent).toContain('Monthly notice')
     expect(first.textContent).toContain('650 · AXO Schertz')
     // The day both rows share is on the head (v2.7372), so no row says it again.
     expect(now.querySelector('[data-lien-next-up-head-day]')!.textContent).toBe('due Fri Oct 9 · 4 days left')
@@ -410,12 +411,12 @@ describe('LienDeskNextUp · the chip as a door to the paper (v2.4632)', () => {
     expect(onAct).not.toHaveBeenCalled()
     expect(screen.queryByTestId('lien-next-up-paper-j3-retainage')).toBeNull()
     const run = document.querySelector('[data-lien-next-up-row="run:gc1"]') as HTMLElement
-    expect(within(run).queryByRole('button', { name: /Notice/ })).toBeNull()
+    expect(within(run).queryByRole('button', { name: /Monthly notice/ })).toBeNull()
   })
   it('without onOpenPaper the chip is the plain tag', () => {
     render(<LienDeskNextUp rows={[row({})]} loading={false} isMobile={false} onAct={() => {}} />)
     expect(screen.queryByTestId('lien-next-up-paper-j1-notice')).toBeNull()
-    expect(screen.getByText('Notice').tagName).toBe('SPAN')
+    expect(screen.getByText('Monthly notice').tagName).toBe('SPAN')
   })
 })
 
@@ -425,12 +426,13 @@ describe('LienDeskNextUp · the printed run (punch list #101)', () => {
     secondary: { words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } },
     jobs: [{ jobId: 'j2', title: '712 · Cedar Park', dueOn: '2026-10-15' }, { jobId: 'j3', title: '715 · Leander', dueOn: '2026-11-15' }],
   })
-  it('one row tagged Run, two buttons, its jobs folded until pressed, each a door to its job', () => {
+  it('one row tagged with its paper, two buttons, its jobs folded until pressed, each a door to its job', () => {
     const onAct = vi.fn()
     const onOpenJob = vi.fn()
     render(<LienDeskNextUp rows={[run]} loading={false} isMobile={false} onAct={onAct} onOpenJob={onOpenJob} />)
     const el = document.querySelector('[data-lien-next-up-row="run:printed"]') as HTMLElement
-    expect(el.textContent).toContain('Run')
+    // The run says its paper as a row of one does (v2.9335): its own words carry the count.
+    expect(el.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Monthly notice')
     expect(el.textContent).toContain('19 notices printed Oct 7')
     fireEvent.click(within(el).getByRole('button', { name: 'Take back…' }))
     expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'run', gcId: null, takeBack: true })
@@ -744,7 +746,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     const bin = document.querySelector('[data-lien-next-up-bin="affidavit:ready"]') as HTMLElement
     expect(bin.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1)
     const fold = bin.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]') as HTMLElement
-    expect(fold.textContent).toContain('Affidavits')
+    expect(fold.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Lien affidavit')
     expect(fold.textContent).toContain('3 affidavits approved and ready to file')
     expect(fold.querySelector('[data-lien-next-up-amount]')!.textContent).toBe('$20,700')
     expect(fold.querySelector('[data-lien-next-up-run-sub]')!.textContent).toBe('One stack for the notary, then the county clerk.')
@@ -1003,5 +1005,79 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     draw({ byBin: null })
     expect(document.querySelector('[data-lien-next-up-bin]')).toBeNull()
     expect(document.querySelector('[data-lien-next-up-row^="fold:"]')).toBeNull()
+  })
+})
+
+describe('LienDeskNextUp · the chip says the paper in plain words (v2.9335, punch list #460, call 11)', () => {
+  const papers: LienNextUpRow[] = [
+    row({ key: 'notice:j1' }),
+    row({ key: 'courtesy:j2', jobId: 'j2', title: '702 · ZZ Test Dogwood', sub: 'The reminder is due', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the reminder' }),
+    row({ key: 'affidavit:j3', kind: 'affidavit', jobId: 'j3', title: '703 · ZZ Test Oak Bend', sub: 'Affidavit to send', action: 'draft', button: null }),
+    row({ key: 'retainage-unrecorded:j4', kind: 'retainage', jobId: 'j4', title: '704 · ZZ Test Fir Ridge', sub: 'Retainage not on the job', dueOn: null, daysLeft: null, action: 'record_retainage', button: 'Record the retainage' }),
+    row({ key: 'retainage:j5', kind: 'retainage', jobId: 'j5', title: '705 · ZZ Test Cedar Hollow', sub: 'Retainage notice to send', action: 'draft', button: null }),
+    row({ key: 'release:a6', kind: 'release', jobId: 'j6', title: '706 · ZZ Test Pine Street', sub: 'Paid · the release is owed', action: 'make_release', button: 'Make the release' }),
+    row({ key: 'counsel:a7', kind: 'suit', jobId: 'j7', title: '707 · ZZ Test Maple Row', sub: 'Call counsel', action: 'call_counsel', button: null }),
+  ]
+  const paperOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"] [data-lien-next-up-paper]`) as HTMLElement
+
+  it('every kind of row names its paper, on a computer and on a phone', () => {
+    const said = [
+      ['notice:j1', 'notice', 'Monthly notice'],
+      ['courtesy:j2', 'reminder', 'Reminder on a notice'],
+      ['affidavit:j3', 'affidavit', 'Lien affidavit'],
+      ['retainage-unrecorded:j4', 'retainage', 'Retainage'],
+      ['retainage:j5', 'retainage_notice', 'Retainage notice'],
+      ['release:a6', 'release', 'Release of a lien'],
+      ['counsel:a7', 'suit', 'Lien in place'],
+    ] as const
+    for (const isMobile of [false, true]) {
+      const view = render(<LienDeskNextUp rows={papers} loading={false} isMobile={isMobile} onAct={vi.fn()} />)
+      for (const [key, paper, words] of said) {
+        expect(paperOf(key).getAttribute('data-lien-next-up-paper')).toBe(paper)
+        expect(paperOf(key).textContent).toBe(words)
+      }
+      view.unmount()
+    }
+  })
+
+  it('a reminder on a mailed notice wears its own tone, and a notice to send keeps the notice’s', () => {
+    render(<LienDeskNextUp rows={papers} loading={false} isMobile={false} onAct={vi.fn()} />)
+    expect(paperOf('courtesy:j2').style.color).toBe('var(--text-violet-700)')
+    expect(paperOf('notice:j1').style.color).toBe('var(--text-blue-700)')
+  })
+
+  it('the chip that opens its paper says the same words and keeps its count of blanks', () => {
+    const onOpenPaper = vi.fn()
+    render(<LienDeskNextUp rows={papers} loading={false} isMobile={false} onAct={vi.fn()} onOpenPaper={onOpenPaper} gapsFor={(r) => (r.key === 'notice:j1' ? 2 : 0)} />)
+    const door = screen.getByTestId('lien-next-up-paper-j1-notice')
+    expect(door.textContent).toBe('Monthly notice2')
+    expect(within(door).getByTestId('lien-paper-gap-count').textContent).toBe('2')
+    const reminder = screen.getByTestId('lien-next-up-paper-j2-notice')
+    expect(reminder.textContent).toBe('Reminder on a notice✓')
+    expect(reminder.style.color).toBe('var(--text-violet-700)')
+    fireEvent.click(reminder)
+    expect(onOpenPaper.mock.calls[0]![0].key).toBe('courtesy:j2')
+  })
+
+  it('a phone’s row that says its sentence leaves its dots off, so the chip and the money share a line', () => {
+    const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
+    const rows = [row({ why }), row({ key: 'notice:j9', jobId: 'j9', title: '709 · ZZ Test Hazel Yard' })]
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 2850} />)
+    const said = document.querySelector('[data-lien-next-up-row="notice:j1"]') as HTMLElement
+    const meta = said.querySelector('[data-lien-next-up-meta]') as HTMLElement
+    expect(within(meta).queryByTestId('lien-step-mark')).toBeNull()
+    expect(meta.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Monthly notice')
+    // The money keeps to the right of whichever line it lands on.
+    expect((meta.querySelector('[data-lien-next-up-amount]') as HTMLElement).style.marginLeft).toBe('auto')
+    expect(meta.style.flexWrap).toBe('wrap')
+    // A row with no sentence keeps its dots, as it did.
+    const plain = document.querySelector('[data-lien-next-up-row="notice:j9"]') as HTMLElement
+    expect(within(plain).getByTestId('lien-step-mark')).toBeTruthy()
+  })
+
+  it('a computer’s row keeps a column wide enough for the longest paper’s words', () => {
+    render(<LienDeskNextUp rows={papers} loading={false} isMobile={false} onAct={vi.fn()} />)
+    const drawn = document.querySelector('[data-lien-next-up-row="courtesy:j2"]') as HTMLElement
+    expect(drawn.style.gridTemplateColumns.startsWith(`${LIEN_ROW_PAPER_WIDTH_PX}px `)).toBe(true)
   })
 })

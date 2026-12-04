@@ -39,7 +39,6 @@ Tap **Sent** — the bids you sent most recently rise to the top, and everything
 - Type in the search bar to filter by **bid #, project name, or GC/Builder**. GC means the general contractor. The matches keep the order you picked.
 - {{button:blue|Only my bids}} is on when you arrive. It keeps just the bids where you are the estimator or account manager. It sits next to the sort buttons on every workflow tab, RFI, Change Order, and Lien Release included. Tap it to see everyone's bids. It switches back on next time you open Bids.
 - {{button:blue|Hide robots}} shows just below {{button:outline|Only my bids}} once you turn that off. It is already on. It hides every bid whose name starts with ZZ. Those are the robots' bids and the test bids. A line under the list counts what is hidden. Press **Show them** on that line to bring them back. A bid marked by you or for you always stays. Turn it off and your browser remembers that.
-- A robot's bid is a copy of one of ours. The copy's counts, prices and notes stay empty until our own bid is sent. The copy also opens when you record your best effort and the robot is scored against that. The counts, prices and notes show by themselves after that.
 
 ## Mark a bid to find it again
 
