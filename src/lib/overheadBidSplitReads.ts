@@ -13,7 +13,7 @@ import type { Database } from '../types/database'
 import type { BidHoursRow } from './bids/bidHours'
 import { fetchAllRows } from './supabasePaging'
 import { splitSessionRead } from './overheadBidSplit'
-import { loadBidHoursForOpenBids } from '../utils/teamLabor'
+import { loadBidHoursForOpenBids } from '../utils/teamLaborBidHours'
 
 export type OverheadBidSplit = {
   /** The split rows of `list_bid_hours`, a person a day a bid. */
