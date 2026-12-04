@@ -46,9 +46,11 @@ CREATE FUNCTION bh.ep(p_back integer, p_time text) RETURNS bigint LANGUAGE sql S
 -- Whole five-minute stretches seen in a row, from a time on: what the clock out keeps in bid_day_entries.seen.
 CREATE FUNCTION bh.seen(p_back integer, p_time text, p_slots integer) RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT jsonb_agg(jsonb_build_array(bh.ep(p_back, p_time) + 300 * g, 300) ORDER BY g) FROM generate_series(0, p_slots - 1) AS g $$;
--- A Wednesday three weeks back or more, for a salaried person's weekday, and the Sunday before it.
+-- A Wednesday five weeks back or more, for a salaried person's weekday, and the Sunday before it. Five weeks, so
+-- that it is never one of the days counted back by number: at three weeks it fell on day 21 every Wednesday and on
+-- day 23 every Friday, and the bed failed on those two days of the week.
 CREATE FUNCTION bh.wed() RETURNS date LANGUAGE sql STABLE AS $$
-  SELECT d FROM generate_series(public.app_today() - 27, public.app_today() - 21, interval '1 day') AS g(d0)
+  SELECT d FROM generate_series(public.app_today() - 41, public.app_today() - 35, interval '1 day') AS g(d0)
   CROSS JOIN LATERAL (SELECT g.d0::date AS d) x WHERE extract(dow FROM d) = 3 LIMIT 1 $$;
 CREATE FUNCTION bh.bids() RETURNS uuid[] LANGUAGE sql IMMUTABLE AS $$ SELECT ARRAY[bh.id('d1'), bh.id('d2'), bh.id('d3'), bh.id('d4'), bh.id('d5')] $$;
 CREATE FUNCTION bh.num(p_bid uuid) RETURNS text LANGUAGE sql IMMUTABLE AS $$
@@ -212,7 +214,7 @@ INSERT INTO public.bid_day_entries (user_id, work_date, bid_id, state, source, s
 --   Day 20: Dana, by her id, 8 hours: half on 412, a quarter on 431.
 --   Day 21: Kim, by her name alone, 6.5 hours, all on 455.
 --   Day 23: Kim, all on 398, with no approved hours and a two-hour session clocked onto 398 that waits on approval.
---   A Wednesday three weeks back: Sal, salaried, half on 455. The Sunday before it: Sal, all on 455, a day he is paid no hours.
+--   A Wednesday five weeks back: Sal, salaried, half on 455. The Sunday before it: Sal, all on 455, a day he is paid no hours.
 --   Three years back: Dana, all on 412, with 8 hours older than the two years Bid Costs reads.
 INSERT INTO public.people_crew_bids (work_date, person_name, person_id, bid_assignments) VALUES
   (bh.day(20), 'Dana Bh', bh.id('71'), jsonb_build_array(jsonb_build_object('bid_id', bh.id('d1'), 'pct', 50), jsonb_build_object('bid_id', bh.id('d2'), 'pct', 25))),
