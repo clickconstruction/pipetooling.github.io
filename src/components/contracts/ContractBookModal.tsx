@@ -43,6 +43,11 @@ import { useOptionalAuth } from '../../hooks/useAuth'
 import { paperFormFields, wordsMayBeKept, wordsToOpenOn } from '../../lib/contracts/typedWords'
 import { TypedWordsAsideLine, TypedWordsBack, TypedWordsQuietLine, TypedWordsRowNote } from './LibraryTypedWords'
 import { useLibraryTypedWords } from './useLibraryTypedWords'
+import { SAVE_NOT_SENT_WORDS, saveVerdict } from '../../lib/contracts/heldSave'
+import { HeldSavePanel } from './LibraryHeldSave'
+import OfflineRetryPanel from '../OfflineRetryPanel'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
+import { CONTRACT_BOOK_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { SKY_UNDER_WORDS, WORDS_ON_SKY } from '../../lib/skyUnderWords'
 // On a line of its own, apart from the kept-paper import above: another change in flight adds an import right under that one.
@@ -281,13 +286,18 @@ export function ContractBookModal({
   const [formStart, setFormStart] = useState<LibraryFormStart | null>(null)
   // Words typed into an Edit form are kept on this computer until they are saved (punch list #459, step 5), so a
   // tab closed or a page read again, which never reach the ask, lose nothing. The next **Edit** opens on them.
-  const typedWords = useLibraryTypedWords(useOptionalAuth()?.user?.id ?? null, open)
+  const auth = useOptionalAuth()
+  const typedWords = useLibraryTypedWords(auth?.user?.id ?? null, open)
   /** The saved paper's own mark, for an Edit form that opened on kept words: the form starts from the paper, so the kept words are its change. */
   const startMarkFor = useRef<{ paperId: string; mark: string } | null>(null)
   /** The paper's last save as the words in the form first read it. Kept words carry theirs, so a save in between shows. */
   const formPaperStamp = useRef<string | null>(null)
   /** The Edit form that opened on kept words, for the panel that says so. */
   const [broughtBack, setBroughtBack] = useState<{ paperId: string; keptAt: string; savedSince: boolean } | null>(null)
+  /** The paper as another save left it, when this form's save was held because of it (punch list #459, step 5). */
+  const [heldSave, setHeldSave] = useState<ContractBookTemplateDocument | null>(null)
+  /** Why the Edit form's save did not land, by its kind: a lost signal offers **Try again**, a refusal says its reason. */
+  const [saveFailure, setSaveFailure] = useState<OfflineRecoveryLastError | null>(null)
   /** Phones (v2.1413): title on its own line, chips under it, centered action row — the inline header wraps raggedly there. */
   const narrowViewport = useNarrowViewport660()
 
@@ -394,6 +404,8 @@ export function ContractBookModal({
       setSendAfterSave(null)
       setHistoryId(null)
       setBroughtBack(null)
+      setHeldSave(null)
+      setSaveFailure(null)
     }
   }, [open])
 
@@ -608,8 +620,11 @@ export function ContractBookModal({
     if (opening.stale) typedWords.forgetLive(row.id)
     applyEditFields(opening.kept?.fields ?? opening.own)
     startMarkFor.current = opening.kept ? { paperId: row.id, mark: libraryFormMark(opening.own) } : null
-    formPaperStamp.current = opening.kept ? opening.kept.paperStamp : (row.updated_at ?? null)
+    // The paper the form starts from is the one its save is held against: a save in between was said by the panel.
+    formPaperStamp.current = row.updated_at ?? null
     setBroughtBack(opening.kept ? { paperId: row.id, keptAt: opening.kept.keptAt, savedSince: opening.paperSavedSince } : null)
+    setHeldSave(null)
+    setSaveFailure(null)
     setEditFactsOpen(false)
     setError(null)
     setAddPanelOpen(false)
@@ -634,7 +649,7 @@ export function ContractBookModal({
     if (!words) return
     applyEditFields(words.fields)
     startMarkFor.current = { paperId: editingId, mark: libraryFormMark(paperFormFields(editingRow)) }
-    formPaperStamp.current = words.paperStamp
+    formPaperStamp.current = editingRow.updated_at ?? null
     setBroughtBack(null)
     setFormTurn((n) => n + 1)
     editForm.current?.focus()
@@ -643,6 +658,8 @@ export function ContractBookModal({
   function cancelEdit() {
     setBookEntryDeleteConfirmOpen(false)
     setBroughtBack(null)
+    setHeldSave(null)
+    setSaveFailure(null)
     setEditingId(null)
     setEditDocumentName('')
     setEditBody('')
@@ -684,7 +701,33 @@ export function ContractBookModal({
     }
   }
 
-  async function saveEdit() {
+  /**
+   * **Keep mine as a copy**, on a held save: a new paper's form opens on this form's words, and this paper stays as
+   * the other save left it. The words are also put aside under this paper, so a page read again before the copy
+   * is saved loses nothing.
+   */
+  function keepMineAsCopy() {
+    if (!editingId || !editingRow) return
+    const mine = editFields
+    if (mayKeepWords) typedWords.putAside(editingId, { fields: mine, paperStamp: formPaperStamp.current })
+    openCopyPanel(heldSave ?? editingRow)
+    setAddBody(mine.body)
+    setAddBookFormat(parseContractBodyFormat(mine.format))
+    setAddAudience(mine.audience === 'customer' ? 'customer' : mine.audience === 'sub' ? 'sub' : 'staff')
+    setAddTagsStr(mine.tags)
+    setAddSecrecy(mine.secrecy)
+    setAddCanonicalUrl(mine.link)
+    setAddVersionDate(mine.versionDate)
+    setHeldSave(null)
+    setSaveFailure(null)
+  }
+
+  /**
+   * The Edit form's save. It reads the paper just before it writes (punch list #459, step 5): a paper saved again
+   * since the form opened holds the save and shows both. `over` is that other save's own stamp, handed in by
+   * **Save mine over that save**, so only the save the person was shown is written over.
+   */
+  async function saveEdit(over: string | null = null) {
     if (!editingId || !editingRow) return
     const trimmedName = editDocumentName.trim()
     if (!trimmedName) {
@@ -703,11 +746,25 @@ export function ContractBookModal({
     }
     setSaving(true)
     setError(null)
+    setSaveFailure(null)
     try {
       const bodyStored = normalizeContractBodyForSave(editBody, editBookFormat)
+      const read = await withSupabaseRetry<ContractBookTemplateDocument[] | null>(
+        async () => supabase.from('contract_template_documents').select(CONTRACT_BOOK_COLUMNS).eq('id', editingId),
+        'read the contract book entry before its save',
+      )
+      const verdict = saveVerdict({ fresh: read?.[0] ?? null, openedStamp: formPaperStamp.current, agreedStamp: over, mine: { name: trimmedName, body: bodyStored ?? '', format: editBookFormat } })
+      if (verdict.kind === 'held') {
+        setHeldSave(verdict.theirs)
+        return
+      }
+      setHeldSave(null)
       // A kept paper keeps the tags that say where its words came from: the Tags box never held them.
       // A copy keeps the tag that says which paper it was copied from: the Tags box never held it either.
-      const tagsBefore = templateDocuments.find((d) => d.id === editingId)?.tags
+      // Read from the paper as it stands now, so a save written over another keeps the tags that one set.
+      const tagsBefore = verdict.fresh?.tags ?? templateDocuments.find((d) => d.id === editingId)?.tags
+      /** The words this save replaces: the paper as just read, so a save over another's is marked against that one. */
+      const wordsBefore = verdict.fresh ?? editingRow
       const tags = withCopyOfTag(withKeptTags(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), tagsBefore), copiedFromId(tagsBefore))
       await withSupabaseRetry(
         () =>
@@ -718,7 +775,7 @@ export function ContractBookModal({
             p_book_body_format: editBookFormat,
             // A kept paper whose words this save changes is marked, so it stops reading as read by an attorney (punch list #451).
             // The entry's words go through the same clean-up as the typed ones, so a save that leaves them alone marks nothing.
-            p_tags: tagsAfterLibraryEdit(tags, { html: normalizeContractBodyForSave(editingRow.book_body_html ?? '', parseContractBodyFormat(editingRow.book_body_format)), format: parseContractBodyFormat(editingRow.book_body_format) }, { html: bodyStored, format: editBookFormat }),
+            p_tags: tagsAfterLibraryEdit(tags, { html: normalizeContractBodyForSave(wordsBefore.book_body_html ?? '', parseContractBodyFormat(wordsBefore.book_body_format)), format: parseContractBodyFormat(wordsBefore.book_body_format) }, { html: bodyStored, format: editBookFormat }),
             p_canonical_document_url: editCanonicalUrl.trim(),
             // null clears the date (omission hits the keep-current sentinel); the generated Args type drops `| null`.
             p_book_version_date: (editVersionDate.trim() || null) as unknown as string,
@@ -737,7 +794,8 @@ export function ContractBookModal({
       showToast(librarySavedWords('saved', trimmedName), 'success')
       leaveEdit()
     } catch (e) {
-      setError(formatErrorMessage(e, 'Save failed'))
+      // The form and its words stay. A lost signal offers **Try again**, and a refusal says its reason.
+      setSaveFailure(recoveryFailureFromError(e, SAVE_NOT_SENT_WORDS.fallback))
     } finally {
       setSaving(false)
     }
@@ -1661,7 +1719,27 @@ export function ContractBookModal({
                         </div>
                       </details>
                       {/* What this save changes, before Save: the paragraphs that differ, and who signed the old words (punch list #459, step 4). */}
-                      <SaveChangesNote paper={{ id: row.id, document_name: row.document_name, book_body_html: row.book_body_html ?? null, book_body_format: parseContractBodyFormat(row.book_body_format) }} typedBody={editBody} typedFormat={editBookFormat} />
+                      {/* After a held save the note reads against the paper as the other save left it: that is what a save over it changes. */}
+                      <SaveChangesNote paper={{ id: row.id, document_name: row.document_name, book_body_html: (heldSave?.id === row.id ? heldSave : row).book_body_html ?? null, book_body_format: parseContractBodyFormat((heldSave?.id === row.id ? heldSave : row).book_body_format) }} typedBody={editBody} typedFormat={editBookFormat} />
+                      {/* A save held because the paper was saved again since the form opened: both sets of changes, and what to do. */}
+                      {heldSave && heldSave.id === row.id ? (
+                        <HeldSavePanel
+                          savedAt={heldSave.updated_at ?? null}
+                          theirs={() => (formStart ? libraryFormChanges(formStart.mark, libraryFormMark(paperFormFields(heldSave))) : [])}
+                          mine={() => (formStart && formMark != null ? libraryFormChanges(formStart.mark, formMark) : [])}
+                          onSaveOver={() => void saveEdit(heldSave.updated_at ?? null)}
+                          onKeepCopy={copyRefusal(row) == null ? () => keepMineAsCopy() : undefined}
+                          busy={saving || deleting}
+                        />
+                      ) : null}
+                      {/* A save that did not land: a lost signal tries again by itself when the signal is back, and offers the press. */}
+                      {saveFailure && auth ? <OfflineRetryPanel failure={saveFailure} onRetry={() => saveEdit()} surface="contract-library-save" idempotent busy={saving} offlineMessage={SAVE_NOT_SENT_WORDS.offline} /> : null}
+                      {/* The panel reads who is signed in. Drawn with no sign-in around it, the form still says why. */}
+                      {saveFailure && !auth ? (
+                        <p role="alert" style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }}>
+                          {saveFailure.message}
+                        </p>
+                      ) : null}
                       {/* Unsaved words are kept on this computer as they are typed: the line says so, and when. */}
                       {unsaved && typedWords.signedIn ? <TypedWordsQuietLine keptAt={typedHere?.live?.keptAt ?? null} mayKeep={mayKeepWords} refused={typedWords.refused} /> : null}
                       {/* Delete… asks first and stands apart on the left. Cancel and Save, the two that leave the form, stand together (finding 420). */}
