@@ -70,6 +70,8 @@ import { boxDoors, siteDoors, type BoxSearchJob } from '../lib/materials/boxSear
 import { boxRowsOpenThePhoneScreen } from '../lib/materials/materialsJobDoor'
 import { loadPaintedMapsForSearch } from '../lib/paintedMap/paintedMapIo'
 import { paintedMapDoors, type PaintedMapSearchRow } from '../lib/paintedMap/paintedMapSearch'
+import { loadBuildersForSearch } from '../lib/research/builderSearchIo'
+import { builderDoors, canSearchBuilders, type BuilderSearchRow } from '../lib/research/builderSearch'
 import { canOpenMaterialsTab } from '../lib/materials/materialsTabs'
 import { groupDeskBySite } from '../lib/materials/siteRollup'
 import { useOnSiteSites } from '../hooks/useOnSiteSites'
@@ -316,6 +318,16 @@ export function HeaderGlobalSearchProvider({
       if (mountedRef.current) setPaintedMaps(rows)
     })
   }, [open, viewer])
+  // Builders on permits (#465): a company's name opens its profile. Read once a session, when the box first opens,
+  // for a reader who may open Permits, and never in the way: a failed read is an empty list.
+  const [builders, setBuilders] = useState<BuilderSearchRow[]>([])
+  const buildersAllowed = canSearchBuilders(role) && !fieldLookup
+  useEffect(() => {
+    if (!open || !viewer || !buildersAllowed || !authUserId) return
+    void loadBuildersForSearch(authUserId).then((rows) => {
+      if (mountedRef.current) setBuilders(rows)
+    })
+  }, [open, viewer, buildersAllowed, authUserId])
   // The sites behind the boxes, read once the box opens: the office and the field roles that run a site, never an estimator.
   const sitesAllowed = Boolean(role) && role !== 'estimator' && canOpenMaterialsTab(role, 'on-site')
   const onSiteSites = useOnSiteSites(open && sitesAllowed && storeVersion >= 0 ? jobIdsWithData() : [], open && sitesAllowed)
@@ -327,8 +339,9 @@ export function HeaderGlobalSearchProvider({
     const siteGroups = sitesAllowed && storeVersion >= 0 ? groupDeskBySite(jobIdsWithData(), onSiteSites.siteOfJob, onSiteSites.siteNames) : []
     const sites = siteDoors(siteGroups.flatMap((g) => (g.kind === 'site' ? [{ siteId: g.siteId, name: g.name, jobs: g.jobIds.length, boxes: g.jobIds.reduce((n, id) => n + listContainers(id).filter((c) => !c.retiredAt && c.kind !== 'unsorted').length, 0) }] : [])))
     const maps = paintedMapDoors(paintedMaps)
-    return fieldLookup ? [...fieldLookupDoors(mine, viewer), ...sites, ...boxes, ...maps] : [...mine, ...sites, ...boxes, ...maps]
-  }, [viewer, sources, fieldLookup, role, boxJobs, storeVersion, sitesAllowed, onSiteSites, paintedMaps])
+    const named = buildersAllowed ? builderDoors(builders).filter((d) => d.gate(viewer)) : []
+    return fieldLookup ? [...fieldLookupDoors(mine, viewer), ...sites, ...boxes, ...maps] : [...mine, ...sites, ...boxes, ...maps, ...named]
+  }, [viewer, sources, fieldLookup, role, boxJobs, storeVersion, sitesAllowed, onSiteSites, paintedMaps, builders, buildersAllowed])
   const [onlyGroup, setOnlyGroup] = useState<DoorGroupKey | null>(null)
   const [recentIds, setRecentIds] = useState<string[]>([])
   useEffect(() => {

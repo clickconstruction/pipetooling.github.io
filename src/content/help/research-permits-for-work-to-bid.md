@@ -233,6 +233,8 @@ The page has an address of its own. Copy the address to send the page to a teamm
 
 Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page.
 
+The app's search finds a company too. Press ⌘K or Ctrl+K and type the company's name. The company is a row under **Builders on permits**. Press the row to open its page.
+
 ### Mark a builder
 
 Open the company's page and press **Mark, kind and ties**. The builder's sheet opens. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.

@@ -32,17 +32,18 @@ import { KIND_PILLS } from '../messages/kindPills'
 import { GROUP_LABELS, type BoardGroup } from '../todos/todoBoard'
 import { ROLES } from '../userRoles'
 
-export type DoorKind = 'page' | 'window' | 'box' | 'map' | 'settings' | 'guide' | 'todo'
+export type DoorKind = 'page' | 'window' | 'box' | 'map' | 'builder' | 'settings' | 'guide' | 'todo'
 
-/** The group a door is drawn under: a window is a place too, so it draws with the pages; a box on a job site (#209) is its own group, built live from the store, and so is a painted map (#345), read when the box opens. */
-export type DoorGroupKey = 'page' | 'box' | 'map' | 'settings' | 'guide' | 'todo'
+/** The group a door is drawn under: a window is a place too, so it draws with the pages; a box on a job site (#209) is its own group, built live from the store, and so is a painted map (#345), read when the box opens, and a builder on a permit (#465), read once a session. */
+export type DoorGroupKey = 'page' | 'box' | 'map' | 'builder' | 'settings' | 'guide' | 'todo'
 
-export const DOOR_GROUP_ORDER: readonly DoorGroupKey[] = ['page', 'box', 'map', 'settings', 'guide', 'todo']
+export const DOOR_GROUP_ORDER: readonly DoorGroupKey[] = ['page', 'box', 'map', 'builder', 'settings', 'guide', 'todo']
 
 export const DOOR_GROUP_LABELS: Readonly<Record<DoorGroupKey, string>> = {
   page: 'Pages',
   box: 'Boxes on site',
   map: 'Painted maps',
+  builder: 'Builders on permits',
   settings: 'Settings',
   guide: 'Guides',
   todo: 'Punch list',
@@ -61,7 +62,7 @@ export interface DoorViewer {
 }
 
 export interface Door {
-  /** Stable, unique: `page:/jobs?tab=stages`, `settings:settings-phone-texts-hours`, `guide:<slug>`, `todo:126`, `dev:<id>`. */
+  /** Stable, unique: `page:/jobs?tab=stages`, `settings:settings-phone-texts-hours`, `guide:<slug>`, `todo:126`, `dev:<id>`, `builder:<key>`. */
   id: string
   kind: DoorKind
   /** The row's words, as the screen prints the door's name. */
@@ -607,12 +608,13 @@ const PHRASE_IN_WORDS = 150
  * guide's where line is its category (*Office*, *Billing & Money*), too broad to stand for the guide: it is not matched,
  * so *office hours* finds the guides about office hours, not every Office guide that says *hours* (the live walk of
  * 2026-10-27 found 18). Two or more words found whole, in that order, add a phrase bonus, so *office hours* ranks
- * the guide whose keywords say it above one whose title holds the two words apart.
+ * the guide whose keywords say it above one whose title holds the two words apart. A builder's where line is its count
+ * and its cities, which every builder shares, so it is not matched either: *austin* finds no builder by its city.
  */
 export function scoreDoor(door: Door, tokens: readonly string[]): number | null {
   const label = door.label.toLowerCase()
   const words = door.words.join(' · ')
-  const where = door.kind === 'guide' ? '' : door.where.toLowerCase()
+  const where = door.kind === 'guide' || door.kind === 'builder' ? '' : door.where.toLowerCase()
   let score = 0
   for (const t of tokens) {
     if (label.startsWith(t)) score += LABEL_PREFIX
