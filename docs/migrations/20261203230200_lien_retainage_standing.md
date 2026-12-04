@@ -2,7 +2,7 @@
 
 For one job, whether the Lien desk's Retainage list holds it, and when it does not, why. Punch list #486, finding 873. The owner's answer of 2026-12-03 on how the Lien window's Retainage tab should know: "a read for one job or we can do the other method instead of this, your call".
 
-**Not applied yet.** It is pushed with `supabase db push` right after its PR merges, and read back with `npm run check:migration-drift`.
+**Applied.** On prod: `npm run check:migration-drift` read 1,554 local files and 1,554 remote versions, fully applied, on 2026-12-04 at 08:31 UTC, and this file is the newest of them.
 
 ## Why
 

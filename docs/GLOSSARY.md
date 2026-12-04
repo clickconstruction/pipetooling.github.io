@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-03
+last_updated: 2026-12-04
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -2678,6 +2678,7 @@ Since v2.9272 the pill waits the same way while the permits skim's answer bar is
 Since v2.8875 on a phone the pill also waits while the page is held still by the app's one scroll lock (`subscribeBodyScrollLock` in `bodyScrollLock.ts`), which is while any window is open, hand-made or not, and a phone sheet keeps its own rule.
 Since v2.9297 on a page inside the Layout the plain *A new version is ready* is the **update line**, one more line above the app's bar in the page's flow (`UpdateLine` over `updateLine.ts`), which pushes the page down by its own height, covers nothing and stays where it is behind a window.
 The pill is still drawn for the warning over typed words, for *Updating…* and on a page with no Layout, such as sign-in or a signing page, and the stands and waits above are that pill's (`updateSurfaces`).
+The waits that held the plain pill back on a page inside the Layout, `markPhoneWindowOpen` and `useAnswerBarHoldsUpdatePill`, are left in the code and decide nothing there since v2.9297, since the plain pill is no longer drawn on such a page.
 Since v2.8531 a draft with a person picked and nothing else in it is dropped when the sheet is left (`writeUpDraftStarted`), so the press says *1 not finished* only over a write-up that was begun.
 The press took the place of the Dashboard's **HR Report** card, retired in v2.8174.
 A formal **Writeup** on People, Paperwork is a different paper, built by the office from a template.
