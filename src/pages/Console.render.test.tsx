@@ -10,7 +10,8 @@ import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
 import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
-const { auth, build, io, market, sales } = vi.hoisted(() => ({
+const { auth, build, collect, io, market, sales } = vi.hoisted(() => ({
+  collect: { loadLienReleasesOwed: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn() },
   market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
   sales: { loadBidFollowupRows: vi.fn(), loadContractNudgeSummary: vi.fn() },
@@ -25,6 +26,7 @@ vi.mock('../hooks/useAuth', async () => {
 })
 vi.mock('../lib/prospects/funnelOverviewIo', () => io)
 vi.mock('../lib/jobs/zzTestJobSwitch', () => ({ useZzTestJobsHidden: () => false }))
+vi.mock('../hooks/useLienReleasesOwedNudge', () => ({ loadLienReleasesOwed: collect.loadLienReleasesOwed }))
 vi.mock('../hooks/usePendingHoursApprovalsNudge', () => ({ loadPendingHoursApprovals: build.loadPendingHoursApprovals }))
 vi.mock('../hooks/usePriceRequestsLateNudge', () => ({ loadPriceRequestsLate: market.loadPriceRequestsLate }))
 vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: market.loadBidAuditsPending }))
@@ -49,6 +51,7 @@ async function settled(hiring = true) {
     expect(text('console-people-sales.chase-count')).toBe('2')
     expect(text('console-people-market.price-count')).toBe('3')
     expect(text('console-people-build.hours-count')).toBe('12')
+    expect(text('console-people-collect.release-count')).toBe('3')
   })
 }
 
@@ -69,7 +72,8 @@ beforeEach(() => {
   })
   io.loadRollCounts.mockResolvedValue({ licensed: 700, journeymen: 300 })
   io.loadHiringCounts.mockResolvedValue({ screen: 6, interview: 2, tryout: 1, hired: 1, byRole: [], lastAddedIso: null })
-  for (const fn of [...Object.values(build), ...Object.values(market), ...Object.values(sales)]) fn.mockReset()
+  for (const fn of [...Object.values(build), ...Object.values(collect), ...Object.values(market), ...Object.values(sales)]) fn.mockReset()
+  collect.loadLienReleasesOwed.mockResolvedValue({ owed: { count: 3, total: 0, jobIds: ['a', 'b'] }, queue: [] })
   build.loadPendingHoursApprovals.mockResolvedValue({ sessions: 12, totalHours: 96, people: 4, oldestAgeDays: 7, oldestWorkDate: '2026-11-27' })
   market.loadPriceRequestsLate.mockResolvedValue({ count: 3, first: { bidId: 'b1', bidLabel: 'BP100', project: 'ZZ Test job', house: 'ZZ Supply', daysLate: 5 } })
   market.loadBidAuditsPending.mockResolvedValue({ pending: 4, anyAudits: true, questions: 2, plansAsks: { count: 0, first: null } })
@@ -100,8 +104,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('150 waiting')
-    expect(text('console-tile-people')).toContain('Across 12 steps')
+    expect(text('console-tile-people')).toContain('153 waiting')
+    expect(text('console-tile-people')).toContain('Across 13 steps')
 
     // Each part is read once on opening, and the heavy read by band is never asked for.
     expect(io.loadPermitCounts).toHaveBeenCalledTimes(1)
@@ -161,12 +165,15 @@ describe('The Console', () => {
     expect(hours.textContent).toContain('From 4 people.')
     expect(within(hours).getByRole('link').getAttribute('href')).toBe('/people?tab=hours&approvals=1')
     expect(build.loadPendingHoursApprovals).toHaveBeenCalledTimes(1)
+    expect(text('console-people-collect.release')).toContain('releases owed')
+    expect(text('console-people-collect.release')).toContain('On 2 jobs.')
+    expect(collect.loadLienReleasesOwed).toHaveBeenCalledTimes(1)
     const crew = screen.getByTestId('console-people-build.crew')
     expect(crew.textContent).toContain('Not read here yet')
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('12 of the chain’s')
+    expect(text('console-read-here')).toContain('13 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })

@@ -2379,6 +2379,7 @@ A line is **read here** when the page gives its reader a read, and since v2.9321
 Since v2.9324 two lines of the Sales band are read here too (`consoleSales.ts`): **GCs to call** is the builders with a promised call that is due (`bidFollowupsDue`), and **papers waiting on a signature** is the live jobs whose agreement is sent and not signed (`summarizeContractNudge`).
 Since v2.9326 two lines of the Market band are read here (`consoleMarket.ts`): **price requests to chase** is the price requests past the date asked for with nothing in (`loadPriceRequestsLate`), and **robot bids to audit** is the robot bids a person can judge now (`loadBidAuditsPending`).
 Since v2.9328 one line of the Build band is read here (`consoleBuild.ts`): **time cards to approve** is the closed clock sessions that wait on approval (`count_pending_clock_session_approvals`).
+Since v2.9330 one line of the Collect band is read here (`consoleCollect.ts`): **releases owed** is the conditional lien releases whose money has landed and whose unconditional release is not issued (`loadLienReleasesOwed`).
 A line the app counts on another page and the Console does not read yet says *Not read here yet* on the people's side and *Not read yet* on the robots', and keeps its door.
 A step behind a door the reader does not hold on Prospects is **closed**: the Overview's words, no count and no door.
 A reader **folds** a band to its bar with a press, and the device keeps the folded bands (`console_folded_bands_v1`).
