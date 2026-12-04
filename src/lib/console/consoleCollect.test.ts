@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import { CONSOLE_CHAIN, CONSOLE_READERS } from './consoleChain'
 import { sideKey } from './consoleLoad'
-import { COLLECT_READERS, COLLECT_STEPS, collectSides, releasesRead } from './consoleCollect'
+import { COLLECT_READERS, COLLECT_STEPS, bankRead, collectSides, releasesRead } from './consoleCollect'
 import { READ_FAILED_WORDS } from './onceRead'
 
 const words = (text: string | null | undefined): string => (text == null ? '' : plainSentence(text))
@@ -31,10 +31,19 @@ describe('releasesRead', () => {
   })
 })
 
+describe('bankRead', () => {
+  it('counts the bank payments with money still to set against a bill', () => {
+    expect(bankRead(7)).toEqual({ count: 7 })
+    expect(bankRead(0)).toEqual({ count: 0 })
+  })
+})
+
 describe('collectSides', () => {
   it('draws nothing for a read still on its way, and says a failed one could not be read', () => {
-    expect(collectSides({ releases: { status: 'reading' } }).reads.size).toBe(0)
-    expect(collectSides({ releases: { status: 'failed' } }).closed.get('collect.release')).toBe(READ_FAILED_WORDS)
-    expect(collectSides({ releases: { status: 'ok', value: { count: 2, jobIds: ['a'] } } }).reads.get(sideKey('collect.release', 'people'))?.count).toBe(2)
+    expect(collectSides({ bank: { status: 'reading' }, releases: { status: 'reading' } }).reads.size).toBe(0)
+    const sides = collectSides({ bank: { status: 'ok', value: 7 }, releases: { status: 'failed' } })
+    expect(sides.closed.get('collect.release')).toBe(READ_FAILED_WORDS)
+    expect(sides.reads.get(sideKey('collect.bank', 'people'))).toEqual({ count: 7 })
+    expect(collectSides({ bank: { status: 'failed' }, releases: { status: 'ok', value: { count: 2, jobIds: ['a'] } } }).reads.get(sideKey('collect.release', 'people'))?.count).toBe(2)
   })
 })
