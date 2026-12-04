@@ -45,7 +45,7 @@ Timed on prod the same day, as a plain read with the same body: 186 ms for the f
 
 - `SET lock_timeout = '3s'` first. One `CREATE OR REPLACE FUNCTION`, one comment, one revoke, one grant. No lock on a table.
 - Idempotent: a second run changes nothing.
-- Nothing on `main` calls the function, so the push changes no screen.
+- Nothing on `main` called the function at the push, so the push changed no screen. Since v2.9322 Builders' People side calls it through `loadBuilderContacts` (`src/lib/research/permitResearchIo.ts`), and since v2.9323 the header's search does, once a session (`personSearchIo.ts`).
 
 ## Tested
 
