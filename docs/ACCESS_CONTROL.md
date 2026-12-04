@@ -2342,7 +2342,9 @@ A training-mode account cannot sign, since starting a paper is a write.
 
 ### A held check — the record (v2.9344, `20261204140200_held_check_tables.sql`)
 - **What**: `held_checks` and `held_check_lines` keep a check that is held for its bills until the bank makes it good (punch list #437, piece 3).
-  Nothing reads them to count a payment, chase a bill or release a lien yet.
+  Nothing reads them to chase a bill or release a lien yet.
+  Since v2.9348 (`20261204141600_held_check_count.sql`) the count writes a held check's payments with nobody signed in, from a trigger on `mercury_transactions`, a trigger on `held_checks` and the daily `count_held_checks()`, which answers a `dev` and the service role alone.
+  `count_held_check_now()` is `master_technician`, `controller` and `dev` only, with a typed reason.
 - **Who reads**: a line is read by whoever reads its bill, since its policy asks the bill table (`jobs_ledger_invoices`) under the caller's own rules.
   So office staff (`is_office_staff()`) read every line and a `primary` reads the lines on the bills of their own jobs.
   A check is read by office staff and by whoever reads one of its lines.
