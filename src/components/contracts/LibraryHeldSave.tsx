@@ -23,13 +23,14 @@ const press: CSSProperties = {
  * The panel of a save that was held because the paper was saved again since the form opened (punch list #459,
  * step 5). It says when, and that the form still holds the person's words. **Save mine over that save** writes
  * them: the other save stays in the paper's history. **See both sets of changes** lists what that save changed
- * and what the form's words change, each against the paper as the form opened on it. **Keep mine as a copy**
+ * and what the form's words change, each against the paper as the form opened on it. `theirs` is null for words
+ * typed before that save and kept on the computer: the paper they were typed over is not at hand. **Keep mine as a copy**
  * opens a new paper on the form's words and leaves this paper as the other save left it.
  */
-export function HeldSavePanel({ savedAt, theirs, mine, onSaveOver, onKeepCopy, busy }: { savedAt: string | null; theirs: () => LibraryFormChange[]; mine: () => LibraryFormChange[]; onSaveOver: () => void; onKeepCopy?: () => void; busy?: boolean }) {
+export function HeldSavePanel({ savedAt, theirs, mine, onSaveOver, onKeepCopy, busy }: { savedAt: string | null; theirs: (() => LibraryFormChange[]) | null; mine: () => LibraryFormChange[]; onSaveOver: () => void; onKeepCopy?: () => void; busy?: boolean }) {
   const [both, setBoth] = useState(false)
   const lead = useId()
-  const theirList = both ? theirs() : []
+  const theirList = both && theirs ? theirs() : []
   const myList = both ? mine() : []
   return (
     <div role="group" aria-labelledby={lead} data-held-save style={{ border: '1px solid var(--border-strong)', borderRadius: 8, background: 'var(--bg-amber-100)', padding: '0.65rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
@@ -52,8 +53,16 @@ export function HeldSavePanel({ savedAt, theirs, mine, onSaveOver, onKeepCopy, b
       </div>
       {both ? (
         <div data-held-save-both style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <p style={{ ...note, fontWeight: 600 }}>{HELD_SAVE_WORDS.theirs}</p>
-          {theirList.length > 0 ? <LibraryLostChanges changes={theirList} label={HELD_SAVE_WORDS.theirs} /> : <p style={note}>{HELD_SAVE_WORDS.theirsNothing}</p>}
+          {theirs ? (
+            <>
+              <p style={{ ...note, fontWeight: 600 }}>{HELD_SAVE_WORDS.theirs}</p>
+              {theirList.length > 0 ? <LibraryLostChanges changes={theirList} label={HELD_SAVE_WORDS.theirs} /> : <p style={note}>{HELD_SAVE_WORDS.theirsNothing}</p>}
+            </>
+          ) : (
+            <p data-held-save-theirs-unknown style={note}>
+              {HELD_SAVE_WORDS.theirsUnknown}
+            </p>
+          )}
           <p style={{ ...note, fontWeight: 600 }}>{HELD_SAVE_WORDS.mine}</p>
           {myList.length > 0 ? <LibraryLostChanges changes={myList} label={HELD_SAVE_WORDS.mine} /> : <p style={note}>{HELD_SAVE_WORDS.mineNothing}</p>}
         </div>

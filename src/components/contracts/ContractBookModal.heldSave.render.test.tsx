@@ -93,8 +93,8 @@ const theirs = (over: Partial<ContractBookTemplateDocument> = {}): ContractBookT
 
 const stored = (): TypedWordsStore => JSON.parse(localStorage.getItem(typedWordsStorageKey(SMOKE_AUTH_USER_ID)) ?? '{}') as TypedWordsStore
 
-function openBook(onSaved: () => void = () => {}) {
-  return renderWithProviders(<ContractBookModal open onClose={() => {}} templates={TEMPLATES} templateDocuments={[SITE]} onSaved={onSaved} />)
+function openBook(onSaved: () => void = () => {}, onUnsaved?: (held: boolean) => void, docs: ContractBookTemplateDocument[] = [SITE]) {
+  return renderWithProviders(<ContractBookModal open onClose={() => {}} templates={TEMPLATES} templateDocuments={docs} onSaved={onSaved} onUnsaved={onUnsaved} />)
 }
 const press = (name: string | RegExp) => screen.getByRole('button', { name })
 const editBox = () => document.getElementById('contract-book-edit-library-body') as HTMLTextAreaElement
@@ -223,6 +223,72 @@ describe('a save reads the paper first', () => {
     expect(stored().b1?.aside?.fields.body).toBe('Placeholder words. My line.')
     expect(stored().b1?.live).toBeUndefined()
   })
+
+  it('the copy’s form reads as changed, so it asks before it closes on the words brought over', async () => {
+    const onUnsaved = vi.fn()
+    db.fresh = theirs()
+    openBook(() => {}, onUnsaved)
+    editAndSave('Placeholder words. My line.')
+    await waitFor(() => expect(held()).not.toBeNull())
+    onUnsaved.mockClear()
+    const lastTold = () => onUnsaved.mock.calls[onUnsaved.mock.calls.length - 1]?.[0] as boolean | undefined
+    fireEvent.click(press(HELD_SAVE_WORDS.keepCopy))
+    await waitFor(() => expect(addBox()?.value).toBe('Placeholder words. My line.'))
+    // Once the new form has drawn, the window round it is told it holds words that are not saved.
+    await waitFor(() => expect(lastTold()).toBe(true))
+    // And it stays so: the words brought over are the copy's change, not where it starts.
+    await new Promise((done) => setTimeout(done, 30))
+    expect(lastTold()).toBe(true)
+  })
+
+  it('a save that changed only a tag is held too, though the words are the same', async () => {
+    db.fresh = theirs({ book_body_html: SITE.book_body_html, tags: ['north'] })
+    openBook()
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.change(screen.getByLabelText('Canonical document URL (optional)'), { target: { value: 'https://example.com/paper' } })
+    fireEvent.click(press('Save'))
+    await waitFor(() => expect(held()).not.toBeNull())
+    expect(saves()).toHaveLength(0)
+  })
+})
+
+describe('words kept on the computer, typed before the paper was saved again', () => {
+  const NEWER = { ...SITE, book_body_html: 'Placeholder words. Their line.', updated_at: THEIRS }
+  const keep = (slot: 'live' | 'aside') => {
+    const words = { fields: { name: SITE.document_name, body: 'Placeholder words. My older line.', format: 'plain', tags: '', audience: 'staff', secrecy: false, link: '', versionDate: '' }, keptAt: '2026-12-01T10:00:00.000Z', paperStamp: OPENED }
+    localStorage.setItem(typedWordsStorageKey(SMOKE_AUTH_USER_ID), JSON.stringify({ b1: slot === 'live' ? { live: words } : { aside: { ...words, asideAt: new Date().toISOString() } } }))
+  }
+
+  it('Bring my words back, then Save: held, and it says why that save’s changes are not listed', async () => {
+    keep('aside')
+    db.fresh = NEWER
+    openBook(() => {}, undefined, [NEWER])
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    fireEvent.click(press(/Bring my words back/))
+    expect(editBox().value).toBe('Placeholder words. My older line.')
+    fireEvent.click(press('Save'))
+    await waitFor(() => expect(held()).not.toBeNull())
+    expect(saves()).toHaveLength(0)
+    fireEvent.click(within(held()!).getByRole('button', { name: HELD_SAVE_WORDS.seeBoth }))
+    expect(held()!.querySelector('[data-held-save-theirs-unknown]')?.textContent).toBe(HELD_SAVE_WORDS.theirsUnknown)
+    expect(held()!.textContent).toContain(HELD_SAVE_WORDS.mine)
+    // The press still writes them, over the save that was shown.
+    fireEvent.click(within(held()!).getByRole('button', { name: HELD_SAVE_WORDS.saveOver }))
+    await waitFor(() => expect(saves()).toHaveLength(1))
+  })
+
+  it('an Edit that opens on them is held the same way, and a typed letter keeps the stamp they were typed over', async () => {
+    keep('live')
+    db.fresh = NEWER
+    const { unmount } = openBook(() => {}, undefined, [NEWER])
+    fireEvent.click(press('Edit ZZ Test site rules'))
+    type('Placeholder words. My older line, and more.')
+    fireEvent.click(press('Save'))
+    await waitFor(() => expect(held()).not.toBeNull())
+    expect(saves()).toHaveLength(0)
+    unmount()
+    expect(stored().b1?.live?.paperStamp).toBe(OPENED)
+  })
 })
 
 describe('a save that does not land', () => {
@@ -251,6 +317,33 @@ describe('a save that does not land', () => {
     await screen.findByText(SAVE_NOT_SENT_WORDS.offline)
     unmount()
     expect(stored().b1?.live?.fields.body).toBe('Placeholder words. My line.')
+  })
+
+  it('is never tried again by itself when the signal comes back: the press is the person’s', async () => {
+    db.fresh = { ...SITE }
+    db.rpcError = new TypeError('Failed to fetch')
+    openBook()
+    editAndSave('Placeholder words. My line.')
+    await screen.findByText(SAVE_NOT_SENT_WORDS.offline)
+    db.rpcError = null
+    window.dispatchEvent(new Event('online'))
+    await new Promise((done) => setTimeout(done, 30))
+    expect(saves()).toHaveLength(1)
+    expect(editBox().value).toBe('Placeholder words. My line.')
+  })
+
+  it('Retry after Save mine over that save tries the same save, and is not held again', async () => {
+    db.fresh = theirs()
+    openBook()
+    editAndSave('Placeholder words. My line.')
+    await waitFor(() => expect(held()).not.toBeNull())
+    db.rpcError = new TypeError('Failed to fetch')
+    fireEvent.click(press(HELD_SAVE_WORDS.saveOver))
+    await screen.findByText(SAVE_NOT_SENT_WORDS.offline)
+    db.rpcError = null
+    fireEvent.click(press('Retry'))
+    await waitFor(() => expect(document.querySelector('[data-testid="contract-book-edit-form"]')).toBeNull())
+    expect(saves()).toHaveLength(2)
   })
 
   it('a refusal says its reason and offers no Retry', async () => {

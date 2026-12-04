@@ -178,13 +178,19 @@ A panel above **Save** says when the paper was saved. It has three presses.
 
 The history keeps the other save's name, words and version date. It does not keep its tags or its link. Press **See both sets of changes** first to read those.
 
+A save that changed only a tag, a link or a tick holds your save too.
+
+Words you bring back may be older than the paper's last save. Your save is held then too. The panel lists what your words change in the paper as it stands.
+
+A copy opened by **Keep mine as a copy** is not saved yet. The library asks before it closes on it.
+
 ## Save with no signal
 
 A save needs a signal. With none, the form stays open and keeps your words.
 
 A line under the form says **Not saved**. Press {{button:outline|Retry}} when the signal is back.
 
-The form also tries once by itself when the signal comes back.
+The app never saves again by itself. The press is yours.
 
 A save the app refuses shows its reason. It offers no **Retry**.
 
