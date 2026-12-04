@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useConsoleMarketReads } from '../hooks/useConsoleMarketReads'
 import { useConsoleSalesReads } from '../hooks/useConsoleSalesReads'
 import { useFunnelCounts } from '../hooks/useFunnelCounts'
 import { useIsNarrowScreen } from '../hooks/useIsNarrowScreen'
@@ -19,6 +20,7 @@ import { ConsoleChart } from '../components/console/ConsoleChart'
 import type { ConsoleBandKey } from '../lib/console/consoleChain'
 import { FUNNEL_READERS, funnelSides } from '../lib/console/consoleFunnels'
 import { peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
+import { MARKET_READERS, marketSides } from '../lib/console/consoleMarket'
 import { SALES_READERS, salesSides } from '../lib/console/consoleSales'
 import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords, toggleFolded } from '../lib/console/consoleView'
 
@@ -29,15 +31,15 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  *
  * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
  * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), and
- * two lines of the Sales band, each through the read its own page makes (`useConsoleSalesReads`), so no two
- * pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
+ * two lines each of the Market and Sales bands, each through the read its own page makes
+ * (`useConsoleMarketReads`, `useConsoleSalesReads`), so no two pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *
  * Still to come on this card: the Bridge's dollars a week on its five bands and its narrowest step in red, each
  * desk's top line, the rest of the people's side, the robots' side, and the tab in the Bridge's row.
  */
 
-const WIRED: ReadonlySet<string> = new Set<string>([...FUNNEL_READERS, ...SALES_READERS])
+const WIRED: ReadonlySet<string> = new Set<string>([...FUNNEL_READERS, ...MARKET_READERS, ...SALES_READERS])
 
 const tile: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', minWidth: 0 }
 const tileLabel: CSSProperties = { fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }
@@ -99,21 +101,24 @@ export default function Console() {
 
   const snapshot = useFunnelCounts()
   const failedParts = useMemo(() => FUNNEL_PARTS.filter((part) => partsHeld.includes(part) && snapshot.parts[part].failure != null), [snapshot, partsHeld])
-  // The Sales band's own reads: one of each on opening, through the read each line's own page makes.
+  // The Market and Sales bands' own reads: one of each on opening, through the read each line's own page makes.
+  const market = useConsoleMarketReads(allowed)
   const sales = useConsoleSalesReads(allowed, hideZz)
-  const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? sales.failure
+  const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure
+  const retryMarket = market.retry
   const retrySales = sales.retry
   const retry = useCallback(() => {
+    retryMarket()
     retrySales()
     if (!userId) return
     for (const part of failedParts) void readFunnelPart(part, { userId, hideZz })
-  }, [failedParts, userId, hideZz, retrySales])
+  }, [failedParts, userId, hideZz, retryMarket, retrySales])
 
   const view = useMemo(() => {
     const sides = funnelSides(snapshot.counts, doors, Date.now(), new Set(failedParts))
-    const bridge = salesSides(sales.input)
-    return consoleView({ reads: new Map([...sides.reads, ...bridge.reads]), wired: WIRED, ratios: sides.ratios, closed: new Map([...sides.closed, ...bridge.closed]) })
-  }, [snapshot.counts, doors, failedParts, sales.input])
+    const bands = [sides, marketSides(market.input), salesSides(sales.input)]
+    return consoleView({ reads: new Map(bands.flatMap((b) => [...b.reads])), wired: WIRED, ratios: sides.ratios, closed: new Map(bands.flatMap((b) => [...b.closed])) })
+  }, [snapshot.counts, doors, failedParts, market.input, sales.input])
 
   const [folded, setFolded] = useState<ConsoleBandKey[]>(readFolded)
   const keep = useCallback((next: ConsoleBandKey[]) => {

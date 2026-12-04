@@ -2376,6 +2376,7 @@ A line with no reader says so: *No count yet* on the people's side and *Not read
 **The Console** (`/console`, v2.9321, `src/pages/Console.tsx`) is the owner's and a dev's page that draws the chain as one chart, opened by its address or the search until its tab joins the Bridge's row.
 A line is **read here** when the page gives its reader a read, and since v2.9321 the seven people's lines of the Prospects, Hires and Subs bands are, through Prospects → Overview's own counts (`consoleFunnels.ts`).
 Since v2.9324 two lines of the Sales band are read here too (`consoleSales.ts`): **GCs to call** is the builders with a promised call that is due (`bidFollowupsDue`), and **papers waiting on a signature** is the live jobs whose agreement is sent and not signed (`summarizeContractNudge`).
+Since v2.9326 two lines of the Market band are read here (`consoleMarket.ts`): **price requests to chase** is the price requests past the date asked for with nothing in (`loadPriceRequestsLate`), and **robot bids to audit** is the robot bids a person can judge now (`loadBidAuditsPending`).
 A line the app counts on another page and the Console does not read yet says *Not read here yet* on the people's side and *Not read yet* on the robots', and keeps its door.
 A step behind a door the reader does not hold on Prospects is **closed**: the Overview's words, no count and no door.
 A reader **folds** a band to its bar with a press, and the device keeps the folded bands (`console_folded_bands_v1`).

@@ -52,10 +52,12 @@ A side with no number says why in words.
 - *Not read here yet* means another page counts this line. The press still opens that page.
 - *Reading…* means the count is on its way.
 
-Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines of the Sales band. A line above the chart says how many lines are read so far.
+Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines each of the Market and Sales bands. A line above the chart says how many lines are read so far.
 
-## The two Sales lines
+## The Market and Sales lines
 
+- **Price requests to chase** counts the price requests past the date asked for with nothing in.
+- **Robot bids to audit** counts the robot bids you can judge now. The line also says how many robot questions wait on an answer.
 - **GCs to call** counts the builders with a promised call that is due. A call is promised when someone picks a day to call again.
 - **Papers waiting on a signature** counts the jobs whose agreement is sent and not signed. The line also says how many were sent 7 days ago or more.
 
