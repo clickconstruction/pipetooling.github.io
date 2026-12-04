@@ -6811,3 +6811,23 @@ describe('LienDesk affidavits · the path reads the notices on record (punch lis
     expect(document.body.textContent).not.toContain('opens when the notice is mailed')
   })
 })
+
+describe('LienDesk · Date leads with the to-do rows by the day (v2.9337, punch list #460, calls 1 and 10)', () => {
+  it('By date draws the rows To do has, under heads by the day, above its own list', async () => {
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650)} initialKind="next" />)
+    await settle()
+    const keys = () => [...document.querySelectorAll('[data-lien-next-up-row]')].map((el) => el.getAttribute('data-lien-next-up-row')).sort()
+    const toDo = keys()
+    expect(toDo.length).toBeGreaterThan(0)
+    expect(document.querySelector('[data-lien-date-to-do]')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'By date' }))
+    await settle()
+    const top = document.querySelector('[data-lien-cal-list] [data-lien-date-to-do]') as HTMLElement
+    expect(top).toBeTruthy()
+    expect(top.querySelector('section[data-lien-next-up-day]')).toBeTruthy()
+    expect(top.querySelector('[data-lien-next-up-section]')).toBeNull()
+    // One list, two views: the same rows, none missing and none twice.
+    expect(keys()).toEqual(toDo)
+  })
+})
+

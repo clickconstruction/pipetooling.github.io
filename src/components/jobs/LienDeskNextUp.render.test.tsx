@@ -1081,3 +1081,59 @@ describe('LienDeskNextUp · the chip says the paper in plain words (v2.9335, pun
     expect(drawn.style.gridTemplateColumns.startsWith(`${LIEN_ROW_PAPER_WIDTH_PX}px `)).toBe(true)
   })
 })
+
+describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, calls 1 and 10)', () => {
+  const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
+  const list: LienNextUpRow[] = [
+    row({ key: 'notice:n1', jobId: 'n1', title: '711 · ZZ Test Elm Park', dueOn: '2026-12-15', daysLeft: 11, why }),
+    row({ key: 'notice:n2', jobId: 'n2', title: '712 · ZZ Test Birch Street', dueOn: '2026-12-15', daysLeft: 11, action: 'approve', button: null, why: 'Sent for approval.' }),
+    row({ key: 'release:r1', kind: 'release', jobId: 'r1', title: '713 · ZZ Test Pine Street', dueOn: '2026-12-04', daysLeft: 0, action: 'make_release', button: 'Make the release', why: 'The release is due today.' }),
+    row({ key: 'affidavit:a1', kind: 'affidavit', jobId: 'a1', title: '714 · ZZ Test Oak Bend', dueOn: '2026-11-16', daysLeft: -18, action: 'note_missed', button: 'Choose how to close it', why: 'The lien day passed with nothing filed.' }),
+    row({ key: 'courtesy:c1', jobId: 'c1', title: '715 · ZZ Test Dogwood', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the reminder', why: 'A plain reminder is next.' }),
+  ]
+  const heads = () => [...document.querySelectorAll('section[data-lien-next-up-day]')].map((s) => [s.getAttribute('data-lien-next-up-day'), s.getAttribute('aria-label')])
+  const keysUnder = (day: string) => [...document.querySelectorAll(`section[data-lien-next-up-day="${day}"] [data-lien-next-up-row]`)].map((el) => el.getAttribute('data-lien-next-up-row'))
+
+  it('a computer reads a section a day, today first and the undated last, each row under exactly one head', () => {
+    render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byDate onAct={vi.fn()} />)
+    expect(heads()).toEqual([['today', 'Today'], ['next', 'By Dec 15'], ['passed', 'The day has passed'], ['none', 'No legal day']])
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(list.length)
+    // A day's rows to act on lead, and the one that waits on someone else follows under the same head.
+    expect(keysUnder('next')).toEqual(['notice:n1', 'notice:n2'])
+    const head = document.querySelector('section[data-lien-next-up-day="next"] [data-lien-next-up-group-head]') as HTMLElement
+    expect(head.textContent).toBe('By Dec 15 · 1 paper, 1 more waits')
+    expect(document.querySelector('section[data-lien-next-up-day="next"] [data-lien-next-up-section-sub]')!.textContent).toBe('The next legal day after this week.')
+    // No section by what you do is drawn.
+    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+  })
+
+  it('a row keeps To do’s shape: its paper, its sentence with the value apart, and its one press', () => {
+    const onAct = vi.fn()
+    render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byDate onAct={onAct} />)
+    const drawn = document.querySelector('[data-lien-next-up-row="notice:n1"]') as HTMLElement
+    expect(drawn.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Monthly notice')
+    const sentence = drawn.querySelector('[data-lien-next-up-why]') as HTMLElement
+    expect(sentence.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
+    expect([...sentence.querySelectorAll('[data-value="worked-out"]')].map((b) => b.textContent)).toEqual(['September 2026'])
+    fireEvent.click(within(drawn).getByRole('button', { name: 'Open the notice' }))
+    expect(onAct.mock.calls[0]![0].key).toBe('notice:n1')
+  })
+
+  it('by the day wins over by what you do, so Date never draws To do’s sections', () => {
+    render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byAct byDate onAct={vi.fn()} />)
+    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+    expect(heads()).toHaveLength(4)
+  })
+
+  it('a phone reads the same days in its two columns, each row with its sentence and no dots', () => {
+    render(<LienDeskNextUp rows={list} loading={false} isMobile byDate onAct={vi.fn()} amountFor={() => 1200} />)
+    expect(heads()).toEqual([['today', 'Today'], ['next', 'By Dec 15'], ['passed', 'The day has passed'], ['none', 'No legal day']])
+    expect(keysUnder('next')).toEqual(['notice:n1', 'notice:n2'])
+    const drawn = document.querySelector('[data-lien-next-up-row="notice:n1"]') as HTMLElement
+    expect(drawn.getAttribute('data-layout')).toBe('columns')
+    expect(drawn.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
+    expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(list.length)
+  })
+})
+
