@@ -8,7 +8,7 @@ order: 129
 ---
 **The Scoreboard** counts our plumbing permits beside every other plumber's. The page reads the permits of five cities, Austin to San Antonio. The biggest number on the page is our place among those plumbers.
 
-1. Open the Scoreboard. Press ⌘K or Ctrl+K and type *scoreboard*. The page's address is `/scoreboard`.
+1. Open the Scoreboard. Press **The Scoreboard** in the row of tabs on [the Bridge](/bridge). You can also press ⌘K or Ctrl+K and type *scoreboard*. The page's address is `/scoreboard`.
 2. Read **Our place**. The number is where we stand among the plumbers the cities name.
 3. Read **The next place up**. The line says how many more permits pass the plumber ahead of us.
 4. Read the list under the chips. The list runs from first place down to us.

@@ -34,7 +34,7 @@ afterEach(() => {
 })
 
 describe('BridgeSisterTabs', () => {
-  it.each<UserRole>(['dev', 'master_technician'])('draws The Bridge, then The Punch list, as links for %s', (role) => {
+  it.each<UserRole>(['dev', 'master_technician'])('draws The Bridge, The Scoreboard, then The Punch list, as links for %s', (role) => {
     setScreen(false)
     renderWithProviders(<BridgeSisterTabs role={role} />, { route: '/bridge' })
     // first paint
@@ -42,6 +42,7 @@ describe('BridgeSisterTabs', () => {
     const links = within(row).getAllByRole('link')
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['The Bridge', '/bridge'],
+      ['The Scoreboard', '/scoreboard'],
       ['The Punch list', '/punch-list'],
     ])
   })
@@ -75,6 +76,18 @@ describe('BridgeSisterTabs', () => {
     expect(screen.getByRole('link', { name: 'The Bridge' }).getAttribute('href')).toBe('/bridge')
   })
 
+  it('on The Scoreboard lights its tab, the second, as the one heading (punch list #466, step 3)', () => {
+    setScreen(false)
+    renderWithProviders(<BridgeSisterTabs role="master_technician" />, { route: '/scoreboard' })
+    // first paint
+    const score = screen.getByRole('link', { name: 'The Scoreboard' })
+    expect(score.getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'The Bridge' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'The Punch list' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getAllByRole('heading')).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1 }).contains(score)).toBe(true)
+  })
+
   it('on a phone drops The, keeps the whole name for a screen reader, and stands a fingertip tall on one line', () => {
     setScreen(true)
     renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/bridge' })
@@ -83,8 +96,8 @@ describe('BridgeSisterTabs', () => {
     expect(row.style.flexWrap).toBe('nowrap')
     expect(row.style.overflowX).toBe('')
     const links = within(row).getAllByRole('link')
-    expect(links.map((a) => a.textContent)).toEqual(['Bridge', 'Punch list'])
-    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(['The Bridge', 'The Punch list'])
+    expect(links.map((a) => a.textContent)).toEqual(['Bridge', 'Scoreboard', 'Punch list'])
+    expect(links.map((a) => a.getAttribute('aria-label'))).toEqual(['The Bridge', 'The Scoreboard', 'The Punch list'])
     for (const a of links) {
       expect(a.style.minHeight).toBe(`${PHONE_PRESS_MIN_HEIGHT}px`)
       expect(a.style.boxSizing).toBe('border-box')
@@ -100,7 +113,7 @@ describe('BridgeSisterTabs', () => {
   })
 
   it.each<UserRole | null>(['assistant', 'controller', 'estimator', 'superintendent', 'primary', 'helpers', 'subcontractor', null])(
-    'draws nothing for %s, who opens neither page',
+    'draws nothing for %s, who opens none of the pages',
     (role) => {
       setScreen(false)
       renderWithProviders(<BridgeSisterTabs role={role} />, { route: '/bridge' })

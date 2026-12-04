@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties, type Rea
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useIsNarrowScreen } from '../hooks/useIsNarrowScreen'
-import { isOwnerOrDev } from '../lib/doorRoles'
+import { canOpenScoreboard } from '../lib/scoreboard/scoreboardAccess'
 import { pageGate } from '../lib/roleGate'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../components/OfflineRetryPanel'
+import { BridgeSisterTabs } from '../components/bridge/BridgeSisterTabs'
 import { EmptyState } from '../components/EmptyState'
 import { ValueSentence, WorkedOutValue } from '../components/valuesInPlace/ValuesInPlace'
 import { NO_OUR_NAMES, OUR_NAMES_CARD, OUR_NAMES_TAB, ourNameKeys, type OurNames } from '../lib/research/ourNames'
@@ -125,7 +126,7 @@ export default function Scoreboard() {
   const { user, role, loading: authLoading } = useAuth()
   const phone = useIsNarrowScreen()
   const todayYmd = useMemo(() => todayYmdInAppTz(), [])
-  const allowed = isOwnerOrDev(role) && !!user?.id
+  const allowed = canOpenScoreboard(role) && !!user?.id
 
   // undefined while the read is out, null before the function is on the database.
   const [doc, setDoc] = useState<ScoreboardDoc | null | undefined>(undefined)
@@ -169,7 +170,7 @@ export default function Scoreboard() {
   }, [lists, ourKeys, todayYmd, measure, span, ourName, city])
 
   // A hard load waits for the role before it decides (`pageGate`), as the Bridge does.
-  const gate = pageGate({ loading: authLoading, user, role }, (r) => isOwnerOrDev(r))
+  const gate = pageGate({ loading: authLoading, user, role }, (r) => canOpenScoreboard(r))
   if (gate === 'wait') return null
   if (gate === 'away') return <Navigate to="/dashboard" replace />
 
@@ -190,7 +191,8 @@ export default function Scoreboard() {
 
   return (
     <div style={{ padding: '0.25rem 0 3rem' }} data-testid="scoreboard-page">
-      <h1 style={{ margin: '0 0 0.15rem', fontSize: '1.25rem' }}>The Scoreboard</h1>
+      {/* The row of tabs is the first thing the page draws, and its lit tab is the page's one heading (punch list #466, step 3). */}
+      <BridgeSisterTabs role={role} />
       <p style={{ ...small, color: 'var(--text-muted)', margin: '0 0 0.7rem' }}>Our plumbing permits beside every other plumber’s, Austin to San Antonio.</p>
 
       <OfflineRetryPanel surface="scoreboard" failure={failure} onRetry={load} idempotent />
