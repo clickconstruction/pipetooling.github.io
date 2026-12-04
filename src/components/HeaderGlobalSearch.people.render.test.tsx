@@ -66,8 +66,8 @@ beforeEach(() => {
   localStorage.clear()
   io.loadBuildersForSearch.mockReset().mockResolvedValue([{ key: 'whitlockhomes', name: 'Whitlock Homes', permits: 40, cities: ['Austin'] }])
   io.loadPeopleForSearch.mockReset().mockResolvedValue([
-    { key: 'danawhitlock', name: 'Dana Whitlock', permits: 11, companies: ['Sable Creek Construction', 'Halden Commercial', 'Juniper Ridge Partners'] },
-    { key: 'omarreyes', name: 'Omar Reyes', permits: 4, companies: ['Halden Commercial'] },
+    { key: 'danawhitlock', name: 'Dana Whitlock', permits: 11, companies: ['Sable Creek Construction', 'Halden Commercial', 'Juniper Ridge Partners'], companyKeys: ['sablecreekconstruction', 'haldencommercial', 'juniperridgepartners'] },
+    { key: 'omarreyes', name: 'Omar Reyes', permits: 4, companies: ['Halden Commercial'], companyKeys: ['haldencommercial'] },
   ])
 })
 

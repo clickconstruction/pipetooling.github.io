@@ -12,11 +12,11 @@ import { canSearchBuilders } from './builderSearch'
 import { personProfileHref } from './permitsLink'
 
 /** A person as the search reads them: their key, their name, and how much of them the permits hold. */
-export type PersonSearchRow = { key: string; name: string; permits: number; companies: readonly string[] }
+export type PersonSearchRow = { key: string; name: string; permits: number; companies: readonly string[]; /** The same companies by their keys, in the same order. */ companyKeys: readonly string[] }
 
 /** The people on the lines as the search keeps them. The company's name is the line's own, so the read needs no other. */
 export function personSearchRows(lines: readonly ContactLine[]): PersonSearchRow[] {
-  return peopleOf(lines, [], new Map()).map((p) => ({ key: p.key, name: p.name, permits: p.permits, companies: p.companies.map((c) => c.name) }))
+  return peopleOf(lines, [], new Map()).map((p) => ({ key: p.key, name: p.name, permits: p.permits, companies: p.companies.map((c) => c.name), companyKeys: p.companies.map((c) => c.key) }))
 }
 
 /** The door's muted line: *Permits · People · 11 permits, files for 3 companies*, or the one company by name. */

@@ -28,6 +28,7 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { MarkPill, OursPill } from './BuilderPills'
 import { GoogleSearchPress } from './GoogleSearchPress'
 import { PermitAskFor } from './PermitAskFor'
+import { FilerAlsoFiles } from './FilerAlsoFiles'
 
 /**
  * A company's profile (punch list #465, step 2): everything the Permits tab holds about one name, on one page
@@ -189,6 +190,7 @@ export function PermitBuilderProfile({
                     {people.slice(0, 3).map((f) => (
                       <div key={f.name}>
                         <ValueSentence text={filerWords(f, permits.length)} />
+                        <FilerAlsoFiles filer={f.name} companyKey={row.key} readerId={authUserId} />
                       </div>
                     ))}
                   </div>

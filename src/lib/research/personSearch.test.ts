@@ -18,8 +18,8 @@ const page: Door = { id: 'page:/prospects?tab=permits', kind: 'page', label: 'Pe
 describe('people in the search (punch list #465, way in 4)', () => {
   it('keeps the People side\'s own people, each with the companies on their lines', () => {
     expect(ROWS).toEqual([
-      { key: 'omarreyes', name: 'Omar Reyes', permits: 1234, companies: ['Halden Commercial Group'] },
-      { key: 'danawhitlock', name: 'Dana Whitlock', permits: 9, companies: ['Sable Creek Construction', 'Halden Commercial Group'] },
+      { key: 'omarreyes', name: 'Omar Reyes', permits: 1234, companies: ['Halden Commercial Group'], companyKeys: ['haldencommercialgroup'] },
+      { key: 'danawhitlock', name: 'Dana Whitlock', permits: 9, companies: ['Sable Creek Construction', 'Halden Commercial Group'], companyKeys: ['sablecreekconstruction', 'haldencommercialgroup'] },
     ])
   })
 
