@@ -34294,6 +34294,7 @@ export type Database = {
           email: string | null
           end_date: string | null
           id: string
+          individual_contractor: boolean
           kind: string
           license: string | null
           license_asked: boolean
@@ -34315,6 +34316,7 @@ export type Database = {
           email?: string | null
           end_date?: string | null
           id?: string
+          individual_contractor?: boolean
           kind: string
           license?: string | null
           license_asked?: boolean
@@ -34335,6 +34337,7 @@ export type Database = {
           email?: string | null
           end_date?: string | null
           id?: string
+          individual_contractor?: boolean
           kind?: string
           license?: string | null
           license_asked?: boolean
