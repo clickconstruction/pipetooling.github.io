@@ -16,7 +16,7 @@ beforeEach(() => {
 describe('the people for the search, read once a session', () => {
   it('reads every city once for a reader and hands the same answer after', async () => {
     const first = await loadPeopleForSearch('u1')
-    expect(first).toEqual([{ key: 'danawhitlock', name: 'Dana Whitlock', permits: 6, companies: ['Sable Creek Construction'] }])
+    expect(first).toEqual([{ key: 'danawhitlock', name: 'Dana Whitlock', permits: 6, companies: ['Sable Creek Construction'], companyKeys: ['sablecreekconstruction'] }])
     expect(await loadPeopleForSearch('u1')).toBe(first)
     expect(io.loadBuilderContacts).toHaveBeenCalledTimes(1)
     expect(io.loadBuilderContacts).toHaveBeenCalledWith(RESEARCH_CITIES)
