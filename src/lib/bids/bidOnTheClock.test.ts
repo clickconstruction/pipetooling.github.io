@@ -54,6 +54,9 @@ describe('bidOnTheClockCountWords', () => {
     expect(bidOnTheClockCountWords([{ userId: 'a' }])).toBe('1 day kept')
     expect(bidOnTheClockCountWords([{ userId: 'a' }, { userId: 'a' }])).toBe('2 days kept')
     expect(bidOnTheClockCountWords([{ userId: 'a' }, { userId: 'b' }, { userId: 'a' }])).toBe('3 days kept by 2 people')
+    // Hours clocked straight onto the bid are never counted as kept days.
+    expect(bidOnTheClockCountWords([{ userId: 'a', kind: 'clocked' }])).toBe('1 day clocked onto the bid')
+    expect(bidOnTheClockCountWords([{ userId: 'a', kind: 'changed' }, { userId: 'a', kind: 'opened' }, { userId: 'b', kind: 'clocked' }])).toBe('2 days kept and 1 day clocked onto the bid by 2 people')
   })
 })
 

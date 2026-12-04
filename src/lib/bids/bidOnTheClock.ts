@@ -129,11 +129,16 @@ export function bidOnTheClockLines(
   return out.sort((a, b) => (a.workDate === b.workDate ? a.who.localeCompare(b.who) : a.workDate < b.workDate ? 1 : -1))
 }
 
-/** The count under the chip's list: '1 day kept', '4 days kept by 2 people'. A clocked line is a day of its own. */
-export function bidOnTheClockCountWords(lines: ReadonlyArray<Pick<BidOnTheClockLine, 'userId'>>): string {
-  const n = lines.length
+/**
+ * The count under the chip's list: '1 day kept', '4 days kept by 2 people', and with hours clocked straight onto
+ * the bid '2 days kept and 1 day clocked onto the bid by 2 people'. A clocked line is never counted as a kept day.
+ */
+export function bidOnTheClockCountWords(lines: ReadonlyArray<Pick<BidOnTheClockLine, 'userId'> & { kind?: BidOnTheClockKind }>): string {
+  const clocked = lines.filter((l) => l.kind === 'clocked').length
+  const kept = lines.length - clocked
   const people = new Set(lines.map((l) => l.userId)).size
-  const days = `${n.toLocaleString('en-US')} ${n === 1 ? 'day' : 'days'} kept`
+  const count = (n: number, what: string) => `${n.toLocaleString('en-US')} ${n === 1 ? 'day' : 'days'} ${what}`
+  const days = [kept > 0 || clocked === 0 ? count(kept, 'kept') : '', clocked > 0 ? count(clocked, BID_ON_THE_CLOCK_CLOCKED_DID) : ''].filter(Boolean).join(' and ')
   return people > 1 ? `${days} by ${people} people` : days
 }
 
