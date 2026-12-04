@@ -355,11 +355,45 @@ SELECT ps.same('a city not asked for adds nothing, and no city reads nothing',
   || ' ' || (SELECT count(*)::text FROM public.research_builders_v2(NULL)),
   '2:90000:Fern City 0 0');
 
+-- The Scoreboard's read (migration *_scoreboard_permits, punch list #466, step 2): every plumbing permit of the
+-- cities asked for in one value, and the commercial jobs that name a plumber as research_permits names him. Quill
+-- pulls a second permit of the same type on the same day, and one permit names nobody.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key) VALUES
+  ('00000000-0000-0000-0000-0000003021c1', 'San Antonio', 'bed', 'MEP-2', 'Plumbing General Permit', 'plumbing', 'issued', false, 'Plumbing', '9 QUILL CT', '9 quill ct', NULL, CURRENT_DATE - 2, ' Quill Plumbing ', 'quillplumbing'),
+  ('00000000-0000-0000-0000-0000003021c2', 'San Antonio', 'bed', 'MEP-3', 'Plumbing General Permit', 'plumbing', 'issued', false, 'Plumbing', '11 QUILL CT', '11 quill ct', NULL, CURRENT_DATE - 4, '  ', NULL);
+-- A row on a building permit's own number that carries the building's name or company is the applicant's, never a
+-- plumber's. The city's own type rides along, so the page decides what a sprinkler permit counts for.
+SELECT ps.same('the Scoreboard reads every plumbing permit, grouped, and says which carry the building''s own applicant',
+  (SELECT string_agg(COALESCE(e->>1, '-') || ':' || (e->>2) || ':' || (CURRENT_DATE - (e->>3)::date) || ':' || (e->>4) || 'x' || (e->>5), ' ' ORDER BY COALESCE(e->>1, '-') COLLATE "C")
+   FROM jsonb_array_elements(public.scoreboard_permits(ARRAY['San Antonio'], CURRENT_DATE - 60)->'permits') e),
+  '-:Plumbing General Permit:4:falsex1 Green Arc Irrigation:Plumbing Irrigation Permit:1:falsex1 Ian Holt, Ridgeline Interiors:Plumbing General Permit:5:truex1 Nora Vance, Ridgeline Interiors:Plumbing Irrigation Permit:1:truex1 Otis Reed, Harbor Fitouts:Plumbing General Permit:3:truex1 Quill Plumbing:Plumbing General Permit:2:falsex2');
+SELECT ps.same('its jobs are the commercial permits research_permits names a plumber on, each with its builder',
+  (SELECT string_agg((e->>0) || ':' || (e->>1) || ':' || (CURRENT_DATE - (e->>2)::date) || ':' || COALESCE(e->>3, '-') || ':' || (e->>4), ' | ' ORDER BY (e->>0) COLLATE "C")
+   FROM jsonb_array_elements(public.scoreboard_permits(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City'], CURRENT_DATE - 60)->'jobs') e)
+  || ' | ' || (SELECT count(*)::text FROM unnest(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City']) c(city), public.research_permits(c.city, CURRENT_DATE - 60, false) r WHERE r.plumber IS NOT NULL),
+  'Elm City:Wren Plumbing:5:-:Pat Lime, Lime Build | Fern City:Heron Plumbing:7:-:Ada Brook, Brookline Build | Oak City:Finch Plumbing:12:-:Mara Stone, Stonefield Build | Skim City:Blue Heron Plumbing:9:Ridgeway Builders:RIDGEWAY BUILDERS LLC | 4');
+SELECT ps.same('a city listed twice counts once, the day holds the old permit out, and no city or no day reads nothing',
+  (SELECT jsonb_array_length(d->'permits') || '/' || jsonb_array_length(d->'jobs') FROM (SELECT public.scoreboard_permits(ARRAY['Elm City', 'Elm City'], CURRENT_DATE - 60) AS d) x)
+  || ' ' || (SELECT jsonb_array_length(public.scoreboard_permits(ARRAY['Oak City'], CURRENT_DATE - 60)->'permits') || '/' || jsonb_array_length(public.scoreboard_permits(ARRAY['Oak City'], CURRENT_DATE - 400)->'permits'))
+  || ' ' || public.scoreboard_permits(ARRAY[]::text[], CURRENT_DATE - 60)::text
+  || ' ' || public.scoreboard_permits(NULL, CURRENT_DATE - 60)::text
+  || ' ' || public.scoreboard_permits(ARRAY['Elm City'], NULL)::text,
+  '1/1 2/3 {"jobs": [], "permits": []} {"jobs": [], "permits": []} {"jobs": [], "permits": []}');
+-- The caller's own row policies decide: an estimator reads the permits, a helper reads none.
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a1');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('an estimator reads the Scoreboard''s permits', jsonb_array_length(public.scoreboard_permits(ARRAY['San Antonio'], CURRENT_DATE - 60)->'permits')::text, '6');
+RESET ROLE;
+SELECT ps.sign_in('00000000-0000-0000-0000-0000003020a3');
+SET LOCAL ROLE authenticated;
+SELECT ps.same('a helper reads none of them', public.scoreboard_permits(ARRAY['Skim City', 'San Antonio', 'Elm City'], CURRENT_DATE - 60)::text, '{"jobs": [], "permits": []}');
+RESET ROLE;
+
 -- The fences reached the two new tables, and the new reads are closed to the anon key.
 SELECT ps.same('both tables carry the read-only fence',
   (SELECT count(DISTINCT tablename)::text FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('builders', 'builder_marks') AND permissive = 'RESTRICTIVE'), '2');
 SELECT ps.same('anon runs none of the new functions',
-  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'research_builders_v2', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
+  (SELECT count(*)::text FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('research_permits_v2', 'research_builders', 'research_builders_v2', 'scoreboard_permits', 'permit_funnel', 'permit_set_builder_keys', 'permit_skim_wait', 'permit_address_plumbing_counts', 'permit_is_building_plumbing', 'research_permits_v3', 'research_permits_v4', 'research_bid_counts', 'research_bid_party_key') AND has_function_privilege('anon', p.oid, 'EXECUTE')), '0');
 
 DO $$ BEGIN RAISE NOTICE 'permit_skim PASSED'; END $$;
 ROLLBACK;
