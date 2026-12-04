@@ -217,6 +217,24 @@ Press **Looks like a customer** to see names that may be one of our customers. E
 
 The Dashboard's **Needs you** card says how many names wait on that answer. The line adds up the number on the chip in every city. Press **Answer them** there to open this list. That line goes away once every name is answered.
 
+### See the people who file the permits
+
+Press **People** over the list. The list turns to the people who file the permits. Press **Companies** to turn it back.
+
+Each row is one person. The row counts the permits that name them. It shows the same two bars as a company's row. **Files for** names the company they file for. A person who files for several companies gets a count there.
+
+**Our bids** shows our bids with those companies. A green bar means one of those companies is ours.
+
+Press a heading to sort. Press **Ours** or **Not ours yet** to see one side. Type a person's name or a company's name to find a row.
+
+Press a person's name. Their page opens in place of the list. The page lists every company they file for. Each company has its permits, its open jobs and its newest permit. Press a company's name to open the company's page.
+
+A person is on the list when a permit names them with a company. A name alone on a permit stays on the Companies side.
+
+The page holds only what the permits say. Nothing about a private person is looked up.
+
+The side you are on is part of the address. So is a person's page. Copy the address to send either one to a teammate. Press **Back to People** to return to the list.
+
 ### Open a company's page
 
 Press a builder's name on the list. Its page opens in place of the list. The page covers every city the company files in.

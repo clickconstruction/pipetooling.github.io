@@ -58,4 +58,6 @@ Timed on prod the same day, as a plain read with the same body: 186 ms for the f
 
 ## Applied
 
-Not yet. It owes a push after the PR merges, in the order of the stamps.
+Pushed on 2026-12-04 at 10:13 UTC with `bash scripts/db-push.sh` from a checkout at `origin/main`, after a dry run that named this one file. `npm run check:migration-drift` read 1,557 of 1,557, fully applied.
+
+Read back on prod the same minute: the function is there, runs as its caller, and `authenticated` may run it where `anon` may not. Its answer agrees with `research_builders_v2` over the five cities: 1,789 lines under 1,726 keys beside 1,726 builders, with 4,668 permits, 2,444 open and the same dollars on both.
