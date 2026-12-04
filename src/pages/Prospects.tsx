@@ -57,6 +57,7 @@ import { ProspectBenchModal } from '../components/prospects/ProspectBenchModal'
 import { ProspectsResearchTab } from '../components/prospects/ProspectsResearchTab'
 import { StateRollTabForUser } from '../components/prospects/StateRollTab'
 import { canResearchPermits } from '../lib/research/permitResearch'
+import { leadProfileHref } from '../lib/research/permitsLink'
 import { ProspectCallbackModal } from '../components/prospects/ProspectCallbackModal'
 import { ProspectsActivityTab } from '../components/prospects/ProspectsActivityTab'
 import { ProspectsConvertTab } from '../components/prospects/ProspectsConvertTab'
@@ -1505,6 +1506,7 @@ export default function Prospects() {
           followUpProspects={followUpProspects}
           currentProspect={currentProspect}
           currentProspectIndex={currentProspectIndex}
+          workingOnHref={canResearch && currentProspect ? leadProfileHref(currentProspect) : null}
           calledProspectIds={calledProspectIds}
           callingOrderMode={callingOrderMode}
           showCallingOrder={showCallingOrder}

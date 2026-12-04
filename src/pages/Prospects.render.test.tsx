@@ -767,6 +767,22 @@ describe('Hires is one pill with its steps in a row under it', () => {
   })
 })
 
+describe('Everything they are working on, on a lead that came from a permit (punch list #465)', () => {
+  it('opens the company’s profile on Permits, by the key its name makes', async () => {
+    world.prospects = world.prospects.map((p) => (p.id === 'cu-1' ? { ...p, source: 'A permit' } : p))
+    await deck('/prospects?tab=follow-up')
+    const door = screen.getByRole('link', { name: 'Everything they are working on' })
+    expect(door.getAttribute('href')).toBe('/prospects?tab=permits&view=builders&builder=alphabuilders')
+  })
+
+  it('is not drawn on a lead from anywhere else', async () => {
+    world.prospects = world.prospects.map((p) => (p.id === 'cu-1' ? { ...p, source: 'A referral' } : p))
+    await deck('/prospects?tab=follow-up')
+    expect(onCard()).toContain('Alpha Builders')
+    expect(screen.queryByRole('link', { name: 'Everything they are working on' })).toBeNull()
+  })
+})
+
 describe('Open their thread, the card’s door to Messages', () => {
   it('opens the thread a prospect already has, and starts none', async () => {
     world.contacts = [{ id: 'ct-1', prospect_id: 'cu-1', state: 'waiting' }]
