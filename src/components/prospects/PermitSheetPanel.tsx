@@ -47,6 +47,7 @@ import { ensurePermitSheet, keepSheetKind, keepSheetNever, keepSheetNumber, undo
 import { plainSentence } from '../../lib/valuesInPlace'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { formatDenverDateTimeShort } from '../../utils/dateUtils'
+import { PermitSheetLessons } from './PermitSheetLessons'
 
 const BAND_EDGE: Record<BandKey, string> = { want: 'var(--text-green-700)', acceptable: 'var(--text-amber-700)', not_fit: 'var(--border-strong)' }
 const RECORD_FIRST = 5
@@ -398,6 +399,8 @@ export function PermitSheetPanel({
           {undoFailed}
         </div>
       )}
+
+      <PermitSheetLessons sheet={sheet} todayYmd={todayYmd} isMobile={isMobile} />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <b style={{ fontSize: '0.875rem' }}>Changes</b>
