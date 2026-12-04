@@ -1409,6 +1409,7 @@ export default function PeopleOverheadTab({
       <ManHoursCard
         officeJobLedgerId={overheadOfficeJobLedgerId}
         officeJobLoading={overheadSettingsLoading}
+        bidSplit={overheadBidSplit.rows}
         onShowWeek={(ymd) => {
           scrollToDayTableAfterLoadRef.current = showOverheadWeekOf(ymd)
           scrollToOverheadDayTable()

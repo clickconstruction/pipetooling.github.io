@@ -185,6 +185,10 @@ Avg daily cost (7/30/90) and overhead per $100 revenue cards over `overheadAvgDa
 
 `overheadPeopleParts` (1073–1083 — drops `internal_transfer` lines by the pool's bucket rule; Mercury card nickname = person) → [`OverheadPeopleTable`](../src/components/people/OverheadPeopleTable.tsx) (1389–1394), which owns [`OverheadPeopleCellModal`](../src/components/people/OverheadPeopleCellModal.tsx) (v2.3264 cell drill-in). Tab-side wiring only.
 
+### Office hours split onto bids
+
+A day on the Office job that kept bids at clock out has its split hours drawn as bid labor (punch list #475, step 5). The tab reads the split once ([`loadOverheadBidSplit`](../src/lib/overheadBidSplitReads.ts): `list_bid_hours` for every bid the reader can open, then which login each of those people's sessions is) and moves it at render with the pure kernel [`overheadBidSplit.ts`](../src/lib/overheadBidSplit.ts): `moveSplitOntoBids` on the week's labor, `moveSplitInLines` on the 90-day lines behind the people table, `moveSplitInPoolTrend` on the pool chart's trend, `moveSplitInManHours` on the Man hours card's entries. A moved line has an id that starts `split:` and stands for no session, so `isOverheadSplitLine` keeps it out of every count of punches. No total changes: the move is capped at the office hours the person's day holds. The 90-day scan and `overheadDailyLabor.ts` are copied into edge functions and are not touched, so everything that reads the pool's total reads what it read before.
+
 ### Maintenance-hygiene strip
 
 View-model `overheadHygieneCards` (1160–1201 — pending approvals, unpriced hours, unassigned salary time; one card per dirty indicator); render 1395–1427, **below** the pool chart and people table (not directly under the lenses). Kernel `buildOverheadHygieneSummary` (14 tests) runs inside the snapshot loader.

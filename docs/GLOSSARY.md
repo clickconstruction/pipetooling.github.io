@@ -1409,6 +1409,7 @@ Still approved-only: `jobs_ledger.last_work_date`, the History day grid, and Peo
 **Office share** is office plus bids, out of field plus office plus bids;
 time not on a job is in the total and out of the share.
 The split is by session, not by the person's role.
+One exception since punch list #475's step 5: office hours a person split onto bids at clock out count as **bids** on People → Overhead, in hours and in dollars, capped at the office hours that person's day holds ([PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md](./PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md) → *Office hours split onto bids*).
 Card and kernel: [PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md](./PEOPLE_CONTRACTS_OVERHEAD_TABS_ARCHITECTURE.md) → *Man hours card*.
 
 ### Overhead allocation — smoothing window · carry share · idle cap (Job Summary, v2.3259)

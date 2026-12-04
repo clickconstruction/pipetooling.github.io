@@ -68,9 +68,9 @@ A Mercury card purchase on the office job goes to the cardholder (by card nickna
 
 A person on the Office job can keep a list of bids at clock out. The app splits that day's hours onto those bids. On this tab those hours count as **bid labor**. The rest of the day stays **office labor**. The total does not change, so no overhead rate moves.
 
-The week table, the pool chart and the **Who makes up overhead** table all show the move. Open a **bid labor** cell to see it. A split sits beside the day's punches. It reads the bid's name and its hours. A note under the day says *Split from the office day*.
+The week table and the pool chart show the move. The **Man hours** card and the **Who makes up overhead** table show the move too. Open a **bid labor** cell to see it. A split sits beside the day's punches. The split reads the bid's name and its hours. A note under the day says *Split from the office day*.
 
-A split is not a punch. It is never marked {{chip:gray|stray punch}}. See [read what bidding costs](/help/read-what-bidding-costs) for how a day is split.
+A split is not a punch. A split is never marked {{chip:gray|stray punch}}. The window's header counts splits apart from punches. See [read what bidding costs](/help/read-what-bidding-costs) for how a day is split.
 
 ## More on the Overhead tab
 

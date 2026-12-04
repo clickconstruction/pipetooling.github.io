@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { BidHoursRow } from './bids/bidHours'
 import type { OverheadDailyBuildResult, OverheadSessionDetailLine } from './overheadDailyLabor'
 import type { OverheadPoolTrend } from './overheadPoolTrend'
-import { isOverheadSplitLine, moveSplitInLines, moveSplitInPoolTrend, moveSplitOntoBids, OVERHEAD_BID_SPLIT_NOTE, splitSessionRead } from './overheadBidSplit'
+import type { ManHoursEntry } from './manHours/manHoursByPeriod'
+import { isOverheadSplitLine, moveSplitInLines, moveSplitInManHours, moveSplitInPoolTrend, moveSplitOntoBids, OVERHEAD_BID_SPLIT_NOTE, splitSessionRead } from './overheadBidSplit'
 
 const DAY = '2026-12-01'
 
@@ -177,5 +178,46 @@ describe('isOverheadSplitLine', () => {
     expect(isOverheadSplitLine({ id: 'split:u:2026-12-01:b1' })).toBe(true)
     expect(isOverheadSplitLine({ sessionId: '6f1c0e3a-0000-4000-8000-000000000001' })).toBe(false)
     expect(isOverheadSplitLine({})).toBe(false)
+  })
+})
+
+describe('moveSplitInManHours', () => {
+  const entry = (userId: string, side: ManHoursEntry['side'], hours: number, more: Partial<ManHoursEntry> = {}): ManHoursEntry => ({ workDate: DAY, userId, side, hours, pending: false, ...more })
+  const hoursOf = (entries: ManHoursEntry[], side: ManHoursEntry['side'], pending?: boolean): number =>
+    entries.filter((e) => e.side === side && (pending == null || e.pending === pending)).reduce((s, e) => s + e.hours, 0)
+
+  it('moves the split from the office side to the bid side and keeps the total', () => {
+    const entries = [entry('u-dana', 'office', 6), entry('u-dana', 'office', 2), entry('u-dana', 'field', 1), entry('u-kim', 'office', 8)]
+    // 3 h 30 and 30 min of the day's 8 office hours.
+    const out = moveSplitInManHours(entries, [split('u-dana', 'b412', 12600), split('u-dana', 'b398', 1800)])
+    expect(hoursOf(out, 'office')).toBeCloseTo(12, 9)
+    expect(hoursOf(out, 'bid')).toBeCloseTo(4, 9)
+    expect(hoursOf(out, 'field')).toBe(1)
+    expect(out.reduce((s, e) => s + e.hours, 0)).toBeCloseTo(17, 9)
+    // Kim kept no bids, so her entry is the one handed in.
+    expect(out).toContain(entries[3])
+  })
+
+  it('never moves more than the day\'s office hours, and leaves time on no job where it is', () => {
+    const entries = [entry('u-dana', 'office', 1), entry('u-dana', 'unassigned', 5)]
+    const out = moveSplitInManHours(entries, [split('u-dana', 'b412', 4 * 3600)])
+    expect(hoursOf(out, 'office')).toBe(0)
+    expect(hoursOf(out, 'bid')).toBe(1)
+    expect(hoursOf(out, 'unassigned')).toBe(5)
+  })
+
+  it('keeps each hour\'s waiting mark', () => {
+    const entries = [entry('u-dana', 'office', 4), entry('u-dana', 'office', 4, { pending: true })]
+    const out = moveSplitInManHours(entries, [split('u-dana', 'b412', 2 * 3600)])
+    expect(hoursOf(out, 'bid', true)).toBeCloseTo(1, 9)
+    expect(hoursOf(out, 'bid', false)).toBeCloseTo(1, 9)
+    expect(hoursOf(out, 'office', true)).toBeCloseTo(3, 9)
+  })
+
+  it('moves nothing on another day, for a clocked line or with no split', () => {
+    const entries = [entry('u-dana', 'office', 8)]
+    expect(moveSplitInManHours(entries, [])).toEqual(entries)
+    expect(moveSplitInManHours(entries, [split('u-dana', 'b412', 3600, { workDate: '2026-12-02' })])).toEqual(entries)
+    expect(moveSplitInManHours(entries, [split('u-dana', 'b412', 3600, { kind: 'clocked', basis: 'clocked' })])).toEqual(entries)
   })
 })

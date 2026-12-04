@@ -19,6 +19,7 @@
 import type { BidHoursRow } from './bids/bidHours'
 import type { OverheadDailyBuildResult, OverheadDayAggregate, OverheadSessionDetailLine } from './overheadDailyLabor'
 import type { OverheadPoolTrend } from './overheadPoolTrend'
+import type { ManHoursEntry } from './manHours/manHoursByPeriod'
 
 /** What a moved line says of itself, where a session's line says its notes. */
 export const OVERHEAD_BID_SPLIT_NOTE = 'Split from the office day'
@@ -200,4 +201,36 @@ export function moveSplitInPoolTrend(trend: OverheadPoolTrend, movedUsdByDay: Re
   })
   if (moved === 0) return trend
   return { ...trend, days, totals: { ...trend.totals, officeLaborUsd: trend.totals.officeLaborUsd - moved, bidLaborUsd: trend.totals.bidLaborUsd + moved } }
+}
+
+/**
+ * The Man hours card's entries with the split moved to the bid side. Each office entry of a person's day gives up
+ * the same share of its hours, and a bid entry takes them with the office entry's own waiting mark. So a period's
+ * total, its waiting hours and its office share stay, and its office and bid hours agree with the week table's.
+ * Time on no job stays where it is, as on the week table, which does not hold it.
+ */
+export function moveSplitInManHours(entries: ReadonlyArray<ManHoursEntry>, split: ReadonlyArray<BidHoursRow>): ManHoursEntry[] {
+  const wants = wantsByPersonDay(split)
+  if (wants.size === 0) return [...entries]
+  const officeHours = new Map<string, number>()
+  for (const e of entries) {
+    const key = `${e.userId}|${e.workDate}`
+    if (e.side === 'office' && wants.has(key)) officeHours.set(key, (officeHours.get(key) ?? 0) + e.hours)
+  }
+  if (officeHours.size === 0) return [...entries]
+  const out: ManHoursEntry[] = []
+  for (const e of entries) {
+    const key = `${e.userId}|${e.workDate}`
+    const held = e.side === 'office' ? officeHours.get(key) : undefined
+    if (!held || !(held > 0)) {
+      out.push(e)
+      continue
+    }
+    const wantHours = (wants.get(key) ?? []).reduce((sum, w) => sum + w.seconds, 0) / 3600
+    const share = Math.min(held, wantHours) / held
+    const moved = e.hours * share
+    if (e.hours - moved > DUST_HOURS) out.push({ ...e, hours: e.hours - moved })
+    if (moved > DUST_HOURS) out.push({ ...e, side: 'bid', hours: moved })
+  }
+  return out
 }
