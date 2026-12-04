@@ -36,7 +36,7 @@ export function robotLensBarShows(input: { robotBidCount: number; anyAudits: boo
 const DEV_BADGE = { text: 'DEV', tone: 'dev' } as const
 
 /**
- * Robot Board · Audits · Scoreboard (audit roles) · Queue (dev, only while it is the open
+ * Robot Board · Audits · Robot scoreboard (audit roles) · Queue (dev, only while it is the open
  * lens — it opens from the Console) · Console (dev).
  */
 export function robotLenses(input: { role: Role; activeTab: string; mirrorCount: number | null; auditsPending: number }): BidsLens[] {
@@ -55,7 +55,8 @@ export function robotLenses(input: { role: Role; activeTab: string; mirrorCount:
   if (canWorkRobotAudits(input.role)) {
     lenses.push({
       key: 'robot-scoreboard',
-      label: 'Scoreboard',
+      // Its full name wherever a person reads it (punch list #466, call 6): *The Scoreboard* is the page of our place among the plumbers.
+      label: 'Robot scoreboard',
       title: 'How close the robots are to our numbers, by job type — your part, every sealed run on a live bid, and the practice runs on past bids.',
     })
   }

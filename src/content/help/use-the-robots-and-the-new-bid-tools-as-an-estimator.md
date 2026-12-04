@@ -153,4 +153,4 @@ Each tap is one step of the robot's work. Seven taps is a sealed number.
 
 ## Not yours, on purpose
 
-The Robots Console and the Queue are the owner's pages. The rounds run from the owner's Mac every five minutes. You never start a robot. The Robot Board and the Scoreboard are yours to read.
+The Robots Console and the Queue are the owner's pages. The rounds run from the owner's Mac every five minutes. You never start a robot. The Robot Board and the Robot scoreboard are yours to read.
