@@ -58,7 +58,7 @@ describe('unsaved words in a library form (finding 755)', () => {
 })
 
 /** An Add form with every box filled, so each one has something to change from. */
-const FULL: Required<LibraryFormFields> = { name: 'ZZ Test site rules', body: 'Placeholder words.', format: 'plain', tags: 'made-up', audience: 'staff', secrecy: false, link: 'https://example.com/paper', versionDate: '2026-11-20', packet: 't1', newPacket: 'ZZ Test packet' }
+const FULL: Required<LibraryFormFields> = { name: 'ZZ Test site rules', body: 'Placeholder words.', format: 'plain', tags: 'made-up', audience: 'staff', secrecy: false, link: 'https://example.com/paper', versionDate: '2026-11-20', packet: 't1', newPacket: 'ZZ Test packet', template: false }
 const changesOf = (change: Partial<LibraryFormFields>, from: LibraryFormFields = FULL) => libraryFormChanges(libraryFormMark(from), libraryFormMark({ ...from, ...change }), { packetName: (id) => ({ t1: 'ZZ Test papers', t2: 'ZZ Test site papers' })[id] })
 /** One line as the window reads it: the box, the old side, the new side. */
 const lines = (change: Partial<LibraryFormFields>, from: LibraryFormFields = FULL) => changesOf(change, from).map((c) => c.note ? `${c.label}: ${c.note}` : `${c.label}: ${c.from} → ${c.to}`)
@@ -68,12 +68,12 @@ describe('what a changed library form would lose (finding 793)', () => {
     expect([...LIBRARY_FORM_FIELDS].sort()).toEqual(Object.keys(FULL).sort())
     expect(new Set(LIBRARY_FORM_FIELDS).size).toBe(LIBRARY_FORM_FIELDS.length)
     expect(JSON.parse(libraryFormMark(FULL))).toEqual(LIBRARY_FORM_FIELDS.map((field) => FULL[field]))
-    // The mark reads as it always did: an Edit form holds no packet, and both of its packet boxes read empty.
-    expect(libraryFormMark(FORM)).toBe(JSON.stringify(['ZZ Test site rules', 'Placeholder words.', 'plain', '', 'staff', false, '', '', '', '']))
+    // An Edit form holds no packet, and both of its packet boxes read empty. A form that says nothing of the template tick holds it not ticked.
+    expect(libraryFormMark(FORM)).toBe(JSON.stringify(['ZZ Test site rules', 'Placeholder words.', 'plain', '', 'staff', false, '', '', '', '', false]))
   })
 
   it('a change in one box is one line, named for that box and no other', () => {
-    const changed: Required<LibraryFormFields> = { name: 'ZZ Test tool rules', body: 'Other placeholder words.', format: 'html', tags: 'made-up, second', audience: 'sub', secrecy: true, link: 'https://example.com/other', versionDate: '2026-12-01', packet: 't2', newPacket: 'ZZ Test other packet' }
+    const changed: Required<LibraryFormFields> = { name: 'ZZ Test tool rules', body: 'Other placeholder words.', format: 'html', tags: 'made-up, second', audience: 'sub', secrecy: true, link: 'https://example.com/other', versionDate: '2026-12-01', packet: 't2', newPacket: 'ZZ Test other packet', template: true }
     for (const field of LIBRARY_FORM_FIELDS) {
       const got = changesOf({ [field]: changed[field] })
       expect(got.map((c) => c.field), field).toEqual([field])

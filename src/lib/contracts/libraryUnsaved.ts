@@ -13,6 +13,7 @@
 import { formatAppliedVersionPlainDate } from '../personContractAppliedDate'
 import { ADD_CONTRACT_WORDS, NEW_PACKET } from './libraryAddContract'
 import { SECRECY_TICK_WORDS } from './secrecyTag'
+import { TEMPLATE_WORDS } from './templateShelf'
 
 /** Every box of the Add or Edit form, as the form holds it. */
 export type LibraryFormFields = {
@@ -24,6 +25,8 @@ export type LibraryFormFields = {
   secrecy: boolean
   link: string
   versionDate: string
+  /** **Keep it on the template shelf** (punch list #459, step 6). A form that says nothing of it holds it not ticked. */
+  template?: boolean
   /** The Add form's packet pick, and the name typed for a new packet. An Edit form has neither. */
   packet?: string
   newPacket?: string
@@ -33,12 +36,13 @@ export type LibraryFormFields = {
  * The boxes in the order the mark holds them. The mark names no box, so this one list is what writes it and what
  * reads it back: a box added here is in both.
  */
-export const LIBRARY_FORM_FIELDS = ['name', 'body', 'format', 'tags', 'audience', 'secrecy', 'link', 'versionDate', 'packet', 'newPacket'] as const satisfies ReadonlyArray<keyof LibraryFormFields>
+export const LIBRARY_FORM_FIELDS = ['name', 'body', 'format', 'tags', 'audience', 'secrecy', 'link', 'versionDate', 'packet', 'newPacket', 'template'] as const satisfies ReadonlyArray<keyof LibraryFormFields>
 export type LibraryFormField = (typeof LIBRARY_FORM_FIELDS)[number]
 
 /** What a form holds, as one word that differs when any box does. */
 export function libraryFormMark(f: LibraryFormFields): string {
-  return JSON.stringify(LIBRARY_FORM_FIELDS.map((field) => f[field] ?? ''))
+  // A tick the form does not hold reads as not ticked, so words kept before the tick stood still match their paper.
+  return JSON.stringify(LIBRARY_FORM_FIELDS.map((field) => f[field] ?? (field === 'template' ? false : '')))
 }
 
 /** The form that is open and what it held when it opened. `key` names the form and the time it was opened. */
@@ -73,6 +77,7 @@ export const LIBRARY_FORM_FIELD_LABELS: Record<LibraryFormField, string> = {
   versionDate: 'Version date',
   packet: 'Packet',
   newPacket: ADD_CONTRACT_WORDS.newPacketName,
+  template: TEMPLATE_WORDS.tick,
 }
 
 /** The words of the list under the ask. `was` and `now` are read aloud where the eye sees the arrow. */
@@ -176,7 +181,7 @@ function readMark(mark: string): Array<string | boolean> | null {
 
 /** A box that is a pick or a tick, by the words a person sees on it. Null for a box of typed words. */
 function pickWords(field: LibraryFormField, held: string | boolean, names: LibraryFormChangeNames): string | null {
-  if (field === 'secrecy') return held === true ? LIBRARY_LOST_WORDS.ticked : LIBRARY_LOST_WORDS.notTicked
+  if (field === 'secrecy' || field === 'template') return held === true ? LIBRARY_LOST_WORDS.ticked : LIBRARY_LOST_WORDS.notTicked
   const value = String(held)
   if (field === 'format') return FORMAT_WORDS[value] ?? value
   if (field === 'audience') return AUDIENCE_WORDS[value] ?? value
@@ -194,6 +199,11 @@ function pickWords(field: LibraryFormField, held: string | boolean, names: Libra
  * order. `startMark` is the form as it opened and `nowMark` as it stands, both from `libraryFormMark`. A mark that
  * cannot be read lists nothing, and the ask still asks.
  */
+/** Whether every box that differs between two marks is one of `fields`. Marks that cannot be read differ in nothing. */
+export function libraryFormChangedOnly(startMark: string, nowMark: string, fields: ReadonlyArray<LibraryFormField>): boolean {
+  return libraryFormChanges(startMark, nowMark).every((change) => fields.includes(change.field))
+}
+
 export function libraryFormChanges(startMark: string, nowMark: string, names: LibraryFormChangeNames = {}): LibraryFormChange[] {
   const start = readMark(startMark)
   const now = readMark(nowMark)

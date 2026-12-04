@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, saved again, save mine over that save, keep mine as a copy, no signal, retry, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, template, template shelf, start a paper from this, start from, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, saved again, save mine over that save, keep mine as a copy, no signal, retry, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -91,6 +91,35 @@ Press {{button:blue|Save and send…}} in place of **Save**. It is on the form o
 The paper is saved first. Then the app asks who it goes to, as **Send to…** does.
 
 **Save and send…** needs words or a link. A paper with neither cannot be sent, and the form says so.
+
+## Keep a template and start papers from it
+
+A template is a paper you start other papers from. It is not sent from the library.
+
+1. Press the **Edit** icon on the paper. For a new one, press {{button:green|Add Contract}}.
+2. Open **The paper's facts**.
+3. Tick **Keep it on the template shelf**.
+4. Press **Save**.
+
+The library then lists **Templates** above **Papers in use**. Three presses above the list pick which half shows. They are **All**, **Templates** and **Papers in use**.
+
+A template's row shows {{chip:blue|Template}}. It also says how many papers it started.
+
+A template's row has no **Send to…**. It has {{button:outline|Start a paper from this}} in its place.
+
+1. Press **Start a paper from this**.
+2. A form opens above the list with the template's words.
+3. Change the name under **Document name**.
+4. Change the words under **Library body**.
+5. Press **Save**.
+
+The new paper is a paper in use. Its row says *Started from* and the template's name. The template stays as it is.
+
+A new paper can also start from the shelf. Press **Add Contract**. The **Start from** pick lists the templates and every paper you can copy. Leave it on **A blank page** to write from nothing. The pick goes away when you type a word. It also goes when you change one of the paper's facts.
+
+A template still belongs to a packet. Assigning that packet to a person sends every paper in it, the template too. Keep your templates in a packet you do not assign.
+
+Clear the tick to take a paper off the shelf. A form has no tick. A paper built from settings has none either.
 
 ## Close the library with words not saved
 

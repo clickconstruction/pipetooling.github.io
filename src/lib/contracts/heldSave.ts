@@ -48,6 +48,7 @@ export function paperHoldsForm(fresh: ContractBookTemplateDocument, mine: Librar
     held.secrecy === mine.secrecy &&
     held.link === mine.link &&
     held.versionDate === mine.versionDate &&
+    (held.template ?? false) === (mine.template ?? false) &&
     (held.audience === mine.audience || held.audience === openedAudience)
   )
 }

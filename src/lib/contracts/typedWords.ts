@@ -20,6 +20,7 @@ import type { ContractBookTemplateDocument } from './contractsLibraryIo'
 import { tagsWithoutKept } from './keptPaper'
 import { libraryFormMark, type LibraryFormFields } from './libraryUnsaved'
 import { isSecrecyPaper, tagsWithoutSecrecy } from './secrecyTag'
+import { isTemplatePaper, tagsWithoutTemplate } from './templateShelf'
 
 /** One set of kept words: the Edit form's boxes, when they were kept, and the paper's last save as the form read it. */
 export type TypedWords = {
@@ -61,11 +62,12 @@ export function paperFormFields(row: ContractBookTemplateDocument): LibraryFormF
     name: row.document_name,
     body: row.book_body_html ?? '',
     format: parseContractBodyFormat(row.book_body_format),
-    tags: tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags))).join(', '),
+    tags: tagsWithoutTemplate(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags)))).join(', '),
     audience: row.audience === 'customer' ? 'customer' : row.audience === 'sub' ? 'sub' : 'staff',
     secrecy: isSecrecyPaper(row.tags),
     link: row.canonical_document_url?.trim() ?? '',
     versionDate: row.book_version_date ?? '',
+    template: isTemplatePaper(row.tags),
   }
 }
 
@@ -81,7 +83,7 @@ function readFields(raw: unknown): LibraryFormFields | null {
   const f = raw as Record<string, unknown>
   if (!isText(f.name) || !isText(f.body) || !isText(f.format) || !isText(f.tags) || !isText(f.audience) || !isText(f.link) || !isText(f.versionDate)) return null
   if (typeof f.secrecy !== 'boolean') return null
-  return { name: f.name, body: f.body, format: f.format, tags: f.tags, audience: f.audience, secrecy: f.secrecy, link: f.link, versionDate: f.versionDate }
+  return { name: f.name, body: f.body, format: f.format, tags: f.tags, audience: f.audience, secrecy: f.secrecy, link: f.link, versionDate: f.versionDate, template: f.template === true }
 }
 
 function readTyped(raw: unknown): TypedWords | null {
