@@ -2,7 +2,7 @@
 title: manage the contract library and packets
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, template, template shelf, start a paper from this, start from, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, saved again, save mine over that save, keep mine as a copy, no signal, retry, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank
+keywords: contracts, contract library, history, versions, every copy sent, make a copy, copy a contract, find a paper, save and send, template, template shelf, start a paper from this, start from, unsaved, close without saving, keep editing, kept on this computer, put my words aside, bring my words back, saved again, save mine over that save, keep mine as a copy, no signal, retry, secrecy agreement, NDA, tick, packets, templates, contract book, assign packets, documents, bundle, scope library, scope items, exclusions, acknowledgements, general conditions, subs, blank, blanks, braces, code name, site contact, signer's name, fill a blank, who signs it, who signs a secrecy paper, not said yet
 order: 76
 ---
 Everything about your contract documents now lives in one place. The Contract library on People → Contracts has three tabs.
@@ -251,6 +251,22 @@ A site's **Secrecy on this site** panel lists only the papers with this tick. A 
 The paper's row then shows {{chip:green|Secrecy agreement}}. Clear the tick the same way to take it off.
 
 The tick is not offered on a customer's contract. A site's paper is for our own people.
+
+### Say who signs a secrecy paper
+
+Secrecy is three papers. Everyone on the team signs one of them once. Our own people sign one for each secret site. An outside company signs one for each secret site.
+
+A ticked paper can say which of the three it is.
+
+1. Press the **Edit** icon on the paper.
+2. Under the **Secrecy agreement** tick, pick from **Who signs it**.
+3. Press **Save**.
+
+The paper's row then says who signs it, like {{chip:green|Everyone signs it once}}.
+
+A paper nobody chose for reads **Not said yet**. It works as it did before, and you can leave it so.
+
+The choice changes nothing else yet. A site still lists every ticked paper.
 
 The tick is kept apart from **Tags**. The Tags box keeps every other tag.
 
