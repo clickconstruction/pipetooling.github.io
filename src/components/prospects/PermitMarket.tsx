@@ -6,6 +6,7 @@ import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { FindNamesSheet } from '../bids/FindNamesSheet'
 import { BuilderSheet } from './PermitBuilders'
 import { PermitCallList } from './PermitCallList'
+import { WhoHoldsByCompany } from './PermitMarketHolders'
 import { HowMuchIsBuilt, WhoHoldsTheWork } from './PermitMarketShape'
 import type { Researcher } from './PermitSkimDeck'
 import { useBuilderAnswers } from '../../hooks/useBuilderAnswers'
@@ -49,13 +50,15 @@ import {
  * looked up. Market says what the permits mean for us: who to call, whether the companies we
  * price for build in the cities we read, and how long there is to call once a city shows a job.
  *
- * Five parts, in order. **Call this week** ([`PermitCallList`]) is five builders with their
+ * Six parts, in order. **Call this week** ([`PermitCallList`]) is five builders with their
  * reasons as tags. **Do the companies we bid build here?** lists every company we priced a job
  * for in two years beside the permits its names pulled, with what that reads as. A name on the
  * row opens the builder's sheet, the one Builders opens. A company with no permit on record
  * offers **Tie a name**, since it may file under a person or another name. **The clock** draws
  * the quarter marks of the days between two dates on the city's permits. **Who holds the work**
- * is drawn only where the permits name plumbers. **How much is being built** counts the city's
+ * is drawn only where the permits name plumbers. **Who holds the work, by company**
+ * ([`WhoHoldsByCompany`], punch list #465) draws the companies with the most dollars declared over
+ * every city, each with its two shares. **How much is being built** counts the city's
  * commercial permits by month, kind and size. Four tiles sit over them.
  *
  * Values in place: every count, span of days, amount and name on the page is worked out by the
@@ -163,7 +166,7 @@ export function PermitMarket({
   }, [permits, city])
 
   /** A name on a company's row: the builder's sheet, with the bids a tie adds, as Builders opens it. */
-  const openSource = (s: BidCompanyPermits) => {
+  const openSource = (s: Pick<BidCompanyPermits, 'city' | 'builderKey'>) => {
     const row = market.ground?.builders.find((c) => c.city === s.city)?.rows.find((r) => r.key === s.builderKey)
     if (!row) return
     setOpened({ city: s.city, row: ground ? (withAnsweredBids([row], ground.book, ground.bids, todayYmd)[0] ?? row) : row })
@@ -361,6 +364,18 @@ export function PermitMarket({
           />
         )}
       </div>
+
+      <WhoHoldsByCompany
+        ground={ground}
+        todayYmd={todayYmd}
+        isMobile={isMobile}
+        onOpenBuilder={(key) => {
+          // The sheet is one city's: this city's where the name files here, else the first city it files in.
+          const cities = market.ground?.builders ?? []
+          const at = cities.find((c) => c.city === city && c.rows.some((r) => r.key === key)) ?? cities.find((c) => c.rows.some((r) => r.key === key))
+          if (at) openSource({ city: at.city, builderKey: key })
+        }}
+      />
 
       {permits != null && permits.length > 0 && (
         <div style={{ ...section, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 18 }}>

@@ -360,6 +360,16 @@ The builders that shop around are the open doors. The names of those builders si
 
 San Antonio's permits never name a plumber. The box is not drawn there.
 
+### See which companies hold the work
+
+**Who holds the work, by company** sits under the clock on **Market**. The box lists the ten companies with the most dollars declared on their permits. It counts all five cities at once, whichever city is picked.
+
+Each company has two bars. The dark bar is its share of the dollars declared. The light bar is its share of the permits. A green pair is a company that is ours. A grey pair is one that is not ours yet.
+
+The line over the bars adds them up. It says what part the companies that are ours hold. It says what part the others hold. It says how many smaller names hold the rest.
+
+Press a company's name to open the builder. A share is a part of the permits we hold. It is not a share of the whole market.
+
 ## See how much is being built
 
 The last boxes on **Market** count the city's commercial permits. The bars show the permits in each whole month. This month is still filling, so the bars leave it out.

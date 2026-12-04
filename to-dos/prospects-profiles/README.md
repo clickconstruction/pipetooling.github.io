@@ -163,6 +163,8 @@ Smallest first. Each step is one pull request with its release note and its frag
    - **The People side is written** (v2.9322, 2026-12-04): the switch **Companies** or **People** over the list, on the address as `who=people`, the People list with *Files for* where *Their plumber* is, and a person's page on `person=<key>` with one row a company (`builderPeople.ts`, `PermitPeople`). Five small picks nobody was asked about are in its fragment, each with its undo: who is a person, what a person's share is a part of, when a person is ours, our bids for a person with several companies, and the words for the window.
    - **Left to do:** a person's name in the search, *Also files for 2 other companies* on a company's profile, and the first look on the live site.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
+   - **The box is written** (v2.9325, 2026-12-04): **Who holds the work, by company** under the clock on Market, the ten names with the most dollars declared over all five cities, each with its two bars, and the line of what part is ours (`builderHolders.ts`, `WhoHoldsByCompany`). Six small picks nobody was asked about are in its fragment, each with its undo.
+   - **Left to do:** the first look on the live site.
 6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
 
 ## How to verify
