@@ -7,6 +7,8 @@ import type { SheetChangeInsert, SheetChangeRow } from '../../lib/research/permi
 // Every name, street and number here is made up.
 const io = vi.hoisted(() => ({ loadSheetChanges: vi.fn(), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn() }))
 vi.mock('../../lib/research/permitSheetIo', () => io)
+// The answers under the sheet have a smoke of their own: here none was given.
+vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
 
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { skimDeck, type SkimContext } from '../../lib/research/permitSkim'

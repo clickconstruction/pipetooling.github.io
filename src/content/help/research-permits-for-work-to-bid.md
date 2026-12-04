@@ -114,6 +114,18 @@ A kept change shows under the sheet with **Undo**. **Changes** lists every chang
 
 A change is for everyone. The deck, the three presses and the counts on the Overview all read the new number.
 
+### See where your answers and the sheet disagree
+
+The sheet counts its own misses. Look under the sheet, over **Changes**. One line says how many times the answers and the sheet disagreed in the last 30 days.
+
+A disagreement is one of two things. Someone passed a permit the sheet put in *We want it*. Or someone kept a permit the sheet put in *Likely not a fit*. An answer on a permit in *Acceptable* is never one.
+
+Each kind of miss has a paragraph with its count. A pass is sorted by the reason that was pressed. The paragraph says what those permits had in common, like their miles or their declared value. A keep is sorted by the line of the sheet that put the permit in the last band.
+
+The count covers everyone's answers in every city. It reads the sheet as it stands now. Change a number on the sheet and the count follows at once.
+
+Nothing here changes the sheet. Read the paragraphs, then change a line above if the answers are right.
+
 Two pictures sit at the top of the card. One is a street view of the address, with the month it was taken. The other is a map with the miles from the office. Press either one to open it in Google.
 
 Press {{button:green|Investigate}} if the permit is worth a closer look. Press **Pass** if it is not. On a desk the right arrow investigates and the left arrow passes. On a phone you can drag the card. Right investigates and left passes.

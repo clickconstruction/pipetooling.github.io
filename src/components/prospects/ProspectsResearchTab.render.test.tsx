@@ -45,6 +45,8 @@ vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 // The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
 const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
 vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
+// The answers under the sheet (step 5) have a smoke of their own: here none was given.
+vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
   fetchStreetViewImageBlob: vi.fn(),
