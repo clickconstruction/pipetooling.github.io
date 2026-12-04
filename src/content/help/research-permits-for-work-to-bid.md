@@ -235,6 +235,22 @@ Other presses open the page too. **Everything they are working on** is on the ca
 
 The app's search finds a company too. Press ⌘K or Ctrl+K and type the company's name. The company is a row under **Builders on permits**. Press the row to open its page.
 
+### Log one call about every job
+
+Open the company's page and press **Call about all 5 jobs**. The number on the press counts their open jobs. A card opens with every open job as a row.
+
+Each job has four answers. Press **Open to us**, **Has a plumber**, **Not out to bid yet** or **Did not come up**. Press a lit answer again to take it off. Leave a job alone when you did not ask about it.
+
+The line beside the save says what the save will do. Read it before you press.
+
+Press **Save the call and 2 answers**. The number counts the answers you pressed. One call is logged on the company's lead. A job that is open to us goes to **Pursuing**. A job that has a plumber is closed. A job that is not out to bid yet goes to **Investigating**. Its day to look again is two weeks out. A job with no answer stays where it is.
+
+**They are** says what kind of company this is. It picks the deck the lead is on. A lead of the same name is used again. One is made when there is none.
+
+Did an answer fail to save? It stays lit, with the reason in red. Press **Keep 1 answer** to try again. The call is not logged twice.
+
+Press **Close the call** to put the card away.
+
 ### Mark a builder
 
 Open the company's page and press **Mark, kind and ties**. The builder's sheet opens. Pick **Good** or **Avoid** and say why in a line. The mark shows on every skim card of that builder. A Good builder's permits come first. An Avoid builder's permits come last.
