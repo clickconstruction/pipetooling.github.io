@@ -35,7 +35,7 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  *
  * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
  * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), and
- * two lines each of the Market and Sales bands and one each of the Build and Collect bands, each through the
+ * two lines each of the Market, Sales and Collect bands and one of the Build band, each through the
  * read its own page makes (the `useConsole…Reads` hooks), so no two pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *
@@ -109,7 +109,7 @@ export default function Console() {
   const market = useConsoleMarketReads(allowed)
   const sales = useConsoleSalesReads(allowed, hideZz)
   const build = useConsoleBuildReads(allowed)
-  const collect = useConsoleCollectReads(allowed, hideZz)
+  const collect = useConsoleCollectReads(allowed, hideZz, userId)
   const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure ?? build.failure ?? collect.failure
   const retryMarket = market.retry
   const retrySales = sales.retry
