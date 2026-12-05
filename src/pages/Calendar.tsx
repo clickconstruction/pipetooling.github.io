@@ -40,6 +40,7 @@ import { scheduleFormatTimeHm, scheduleFormatWindow } from '../lib/jobScheduleCh
 import { CAN_VIEW_SCHEDULE_DISPATCH_ROLES } from '../lib/scheduleDispatchEditRoles'
 import { EmptyState } from '../components/EmptyState'
 import { CALENDAR_UPCOMING_EMPTY, calendarMyDayEmptyWords } from '../lib/calendarEmptyWords'
+import { monthNameMinWidth, upcomingRowLayout } from '../lib/calendarPhoneLayout'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 
@@ -252,6 +253,8 @@ export default function Calendar() {
   const { user: authUser, role: authRole } = useAuth()
   const prefixMap = useLedgerPrefixMap()
   const mobileCalendarLayout = useMatchMedia(CALENDAR_MOBILE_CHROME_MQ)
+  // An Upcoming row's layout: one line on a desk, the date on a line of its own on a phone (finding 954).
+  const upcomingRow = upcomingRowLayout(mobileCalendarLayout)
   const [userName, setUserName] = useState<string | null>(null)
   const [steps, setSteps] = useState<CalendarStep[]>([])
   const [bids, setBids] = useState<CalendarBid[]>([])
@@ -1064,7 +1067,7 @@ export default function Calendar() {
               <button type="button" onClick={prevMonth} style={{ padding: '0.35rem 0.75rem', fontSize: '0.875rem' }}>
                 ←
               </button>
-              <h2 style={{ margin: 0, fontSize: '1.25rem', minWidth: 200, textAlign: 'center' }}>{monthName}</h2>
+              <h2 style={{ margin: 0, fontSize: '1.25rem', minWidth: monthNameMinWidth(mobileCalendarLayout), textAlign: 'center' }}>{monthName}</h2>
               <button type="button" onClick={nextMonth} style={{ padding: '0.35rem 0.75rem', fontSize: '0.875rem' }}>
                 →
               </button>
@@ -1956,9 +1959,7 @@ export default function Calendar() {
                       <Link
                         to={`/workflows/${item.step.project_id}`}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
+                          ...upcomingRow.row,
                           padding: '0.5rem 0.75rem',
                           background: item.step.status === 'completed' || item.step.status === 'approved' ? 'var(--bg-green-tint)' : item.step.status === 'skipped' ? 'var(--bg-muted)' : item.step.status === 'rejected' ? 'var(--bg-red-tint)' : CALENDAR_DAY_HOVER_BG,
                           color: 'var(--text-strong)',
@@ -1967,7 +1968,7 @@ export default function Calendar() {
                           border: '1px solid var(--border)',
                         }}
                       >
-                        <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', minWidth: 120 }}>
+                        <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)', ...upcomingRow.date }}>
                           {formatUpcomingDate(item.dateKey)}
                         </span>
                         <span style={{ fontWeight: 500 }}>{item.step.name}</span>
@@ -1977,9 +1978,7 @@ export default function Calendar() {
                       <Link
                         to={`/bids?bidId=${item.bid.id}&tab=submission-followup`}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
+                          ...upcomingRow.row,
                           padding: '0.5rem 0.75rem',
                           background: 'var(--bg-amber-100)',
                           color: 'var(--text-amber-800)',
@@ -1988,14 +1987,14 @@ export default function Calendar() {
                           border: '1px solid var(--border-amber-soft)',
                         }}
                       >
-                        <span style={{ fontSize: '0.875rem', color: 'var(--text-amber-700)', minWidth: 120 }}>
+                        <span style={{ fontSize: '0.875rem', color: 'var(--text-amber-700)', ...upcomingRow.date }}>
                           {formatUpcomingDate(item.dateKey)}
                         </span>
                         <span style={{ fontWeight: 500 }}>Bid due: {item.bid.project_name}</span>
                         {item.bid.service_type_name && (
                           <span style={{ fontSize: '0.875rem', color: 'var(--text-amber-700)' }}>({item.bid.service_type_name})</span>
                         )}
-                        <span style={{ fontSize: '0.875rem', fontStyle: 'italic', marginLeft: 'auto', color: getBidSubmissionStatusColor(getBidSubmissionStatus(item.bid)) }}>
+                        <span style={{ fontSize: '0.875rem', fontStyle: 'italic', ...upcomingRow.status, color: getBidSubmissionStatusColor(getBidSubmissionStatus(item.bid)) }}>
                           [{getBidSubmissionStatus(item.bid)}]
                         </span>
                       </Link>
@@ -2003,9 +2002,7 @@ export default function Calendar() {
                       <Link
                         to={`/prospects?tab=follow-up&prospect_id=${item.callback.prospect_id}`}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
+                          ...upcomingRow.row,
                           padding: '0.5rem 0.75rem',
                           background: 'var(--bg-indigo-100)',
                           color: 'var(--text-indigo-800)',
@@ -2014,7 +2011,7 @@ export default function Calendar() {
                           border: '1px solid var(--border-indigo-soft)',
                         }}
                       >
-                        <span style={{ fontSize: '0.875rem', color: '#4f46e5', minWidth: 120 }}>
+                        <span style={{ fontSize: '0.875rem', color: '#4f46e5', ...upcomingRow.date }}>
                           {formatUpcomingDate(item.dateKey)}
                         </span>
                         <span style={{ fontWeight: 500 }}>{item.callback.title ?? 'Prospect callback'}</span>
@@ -2024,9 +2021,7 @@ export default function Calendar() {
                       <Link
                         to="/bids?tab=call-queue"
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
+                          ...upcomingRow.row,
                           padding: '0.5rem 0.75rem',
                           background: 'var(--bg-blue-tint)',
                           color: 'var(--text-blue-800)',
@@ -2035,7 +2030,7 @@ export default function Calendar() {
                           border: '1px solid var(--border-blue)',
                         }}
                       >
-                        <span style={{ fontSize: '0.875rem', color: 'var(--text-blue-700)', minWidth: 120 }}>
+                        <span style={{ fontSize: '0.875rem', color: 'var(--text-blue-700)', ...upcomingRow.date }}>
                           {formatUpcomingDate(item.dateKey)}
                         </span>
                         <span style={{ fontWeight: 500 }}>{'☎'} {item.followup.title}</span>
@@ -2048,9 +2043,7 @@ export default function Calendar() {
                         type="button"
                         onClick={() => setPersonalTimeOffOpen(true)}
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
+                          ...upcomingRow.row,
                           width: '100%',
                           padding: '0.5rem 0.75rem',
                           background: '#f3e8ff',
@@ -2062,7 +2055,7 @@ export default function Calendar() {
                           border: '1px solid #e9d5ff',
                         }}
                       >
-                        <span style={{ fontSize: '0.875rem', color: '#7c3aed', minWidth: 120 }}>
+                        <span style={{ fontSize: '0.875rem', color: '#7c3aed', ...upcomingRow.date }}>
                           {formatUpcomingDate(item.timeOff.start_date)} – {formatUpcomingDate(item.timeOff.end_date)}
                         </span>
                         <span style={{ fontWeight: 500 }}>
@@ -2074,9 +2067,7 @@ export default function Calendar() {
                       <Link
                         to="/settings#settings-salary-workday"
                         style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
+                          ...upcomingRow.row,
                           padding: '0.5rem 0.75rem',
                           background: 'var(--bg-emerald-tint)',
                           color: 'var(--text-emerald-800)',
@@ -2085,7 +2076,7 @@ export default function Calendar() {
                           border: '1px solid #a7f3d0',
                         }}
                       >
-                        <span style={{ fontSize: '0.875rem', color: '#047857', minWidth: 120 }}>
+                        <span style={{ fontSize: '0.875rem', color: '#047857', ...upcomingRow.date }}>
                           {formatUpcomingDate(item.workDate)}
                         </span>
                         <span style={{ fontWeight: 500 }}>Custom workday schedule</span>
