@@ -417,6 +417,13 @@ An **offered change** (v2.9333, `sheetOffers.ts`) is the one number of the sheet
 An offered change's press keeps the number as the sheet's own field does, and a left offer is remembered on the device until its pattern grows.
 The **last band's one press** (v2.9258, punch list #464 step 3, `permitBandPass.ts`) is the box under the three presses when **Likely not a fit** is pressed on the skim: *Pass 11 of 13* passes every permit of the band that no second line argues for, one `permit_verdicts` row a permit with the code `likely_not_a_fit` and the line that put it there.
 A permit of the last band is **held back for a look** when its builder line or its size line reads *We want it*, and it stays on the deck with its reason, while **Undo** in the box puts every passed permit back as one more row each.
+**Margin report** (`/customers/:id/margin-report`, punch list #485, the kernel v2.9358, the page v2.9362) is the owner's and a dev's paper of what we made on one general contractor's work.
+Its two margins are **unpaid jobs counted at our cost**, which takes off what each unpaid job cost us, and **unpaid money counted in full**, which takes off all of the unpaid money.
+Both are shares of what the jobs' prices add up to.
+On it a job **started** on its first clocked day (`jobs_ledger.first_work_date`), else the day of its first bill, else the day its row was made, and the ledger marks the last two.
+**GC only** is a job that names the company as its GC (`gc_customer_id`) and bills someone else.
+It is listed apart from the jobs the company is the customer of.
+
 **The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310, its tab in the Bridge's row v2.9329) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
 The page reads once, through `scoreboard_permits` (`20261204083200`), which answers twelve months of every permit of kind plumbing, grouped, with each one's own type, and the commercial jobs that name a plumber as the Market counts them.
 Its two switches, **Every plumbing permit** or **Commercial jobs only** and **12 months**, **90 days** or **This month**, and its chip a city count what the page already holds, so a press reads nothing.

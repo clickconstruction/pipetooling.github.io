@@ -17,6 +17,7 @@ import ResetPasswordConfirm from './pages/ResetPasswordConfirm'
 import AcceptInvite from './pages/AcceptInvite'
 const Customers = lazy(() => import('./pages/Customers'))
 const CustomerDetail = lazy(() => import('./pages/CustomerDetail'))
+const GcMarginReport = lazy(() => import('./pages/GcMarginReport'))
 const InKind = lazy(() => import('./pages/InKind'))
 const DevelopmentPage = lazy(() => import('./pages/DevelopmentPage'))
 const Projects = lazy(() => import('./pages/Projects'))
@@ -398,6 +399,19 @@ function AppContent() {
         />
         {/* A kept file's lasting link (Messages cut 6): it signs in on its own, so it returns to the file after. */}
         <Route path="/files/:source/:id" element={<FileOpen />} />
+        {/* A GC's margin report (punch list #485): a paper of its own, outside the app's frame, so it prints alone. The page gates itself to the owner and a dev. */}
+        <Route
+          path="/customers/:id/margin-report"
+          element={
+            <ProtectedRoute>
+              <RoutePageBoundary>
+                <Suspense fallback={null}>
+                  <GcMarginReport />
+                </Suspense>
+              </RoutePageBoundary>
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/contract/book-preview"
           element={
