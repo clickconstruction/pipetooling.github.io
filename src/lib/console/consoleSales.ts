@@ -4,16 +4,16 @@
  *
  * - *GCs to call* is the promised calls that are due: the Dashboard's own count (`bidFollowupsDue`). Only a day
  *   somebody picked counts. The Call queue's seven-day default reminds nobody, there or here.
- * - *Papers waiting on a signature* is the live jobs whose agreement is sent and not signed, from the contract
- *   watch's own coverage (`summarizeContractNudge`). The watch's card counts the ones quiet for seven days, and
- *   that number is the line's second sentence.
+ * - *Papers waiting on a signature* is what Documents → Agreements counts under **Job contracts** and **Waiting on
+ *   a signature**, through that chip's own count (`countAgreementsWaiting`), and the line's door opens the tab on
+ *   those two chips (finding 886). Until v2.9357 it was the contract watch's live jobs, a number no page showed.
+ *   The line's second sentence is how many of them went out seven days ago or more.
  *
  * No React, no Supabase. A read that has not answered leaves its line reading. A read that failed says so.
  */
 import type { BidFollowupsDue } from '../bids/bidFollowupsDue'
-import { CONTRACT_STALE_DAYS, type ContractNudgeSummary } from '../jobs/jobContractNudge'
+import { CONTRACT_STALE_DAYS } from '../jobs/jobContractNudge'
 import { val } from '../valuesInPlace'
-import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import type { ConsoleReader } from './consoleChain'
 import type { SideRead } from './consoleLoad'
 import { putPeopleRead, type BandSides, type OnceRead } from './onceRead'
@@ -25,11 +25,17 @@ export type SalesReader = (typeof SALES_READERS)[number]
 /** The step each of them is the people's side of. */
 export const SALES_STEPS: Record<SalesReader, string> = { gcs_to_call: 'sales.chase', papers_unsigned: 'sales.sign' }
 
+/** What Agreements counts under Job contracts and Waiting on a signature, with how long they have waited where that was read. */
+export type PapersWaiting = { count: number; oldestDay: string | null; quiet: number | null }
+
+/** The moment seven days before `nowMs`: a paper sent then or before has been quiet as long as the contract watch waits. */
+export const papersQuietAtIso = (nowMs: number): string => new Date(nowMs - CONTRACT_STALE_DAYS * 86_400_000).toISOString()
+
 export type SalesInput = {
   /** The promised calls that are due, null when none are. */
   calls: OnceRead<BidFollowupsDue | null>
-  /** The contract watch's summary. */
-  papers: OnceRead<Pick<ContractNudgeSummary, 'coverage' | 'stale'>>
+  /** The job contracts waiting on a signature, as Agreements counts them. */
+  papers: OnceRead<PapersWaiting>
 }
 
 const n = (count: number): string => val('n', count.toLocaleString('en-US'))
@@ -43,20 +49,13 @@ export function callsRead(due: BidFollowupsDue | null): SideRead {
   return { count: builders, more: `${calls}${past}` }
 }
 
-/** The live jobs whose agreement is out and not signed, with the day the oldest was sent. */
-export function papersRead(summary: Pick<ContractNudgeSummary, 'coverage' | 'stale'>): SideRead {
-  let waiting = 0
-  let oldest: string | null = null
-  for (const cov of summary.coverage.values()) {
-    if (cov.kind !== 'sent') continue
-    waiting += 1
-    if (cov.sentAt && (oldest == null || cov.sentAt < oldest)) oldest = cov.sentAt
-  }
-  if (waiting === 0) return { count: 0 }
-  const quiet = summary.stale.count
+/** The job contracts waiting on a signature, with the day the oldest was sent. */
+export function papersRead(papers: PapersWaiting): SideRead {
+  if (papers.count <= 0) return { count: 0 }
+  const quiet = papers.quiet ?? 0
   return {
-    count: waiting,
-    oldestYmd: oldest ? calendarYmdInAppTzFromIso(oldest) : null,
+    count: papers.count,
+    oldestYmd: papers.oldestDay,
     more: quiet > 0 ? `${n(quiet)} sent ${CONTRACT_STALE_DAYS} days ago or more.` : null,
   }
 }

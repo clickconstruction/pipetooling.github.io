@@ -133,20 +133,62 @@ export async function countAgreementsWaiting(kind: KindPick, reader?: Agreements
   return countAgreementsInState('waiting', kind, reader)
 }
 
+/**
+ * The same count for a page that must say when it could not be read (finding 886, the Console's line): it throws with
+ * the database's own reason, so a lost signal offers Retry there and a refusal does not.
+ */
+export async function countAgreementsWaitingOrThrow(kind: KindPick, reader?: AgreementsReader): Promise<number> {
+  return countAgreementsInStateOrThrow('waiting', kind, reader)
+}
+
 /** How many papers were made and never sent under a kind chip, for the **Not sent** chip; null when it cannot be read. */
 export async function countAgreementsNotSent(kind: KindPick, reader?: AgreementsReader): Promise<number | null> {
   return countAgreementsInState('not_sent', kind, reader)
 }
 
+/** How long the papers waiting under a kind chip have waited: the day the oldest went out, and how many went out at `quietAtIso` or before. */
+export type AgreementsWaitingAge = { oldestDay: string | null; quiet: number | null }
+
+/**
+ * The age of what **Waiting on a signature** counts under a kind chip (finding 886): the Console's line reads the chip's
+ * own count, and this says how old the oldest is. A waiting line's moment is the moment it was sent. Either half that
+ * cannot be read answers null, and the count stands without it.
+ */
+export async function readAgreementsWaitingAge(kind: KindPick, quietAtIso: string, reader?: AgreementsReader): Promise<AgreementsWaitingAge> {
+  const kinds = kindsOfPick(kind, reader)
+  const out: AgreementsWaitingAge = { oldestDay: null, quiet: null }
+  try {
+    let oldest = db.from(AGREEMENTS_VIEW).select('at_day').eq('state', 'waiting')
+    if (kinds) oldest = oldest.in('kind', kinds)
+    const { data, error } = await oldest.order('at', { ascending: true }).limit(1)
+    if (!error) out.oldestDay = ((data ?? []) as Array<{ at_day?: string | null }>)[0]?.at_day ?? null
+  } catch {
+    // The count stands without the day.
+  }
+  try {
+    let quiet = db.from(AGREEMENTS_VIEW).select('id', { count: 'exact', head: true }).eq('state', 'waiting').lte('at', quietAtIso)
+    if (kinds) quiet = quiet.in('kind', kinds)
+    const { count, error } = await quiet
+    if (!error) out.quiet = count ?? 0
+  } catch {
+    // The count stands without it.
+  }
+  return out
+}
+
 async function countAgreementsInState(state: AgreementState, kind: KindPick, reader?: AgreementsReader): Promise<number | null> {
   try {
-    let q = db.from(AGREEMENTS_VIEW).select('id', { count: 'exact', head: true }).eq('state', state)
-    const kinds = kindsOfPick(kind, reader)
-    if (kinds) q = q.in('kind', kinds)
-    const { count, error } = await q
-    if (error) return null
-    return count ?? 0
+    return await countAgreementsInStateOrThrow(state, kind, reader)
   } catch {
     return null
   }
+}
+
+async function countAgreementsInStateOrThrow(state: AgreementState, kind: KindPick, reader?: AgreementsReader): Promise<number> {
+  let q = db.from(AGREEMENTS_VIEW).select('id', { count: 'exact', head: true }).eq('state', state)
+  const kinds = kindsOfPick(kind, reader)
+  if (kinds) q = q.in('kind', kinds)
+  const { count, error } = await q
+  if (error) throw error
+  return count ?? 0
 }

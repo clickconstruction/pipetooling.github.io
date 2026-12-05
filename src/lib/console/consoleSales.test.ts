@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { bidFollowupsDue, type BidFollowupRow } from '../bids/bidFollowupsDue'
-import type { JobContractCoverage } from '../jobs/jobContractCoverage'
+import { agreementsPickHref } from '../documents/agreementsLedger'
 import { plainSentence } from '../valuesInPlace'
-import { CONSOLE_CHAIN, CONSOLE_READERS } from './consoleChain'
+import { CONSOLE_CHAIN, CONSOLE_READERS, PAPERS_WAITING_PICK } from './consoleChain'
 import { sideKey } from './consoleLoad'
-import { SALES_READERS, SALES_STEPS, callsRead, papersRead, salesSides, type SalesInput } from './consoleSales'
+import { SALES_READERS, SALES_STEPS, callsRead, papersQuietAtIso, papersRead, salesSides, type PapersWaiting, type SalesInput } from './consoleSales'
 import { READ_FAILED_WORDS } from './onceRead'
 
 const call = (id: string, builderName: string | null, day: string): BidFollowupRow => ({
@@ -17,9 +17,7 @@ const call = (id: string, builderName: string | null, day: string): BidFollowupR
   next_followup_on: day,
   builderName,
 })
-const sent = (sentAt: string): JobContractCoverage => ({ kind: 'sent', contractId: 'c', revision: 1, sentAt, viewCount: 0, recipientEmail: null })
-const signed: JobContractCoverage = { kind: 'signed', source: 'contract', signedAt: null, signerName: null, contractId: 'c', estimateNumber: null, estimateId: null }
-const papers = (rows: Array<[string, JobContractCoverage]>, quiet: number) => ({ coverage: new Map(rows), stale: { count: quiet, jobIds: [], oldestDays: null } })
+const papers = (count: number, oldestDay: string | null = null, quiet: number | null = 0): PapersWaiting => ({ count, oldestDay, quiet })
 const words = (text: string | null | undefined): string => (text == null ? '' : plainSentence(text))
 
 describe('the Sales band’s readers', () => {
@@ -59,19 +57,33 @@ describe('callsRead', () => {
 })
 
 describe('papersRead', () => {
-  it('counts the agreements out and not signed, with the day the oldest was sent', () => {
-    const read = papersRead(papers([['j1', sent('2026-11-20T18:00:00Z')], ['j2', signed], ['j3', sent('2026-11-03T18:00:00Z')], ['j4', { kind: 'none' }]], 2))
+  it('says the count Agreements gave, with the day the oldest was sent', () => {
+    const read = papersRead(papers(2, '2026-11-03', 2))
     expect(read.count).toBe(2)
     expect(read.oldestYmd).toBe('2026-11-03')
     expect(words(read.more)).toBe('2 sent 7 days ago or more.')
   })
 
-  it('says nothing about quiet ones when none is', () => {
-    expect(papersRead(papers([['j1', sent('2026-12-03T18:00:00Z')]], 0)).more).toBeNull()
+  it('says nothing about quiet ones when none is, or when that was not read', () => {
+    expect(papersRead(papers(1, '2026-12-03', 0)).more).toBeNull()
+    expect(papersRead(papers(1, null, null))).toEqual({ count: 1, oldestYmd: null, more: null })
   })
 
   it('reads no paper out as an empty line', () => {
-    expect(papersRead(papers([['j2', signed]], 0))).toEqual({ count: 0 })
+    expect(papersRead(papers(0))).toEqual({ count: 0 })
+  })
+})
+
+describe('the line Sign the paper and its door (finding 886)', () => {
+  it('opens Agreements on the two chips the line counts by', () => {
+    const step = CONSOLE_CHAIN.flatMap((band) => band.steps).find((s) => s.key === SALES_STEPS.papers_unsigned)
+    expect(PAPERS_WAITING_PICK).toEqual({ kind: 'jobs', state: 'waiting' })
+    expect(step?.people.kind === 'line' ? step.people.door?.to : null).toBe(agreementsPickHref(PAPERS_WAITING_PICK))
+    expect(agreementsPickHref(PAPERS_WAITING_PICK)).toBe('/documents?tab=agreements&kind=jobs&state=waiting')
+  })
+
+  it('calls a paper quiet from seven days back', () => {
+    expect(papersQuietAtIso(Date.parse('2026-12-08T15:00:00Z'))).toBe('2026-12-01T15:00:00.000Z')
   })
 })
 
@@ -85,13 +97,13 @@ describe('salesSides', () => {
   })
 
   it('puts each answered read on its own step', () => {
-    const sides = salesSides({ calls: { status: 'ok', value: null }, papers: { status: 'ok', value: papers([['j1', sent('2026-12-03T18:00:00Z')]], 0) } })
+    const sides = salesSides({ calls: { status: 'ok', value: null }, papers: { status: 'ok', value: papers(1, '2026-12-03') } })
     expect(sides.reads.get(sideKey('sales.chase', 'people'))).toEqual({ count: 0 })
     expect(sides.reads.get(sideKey('sales.sign', 'people'))?.count).toBe(1)
   })
 
   it('says a failed read could not be read, and keeps the other', () => {
-    const sides = salesSides({ calls: { status: 'failed' }, papers: { status: 'ok', value: papers([], 0) } })
+    const sides = salesSides({ calls: { status: 'failed' }, papers: { status: 'ok', value: papers(0) } })
     expect(sides.closed.get('sales.chase')).toBe(READ_FAILED_WORDS)
     expect(sides.reads.has(sideKey('sales.chase', 'people'))).toBe(false)
     expect(sides.reads.get(sideKey('sales.sign', 'people'))).toEqual({ count: 0 })
