@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import type { ConsoleBand } from './consoleChain'
-import { bandTotalWords, bandTotals, consoleTiles, countedWords, daysWaited, fullestLines, handOffWords, oldestWords, peopleTileWords, robotsTileWords, sideKey, sideLoad, type ConsoleReads, type SideRead } from './consoleLoad'
+import { bandTotalWords, bandTotals, consoleTiles, countSaid, countedWords, daysWaited, fullestLines, handOffWords, oldestWords, peopleTileWords, robotsTileWords, sideKey, sideLoad, type ConsoleReads, type SideRead } from './consoleLoad'
 
 const TODAY = '2026-12-02'
 const door = { label: 'Skim permits', to: '/prospects?tab=permits' }
@@ -73,6 +73,12 @@ describe('a band’s totals and the three tiles', () => {
     expect(bandTotalWords({ robots: 7, people: 23 })).toEqual({ robots: '7 in line', people: '23 waiting' })
   })
 
+  it('groups the thousands of a total, as the tiles and a step’s own count do (finding 885)', () => {
+    expect(bandTotalWords({ robots: 1000, people: 1204 })).toEqual({ robots: '1,000 in line', people: '1,204 waiting' })
+    expect(bandTotalWords({ robots: 999, people: 0 })).toEqual({ robots: '999 in line', people: '0 waiting' })
+    expect(countSaid(12045)).toBe('12,045')
+  })
+
   it('sums the chain, counts the steps with someone waiting, and keeps the oldest day of each side', () => {
     const tiles = consoleTiles(CHAIN, ALL)
     expect(tiles).toEqual({ robots: { inLine: 7, running: 0, stopped: 0, oldestYmd: '2026-11-30' }, people: { waiting: 69, steps: 2, oldestYmd: '2026-11-20' }, noCount: 1, unread: 0, notWired: 0 })
@@ -125,6 +131,7 @@ describe('the words for a wait and a hand-off', () => {
 
   it('names a hand-off only where there is one', () => {
     expect(plainSentence(handOffWords(2) ?? '')).toBe('2 need a person')
+    expect(plainSentence(handOffWords(1500) ?? '')).toBe('1,500 need a person')
     expect(plainSentence(handOffWords(1) ?? '')).toBe('1 needs a person')
     expect(handOffWords(0)).toBeNull()
   })

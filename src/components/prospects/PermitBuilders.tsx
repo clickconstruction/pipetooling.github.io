@@ -256,7 +256,12 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
     return (
       <>
         {profile ? (
-          <PermitBuilderProfile row={profile} share={shareOf(profile)} city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} ground={ground} readAgain={sheetKept} onBack={closeProfile} onOpenSheet={() => setOpenKey(profile.key)} />
+          <PermitBuilderProfile row={profile} share={shareOf(profile)} city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} ground={ground} readAgain={sheetKept} onBack={closeProfile} onOpenSheet={() => setOpenKey(profile.key)}
+            onCalled={() => {
+              void load()
+              onChanged()
+            }}
+          />
         ) : (
           <EmptyState main="No permit under this name in the last twelve months." next={{ label: 'Back to Builders', onPress: closeProfile }} tail="A company has a page while a commercial building permit of the last year names it." compact />
         )}

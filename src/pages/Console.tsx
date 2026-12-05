@@ -21,7 +21,7 @@ import { ValueSentence, WorkedOutValue } from '../components/valuesInPlace/Value
 import { ConsoleChart } from '../components/console/ConsoleChart'
 import type { ConsoleBandKey } from '../lib/console/consoleChain'
 import { FUNNEL_READERS, funnelSides } from '../lib/console/consoleFunnels'
-import { peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
+import { countSaid, peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
 import { BUILD_READERS, buildSides } from '../lib/console/consoleBuild'
 import { COLLECT_READERS, collectSides } from '../lib/console/consoleCollect'
 import { MARKET_READERS, marketSides } from '../lib/console/consoleMarket'
@@ -35,7 +35,7 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  *
  * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
  * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), and
- * two lines each of the Market, Sales, Build and Collect bands, each through the
+ * two lines each of the Market, Sales and Build bands and three of the Collect band, each through the
  * read its own page makes (the `useConsole…Reads` hooks), so no two pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *
@@ -157,7 +157,7 @@ export default function Console() {
       <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 10 }}>
         <Tile label="Robots" edge="#6d28d9" word="var(--text-violet-700)" testId="console-tile-robots">
           <span style={tileBig}>
-            <WorkedOutValue>{tiles.robots.inLine.toLocaleString('en-US')}</WorkedOutValue> in line
+            <WorkedOutValue>{countSaid(tiles.robots.inLine)}</WorkedOutValue> in line
           </span>
           <span style={tileSmall}>
             <ValueSentence text={robotsTileWords(tiles.robots, todayYmd)} />
@@ -165,7 +165,7 @@ export default function Console() {
         </Tile>
         <Tile label="People" edge="#b45309" word="var(--text-amber-700)" testId="console-tile-people">
           <span style={tileBig}>
-            <WorkedOutValue>{tiles.people.waiting.toLocaleString('en-US')}</WorkedOutValue> waiting
+            <WorkedOutValue>{countSaid(tiles.people.waiting)}</WorkedOutValue> waiting
           </span>
           <span style={tileSmall}>
             <ValueSentence text={peopleTileWords(tiles.people, todayYmd)} />
