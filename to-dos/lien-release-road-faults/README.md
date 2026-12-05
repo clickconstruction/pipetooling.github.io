@@ -86,7 +86,7 @@ Lien desk lane's note of run 17 and are not on this card.
 
 ## What other cards already hold
 
-- **Card #477**, [*Lien release: what opens it once a payment is in*](../lien-release-opens-when-funds-land/README.md).
+- **Card #477**, *Lien release: what opens it once a payment is in*, retired on 2026-12-05 (its folder is in git history).
   It holds what opens the three presses, the wait on a check, the override and its prompt. It
   also holds 810's mend: a job with no payment stops reading paid. Nothing of it is built. The
   owner said *Yes, build it* on the override prompt's mock-up on 2026-12-02.
