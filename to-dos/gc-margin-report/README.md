@@ -98,6 +98,8 @@ Step 1 is built (v2.9358): `buildGcMarginReport` in `src/lib/gcMargin/gcMarginRe
 
 Steps 2 to 4 are built (v2.9362): the page at `/customers/:id/margin-report`, its read, its print and the day jobs count from, with the **Margin report** press on the company's page. Its picks are in `docs/recent-features/v2.9362.md`. Left of call 1: the same press on a GC's row where GCs are listed.
 
+Finding 951 is mended (v2.9371, 2026-12-05): when the jobs' costs did not read, the page's line ended on two full stops and said *Try again* with nothing to press. The line now draws on the retry panel with one full stop, and **Retry** reads the costs again with no reload. The look is owed on a phone, and is hard to raise by hand: `docs/recent-features/v2.9371.md`.
+
 | Step | What | Size | Waits on |
 | --- | --- | --- | --- |
 | 1 | A kernel that takes a GC's jobs and bids as rows and gives the page's figures, with tests on made-up rows. No screen. | S | call 7 |
