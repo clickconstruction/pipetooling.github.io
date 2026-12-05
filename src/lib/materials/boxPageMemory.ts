@@ -3,6 +3,7 @@
  * scanned for a day, so the bare `/b` page could search that box's site; what is in a box needs a sign-in now, and
  * nothing is kept on the phone.
  */
+import { boxPageCode } from '../../../supabase/functions/_shared/boxPage'
 
 /**
  * A letter a person reads on a label where a digit is printed (finding 897). A code is the numbers 0 to 9 and the
@@ -35,13 +36,42 @@ export function readTypedCode(raw: string): TypedCode {
   return /^[0-9A-F]{8}$/.test(clean) ? { kind: 'code', code: clean } : { kind: 'not_a_code' }
 }
 
+/** The code's rule, as one sentence. */
+export const BOX_CODE_RULE_WORDS = 'A code uses only the numbers 0 to 9 and the letters A to F.'
+
 /** Under the field when too few characters were typed. */
 export const TYPED_CODE_SHORT_WORDS = 'Type all eight characters under the QR code.'
 /** Under the field when all eight are there and one is a character no code uses (finding 897). */
-export const TYPED_CODE_NOT_A_CODE_WORDS = 'A code uses only the numbers 0 to 9 and the letters A to F. Check it against the label.'
+export const TYPED_CODE_NOT_A_CODE_WORDS = `${BOX_CODE_RULE_WORDS} Check it against the label.`
 
 /** The red line for what was typed. Null for a code. */
 export function typedCodeSlip(read: TypedCode): string | null {
   if (read.kind === 'code') return null
   return read.kind === 'not_a_code' ? TYPED_CODE_NOT_A_CODE_WORDS : TYPED_CODE_SHORT_WORDS
+}
+
+/**
+ * What a box's address carries after `/b/`, signed in (finding 899): a code, too few characters, or eight that no
+ * code holds. The page with no sign-in holds an address to the same rule (`boxPageCode`, finding 897), so the two
+ * say the same thing of the same address. An address is read as written: no letter is taken for a digit here, since
+ * nobody is typing into a field that could show the change.
+ */
+export type AddressCode = { kind: 'code'; code: string } | { kind: 'short' } | { kind: 'not_a_code' }
+
+export function readAddressCode(raw: string): AddressCode {
+  const clean = raw.replace(/[^0-9a-z]/gi, '').toUpperCase().slice(0, 8)
+  if (clean.length < 8) return { kind: 'short' }
+  const code = boxPageCode(clean)
+  return code ? { kind: 'code', code } : { kind: 'not_a_code' }
+}
+
+/** The heading over an address that is not a code, signed in or not. */
+export const NOT_A_BOX_CODE_TITLE = 'That is not a box code'
+
+/** Where a person signed in finds the box without its code. */
+export const FIND_BY_STENCIL_WORDS = 'Open On site and find the box by its stencil.'
+
+/** Under the heading, signed in: the rule when eight characters broke it, then the way to the box. */
+export function addressCodeDetail(read: Exclude<AddressCode, { kind: 'code' }>): string {
+  return read.kind === 'not_a_code' ? `${BOX_CODE_RULE_WORDS} ${FIND_BY_STENCIL_WORDS}` : FIND_BY_STENCIL_WORDS
 }
