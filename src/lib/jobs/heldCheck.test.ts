@@ -16,6 +16,8 @@ import {
   heldCheckPayoffWords,
   heldCheckStanding,
   heldCheckTotals,
+  heldChecksNeedsYou,
+  heldChecksView,
   heldLineWaits,
   holdDraftFromFit,
   holdDraftProblem,
@@ -24,6 +26,7 @@ import {
   holdLabel,
   holdLinesPayload,
   payerNamesAgree,
+  type HeldCheckFacts,
   type HeldCheckLineRow,
   type HeldCheckOpenBill,
   type HeldCheckRow,
@@ -341,5 +344,62 @@ describe('heldByJobForPayoffs', () => {
 
   it('says nothing of a hold that has ended', () => {
     expect(heldByJobForPayoffs([hold({ ended_at: '2026-11-26T00:00:00Z', end_reason: 'let_go' })], [line()], [bank()], '2026-11-27')).toEqual({})
+  })
+})
+
+describe('what Needs you says of held checks', () => {
+  const TODAY = '2026-11-24'
+  const facts = (over: Partial<HeldCheckFacts> = {}): HeldCheckFacts => ({ holds: [], lines: [], bank: [bank()], bankPayer: { b1: 'DEPOSIT' }, toHold: [bank()], bills: BILLS, jobLabel: {}, lienedJobIds: ['j2041', 'j2058', 'j2063'], todayYmd: TODAY, ...over })
+  const lineOf = (f: HeldCheckFacts) => heldChecksNeedsYou(heldChecksView(f), f.todayYmd)
+
+  it('says nothing with no check to hold and no hold with news', () => {
+    expect(lineOf(facts({ bank: [], toHold: [] }))).toBeNull()
+    // A hold that waits at the bank has nothing to say yet.
+    expect(lineOf(facts({ toHold: [], holds: [hold()], lines: [line()] }))).toBeNull()
+  })
+
+  it('says one check that fits in its own words, with the hold as its press and its two other doors as links', () => {
+    const l = lineOf(facts())!
+    expect(l).toMatchObject({ count: 1, tone: 'amber', figure: '', checkId: 'b1', holdId: null })
+    expect(l.title).toBe('A check is at the bank.')
+    expect(l.detail.startsWith('$16,455.50, check 1184, from Marisol Okafor. The bank says it clears Dec 2.')).toBe(true)
+    expect(plainSentence(l.shown)).toBe(l.detail)
+    expect(l.press).toEqual({ act: 'hold', label: holdFitLabel(4) })
+    expect(l.links.map((x) => x.act)).toEqual(['see', 'else'])
+  })
+
+  it('asks for the bills when nothing fits, and for the pairing when the drawer holds the check', () => {
+    const none = lineOf(facts({ bills: [] }))!
+    expect(none.press.act).toBe('choose')
+    expect(none.links).toEqual([])
+    const drawer = hold({ id: 'h2', mercury_transaction_id: null })
+    const paired = lineOf(facts({ holds: [drawer], lines: [line({ held_check_id: 'h2' })] }))!
+    expect(paired.press.act).toBe('pair')
+    expect(paired.checkId).toBe('b1')
+    expect(paired.detail).toContain('held in the drawer for its bills')
+  })
+
+  it('says one hold the bank answered with that hold’s own press', () => {
+    const back = lineOf(facts({ toHold: [], bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], holds: [hold()], lines: [line()], todayYmd: '2026-11-30' }))!
+    expect(back).toMatchObject({ count: 1, tone: 'red', holdId: 'h1', checkId: null, figure: '' })
+    expect(back.press.act).toBe('case')
+    expect(back.title).toContain('came back')
+  })
+
+  it('leaves out a check that cleared with no lien to release, which needs nobody', () => {
+    const cleared = facts({ toHold: [], lienedJobIds: [], holds: [hold({ ended_at: '2026-12-02T12:20:00Z', end_reason: 'counted', counted_on: '2026-12-02' })], lines: [line({ counted_at: '2026-12-02T12:20:00Z' })], todayYmd: '2026-12-02' })
+    const view = heldChecksView(cleared)
+    expect(view.said.map((s) => s.line.press)).toEqual([null])
+    expect(heldChecksNeedsYou(view, cleared.todayYmd)).toBeNull()
+  })
+
+  it('counts several checks on one line that opens the card, red when one came back', () => {
+    const two = lineOf(facts({ bank: [bank(), bank({ id: 'b2', amount: 640, checkNumber: '2200' })], toHold: [bank(), bank({ id: 'b2', amount: 640, checkNumber: '2200' })], bankPayer: {} }))!
+    expect(two).toMatchObject({ count: 2, tone: 'amber', figure: '2', title: '2 checks to look at', checkId: null, holdId: null })
+    expect(two.detail).toBe('2 at the bank with no hold.')
+    expect(two.press).toEqual({ act: 'all', label: 'See the checks ›' })
+    const mixed = lineOf(facts({ bank: [bank({ id: 'b9', amount: 640, checkNumber: '2200' }), bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], toHold: [bank({ id: 'b9', amount: 640, checkNumber: '2200' })], bankPayer: {}, holds: [hold()], lines: [line()], todayYmd: '2026-11-30' }))!
+    expect(mixed).toMatchObject({ count: 2, tone: 'red' })
+    expect(mixed.detail).toBe('1 at the bank with no hold. 1 the bank has answered.')
   })
 })

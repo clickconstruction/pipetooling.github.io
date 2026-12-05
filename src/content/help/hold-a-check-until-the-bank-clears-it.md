@@ -9,9 +9,11 @@ A paper check is not money until the bank makes it good. The app can hold a chec
 
 ## Where a check shows
 
-Deposit the check the way you always do. The **Checks** card on the Dashboard then says *A check is at the bank*. The card gives the amount, the check number and the day the bank says the check clears.
+Deposit the check the way you always do. **Needs you** on the Dashboard then says *A check is at the bank*. The line gives the amount, the check number and the day the bank says the check clears.
 
-The card also says what the check fits. A fit is the open bills that come to the check to the cent.
+The line also says what the check fits. A fit is the open bills that come to the check to the cent.
+
+The same check shows on the **Checks** card inside Money in. Press the **Money in** bar to open it. The shut bar counts the checks inside. Both places hold the check with the same press.
 
 :::example a check that fits four bills at one place
 
@@ -25,7 +27,9 @@ It fits 4 bills at 212 Larkspur Court to the cent. Those bills sit behind 3 file
 
 ## Hold it
 
-Press {{button:blue|Hold it for these 4 bills}}. One press is the whole job. Nobody types the check.
+Press {{button:blue|Hold it for these 4 bills}} in Needs you or on the Checks card. One press is the whole job. Nobody types the check.
+
+With more than one check, Needs you says how many. Press **See the checks ›** there. The Checks card opens with a press for every check.
 
 The bills stay open. Nothing reads paid. The check is counted on the bank's day, by itself, with no second press.
 
@@ -41,13 +45,13 @@ Press {{button:blue|Hold this check for 2 bills}} when the lines are right.
 
 ## While it waits
 
-The card is quiet while a held check waits at the bank. Money in still shows the deposit.
+Needs you and the Checks card are quiet while a held check waits at the bank. Money in still shows the deposit.
 
 On the Lien desk, **Payoffs** says where the check is. The line reads *Check 1184 is at the bank. It clears Dec 2. The release waits for it.* No release is offered until the check clears.
 
 ## When the bank answers
 
-The card speaks again when the bank does.
+Needs you and the Checks card speak again when the bank does. A check that cleared with no lien to release shows on the card alone.
 
 {{chip:green|cleared}} The check is counted on its bills, dated the bank's day. Liens that are now paid are named. Press {{button:green|Release the liens ›}} to open Payoffs.
 

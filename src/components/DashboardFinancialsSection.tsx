@@ -29,7 +29,6 @@ import { formatMoneyShortK } from '../lib/formatMoneyShortK'
 import { financeCardBarSegments, financeCardRisk } from '../lib/financeCardAging'
 import DashboardMoneyInStrip from './DashboardMoneyInStrip'
 import DashboardProjectsStrip from './dashboard/DashboardProjectsStrip'
-import DashboardHeldChecks from './dashboard/DashboardHeldChecks'
 import { DashboardArDepositsModal } from './dashboard/DashboardArDepositsModal'
 import { LIEN_DESK_PATH } from '../lib/lien/lienDeskRoute'
 import { useDashboardFinancials } from '../hooks/useDashboardFinancials'
@@ -1841,14 +1840,15 @@ export default function DashboardFinancialsSection({ overheadCard = null }: { ov
           {overheadCard}
         </div>
       )}
-      {/* Held checks (punch list #437, piece 3): a check at the bank, said the day it is deposited, with the press that
-          holds it for its bills. It reads for itself and draws nothing with nothing to say. */}
-      <DashboardHeldChecks todayYmd={cardsTodayYmd} role={role} onOpenCase={setHeldCheckCase} onOpenPayoffs={() => heldCheckNavigate(`${LIEN_DESK_PATH}?payoffs=1`)} />
       {heldCheckCase ? <DashboardArDepositsModal open initialDepositId={heldCheckCase} onClose={() => setHeldCheckCase(null)} /> : null}
       {/* Money in (punch list #191): the closed-by-default bar under the cards — this week's
           money as a week line, pressed open. Mounted here so both Financials homes (the
-          Dashboard and Dispatch Mode home) carry it, and so it reuses the cards' AR items. */}
-      {!loading && !error && data ? <DashboardMoneyInStrip ar={data.ar.items} collections={data.arCollections.items} /> : null}
+          Dashboard and Dispatch Mode home) carry it, and so it reuses the cards' AR items.
+          Held checks (punch list #437, piece 3) sit inside it: the Checks card under the open bar's head, and a
+          count on the shut bar. Needs you carries the same checks as a line, so a check has two doors. */}
+      {!loading && !error && data ? (
+        <DashboardMoneyInStrip ar={data.ar.items} collections={data.arCollections.items} onOpenCase={setHeldCheckCase} onOpenPayoffs={() => heldCheckNavigate(`${LIEN_DESK_PATH}?payoffs=1`)} />
+      ) : null}
       {/* Projects (punch list #242, PR 6): the leader's one line under Money in, pressed open to the board's cards. */}
       {!loading && (role === 'dev' || role === 'master_technician') ? <DashboardProjectsStrip /> : null}
       {openCard && data ? (

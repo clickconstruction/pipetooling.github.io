@@ -61,6 +61,7 @@ import { STAGES_DONE_ACTION, stagesDoneDetail, stagesDoneTitle, type StagesDone 
 import { PAPER_PROPOSALS_ACTION, paperProposalsDetail, paperProposalsTitle, type PaperProposalsWaiting } from './needsYou/paperProposals'
 import { GC_PICKS_UNREAD_ACTION, gcPicksUnreadDetail, gcPicksUnreadTitle, type GcPicksUnread } from './needsYou/gcPicksUnread'
 import { START_OWED_ACTION, startOwedDetail, startOwedTitle, type StartAnswersOwed } from './needsYou/startAnswersOwed'
+import type { HeldChecksNeedsYouLine } from './jobs/heldCheck'
 
 /**
  * The Dashboard's "N test reports ready to send" (v2.3301, dial A): every
@@ -139,6 +140,7 @@ export type NeedsYouItem = {
   key:
     | 'ar-deposits'
     | 'returned-check'
+    | 'held-checks'
     | 'tally-self'
     | 'tally-team'
     | 'lost-bids'
@@ -295,6 +297,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'money-on-my-bids': 14,
   // Money tier: a returned check still counted as paid overstates the job, the Pipeline and the lien claim.
   'returned-check': 10,
+  // Money tier: a check at the bank that nobody has held for its bills, or one the bank has answered (punch list #437).
+  'held-checks': 10,
   'lien-unconditional': 20,
   // The leader's own signatures on waivers going to GCs (v2.4276): a bill is waiting on it.
   'lien-waivers-to-sign': 20,
@@ -506,6 +510,8 @@ export type NeedsYouInputs = {
    */
   bankReturnedEnabled?: boolean
   bankReturned?: BankReturnedPayments | null
+  /** Held checks (punch list #437, piece 3): the one line `heldChecksNeedsYou` worked out, or null with nothing to press. */
+  heldChecks?: HeldChecksNeedsYouLine | null
   /** v2.4325: the open cases of checks that came back (on a job or not); preferred over bankReturned when present. */
   bankReturnCases?: ArReturnCaseRow[] | null
   /** Today on the company calendar, for the cases' words. */
@@ -1485,6 +1491,23 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
         ' Open the job: ③ Payments received wears the Returned chip on the row, and Unlink and remove takes it off the job and marks the deposit returned in Accounts Receivable.',
       figure: String(n),
       actionLabel: r.first ? `Open ${r.first.jobLabel.split(' ')[0]}` : 'Open the job',
+    })
+  }
+
+  // A held check (punch list #437, piece 3): one check says itself and carries its own press, more than one says how
+  // many and opens the Checks card. The same card sits inside Money in.
+  if (inputs.heldChecks) {
+    const h = inputs.heldChecks
+    items.push({
+      key: 'held-checks',
+      severity: h.tone === 'red' ? 'red' : h.tone === 'amber' ? 'amber' : 'blue',
+      kicker: 'Checks',
+      title: h.title,
+      detail: h.detail,
+      figure: h.figure,
+      actionLabel: h.press.label,
+      ...(h.links.length > 0 ? { secondary: h.links.map((l) => ({ key: `held-${l.act}`, label: l.label })) } : {}),
+      shown: { title: h.title, names: h.shown, peek: null, chips: [] },
     })
   }
 

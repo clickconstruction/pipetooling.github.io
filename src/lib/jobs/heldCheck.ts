@@ -19,7 +19,7 @@
 import { ymdAddDays } from '../../utils/dateUtils'
 import { countedLabel } from '../batchWords'
 import { moneyWords } from '../moneyParts'
-import { val } from '../valuesInPlace'
+import { plainSentence, val } from '../valuesInPlace'
 import { isBankReturnReason } from './bankReturnedDeposits'
 import { formatYmdMonthDay } from './billedExpectedPay'
 import { checkName, checkNumberKey, type BankCheck } from './checkCleared'
@@ -364,6 +364,13 @@ export const HELD_CHECK_WORDS = {
   letGoBody: 'The hold ends. Nothing was counted, so nothing has to be undone. Its bills read open with no check held for them.',
   pair: 'Pair it with its hold',
   openCase: 'Open the case ›',
+  seeBills: 'See its bills ›',
+  seeHold: 'See the hold ›',
+  release: 'Release the liens ›',
+  /** Needs you's press when more than one check has something to say: it opens the Checks card. */
+  seeAll: 'See the checks ›',
+  /** The name of the Checks card, where it is a window's title. */
+  cardTitle: 'Checks',
   readFailed: 'The held checks could not be read.',
 } as const
 
@@ -642,6 +649,85 @@ export function heldChecksView(facts: HeldCheckFacts): { offers: HeldCheckOffer[
     if (line) said.push({ hold, lines, standing, line })
   }
   return { offers, said }
+}
+
+// ---------- What Needs you says ----------
+
+/** What one press of the Needs you line does. `all` opens the Checks card, where every check has its own presses. */
+export type HeldCheckDoorAct = 'hold' | 'choose' | 'pair' | 'see' | 'else' | 'release' | 'let_go' | 'case' | 'open' | 'all'
+
+/**
+ * The Needs you line for held checks (punch list #437, piece 3). One line, however many checks: one check says
+ * itself and carries its own press, and more than one says how many and opens the Checks card. The same card
+ * sits inside Money in, so the two doors show the same checks.
+ */
+export type HeldChecksNeedsYouLine = {
+  count: number
+  tone: HeldCheckLineTone
+  /** Plain words, for Walk the list, a fold's summary and a trail chip. */
+  title: string
+  detail: string
+  /** The detail with each value marked (`valuesInPlace.ts`), for the Cards view. */
+  shown: string
+  /** The count at the row's right. '' for one check, whose words say its amount. */
+  figure: string
+  press: { act: HeldCheckDoorAct; label: string }
+  links: ReadonlyArray<{ act: 'see' | 'else'; label: string }>
+  /** The bank row the presses work on, when the line speaks for one check nobody has held. */
+  checkId: string | null
+  /** The hold the presses work on, when the line speaks for one hold. */
+  holdId: string | null
+}
+
+const SAID_PRESS: Record<NonNullable<HeldCheckLine['press']>, { act: HeldCheckDoorAct; label: string }> = {
+  release: { act: 'release', label: HELD_CHECK_WORDS.release },
+  let_go: { act: 'let_go', label: HELD_CHECK_WORDS.letGo },
+  case: { act: 'case', label: HELD_CHECK_WORDS.openCase },
+  open: { act: 'open', label: HELD_CHECK_WORDS.seeHold },
+}
+
+/**
+ * Needs you's line, or null when no check needs anyone. A hold with news and no press, a check that cleared with
+ * no lien to release, needs nobody: it stays on the Checks card and is left out here.
+ */
+export function heldChecksNeedsYou(view: { offers: ReadonlyArray<HeldCheckOffer>; said: ReadonlyArray<HeldCheckSaid> }, todayYmd: string): HeldChecksNeedsYouLine | null {
+  const said = view.said.filter((s) => s.line.press != null)
+  const count = view.offers.length + said.length
+  if (count === 0) return null
+  if (count > 1) {
+    const toHold = view.offers.length
+    const answered = said.length
+    const parts: string[] = []
+    if (toHold > 0) parts.push(`${val('count', String(toHold))} at the bank with no hold.`)
+    if (answered > 0) parts.push(`${val('count', String(answered))} the bank has answered.`)
+    const shown = parts.join(' ')
+    const tone: HeldCheckLineTone = said.some((s) => s.line.tone === 'red') ? 'red' : 'amber'
+    return { count, tone, title: `${count} checks to look at`, detail: plainSentence(shown), shown, figure: String(count), press: { act: 'all', label: HELD_CHECK_WORDS.seeAll }, links: [], checkId: null, holdId: null }
+  }
+  const one = said[0]
+  if (one) {
+    const shown = one.line.say
+    return { count, tone: one.line.tone, title: plainSentence(one.line.head), detail: plainSentence(shown), shown, figure: '', press: SAID_PRESS[one.line.press!], links: [], checkId: null, holdId: one.hold.id }
+  }
+  const offer = view.offers[0]!
+  const atBank = checkAtBankWords(offer.check, offer.payerName, todayYmd)
+  const base = { count, tone: 'amber' as const, title: HELD_CHECK_WORDS.atBank, figure: '', checkId: offer.check.id, holdId: null }
+  if (offer.drawerHold) {
+    const shown = `${atBank} It is ${val('way', heldCheckName(offer.drawerHold))}, held in the drawer for its bills.`
+    return { ...base, detail: plainSentence(shown), shown, press: { act: 'pair', label: HELD_CHECK_WORDS.pair }, links: [] }
+  }
+  const shown = `${atBank} ${heldCheckFitWords(offer.fit)}`
+  if (!offer.fit.fit) return { ...base, detail: plainSentence(shown), shown, press: { act: 'choose', label: HELD_CHECK_WORDS.choose }, links: [] }
+  return {
+    ...base,
+    detail: plainSentence(shown),
+    shown,
+    press: { act: 'hold', label: holdFitLabel(offer.fit.fit.bills.length) },
+    links: [
+      { act: 'see', label: HELD_CHECK_WORDS.seeBills },
+      { act: 'else', label: HELD_CHECK_WORDS.somethingElse },
+    ],
+  }
 }
 
 /** The bills the hold lists: the ones with something placed, then the ones the words typed find, else the fit's payer's. */

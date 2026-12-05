@@ -18,6 +18,7 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   // The office's chores: money to apply, paper to send, records to fill in, the lien desk's drafting.
   'ar-deposits': 'assistant',
   'returned-check': 'assistant',
+  'held-checks': 'assistant',
   'tally-team': 'assistant',
   'lost-bids': 'assistant',
   'statement-round': 'assistant',

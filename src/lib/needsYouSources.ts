@@ -26,6 +26,8 @@ export type NeedsYouSource =
   | 'tally'
   | 'tallyStaff'
   | 'arBank'
+  // A check at the bank to hold for its bills, or one the bank has answered (punch list #437, piece 3), the office's.
+  | 'heldChecks'
   | 'lostBids'
   | 'bidFollowups'
   | 'staleClaims'
@@ -103,6 +105,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'tally',
   'tallyStaff',
   'arBank',
+  'heldChecks',
   'lostBids',
   'bidFollowups',
   'staleClaims',
@@ -231,6 +234,7 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'legalFirmActivity':
     case 'testReports':
     case 'bankReturned':
+    case 'heldChecks':
     case 'gcReview':
       return office
     case 'arBank':

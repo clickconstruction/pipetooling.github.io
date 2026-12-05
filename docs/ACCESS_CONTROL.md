@@ -2350,7 +2350,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   `hold_check_for_bills()`, `let_held_check_go()` and `pair_held_check()` are office staff only, SECURITY DEFINER, revoked from `anon`.
   `_held_check_deposit_refusal()` is revoked from every client role.
   The SQL bed `held-check` reads each of these back.
-- **Who sees the screens** (v2.9350): the Dashboard's **Checks** card and the hold's window draw for office staff alone (`isOfficeRole`), the four the three functions answer, and read nothing for anyone else.
+- **Who sees the screens** (v2.9350): the Dashboard's **Checks** card inside Money in, the held checks' line of Needs you (source `heldChecks`, `needsYouSources.ts`) and the hold's window draw for office staff alone (`isOfficeRole`), the four the three functions answer, and read nothing for anyone else.
   Payoffs on the Lien desk reads the live holds on its jobs' bills under the reader's own policies, and a seat that may not read them sees its liens as before.
 
 ### Checks that came back — the case (v2.4320, `20261001230000_ar_returned_check_cases.sql`)

@@ -17,6 +17,7 @@ import { gcPicksUnreadHref } from './needsYou/gcPicksUnread'
 import { CODE_NEEDS_YOU_HREF } from './contracts/codeNeedsYou'
 import { startOwedHref } from './needsYou/startAnswersOwed'
 import type { UserRole } from '../types/userRole'
+import type { HeldCheckDoorAct } from './jobs/heldCheck'
 
 /**
  * Where a Needs You line's button goes (v2.5771, punch list #146): one table for both hosts.
@@ -31,14 +32,18 @@ export type NeedsYouDoor =
   /** `navigate(href)`. */
   | { kind: 'href'; href: string }
   /** A window the host mounts over the card. Since v2.6096 (punch list #178) the statement round (GC Review) and a returned check's case (the Accounts receivable window on that deposit) open in place too. */
-  | { kind: 'window'; window: 'ar-deposits' | 'tally-team' | 'lien-unconditional' | 'lien-waivers-to-sign' | 'todays-sends' | 'statement-round' | 'returned-check' | 'line-budgets-review' | 'job-papers' | 'tagged-notes'; depositId?: string | null }
+  | { kind: 'window'; window: 'ar-deposits' | 'tally-team' | 'lien-unconditional' | 'lien-waivers-to-sign' | 'todays-sends' | 'statement-round' | 'returned-check' | 'held-checks' | 'line-budgets-review' | 'job-papers' | 'tagged-notes'; depositId?: string | null }
   /** The first draft test report in the Test report modal; `href` when there is none or no modal. */
   | { kind: 'test-report'; first: { jobId: string; reportId: string } | null; href: string }
+  /** A held check's own press (punch list #437, piece 3): the host holds it, opens its hold or its case, or opens the Checks card (`all`). */
+  | { kind: 'held-check'; act: HeldCheckDoorAct }
   /** A station on the Quickfill page, or the Teams Inbox card on the Dashboard; `href` when the host cannot show it. */
   | { kind: 'station'; station: 'dispatch-inbox' | 'people-hours-new'; href: string }
 
 export type NeedsYouSecondaryDoor =
   | { kind: 'href'; href: string }
+  /** A held check's two links, *See its bills* and *It is for something else*: the host opens the hold. */
+  | { kind: 'held-check'; act: 'see' | 'else' }
   /** A nudge hook's own snooze or dismiss; the host owns the hook. */
   | { kind: 'nudge'; nudge: 'bulk-delete' | 'bulk-hours' | 'claim-dev' | 'robot-backlog' | 'robot-asleep'; action: 'snooze' | 'dismiss' }
   | null
@@ -50,6 +55,8 @@ export type NeedsYouDoorData = {
   submittalFirstBidId?: Partial<Record<'submittal-lead-time' | 'submittal-sent-back' | 'submittal-unopened' | 'submittal-not-started', string | null>>
   returnedCheckIds?: string[] | null
   returnedCheckFirstJobId?: string | null
+  /** Held checks (punch list #437, piece 3): what the line's press does, as `heldChecksNeedsYou` worked it out. */
+  heldCheckAct?: HeldCheckDoorAct | null
   testReportFirst?: { jobId: string; reportId: string } | null
   priceRequestsLateBidId?: string | null
   priceMatrixReadyBidId?: string | null
@@ -193,6 +200,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       if (ids.length >= 1) return { kind: 'window', window: 'returned-check', depositId: ids.length === 1 ? ids[0]! : null }
       return href(d.returnedCheckFirstJobId ? `/jobs?tab=stages&edit=${encodeURIComponent(d.returnedCheckFirstJobId)}&editFocus=payments` : STAGES)
     }
+    case 'held-checks':
+      // The line's own press when it speaks for one check; the Checks card when it speaks for several, or before the read lands.
+      return { kind: 'held-check', act: d.heldCheckAct ?? 'all' }
     case 'test-reports-ready':
       return { kind: 'test-report', first: d.testReportFirst ?? null, href: STAGES }
     case 'price-requests-late':
@@ -296,6 +306,7 @@ export function needsYouSecondaryDoor(item: Pick<NeedsYouItem, 'key'>, key: stri
   if (item.key === 'bulk-delete' || item.key === 'bulk-hours' || item.key === 'claim-dev' || item.key === 'robot-backlog' || item.key === 'robot-asleep') {
     return action ? { kind: 'nudge', nudge: item.key, action } : null
   }
+  if (item.key === 'held-checks') return key === 'held-see' ? { kind: 'held-check', act: 'see' } : key === 'held-else' ? { kind: 'held-check', act: 'else' } : null
   if (item.key === 'lien-notice-draft' && key === 'missed') return { kind: 'href', href: lienDeskHref({ kind: 'notice', pile: 'missed' }) }
   // The late-notice line (v2.7273) opens the same Missed lens: the desk drafts the late notice from the closed month's row.
   if (item.key === 'lien-notice-draft' && key === 'late-notice') return { kind: 'href', href: lienDeskHref({ kind: 'notice', pile: 'missed' }) }
