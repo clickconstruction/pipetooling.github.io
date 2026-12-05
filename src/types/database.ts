@@ -49272,6 +49272,10 @@ export type Database = {
         }
         Returns: Json
       }
+      _held_bill_words: {
+        Args: { p_invoice_id: string; p_job_id: string }
+        Returns: string
+      }
       _held_check_count_day: {
         Args: { p_bank_day: string; p_deposited: string; p_posted: string }
         Returns: string
@@ -49279,6 +49283,14 @@ export type Database = {
       _held_check_deposit_refusal: {
         Args: { p_but_hold?: string; p_mercury_transaction_id: string }
         Returns: string
+      }
+      _held_deposit_words: {
+        Args: { p_mercury_transaction_id: string }
+        Returns: string
+      }
+      _held_open_amount: {
+        Args: { p_invoice_id: string; p_job_id: string }
+        Returns: number
       }
       _mercury_raw_debit_card_id_lower: {
         Args: { p_raw: Json }
@@ -56612,6 +56624,10 @@ export type Database = {
       scoreboard_permits: {
         Args: { p_cities: string[]; p_since: string }
         Returns: Json
+      }
+      sealed_robot_copy_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       search_bids_for_clock: {
         Args: {
