@@ -64,7 +64,9 @@ describe('the page with no paper to show, in the signer’s language (finding 82
     expect(contractDeadLinkWords('expired')).toBe(CONTRACT_LINK_EXPIRED_WORDS)
     expect(contractDeadLinkWords('paper_not_ready')).toBe(CONTRACT_PAPER_NOT_READY_WORDS)
     expect(contractDeadLinkWords('missing')).toBe(CONTRACT_LINK_MISSING_WORDS)
-    expect(CONTRACT_LINK_MISSING_WORDS).toBe('This link is missing required information.')
+    // Finding 963: it ends in the next step, as the other three do.
+    expect(CONTRACT_LINK_MISSING_WORDS).toBe('This link is missing required information. Ask the office for a new link.')
+    expect(contractDeadLinkWords('missing', 'es')).toBe('A este enlace le falta información necesaria. Pida un enlace nuevo a la oficina.')
     for (const kind of KINDS) expect(contractDeadLinkWords(kind, 'en')).toBe(contractDeadLinkWords(kind))
     expect(contractLinkErrorWords(404, 'Not found', 'en')).toBe(CONTRACT_LINK_GONE_WORDS)
   })
@@ -73,7 +75,7 @@ describe('the page with no paper to show, in the signer’s language (finding 82
     expect(contractDeadLinkWords('gone', 'es')).toBe('Este enlace ya no funciona. Puede que un enlace más nuevo lo haya reemplazado. Pida un enlace nuevo a la oficina.')
     expect(contractDeadLinkWords('expired', 'es')).toBe('Este enlace ya venció. Pida un enlace nuevo a la oficina.')
     expect(contractDeadLinkWords('paper_not_ready', 'es')).toBe('Este documento todavía no está listo para firmar. Pregunte a la oficina que se lo envió.')
-    expect(contractDeadLinkWords('missing', 'es')).toBe('A este enlace le falta información necesaria.')
+    expect(contractDeadLinkWords('missing', 'es')).toBe('A este enlace le falta información necesaria. Pida un enlace nuevo a la oficina.')
     for (const kind of KINDS) {
       const es = contractDeadLinkWords(kind, 'es')
       expect(es).not.toBe(contractDeadLinkWords(kind, 'en'))
