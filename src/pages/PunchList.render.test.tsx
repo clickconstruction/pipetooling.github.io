@@ -160,3 +160,49 @@ describe("PunchList under the Bridge's row of tabs (punch list #463, step 1)", (
     expect(screen.getByTestId('punch-by-number')).toBeTruthy()
   })
 })
+
+describe("PunchList · a card's own address lands on the card (finding 898)", () => {
+  /** jsdom has no scrollIntoView: stand one in and note which rows were asked to come into view. */
+  const watchScrolls = () => {
+    const landed: string[] = []
+    const proto = Element.prototype as unknown as { scrollIntoView?: () => void }
+    const before = proto.scrollIntoView
+    proto.scrollIntoView = function (this: Element) {
+      landed.push(this.id)
+    }
+    return { landed, restore: () => { proto.scrollIntoView = before } }
+  }
+
+  it('goes to the row in the groups', () => {
+    const watch = watchScrolls()
+    try {
+      renderWithProviders(<PunchList />, { route: '/punch-list#n347' })
+      expect(watch.landed).toEqual(['n347'])
+      expect(document.getElementById('n347')?.textContent).toContain('Subs Ledger')
+    } finally {
+      watch.restore()
+    }
+  })
+
+  it('goes to the row in By number', () => {
+    const watch = watchScrolls()
+    try {
+      renderWithProviders(<PunchList />, { route: '/punch-list?view=number#n299' })
+      expect(screen.getByTestId('punch-by-number')).toBeTruthy()
+      expect(watch.landed).toEqual(['n299'])
+    } finally {
+      watch.restore()
+    }
+  })
+
+  it('moves nothing for an address that names no card, or a card that is not on the board', () => {
+    const watch = watchScrolls()
+    try {
+      renderWithProviders(<PunchList />, { route: '/punch-list' })
+      renderWithProviders(<PunchList />, { route: '/punch-list#n9999' })
+      expect(watch.landed).toEqual([])
+    } finally {
+      watch.restore()
+    }
+  })
+})
