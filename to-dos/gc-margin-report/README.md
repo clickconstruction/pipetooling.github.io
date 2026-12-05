@@ -2,7 +2,7 @@
 name: "A GC's margin report: pick a general contractor, print what we made on their work"
 number: 485
 group: gated
-status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 5 are not built
+status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · step 5 is not built
 summary: >
   Two reports were made by hand in one evening, one for each of two general contractors. Each
   puts the bottom line first: our margin on that GC's work, set against the 20% we aim for,
@@ -11,9 +11,9 @@ summary: >
   ask is to make this a press in the app: pick a GC, pick the date jobs count from, print. The
   app already holds most of the figures. It does not hold a job's start date, the crew's wages
   on a job, or the hours on most bids, and those three gaps are this card's calls.
-next: Steps 2 to 4, the read, the page with its print and the day field. Then the owner's look at the page.
+next: The owner's look at the page, on the company's own **Margin report** press. Then calls 3 and 4, drawn, before step 5.
 size: L as a train of five (S · M · M · S · M)
-blocker: None for steps 2 to 4. Step 5 reads pay, and calls 3 and 4 are the owner's to see drawn first.
+blocker: Step 5 reads pay, and calls 3 and 4 are the owner's to see drawn first.
 opinion: build, in steps — steps 1 to 3 give the printed report from figures the app already holds, and each gap is its own later step with its own line on the page
 mockup: "`mockup.html` in this folder. The report as it would print, with the bar that picks the GC and the date. Every name and figure on it is made up."
 ---
@@ -95,6 +95,8 @@ Each of these was a line of small print on the hand-made pages. Each is a call b
 ## The steps
 
 Step 1 is built (v2.9358): `buildGcMarginReport` in `src/lib/gcMargin/gcMarginReport.ts`, with the mock-up's five jobs and twenty bids as its first test. The picks it was built on are listed in `docs/recent-features/v2.9358.md`.
+
+Steps 2 to 4 are built (v2.9362): the page at `/customers/:id/margin-report`, its read, its print and the day jobs count from, with the **Margin report** press on the company's page. Its picks are in `docs/recent-features/v2.9362.md`. Left of call 1: the same press on a GC's row where GCs are listed.
 
 | Step | What | Size | Waits on |
 | --- | --- | --- | --- |
