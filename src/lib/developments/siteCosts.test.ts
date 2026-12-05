@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { EMPTY_CARD_CHARGE_EXCLUSIONS } from '../../../supabase/functions/_shared/cardChargeAllocationFilter'
-import { canSeeSiteCosts, costBreakdownWords, jobCostsFromRows, type SiteCostRows } from './siteCosts'
+import { SITE_COSTS_FAILED_WORDS, canSeeSiteCosts, costBreakdownWords, jobCostsFromRows, siteCostsFailure, type SiteCostRows } from './siteCosts'
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`
 
@@ -104,5 +104,31 @@ describe('the breakdown under a job (v2.6457)', () => {
   it('the tally and other charges are counted as lines; a job with nothing has an empty breakdown', () => {
     expect(j1.breakdown.otherLines).toBe(1)
     expect(m.get('j3')!.breakdown).toEqual({ subs: [], suppliers: [], cardLines: [], tallyLines: 0, otherLines: 0 })
+  })
+})
+
+describe('a failed read of the costs, in words for the retry panel (finding 951)', () => {
+  const LOCK_WORDS = 'The app was busy renewing your sign-in, so this did not load. Try again.'
+
+  it('is nothing while reading, once read, or when no costs are read at all', () => {
+    expect(siteCostsFailure(undefined)).toBeNull()
+    expect(siteCostsFailure({ state: 'reading' })).toBeNull()
+    expect(siteCostsFailure({ state: 'read', byJobId: new Map() })).toBeNull()
+  })
+
+  it('hands on the failure the read carries, the never-sent mark with it', () => {
+    const failure = { kind: 'unknown' as const, message: LOCK_WORDS, neverSent: true as const }
+    expect(siteCostsFailure({ state: 'failed', reason: LOCK_WORDS, failure })).toBe(failure)
+  })
+
+  it('ends on one full stop when the reason brings its own', () => {
+    expect(siteCostsFailure({ state: 'failed', reason: LOCK_WORDS })?.message).toBe(`The jobs’ costs did not read: ${LOCK_WORDS}`)
+    expect(siteCostsFailure({ state: 'failed', reason: 'the read did not finish' })?.message).toBe('The jobs’ costs did not read: the read did not finish.')
+    expect(siteCostsFailure({ state: 'failed', reason: 'the read did not finish.. ' })?.message).toBe('The jobs’ costs did not read: the read did not finish.')
+  })
+
+  it('says the caller’s sentence alone when no reason came', () => {
+    expect(siteCostsFailure({ state: 'failed' })).toEqual({ kind: 'unknown', message: SITE_COSTS_FAILED_WORDS })
+    expect(siteCostsFailure({ state: 'failed', reason: '  ' })?.message).toBe(SITE_COSTS_FAILED_WORDS)
   })
 })

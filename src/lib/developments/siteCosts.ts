@@ -23,6 +23,7 @@ import { jobSubLaborInputsFromRows, type SubLaborItemRow, type SubLaborSheetRow 
 import { laborJobSubCost } from '../../../supabase/functions/_shared/subLaborCost'
 import { cardChargeCostUsd, type CardChargeExclusions } from '../../../supabase/functions/_shared/cardChargeAllocationFilter'
 import { splitSheetNames } from '../jobs/jobCrewPosition'
+import type { OfflineRecoveryLastError } from '../offlineRecoveryState'
 
 /** Who reads the costs column: dev and controller, the finance seats — never a master or an estimator. */
 export function canSeeSiteCosts(role: string | null | undefined): boolean {
@@ -60,7 +61,22 @@ export type JobCostBreakdown = {
  * Timeline draws its events from the very rows the column totals), or failed (a source would not read; the cells
  * say so, never a false zero, and since v2.6493 the reason rides along for a surface that names it).
  */
-export type SiteCostsRead = { state: 'reading' } | { state: 'read'; byJobId: ReadonlyMap<string, JobCostRow>; rows?: SiteCostRows } | { state: 'failed'; reason?: string }
+/** The caller's sentence a failed read of the costs leads with on the retry panel (finding 951). */
+export const SITE_COSTS_FAILED_WORDS = 'The jobs’ costs did not read.'
+
+/**
+ * What a failed read of the costs says on the retry panel (finding 951): its own `{ kind, message }` failure, or,
+ * for a read that carries a reason alone, the caller's sentence with that reason and one full stop. The Margin
+ * report joined a reason that ends in its own full stop into a sentence that added a second.
+ */
+export function siteCostsFailure(read: SiteCostsRead | undefined): OfflineRecoveryLastError | null {
+  if (read?.state !== 'failed') return null
+  if (read.failure) return read.failure
+  const reason = (read.reason ?? '').trim().replace(/[.\s]+$/, '')
+  return { kind: 'unknown', message: reason ? `${SITE_COSTS_FAILED_WORDS.replace(/\.$/, '')}: ${reason}.` : SITE_COSTS_FAILED_WORDS }
+}
+
+export type SiteCostsRead = { state: 'reading' } | { state: 'read'; byJobId: ReadonlyMap<string, JobCostRow>; rows?: SiteCostRows } | { state: 'failed'; reason?: string; failure?: OfflineRecoveryLastError }
 
 export type SiteCostRows = {
   jobIds: readonly string[]
