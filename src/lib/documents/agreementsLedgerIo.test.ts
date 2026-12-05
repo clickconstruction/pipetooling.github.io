@@ -34,7 +34,7 @@ vi.mock('../supabase', () => {
 })
 
 import { AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT } from './agreementsLedger'
-import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, forgetAgreementsViewPrint, forgetPapersEmailFailed, readAgreements, readPaperSendMarks, readPapersWhoseEmailDidNotGo } from './agreementsLedgerIo'
+import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, countAgreementsWaitingOrThrow, readAgreementsWaitingAge, forgetAgreementsViewPrint, forgetPapersEmailFailed, readAgreements, readPaperSendMarks, readPapersWhoseEmailDidNotGo } from './agreementsLedgerIo'
 
 const calls = () => db.reads[db.reads.length - 1]?.calls ?? []
 const ops = () => calls().map(([op]) => op)
@@ -201,6 +201,50 @@ describe('countAgreementsWaiting', () => {
     expect(await countAgreementsWaiting('all')).toBeNull()
     db.throws = true
     expect(await countAgreementsWaiting('all')).toBeNull()
+  })
+})
+
+describe('the Console’s reads of Waiting on a signature (finding 886)', () => {
+  it('counts as the chip counts, and throws with the reason when it cannot', async () => {
+    db.answer = { data: null, error: null, count: 4 }
+    expect(await countAgreementsWaitingOrThrow('jobs')).toBe(4)
+    expect(calls()).toEqual([
+      ['select', ['id', { count: 'exact', head: true }]],
+      ['eq', ['state', 'waiting']],
+      ['in', ['kind', ['job_contract', 'their_paper']]],
+    ])
+    db.answer = { data: null, error: { message: 'permission denied' }, count: null }
+    await expect(countAgreementsWaitingOrThrow('jobs')).rejects.toEqual({ message: 'permission denied' })
+    db.throws = true
+    await expect(countAgreementsWaitingOrThrow('jobs')).rejects.toThrow('network down')
+  })
+
+  it('reads the day the oldest went out and how many went out by a moment', async () => {
+    db.first = [
+      { data: [{ at_day: '2026-11-03' }], error: null, count: null },
+      { data: null, error: null, count: 3 },
+    ]
+    expect(await readAgreementsWaitingAge('jobs', '2026-11-27T15:00:00.000Z')).toEqual({ oldestDay: '2026-11-03', quiet: 3 })
+    expect(db.reads[0]?.calls).toEqual([
+      ['select', ['at_day']],
+      ['eq', ['state', 'waiting']],
+      ['in', ['kind', ['job_contract', 'their_paper']]],
+      ['order', ['at', { ascending: true }]],
+      ['limit', [1]],
+    ])
+    expect(db.reads[1]?.calls).toEqual([
+      ['select', ['id', { count: 'exact', head: true }]],
+      ['eq', ['state', 'waiting']],
+      ['lte', ['at', '2026-11-27T15:00:00.000Z']],
+      ['in', ['kind', ['job_contract', 'their_paper']]],
+    ])
+  })
+
+  it('answers null for a half that cannot be read, and never throws', async () => {
+    db.answer = { data: null, error: { message: 'no' }, count: null }
+    expect(await readAgreementsWaitingAge('jobs', '2026-11-27T15:00:00.000Z')).toEqual({ oldestDay: null, quiet: null })
+    db.throws = true
+    expect(await readAgreementsWaitingAge('jobs', '2026-11-27T15:00:00.000Z')).toEqual({ oldestDay: null, quiet: null })
   })
 })
 

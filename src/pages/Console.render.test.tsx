@@ -14,7 +14,7 @@ const { auth, build, collect, io, market, sales } = vi.hoisted(() => ({
   collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
   market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
-  sales: { loadBidFollowupRows: vi.fn(), loadContractNudgeSummary: vi.fn() },
+  sales: { loadBidFollowupRows: vi.fn(), countAgreementsWaitingOrThrow: vi.fn(), readAgreementsWaitingAge: vi.fn() },
   auth: { role: 'dev' as string, teamProspectsAccess: true },
   io: { loadPermitCounts: vi.fn(), loadDeckCounts: vi.fn(), loadRollCounts: vi.fn(), loadHiringCounts: vi.fn(), loadPermitBandCounts: vi.fn() },
 }))
@@ -34,7 +34,7 @@ vi.mock('../hooks/useSubmittalsNudge', () => ({ loadSubmittalNudgeOrThrow: build
 vi.mock('../hooks/usePriceRequestsLateNudge', () => ({ loadPriceRequestsLate: market.loadPriceRequestsLate }))
 vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: market.loadBidAuditsPending }))
 vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
-vi.mock('../hooks/useJobContractsNudge', () => ({ loadContractNudgeSummary: sales.loadContractNudgeSummary }))
+vi.mock('../lib/documents/agreementsLedgerIo', () => ({ countAgreementsWaitingOrThrow: sales.countAgreementsWaitingOrThrow, readAgreementsWaitingAge: sales.readAgreementsWaitingAge }))
 
 installDomShims()
 
@@ -84,16 +84,10 @@ beforeEach(() => {
   build.loadSubmittalNudgeOrThrow.mockResolvedValue({ notStarted: { count: 0, first: null }, unopened: { count: 2, first: { bidId: 'b1', bidLabel: 'B900 ZZ Test job', days: 9, names: [] } }, sentBack: { count: 0, first: null }, leadTime: { count: 0, first: null } })
   market.loadPriceRequestsLate.mockResolvedValue({ count: 3, first: { bidId: 'b1', bidLabel: 'BP100', project: 'ZZ Test job', house: 'ZZ Supply', daysLate: 5 } })
   market.loadBidAuditsPending.mockResolvedValue({ pending: 4, anyAudits: true, questions: 2, plansAsks: { count: 0, first: null } })
-  // Three promised calls to two builders, and two papers out of three jobs with an agreement.
+  // Three promised calls to two builders, and two job contracts waiting on a signature, one of them sent a month back.
   sales.loadBidFollowupRows.mockResolvedValue([call('a', 'Acme Builders'), call('b', 'Acme Builders'), call('c', 'Birch Homes')])
-  sales.loadContractNudgeSummary.mockResolvedValue({
-    coverage: new Map<string, unknown>([
-      ['j1', { kind: 'sent', contractId: 'c1', revision: 1, sentAt: '2026-11-03T15:00:00Z', viewCount: 0, recipientEmail: null }],
-      ['j2', { kind: 'signed', source: 'contract', signedAt: null, signerName: null, contractId: 'c2' }],
-      ['j3', { kind: 'sent', contractId: 'c3', revision: 1, sentAt: '2026-12-01T15:00:00Z', viewCount: 2, recipientEmail: null }],
-    ]),
-    stale: { count: 1, jobIds: ['j1'], oldestDays: 31 },
-  })
+  sales.countAgreementsWaitingOrThrow.mockResolvedValue(2)
+  sales.readAgreementsWaitingAge.mockResolvedValue({ oldestDay: '2026-11-03', quiet: 1 })
 })
 
 describe('The Console', () => {
@@ -146,12 +140,16 @@ describe('The Console', () => {
     expect(text('console-people-sales.sign')).toContain('papers waiting on a signature')
     expect(text('console-people-sales.sign')).toContain('1 sent 7 days ago or more.')
     expect(text('console-band-sales-people')).toBe('4 waiting')
+    // Finding 886: the line reads the count of Agreements' own two chips, and its door opens the tab on them.
+    expect(screen.getByTestId('console-people-sales.sign').querySelector('a')?.getAttribute('href')).toBe('/documents?tab=agreements&kind=jobs&state=waiting')
+    expect(sales.countAgreementsWaitingOrThrow).toHaveBeenCalledWith('jobs')
+    expect(sales.readAgreementsWaitingAge).toHaveBeenCalledWith('jobs', expect.any(String))
     expect(sales.loadBidFollowupRows).toHaveBeenCalledTimes(1)
-    expect(sales.loadContractNudgeSummary).toHaveBeenCalledTimes(1)
+    expect(sales.countAgreementsWaitingOrThrow).toHaveBeenCalledTimes(1)
   })
 
   it('says a count could not be read, keeps the other lines, and reads the failed one again on Retry', async () => {
-    sales.loadContractNudgeSummary.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    sales.countAgreementsWaitingOrThrow.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await open()
     await settled()
     await waitFor(() => expect(text('console-people-sales.sign')).toBe('This count could not be read.'))
@@ -159,7 +157,7 @@ describe('The Console', () => {
     expect(text('console-people-sales.chase-count')).toBe('2')
     fireEvent.click(await screen.findByRole('button', { name: /retry/i }))
     await waitFor(() => expect(text('console-people-sales.sign-count')).toBe('2'))
-    expect(sales.loadContractNudgeSummary).toHaveBeenCalledTimes(2)
+    expect(sales.countAgreementsWaitingOrThrow).toHaveBeenCalledTimes(2)
     expect(sales.loadBidFollowupRows).toHaveBeenCalledTimes(1)
     expect(market.loadPriceRequestsLate).toHaveBeenCalledTimes(1)
   })

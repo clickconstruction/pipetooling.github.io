@@ -1,5 +1,5 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -33,7 +33,10 @@ import {
   agreementTag,
   agreementsEmptyWords,
   agreementsNarrowed,
+  agreementsPickFromSearch,
   agreementsReader,
+  AGREEMENTS_KIND_PARAM,
+  AGREEMENTS_STATE_PARAM,
   canActOnAgreements,
   waitingChipLabel,
   type AgreementRow,
@@ -266,11 +269,38 @@ export function DocumentsAgreementsTab({
   const mayTakeBack = canAct && canTakeBackPapers(role)
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
-  const [kind, setKind] = useState<KindPick>('all')
-  const [state, setState] = useState<StatePick>('live')
+  // A link can open the tab on a pair of chips (finding 886): the Console's line *Sign the paper* counts by two of
+  // them and opens here on those two. The Search tab has no chips and reads no pick.
+  const location = useLocation()
+  const [, setSearchParams] = useSearchParams()
+  const addressPick = useMemo(() => (embedded ? null : agreementsPickFromSearch(location.search, reader)), [embedded, location.search, reader])
+  const addressKind = addressPick?.kind ?? null
+  const addressState = addressPick?.state ?? null
+  const [kind, setKind] = useState<KindPick>(() => addressPick?.kind ?? 'all')
+  const [state, setState] = useState<StatePick>(() => addressPick?.state ?? 'live')
   const [typed, setTyped] = useState('')
   const [asked, setAsked] = useState('')
   const [limit, setLimit] = useState(AGREEMENTS_PAGE)
+  // A link pressed while the tab is open picks its chips too.
+  useEffect(() => {
+    if (addressKind == null || addressState == null) return
+    setKind(addressKind)
+    setState(addressState)
+    setLimit(AGREEMENTS_PAGE)
+  }, [addressKind, addressState])
+  /** A chip pressed by hand takes the link's pick off the address, so the address never names chips the reader has left. */
+  const dropAddressPick = () => {
+    if (!addressPick) return
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete(AGREEMENTS_KIND_PARAM)
+        next.delete(AGREEMENTS_STATE_PARAM)
+        return next
+      },
+      { replace: true },
+    )
+  }
   /** One site's papers alone (punch list #439): the picked address, and its keys with every spelling answered Same place. */
   const [site, setSite] = useState<{ address: string; keys: string[]; development: { id: string; name: string } | null } | null>(null)
   const [sitePicking, setSitePicking] = useState(false)
@@ -416,6 +446,7 @@ export function DocumentsAgreementsTab({
     setState('live')
     setSite(null)
     setLimit(AGREEMENTS_PAGE)
+    dropAddressPick()
     if (embedded) onClearEmbedSearch?.()
   }
 
@@ -578,6 +609,7 @@ export function DocumentsAgreementsTab({
           onClick={() => {
             setKind(c.key)
             setLimit(AGREEMENTS_PAGE)
+            dropAddressPick()
           }}
           style={pickChipStyle(kind === c.key, narrow)}
         >
@@ -596,6 +628,7 @@ export function DocumentsAgreementsTab({
           onClick={() => {
             setState(c.key)
             setLimit(AGREEMENTS_PAGE)
+            dropAddressPick()
           }}
           style={pickChipStyle(state === c.key, narrow)}
         >

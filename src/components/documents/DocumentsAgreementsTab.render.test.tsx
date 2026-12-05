@@ -286,6 +286,21 @@ describe('DocumentsAgreementsTab', () => {
     expect(words[1]).not.toContain('signing for')
   })
 
+  it('opens on the two chips a link picks, and reads under them from the first ask (finding 886)', async () => {
+    io.waiting = 3
+    renderWithProviders(<DocumentsAgreementsTab />, { route: '/documents?tab=agreements&kind=jobs&state=waiting' })
+    await screen.findByTestId('documents-agreements-empty')
+    expect(io.asks[0]).toEqual({ kind: 'jobs', state: 'waiting', typed: '', limit: 100 })
+    expect(io.counts[0]).toBe('jobs')
+    expect(screen.getByRole('button', { name: 'Job contracts' }).getAttribute('aria-pressed')).toBe('true')
+    expect((await screen.findByRole('button', { name: 'Waiting on a signature · 3' })).getAttribute('aria-pressed')).toBe('true')
+    // A chip pressed by hand wins, and stays picked.
+    fireEvent.click(screen.getByRole('button', { name: 'All' }))
+    await waitFor(() => expect(lastAsk()).toEqual({ kind: 'all', state: 'waiting', typed: '', limit: 100 }))
+    expect(screen.getByRole('button', { name: 'All' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Job contracts' }).getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('asks again for a chip at once, and for typed words once the typing rests', async () => {
     renderWithProviders(<DocumentsAgreementsTab />)
     await screen.findByTestId('documents-agreements-empty')

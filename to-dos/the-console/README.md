@@ -379,7 +379,7 @@ Kept current by whoever builds. Read this first.
 - **Step 7, the steps with no count: not built.** One small change a step, after step 3.
 - **Found on the first live read of the page (2026-12-04, findings 885 to 887).**
   - **885, mended (v2.9354).** A band's total of a thousand or more drew with no comma. The band's two totals and a hand-off's count now group their thousands, through the one function the tiles and a step's own count read by (`countSaid`).
-  - **886, open, a call.** *Sign the paper* counts the live jobs whose agreement is out and not signed, by the contract watch. Its door opens Documents → Agreements, whose chip *Waiting on a signature* counts papers of every kind, so the two pages show two numbers. No page shows the line's own number.
+  - **886, mended (v2.9357), on the person's answer of 2026-12-05 ("all picks stand", the pick being this one).** *Sign the paper* counted the live jobs whose agreement was out and not signed, by the contract watch, and its door opened Documents → Agreements, whose chip counts papers of every kind: two numbers, and no page showed the line's own. The line now reads what Agreements counts under **Job contracts** and **Waiting on a signature**, through that chip's own count, and its door opens the tab on those two chips. The ZZ Test switch no longer changes this line, since Agreements has none.
   - **887, open, a call.** The People tile says *The oldest has waited N days*. It is the oldest among the lines that state a day. Price requests, promised calls and robot bids to audit state none, so an older wait can stand on one of them.
 
 ## How to verify

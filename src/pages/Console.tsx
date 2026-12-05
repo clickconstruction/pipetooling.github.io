@@ -107,7 +107,7 @@ export default function Console() {
   const failedParts = useMemo(() => FUNNEL_PARTS.filter((part) => partsHeld.includes(part) && snapshot.parts[part].failure != null), [snapshot, partsHeld])
   // The Market, Sales, Build and Collect bands' own reads: one of each on opening, through the read each line's own page makes.
   const market = useConsoleMarketReads(allowed)
-  const sales = useConsoleSalesReads(allowed, hideZz)
+  const sales = useConsoleSalesReads(allowed)
   const build = useConsoleBuildReads(allowed)
   const collect = useConsoleCollectReads(allowed, hideZz, userId)
   const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure ?? build.failure ?? collect.failure
