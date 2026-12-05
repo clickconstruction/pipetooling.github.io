@@ -4,6 +4,8 @@ import { useAuth } from './hooks/useAuth'
 import { useAppHealth } from './hooks/useAppHealth'
 import { AUTH_GATE_SLOW_AFTER_MS, AUTH_GATE_SLOW_WORDS, gateHoldsFor } from './lib/appHealth'
 import { supabase } from './lib/supabase'
+import { landSignInLink, signInLinkTokens } from './lib/signInLinkLanding'
+import { holdUnsavedWork } from './lib/unsavedWork'
 import Layout from './components/Layout'
 import { IndexLanding } from './components/IndexLanding'
 import { indexLandingPath } from './lib/devBridgeLanding'
@@ -205,33 +207,27 @@ function AuthHandler() {
   const navigate = useNavigate()
 
   useEffect(() => {
-    // Check if we have authentication tokens in the hash
-    if (location.hash) {
-      const hashParams = new URLSearchParams(location.hash.substring(1))
-      const accessToken = hashParams.get('access_token')
-      const refreshToken = hashParams.get('refresh_token')
-      const type = hashParams.get('type')
-
-      // Handle magiclink authentication (from login-as-user)
-      if (accessToken && refreshToken && type === 'magiclink') {
-        // Clear hash FIRST so back button cannot return to token URL
-        window.history.replaceState(null, '', window.location.pathname + window.location.search)
-        supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        }).then(({ error }) => {
-          if (error) {
-            console.error('Failed to set session from magic link:', error)
-            navigate('/sign-in', { replace: true })
-          } else {
-            // A reload, so the app starts over with the new session. Nothing is wiped first (v2.8990, punch
-            // list #455): the wipe cost the device every file of the app again, about 1,000 of them, on each
-            // sign-in by link. `UpdatePrompt` finds a newer build, as on any load.
-            window.location.reload()
-          }
-        })
+    // A sign-in link's two tokens in the hash: an emailed sign-in link, and View as (login-as-user).
+    const tokens = signInLinkTokens(location.hash)
+    if (!tokens) return
+    // The hold keeps the self-update from reloading the page while the tokens are in neither the
+    // address nor the device (`signInLinkLanding.ts`): that reload spent the link without a sign-in.
+    void landSignInLink({
+      hold: holdUnsavedWork,
+      // Clear hash FIRST so back button cannot return to token URL
+      clearAddress: () => window.history.replaceState(null, '', window.location.pathname + window.location.search),
+      store: () => supabase.auth.setSession({ access_token: tokens.accessToken, refresh_token: tokens.refreshToken }),
+    }).then(({ error }) => {
+      if (error) {
+        console.error('Failed to set session from magic link:', error)
+        navigate('/sign-in', { replace: true })
+      } else {
+        // A reload, so the app starts over with the new session. Nothing is wiped first (v2.8990, punch
+        // list #455): the wipe cost the device every file of the app again, about 1,000 of them, on each
+        // sign-in by link. `UpdatePrompt` finds a newer build, as on any load.
+        window.location.reload()
       }
-    }
+    })
   }, [location.hash, navigate])
 
   return null
