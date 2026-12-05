@@ -1,0 +1,204 @@
+// @vitest-environment jsdom
+/**
+ * Render smoke for a GC's margin report (punch list #485): the page at `/customers/:id/margin-report`. One read
+ * hands over the company's jobs, the costs hook hands over what each cost, and the kernel's figures are drawn.
+ * Every company, job and figure here is made up.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { Route, Routes } from 'react-router-dom'
+import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
+import type { MarginLedgerJob } from '../lib/gcMargin/gcMarginRows'
+import { MarginReportPress } from '../components/gcMargin/MarginReportPress'
+
+const COMPANY = '11111111-2222-4333-8444-555555555555'
+
+const { auth, io, costs } = vi.hoisted(() => ({
+  auth: { role: 'dev' as string },
+  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn() },
+  costs: { read: undefined as unknown },
+}))
+
+vi.mock('../hooks/useAuth', async () => {
+  const { makeUseAuthValue } = await import('../test/renderSmokeMocks')
+  const useAuth = () => makeUseAuthValue({ role: auth.role })
+  return { useAuth, useOptionalAuth: useAuth }
+})
+vi.mock('../lib/gcMargin/fetchGcMarginJobs', () => ({ fetchGcMarginJobs: io.fetchGcMarginJobs, fetchGcChoices: io.fetchGcChoices, fetchInKindCostByJob: io.fetchInKindCostByJob }))
+vi.mock('../hooks/useSiteCosts', () => ({ useSiteCosts: (ids: string[], enabled: boolean) => (enabled && ids.length ? costs.read : undefined) }))
+
+installDomShims()
+
+import GcMarginReport from './GcMarginReport'
+
+function job(over: Partial<MarginLedgerJob> & Pick<MarginLedgerJob, 'id' | 'hcp_number'>): MarginLedgerJob {
+  return {
+    click_number: null,
+    job_name: 'Made-up job',
+    customer_name: 'Made-up Builders',
+    customer_id: COMPANY,
+    gc_customer_id: null,
+    status: 'paid',
+    revenue: 0,
+    payments_made: 0,
+    created_at: '2026-04-02T15:00:00Z',
+    first_work_date: null,
+    pct_complete: null,
+    collections_at: null,
+    uncollectible_at: null,
+    invoices: [],
+    payments: [],
+    ...over,
+  }
+}
+
+const paid = (id: string, amount: number) => ({ invoices: [{ id, status: 'paid', amount, billed_at: '2026-06-20T16:00:00Z', estimated_bill_date: null }], payments: [{ invoice_id: id, amount, paid_on: '2026-07-01' }] })
+
+// The five jobs of the card's mock-up: 100,000 of price, 70,000 of cost, two jobs with nothing paid.
+const JOBS: MarginLedgerJob[] = [
+  job({ id: 'j1', hcp_number: '9101', revenue: 40000, first_work_date: '2026-04-06', ...paid('i1', 40000) }),
+  job({ id: 'j2', hcp_number: '9102', revenue: 30000, first_work_date: '2026-05-18', ...paid('i2', 30000) }),
+  job({ id: 'j3', hcp_number: '9103', revenue: 20000, first_work_date: '2026-06-02', customer_id: 'someone-else', gc_customer_id: COMPANY, ...paid('i3', 20000) }),
+  job({ id: 'j4', hcp_number: '9104', revenue: 6000, first_work_date: '2026-07-09', status: 'billed', invoices: [{ id: 'i4', status: 'billed', amount: 6000, billed_at: '2026-09-14T16:00:00Z', estimated_bill_date: null }] }),
+  job({ id: 'j5', hcp_number: '9105', revenue: 4000, status: 'working', pct_complete: 90, customer_id: 'someone-else', gc_customer_id: COMPANY, created_at: '2026-08-03T15:00:00Z' }),
+]
+
+const COSTS = new Map([
+  ['j1', { subLabor: 16000, total: 28000 }],
+  ['j2', { subLabor: 12000, total: 21000 }],
+  ['j3', { subLabor: 8000, total: 15000 }],
+  ['j4', { subLabor: 2500, total: 4000 }],
+  ['j5', { subLabor: 1500, total: 2000 }],
+])
+
+function open(search = '') {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/customers/:id/margin-report" element={<GcMarginReport />} />
+      <Route path="/dashboard" element={<div data-testid="dashboard">Dashboard</div>} />
+    </Routes>,
+    { route: `/customers/${COMPANY}/margin-report${search}` },
+  )
+}
+
+beforeEach(() => {
+  auth.role = 'dev'
+  costs.read = { state: 'read', byJobId: COSTS }
+  io.fetchGcMarginJobs.mockReset().mockResolvedValue({ company: { id: COMPANY, name: 'Made-up Builders' }, jobs: JOBS })
+  io.fetchInKindCostByJob.mockReset().mockResolvedValue(new Map())
+  io.fetchGcChoices.mockReset().mockResolvedValue([{ id: COMPANY, name: 'Made-up Builders' }, { id: '99999999-2222-4333-8444-555555555555', name: 'Made-up Homes' }])
+})
+
+describe('a GC’s margin report', () => {
+  it('puts the two margins first, then the jobs in their two groups', async () => {
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    // No bidding is read yet: 30,000 of profit less 6,000 of cost on the unpaid jobs is 24.0%, less 10,000 is 20.0%.
+    expect(screen.getByTestId('gmr-at-cost').textContent).toBe('24.0%')
+    expect(screen.getByTestId('gmr-in-full').textContent).toBe('20.0%')
+    expect(screen.getByTestId('gmr-lead').textContent).toBe('Our margin on this GC’s work is 24.0%, or 20.0% if the unpaid money is counted in full. Both meet the 20% we aim for.'.replace('’', "'"))
+    const summary = within(screen.getByTestId('gmr-summary'))
+    expect(summary.getByText('2 jobs with nothing paid')).toBeTruthy()
+    expect(summary.getByText(/The cost of bidding their work is not on this page yet/)).toBeTruthy()
+    const ledger = within(screen.getByTestId('gmr-ledger'))
+    expect(ledger.getByText('This company is the customer, 3 jobs')).toBeTruthy()
+    expect(ledger.getByText('This company is the GC only, 2 jobs')).toBeTruthy()
+    expect(within(screen.getByTestId('gmr-job-j4')).getByText('Sep 14, 2026')).toBeTruthy()
+    expect(within(screen.getByTestId('gmr-job-j4')).getByText('Bill open')).toBeTruthy()
+    expect(summary.getByText('Bill open since Sep 14, 2026')).toBeTruthy()
+    // Nobody clocked on the last job, so its start is the day it was added, and the ledger marks it.
+    expect(within(screen.getByTestId('gmr-job-j5')).getByText('day added')).toBeTruthy()
+    expect(within(screen.getByTestId('gmr-job-j5')).getByText('Never invoiced, 90% complete')).toBeTruthy()
+  })
+
+  it('counts jobs from the day in the address, and says how many it left off', async () => {
+    open('?from=2026-06-01&aim=25')
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    const summary = screen.getByTestId('gmr-summary')
+    expect(summary.textContent).toContain('All 3 jobs started on or after Jun 1, 2026.')
+    expect(summary.textContent).toContain('2 jobs started before it and are left off.')
+    expect(summary.textContent).toContain('A 25% margin would leave')
+  })
+
+  it('offers to count every job when none started on or after the day', async () => {
+    open('?from=2027-01-01')
+    await waitFor(() => expect(screen.getByTestId('gmr-empty')).toBeTruthy())
+    expect(screen.getByTestId('gmr-empty').textContent).toContain('5 jobs started before it.')
+    fireEvent.click(screen.getByText('Count every job'))
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    expect(screen.getByTestId('gmr-summary').textContent).toContain('All 5 of their jobs.')
+  })
+
+  it('counts what a partner gave in kind on a job with that job’s parts', async () => {
+    // 5,000 given in kind on the first job: 25,000 of profit less 6,000 is 19.0%, less 10,000 is 15.0%.
+    io.fetchInKindCostByJob.mockResolvedValue(new Map([['j1', 5000]]))
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    expect(io.fetchInKindCostByJob).toHaveBeenCalledWith(['j1', 'j2', 'j3', 'j4', 'j5'])
+    expect(screen.getByTestId('gmr-at-cost').textContent).toBe('19.0%')
+    expect(screen.getByTestId('gmr-in-full').textContent).toBe('15.0%')
+    // The job's parts were 12,000, and read 17,000 with what was given.
+    expect(screen.getByTestId('gmr-job-j1').textContent).toContain('$17,000')
+    expect(screen.getByTestId('gmr-job-j2').textContent).not.toContain('$17,000')
+  })
+
+  it('draws no margin when what was given in kind does not read', async () => {
+    io.fetchInKindCostByJob.mockRejectedValue(new Error('the in-kind read did not finish'))
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the in-kind read did not finish')
+    expect(screen.queryByTestId('gmr-summary')).toBeNull()
+  })
+
+  it('prints from its one press', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-print')).toBeTruthy())
+    fireEvent.click(screen.getByTestId('gmr-print'))
+    expect(print).toHaveBeenCalledTimes(1)
+    print.mockRestore()
+  })
+
+  it('draws no margin from costs that did not read', async () => {
+    costs.read = { state: 'failed', reason: 'the read did not finish' }
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the read did not finish')
+    expect(screen.queryByTestId('gmr-summary')).toBeNull()
+  })
+
+  it('says why when the jobs do not read', async () => {
+    io.fetchGcMarginJobs.mockRejectedValue(new Error('That company is not in the app, or you cannot open it.'))
+    open()
+    await waitFor(() => expect(screen.getByText(/That company is not in the app/)).toBeTruthy())
+    expect(screen.queryByTestId('gmr-summary')).toBeNull()
+  })
+
+  it('is the owner’s and a dev’s alone: anyone else is sent to the Dashboard and nothing is read', async () => {
+    for (const role of ['controller', 'assistant', 'estimator', 'superintendent']) {
+      auth.role = role
+      io.fetchGcMarginJobs.mockClear()
+      const { unmount } = open()
+      await waitFor(() => expect(screen.getByTestId('dashboard')).toBeTruthy())
+      expect(io.fetchGcMarginJobs).not.toHaveBeenCalled()
+      unmount()
+    }
+    auth.role = 'master_technician'
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+  })
+})
+
+describe('the Margin report press', () => {
+  it('leads to the company’s report for the owner and a dev', () => {
+    renderWithProviders(<MarginReportPress companyId={COMPANY} role="master_technician" />)
+    expect(screen.getByTestId('margin-report-press').getAttribute('href')).toBe(`/customers/${COMPANY}/margin-report`)
+  })
+  it('draws nothing for anyone else', () => {
+    for (const role of ['controller', 'assistant', 'estimator', null]) {
+      const { unmount } = renderWithProviders(<MarginReportPress companyId={COMPANY} role={role} />)
+      expect(screen.queryByTestId('margin-report-press')).toBeNull()
+      unmount()
+    }
+  })
+})

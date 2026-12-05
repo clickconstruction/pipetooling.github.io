@@ -8,7 +8,7 @@
  * a pass by the reason its person pressed, a keep by the line of the sheet that put the permit in the
  * last band. Each pattern says its count and what its permits had in common.
  *
- * This part counts and says. It offers no change. Pure: no React, no Supabase.
+ * This file counts and says. The change a pattern offers is `sheetOffers.ts`. Pure: no React, no Supabase.
  */
 import { pluralNoun } from '../batchWords'
 import { val } from '../valuesInPlace'
@@ -144,6 +144,11 @@ function keptLine(d: Disagreement): SheetLine | null {
   return SHEET_LINES.find((line) => d.band.lowest.includes(line)) ?? null
 }
 
+/** The pattern a disagreement is sorted under: `pass:too_far`, `pass:none`, `keep:distance`. */
+export function lessonKeyOf(d: Disagreement): string {
+  return d.side === 'passed_want' ? `pass:${d.answer.reasonCode ?? 'none'}` : `keep:${keptLine(d) ?? 'none'}`
+}
+
 /**
  * The patterns, the passes first, then the keeps, each side with its most frequent first. A pass
  * with no reason pressed is a pattern of its own, last among the passes: it says nothing to learn from.
@@ -153,7 +158,7 @@ export function lessonPatterns(disagreements: readonly Disagreement[]): LessonPa
   for (const d of disagreements) {
     const reasonCode = d.side === 'passed_want' ? d.answer.reasonCode : null
     const line = d.side === 'kept_not_fit' ? keptLine(d) : null
-    const key = d.side === 'passed_want' ? `pass:${reasonCode ?? 'none'}` : `keep:${line ?? 'none'}`
+    const key = lessonKeyOf(d)
     const held = groups.get(key)
     if (held) held.group.push(d)
     else groups.set(key, { side: d.side, reasonCode, line, group: [d] })

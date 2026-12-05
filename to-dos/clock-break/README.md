@@ -2,7 +2,7 @@
 name: "The clock: a break in one press"
 number: 473
 group: ready
-status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · the live looks of the four owed · finding 866 (the window on an estimator's empty day) mended in v2.9278, its look owed
+status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · step 1's, Job Mode's phone and finding 866's looks passed 2026-12-04 · finding 884 (a session's row on the device's clock beside the gap line on the company's) mended in v2.9353, its look owed · finding 888 (the day view over the table on the device's clock) mended in v2.9355, its look owed · step 2's looks 3 to 8, step 3's wide card and step 4's looks owed
 summary: >
   An estimator asked for a Break button that stops her time in one press. Today a lunch is a whole
   clock out and a whole clock in: about eight presses, a job or bid picked again and a plan typed
@@ -11,7 +11,7 @@ summary: >
   the clock, so it is not paid, and nothing new is stored: a break is the gap between two sessions.
   It needs no database change. People → Hours and My time then draw any gap between two sessions
   of a day as one quiet line.
-next: The four live looks, each in its fragment under *The look owed*, and finding 866's look, under *Finding 866* on this card. Then the owner reads what steps 2, 3 and 4 chose that the card did not say (under *Left to do*).
+next: The looks still owed, listed under *Left to do*, finding 884's first. Then the owner reads what steps 2, 3 and 4 chose that the card did not say (under *Left to do*).
 size: M as a train of four (M · S · S · S); left: none to build
 blocker: Nothing to build. My time's week list draws no gap line, by the person's answer of 2026-12-03 on punch list #469's call W3.
 opinion: build — both presses already exist as clock out and clock in, so the first step is small and gives her what she asked for
@@ -119,7 +119,7 @@ Each step is one pull request with its release note, its fragment and its guide.
 ## Left to do
 
 - **Nothing is left to build.** Step 2 is PR #10699 and step 4 is v2.9217.
-- **The live looks** of step 1 (v2.9178), step 2 (PR #10699), step 3 (v2.9203) and step 4 (v2.9217). Each is in its fragment under *The look owed*. Steps 1, 3 and 4 are on a ZZ Test person with the live-write slot. Step 2 is read only unless a day has to be made.
+- **The live looks still owed.** Passed on 2026-12-04: step 1's looks 1 to 6, Job Mode's looks 1 to 5 at 375 wide and finding 866's look. Owed: finding 884's look (below), step 2's looks 3 to 8, step 3's looks 6 and 7 on the wide card and a salaried sample account with no Break, step 1's look 7 with no signal, and steps 3 to 7 of v2.9217's look, which need a real sign-in as a ZZ Test person who works on bids. Each is in its fragment under *The look owed*.
 - **The gap line on My time's week list: closed, not drawn.** Step 2 drew the line on People → Hours and in the My Time day editor. The week's detail (`DashboardMyTimeSection.tsx`) is one row a job for the whole week, so no two sessions sit side by side there. Asked on 2026-12-03 as punch list #469's call W3, the person pressed *No, close the line*.
 - **What step 2 chose that the card did not say.** People → Hours draws a day in lists by status, so the gaps are measured in the active, pending and approved lists together and the line sits beside the later session, with the person's name where it is not between its two sessions. A salaried person's scheduled lunch draws the line too, since the card said *any gap*. A list sorted by length draws none.
 - **What step 4 chose that the card did not say.** *Done for the day* ends the break first, at once. The day is read after that, and the list opens in a window of its own only when the day holds a bid. As built in v2.9217 an estimator got the window on an empty day too, by the clock out's rule. The walker met that on the live site (finding 866, below) and v2.9278 took the estimator's case out. A day with no bid and a read that fails draw nothing. The window can be closed without keeping, and My time still keeps the list later for the roles that have it there.
@@ -144,6 +144,22 @@ Each step is one pull request with its release note, its fragment and its guide.
 5. Delete the ZZ Test sessions, or name them in the note.
 
 The window on a day that holds a bid is steps 3 to 7 of v2.9217's look. Those need a real sign-in as a ZZ Test person who works on bids, since View as keeps no bid trace.
+
+## Finding 884, mended in v2.9353
+
+**What the walker saw (2026-12-04, on the live site, on a pane set to Eastern time).** On People → Hours a session's row read its clock in and clock out an hour later than the gap line beside it. The row wrote its times with the device's time zone and the gap line with the company's. Look 2 of step 2 failed on any device outside the company's zone.
+
+**The mend.** A session's row writes its two times with the company's clock, in the table, on a phone's card and on the Dashboard's My Team. The stamp of who approved, rejected or revoked the session does too. Nothing stored changes.
+
+**The look, after the deploy.** Read only, on a pane whose time zone is not the company's: on a day with two sessions and time between them, the later session's clock in is the gap line's second time and the earlier session's clock out is its first.
+
+## Finding 888, mended in v2.9355
+
+**What the walker read (2026-12-04, on the live site, on a pane set to Eastern time).** The day view at the top of People → Hours drew a session's clock in and clock out on the device's clock. After v2.9353 the Clock sessions table under it reads the company's, so one session read an hour apart on one page.
+
+**The mend.** The clock strip writes every time with the company's clock, on People → Hours and on the Dashboard. So do the windows opened from it: the day's audit, the unassigned hours and the map of who is clocked in. The Dashboard's My Team list of the day's sessions does too. A test holds the six screens that draw a session's times to it.
+
+**The look, after the deploy.** Read only, on a pane whose time zone is not the company's: one session reads the same clock in and clock out in the day view, in the Clock sessions table under it and in the day's audit.
 
 ## How to verify
 

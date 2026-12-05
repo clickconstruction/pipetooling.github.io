@@ -1,27 +1,35 @@
 import { useMemo } from 'react'
 import { bidFollowupsDue, type BidFollowupsDue } from '../lib/bids/bidFollowupsDue'
-import type { SalesInput } from '../lib/console/consoleSales'
-import type { ContractNudgeSummary } from '../lib/jobs/jobContractNudge'
+import { PAPERS_WAITING_PICK } from '../lib/console/consoleChain'
+import { papersQuietAtIso, type PapersWaiting, type SalesInput } from '../lib/console/consoleSales'
+import { countAgreementsWaitingOrThrow, readAgreementsWaitingAge } from '../lib/documents/agreementsLedgerIo'
 import type { OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 import { loadBidFollowupRows } from './useBidFollowupsDue'
-import { loadContractNudgeSummary } from './useJobContractsNudge'
 import { useOnceReads, type OnceLoaders } from './useOnceReads'
 
-type SalesReads = { calls: BidFollowupsDue | null; papers: ContractNudgeSummary }
+type SalesReads = { calls: BidFollowupsDue | null; papers: PapersWaiting }
+
+/** The chip's own count, then how old the oldest is. A count that cannot be read fails the line; an age that cannot leaves the count standing. */
+async function loadPapersWaiting(): Promise<PapersWaiting> {
+  const count = await countAgreementsWaitingOrThrow(PAPERS_WAITING_PICK.kind)
+  if (count === 0) return { count: 0, oldestDay: null, quiet: 0 }
+  return { count, ...(await readAgreementsWaitingAge(PAPERS_WAITING_PICK.kind, papersQuietAtIso(Date.now()))) }
+}
 
 /**
- * The Console's reads for its Sales band (punch list #463, step 3): the promised calls that are due and the
- * contract watch's summary, each through the read its own page makes. One read of each on opening and none after
- * (`useOnceReads`). A read that fails says so on its line, and `retry` reads the failed ones again.
+ * The Console's reads for its Sales band (punch list #463, step 3): the promised calls that are due, and the job
+ * contracts waiting on a signature as Documents → Agreements counts them, each through the read its own page makes.
+ * One read of each on opening and none after (`useOnceReads`). A read that fails says so on its line, and `retry`
+ * reads the failed ones again.
  */
-export function useConsoleSalesReads(enabled: boolean, hideZzTestJobs: boolean): { input: SalesInput; failure: OfflineRecoveryLastError | null; retry: () => void } {
+export function useConsoleSalesReads(enabled: boolean): { input: SalesInput; failure: OfflineRecoveryLastError | null; retry: () => void } {
   const loaders = useMemo<OnceLoaders<SalesReads>>(
     () => ({
       calls: async () => bidFollowupsDue(await loadBidFollowupRows(), todayYmdInAppTz()),
-      papers: () => loadContractNudgeSummary(hideZzTestJobs),
+      papers: loadPapersWaiting,
     }),
-    [hideZzTestJobs],
+    [],
   )
   const { reads, failure, retry } = useOnceReads(enabled, loaders, 'A count on the Sales band could not be read.')
   return { input: reads, failure, retry }

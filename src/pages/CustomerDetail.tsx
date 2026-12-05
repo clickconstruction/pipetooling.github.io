@@ -22,6 +22,7 @@ import {
 import { fetchCustomerProfile, type CustomerProfileData } from '../lib/customers/fetchCustomerProfile'
 import { useAuth } from '../hooks/useAuth'
 import { canSeeWhatCustomersSee } from '../lib/settingsGroups'
+import { MarginReportPress } from '../components/gcMargin/MarginReportPress'
 import { isOfficeRole } from '../lib/doorRoles'
 import { canResearchPermits } from '../lib/research/permitResearch'
 import { CustomerPermitsDoor, CustomerPermitsTab } from '../components/customers/CustomerPermitsTab'
@@ -359,6 +360,8 @@ export default function CustomerDetail() {
               Timeline
             </button>
           ) : null}
+          {/* What we made on this company's work, for the owner and a dev (punch list #485). Any company with a job of its own or a job that names it as the GC. */}
+          {data.jobs.length > 0 || data.gcJobCount > 0 ? <MarginReportPress companyId={customerId} role={myRole} /> : null}
           <button
             type="button"
             onClick={() =>

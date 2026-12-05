@@ -488,13 +488,17 @@ export default function LienInstrumentsModal({
     void (async () => {
       try {
         // The full job: fixtures and materials feed the invoice document the statement reads.
+        // Finding 892: who the job contracted with is the fresh read's too. A GC added a moment ago in Edit Job is
+        // not on the opener's row yet, and its customer row and email were never asked for.
+        let read: Pick<JobWithDetails, 'customer_id' | 'gc_customer_id'> = job
         try {
           const full = await fetchJobWithDetailsById(job.id)
+          if (full) read = full
           if (!cancelled && full) setFullJob(full)
         } catch {
           // the board row is enough for a single-line statement
         }
-        const payerIds = [job.customer_id, job.gc_customer_id].filter((id): id is string => Boolean(id))
+        const payerIds = [read.customer_id, read.gc_customer_id].filter((id): id is string => Boolean(id))
         if (payerIds.length > 0) {
           const { data } = await supabase.from('customers').select('id, name, address, billing_email, contact_info').in('id', payerIds)
           if (!cancelled) {
@@ -503,7 +507,7 @@ export default function LienInstrumentsModal({
               next[r.id] = { name: (r.name ?? '').trim(), address: (r.address ?? '').trim(), email: customerBillingEmail(r) }
             }
             setPayerRows(next)
-            if (job.customer_id) setCustomerAddress(next[job.customer_id]?.address ?? '')
+            if (read.customer_id) setCustomerAddress(next[read.customer_id]?.address ?? '')
           }
         }
         // The job's signed agreement, when one exists as a PDF.
@@ -536,11 +540,11 @@ export default function LienInstrumentsModal({
             .maybeSingle()
           if (!cancelled) setJobOwnerRow((data as JobPropertyOwnerLike) ?? null)
         }
-        if (job.gc_customer_id) {
+        if (read.gc_customer_id) {
           const { data } = await supabase
             .from('customers')
             .select('contact_info')
-            .eq('id', job.gc_customer_id)
+            .eq('id', read.gc_customer_id)
             .maybeSingle()
           if (!cancelled) {
             const ci = (data?.contact_info ?? null) as { email?: unknown } | null
@@ -559,6 +563,10 @@ export default function LienInstrumentsModal({
   }, [open, job?.id, invoice?.id, loadHistory, loadFilings])
 
   const effJob = fullJob && job && fullJob.id === job.id ? fullJob : job
+  // Finding 892: the general contractor as this window read the job (finding 874's rule). Edit Job writes the GC
+  // straight to the job, so the opener's row can be a save behind. Read off that row the strip said no notice was
+  // owed, the affidavit's checks named no GC, and a filing recorded then was saved as an original contractor's.
+  const gcCustomerId = effJob?.gc_customer_id ?? null
   // v2.7253: a job an open in-kind deal pays is off the Lien desk (`lienInKind.ts`); its own window stays whole and says so.
   const inKindNote = lienInKindWindowNote(effJob)
   // v2.7521: so is a job a person took off the lien path (`lienJobPath.ts`); the window says so, with the reason, and stays whole.
@@ -876,7 +884,7 @@ export default function LienInstrumentsModal({
   }, [fields, jobPaidAnything])
 
   const jobNumber = job ? effectiveJobLedgerNumber(job.hcp_number, job.click_number) || '—' : '—'
-  const isSub = Boolean(job?.gc_customer_id)
+  const isSub = Boolean(gcCustomerId)
   const lastWorkJob = useMemo(() => (job ? { ...job, ...(lastWorkPatch ?? {}) } : null), [job, lastWorkPatch])
   const canSetLastWork = isLienOffice(authRole)
   const reReadLastWork = useCallback(async () => {
@@ -894,7 +902,7 @@ export default function LienInstrumentsModal({
   )
   // The header's timeline (v2.3781): the job's work months (approved sessions) plus its filings, through the same kernel the desk draws — the creation month when there are no hours.
   // The months carry notice dates by the kind, so they wait for the job's own link too.
-  const forecastJobs = useMemo(() => (job && property ? [{ id: job.id, gc_customer_id: job.gc_customer_id ?? null, customer_address_id: property.link }] : null), [job, property])
+  const forecastJobs = useMemo(() => (job && property ? [{ id: job.id, gc_customer_id: gcCustomerId, customer_address_id: property.link }] : null), [job, property, gcCustomerId])
   // The filing tabs get the job with its own link as well: the notice by hand finds the jobs at the same property by it.
   // The tab's job row: the board's row with the property link, and the trade from the full job read (v2.6118) — a board row carries no
   // `serviceType`, and the tab's papers name the trade as the kind of work.
@@ -903,7 +911,9 @@ export default function LienInstrumentsModal({
     if (!job) return job
     const serviceType = job.serviceType ?? effJob?.serviceType ?? null
     const money = effJob && effJob !== job ? { status: effJob.status, revenue: effJob.revenue, payments_made: effJob.payments_made, invoices: effJob.invoices, payments: effJob.payments } : {}
-    return { ...job, ...money, serviceType, ...(property ? { customer_address_id: property.link } : {}) }
+    // The GC is the fresh read's too (finding 892), so the tabs' papers name the one added a moment ago.
+    const gc = effJob && effJob !== job ? { gc_customer_id: effJob.gc_customer_id, gcCustomer: effJob.gcCustomer } : {}
+    return { ...job, ...money, ...gc, serviceType, ...(property ? { customer_address_id: property.link } : {}) }
   }, [job, property, effJob])
   // What the job's sent bills still owe (v2.7530): the timeline and the supply houses' card read it, as the papers' claim does.
   // Until then they read the job's whole price less payments, so a job billed in stages showed the stages never billed as owed.
@@ -1020,9 +1030,9 @@ export default function LienInstrumentsModal({
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.
   const affidavitWorkMonths = job ? windowWorkMonths?.[job.id] ?? null : null
   // The GC's address on file (v2.6809), for the affidavit's original contractor line; the desk's draft always carried it.
-  const originalContractorAddress = isSub && job?.gc_customer_id ? payerRows[job.gc_customer_id]?.address ?? '' : ''
+  const originalContractorAddress = gcCustomerId ? payerRows[gcCustomerId]?.address ?? '' : ''
   // Punch list #305: the affidavit holds for a blank GC address only once the GC's row is read.
-  const originalContractorAddressRead = Boolean(isSub && job?.gc_customer_id && payerRows[job.gc_customer_id])
+  const originalContractorAddressRead = Boolean(gcCustomerId && payerRows[gcCustomerId])
 
   // A stop's paper (v2.4793): what the window shows for each stop, from the job's Lien window — a filing's own snapshot once it
   // went out, else the tab here that prints it; the notice and the retainage notice are drafted and sent on the Lien desk.
@@ -1080,7 +1090,7 @@ export default function LienInstrumentsModal({
     return none
   }
   const originalContractorName = isSub
-    ? (job?.gcCustomer?.name ?? '').trim() || (job?.customer_name ?? '').trim()
+    ? (gcCustomerId ? payerRows[gcCustomerId]?.name ?? '' : '') || (effJob?.gcCustomer?.name ?? '').trim() || (job?.customer_name ?? '').trim()
     : (issuer?.companyName ?? '').trim() || 'Click Plumbing and Electrical'
   const hasFiledAffidavit = filings.some((f) => f.voided_at == null && f.kind === 'affidavit' && f.filed_at)
 
@@ -1544,7 +1554,7 @@ export default function LienInstrumentsModal({
                 propertyKind={propertyKind}
                 todayYmd={todayYmdLocal()}
                 openBalance={billedOpen}
-                payerName={(job.gcCustomer?.name ?? '').trim() || (job.customer_name ?? '').trim()}
+                payerName={(effJob?.gcCustomer?.name ?? '').trim() || (job.customer_name ?? '').trim()}
                 jobLabel={`${jobNumber} · ${(job.job_name ?? '').trim() || 'Job'}`}
                 isMobile={isMobile}
                 startFolded={isMobile}

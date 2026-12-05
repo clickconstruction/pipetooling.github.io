@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-04
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -2342,7 +2342,9 @@ A training-mode account cannot sign, since starting a paper is a write.
 
 ### A held check — the record (v2.9344, `20261204140200_held_check_tables.sql`)
 - **What**: `held_checks` and `held_check_lines` keep a check that is held for its bills until the bank makes it good (punch list #437, piece 3).
-  Nothing reads them to count a payment, chase a bill or release a lien yet.
+  Nothing reads them to chase a bill or release a lien yet.
+  Since v2.9348 (`20261204141600_held_check_count.sql`) the count writes a held check's payments with nobody signed in, from a trigger on `mercury_transactions`, a trigger on `held_checks` and the daily `count_held_checks()`, which answers a `dev` and the service role alone.
+  `count_held_check_now()` is `master_technician`, `controller` and `dev` only, with a typed reason.
 - **Who reads**: a line is read by whoever reads its bill, since its policy asks the bill table (`jobs_ledger_invoices`) under the caller's own rules.
   So office staff (`is_office_staff()`) read every line and a `primary` reads the lines on the bills of their own jobs.
   A check is read by office staff and by whoever reads one of its lines.
@@ -3494,7 +3496,8 @@ Mercury **Person** attribution (job splits modal): staff use **`list_users_for_b
 | **Moneyfill** (`/moneyfill`, v2.1378 — dev, the owner and the controller since v2.6763, punch list #188 row 68, `canOpenMoneyfill`; dev + controller only before; assistants are excluded, `Moneyfill.tsx` redirects them to `/dashboard`) | ✅ | ✅ | ❌ (controller ✅) | ❌ | ❌ | ❌ | ❌ |
 | **The Bridge** (`/bridge`, v2.2677 — the owner's and a dev's since v2.6763, punch list #188 row 69, dev only before; `Bridge.tsx` redirects every other role to `/dashboard`; its one table, `bridge_calls` — the week's call on the weakest link, v2.5233, `20261011000000_bridge_calls.sql`, which the page stopped reading and writing in v2.7105 (punch list #334) — is RLS through `is_dev()` and, since `20261109006000_dev_gates_pages_quickfill.sql`, `is_master_or_dev()`, as is the `bridge_weekly_sheet_on_v1` switch with the three write fences; the cash floor, the typed cash on hand and the accounts left out of cash (`bridge_cash_floor_usd_v1`, `bridge_cash_on_hand_v1`, `bridge_cash_accounts_out_v1`) save for the owner too since v2.6964 (`20261112013000_bridge_cash_keys_owner.sql`, insert and update through `is_master_or_dev()`), a dev alone before, and so does the list of what the page leaves out (`bridge_left_out_v1`) since v2.7095 (`20261113050000_bridge_left_out_key_owner.sql`, the same shape); from v2.6864 (`20261110213000_bridge_moves_reach_people.sql`) until v2.7105, when the call came off the page, any signed-in account read the moves of the standing call that carry its own id, and stamped one done, through `bridge_my_moves()` and `bridge_mark_my_move_done()`, two SECURITY DEFINER functions dropped by `20261113100000_drop_bridge_move_functions.sql` (v2.7115)) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **The Scoreboard** (`/scoreboard`, v2.9310, punch list #466: the owner's and a dev's, `canOpenScoreboard` in `scoreboardAccess.ts` through `pageGate`, the one line the Bridge's row of tabs reads to draw its tab since v2.9329, and `Scoreboard.tsx` redirects every other role to `/dashboard`; the page writes nothing, and its one read, `scoreboard_permits`, runs as the caller, so `permits_select` decides the rows) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| **The Console** (`/console`, v2.9321, punch list #463: the owner's and a dev's, `isOwnerOrDev` through `pageGate`, and `Console.tsx` redirects every other role to `/dashboard`; the page writes nothing, and its reads are Prospects → Overview's own, each run as the caller, so a step behind a door the caller does not hold on Prospects is words with no count) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **A GC's margin report** (`/customers/:id/margin-report`, v2.9362, punch list #485: the owner's and a dev's, `canOpenMarginReport` in `src/lib/gcMargin/marginReportAccess.ts` through `pageGate`, and every other role, the controller included, is sent to `/dashboard`; the **Margin report** press on the company's page draws for the same two and nobody else; the page reads `jobs_ledger` with its bills and payments and the Job window's cost sources under their own policies, the figures of the profit band those two roles already read, and it makes no new call on the database and writes nothing) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **The Console** (`/console`, v2.9321, punch list #463: the owner's and a dev's, `isOwnerOrDev` through `pageGate`, and `Console.tsx` redirects every other role to `/dashboard`; the page writes nothing, and its reads are Prospects → Overview's own and, since v2.9324 to v2.9341, the Dashboard's, Bids' and Accounts Receivable's own counts for nine lines of the Market, Sales, Build and Collect bands, each run as the caller, so a step behind a door the caller does not hold on Prospects is words with no count) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Partnerships** (`/partnerships`, v2.1880 — **dev only**; partner deal config per [`PARTNERSHIPS_PLAN.md`](./PARTNERSHIPS_PLAN.md); `Partnerships.tsx` redirects every other role to `/dashboard`; tables are dev-only RLS — partner-facing surfaces read config via SECURITY DEFINER RPCs, never directly) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Checklist** (`/checklist`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Roadmap** (`/roadmap`, v2.2916 — the planner as its own page; `PRIMARY_PATHS` admits it, `canOpenRoadmap` is the door) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |

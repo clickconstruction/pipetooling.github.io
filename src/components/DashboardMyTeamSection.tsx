@@ -20,7 +20,7 @@ import {
 } from '../lib/myTeamApprovals'
 import { ageChipStyle } from '../lib/ageState'
 import { supabase } from '../lib/supabase'
-import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
+import { calendarYmdInAppTzFromIso, formatDenverTimeOnly } from '../utils/dateUtils'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import type { DashboardMyTeamSectionState } from '../hooks/useDashboardMyTeamSectionState'
 import {
@@ -432,8 +432,8 @@ export default function DashboardMyTeamSection({
                           const long = isLongSession(hrs)
                           const inDate = new Date(s.clocked_in_at)
                           const outDate = s.clocked_out_at ? new Date(s.clocked_out_at) : null
-                          const times = `${inDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} – ${
-                            outDate ? outDate.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '—'
+                          const times = `${formatDenverTimeOnly(inDate.getTime())} – ${
+                            outDate ? formatDenverTimeOnly(outDate.getTime()) : '—'
                           }`
                           const dayLabel = new Date(`${s.work_date}T12:00:00`)
                             .toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' })

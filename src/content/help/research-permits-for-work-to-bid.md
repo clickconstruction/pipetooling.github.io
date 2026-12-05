@@ -124,7 +124,13 @@ Each kind of miss has a paragraph with its count. A pass is sorted by the reason
 
 The count covers everyone's answers in every city. It reads the sheet as it stands now. Change a number on the sheet and the count follows at once.
 
-Nothing here changes the sheet. Read the paragraphs, then change a line above if the answers are right.
+Five misses of one kind are a handful. Past a handful, the sheet offers the number that would have agreed with them. The offer says what the sheet holds now and what the answers say. It also says how many permits on the skim would move.
+
+Press the blue press named for the change, like **Set Acceptable to $10k**, to keep that number. It is kept like any number on the sheet. **Undo** shows under the sheet, and **Changes** lists it.
+
+Press **Leave it** to turn the offer down. It stays turned down on your device until one more answer joins that kind of miss.
+
+A kind of miss with fewer than five says no change is offered. Some kinds never get an offer, because the sheet has no single number for them. A builder passed by name is one.
 
 Two pictures sit at the top of the card. One is a street view of the address, with the month it was taken. The other is a map with the miles from the office. Press either one to open it in Google.
 
@@ -266,6 +272,22 @@ The page has an address of its own. Copy the address to send the page to a teamm
 Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page. On the calling deck, a lead that came from a permit has the same press.
 
 The app's search finds a company too. Press ⌘K or Ctrl+K and type the company's name. The company is a row under **Builders on permits**. Press the row to open its page.
+
+### Log one call about every job
+
+Open the company's page and press **Call about all 5 jobs**. The number on the press counts their open jobs. A card opens with every open job as a row.
+
+Each job has four answers. Press **Open to us**, **Has a plumber**, **Not out to bid yet** or **Did not come up**. Press a lit answer again to take it off. Leave a job alone when you did not ask about it.
+
+The line beside the save says what the save will do. Read it before you press.
+
+Press **Save the call and 2 answers**. The number counts the answers you pressed. One call is logged on the company's lead. A job that is open to us goes to **Pursuing**. A job that has a plumber is closed. A job that is not out to bid yet goes to **Investigating**. Its day to look again is two weeks out. A job with no answer stays where it is.
+
+**They are** says what kind of company this is. It picks the deck the lead is on. A lead of the same name is used again. One is made when there is none.
+
+Did an answer fail to save? It stays lit, with the reason in red. Press **Keep 1 answer** to try again. The call is not logged twice.
+
+Press **Close the call** to put the card away.
 
 ### Mark a builder
 

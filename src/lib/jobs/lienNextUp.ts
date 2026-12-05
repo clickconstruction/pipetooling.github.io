@@ -126,6 +126,8 @@ export type LienNextUpRow = {
   button: string | null
   /** A filed lien's row: where its copies stand (`lienServeStage.ts`), which names the press and picks where it lands. */
   serveStage?: LienServeStage
+  /** A release row's filed lien (Payoffs' `affidavitId`, finding 882): its door to the Lien window opens Release of record on it. Absent on every other row. */
+  lienId?: string
   target: LienNextUpTarget
   /** A second, quieter button (punch list #101: the run row's *Take back…*); null or absent for most rows. */
   secondary?: { words: string; target: LienNextUpTarget } | null
@@ -619,7 +621,7 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
   for (const o of input.owed ?? []) {
     // Named as the desk names a job, from Payoffs' own row: the lien's job may be one the desk no longer lists.
     const title = o.jobNumber ? (o.jobName ? `${o.jobNumber} · ${o.jobName}` : o.jobNumber) : input.jobTitle(o.jobId)
-    const base = { kind: 'release' as const, jobId: o.jobId, gcId: null, title, target: { open: 'payoffs' as const } }
+    const base = { kind: 'release' as const, jobId: o.jobId, gcId: null, title, target: { open: 'payoffs' as const }, lienId: o.affidavitId }
     const facts: WhyFacts = { paidOn: o.paidYmd || null, askedOn: o.askedYmd || null, recordedOn: o.recordedYmd || null }
     if (o.owes === 'copy') {
       push({ ...base, key: `release-copy:${o.affidavitId}`, sub: 'Released · the stamped copy has not gone out', detail: 'stamped copy to mail', dueOn: null, daysLeft: null, severity: 'quiet', action: 'mail_release_copy', facts })

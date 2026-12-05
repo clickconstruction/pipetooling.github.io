@@ -16,12 +16,12 @@ Safe to run twice (`ADD COLUMN IF NOT EXISTS`). It makes no table, so it ends wi
 
 ## The order on prod
 
-**This file first, then the page.** No page reads or writes the column yet. The tick on a sub's People file is the page's PR, and it merges only after this file is pushed and the types hold the column.
+**This file first, then the page.** No page read or wrote the column at the push. Since v2.9347 the roster reads it with its people (`usePeopleRoster`) and the **Edit person** window's tick writes it on a sub's file (`individualContractor.ts`), and nothing else reads it.
 
 ## Read back after the push
 
 The column exists, and no row holds `true`.
 
-## Not yet applied
+## Applied
 
-Pushed after `20261204140200` (card #437), by the session that merged it.
+Pushed after `20261204140200` (card #437), by the session that merged it. The ledger lists this version: the dev seat's `check_migration_ledger` read 1,562 applied on 2026-12-04 at 21:24 UTC, with this one among them, against 1,562 files on `origin/main`.

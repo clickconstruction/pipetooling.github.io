@@ -23,6 +23,7 @@ import {
   sheetKindPreviewWords,
   sheetKindRefusal,
   sheetKindsOf,
+  sheetMoveWords,
   sheetMovedWords,
   sheetMoves,
   sheetNumber,
@@ -400,7 +401,13 @@ export function PermitSheetPanel({
         </div>
       )}
 
-      <PermitSheetLessons sheet={sheet} todayYmd={todayYmd} isMobile={isMobile} />
+      <PermitSheetLessons
+        sheet={sheet}
+        todayYmd={todayYmd}
+        isMobile={isMobile}
+        onKeep={keep}
+        preview={(key, value) => (held ? <ValueSentence text={sheetMoveWords(sheetMoves(held, sheet, withSheetNumber(sheet, key, value)))} /> : null)}
+      />
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <b style={{ fontSize: '0.875rem' }}>Changes</b>

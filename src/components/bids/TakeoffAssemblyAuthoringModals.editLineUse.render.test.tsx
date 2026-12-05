@@ -188,3 +188,17 @@ describe('Edit Assembly with no line behind it', () => {
     expect(puts).toEqual([])
   })
 })
+
+describe('Edit Assembly, the bundle price list: a thousand reads with its comma (finding 883)', () => {
+  it('draws the price’s figure and names its change press as the words beside them do', async () => {
+    db.prices = [{ id: 'p-north', supply_house_id: 'h-north', price: 1750 }]
+    renderWithProviders(<Harness lineAt={1750} />)
+    await settle()
+
+    expect(words()).toBe('EWC-1’s line is at $1,750.00, the price from North Yard Supply.')
+    const press = screen.getByRole('button', { name: 'Change North Yard Supply bundle price, currently $1,750.00' })
+    expect(press.textContent).toBe('$1,750.00')
+    // The cents are drawn smaller, as every amount is.
+    expect(press.querySelector('[data-cents]')?.textContent).toBe('.00')
+  })
+})

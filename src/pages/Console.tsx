@@ -21,7 +21,7 @@ import { ValueSentence, WorkedOutValue } from '../components/valuesInPlace/Value
 import { ConsoleChart } from '../components/console/ConsoleChart'
 import type { ConsoleBandKey } from '../lib/console/consoleChain'
 import { FUNNEL_READERS, funnelSides } from '../lib/console/consoleFunnels'
-import { peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
+import { countSaid, peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
 import { BUILD_READERS, buildSides } from '../lib/console/consoleBuild'
 import { COLLECT_READERS, collectSides } from '../lib/console/consoleCollect'
 import { MARKET_READERS, marketSides } from '../lib/console/consoleMarket'
@@ -107,7 +107,7 @@ export default function Console() {
   const failedParts = useMemo(() => FUNNEL_PARTS.filter((part) => partsHeld.includes(part) && snapshot.parts[part].failure != null), [snapshot, partsHeld])
   // The Market, Sales, Build and Collect bands' own reads: one of each on opening, through the read each line's own page makes.
   const market = useConsoleMarketReads(allowed)
-  const sales = useConsoleSalesReads(allowed, hideZz)
+  const sales = useConsoleSalesReads(allowed)
   const build = useConsoleBuildReads(allowed)
   const collect = useConsoleCollectReads(allowed, hideZz, userId)
   const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure ?? build.failure ?? collect.failure
@@ -157,7 +157,7 @@ export default function Console() {
       <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 10 }}>
         <Tile label="Robots" edge="#6d28d9" word="var(--text-violet-700)" testId="console-tile-robots">
           <span style={tileBig}>
-            <WorkedOutValue>{tiles.robots.inLine.toLocaleString('en-US')}</WorkedOutValue> in line
+            <WorkedOutValue>{countSaid(tiles.robots.inLine)}</WorkedOutValue> in line
           </span>
           <span style={tileSmall}>
             <ValueSentence text={robotsTileWords(tiles.robots, todayYmd)} />
@@ -165,7 +165,7 @@ export default function Console() {
         </Tile>
         <Tile label="People" edge="#b45309" word="var(--text-amber-700)" testId="console-tile-people">
           <span style={tileBig}>
-            <WorkedOutValue>{tiles.people.waiting.toLocaleString('en-US')}</WorkedOutValue> waiting
+            <WorkedOutValue>{countSaid(tiles.people.waiting)}</WorkedOutValue> waiting
           </span>
           <span style={tileSmall}>
             <ValueSentence text={peopleTileWords(tiles.people, todayYmd)} />

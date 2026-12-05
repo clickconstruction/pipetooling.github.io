@@ -34294,6 +34294,7 @@ export type Database = {
           email: string | null
           end_date: string | null
           id: string
+          individual_contractor: boolean
           kind: string
           license: string | null
           license_asked: boolean
@@ -34315,6 +34316,7 @@ export type Database = {
           email?: string | null
           end_date?: string | null
           id?: string
+          individual_contractor?: boolean
           kind: string
           license?: string | null
           license_asked?: boolean
@@ -34335,6 +34337,7 @@ export type Database = {
           email?: string | null
           end_date?: string | null
           id?: string
+          individual_contractor?: boolean
           kind?: string
           license?: string | null
           license_asked?: boolean
@@ -49260,6 +49263,19 @@ export type Database = {
           viewer_can_sort: boolean
         }[]
       }
+      _count_held_check_lines: {
+        Args: {
+          p_by: string
+          p_day: string
+          p_held_check_id: string
+          p_note: string
+        }
+        Returns: Json
+      }
+      _held_check_count_day: {
+        Args: { p_bank_day: string; p_deposited: string; p_posted: string }
+        Returns: string
+      }
       _held_check_deposit_refusal: {
         Args: { p_but_hold?: string; p_mercury_transaction_id: string }
         Returns: string
@@ -49282,6 +49298,10 @@ export type Database = {
       _replace_mercury_transaction_invoice_links: {
         Args: { p_invoice_ids: string[]; p_mercury_transaction_id: string }
         Returns: undefined
+      }
+      _run_held_check_count: {
+        Args: { p_mercury_transaction_id?: string }
+        Returns: Json
       }
       _schedule_total_block_counts: {
         Args: { p_end: string; p_start: string }
@@ -50299,6 +50319,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      count_held_check_now: {
+        Args: { p_held_check_id: string; p_reason: string }
+        Returns: Json
+      }
+      count_held_checks: { Args: Record<PropertyKey, never>; Returns: Json }
       count_job_account_evidence_gaps: {
         Args: Record<PropertyKey, never>
         Returns: {

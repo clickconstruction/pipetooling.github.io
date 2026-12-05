@@ -532,8 +532,8 @@ export default function LienDeskNextUp({
         {g.rows.map((r, i) => {
           const amount = amountFor?.(r) ?? null
           const at = lienStepOfRow(r)
-          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is.
-          const stepWords = r.button ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
+          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence leaves them off (finding 892): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.
+          const stepWords = r.button || (g.act && r.why) ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
           // A day's head says the day; under any other head the row says its own.
           const due = g.group === 'day' ? '' : lienNextUpDueWords(r)
           const quiet = secondary(r)
@@ -652,10 +652,8 @@ export default function LienDeskNextUp({
                     {/* Under a bin's own head (v2.7456) the row does not say the bin again: it says the one thing to know. The name stays where it is all the row has, and under Later, whose rows are of many bins. */}
                     {line.why ? (
                       // The row's sentence (v2.9134, punch list #460): why it is here and what happens, its values drawn apart from its words. It takes the place of the stage's word and the one fact.
-                      <>
-                        {line.stage ? null : <span style={{ marginRight: 8 }}>{mark(r)}</span>}
-                        <span data-lien-next-up-why style={{ color: 'var(--text-700)' }}><ValueSentence text={line.why} /></span>
-                      </>
+                      // No dots stand before it (v2.9346, the card's call 8): the sentence says the step, and *Steps* after it opens the card the dots opened.
+                      <span data-lien-next-up-why style={{ color: 'var(--text-700)' }}><ValueSentence text={line.why} /></span>
                     ) : line.stage ? (underBin && (r.jobs || line.detail) ? null : stageDoor(r, line.stage)) : <span style={{ marginRight: 8 }}>{mark(r)}</span>}
                     {/* A run row's question reads in its fold, with the press that answers it (punch list #101). */}
                     {!r.jobs && line.detail ? <span data-lien-next-up-detail>{line.stage && !underBin ? ' · ' : ''}{line.detail}</span> : null}
@@ -663,7 +661,8 @@ export default function LienDeskNextUp({
                       <span key={t.words} data-lien-next-up-tag={t.tone} style={{ ...TAG_TONE[t.tone], display: 'inline-block', marginLeft: 8, padding: '0 6px', borderRadius: 5, fontSize: '0.72rem', fontWeight: 600, lineHeight: '18px', whiteSpace: 'nowrap' }}>{t.words}</span>
                     ))}
                     {/* The door to the row's steps follows its sentence, a quiet word where the stage's own word stood. */}
-                    {line.why && line.stage && !folded ? stageDoor(r, line.stage, 'Steps') : null}
+                    {/* A row with no bin had its dots there (until v2.9346): it names its paper to a screen reader, where a row with a bin names its stage. */}
+                    {line.why && !folded ? stageDoor(r, line.stage ?? lienRowPaperWords(r), 'Steps') : null}
                     {/* The door to the job's Lien window (v2.9131): words in the link colour at the line's end, so the row keeps its height and its one press. */}
                     {windowDoor && onOpenLienWindow ? (
                       <button

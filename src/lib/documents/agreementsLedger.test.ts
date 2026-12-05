@@ -46,6 +46,8 @@ import {
   agreementStateChip,
   agreementTag,
   agreementKindChips,
+  agreementsPickFromSearch,
+  agreementsPickHref,
   agreementsEmptyWords,
   agreementsReader,
   canActOnAgreements,
@@ -247,6 +249,30 @@ describe('the chips', () => {
     expect(waitingChipLabel('Waiting on a signature', 3)).toBe('Waiting on a signature · 3')
     expect(waitingChipLabel('Waiting on a signature', 0)).toBe('Waiting on a signature')
     expect(waitingChipLabel('Waiting on a signature', null)).toBe('Waiting on a signature')
+  })
+})
+
+describe('the chips a link picks (finding 886)', () => {
+  it('writes the address of the tab on a pair of chips, and reads it back', () => {
+    const href = agreementsPickHref({ kind: 'jobs', state: 'waiting' })
+    expect(href).toBe('/documents?tab=agreements&kind=jobs&state=waiting')
+    expect(agreementsPickFromSearch(href.slice(href.indexOf('?')))).toEqual({ kind: 'jobs', state: 'waiting' })
+  })
+
+  it('reads no pick from an address that names neither row', () => {
+    expect(agreementsPickFromSearch('?tab=agreements')).toBeNull()
+    expect(agreementsPickFromSearch('')).toBeNull()
+  })
+
+  it('reads the tab’s own pick for a row the address leaves out or misnames', () => {
+    expect(agreementsPickFromSearch('?state=signed')).toEqual({ kind: 'all', state: 'signed' })
+    expect(agreementsPickFromSearch('?kind=orders')).toEqual({ kind: 'orders', state: 'live' })
+    expect(agreementsPickFromSearch('?kind=nonsense&state=nonsense')).toEqual({ kind: 'all', state: 'live' })
+  })
+
+  it('gives a reader no chip their role lacks', () => {
+    expect(agreementsPickFromSearch('?kind=jobs&state=waiting', 'estimator')).toEqual({ kind: 'all', state: 'waiting' })
+    expect(agreementsPickFromSearch('?kind=orders&state=waiting', 'estimator')).toEqual({ kind: 'orders', state: 'waiting' })
   })
 })
 
