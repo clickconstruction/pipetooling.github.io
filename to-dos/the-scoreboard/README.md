@@ -139,7 +139,7 @@ Kept current by whoever builds. Read this first.
   - **Our place is not on the tab yet.** The page's read is a year of permits, too much for a tab drawn on three other pages. Step 4's row a month is what the pill reads, so the pill comes with step 4.
   - **For card #463's Console tab:** three tabs leave 70 px of a 375 px phone's row, and *Console* at this type is about 83 px wide. Four tabs do not fit one line as the row is drawn today.
 - **Step 4, our place by month: not built.** A table and a row a month. Call 7 is answered, so it waits on nothing.
-- **Finding 894, mended in v2.9366** (2026-12-05). The walker added the drawn shares of every row and got about 86: each row of one to five permits read *0%*. A share too small to say at one decimal now reads *under 0.1%*, the words Builders writes (`pct` in `scoreboard.ts`). **Look owed:** read only, no row with a count reads *0%*, and the list still fits at 375 wide.
+- **Finding 894, mended in v2.9366** (2026-12-05). The walker added the drawn shares of every row and got about 86: each row of one to five permits read *0%*. A share too small to say at one decimal now reads *under 0.1%*, the words Builders writes (`pct` in `scoreboard.ts`). **Look, half passed** (2026-12-05, the run's web walker, by address): the 25 rows drawn read no *0%* and the list fits at 375 wide. **Still owed:** *under 0.1%* itself, which sits behind **Show all**, a press.
 - **Our own row waits on the owner.** Settings → Company holds no name a city writes for us, so the page reads *No counted permit names us* (read on prod 2026-12-05). Until a name is added there the first tile stays empty.
 
 ## How to verify
