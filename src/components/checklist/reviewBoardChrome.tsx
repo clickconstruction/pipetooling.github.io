@@ -5,6 +5,15 @@
 import type { ReactNode } from 'react'
 
 /** One of the three tiles over the board: a press that says its count and its caption. */
+/**
+ * The room a review tile keeps for its corner arrow (finding 952). The arrow sat on the heading's own row: on a
+ * 375 point phone *OUTSTANDING* fills the tile, and with a three-line caption its last letter drew under the arrow.
+ * The arrow now has a row of its own at the top, and the heading starts under it. All three are px, so they add up.
+ */
+export const REVIEW_TILE_ARROW_TOP_PX = 3
+export const REVIEW_TILE_ARROW_SIZE_PX = 13
+export const REVIEW_TILE_HEADING_TOP_PX = 18
+
 export const reviewTile = (
   label: string,
   count: number | null,
@@ -29,7 +38,7 @@ export const reviewTile = (
       textAlign: 'center',
       gap: 2,
       minHeight: 104,
-      padding: '0.65rem 0.5rem 0.6rem',
+      padding: `${REVIEW_TILE_HEADING_TOP_PX}px 0.5rem 0.6rem`,
       background: 'var(--surface)',
       border: `1px solid ${active ? '#3b82f6' : 'var(--border)'}`,
       boxShadow: active ? '0 0 0 1px #3b82f6 inset' : undefined,
@@ -39,7 +48,7 @@ export const reviewTile = (
       color: 'var(--text-strong)',
     }}
   >
-    <span aria-hidden style={{ position: 'absolute', top: 6, right: 9, color: 'var(--text-faint)', fontSize: '0.8rem' }}>›</span>
+    <span aria-hidden data-testid="review-tile-arrow" style={{ position: 'absolute', top: REVIEW_TILE_ARROW_TOP_PX, right: 9, color: 'var(--text-faint)', fontSize: REVIEW_TILE_ARROW_SIZE_PX, lineHeight: 1 }}>›</span>
     <span style={{ fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', lineHeight: 1.25, padding: '0 0.9rem' }}>{label}</span>
     <span style={{ fontSize: '1.55rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', color: tone === 'blue' ? 'var(--text-link)' : tone === 'red' ? 'var(--text-red-700)' : tone === 'amber' ? 'var(--text-amber-800)' : 'var(--text-muted)' }}>
       {count == null ? '—' : count}
