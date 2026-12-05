@@ -8,10 +8,11 @@ import type { SheetChangeInsert, SheetChangeRow } from '../../lib/research/permi
 const io = vi.hoisted(() => ({ loadSheetChanges: vi.fn(), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn() }))
 vi.mock('../../lib/research/permitSheetIo', () => io)
 // The answers under the sheet have a smoke of their own: here none was given.
-vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
+const lessonsIo = vi.hoisted(() => ({ loadSheetAnswers: vi.fn(async (): Promise<unknown[]> => []) }))
+vi.mock('../../lib/research/sheetLessonsIo', () => lessonsIo)
 
 import { renderWithProviders } from '../../test/renderSmokeMocks'
-import { skimDeck, type SkimContext } from '../../lib/research/permitSkim'
+import { skimDeck, skimScore, type SkimContext } from '../../lib/research/permitSkim'
 import { resetPermitSheet } from '../../lib/research/permitSheetStore'
 import { PermitSheetPanel } from './PermitSheetPanel'
 
@@ -71,6 +72,8 @@ describe('the sheet of what we want (punch list #464, step 2)', () => {
     io.keepSheetChange.mockImplementation(async (insert: SheetChangeInsert) => kept(insert))
     io.keepSheetChanges.mockReset().mockImplementation(async (inserts: SheetChangeInsert[]) => inserts.map(kept))
     io.loadSkimDecks.mockResolvedValue([{ cards: skimDeck(rows, ctx, 25_000), ctx }])
+    lessonsIo.loadSheetAnswers.mockReset().mockResolvedValue([])
+    window.localStorage.clear()
   })
 
   it("draws today's rules a line a subject, the numbers a person sets as presses and the ones that follow as bold", async () => {
@@ -229,5 +232,23 @@ describe('the sheet of what we want (punch list #464, step 2)', () => {
     expect(screen.getByRole('button', { name: '60, the days since it was filed, press to change' })).toBeTruthy()
     fireEvent.click(undo)
     await waitFor(() => expect(io.keepSheetChange).toHaveBeenCalledWith({ key: 'fresh_days', value: 45, previous: 60, undoes: first.id }))
+  })
+
+  it('keeps a number the answers offer as the sheet keeps any number, with its count and its Undo (step 5)', async () => {
+    // Five permits kept though each declared under $25k: Acceptable is offered a lower start.
+    lessonsIo.loadSheetAnswers.mockResolvedValue(
+      Array.from({ length: 5 }, (_, at) => ({ card: skimScore(row(String(900 + at), { declared_value: 12_000 + at * 2_000, area_sf: null }), ctx), ctx, answer: 'keep', reasonCode: null })),
+    )
+    draw()
+    const press = await screen.findByRole('button', { name: 'Set Acceptable to $10k' })
+    // The count of what it would move on the skim is said before the press.
+    await waitFor(() => expect(document.querySelector('[data-sheet-offer="acceptable_usd"]')!.textContent).toContain('No permit on the skim today would move.'))
+    fireEvent.click(press)
+    await waitFor(() => expect(io.keepSheetChange).toHaveBeenCalledTimes(1))
+    expect(io.keepSheetChange.mock.calls[0]![0]).toMatchObject({ key: 'acceptable_usd', value: 10_000, previous: 25_000, undoes: null })
+    // Kept: the sheet reads the new number, the answers agree with it, and the panel's Undo stands.
+    await waitFor(() => expect(document.querySelector('[data-sheet-lessons-agree]')!.textContent).toBe('All 5 permits answered in the last 30 days agree with the sheet.'))
+    expect(screen.getByRole('status').textContent).toContain('No permit on the skim moved.')
+    expect(within(screen.getByRole('status')).getByRole('button', { name: 'Undo' })).toBeTruthy()
   })
 })

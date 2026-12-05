@@ -3,7 +3,8 @@ import { useNarrowViewport660 } from '../../hooks/useNarrowViewport660'
 import { useWindowCursor } from '../../hooks/useWindowCursor'
 import { NO_PACKETS_WORDS } from '../../lib/contracts/contractLibraryWords'
 import { addABlankListIsOpen } from '../../lib/contracts/addABlank'
-import { SECRECY_TICK_WORDS, canBeSecrecyPaper, isSecrecyPaper, tagsForSave, tagsWithoutSecrecy } from '../../lib/contracts/secrecyTag'
+import { SECRECY_TICK_WORDS, SECRECY_WHO_WORDS, canBeSecrecyPaper, isSecrecyPaper, parseSecrecyWho, secrecyWho, tagsForSave, tagsWithoutSecrecy, type SecrecyWho } from '../../lib/contracts/secrecyTag'
+import { SecrecyWhoPick } from './SecrecyWhoPick'
 import { keptRowWords, tagsWithoutKept, withKeptTags } from '../../lib/contracts/keptPaper'
 import { copiedFromId, tagsWithoutCopyOf, withCopyOfTag } from '../../lib/contracts/copyOfTag'
 import { LIBRARY_DELETE_PRESS, libraryPressName, paperNameKey, repeatedPaperNames } from '../../lib/contracts/libraryPressName'
@@ -193,6 +194,8 @@ export function ContractBookModal({
   const [editTagsStr, setEditTagsStr] = useState('')
   const [editAudience, setEditAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
   const [editSecrecy, setEditSecrecy] = useState(false)
+  /** **Who signs it**, beside the tick (punch list #457, call 11). Nothing while nobody has chosen. */
+  const [editSecrecyWho, setEditSecrecyWho] = useState<SecrecyWho | null>(null)
   /** **Keep it on the template shelf**, the Edit form's tick (punch list #459, step 6). */
   const [editTemplate, setEditTemplate] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -207,6 +210,7 @@ export function ContractBookModal({
   const [addTagsStr, setAddTagsStr] = useState('')
   const [addAudience, setAddAudience] = useState<'staff' | 'customer' | 'sub'>('staff')
   const [addSecrecy, setAddSecrecy] = useState(false)
+  const [addSecrecyWho, setAddSecrecyWho] = useState<SecrecyWho | null>(null)
   const [addTemplate, setAddTemplate] = useState(false)
   /** Which half of the list shows, once the shelf holds a paper: all of it, the templates, or the papers in use. */
   const [shelfFilter, setShelfFilter] = useState<ShelfFilter>('all')
@@ -409,6 +413,7 @@ export function ContractBookModal({
       setEditBody('')
       setEditTagsStr('')
       setEditSecrecy(false)
+      setEditSecrecyWho(null)
       setEditTemplate(false)
       setError(null)
       setSaving(false)
@@ -418,6 +423,7 @@ export function ContractBookModal({
       setAddDocumentName('')
       setAddTagsStr('')
       setAddSecrecy(false)
+      setAddSecrecyWho(null)
       setAddTemplate(false)
       setAddCanonicalUrl('')
       setEditCanonicalUrl('')
@@ -442,9 +448,9 @@ export function ContractBookModal({
   // are where a form starts and neither is a change.
   const formKey = addPanelOpen ? `add:${formTurn}` : editingId ? `edit:${editingId}:${formTurn}` : null
   /** Every box of the Edit form as it stands. */
-  const editFields: LibraryFormFields = { name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate, template: editTemplate }
+  const editFields: LibraryFormFields = { name: editDocumentName, body: editBody, format: editBookFormat, tags: editTagsStr, audience: editAudience, secrecy: editSecrecy, link: editCanonicalUrl, versionDate: editVersionDate, template: editTemplate, secrecyWho: editSecrecy && canBeSecrecyPaper(editAudience) ? (editSecrecyWho ?? '') : '' }
   const formMark = addPanelOpen
-    ? libraryFormMark({ name: addDocumentName, body: addBody, format: addBookFormat, tags: addTagsStr, audience: addAudience, secrecy: addSecrecy, link: addCanonicalUrl, versionDate: addVersionDate, packet: addTemplateId, newPacket: addNewPacketName, template: addTemplate })
+    ? libraryFormMark({ name: addDocumentName, body: addBody, format: addBookFormat, tags: addTagsStr, audience: addAudience, secrecy: addSecrecy, link: addCanonicalUrl, versionDate: addVersionDate, packet: addTemplateId, newPacket: addNewPacketName, template: addTemplate, secrecyWho: addSecrecy && canBeSecrecyPaper(addAudience) ? (addSecrecyWho ?? '') : '' })
     : editingId
       ? libraryFormMark(editFields)
       : null
@@ -558,6 +564,7 @@ export function ContractBookModal({
     setAddDocumentName('')
     setAddTagsStr('')
     setAddSecrecy(false)
+    setAddSecrecyWho(null)
     setAddTemplate(false)
     setAddCanonicalUrl('')
     setAddBody('')
@@ -598,6 +605,7 @@ export function ContractBookModal({
     setAddDocumentName('')
     setAddTagsStr('')
     setAddSecrecy(false)
+    setAddSecrecyWho(null)
     setAddTemplate(false)
     setAddCanonicalUrl('')
     setAddBody('')
@@ -626,6 +634,7 @@ export function ContractBookModal({
     setAddAudience(draft.audience)
     setAddTagsStr(draft.tags.join(', '))
     setAddSecrecy(draft.secrecy)
+    setAddSecrecyWho(null)
     setAddCanonicalUrl(draft.canonicalUrl)
     setAddVersionDate(draft.versionDate)
     setCopySource({ id: draft.copiedFrom.id, name: draft.copiedFrom.name, leftBehind: draft.leftBehind, ...(version ? { version: version.title } : {}), ...(isTemplatePaper(row.tags) ? { fromTemplate: true } : {}) })
@@ -662,6 +671,7 @@ export function ContractBookModal({
     // The Tags box holds every tag but the tick's own, which the tick shows, and a kept paper's own, which its row says in words.
     setEditTagsStr(f.tags)
     setEditSecrecy(f.secrecy)
+    setEditSecrecyWho(f.secrecy ? parseSecrecyWho(f.secrecyWho) : null)
     setEditTemplate(f.template === true)
     setEditAudience(f.audience === 'customer' ? 'customer' : f.audience === 'sub' ? 'sub' : 'staff')
     setEditCanonicalUrl(f.link)
@@ -743,6 +753,7 @@ export function ContractBookModal({
     setEditBody('')
     setEditTagsStr('')
     setEditSecrecy(false)
+    setEditSecrecyWho(null)
     setEditTemplate(false)
     setEditCanonicalUrl('')
     setEditBookFormat('html')
@@ -796,6 +807,7 @@ export function ContractBookModal({
     setAddAudience(mine.audience === 'customer' ? 'customer' : mine.audience === 'sub' ? 'sub' : 'staff')
     setAddTagsStr(mine.tags)
     setAddSecrecy(mine.secrecy)
+    setAddSecrecyWho(mine.secrecy ? parseSecrecyWho(mine.secrecyWho) : null)
     setAddTemplate(mine.template === true)
     // The copy holds this form's words, not a template's: its heading is a copy's.
     setCopySource((c) => (c ? { ...c, fromTemplate: false } : c))
@@ -841,6 +853,7 @@ export function ContractBookModal({
         tags: tagsWithoutTemplate(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(parseCommaTags(editTagsStr))))).join(', '),
         audience: editAudience,
         secrecy: editSecrecy && canBeSecrecyPaper(editAudience),
+        secrecyWho: editSecrecy && canBeSecrecyPaper(editAudience) ? (editSecrecyWho ?? '') : '',
         link: editCanonicalUrl.trim(),
         versionDate: editVersionDate.trim(),
         template: editTemplate && copyRefusal(editingRow) == null,
@@ -864,7 +877,7 @@ export function ContractBookModal({
       const tagsBefore = verdict.fresh?.tags ?? templateDocuments.find((d) => d.id === editingId)?.tags
       /** The words this save replaces: the paper as just read, so a save over another's is marked against that one. */
       const wordsBefore = verdict.fresh ?? editingRow
-      const tags = withCopyOfTag(withKeptTags(withTemplateTag(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience), editTemplate && copyRefusal(editingRow) == null), tagsBefore), copiedFromId(tagsBefore))
+      const tags = withCopyOfTag(withKeptTags(withTemplateTag(tagsForSave(parseCommaTags(editTagsStr), editSecrecy, editAudience, editSecrecyWho), editTemplate && copyRefusal(editingRow) == null), tagsBefore), copiedFromId(tagsBefore))
       await withSupabaseRetry(
         () =>
           supabase.rpc('update_contract_book_entry', {
@@ -943,7 +956,7 @@ export function ContractBookModal({
       const bodyStored = normalizeContractBodyForSave(addBody, addBookFormat)
       // A paper written by hand was kept from nothing: a kept tag typed into the box is not saved.
       // A paper opened by Make a copy remembers the paper it was copied from, in one tag of the app's own.
-      const tags = withCopyOfTag(withKeptTags(withTemplateTag(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience), addTemplate), null), copySource?.id ?? null)
+      const tags = withCopyOfTag(withKeptTags(withTemplateTag(tagsForSave(parseCommaTags(addTagsStr), addSecrecy, addAudience, addSecrecyWho), addTemplate), null), copySource?.id ?? null)
       const seq = nextSequenceOrder(templateId)
       const canonStored = addCanonicalUrl.trim() || null
       const inserted = await withSupabaseRetry<ContractBookTemplateDocument | null>(
@@ -1252,6 +1265,7 @@ export function ContractBookModal({
                       <span id="contract-book-add-secrecy-hint" style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
                     </span>
                   </label>
+                  {addSecrecy ? <SecrecyWhoPick form="add" value={addSecrecyWho} onChange={setAddSecrecyWho} disabled={addSaving} /> : null}
                 </div>
               ) : null}
               {/* A paper kept on the template shelf is started from, never sent from the library (punch list #459, step 6). */}
@@ -1361,6 +1375,7 @@ export function ContractBookModal({
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {shelfListed.flatMap(({ row, half, first }) => {
               const isTemplate = half === 'templates'
+              const rowWho = secrecyWho(row.tags)
               const tname = templateById.get(row.template_id)?.name ?? '—'
               const isEditing = editingId === row.id
               const hasLibraryBody = Boolean(row.book_body_html?.trim())
@@ -1382,6 +1397,11 @@ export function ContractBookModal({
                     {isSecrecyPaper(row.tags) ? (
                       <span data-secrecy-chip style={{ ...badgeStyle, backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>
                         {SECRECY_TICK_WORDS.chip}
+                      </span>
+                    ) : null}
+                    {rowWho ? (
+                      <span data-secrecy-who-chip={rowWho} style={{ ...badgeStyle, backgroundColor: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }}>
+                        {SECRECY_WHO_WORDS.chip[rowWho]}
                       </span>
                     ) : null}
                     {tagsWithoutTemplate(tagsWithoutCopyOf(tagsWithoutKept(tagsWithoutSecrecy(row.tags)))).map((tag) => (
@@ -1763,6 +1783,7 @@ export function ContractBookModal({
                               <span id="contract-book-edit-secrecy-hint" style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{SECRECY_TICK_WORDS.hint}</span>
                             </span>
                           </label>
+                          {editSecrecy ? <SecrecyWhoPick form="edit" value={editSecrecyWho} onChange={setEditSecrecyWho} /> : null}
                         </div>
                       ) : null}
                       {/* The shelf holds papers a new one can start from: a form or a paper built from settings is never copied, so it has no tick. */}

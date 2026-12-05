@@ -58,7 +58,7 @@ describe('unsaved words in a library form (finding 755)', () => {
 })
 
 /** An Add form with every box filled, so each one has something to change from. */
-const FULL: Required<LibraryFormFields> = { name: 'ZZ Test site rules', body: 'Placeholder words.', format: 'plain', tags: 'made-up', audience: 'staff', secrecy: false, link: 'https://example.com/paper', versionDate: '2026-11-20', packet: 't1', newPacket: 'ZZ Test packet', template: false }
+const FULL: Required<LibraryFormFields> = { name: 'ZZ Test site rules', body: 'Placeholder words.', format: 'plain', tags: 'made-up', audience: 'staff', secrecy: false, link: 'https://example.com/paper', versionDate: '2026-11-20', packet: 't1', newPacket: 'ZZ Test packet', template: false, secrecyWho: '' }
 const changesOf = (change: Partial<LibraryFormFields>, from: LibraryFormFields = FULL) => libraryFormChanges(libraryFormMark(from), libraryFormMark({ ...from, ...change }), { packetName: (id) => ({ t1: 'ZZ Test papers', t2: 'ZZ Test site papers' })[id] })
 /** One line as the window reads it: the box, the old side, the new side. */
 const lines = (change: Partial<LibraryFormFields>, from: LibraryFormFields = FULL) => changesOf(change, from).map((c) => c.note ? `${c.label}: ${c.note}` : `${c.label}: ${c.from} → ${c.to}`)
@@ -69,11 +69,11 @@ describe('what a changed library form would lose (finding 793)', () => {
     expect(new Set(LIBRARY_FORM_FIELDS).size).toBe(LIBRARY_FORM_FIELDS.length)
     expect(JSON.parse(libraryFormMark(FULL))).toEqual(LIBRARY_FORM_FIELDS.map((field) => FULL[field]))
     // An Edit form holds no packet, and both of its packet boxes read empty. A form that says nothing of the template tick holds it not ticked.
-    expect(libraryFormMark(FORM)).toBe(JSON.stringify(['ZZ Test site rules', 'Placeholder words.', 'plain', '', 'staff', false, '', '', '', '', false]))
+    expect(libraryFormMark(FORM)).toBe(JSON.stringify(['ZZ Test site rules', 'Placeholder words.', 'plain', '', 'staff', false, '', '', '', '', false, '']))
   })
 
   it('a change in one box is one line, named for that box and no other', () => {
-    const changed: Required<LibraryFormFields> = { name: 'ZZ Test tool rules', body: 'Other placeholder words.', format: 'html', tags: 'made-up, second', audience: 'sub', secrecy: true, link: 'https://example.com/other', versionDate: '2026-12-01', packet: 't2', newPacket: 'ZZ Test other packet', template: true }
+    const changed: Required<LibraryFormFields> = { name: 'ZZ Test tool rules', body: 'Other placeholder words.', format: 'html', tags: 'made-up, second', audience: 'sub', secrecy: true, link: 'https://example.com/other', versionDate: '2026-12-01', packet: 't2', newPacket: 'ZZ Test other packet', template: true, secrecyWho: 'everyone' }
     for (const field of LIBRARY_FORM_FIELDS) {
       const got = changesOf({ [field]: changed[field] })
       expect(got.map((c) => c.field), field).toEqual([field])
@@ -87,6 +87,12 @@ describe('what a changed library form would lose (finding 793)', () => {
     expect(libraryFormChanges('not a mark', libraryFormMark(FULL))).toEqual([])
     expect(libraryFormChanges(libraryFormMark(FULL), '["too","short"]')).toEqual([])
     expect(libraryFormChanges(libraryFormMark(FULL), '{"name":"ZZ"}')).toEqual([])
+  })
+
+  it('who signs a secrecy paper reads by the choice’s own words, and nothing chosen reads Not said yet (punch list #457)', () => {
+    expect(lines({ secrecyWho: 'outside' })).toEqual(['Who signs it: Not said yet → An outside company at a site'])
+    expect(lines({ secrecyWho: 'own' }, { ...FULL, secrecyWho: 'everyone' })).toEqual(['Who signs it: Everyone on the team, once → Our own people at a site'])
+    expect(lines({ secrecyWho: '' }, { ...FULL, secrecyWho: 'everyone' })).toEqual(['Who signs it: Everyone on the team, once → Not said yet'])
   })
 
   it('several changes come in the form’s own order', () => {

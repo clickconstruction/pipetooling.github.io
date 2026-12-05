@@ -11,6 +11,7 @@ import { SessionBidLabels } from './SessionBidLabels'
 import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
 import { gapLine, gapPlaces, type GapPlace, type SessionGap } from '../../lib/clock/sessionGaps'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { APP_CALENDAR_TZ, formatDenverTimeOnly } from '../../utils/dateUtils'
 
 const thStyle = { padding: '0.35rem 0.5rem', textAlign: 'left' as const, borderBottom: '1px solid var(--border)' }
 const tdStyle = { padding: '0.35rem 0.5rem' }
@@ -74,15 +75,22 @@ const durationLinkButtonStyle: CSSProperties = {
   textDecoration: 'underline',
 }
 
-const timeOpts: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
-/** Short date + time without seconds (locale-aware). */
-const accountabilityDateTimeOpts: Intl.DateTimeFormatOptions = {
+/**
+ * A session's clock in and clock out, in the company's time zone (finding 884). The gap line beside the row, the
+ * presses on it and the clock bar all read the company's clock, so the row does too: on a device in another zone the
+ * row's times and the gap line's would read an hour or more apart.
+ */
+const sessionClockTime = (d: Date): string => formatDenverTimeOnly(d.getTime())
+
+/** Short date + time without seconds, in the company's time zone like the session's own times. */
+const accountabilityDateTime = new Intl.DateTimeFormat('en-US', {
+  timeZone: APP_CALENDAR_TZ,
   dateStyle: 'short',
   timeStyle: 'short',
-}
+})
 
 function formatAccountabilityTimestamp(d: Date): string {
-  return d.toLocaleString(undefined, accountabilityDateTimeOpts)
+  return accountabilityDateTime.format(d)
 }
 
 /** Weekday + MM/DD (en-US), e.g. "Monday 02/22" — for Clock activity / My Team tables. */
@@ -136,8 +144,8 @@ function renderDefaultDuration(s: ClockSessionRow, onDurationClick?: (session: C
   const isActive = s.clocked_out_at == null
   const inDate = new Date(s.clocked_in_at)
   const outDate = s.clocked_out_at ? new Date(s.clocked_out_at) : new Date()
-  const inStr = inDate.toLocaleTimeString(undefined, timeOpts)
-  const outStr = isActive ? '—' : outDate.toLocaleTimeString(undefined, timeOpts)
+  const inStr = sessionClockTime(inDate)
+  const outStr = isActive ? '—' : sessionClockTime(outDate)
   const durationStr = `${hrs.toFixed(2)}h`
   return (
     <>
@@ -154,8 +162,8 @@ function renderDurationDurationFirstImpl(
   const isActive = s.clocked_out_at == null
   const inDate = new Date(s.clocked_in_at)
   const outDate = s.clocked_out_at ? new Date(s.clocked_out_at) : new Date()
-  const inStr = inDate.toLocaleTimeString(undefined, timeOpts)
-  const outStr = isActive ? '—' : outDate.toLocaleTimeString(undefined, timeOpts)
+  const inStr = sessionClockTime(inDate)
+  const outStr = isActive ? '—' : sessionClockTime(outDate)
   const durationStr = `${hrs.toFixed(2)}h`
   return (
     <>

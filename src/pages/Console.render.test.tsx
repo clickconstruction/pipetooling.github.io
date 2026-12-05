@@ -11,8 +11,8 @@ import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
 const { auth, build, collect, io, market, sales } = vi.hoisted(() => ({
-  collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn() },
-  build: { loadPendingHoursApprovals: vi.fn() },
+  collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
+  build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
   market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
   sales: { loadBidFollowupRows: vi.fn(), loadContractNudgeSummary: vi.fn() },
   auth: { role: 'dev' as string, teamProspectsAccess: true },
@@ -28,7 +28,9 @@ vi.mock('../lib/prospects/funnelOverviewIo', () => io)
 vi.mock('../lib/jobs/zzTestJobSwitch', () => ({ useZzTestJobsHidden: () => false }))
 vi.mock('../hooks/useArBankUnallocatedCount', () => ({ loadArBankUnallocatedCount: collect.loadArBankUnallocatedCount }))
 vi.mock('../hooks/useLienReleasesOwedNudge', () => ({ loadLienReleasesOwed: collect.loadLienReleasesOwed }))
+vi.mock('../hooks/useBankReturnedPaymentsNudge', () => ({ loadOpenArReturnCases: collect.loadOpenArReturnCases }))
 vi.mock('../hooks/usePendingHoursApprovalsNudge', () => ({ loadPendingHoursApprovals: build.loadPendingHoursApprovals }))
+vi.mock('../hooks/useSubmittalsNudge', () => ({ loadSubmittalNudgeOrThrow: build.loadSubmittalNudgeOrThrow }))
 vi.mock('../hooks/usePriceRequestsLateNudge', () => ({ loadPriceRequestsLate: market.loadPriceRequestsLate }))
 vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: market.loadBidAuditsPending }))
 vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
@@ -44,9 +46,9 @@ async function open() {
 const text = (testId: string) => screen.getByTestId(testId).textContent ?? ''
 
 /** Every part the reader holds has answered and is on screen, so no count lands after a test ends. */
-async function settled(hiring = true) {
+async function settled(hiring = true, skim = '46') {
   await waitFor(() => {
-    expect(text('console-people-prospects.identify-count')).toBe('46')
+    expect(text('console-people-prospects.identify-count')).toBe(skim)
     expect(text('console-people-prospects.contact-count')).toBe('18')
     if (hiring) expect(text('console-people-hires.decide-count')).toBe('6')
     expect(text('console-people-sales.chase-count')).toBe('2')
@@ -76,8 +78,10 @@ beforeEach(() => {
   io.loadHiringCounts.mockResolvedValue({ screen: 6, interview: 2, tryout: 1, hired: 1, byRole: [], lastAddedIso: null })
   for (const fn of [...Object.values(build), ...Object.values(collect), ...Object.values(market), ...Object.values(sales)]) fn.mockReset()
   collect.loadArBankUnallocatedCount.mockResolvedValue(7)
+  collect.loadOpenArReturnCases.mockResolvedValue([{ opened_at: '2026-12-01T18:00:00Z' }, { opened_at: '2026-12-02T18:00:00Z' }])
   collect.loadLienReleasesOwed.mockResolvedValue({ owed: { count: 3, total: 0, jobIds: ['a', 'b'] }, queue: [] })
   build.loadPendingHoursApprovals.mockResolvedValue({ sessions: 12, totalHours: 96, people: 4, oldestAgeDays: 7, oldestWorkDate: '2026-11-27' })
+  build.loadSubmittalNudgeOrThrow.mockResolvedValue({ notStarted: { count: 0, first: null }, unopened: { count: 2, first: { bidId: 'b1', bidLabel: 'B900 ZZ Test job', days: 9, names: [] } }, sentBack: { count: 0, first: null }, leadTime: { count: 0, first: null } })
   market.loadPriceRequestsLate.mockResolvedValue({ count: 3, first: { bidId: 'b1', bidLabel: 'BP100', project: 'ZZ Test job', house: 'ZZ Supply', daysLate: 5 } })
   market.loadBidAuditsPending.mockResolvedValue({ pending: 4, anyAudits: true, questions: 2, plansAsks: { count: 0, first: null } })
   // Three promised calls to two builders, and two papers out of three jobs with an agreement.
@@ -107,8 +111,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('160 waiting')
-    expect(text('console-tile-people')).toContain('Across 14 steps')
+    expect(text('console-tile-people')).toContain('164 waiting')
+    expect(text('console-tile-people')).toContain('Across 16 steps')
 
     // Each part is read once on opening, and the heavy read by band is never asked for.
     expect(io.loadPermitCounts).toHaveBeenCalledTimes(1)
@@ -168,19 +172,36 @@ describe('The Console', () => {
     expect(hours.textContent).toContain('From 4 people.')
     expect(within(hours).getByRole('link').getAttribute('href')).toBe('/people?tab=hours&approvals=1')
     expect(build.loadPendingHoursApprovals).toHaveBeenCalledTimes(1)
+    const submittals = screen.getByTestId('console-people-build.submittals')
+    expect(text('console-people-build.submittals-count')).toBe('2')
+    expect(submittals.textContent).toContain('answers to chase')
+    expect(submittals.textContent).toContain('The oldest was shared 9 days ago and nobody has opened it.')
+    expect(within(submittals).getByRole('link').getAttribute('href')).toBe('/bids?tab=submittals')
+    expect(build.loadSubmittalNudgeOrThrow).toHaveBeenCalledTimes(1)
     expect(text('console-people-collect.release')).toContain('releases owed')
     expect(text('console-people-collect.release')).toContain('On 2 jobs.')
     expect(collect.loadLienReleasesOwed).toHaveBeenCalledTimes(1)
     expect(text('console-people-collect.bank')).toContain('payments with no job')
     expect(collect.loadArBankUnallocatedCount).toHaveBeenCalledTimes(1)
+    expect(text('console-people-collect.returned-count')).toBe('2')
+    expect(text('console-people-collect.returned')).toContain('returned checks to answer')
+    expect(collect.loadOpenArReturnCases).toHaveBeenCalledTimes(1)
     const crew = screen.getByTestId('console-people-build.crew')
     expect(crew.textContent).toContain('Not read here yet')
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('14 of the chain’s')
+    expect(text('console-read-here')).toContain('16 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
+  })
+
+  it('groups the thousands of a band’s total, as the step’s own count and the tile do (finding 885)', async () => {
+    io.loadPermitCounts.mockResolvedValue({ onFile: 1680, waiting: 1246, oldestWaitingYmd: '2026-11-24', skimmed: 434, investigating: 40, pursuing: 3 })
+    await open()
+    await settled(true, '1,246')
+    expect(text('console-band-prospects-people')).toBe('1,304 waiting')
+    expect(text('console-tile-people')).toContain('1,364 waiting')
   })
 
   it('folds a band to its bar with its two totals, and the device remembers', async () => {

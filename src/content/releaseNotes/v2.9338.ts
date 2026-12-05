@@ -2,7 +2,7 @@ import type { ReleaseNote } from '../../lib/releaseNotes'
 
 const note: ReleaseNote = {
   version: 'v2.9338',
-  date: '2026-12-04',
+  date: '2026-12-05',
   title: "Bids: a robot's copy of a bid stays closed until our number is on record",
   kind: 'fix',
   highlights: [

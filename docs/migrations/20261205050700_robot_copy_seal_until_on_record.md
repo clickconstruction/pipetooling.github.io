@@ -1,8 +1,8 @@
-# 20261204125400_robot_copy_seal_until_on_record.sql (2026-12-04, v2.9338)
+# 20261205050700_robot_copy_seal_until_on_record.sql (2026-12-05, v2.9338)
 
 A robot's own copy of a bid is closed until the estimator's number is on record (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 1). This is the second try at the seal. The first, `20261204105800_robot_copy_seal.sql`, was taken back the same day by `20261204121600_robot_copy_seal_taken_back.sql`.
 
-**Not applied. It is Taunya's to arm**, with someone signed in to look at the screens after its push. Whoever arms it restamps the file from `origin/main`'s newest that day, and amends this line after the push.
+**Not applied yet.** Asked on 2026-12-04, the person pressed *Rebase and arm*. It was restamped on 2026-12-05 from `20261204125400`, after `20261204171800`. It is armed only while someone is signed in to look at the screens after its push, and this line is amended after the push.
 
 ## What the first try got wrong
 
