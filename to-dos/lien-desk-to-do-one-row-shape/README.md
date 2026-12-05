@@ -2,7 +2,7 @@
 name: "Lien desk To do: one row shape, and every row says its paper and why it is here"
 number: 460
 group: ready
-status: asked 2026-11-30 · the owner's yes to every pick the same day and to the four later calls on 2026-12-01 · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) and on a phone (v2.9120) · the kernel that writes each row's sentence (v2.9104) · the tab counts only rows with a press (v2.9114) · the door to the Lien window (v2.9131) · the row's sentence on a computer and a phone (v2.9134, v2.9137) · the press words (v2.9168) · the paper's words on the chip (v2.9335) · Start here above To do (v2.9343) · no dots on a computer's row (v2.9346) · left: Date by the day, the rest of the clean-up
+status: asked 2026-11-30 · the owner's yes to every pick the same day and to the four later calls on 2026-12-01 · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) and on a phone (v2.9120) · the kernel that writes each row's sentence (v2.9104) · the tab counts only rows with a press (v2.9114) · the door to the Lien window (v2.9131) · the row's sentence on a computer and a phone (v2.9134, v2.9137) · the press words (v2.9168) · the paper's words on the chip (v2.9335) · Start here above To do (v2.9343) · no dots on a computer's row (v2.9346) · Date leads with the rows by the day, under Start here (v2.9337) · left: the rest of the clean-up
 summary: >
   The owner does not like how everything on the Lien desk's To do page is a different size, and
   cannot tell at first glance where things fit: *Window closed* does not say whether it is a lien
@@ -16,10 +16,10 @@ summary: >
   a computer and a phone both read To do by what you do, the tab counts only the rows with a
   press, and the kernels that sort the list both ways and write each row's sentence are built.
   The rest is in Left to do, and no call is open.
-next: Date shows the same rows by the day, step 3 of Left to do, with Start here above them. Then the rest of the clean-up.
-size: L as a train of twelve (S · S · M · M · S · S · M · S · M · S · M · S); left: Date, the clean-up (M)
+next: The rest of the clean-up, step 6 of Left to do. A look at Date with the rows on top is owed.
+size: L as a train of twelve (S · S · M · M · S · S · M · S · M · S · M · S); left: the rest of the clean-up (S)
 blocker: Nothing. Every call is answered.
-ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120 · 9131 · 9134 · 9137 · 9168 · 9335 · 9343 · 9346
+ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120 · 9131 · 9134 · 9137 · 9168 · 9335 · 9337 · 9343 · 9346
 opinion: build — the complaint is about the page the lien office works from all day, and the kernels already hold every fact the new rows need
 ---
 
@@ -74,6 +74,7 @@ Brought up to date 2026-12-01. Every step is client only and goes back with one 
 | the paper's words | a row's chip says *Monthly notice*, *Lien affidavit*, *Retainage*, *Retainage notice*, *Release of a lien* or *Reminder on a notice*, a run and a fold too | built, v2.9335 |
 | Start here | a band ringed in blue above To do's sections, on a computer and a phone: the rows this login can move whose last day is today or has passed, today's first, none drawn again below | built, v2.9343 |
 | the dots | a computer's row that says its sentence has no dots, and every such row but a fold ends with *Steps* | built, v2.9346 |
+| F | **Date** leads with the same rows by the day under *Start here*, on a computer and a phone, above the three levels it has | built, v2.9337 |
 
 Four faults the walk of 2026-12-01 found on step D are mended apart from the steps. A row's hover card on a computer is words only and takes no press (finding 742, v2.9125). A head counts its rows, as the tab does, and *Send for approval* names the leader its own rows go to (findings 739 and 740, PR #10562). A retainage row and a follow-up row have no bin on the Board, so they say their own standing and no Board word (finding 741, as built).
 
@@ -91,9 +92,9 @@ In this order. Every call each one leans on is answered.
 
 1. **The row's words (M). Built.** The row's sentence (`why`, from `lienRowWhy.ts`) drawn with `ValueSentence` in place of the stage and the one fact (v2.9134, and a phone in v2.9137). The press words of call 6, in `BUTTON` in `lienNextUp.ts` (v2.9168). The paper's words of call 11 on the row's chip (v2.9335, `lienRowPaperWords.ts`).
 2. **The door to the Lien window (S). Built, v2.9131.** A quiet blue link on a row that opens its job's Lien window. A row has no such door today, which the walk of 2026-12-01 found. The owner's words the same day: *Yes to the Lien window door*.
-3. **Date shows the same rows by the day (M).** `groupLienNextUpByDay` at the top of `LienDeskCalendarTab`, above the three levels Date has, on a computer and a phone.
+3. **Date shows the same rows by the day (M). Built, v2.9337.** A day's waiting rows are rows, not yet the pick's one line with a reminder press. `groupLienNextUpByDay` at the top of `LienDeskCalendarTab`, above the three levels Date has, on a computer and a phone.
 4. **Releases in the list (S). Built, v2.9163, as punch list #472's step 6.** A release owed as a row and the paid liens that wait on the bank as a waiting line, from the Payoffs facts (`lienPayoff.ts`). The section's name becomes *Follow up and release*. A release owed counts in the tab's number. A paid lien that waits on the bank does not.
-5. **Start here (M). Built above To do, v2.9343.** The band above either view. It holds the rows this login can move whose last day is today or has passed, lifted into the band and not drawn again below. With none there is no band. Its kernel is `lienStartHere` in `lienNextUpViews.ts`. Date takes the same band when step 3 lands: its rows are grouped from the kernel's `rest`.
+5. **Start here (M). Built above To do, v2.9343.** The band above either view. It holds the rows this login can move whose last day is today or has passed, lifted into the band and not drawn again below. With none there is no band. Its kernel is `lienStartHere` in `lienNextUpViews.ts`. Date's rows take the same band (v2.9337): its days are grouped from the kernel's `rest`.
 6. **Take out what is left (S). The dots are out, v2.9346.** The dots on a row, which a phone's sentence rows left off in v2.9335 and a computer's in v2.9346. Still to take out, as one mechanical PR once PR #10842 is settled: the grouping by bin that still sits in `LienDeskNextUp.tsx` behind `byAct` being off with its tests, a phone's grouping by the day (`lienPhoneGroups`), the unused styles, and the docs' map. **The three colours of counts stay** (picked 2026-12-05 under the owner's rule to choose where sure): they are the pinned bar's parts and each is a press to a Board tile, so each is a door.
 
 Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Also left from step E: a phone has no folds, so three affidavits ready to file are three rows, and its head keeps its own look. Also left, from finding 848: a retainage tab in the Lien window, told under the calls below.

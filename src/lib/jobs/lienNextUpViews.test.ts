@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { lienNextUpCount, lienRowWaits, type LienNextUpRow } from './lienNextUp'
-import { LIEN_START_HERE_WORDS, groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDaySectionOf, lienRowPapers, lienRowStartsHere, lienSendLeaderName, lienStartHere, lienStartHereWords, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
+import { LIEN_START_HERE_WORDS, groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDayCountWords, lienDaySectionOf, lienRowPapers, lienRowStartsHere, lienSendLeaderName, lienStartHere, lienStartHereWords, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
 
 // Every job, GC, day and amount here is made up. Today is 2026-11-30.
 const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
@@ -209,6 +209,22 @@ describe('one list, two views', () => {
     // The heads add up to the tab, as every other section's do.
     expect(view.filter((s) => s.key !== 'waiting').reduce((n, s) => n + s.rows.length, 0)).toBe(lienNextUpCount(rel))
     for (const s of view) expect(plainWordsFailures(s.sub)).toEqual([])
+  })
+})
+
+describe('what a day’s head counts (v2.9337, Date’s rows by the day)', () => {
+  const act = row({ key: 'notice:a' })
+  const wait = row({ key: 'notice:w', jobId: 'jw', action: 'approve', button: null })
+  const head = (list: LienNextUpRow[]) => groupLienNextUpByDay(list).map((s) => lienDayCountWords(s))
+
+  it('says the rows to act on, then how many more wait on someone else', () => {
+    expect(head([act])).toEqual(['1 paper'])
+    expect(head([act, wait])).toEqual(['1 paper, 1 more waits'])
+    expect(head([act, wait, { ...wait, key: 'notice:w2', jobId: 'jw2' }])).toEqual(['1 paper, 2 more wait'])
+  })
+
+  it('a day of waiting rows alone says so, and never reads 0 papers', () => {
+    expect(head([wait])).toEqual(['1 waiting on someone else'])
   })
 })
 

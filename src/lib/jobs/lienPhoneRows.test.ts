@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lienPhoneActGroups, lienPhoneAmounts, lienPhoneFirstDayWords, lienPhoneGroups, lienPhoneLeftWords, lienPhoneStartGroup, lienPhoneStepWords, lienPhoneTone } from './lienPhoneRows'
-import { groupLienNextUpByAct, lienStartHere } from './lienNextUpViews'
+import { lienPhoneActGroups, lienPhoneAmounts, lienPhoneDayGroups, lienPhoneFirstDayWords, lienPhoneGroups, lienPhoneLeftWords, lienPhoneStartGroup, lienPhoneStepWords, lienPhoneTone } from './lienPhoneRows'
+import { groupLienNextUpByAct, groupLienNextUpByDay, lienStartHere } from './lienNextUpViews'
 import type { LienNextUpGroup, LienNextUpRow } from './lienNextUp'
 
 const row = (key: string, over: Partial<LienNextUpRow> = {}): LienNextUpRow => ({
@@ -205,5 +205,37 @@ describe('lienPhoneStepWords', () => {
   })
   it('is empty for a row on no step', () => {
     expect(lienPhoneStepWords(null, 'notice', false)).toBe('')
+  })
+})
+
+describe('lienPhoneDayGroups (v2.9337, punch list #460): a phone’s list by the day, as Date shows it', () => {
+  const today = row('a1', { dueOn: '2026-11-13', daysLeft: 0 })
+  const next = row('a2', { dueOn: '2026-12-15', daysLeft: 32 })
+  const nextWaits = row('a3', { dueOn: '2026-12-15', daysLeft: 32, button: null })
+  const later = row('a4', { dueOn: '2027-01-15', daysLeft: 63 })
+  const none = row('a5', { dueOn: null, daysLeft: null })
+  const groups = lienPhoneDayGroups(groupLienNextUpByDay([none, later, nextWaits, next, today]), amounts({ a1: 100, a2: 200, a3: 300, a4: 400 }))
+
+  it('one group a day, in the day’s order, each named for its day', () => {
+    expect(groups.map((g) => [g.key, g.day, g.label])).toEqual([
+      ['date:today', 'today', 'Today'],
+      ['date:next', 'next', 'By Dec 15'],
+      ['date:later', 'later', 'Later'],
+      ['date:none', 'none', 'No legal day'],
+    ])
+    expect(groups.every((g) => g.act === undefined && g.sub)).toBe(true)
+  })
+
+  it('a day holds its rows to act on, then the ones that wait, and the money of both', () => {
+    const by = groups.find((g) => g.day === 'next')!
+    expect(by.rows.map((r) => r.key)).toEqual(['a2', 'a3'])
+    expect(by.amount).toBe(500)
+  })
+
+  it('Today and By a day do not say their day twice, and Later says its first day', () => {
+    expect(groups.find((g) => g.day === 'today')!.firstDay).toBeNull()
+    expect(groups.find((g) => g.day === 'next')!.firstDay).toBeNull()
+    expect(groups.find((g) => g.day === 'later')!.firstDay).toBe(lienPhoneFirstDayWords('2027-01-15', [later]))
+    expect(groups.find((g) => g.day === 'none')!.firstDay).toBeNull()
   })
 })

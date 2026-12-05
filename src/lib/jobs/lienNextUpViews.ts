@@ -21,8 +21,8 @@
  * move whose last day is today or has passed, lifted out of the list and handed back apart from the rest. A view is
  * then grouped from the rest, so a lifted row is drawn once and the counts still agree.
  *
- * Pure: rows in, sections out. Nothing is drawn here and no screen reads it yet (step D draws To do from it, step F
- * Date). The grouping by the Board's bins (`lienNextUpByBin.ts`) stands until then.
+ * Pure: rows in, sections out. To do draws the first since v2.9094 and Date the second since v2.9337. The grouping by
+ * the Board's bins (`lienNextUpByBin.ts`) stands behind them until the clean-up.
  */
 import { formatYmdMonthDay } from './billedExpectedPay'
 import { lienRowWaits, type LienNextUpAction, type LienNextUpRow } from './lienNextUp'
@@ -237,6 +237,18 @@ export function groupLienNextUpByDay(rows: ReadonlyArray<LienNextUpRow>, opts: L
     held.set(key, part)
   }
   return DAY_ORDER.filter((key) => held.has(key)).map((key) => section(key, dayWords(key, nextDay), held.get(key)!.rows, held.get(key)!.waiting, opts.amount))
+}
+
+/**
+ * What a day's head counts (v2.9337, Date's rows by the day): the rows to act on, then how many more wait on someone
+ * else, *6 papers, 2 more wait*. A day of waiting rows alone says *2 waiting on someone else*. The first number is
+ * the one that adds up to the tab's number, as a head by what you do counts.
+ */
+export function lienDayCountWords(s: Pick<LienViewSection<LienDaySection>, 'rows' | 'waiting' | 'countWords'>): string {
+  const waits = s.waiting.length
+  if (!waits) return s.countWords
+  if (!s.rows.length) return `${waits} waiting on someone else`
+  return `${s.countWords}, ${waits} more ${waits === 1 ? 'waits' : 'wait'}`
 }
 
 /** The band's name, above either view. */

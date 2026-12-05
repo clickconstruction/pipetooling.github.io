@@ -2,12 +2,12 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { groupLienNextUp, lienNextUpNowHead, type LienNextUpGrouped, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
 import { foldLienRows, groupLienNextUpByBin, isLienFoldRow, lienGroupPaper, type LienBinFoldRule, type LienBinGroup, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
-import { groupLienNextUpByAct, lienStartHere, type LienActSection } from '../../lib/jobs/lienNextUpViews'
+import { groupLienNextUpByAct, groupLienNextUpByDay, lienDayCountWords, lienStartHere, type LienActSection, type LienDaySection } from '../../lib/jobs/lienNextUpViews'
 import { lienNextUpNowWords } from '../../lib/jobs/lienNextUpNowWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
 import { lienKindLadder, lienStepCard, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
-import { lienPhoneActGroups, lienPhoneGroups, lienPhoneStartGroup, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
+import { lienPhoneActGroups, lienPhoneDayGroups, lienPhoneGroups, lienPhoneStartGroup, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhonePressShortened, lienPhonePressWords, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
 import { LIEN_ROW_PAPER_WIDTH_PX, lienRowPaper, lienRowPaperWords } from '../../lib/jobs/lienRowPaperWords'
 import { LIEN_ROW_PRESS_WIDTH_PX, lienRowPressBox, lienRowQuietBox } from '../../lib/jobs/lienRowPress'
@@ -152,6 +152,7 @@ export default function LienDeskNextUp({
   trackPress,
   byBin,
   byAct,
+  byDate,
 }: {
   rows: ReadonlyArray<LienNextUpRow>
   loading: boolean
@@ -207,6 +208,12 @@ export default function LienDeskNextUp({
    * reads the same sections in its two columns (`lienPhoneActGroups`), where it kept its list by the day.
    */
   byAct?: boolean
+  /**
+   * The same rows by the day (v2.9337, punch list #460, calls 1 and 10): *Today*, *This week*, *By* the next legal
+   * day, *Later*, *The day has passed*, *No legal day* (`groupLienNextUpByDay`). The top of Date draws it. One row
+   * shape, the sentence and the press as To do has them. It wins over `byAct`.
+   */
+  byDate?: boolean
 }) {
   const card = useLienStepCard(isMobile)
   // The row whose card is open, for the card's own button.
@@ -221,17 +228,24 @@ export default function LienDeskNextUp({
   // By what you do (v2.9094): the same rows, the desk's folds kept, a section an act. It takes the list from the bins.
   // Start here (v2.9343, the card's call 2): the rows this viewer can move whose last day is today or has passed are
   // lifted out first, a stack as one row, and the sections are grouped from the rest. No row is drawn twice.
-  const lifted = byAct ? lienStartHere(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor }) : null
-  const acted = lifted ? groupLienNextUpByAct(lifted.rest, { amount: amountFor, leader: sendTo !== undefined ? sendTo : waitingOn }) : null
-  const binned = !acted && byBin && !isMobile ? groupLienNextUpByBin(rows, { waitingOn, risk, amount: amountFor, binFor: byBin.binFor, folds: byBin.folds }) : null
-  type DrawnGroup = LienNextUpGrouped & Partial<LienBinGroup> & { /** A section of the list by what you do: its key, or `start` for the band above it, and the line under its name. */ act?: LienActSection | 'start'; sub?: string }
+  // The list by the day takes the same band (v2.9337): its days are grouped from the same rest.
+  const lifted = byAct || byDate ? lienStartHere(byBin && !isMobile ? foldLienRows(rows, byBin.binFor, byBin.folds) : rows, { amount: amountFor }) : null
+  const dated = lifted && byDate ? groupLienNextUpByDay(lifted.rest, { amount: amountFor }) : null
+  const acted = lifted && !dated ? groupLienNextUpByAct(lifted.rest, { amount: amountFor, leader: sendTo !== undefined ? sendTo : waitingOn }) : null
+  const binned = !acted && !dated && byBin && !isMobile ? groupLienNextUpByBin(rows, { waitingOn, risk, amount: amountFor, binFor: byBin.binFor, folds: byBin.folds }) : null
+  type DrawnGroup = LienNextUpGrouped & Partial<LienBinGroup> & { /** A section of the list by what you do: its key, or `start` for the band above either view, and the line under its name. */ act?: LienActSection | 'start'; /** A section of the list by the day. */ day?: LienDaySection; sub?: string }
   const startGroup: DrawnGroup | null = lifted?.start ? { group: 'now', label: lifted.start.label, rows: lifted.start.rows, key: 'start', bin: null, papers: lifted.start.papers, countWords: lifted.start.countWords, total: lifted.start.total, act: 'start', sub: lifted.start.sub } : null
   const actGroups: DrawnGroup[] | null = acted
     ? [...(startGroup ? [startGroup] : []), ...acted.map((s): DrawnGroup => ({ group: s.key === 'waiting' ? 'waiting' : s.key === 'yours' ? 'mine' : s.key === 'follow' ? 'reminders' : 'now', label: s.label, rows: s.rows, key: `act:${s.key}`, bin: null, papers: s.papers, countWords: s.countWords, total: s.total, act: s.key, sub: s.sub }))]
     : null
-  const groups: ReadonlyArray<DrawnGroup> = actGroups ?? (binned ? binned.groups : byDay)
+  // A day's rows to act on lead, and the ones that wait on someone else follow under the same head.
+  const dateGroups: DrawnGroup[] | null = dated
+    ? [...(startGroup ? [startGroup] : []), ...dated.map((s): DrawnGroup => ({ group: 'now', label: s.label, rows: [...s.rows, ...s.waiting], key: `date:${s.key}`, bin: null, papers: s.papers, countWords: lienDayCountWords(s), total: s.total, day: s.key, sub: s.sub }))]
+    : null
+  const sectionGroups = dateGroups ?? actGroups
+  const groups: ReadonlyArray<DrawnGroup> = sectionGroups ?? (binned ? binned.groups : byDay)
   // The rows that say their sentence (v2.9134): a computer's list by what you do. A stack's fold then leaves its question to the sentence.
-  const sentenceRows = new Set(actGroups && !isMobile ? actGroups.flatMap((g) => g.rows.filter((r) => r.why).map((r) => r.key)) : [])
+  const sentenceRows = new Set(sectionGroups && !isMobile ? sectionGroups.flatMap((g) => g.rows.filter((r) => r.why).map((r) => r.key)) : [])
   const laterOpen = Boolean(foldsOpen) || Boolean(byBin?.narrowed) || (laterPicked ?? !binned?.now)
   if (byDay.length === 0) {
     return (
@@ -489,8 +503,9 @@ export default function LienDeskNextUp({
   // and the money its jobs hold; a row is the job and what it owes, its state in words, then the paper, four dots,
   // the step's name and the press. The rows were cards 225 px tall with four named tiles and a full-width button.
   // Since v2.9120 (punch list #460, step E) a phone reads the sections by what you do when the desk asks for them, as a computer does.
-  // Start here leads a phone's sections too (v2.9343), in the same two columns.
-  const phoneGroups: LienPhoneGroup[] = isMobile ? (acted ? [...(lifted?.start ? [lienPhoneStartGroup(lifted.start, amountFor ?? (() => null))] : []), ...lienPhoneActGroups(acted, amountFor ?? (() => null))] : lienPhoneGroups(groups, amountFor ?? (() => null))) : []
+  // Start here leads a phone's sections too (v2.9343), in the same two columns, above the acts and above the days.
+  const phoneStart: LienPhoneGroup[] = lifted?.start ? [lienPhoneStartGroup(lifted.start, amountFor ?? (() => null))] : []
+  const phoneGroups: LienPhoneGroup[] = isMobile ? (dated ? [...phoneStart, ...lienPhoneDayGroups(dated, amountFor ?? (() => null))] : acted ? [...phoneStart, ...lienPhoneActGroups(acted, amountFor ?? (() => null))] : lienPhoneGroups(groups, amountFor ?? (() => null))) : []
   // A phone row's name (PR 4): the press that opens the job's own screen, where the door to the Job window now sits.
   const phoneTitle = (r: LienNextUpRow, style: CSSProperties) => {
     if (!onOpenRow) return title(r, style)
@@ -516,7 +531,7 @@ export default function LienDeskNextUp({
     const fg = g.group === 'day' ? PHONE_TONE[g.tone].fg : whose || start ? 'var(--text-link)' : violet ? 'var(--text-violet-700)' : 'var(--text-muted)'
     const bg = g.group === 'day' ? PHONE_TONE[g.tone].bg : 'var(--bg-subtle)'
     return (
-      <section key={g.key} aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-section={g.act} data-lien-phone-group={g.key} style={{ margin: '0 -0.75rem', ...(start ? START_BAND_PHONE : null) }}>
+      <section key={g.key} aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-section={g.act} data-lien-next-up-day={g.day} data-lien-phone-group={g.key} style={{ margin: '0 -0.75rem', ...(start ? START_BAND_PHONE : null) }}>
         {/* The heading sticks under the flow's pinned line while a stage's papers are the screen (punch list #428): the desk sets its height on the scroller, and with nothing pinned it is the top as before. */}
         <h3 style={{ position: 'sticky', top: 'var(--lien-pinned-top, 0px)', zIndex: 1, margin: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0.75rem', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: fg, background: bg, borderTop: '1px solid var(--border)', borderBottom: '1px solid var(--border)' }}>
           <span style={{ flex: 1, minWidth: 0 }}>
@@ -532,8 +547,8 @@ export default function LienDeskNextUp({
         {g.rows.map((r, i) => {
           const amount = amountFor?.(r) ?? null
           const at = lienStepOfRow(r)
-          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence leaves them off (finding 892): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.
-          const stepWords = r.button || (g.act && r.why) ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
+          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence, under a section by act or under a day (v2.9337), leaves them off (finding 892): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.
+          const stepWords = r.button || ((g.act || g.day) && r.why) ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
           // A day's head says the day; under any other head the row says its own.
           const due = g.group === 'day' ? '' : lienNextUpDueWords(r)
           const quiet = secondary(r)
@@ -542,7 +557,7 @@ export default function LienDeskNextUp({
               {/* The words, at the left: the job, what is asked, then the paper, its dots and what the job owes. */}
               <div data-lien-next-up-words style={{ display: 'grid', gap: 2, minWidth: 0 }}>
                 <div>{phoneTitle(r, { fontWeight: 700, fontSize: '1rem', lineHeight: 1.25, overflowWrap: 'anywhere', whiteSpace: 'normal' })}</div>
-                {g.act && r.why ? (
+                {(g.act || g.day) && r.why ? (
                   // The row's sentence (v2.9137, punch list #460), as a computer's row says it: the day in front, then why the row is here and what happens, its values apart from the words.
                   <div data-lien-next-up-sub style={{ fontSize: '0.8125rem', lineHeight: 1.4, color: 'var(--text-700)' }}>
                     {due ? <span data-lien-next-up-due style={{ fontWeight: 600, color: dueColor(r), marginRight: 6 }}>{due}</span> : null}
@@ -557,7 +572,7 @@ export default function LienDeskNextUp({
                 {/* The paper's words are longer than the bare kind was (v2.9335), so a row that says its sentence leaves its dots off, as the card's call 8 picks: the sentence says the step, and the row and its name open the same screen the dots did. What a wide amount cannot share with the chip goes to a line of its own, at the right. */}
                 <div data-lien-next-up-meta style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px', minWidth: 0 }}>
                   {chip(r)}
-                  {g.act && r.why ? null : mark(r)}
+                  {(g.act || g.day) && r.why ? null : mark(r)}
                   {stepWords ? <span data-lien-next-up-step-words style={{ flex: '1 1 0', minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
                   {amount != null ? <span data-lien-next-up-amount style={{ flex: 'none', marginLeft: 'auto', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(amount)}</span> : null}
                 </div>
@@ -587,7 +602,7 @@ export default function LienDeskNextUp({
             {binned?.now?.total != null ? <span data-lien-next-up-now-total style={{ marginLeft: 'auto', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-700)' }}>{formatUsdNoCents(binned.now.total)}</span> : null}
           </div>
         ) : null}
-        <section aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-section={g.act} data-lien-next-up-bin={g.bin ?? undefined} data-part={g.part ? 'yes' : undefined} style={{ marginBottom: g.part && gi !== lastPart ? '0.65rem' : '1rem', ...(g.act === 'start' ? START_BAND : null) }}>
+        <section aria-label={g.label} data-lien-next-up-group={g.group} data-lien-next-up-section={g.act} data-lien-next-up-day={g.day} data-lien-next-up-bin={g.bin ?? undefined} data-part={g.part ? 'yes' : undefined} style={{ marginBottom: g.part && gi !== lastPart ? '0.65rem' : '1rem', ...(g.act === 'start' ? START_BAND : null) }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: g.part ? '0 0 0.35rem' : '0 0 0.4rem' }}>
             {/* The paper every row under this head is of (v2.9091): a bin's name alone does not say whether it is a notice or a lien. */}
             {headPaper(g)}
@@ -597,7 +612,7 @@ export default function LienDeskNextUp({
               </h4>
             ) : (
               <>
-                <h3 data-lien-next-up-group-head style={{ ...HEAD_TYPE, ...(g.act === 'start' ? START_HEAD : null), minWidth: 0, color: g.act && g.group === 'now' ? 'var(--text-700)' : g.group === 'now' ? 'var(--text-red-600)' : g.group === 'reminders' || g.group === 'waiting' ? 'var(--text-violet-700)' : g.group === 'mine' || g.group === 'sign' || g.group === 'pen' ? 'var(--text-link)' : 'var(--text-muted)' }}>
+                <h3 data-lien-next-up-group-head style={{ ...HEAD_TYPE, ...(g.act === 'start' ? START_HEAD : null), minWidth: 0, color: (g.act || g.day) && g.group === 'now' ? 'var(--text-700)' : g.group === 'now' ? 'var(--text-red-600)' : g.group === 'reminders' || g.group === 'waiting' ? 'var(--text-violet-700)' : g.group === 'mine' || g.group === 'sign' || g.group === 'pen' ? 'var(--text-link)' : 'var(--text-muted)' }}>
                   {g.label} · {g.countWords ?? g.rows.length}
                 </h3>
                 <span style={{ flex: 1, minWidth: 0, fontSize: '0.8125rem' }}>{dayWords(headDayOf(g))}</span>
@@ -606,7 +621,7 @@ export default function LienDeskNextUp({
             {/* A bin's head says what its papers still owe (v2.7456). */}
             {g.total != null ? <span data-lien-next-up-group-total style={{ flex: 'none', fontSize: '0.8125rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: 'var(--text-700)' }}>{formatUsdNoCents(g.total)}</span> : null}
             {(binned ? g.remind : g.group === 'waiting') ? remindPress : null}
-            {!binned && !acted && g.group === 'now' ? trackPressButton : null}
+            {!binned && !acted && !dated && g.group === 'now' ? trackPressButton : null}
           </div>
           {/* A section of the list by what you do says in one line what it holds (v2.9094). */}
           {g.sub ? <div data-lien-next-up-section-sub style={{ margin: '-0.15rem 0 0.4rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>{g.sub}</div> : null}
@@ -630,7 +645,7 @@ export default function LienDeskNextUp({
               // A folded row stands in its group's bin, and owes what its jobs owe (v2.7456).
               const folded = isLienFoldRow(r)
               const underBin = Boolean(g.bin)
-              const line = lienRowLine(r, { stage: folded ? g.label : stageFor?.(r) ?? null, notice: noticeFor?.(r) ?? null, sentence: Boolean(g.act) })
+              const line = lienRowLine(r, { stage: folded ? g.label : stageFor?.(r) ?? null, notice: noticeFor?.(r) ?? null, sentence: Boolean(g.act || g.day) })
               const foldOwed = folded ? (r.jobs ?? []).reduce((sum, j) => sum + (amountFor?.({ ...r, jobId: j.jobId }) ?? 0), 0) : 0
               const amount = folded ? (foldOwed > 0 ? foldOwed : null) : amountFor?.(r) ?? null
               const windowDoor = lienRowWindowDoor(r)

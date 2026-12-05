@@ -14,7 +14,7 @@
  */
 import { lienMonthDayWords } from './lienMonthLine'
 import type { LienNextUpGroup, LienNextUpRow } from './lienNextUp'
-import type { LienActSection, LienViewSection } from './lienNextUpViews'
+import type { LienActSection, LienDaySection, LienViewSection } from './lienNextUpViews'
 import { lienStepTiles, type LienStepAt, type LienStepLadder } from './lienNextUpSteps'
 
 export type LienPhoneTone = 'red' | 'amber' | 'quiet'
@@ -33,6 +33,8 @@ export type LienPhoneGroup = {
   amount: number | null
   /** A section of the list by what you do (`lienPhoneActGroups`): which act, or `start` for *Start here* above it (`lienPhoneStartGroup`). Absent on a group by the day. */
   act?: LienActSection | 'start'
+  /** A section of the list by the day, as Date shows it (`lienPhoneDayGroups`): which day. Absent on every other group. */
+  day?: LienDaySection
   /** A section's one line that says what it holds. */
   sub?: string
   /** A section's soonest last day, as the head says it: *first day Dec 15*, *first day today*, *first day was Nov 15*. */
@@ -187,4 +189,18 @@ export function lienPhoneStepWords(at: LienStepAt | null, ladder: LienStepLadder
   const now = lienStepTiles(at, ladder, viewerIsLeader)?.find((t) => t.state === 'now')
   if (!now) return ''
   return now.who ? `${now.label} · ${now.who}` : now.label
+}
+
+/**
+ * The list by the day as a phone's groups (v2.9337, punch list #460: Date shows the same rows by the day): *Today*,
+ * *This week*, *By* the next legal day, *Later*, *The day has passed*, *No legal day*. A day holds its rows to act
+ * on, then the ones that wait on someone else, so every row of the list is under exactly one head. *Today* and
+ * *By* a day already say their day, so their heads give no first day.
+ */
+export function lienPhoneDayGroups(sections: ReadonlyArray<LienViewSection<LienDaySection>>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup[] {
+  return sections.map((s) => {
+    const rows = [...s.rows, ...s.waiting]
+    const soonest = rows.find((r) => r.dueOn === s.firstDay && r.daysLeft != null)?.daysLeft ?? null
+    return { key: `date:${s.key}`, group: 'now', label: s.label, left: null, tone: lienPhoneTone(soonest), rows, amount: sumOnce(rows, amountFor), day: s.key, sub: s.sub, firstDay: s.key === 'today' || s.key === 'next' ? null : lienPhoneFirstDayWords(s.firstDay, rows) }
+  })
 }

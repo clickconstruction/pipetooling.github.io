@@ -10,6 +10,18 @@ The By date tab on the Lien desk shows when each lien deadline falls. Pills at t
 
 Open the Lien desk from the orange gavel on the Pipeline. Press the By date tab, beside **To do**. On a computer the tab reads {{button:blue|Date}}. On a phone it reads {{button:blue|By date}}. Every billed job with money still owed is on it. A job paid in kind is not. [A job paid in kind is off the desk](/help/send-lien-notices-from-the-lien-desk#a-job-paid-in-kind-is-off-the-desk) says why.
 
+## Read the to-do rows by the day
+
+The tab opens on the same rows the **To do** tab has. Here they are sorted by their last day. The heads read *Today*, *This week*, *By* the next legal day, *Later*, *The day has passed* and *No legal day*.
+
+Each row is the row you know from **To do**. Its chip names the paper. Its sentence says why it is here and what happens next. Its one press does the next act.
+
+**Start here** leads the rows in a blue ring, as it does on **To do**. It holds the rows you can move whose last day is today or has passed. A row in **Start here** is not shown again under its day.
+
+A row that waits on someone else stands under its own day, after the rows you can move. The head counts both, like *6 papers, 2 more wait*.
+
+With nothing to do, no rows lead the tab. The months follow under the rows, as they always have.
+
 ## Read the pills
 
 The pills sit at the top of the tab. Each one shows how many jobs it holds and the money owed on them.
