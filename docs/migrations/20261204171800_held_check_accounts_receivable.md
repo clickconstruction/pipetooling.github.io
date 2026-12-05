@@ -77,3 +77,5 @@ They must read `9e5e60580e8d265bc436e79df252fda5`, `2054b9d31bd31b964a9b42ec5351
 One push by `bash scripts/db-push.sh` from a checkout at `origin/main`, read back with `npm run check:migration-drift` and a read of the four functions for the words `held_checks` or `_held_open_amount`.
 
 To undo: apply each of the four functions again from the file named in the table, then drop the three helpers.
+
+**Applied** on 2026-12-05 at 05:57 UTC from `main` at `ec1112a849`, by `scripts/db-push.sh`, right after the merge. The push listed this one file. The drift check read 1,563 of 1,563 after. The three helpers `_held_open_amount`, `_held_bill_words` and `_held_deposit_words` joined the types and the dev seat's catalog the same day.
