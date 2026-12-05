@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildGcMarginReport } from './gcMarginReport'
-import { marginJobRows, marginJobsWithoutZz, marginReportParams, marginReportPath, type MarginLedgerJob } from './gcMarginRows'
+import { inKindCostByJob, marginJobRows, marginJobsWithoutZz, marginReportParams, marginReportPath, type MarginLedgerJob } from './gcMarginRows'
 
 // Every company, job and figure here is made up.
 
@@ -61,6 +61,30 @@ describe('the jobs as the kernel reads them', () => {
   it('counts no cost for a job the costs read has no row for', () => {
     const [row] = marginJobRows([ledgerJob({ id: 'a', revenue: 100 })], COMPANY, new Map(), '2026-12-05')
     expect(row).toMatchObject({ subLabor: 0, parts: 0, paid: 0, invoiced: 0, openBillOn: null, firstBillOn: null })
+  })
+
+  it('counts what a partner gave in kind with the job’s parts, as the Job window does', () => {
+    const inKind = inKindCostByJob([
+      { costJobId: 'a', amount: 250.1 },
+      { costJobId: 'a', amount: 49.9 },
+      // A line with no job is overhead: it is on no job's cost.
+      { costJobId: null, amount: 900 },
+    ])
+    expect([...inKind]).toEqual([['a', 300]])
+    const rows = marginJobRows(
+      [ledgerJob({ id: 'a', revenue: 2000 }), ledgerJob({ id: 'b', revenue: 2000 })],
+      COMPANY,
+      new Map([
+        ['a', { subLabor: 400, total: 1000 }],
+        ['b', { subLabor: 400, total: 1000 }],
+      ]),
+      '2026-12-05',
+      inKind,
+    )
+    expect(rows.map((r) => [r.subLabor, r.parts])).toEqual([
+      [400, 900],
+      [400, 600],
+    ])
   })
 
   it('reads in collections and marked uncollectible off the job', () => {

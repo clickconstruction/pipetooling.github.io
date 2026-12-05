@@ -3,7 +3,8 @@
  * kernel adds up (`buildGcMarginReport`). Every figure comes from a kernel a screen already reads:
  *
  *   - the price is `jobs_ledger.revenue`, the bill the Job window's profit band starts from;
- *   - sub labor and parts are the Job window's own (`jobCostsFromRows`, over `buildJobProfitSummary`);
+ *   - sub labor and parts are the Job window's own (`jobCostsFromRows`, over `buildJobProfitSummary`), and what a
+ *     partner gave in kind on the job counts with its parts, as the Job window counts it (`inKindCostByJob`);
  *   - paid is every payment row on the job (`lifetimeCollected`), as the customer's page counts it;
  *   - the open bill's day is the customer page's (`profileJobRowMoney`), and in collections and uncollectible are
  *     the bill-truth kernel's.
@@ -14,6 +15,8 @@
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { jobIsInCollections, jobIsUncollectible, lifetimeCollected } from '../../../supabase/functions/_shared/billTruth'
 import { profileJobRowMoney, type ProfileInvoice, type ProfilePayment } from '../customers/customerProfileStats'
+import type { InKindCostLine } from '../inKind/inKindCost'
+import { money2 } from '../inKind/inKindLedger'
 import { jobNumberLabel } from '../jobs/jobContractCovers'
 import { isZzTestJob, isZzTestName } from '../jobs/zzTestJobSweep'
 import type { MarginJobRow } from './gcMarginReport'
@@ -43,6 +46,19 @@ export type MarginLedgerJob = {
 /** A job's cost as the Job window counts it: the sub sheets, and everything with them. */
 export type MarginJobCost = { subLabor: number; total: number }
 
+/**
+ * What partners gave in kind, by the job it counts on. A line with no job is overhead and is on no job's cost.
+ * The Job window adds the same lines to a job's other charges.
+ */
+export function inKindCostByJob(lines: ReadonlyArray<Pick<InKindCostLine, 'costJobId' | 'amount'>>): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const l of lines) {
+    if (!l.costJobId) continue
+    out.set(l.costJobId, money2((out.get(l.costJobId) ?? 0) + (Number(l.amount) || 0)))
+  }
+  return out
+}
+
 /** A bill that has gone out: sent and open, or paid. A draft waiting to be sent has not. */
 function wentOut(status: string | null | undefined): boolean {
   return status === 'billed' || status === 'paid'
@@ -61,12 +77,14 @@ function firstBillYmd(invoices: ReadonlyArray<ProfileInvoice>): string | null {
 /**
  * The company's jobs as the kernel's rows. `costs` is the costs read by job; a job it has no row for counts no
  * cost, and the page says the costs did not read before it draws a figure. `todayYmd` only ages the open bill.
+ * `inKind` is what partners gave on each job (`inKindCostByJob`), counted with the job's parts.
  */
 export function marginJobRows(
   jobs: ReadonlyArray<MarginLedgerJob>,
   companyId: string,
   costs: ReadonlyMap<string, MarginJobCost>,
   todayYmd: string,
+  inKind: ReadonlyMap<string, number> = new Map(),
 ): MarginJobRow[] {
   return jobs.map((job) => {
     const invoices = job.invoices ?? []
@@ -81,7 +99,7 @@ export function marginJobRows(
       group: job.customer_id === companyId ? 'customer' : 'gc_only',
       price: job.revenue,
       subLabor,
-      parts: Math.max(0, (cost?.total ?? 0) - subLabor),
+      parts: money2(Math.max(0, (cost?.total ?? 0) - subLabor) + (inKind.get(job.id) ?? 0)),
       paid: lifetimeCollected(payments),
       invoiced: invoices.filter((i) => wentOut(i.status)).reduce((s, i) => s + (Number(i.amount) || 0), 0),
       openBillOn: money.oldestOpenBillYmd,

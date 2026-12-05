@@ -15,7 +15,7 @@ const COMPANY = '11111111-2222-4333-8444-555555555555'
 
 const { auth, io, costs } = vi.hoisted(() => ({
   auth: { role: 'dev' as string },
-  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn() },
+  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn() },
   costs: { read: undefined as unknown },
 }))
 
@@ -24,7 +24,7 @@ vi.mock('../hooks/useAuth', async () => {
   const useAuth = () => makeUseAuthValue({ role: auth.role })
   return { useAuth, useOptionalAuth: useAuth }
 })
-vi.mock('../lib/gcMargin/fetchGcMarginJobs', () => ({ fetchGcMarginJobs: io.fetchGcMarginJobs, fetchGcChoices: io.fetchGcChoices }))
+vi.mock('../lib/gcMargin/fetchGcMarginJobs', () => ({ fetchGcMarginJobs: io.fetchGcMarginJobs, fetchGcChoices: io.fetchGcChoices, fetchInKindCostByJob: io.fetchInKindCostByJob }))
 vi.mock('../hooks/useSiteCosts', () => ({ useSiteCosts: (ids: string[], enabled: boolean) => (enabled && ids.length ? costs.read : undefined) }))
 
 installDomShims()
@@ -85,6 +85,7 @@ beforeEach(() => {
   auth.role = 'dev'
   costs.read = { state: 'read', byJobId: COSTS }
   io.fetchGcMarginJobs.mockReset().mockResolvedValue({ company: { id: COMPANY, name: 'Made-up Builders' }, jobs: JOBS })
+  io.fetchInKindCostByJob.mockReset().mockResolvedValue(new Map())
   io.fetchGcChoices.mockReset().mockResolvedValue([{ id: COMPANY, name: 'Made-up Builders' }, { id: '99999999-2222-4333-8444-555555555555', name: 'Made-up Homes' }])
 })
 
@@ -126,6 +127,27 @@ describe('a GC’s margin report', () => {
     fireEvent.click(screen.getByText('Count every job'))
     await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
     expect(screen.getByTestId('gmr-summary').textContent).toContain('All 5 of their jobs.')
+  })
+
+  it('counts what a partner gave in kind on a job with that job’s parts', async () => {
+    // 5,000 given in kind on the first job: 25,000 of profit less 6,000 is 19.0%, less 10,000 is 15.0%.
+    io.fetchInKindCostByJob.mockResolvedValue(new Map([['j1', 5000]]))
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    expect(io.fetchInKindCostByJob).toHaveBeenCalledWith(['j1', 'j2', 'j3', 'j4', 'j5'])
+    expect(screen.getByTestId('gmr-at-cost').textContent).toBe('19.0%')
+    expect(screen.getByTestId('gmr-in-full').textContent).toBe('15.0%')
+    // The job's parts were 12,000, and read 17,000 with what was given.
+    expect(screen.getByTestId('gmr-job-j1').textContent).toContain('$17,000')
+    expect(screen.getByTestId('gmr-job-j2').textContent).not.toContain('$17,000')
+  })
+
+  it('draws no margin when what was given in kind does not read', async () => {
+    io.fetchInKindCostByJob.mockRejectedValue(new Error('the in-kind read did not finish'))
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the in-kind read did not finish')
+    expect(screen.queryByTestId('gmr-summary')).toBeNull()
   })
 
   it('prints from its one press', async () => {
