@@ -46,6 +46,7 @@ import {
   checklistTodayEmptyWords,
 } from '../lib/checklistEmptyWords'
 import { missedTileCaption, outstandingTileCaption, reviewTileTone, signOffTileCaption } from '../lib/checklistReviewTiles'
+import { litTabScrollLeft } from '../lib/checklistTabStrip'
 import { collapseMissedInstances, type MissedGroup } from '../lib/checklistMissedGroups'
 import { useToastContext } from '../contexts/ToastContext'
 import { OutstandingByPersonSortableList, type OutstandingInstance } from '../components/checklist/OutstandingByPersonList'
@@ -163,17 +164,6 @@ export default function Checklist() {
   const [activeTab, setActiveTab] = useState<ChecklistTab>('today')
   const tabStripRef = useRef<HTMLDivElement | null>(null)
 
-  // keep the active pill visible in the one-row scrollable strip (v2.1970)
-  useEffect(() => {
-    const strip = tabStripRef.current
-    const el = strip?.querySelector<HTMLElement>('button[data-active="true"]')
-    if (!strip || !el) return
-    const left = el.offsetLeft
-    const right = left + el.offsetWidth
-    if (left < strip.scrollLeft || right > strip.scrollLeft + strip.clientWidth) {
-      strip.scrollTo({ left: Math.max(0, left - 16) })
-    }
-  }, [activeTab])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -263,6 +253,25 @@ export default function Checklist() {
     },
     [navigate],
   )
+
+  // Keep the lit tab in view in the one-row strip (v2.1970), clear of the title that floats over its right end
+  // (finding 955). The row is not drawn while the page loads and the last tabs wait on the role, so this looks
+  // again when either lands, and not only when the tab changes.
+  useEffect(() => {
+    const strip = tabStripRef.current
+    const el = strip?.querySelector<HTMLElement>('button[data-active="true"]')
+    if (!strip || !el) return
+    const title = strip.parentElement?.querySelector<HTMLElement>('.checklist-tab-title')
+    const next = litTabScrollLeft({
+      tabLeft: el.offsetLeft,
+      tabWidth: el.offsetWidth,
+      scrollLeft: strip.scrollLeft,
+      stripWidth: strip.clientWidth,
+      titleWidth: title?.offsetWidth ?? 0,
+    })
+    // jsdom has no scrollTo on an element, so the call is optional.
+    if (next != null) strip.scrollTo?.({ left: next })
+  }, [activeTab, loading, role, taskModeEnabled])
 
   if (loading) return <p style={{ padding: '2rem' }}>Loading…</p>
 
