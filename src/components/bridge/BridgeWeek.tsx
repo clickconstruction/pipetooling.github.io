@@ -133,6 +133,7 @@ export function BridgeWeek({
   todoStates = null,
   dayLabel,
   onTodoSee,
+  truckMove = null,
 }: {
   model: WeekCallModel
   /** Opens Money at the bank's accounts, from the sentence that names what is left out. */
@@ -149,6 +150,8 @@ export function BridgeWeek({
   dives?: DiveFacts | null
   /** A press that opens a window or a sheet on the page. A page of the app is a link and needs no handler. */
   onDive?: (target: DiveTarget) => void
+  /** The truck ladder's move (punch list #442, a spike): drawn under the step's moves only when the work sold has held over the next truck. */
+  truckMove?: { title: string; why: string; chip: string; onOpen: () => void } | null
   /** Where each line stands as a to-do (`callTodoState.ts`), by the to-do's key. Null while not read: every check is grey. */
   todoStates?: ReadonlyMap<string, TodoState> | null
   /** How the words beside a check say a day. */
@@ -243,6 +246,18 @@ export function BridgeWeek({
               </div>
             )}
             {shown.length > 0 && <ol style={{ listStyle: 'none', margin: '7px 0 0', padding: 0 }}>{shown.map(moveRow)}</ol>}
+            {truckMove && (
+              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', borderTop: '1px solid var(--border)', marginTop: 7, paddingTop: 7 }} data-testid="bridge-week-truck-move">
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <b style={{ fontSize: '0.92rem', color: 'var(--text-strong)' }}>{truckMove.title}</b>
+                  <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted)' }}>{truckMove.why}</span>
+                </span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', border: '1px solid var(--text-green-700)', color: 'var(--text-green-700)' }}>{truckMove.chip}</span>
+                <button type="button" onClick={truckMove.onOpen} style={{ fontFamily: 'inherit', fontSize: '0.84rem', fontWeight: 600, minHeight: narrow ? 44 : 32, display: 'inline-flex', alignItems: 'center', padding: '0 0.7rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-link)', cursor: 'pointer' }} data-testid="bridge-week-truck-press">
+                  The truck ladder ›
+                </button>
+              </div>
+            )}
             {hasChecks && (
               <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: 7 }} data-testid="bridge-week-foot">
                 {TODO_FOOT}
