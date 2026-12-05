@@ -5,7 +5,9 @@ import { MessagesButton } from '../components/messages/MessagesButton'
 import { NO_CUSTOMER_TYPE_LABEL } from '../constants/customerTypeLabels'
 import { supabase } from '../lib/supabase'
 import { fetchAllRowsChunkedIn } from '../lib/supabasePaging'
-import { formatErrorMessage } from '../utils/errorHandling'
+import OfflineRetryPanel from '../components/OfflineRetryPanel'
+import type { OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
+import { customersReadFailure } from '../lib/customers/customersReadFailure'
 import { useNewCustomerModal } from '../contexts/NewCustomerModalContext'
 import { useAuth } from '../hooks/useAuth'
 import { isOfficeRole } from '../lib/doorRoles'
@@ -232,6 +234,9 @@ export default function Customers() {
   )
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A read of the list that failed (finding 958): its reason for the retry panel, with Retry where one helps. It was
+  // one red line in place of the whole page, with nothing to press.
+  const [readFailure, setReadFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [viewingBidsForCustomer, setViewingBidsForCustomer] = useState<string | null>(null)
   const [bidsForCustomer, setBidsForCustomer] = useState<BidRow[]>([])
   const [loadingBids, setLoadingBids] = useState(false)
@@ -260,7 +265,7 @@ export default function Customers() {
     if (ids.length === 0) return
     const { data, error: err } = await supabase.from('customer_contacts').select('customer_id').in('customer_id', ids)
     if (err) {
-      setError(err.message)
+      setReadFailure(customersReadFailure(err))
       return
     }
     const nextNotes: Record<string, number> = {}
@@ -382,7 +387,7 @@ export default function Customers() {
       .order('name')
     if (stale()) return
     if (err) {
-      setError(err.message)
+      setReadFailure(customersReadFailure(err))
       setLoading(false)
       return
     }
@@ -424,7 +429,7 @@ export default function Customers() {
       setUnrecordedPaidCount(derived.unrecordedPaidCount)
       setUnlinkedJobsCount(derived.unlinkedJobsCount)
     } catch (e) {
-      if (!stale()) setError(formatErrorMessage(e))
+      if (!stale()) setReadFailure(customersReadFailure(e))
     } finally {
       if (!stale()) setDetailsLoading(false)
     }
@@ -479,6 +484,15 @@ export default function Customers() {
   }, [location.state?.openEditCustomer, editCustomerModal, navigate])
 
   if (loading) return <p>Loading customers…</p>
+  if (readFailure) {
+    const readAgain = () => {
+      setReadFailure(null)
+      setError(null)
+      setLoading(true)
+      void fetchCustomers()
+    }
+    return <OfflineRetryPanel failure={readFailure} onRetry={readAgain} surface="customers-list" idempotent />
+  }
   if (error) return <p style={{ color: 'var(--text-red-700)' }}>{error}</p>
 
   const { active: activeCustomers, archived: archivedCustomers } = partitionCustomersByArchived(customers)
