@@ -85,6 +85,15 @@ export function gapLengthWords(lengthMs: number): string {
 
 export const GAP_SHORT_WORDS = 'off the clock, under a minute'
 
+/**
+ * The minutes between a gap's two times as the line writes them (finding 893). Each time drops its seconds, so the
+ * length is counted between the two clock minutes and not rounded from the seconds: a gap from 11:33:57 to 11:35:27
+ * reads *11:33 PM to 11:35 PM*, and its length is 2 min, never the 1 min its 90 seconds round to.
+ */
+export function gapClockMinutes(gap: { startMs: number; endMs: number }): number {
+  return Math.floor(gap.endMs / 60_000) - Math.floor(gap.startMs / 60_000)
+}
+
 export type GapValueKind = 'from' | 'to' | 'length'
 
 /**
@@ -95,7 +104,7 @@ export function gapLine(gap: { startMs: number; endMs: number }, who?: string): 
   const lead = who?.trim() ? `${who.trim()}, ` : ''
   // The day editor draws a strip for a gap of seconds too. It gets no times: both would read the same minute.
   if (gap.endMs - gap.startMs < GAP_MIN_MS) return `${lead}${GAP_SHORT_WORDS}`
-  return `${lead}off the clock ${val('from', formatDenverTimeOnly(gap.startMs))} to ${val('to', formatDenverTimeOnly(gap.endMs))} · ${val('length', gapLengthWords(gap.endMs - gap.startMs))}`
+  return `${lead}off the clock ${val('from', formatDenverTimeOnly(gap.startMs))} to ${val('to', formatDenverTimeOnly(gap.endMs))} · ${val('length', gapLengthWords(gapClockMinutes(gap) * 60_000))}`
 }
 
 /** Where a list draws a gap's line: beside the later session, on the side that faces the earlier one. */
