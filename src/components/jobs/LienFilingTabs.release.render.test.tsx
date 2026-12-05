@@ -619,6 +619,16 @@ describe('Release of record: the head’s release step lands on the tab’s own 
     expect(document.querySelectorAll('[data-landed]')).toHaveLength(0)
   })
 
+  it('lands the affidavit step on the first check that is not met while the paper is held (finding 891)', () => {
+    // No owner of record and no county: the paper is held, and none of its presses is drawn.
+    draw({ job: paid(), activeTab: 'affidavit', linkedAddress: null, landAffidavit: { at: 1 } })
+    expect(document.querySelector('[data-lien-paper-actions]')).toBeNull()
+    const unmet = [...document.querySelectorAll<HTMLElement>('[data-lien-affidavit-check="unmet"]')]
+    expect(unmet.length).toBeGreaterThan(0)
+    expect(unmet[0]!.textContent).toContain('✗')
+    expect([...document.querySelectorAll<HTMLElement>('[data-landed]')]).toEqual([unmet[0]])
+  })
+
   it('stays off the other papers’ tabs', () => {
     draw({ job: paid(), activeTab: 'affidavit', landRelease: { at: 1 } })
     expect(lit()).toEqual([])
