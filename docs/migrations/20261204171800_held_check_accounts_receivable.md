@@ -76,4 +76,6 @@ They must read `9e5e60580e8d265bc436e79df252fda5`, `2054b9d31bd31b964a9b42ec5351
 
 One push by `bash scripts/db-push.sh` from a checkout at `origin/main`, read back with `npm run check:migration-drift` and a read of the four functions for the words `held_checks` or `_held_open_amount`.
 
+**Applied.** On prod on 2026-12-05, pushed after its merge of 05:56 UTC (`ec1112a849`): the dev seat's `check_migration_ledger` read it applied at 07:37 UTC, 1,564 of 1,564 with `20261205050700` after it. A screen makes a hold since v2.9350, so the four functions answer differently once one exists.
+
 To undo: apply each of the four functions again from the file named in the table, then drop the three helpers.

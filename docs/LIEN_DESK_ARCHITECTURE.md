@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/LienDesk.tsx
 mapped_at: bc5f56a52b
 audience: Developers, AI Agents
-last_updated: 2026-12-04
+last_updated: 2026-12-05
 ---
 
 > **Line numbers are as of `bc5f56a52b`** (the `mapped_at` commit), where the file is 3,019 lines.
@@ -679,7 +679,7 @@ last_updated: 2026-12-04
 > A pick of exactly one bin with no `line` and no `words` is a stage of the flow (`lienFlowPickedStage`): the Board then draws `LienBoardFlowRail` alone (`data-lien-board-line`), sticky on the desk's scroller, and reports its height through `onPinned`, which the desk writes as `--lien-pinned-top` for `LienDeskNextUp`'s day headings.
 > Since v2.8575 `lienFlowUnderLine` says what stands around that line on a phone: with a stage picked the list-top slot, the find box (unless it holds words) and the run's door (`LienGetItRightHost`'s `door`) are not drawn, so the stage's rows start right under the line.
 > The page keeps the stage in the history entry (`lienDeskStateWithStage` in `lienPhoneJobScreen.ts`, the desk's `flowStageKey`, `onOpenFlowStage` and `onCloseFlowStage`, `setBoardStage` in `useLienDeskBoard.ts`), so Back returns to the flow and a job opened from a stage returns to that stage.
-> `lienPhoneStepWords` stands beside the dots only when the viewer has no press.
+> `lienPhoneStepWords` stands beside the dots only when the viewer has no press, and since v2.9360 (finding 892) never on a row that says its sentence under a section by act or under a day, whose last line is the chip and what the job owes.
 > `LienStepRow`, the four named tiles of v2.4881, is no longer drawn by the list.
 > A computer's rows and groups are unchanged.
 
@@ -795,6 +795,9 @@ last_updated: 2026-12-04
 > **v2.9239 (the run and Payoffs read fresh too, the rest of finding 819):** `keepReleaseFacts` reads every release it is handed in one read and builds `releaseFactsPatch` on the facts the database holds, a release voided in the meantime is held with `RELEASE_RUN_WORDS.gone`, and a row's own `fields` is no longer written.
 > **v2.9240 (one live release a lien, finding 817):** `recordRelease` takes one save at a time and asks the database for a live `release_of_record` row whose `fields ->> 'releasesFilingId'` is this lien before it inserts, and migration `20261203043643` holds the same rule as the partial unique index `job_lien_filings_one_live_release_idx`.
 > `isOneLiveReleaseRefusal` reads the index's refusal by its name, and `loadFilings` in `LienInstrumentsModal` keeps the records it holds when a reload fails.
+> **v2.9350 (a held check on Payoffs, punch list #437 piece 3):** `lienPayoffIo.ts` reads the live held checks on its jobs' bills (`readLiveHeldForJobs` in `heldCheckIo.ts`) and `heldByJobForPayoffs` in `heldCheck.ts` gives `lienPayoffStep` a job's `held`, what the check holds and its sentence.
+> The money step then says where the check is (`warn`, `heldCheck`), and a check that covers all that is open takes **Record the payment ›** off, while the lien stays on that step since nothing is counted.
+> A seat that may not read the holds, or a read that fails, gets none, and Payoffs reads the bills as open.
 > **v2.9255 (a release's line names its lien, finding 816's first half):** a `release_of_record` row under *Filings on this job* draws `releaseLineWords` (`lienReleaseLine.ts`, `data-lien-release-line`): the lien from `releaseLineLien`, read over every filing on the job with the voided ones, then *saved December 2, 2026 · not yet recorded* or *recorded December 4, 2026 · instrument M* from `releaseOwnInstrument`.
 > **v2.9260 (the refused void, the rest of finding 816):** **Void** on a filing's line goes through `pressVoid`, which asks `affidavitVoidRefusal` (`lienVoidRefusal.ts`) whether the affidavit has a live release as `releaseForAffidavit` reads it.
 > A saved release opens the confirm window *Void the release first*, and **Take me there ›** lights the release's own **Void** (`filingVoidPressSelector`, `data-lien-void-coach`), then the affidavit's once that release is voided (`data-lien-void-way-back`).

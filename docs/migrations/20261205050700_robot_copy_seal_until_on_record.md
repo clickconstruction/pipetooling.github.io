@@ -2,7 +2,7 @@
 
 A robot's own copy of a bid is closed until the estimator's number is on record (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 1). This is the second try at the seal. The first, `20261204105800_robot_copy_seal.sql`, was taken back the same day by `20261204121600_robot_copy_seal_taken_back.sql`.
 
-**Not applied yet.** Asked on 2026-12-04, the person pressed *Rebase and arm*. It was restamped on 2026-12-05 from `20261204125400`, after `20261204171800`. It is armed only while someone is signed in to look at the screens after its push, and this line is amended after the push.
+**Applied.** On prod on 2026-12-05, pushed after its merge of 07:09 UTC (`e508c7e13f`): the dev seat's `check_migration_ledger` read 1,564 applied at 07:37 UTC, with this file the newest. Asked on 2026-12-04, the person pressed *Rebase and arm*. It was restamped on 2026-12-05 from `20261204125400`, after `20261204171800`. The looks under *What it must not break* are owed until a walker's note says each was made.
 
 ## What the first try got wrong
 
