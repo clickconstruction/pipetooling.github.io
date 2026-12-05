@@ -50,9 +50,11 @@ import {
   VIEW_KEY,
   VIEW_LABEL,
   VIEW_PARAM,
+  cardAnchorFromHash,
   flipOrder,
   orderFrom,
   searchFor,
+  viewForCardAddress,
   viewFrom,
   type NumberOrder,
   type PunchView,
@@ -107,6 +109,9 @@ import board from 'virtual:punch-list'
 /** The board's history as the build replayed it from git; the burndown reads it. */
 const history = unpackHistory(packedHistory)
 
+/** The room left over a card that its own address lands on, so the page's top bar does not cover it. */
+const CARD_LANDING_GAP = '4rem'
+
 export default function PunchList() {
   const { user: authUser, role, profileName, readOnly, loading: authLoading } = useAuth()
   const navigate = useNavigate()
@@ -157,7 +162,16 @@ export default function PunchList() {
   // this visit does not move the page under them. With no card asking anything the view is not offered.
   const waiting = useMemo(() => waitingCounts(board.items, picks, mineFor(role)), [picks, role])
   const wanted = viewFrom(params.get(VIEW_PARAM), remembered.view, waiting.mineAsked > 0 ? 'waiting' : 'group')
-  const view: PunchView = wanted === 'waiting' && waiting.asked === 0 ? 'group' : wanted
+  // A card's own address (`/punch-list#n463`, the header search's door) lands on the card (finding 898). The
+  // browser looks for the row before the page has drawn it, and a move inside the app never looks, so the page
+  // goes to the row itself: once it has drawn, and again when the address names another card or the view changes.
+  const cardAnchor = cardAnchorFromHash(location.hash)
+  const view: PunchView = viewForCardAddress(wanted === 'waiting' && waiting.asked === 0 ? 'group' : wanted, params.get(VIEW_PARAM), cardAnchor)
+  useEffect(() => {
+    if (!cardAnchor || authLoading || !allowed) return
+    // jsdom has no scrollIntoView, so the call is optional.
+    document.getElementById(cardAnchor)?.scrollIntoView?.({ block: 'start' })
+  }, [cardAnchor, view, authLoading, allowed])
   const order = orderFrom(params.get(ORDER_PARAM), remembered.order)
   const choose = (nextView: PunchView, nextOrder: NumberOrder) => {
     // Every view is remembered by name since the waiting view can be where a bare address lands.
@@ -563,7 +577,7 @@ function Row({
       data-number={item.number}
       id={anchor ? `n${item.number}` : undefined}
       className="punch-row"
-      style={{ borderTop: first ? 0 : '1px solid var(--border)' }}
+      style={{ borderTop: first ? 0 : '1px solid var(--border)', scrollMarginTop: CARD_LANDING_GAP }}
     >
       <div className="punch-stripe" style={{ background: GROUP_COLOR[group] }} />
       <div className="punch-num">

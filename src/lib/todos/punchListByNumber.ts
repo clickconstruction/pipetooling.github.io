@@ -47,6 +47,24 @@ export function viewFrom(fromAddress: string | null | undefined, remembered: str
   return parseView(fromAddress) ?? parseView(remembered) ?? fallback
 }
 
+/**
+ * The card an address's hash names (finding 898): `#n463`, or `#card-<slug>` for a card with no number.
+ * It is the row's own `id`, as `rowAnchor` writes it. Any other hash names no card.
+ */
+export function cardAnchorFromHash(hash: string | null | undefined): string | null {
+  const raw = (hash ?? '').replace(/^#/, '')
+  return /^n\d+$/.test(raw) || /^card-[a-z0-9][a-z0-9-]*$/.test(raw) ? raw : null
+}
+
+/**
+ * The view a card's own address opens (finding 898). The waiting view lists only the cards that ask a
+ * question, with no row to land on, so `/punch-list#n463` opens the groups for a reader who would land
+ * on the waiting view by default or by their last press. An address that says `view=waiting` keeps it.
+ */
+export function viewForCardAddress(view: PunchView, fromAddress: string | null | undefined, anchor: string | null): PunchView {
+  return view === 'waiting' && anchor != null && parseView(fromAddress) == null ? 'group' : view
+}
+
 /** The address wins, then the device, then the newest card first. */
 export function orderFrom(fromAddress: string | null | undefined, remembered: string | null | undefined): NumberOrder {
   return parseOrder(fromAddress) ?? parseOrder(remembered) ?? 'newest'
