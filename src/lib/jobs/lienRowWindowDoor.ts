@@ -12,7 +12,7 @@
  * #486, finding 848) the Retainage tab for a retainage notice, which reads the notice and keeps the door to the desk.
  * Until then that row opened the window on its first tab, the Demand letter. Since v2.9356 (finding 882) a release
  * row's door is the release's: the window opens on Release of record, on the row's own filed lien. Until then it
- * opened on the Lien affidavit tab, and on a job with two liens it named neither. Since v2.9363 (finding 889) a
+ * opened on the Lien affidavit tab, and on a job with two liens it named neither. Since v2.9363 (finding 891) a
  * *Lien in place* row, the one that says counsel is due, opens on the Lien affidavit tab: its paper is the filed
  * lien. Until then it fell to the notice's tab with every kind the kernel did not name.
  *
