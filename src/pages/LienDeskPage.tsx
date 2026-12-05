@@ -428,6 +428,8 @@ export default function LienDeskPage() {
         legalSignoff={legalSignoff}
         onOpenLienAffidavit={(jobId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'affidavit' }))}
         onOpenLienRetainage={(jobId, pile) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'retainage', retainagePile: pile }))}
+        // A release row's door (finding 882): Release of record, on the row's own lien, as Payoffs' own door opens it.
+        onOpenLienRelease={(jobId, lienId) => withJob(jobId, (job) => setLienWindow({ job, initialTab: 'release_record', releaseLienId: lienId }))}
         // The releases on the run (punch list #435, piece 5): printed for the notary, notarized, recorded and sent, under Out the door.
         runReleases={
           <LienRunReleases
