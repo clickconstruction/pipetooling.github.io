@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
-import { GAP_MIN_MS, GAP_SHORT_WORDS, gapLengthWords, gapLine, gapPlaces, sessionGaps, type GapSession } from './sessionGaps'
+import { GAP_MIN_MS, GAP_SHORT_WORDS, gapClockMinutes, gapLengthWords, gapLine, gapPlaces, sessionGaps, type GapSession } from './sessionGaps'
 
 /** Central time in December is six hours behind UTC, so 18:00Z reads 12:00 PM. */
 const at = (hhmm: string, day = '2026-12-01') => `${day}T${hhmm}:00Z`
@@ -95,6 +95,26 @@ describe('gapLine', () => {
   it('gives a gap of seconds no times, since both would read the same minute', () => {
     expect(gapLine({ startMs: 0, endMs: GAP_MIN_MS - 1 })).toBe(GAP_SHORT_WORDS)
     expect(plainSentence(gapLine({ startMs: Date.parse(at('18:00')), endMs: Date.parse(at('18:01')) }))).toBe('off the clock 12:00 PM to 12:01 PM · 1 min')
+  })
+
+  it('counts the length between the two times it writes, not from the seconds they drop (finding 893)', () => {
+    const ms = (hhmmss: string) => Date.parse(`2026-12-01T${hhmmss}Z`)
+    // 90 seconds across two minute edges: the times are two minutes apart, so the length is 2 min.
+    const walked = { startMs: ms('05:33:57'), endMs: ms('05:35:27') }
+    expect(gapClockMinutes(walked)).toBe(2)
+    expect(plainSentence(gapLine(walked))).toBe('off the clock 11:33 PM to 11:35 PM · 2 min')
+    // 30 minutes and 20 seconds across a minute's edge reads 12:00 PM to 12:31 PM, so 31 min.
+    expect(plainSentence(gapLine({ startMs: ms('18:00:50'), endMs: ms('18:31:10') }))).toBe('off the clock 12:00 PM to 12:31 PM · 31 min')
+    // 30 minutes and 40 seconds inside the same two minutes reads 12:00 PM to 12:30 PM, so 30 min.
+    expect(plainSentence(gapLine({ startMs: ms('18:00:10'), endMs: ms('18:30:50') }))).toBe('off the clock 12:00 PM to 12:30 PM · 30 min')
+    // Just under two minutes that crosses one edge reads two times a minute apart.
+    expect(plainSentence(gapLine({ startMs: ms('18:00:00'), endMs: ms('18:01:59') }))).toBe('off the clock 12:00 PM to 12:01 PM · 1 min')
+  })
+
+  it('never writes two different times with a length under a minute: a gap that is drawn crosses an edge', () => {
+    const startMs = Date.parse('2026-12-01T18:00:59Z')
+    expect(gapClockMinutes({ startMs, endMs: startMs + GAP_MIN_MS })).toBe(1)
+    expect(gapClockMinutes({ startMs: startMs - 59_000, endMs: startMs - 59_000 + GAP_MIN_MS })).toBe(1)
   })
 
   it('leads with the name it is given', () => {
