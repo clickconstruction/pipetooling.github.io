@@ -10,6 +10,10 @@ describe('lienRowWindowDoor · a To do row’s door to its job’s Lien window (
     expect(LIEN_ROW_WINDOW_DOOR_WORDS).toBe('Lien window ›')
   })
 
+  it('a Lien in place row, where counsel is due, opens on the affidavit’s tab: its paper is the filed lien (v2.9363, finding 891)', () => {
+    expect(lienRowWindowDoor({ jobId: 'j5', kind: 'suit', title: '705 · ZZ Test Birch Run', lienId: 'lien-c' })).toEqual({ jobId: 'j5', paper: 'affidavit', lienId: null, words: 'Lien window ›', label: 'Open the Lien window for 705 · ZZ Test Birch Run' })
+  })
+
   it('a release row’s door is the release’s, on the row’s own filed lien (v2.9356, finding 882)', () => {
     // A job with two filed liens: each row names its own, so Release of record opens on the one the row is about.
     const first = lienRowWindowDoor({ jobId: 'j4', kind: 'release', title: '704 · ZZ Ash Way', lienId: 'lien-a' })!

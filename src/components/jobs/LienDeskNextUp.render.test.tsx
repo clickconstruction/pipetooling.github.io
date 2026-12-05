@@ -818,7 +818,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
-  it('a phone’s row that says its sentence leaves the step’s words off, where the chip cut them to two letters (finding 890)', () => {
+  it('a phone’s row that says its sentence leaves the step’s words off, where the chip cut them to two letters (finding 892)', () => {
     const waits = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Test Elm Court', action: 'approve', button: null })
     const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
     // With no sentence the row says whose step it is beside the chip, as it did.

@@ -532,7 +532,7 @@ export default function LienDeskNextUp({
         {g.rows.map((r, i) => {
           const amount = amountFor?.(r) ?? null
           const at = lienStepOfRow(r)
-          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence leaves them off (finding 890): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.
+          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence leaves them off (finding 892): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.
           const stepWords = r.button || (g.act && r.why) ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
           // A day's head says the day; under any other head the row says its own.
           const due = g.group === 'day' ? '' : lienNextUpDueWords(r)
