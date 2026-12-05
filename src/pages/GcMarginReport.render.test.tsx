@@ -16,7 +16,7 @@ const COMPANY = '11111111-2222-4333-8444-555555555555'
 const { auth, io, costs } = vi.hoisted(() => ({
   auth: { role: 'dev' as string },
   io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn() },
-  costs: { read: undefined as unknown },
+  costs: { read: undefined as unknown, attempts: [] as number[], readFor: null as null | ((attempt: number) => unknown) },
 }))
 
 vi.mock('../hooks/useAuth', async () => {
@@ -25,7 +25,13 @@ vi.mock('../hooks/useAuth', async () => {
   return { useAuth, useOptionalAuth: useAuth }
 })
 vi.mock('../lib/gcMargin/fetchGcMarginJobs', () => ({ fetchGcMarginJobs: io.fetchGcMarginJobs, fetchGcChoices: io.fetchGcChoices, fetchInKindCostByJob: io.fetchInKindCostByJob }))
-vi.mock('../hooks/useSiteCosts', () => ({ useSiteCosts: (ids: string[], enabled: boolean) => (enabled && ids.length ? costs.read : undefined) }))
+vi.mock('../hooks/useSiteCosts', () => ({
+  useSiteCosts: (ids: string[], enabled: boolean, attempt = 0) => {
+    if (!enabled || !ids.length) return undefined
+    costs.attempts.push(attempt)
+    return costs.readFor ? costs.readFor(attempt) : costs.read
+  },
+}))
 
 installDomShims()
 
@@ -84,6 +90,8 @@ function open(search = '') {
 beforeEach(() => {
   auth.role = 'dev'
   costs.read = { state: 'read', byJobId: COSTS }
+  costs.attempts = []
+  costs.readFor = null
   io.fetchGcMarginJobs.mockReset().mockResolvedValue({ company: { id: COMPANY, name: 'Made-up Builders' }, jobs: JOBS })
   io.fetchInKindCostByJob.mockReset().mockResolvedValue(new Map())
   io.fetchGcChoices.mockReset().mockResolvedValue([{ id: COMPANY, name: 'Made-up Builders' }, { id: '99999999-2222-4333-8444-555555555555', name: 'Made-up Homes' }])
@@ -165,6 +173,35 @@ describe('a GC’s margin report', () => {
     await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
     expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the read did not finish')
     expect(screen.queryByTestId('gmr-summary')).toBeNull()
+  })
+
+  it('says a stolen sign-in lock in plain words with one full stop, and Retry reads the costs again (finding 951)', async () => {
+    const LOCK_WORDS = 'The app was busy renewing your sign-in, so this did not load. Try again.'
+    const failed = { state: 'failed', reason: LOCK_WORDS, failure: { kind: 'unknown', message: LOCK_WORDS, neverSent: true } }
+    costs.readFor = (attempt) => (attempt === 0 ? failed : { state: 'read', byJobId: COSTS })
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    const line = screen.getByTestId('gmr-costs-failed')
+    expect(line.textContent).toContain(LOCK_WORDS)
+    expect(line.textContent).not.toContain('..')
+    expect(line.textContent).not.toContain('Load the page again')
+    expect(line.textContent).toContain('No margin is drawn from a cost that did not read.')
+    const inKindReads = io.fetchInKindCostByJob.mock.calls.length
+    fireEvent.click(within(line).getByRole('button', { name: 'Retry' }))
+    // Both cost reads run again, and the report draws from them.
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    expect(costs.attempts).toContain(1)
+    expect(io.fetchInKindCostByJob.mock.calls.length).toBeGreaterThan(inKindReads)
+    expect(screen.queryByTestId('gmr-costs-failed')).toBeNull()
+  })
+
+  it('offers no Retry for a cost failure the retry panel offers none for', async () => {
+    costs.read = { state: 'failed', reason: 'the read did not finish' }
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    const line = screen.getByTestId('gmr-costs-failed')
+    expect(line.textContent).toContain('The jobs’ costs did not read: the read did not finish.')
+    expect(within(line).queryByRole('button', { name: 'Retry' })).toBeNull()
   })
 
   it('says why when the jobs do not read', async () => {

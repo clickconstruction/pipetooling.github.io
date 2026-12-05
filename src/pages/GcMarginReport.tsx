@@ -13,13 +13,13 @@ import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import { GC_MARGIN_PRINT_CSS, GcMarginReportView } from '../components/gcMargin/GcMarginReportView'
 import { useAuth } from '../hooks/useAuth'
 import { useSiteCosts } from '../hooks/useSiteCosts'
+import { SITE_COSTS_FAILED_WORDS, siteCostsFailure } from '../lib/developments/siteCosts'
 import { fetchGcChoices, fetchGcMarginJobs, fetchInKindCostByJob, type GcChoice, type GcMarginRead } from '../lib/gcMargin/fetchGcMarginJobs'
 import { MARGIN_AIM_DEFAULT_PCT, MARGIN_FROM_DEFAULT_YMD, buildGcMarginReport } from '../lib/gcMargin/gcMarginReport'
 import { canOpenMarginReport } from '../lib/gcMargin/marginReportAccess'
 import { marginJobRows, marginJobsWithoutZz, marginReportParams, marginReportPath } from '../lib/gcMargin/gcMarginRows'
 import { useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
-import { formatErrorMessage } from '../utils/errorHandling'
 import { pageGate } from '../lib/roleGate'
 import { formatWorkDateYmdFriendly, todayYmdInAppTz } from '../utils/dateUtils'
 
@@ -71,10 +71,12 @@ export default function GcMarginReport() {
   const data = read && read.companyId === companyId ? read.data : null
   const jobs = useMemo(() => (data ? marginJobsWithoutZz(data.jobs, data.company.name, hideZz) : []), [data, hideZz])
   const jobIds = useMemo(() => jobs.map((j) => j.id), [jobs])
-  const costs = useSiteCosts(jobIds, allowed && jobIds.length > 0)
+  // Each Retry press on a cost that did not read counts up, and both cost reads run again (finding 951).
+  const [costReads, setCostReads] = useState(0)
+  const costs = useSiteCosts(jobIds, allowed && jobIds.length > 0, costReads)
   // What partners gave in kind on these jobs: the Job window counts it with a job's parts, and so does this page.
   const jobKey = jobIds.join(',')
-  const [inKind, setInKind] = useState<{ key: string; byJob: Map<string, number> } | { key: string; failed: string } | null>(null)
+  const [inKind, setInKind] = useState<{ key: string; byJob: Map<string, number> } | { key: string; failed: OfflineRecoveryLastError } | null>(null)
   useEffect(() => {
     if (!allowed || jobIds.length === 0) return
     let cancelled = false
@@ -83,12 +85,16 @@ export default function GcMarginReport() {
         if (!cancelled) setInKind({ key: jobKey, byJob })
       })
       .catch((e) => {
-        if (!cancelled) setInKind({ key: jobKey, failed: formatErrorMessage(e, 'the read did not finish') })
+        if (!cancelled) setInKind({ key: jobKey, failed: recoveryFailureFromError(e, SITE_COSTS_FAILED_WORDS) })
       })
     return () => {
       cancelled = true
     }
-  }, [allowed, jobIds, jobKey])
+  }, [allowed, jobIds, jobKey, costReads])
+  const readCostsAgain = useCallback(() => {
+    setInKind(null)
+    setCostReads((n) => n + 1)
+  }, [])
   const inKindNow = inKind && inKind.key === jobKey ? inKind : null
   const todayYmd = todayYmdInAppTz()
   const { fromYmd, aimPct } = marginReportParams(searchParams, DEFAULTS)
@@ -120,8 +126,8 @@ export default function GcMarginReport() {
   if (gate === 'away') return <Navigate to="/dashboard" replace />
 
   const companyName = (data?.company.name ?? '').trim() || 'This company'
-  const costsFailedWhy = costs?.state === 'failed' ? (costs.reason ?? '') : inKindNow && 'failed' in inKindNow ? inKindNow.failed : null
-  const costsFailed = costsFailedWhy != null
+  // A cost that did not read says its reason on the retry panel, with Retry where one helps (finding 951).
+  const costsFailure = siteCostsFailure(costs) ?? (inKindNow && 'failed' in inKindNow ? inKindNow.failed : null)
 
   if (!report || !data) {
     return (
@@ -131,10 +137,11 @@ export default function GcMarginReport() {
           <h1>{data ? `${companyName}: our margin on their work` : 'Margin report'}</h1>
           <div style={{ marginTop: 12 }}>
             <OfflineRetryPanel surface="gc-margin-report" failure={failure} onRetry={load} idempotent />
-            {failure ? null : costsFailed ? (
-              <p className="gmr-sub" data-testid="gmr-costs-failed">
-                The jobs’ costs did not read{costsFailedWhy ? `: ${costsFailedWhy}` : ''}. No margin is drawn from a cost that did not read. Load the page again to try once more.
-              </p>
+            {failure ? null : costsFailure ? (
+              <div data-testid="gmr-costs-failed">
+                <OfflineRetryPanel surface="gc-margin-report-costs" failure={costsFailure} onRetry={readCostsAgain} idempotent />
+                <p className="gmr-sub">No margin is drawn from a cost that did not read.</p>
+              </div>
             ) : (
               <p className="gmr-sub">Reading their jobs and what each one cost…</p>
             )}
