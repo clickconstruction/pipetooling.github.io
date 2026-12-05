@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { LIT_SELECTED, useLitPillInView } from '../hooks/useLitPillInView'
+import { bankingSectionsLitKey } from '../lib/bankingSectionsLitKey'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { isControllerOrDev } from '../lib/doorRoles'
@@ -304,6 +306,10 @@ export default function Banking() {
   const canAccessBanking = canAccessBankingRole(myRole)
 
   const bankingView = useMemo(() => parseBankingView(searchParams, myRole), [searchParams, myRole])
+  // The sections' row slides sideways on a phone, and the lit tab can sit past its edge (finding 959): the row moves
+  // to show it when the page opens, when the tab changes and when the role lands and adds its tabs.
+  const sectionsRowRef = useRef<HTMLDivElement>(null)
+  useLitPillInView(sectionsRowRef, bankingSectionsLitKey({ product: bankingView.product, mercuryTab: bankingView.mercuryTab, stripeTab: bankingView.stripeTab, role: myRole }), LIT_SELECTED)
 
   const setMercurySubTab = useCallback(
     (tab: MercuryBankingTab) => {
@@ -1484,6 +1490,7 @@ export default function Banking() {
         >
           <div style={{ flex: 1, minWidth: 0 }}>
             <div
+              ref={sectionsRowRef}
               style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
               role="presentation"
             >
