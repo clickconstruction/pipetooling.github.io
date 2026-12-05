@@ -163,6 +163,29 @@ export function quickfillDeckLoading(args: {
   return !m || m.loading
 }
 
+/** What the phone's round draws in the list's place while it waits (`quickfillRoundListWaits`). */
+export const QUICKFILL_ROUND_READING_WORDS = 'Loading…'
+
+/**
+ * Whether the phone's round list waits for the deck's first read (run 23, the simulator's M). With
+ * nothing kept on the device the list drew the live deck as soon as the layout landed. The 60-day
+ * history is read after the marks, and until it lands every station marked before today falls to
+ * `roundState`'s flat rule and reads *due today*: the head counted them all as due and **Round**
+ * carried that count, on a round that was done. So the list waits until both reads have landed
+ * once. After that it never waits again: a mark's reload keeps the deck on screen. A kept deck
+ * draws under its stamp, and a read that failed with nothing kept draws its reason: neither waits.
+ */
+export function quickfillRoundListWaits(args: {
+  /** The device's kept deck is on screen. */
+  kept: boolean
+  /** The marks and the history have both landed, now or earlier this visit. */
+  landed: boolean
+  /** A read failed with nothing kept and nothing landed: the reason draws. */
+  broken: boolean
+}): boolean {
+  return !args.kept && !args.landed && !args.broken
+}
+
 /**
  * Which stations' page-level reads run (the Roller's read diet, #183's argument *The fix belongs in
  * the reads*): on the Page and in Focus every station is on screen, so every read runs; on the
