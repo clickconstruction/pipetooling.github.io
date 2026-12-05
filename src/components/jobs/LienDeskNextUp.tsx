@@ -573,7 +573,7 @@ export default function LienDeskNextUp({
                 <div data-lien-next-up-meta style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px', minWidth: 0 }}>
                   {chip(r)}
                   {(g.act || g.day) && r.why ? null : mark(r)}
-                  {/* A row that says its sentence leaves the step's words off (finding 890): the sentence says whose step it is, and beside the paper's chip the words were cut to *Ap…*. Main holds the rule for a section by act where the words are made; a day's rows take it here. */}
+                  {/* A row that says its sentence leaves the step's words off (finding 892): the sentence says whose step it is, and beside the paper's chip the words were cut to *Ap…*. Main holds the rule for a section by act where the words are made; a day's rows take it here. */}
                   {stepWords && !((g.act || g.day) && r.why) ? <span data-lien-next-up-step-words style={{ flex: '1 1 0', minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
                   {amount != null ? <span data-lien-next-up-amount style={{ flex: 'none', marginLeft: 'auto', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(amount)}</span> : null}
                 </div>

@@ -1237,7 +1237,7 @@ describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, 
     expect(drawn.getAttribute('data-layout')).toBe('columns')
     expect(drawn.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
     expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
-    // A row that waits on someone else says its sentence and leaves the step's words off (finding 890).
+    // A row that waits on someone else says its sentence and leaves the step's words off (finding 892).
     const waits = document.querySelector('[data-lien-next-up-row="notice:n2"]') as HTMLElement
     expect(waits.querySelector('[data-lien-next-up-why]')!.textContent).toBe('Sent for approval.')
     expect(waits.querySelector('[data-lien-next-up-step-words]')).toBeNull()
