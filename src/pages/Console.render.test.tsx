@@ -107,6 +107,8 @@ describe('The Console', () => {
     expect(text('console-band-prospects-people')).toBe('104 waiting')
     expect(text('console-tile-people')).toContain('164 waiting')
     expect(text('console-tile-people')).toContain('Across 16 steps')
+    // Finding 887: GCs to call and others state no day, so the tile says which lines its oldest is among.
+    expect(text('console-tile-people')).toContain('Of the lines that say how long, the oldest has waited')
 
     // Each part is read once on opening, and the heavy read by band is never asked for.
     expect(io.loadPermitCounts).toHaveBeenCalledTimes(1)

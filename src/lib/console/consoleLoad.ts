@@ -130,8 +130,9 @@ export function bandTotalWords(totals: Record<ConsoleSideKey, number>): Record<C
 
 /** The three tiles over the chart. */
 export type ConsoleTiles = {
-  robots: { inLine: number; running: number; stopped: number; oldestYmd: string | null }
-  people: { waiting: number; steps: number; oldestYmd: string | null }
+  /** `noDay` is how many of the side's counted lines, with something on them, state no day (finding 887). */
+  robots: { inLine: number; running: number; stopped: number; oldestYmd: string | null; noDay: number }
+  people: { waiting: number; steps: number; oldestYmd: string | null; noDay: number }
   /** Lines the chain names that nobody counts yet, on either side. */
   noCount: number
   /** Lines with a reader that have not answered. While any is out, the tiles' sums are still growing. */
@@ -143,7 +144,7 @@ export type ConsoleTiles = {
 const older = (a: string | null, b: string | null | undefined): string | null => (b && (!a || b < a) ? b : a)
 
 export function consoleTiles(chain: readonly ConsoleBand[], reads: ConsoleReads, wired?: WiredReaders): ConsoleTiles {
-  const out: ConsoleTiles = { robots: { inLine: 0, running: 0, stopped: 0, oldestYmd: null }, people: { waiting: 0, steps: 0, oldestYmd: null }, noCount: 0, unread: 0, notWired: 0 }
+  const out: ConsoleTiles = { robots: { inLine: 0, running: 0, stopped: 0, oldestYmd: null, noDay: 0 }, people: { waiting: 0, steps: 0, oldestYmd: null, noDay: 0 }, noCount: 0, unread: 0, notWired: 0 }
   for (const band of chain) {
     for (const step of band.steps) {
       for (const side of ['robots', 'people'] as const) {
@@ -167,13 +168,17 @@ export function consoleTiles(chain: readonly ConsoleBand[], reads: ConsoleReads,
         }
         const count = countOf(read)
         if (count === 0) continue
+        // A line with something on it and no day: an older wait can stand on it, so the tile's oldest is not the page's.
+        const noDay = read.oldestYmd ? 0 : 1
         if (side === 'robots') {
           out.robots.inLine += count
           out.robots.oldestYmd = older(out.robots.oldestYmd, read.oldestYmd)
+          out.robots.noDay += noDay
         } else {
           out.people.waiting += count
           out.people.steps += 1
           out.people.oldestYmd = older(out.people.oldestYmd, read.oldestYmd)
+          out.people.noDay += noDay
         }
       }
     }
@@ -190,23 +195,30 @@ export function daysWaited(ymd: string | null | undefined, todayYmd: string): nu
   return Math.max(0, Math.round((b - a) / 86_400_000))
 }
 
-/** "The oldest has waited 12 days." Null when the reader does not know. */
-export function oldestWords(ymd: string | null | undefined, todayYmd: string): string | null {
+/** What a tile's oldest sentence opens with when some of its lines state no day: it is the oldest of the rest, and says so. */
+export const OLDEST_AMONG_WORDS = 'Of the lines that say how long, the oldest'
+
+/**
+ * "The oldest has waited 12 days." Null when the reader does not know. With `among`, the sentence says it is the
+ * oldest of the lines that state a day (finding 887): a tile sums lines, and one that states none can hold an older wait.
+ */
+export function oldestWords(ymd: string | null | undefined, todayYmd: string, among = false): string | null {
   const days = daysWaited(ymd, todayYmd)
   if (days == null) return null
-  if (days === 0) return 'The oldest came in today.'
-  return `The oldest has waited ${val('oldest', `${days} ${pluralNoun('day', days)}`)}.`
+  const subject = among ? OLDEST_AMONG_WORDS : 'The oldest'
+  if (days === 0) return `${subject} came in today.`
+  return `${subject} has waited ${val('oldest', `${days} ${pluralNoun('day', days)}`)}.`
 }
 
-/** Under the robots' tile: "1 running · 0 stopped", and how long the oldest has waited. */
+/** Under the robots' tile: "1 running · 0 stopped", and how long the oldest has waited, of every line or of the lines that say. */
 export function robotsTileWords(t: ConsoleTiles['robots'], todayYmd: string): string {
-  const oldest = oldestWords(t.oldestYmd, todayYmd)
+  const oldest = oldestWords(t.oldestYmd, todayYmd, t.noDay > 0)
   return `${val('running', String(t.running))} running · ${val('stopped', String(t.stopped))} stopped${oldest ? `. ${oldest}` : '.'}`
 }
 
-/** Under the people's tile: "across 31 steps", and how long the oldest has waited. */
+/** Under the people's tile: "across 31 steps", and how long the oldest has waited, of every line or of the lines that say. */
 export function peopleTileWords(t: ConsoleTiles['people'], todayYmd: string): string {
-  const oldest = oldestWords(t.oldestYmd, todayYmd)
+  const oldest = oldestWords(t.oldestYmd, todayYmd, t.noDay > 0)
   return `Across ${val('steps', String(t.steps))} ${pluralNoun('step', t.steps)}${oldest ? `. ${oldest}` : '.'}`
 }
 

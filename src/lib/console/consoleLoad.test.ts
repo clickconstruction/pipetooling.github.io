@@ -81,14 +81,35 @@ describe('a band’s totals and the three tiles', () => {
 
   it('sums the chain, counts the steps with someone waiting, and keeps the oldest day of each side', () => {
     const tiles = consoleTiles(CHAIN, ALL)
-    expect(tiles).toEqual({ robots: { inLine: 7, running: 0, stopped: 0, oldestYmd: '2026-11-30' }, people: { waiting: 69, steps: 2, oldestYmd: '2026-11-20' }, noCount: 1, unread: 0, notWired: 0 })
+    expect(tiles).toEqual({ robots: { inLine: 7, running: 0, stopped: 0, oldestYmd: '2026-11-30', noDay: 0 }, people: { waiting: 69, steps: 2, oldestYmd: '2026-11-20', noDay: 0 }, noCount: 1, unread: 0, notWired: 0 })
     expect(plainSentence(robotsTileWords(tiles.robots, TODAY))).toBe('0 running · 0 stopped. The oldest has waited 2 days.')
     expect(plainSentence(peopleTileWords(tiles.people, TODAY))).toBe('Across 2 steps. The oldest has waited 12 days.')
   })
 
+  it('says the oldest is among the lines that say how long when a counted line states no day (finding 887)', () => {
+    // Builders to call has 5 on it and states no day, so an older wait can stand there.
+    const some = reads({ [sideKey('p.identify', 'people')]: { count: 46, oldestYmd: '2026-11-24' }, [sideKey('p.contact', 'people')]: { count: 5 }, [sideKey('m.price', 'people')]: { count: 23, oldestYmd: '2026-11-20' } })
+    const tiles = consoleTiles(CHAIN, some)
+    expect(tiles.people).toEqual({ waiting: 74, steps: 3, oldestYmd: '2026-11-20', noDay: 1 })
+    expect(plainSentence(peopleTileWords(tiles.people, TODAY))).toBe('Across 3 steps. Of the lines that say how long, the oldest has waited 12 days.')
+    expect(plainSentence(peopleTileWords({ ...tiles.people, oldestYmd: TODAY }, TODAY))).toBe('Across 3 steps. Of the lines that say how long, the oldest came in today.')
+    // A line with nothing on it holds no wait, so it changes nothing.
+    const clear = consoleTiles(CHAIN, reads({ [sideKey('p.identify', 'people')]: { count: 46, oldestYmd: '2026-11-24' }, [sideKey('p.contact', 'people')]: { count: 0 } }))
+    expect(clear.people.noDay).toBe(0)
+    expect(plainSentence(peopleTileWords(clear.people, TODAY))).toBe('Across 1 step. The oldest has waited 8 days.')
+    // The robots' tile keeps the same rule.
+    const robots = consoleTiles(CHAIN, reads({ [sideKey('m.price', 'robots')]: { count: 3 } })).robots
+    expect(robots.noDay).toBe(1)
+    expect(plainSentence(robotsTileWords({ ...robots, oldestYmd: '2026-11-30' }, TODAY))).toBe('0 running · 0 stopped. Of the lines that say how long, the oldest has waited 2 days.')
+    // With no day on any line the tile says nothing of the oldest, as before.
+    expect(plainSentence(peopleTileWords(consoleTiles(CHAIN, reads({ [sideKey('p.contact', 'people')]: { count: 5 } })).people, TODAY))).toBe('Across 1 step.')
+    // A step's own line is one line, and reads as it did.
+    expect(plainSentence(oldestWords('2026-11-20', TODAY) ?? '')).toBe('The oldest has waited 12 days.')
+  })
+
   it('counts a robot that is stopped with nothing in line, and the lines not read yet', () => {
     const tiles = consoleTiles(CHAIN, reads({ [sideKey('p.identify', 'robots')]: { count: 0, state: 'stopped' }, [sideKey('m.price', 'robots')]: { count: 3, state: 'running' } }))
-    expect(tiles.robots).toEqual({ inLine: 3, running: 1, stopped: 1, oldestYmd: null })
+    expect(tiles.robots).toEqual({ inLine: 3, running: 1, stopped: 1, oldestYmd: null, noDay: 1 })
     expect(tiles.unread).toBe(3)
     expect(plainSentence(robotsTileWords(tiles.robots, TODAY))).toBe('1 running · 1 stopped.')
     expect(plainSentence(peopleTileWords(tiles.people, TODAY))).toBe('Across 0 steps.')
@@ -104,7 +125,7 @@ describe('a band’s totals and the three tiles', () => {
     // A robot's note is words whether its reader is wired or not.
     expect(sideLoad(CHAIN[0]!.steps[0]!, 'robots', ALL, fullest, wired)).toMatchObject({ kind: 'note' })
     const tiles = consoleTiles(CHAIN, ALL, wired)
-    expect(tiles.people).toEqual({ waiting: 46, steps: 1, oldestYmd: '2026-11-24' })
+    expect(tiles.people).toEqual({ waiting: 46, steps: 1, oldestYmd: '2026-11-24', noDay: 0 })
     expect(tiles.robots.inLine).toBe(0)
     expect(tiles).toMatchObject({ notWired: 3, noCount: 1, unread: 0 })
   })

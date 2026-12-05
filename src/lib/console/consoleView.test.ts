@@ -117,7 +117,7 @@ describe('the page as it is drawn', () => {
   })
 
   it('sums the tiles from the lines it read, and counts the ones it did not', () => {
-    expect(view.tiles.people).toEqual({ waiting: 127, steps: 7, oldestYmd: '2026-11-24' })
+    expect(view.tiles.people).toMatchObject({ waiting: 127, steps: 7, oldestYmd: '2026-11-24' })
     expect(view.tiles.robots.inLine).toBe(0)
     expect(view.tiles.unread).toBe(0)
     expect(view.lines.read).toBe(7)

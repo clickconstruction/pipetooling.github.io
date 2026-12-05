@@ -88,6 +88,9 @@ Three tiles sit above the chart.
 
 - **Robots** adds up every line that waits on a robot.
 - **People** adds up every line that waits on a person. The tile also says how many steps have someone waiting.
+
+Each of the two tiles says how long its oldest has waited. Some lines do not say how long. When one of those has something waiting, the tile reads *Of the lines that say how long, the oldest has waited 12 days*. An older wait can stand on a line that does not say.
+
 - **Where it is stuck** will name the Bridge's narrowest step. For now it opens [the Bridge](/bridge), which names it.
 
 ## The other console
