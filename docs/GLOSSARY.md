@@ -4615,6 +4615,8 @@ A quick add and a rejected session are left out of the day, and a session still 
 On People → Hours the line sits beside the later session, measured in the active, pending and approved lists together, and a list sorted by length draws none.
 Where the line does not sit between its two sessions, it leads with the person's name.
 In the My Time day editor the strip between two groups of sessions reads the same words.
+The line's two times and the times on a session's own row are the company's clock on every device, as the day editor's are (finding 884, v2.9353).
+The rule's home is *Display and parsing* in the time and zones doc.
 My time's week list draws no gap line, since it is one row a job for the week and holds no two sessions side by side (the person, 2026-12-03).
 
 **Code**: kernel `lib/clock/sessionGaps.ts` · `components/clock-sessions/ClockSessionsTable.tsx` (`gapsAmong`) · `components/my-time-day-editor/MyTimeDayTimelineBody.tsx`
