@@ -16,7 +16,7 @@ import { useJobBidSearchEvidence } from '../hooks/useJobBidSearchEvidence'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { formatBidLedgerShortLine, formatJobLedgerShortLine } from '../lib/ledgerDisplayPrefixes'
 import { phoneSafeMinWidth } from '../lib/stickyModalHeaderStyle'
-import { ymdAddDays } from '../utils/dateUtils'
+import { ymdAddDays, formatDenverTimeOnly } from '../utils/dateUtils'
 import { useToastContext } from '../contexts/ToastContext'
 import { DashboardMyTimeDayEditorModal } from './DashboardMyTimeDayEditorModal'
 import { classifyDayLinkSessions, crewLinkButtonLabel, dayLinkState, dayLinkSuccessMessage } from '../lib/crewAssignSessionLinkPlan'
@@ -862,10 +862,10 @@ export function HoursUnassignedModal({
                         >
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'baseline', marginBottom: notesRaw ? '0.25rem' : 0 }}>
                             <span style={{ color: 'var(--text-700)' }}>
-                              {tIn.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                              {formatDenverTimeOnly(tIn.getTime())}
                               {' → '}
                               {tOut
-                                ? tOut.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+                                ? formatDenverTimeOnly(tOut.getTime())
                                 : 'Open'}
                             </span>
                             <span style={{ color: 'var(--text-muted)' }}>({formatHmsTotal(durSec)})</span>

@@ -2,7 +2,7 @@
 name: "Lien window: a tab for the retainage notice"
 number: 486
 group: close
-status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`) · to *does the page stand as drawn, with its four picks?* the owner typed "this is good for now" · the doors are built to the page (v2.9298), with one migration to push after its merge
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`) · to *does the page stand as drawn, with its four picks?* the owner typed "this is good for now" · the doors are built to the page (v2.9298) and its one migration is pushed · later looks found three more faults, each mended: a county's name said twice (finding 877, v2.9301, its look passed 2026-12-04), the Pipeline row's chip one save behind (finding 878, v2.9304) and the window not coming back after a save in Edit Job (finding 879, v2.9305)
 summary: >
   A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
   retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
@@ -11,10 +11,10 @@ summary: >
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
   and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
   took each pick, and it is built.
-next: Push the one migration right after v2.9298 merges. Then the owner looks at the live tab on a ZZ Test job, with its doors.
+next: The looks of findings 878 and 879 on a ZZ Test job, and finding 873's looks 9 and 10. Then the owner looks at the live tab on a ZZ Test job, with its doors, and says whether the strip's two seconds after a save are built or left.
 ask: owner · look · Look at the live Retainage tab on a ZZ Test job: each door lands where its words say.
-size: S, built; left: the push and the look
-blocker: The push of `20261203230200`, then the owner's look.
+size: S, built; left: the looks
+blocker: None to build. The looks, then the owner's look and one call (the strip's two seconds, under *Found on the live look*).
 ver: v2.9298
 opinion: close out — the tab is live and its doors are mended; the push and the owner's look are left
 mockup: to-dos/lien-window-retainage-tab/mockup.html
@@ -81,6 +81,7 @@ A walker read the live tab on a ZZ Test job. The tab stands third. The words for
 - **Still open from finding 878: the window's calendar strip reads the old days for about two seconds, then follows.** The window opens on the row its opener holds, and follows once its own read of the job lands. What it would take: the opener hands the window the reloaded row, or the strip waits for the window's own read after a save. That is a call on what the strip shows while it waits, so nothing is built.
 - In run 20 the person asked to be shown the live tab before the picks on the drawing's three calls stand.
 - **Finding 879, mended (v2.9305).** After a door landed on Edit Job's *Our contract on this job* and a value was saved there, closing Edit Job did not bring the Lien window back. The row wrote straight to the job and told Edit Job nothing. It now tells Edit Job of each save that landed. The walker's other looks at the doors passed: no retainage held, no day, closed inside and past 7 days, no GC, and the desk row's door.
+- **Finding 892, mended (v2.9361).** After **Add the general contractor ›** and a GC kept in Edit Job, the Lien window that came back named the GC on the Retainage tab and nowhere else: its strip still read the notice step as not required, the Lien affidavit tab's checks named no general contractor, and a filing recorded then was saved as an original contractor's with no GC named. The window took the GC from the opener's row in six places. It now takes it from its own read of the job, as finding 874's mend did for the day and the retainage, and it asks for the new GC's address and email as it opens.
 
 ## The doors, answered and drawn (2026-12-03, finding 873)
 

@@ -1870,6 +1870,30 @@ describe('LienDesk', () => {
     expect(document.querySelector('[data-testid="lien-next-up-paper-31-release"]')).toBeNull()
   })
 
+  it('a release row’s Lien window door opens Release of record on the row’s own lien, on a job with two (v2.9356, finding 882)', async () => {
+    const onOpenLienRelease = vi.fn()
+    const onOpenLienAffidavit = vi.fn()
+    const lien = (id: string) => ({ affidavitId: id, jobId: '31', jobNumber: 'P31', bin: 'paid' as const, suitYmd: null, daysLeft: null, tone: 'quiet' as const, note: 'release owed', open: 0 })
+    const one = (owes: 'release' | 'copy' | 'bank', affidavitId: string, over: Partial<NonNullable<LienFlow['owed']>[number]> = {}) => ({ owes, affidavitId, jobId: '31', jobNumber: 'P31', jobName: 'ZZ Test Ash Way', paidYmd: '2026-09-10', askedYmd: '', dueYmd: null, daysLeft: null, recordedYmd: '', ...over })
+    // One job, two filed liens: a release owed on the first, a stamped copy to mail on the second.
+    const owed = [one('release', 'lien-a'), one('copy', 'lien-b', { recordedYmd: '2026-09-08' })]
+    const liens: LienFlow = { inPlace: [], paid: [lien('lien-a')], released: [{ ...lien('lien-b'), bin: 'released', note: 'copy to mail' }], lapsed: [], releasedOlder: 0, inPlaceFoot: '', releasedFoot: 'The last 90 days', toRelease: 1, copiesToMail: 1, owed }
+    const door = (key: string) => document.querySelector(`[data-lien-next-up-window="${key}"]`) as HTMLButtonElement
+    const desk = renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} onOpenLienRelease={onOpenLienRelease} onOpenLienAffidavit={onOpenLienAffidavit} />)
+    await settle()
+    fireEvent.click(door('release:lien-a'))
+    fireEvent.click(door('release-copy:lien-b'))
+    // Each door names its own lien, and neither opens the affidavit's tab.
+    expect(onOpenLienRelease.mock.calls).toEqual([['31', 'lien-a'], ['31', 'lien-b']])
+    expect(onOpenLienAffidavit).not.toHaveBeenCalled()
+    desk.unmount()
+    // A host with no release door keeps the affidavit's tab, as before.
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650, [], true)} initialKind="next" liens={liens} onOpenLienAffidavit={onOpenLienAffidavit} />)
+    await settle()
+    fireEvent.click(door('release:lien-a'))
+    expect(onOpenLienAffidavit).toHaveBeenCalledWith('31')
+  })
+
   it('past the filing each Board bin has one press named for its act with its count, and each opens Payoffs (v2.9142)', async () => {
     const onOpenPayoffs = vi.fn()
     const lien = (jobId: string, bin: LienFlow['inPlace'][number]['bin'], note = '') => ({ affidavitId: `a${jobId}`, jobId, jobNumber: `P${jobId}`, bin, suitYmd: null, daysLeft: null, tone: 'quiet' as const, note, open: 0 })

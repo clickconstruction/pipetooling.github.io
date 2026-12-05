@@ -30,7 +30,7 @@ import { clockSessionsToDispatchSecondaryBands } from '../lib/clockSessionsToDis
 import { QuickfillScheduleUserRow } from './schedule/QuickfillScheduleUserRow'
 import { scheduleFormatWindow } from '../lib/jobScheduleChicago'
 import { formatScheduleDispatchHubJobTitle } from '../lib/scheduleDispatchHub'
-import { companyWeekStartSundayContaining, getDefaultWeekRange } from '../utils/dateUtils'
+import { companyWeekStartSundayContaining, getDefaultWeekRange, formatDenverTimeOnly } from '../utils/dateUtils'
 import { phoneSafeMinWidth } from '../lib/stickyModalHeaderStyle'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
 
@@ -942,9 +942,9 @@ export function PeopleHoursDayAuditModal({
                   >
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', alignItems: 'center', marginBottom: notesRaw ? '0.25rem' : 0 }}>
                       <span style={{ color: 'var(--text-700)' }}>
-                        {tIn.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                        {formatDenverTimeOnly(tIn.getTime())}
                         {' → '}
-                        {tOut ? tOut.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Open'}
+                        {tOut ? formatDenverTimeOnly(tOut.getTime()) : 'Open'}
                       </span>
                       <span style={{ color: 'var(--text-muted)' }}>({formatHmsTotal(durSec)})</span>
                       {linkLabel && (

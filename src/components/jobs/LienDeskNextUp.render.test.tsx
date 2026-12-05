@@ -818,6 +818,21 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
+  it('a phone’s row that says its sentence leaves the step’s words off, where the chip cut them to two letters (finding 890)', () => {
+    const waits = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Test Elm Court', action: 'approve', button: null })
+    const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
+    // With no sentence the row says whose step it is beside the chip, as it did.
+    const plain = render(<LienDeskNextUp rows={[waits]} loading={false} isMobile byAct onAct={vi.fn()} />)
+    expect(rowOf('notice:j8').querySelector('[data-lien-next-up-step-words]')!.textContent).toBe('Approve · leader')
+    plain.unmount()
+    // With one, the sentence says it and the last line holds the chip and the money alone.
+    render(<LienDeskNextUp rows={[{ ...waits, why: 'The notice waits on the leader to approve it.' }]} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 2850} />)
+    const said = rowOf('notice:j8')
+    expect(said.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice waits on the leader to approve it.')
+    expect(said.querySelector('[data-lien-next-up-step-words]')).toBeNull()
+    expect(said.querySelector('[data-lien-next-up-meta] [data-lien-next-up-amount]')).toBeTruthy()
+  })
+
   it('a computer’s row of one job ends its second line with the door to the Lien window; a fold and a phone have none (v2.9131, punch list #460)', () => {
     const onAct = vi.fn()
     const onOpenLienWindow = vi.fn()
@@ -1145,5 +1160,38 @@ describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list 
     // No affidavit is drawn a second time under Print and mail.
     expect(sectionsOf()).toEqual(['start', 'send'])
     expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(2)
+  })
+})
+
+describe('LienDeskNextUp · no dots on a computer’s row that says its sentence (v2.9346, punch list #460, call 8)', () => {
+  const why = `The retainage notice is drafted and every check passes. Send it for approval.`
+  const said = row({ key: 'retainage:j5', kind: 'retainage', jobId: 'j5', title: '9005 · ZZ Test Cedar Hollow', sub: 'Retainage notice to send', why })
+  const plain = row({ key: 'notice:j9', jobId: 'j9', title: '9009 · ZZ Test Hazel Yard' })
+  const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
+
+  it('a row with no bin reads its sentence then Steps, which opens the card its dots opened', () => {
+    render(<LienDeskNextUp rows={[said, plain]} loading={false} isMobile={false} byAct onAct={vi.fn()} />)
+    const drawn = rowOf('retainage:j5')
+    expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
+    const sentence = drawn.querySelector('[data-lien-next-up-why]') as HTMLElement
+    const steps = drawn.querySelector('[data-lien-next-up-stage]') as HTMLElement
+    expect(steps.textContent).toBe('Steps')
+    // With no bin to name, a screen reader hears the paper.
+    expect(steps.getAttribute('aria-label')).toBe('Retainage notice: where this stands')
+    expect(sentence.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.mouseEnter(steps)
+    expect(screen.getByTestId('lien-step-card')).toBeTruthy()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    // A row with no sentence keeps its dots: they are all it has to say its step.
+    expect(within(rowOf('notice:j9')).getByTestId('lien-step-mark')).toBeTruthy()
+    expect(rowOf('notice:j9').querySelector('[data-lien-next-up-stage]')).toBeNull()
+  })
+
+  it('a stack of printed notices reads Steps too, and a fold of papers still has none', () => {
+    const run = row({ key: 'run:printed', jobId: null, gcId: null, title: '6 notices printed', sub: 'Printed, not mailed', action: 'record_mailing', button: 'Enter 6 mail numbers', target: { open: 'run', gcId: null }, why: `${val('count', '6 notices')} are printed and no mail number is on record.`, jobs: [{ jobId: 'j8', title: '9008 · ZZ Test Garnet Lane', dueOn: '2026-10-09' }, { jobId: 'j9', title: '9009 · ZZ Test Hazel Yard', dueOn: '2026-10-09' }] })
+    render(<LienDeskNextUp rows={[run]} loading={false} isMobile={false} byAct onAct={vi.fn()} />)
+    const drawn = rowOf('run:printed')
+    expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
+    expect(drawn.querySelector('[data-lien-next-up-stage]')!.textContent).toBe('Steps')
   })
 })

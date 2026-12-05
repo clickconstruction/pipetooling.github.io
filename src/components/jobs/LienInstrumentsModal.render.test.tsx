@@ -175,6 +175,19 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect(document.querySelector('[data-lien-retainage-line="held"]')?.textContent?.replace(/\s/g, '')).toBe('$1,250.00')
   })
 
+  it('reads who the job contracted with from its own read of the job, when the opener’s row is a save behind (finding 892)', async () => {
+    const noGc = { gc_customer_id: null, gcCustomer: null, bill_to_party: 'customer' }
+    // A job with no GC over it owes no monthly notice, and the tab says so.
+    const first = renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(noGc)} initialTab="notice" />)
+    await waitFor(() => expect(document.body.textContent).toContain('No monthly notice required'))
+    first.unmount()
+    // Edit Job has just kept a GC. The row the Pipeline holds still names none, and the window's own read names one.
+    vi.mocked(fetchJobWithDetailsById).mockResolvedValueOnce(job())
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job(noGc)} initialTab="notice" />)
+    await waitFor(() => expect(document.querySelector('[data-lien-window-paper-columns]')).not.toBeNull())
+    await waitFor(() => expect(document.body.textContent).not.toContain('No monthly notice required'))
+  })
+
   describe('the Retainage tab’s doors land where their words say (finding 873)', () => {
     // The database's answer for one job, by the read's name. Any other read answers as the stub does.
     const answerStanding = async (rows: Array<{ job_id: string; on_desk: boolean; why_off: string | null }>) => {
