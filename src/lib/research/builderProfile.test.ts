@@ -8,6 +8,7 @@ import {
   filesAsWords,
   jobStanding,
   markLine,
+  openElsewhere,
   openJobs,
   openJobsWords,
   ordinal,
@@ -171,6 +172,26 @@ describe('who they use, beside a list that counts permits the page does not hold
     const used = plumbersUsed(rows, listRow({ permits: 9, open: 4, plumber: 'Lone Oak Plumbing', plumber_jobs: 4 }))
     expect(used).toMatchObject({ named: 2, elsewhere: 3, listed: null })
     expect(plainSentence(plumbersUsedWords(used))).toBe('Lone Oak Plumbing on 2 of the 2 jobs that name a plumber. A plumbing permit is on 3 more of their jobs.')
+  })
+
+  it('says the open permits the list counts and the page does not list, so the page adds up to the row', () => {
+    // 6 permits and 3 open on Builders, and the page's read holds none of them.
+    const row = listRow({ permits: 6, open: 3 })
+    const used = plumbersUsed([], row)
+    expect(used.elsewhere).toBe(3)
+    expect(openElsewhere(row, 0)).toBe(3)
+    expect(plainSentence(openJobsWords([], used.elsewhere, 3))).toBe('No job is listed here. Builders counts 3 permits with no plumbing permit and 3 with one.')
+    expect(plainSentence(openJobsWords([], 0, 1))).toBe('No job is listed here. Builders counts 1 permit with no plumbing permit.')
+    // 7 permits and 5 open on Builders: the page lists 4 jobs, one open permit is not listed, and 2 have a plumbing permit.
+    const some = listRow({ permits: 7, open: 5 })
+    const jobs = openJobs(open4, TODAY)
+    expect(openElsewhere(some, jobs.length)).toBe(1)
+    expect(plainSentence(openJobsWords(jobs, open4.length + plumbersUsed(open4, some).elsewhere, 1))).toBe('4 open jobs. 2 more have a plumbing permit. Builders counts 1 more with no plumbing permit, not listed here.')
+    expect(profileTiles({ bids: 0 }, share(), 4, plumbersUsed(open4, some), 1)[0]).toEqual({ key: 'open', big: '4', words: 'jobs open now', more: '1 more on Builders, not listed here' })
+    // A page that lists every open permit says nothing more, and a list read a moment before the page never counts under nothing.
+    expect(openElsewhere(listRow({ permits: 7, open: 4 }), 4)).toBe(0)
+    expect(openElsewhere(listRow({ permits: 7, open: 3 }), 4)).toBe(0)
+    expect(profileTiles({ bids: 0 }, share(), 4, plumbersUsed(open4, listRow()))[0]?.more).toBeNull()
   })
 
   it('changes nothing where the page holds every plumbing permit the list counts, or no row is given', () => {

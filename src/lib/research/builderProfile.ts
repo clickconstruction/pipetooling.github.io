@@ -11,8 +11,9 @@
  *   - *Who they use* is counted on the jobs whose plumbing permit names a plumber, and says how many
  *     those are. A city that never names one has no plumbers to count.
  *   - Builders counts every permit of the name, the ones read back as history among them. The page's
- *     own read is the skim's, which leaves those out. So *Who they use* and the line over the jobs
- *     take the plumbing permits the page does not hold from the name's row on Builders (finding 895).
+ *     own read is the skim's, which leaves those out. So *Who they use*, the line over the jobs and
+ *     the open tile take what the page does not hold from the name's row on Builders: its permits
+ *     with a plumbing permit, and its open ones (finding 895). The page's numbers add up to the row.
  *   - *Also files as* is every other spelling of the company on the name's own permits. Two names the
  *     app has not folded are still two profiles.
  */
@@ -78,13 +79,29 @@ export function openJobs(permits: readonly ProfilePermit[], todayYmd: string): P
     }))
 }
 
-/** Over the list: "5 open jobs in 2 cities", and how many more of the name's permits have a plumbing permit. */
-export function openJobsWords(jobs: readonly ProfileJob[], permits: number): string {
+/**
+ * The open permits Builders counts for the name that are not jobs on the page (finding 895). The list counts every
+ * permit of the name and the page lists the skim's, so a permit the skim never held is open there and not here.
+ */
+export function openElsewhere(row: Pick<BuilderRow, 'open'>, jobs: number): number {
+  return Math.max(0, row.open - jobs)
+}
+
+/**
+ * Over the list: "5 open jobs in 2 cities", and how many more of the name's permits have a plumbing permit.
+ * `elsewhere` is the open permits Builders counts that the page does not list: the line says them, so the page's
+ * numbers add up to the name's row on Builders.
+ */
+export function openJobsWords(jobs: readonly ProfileJob[], permits: number, elsewhere = 0): string {
   const cities = new Set(jobs.map((j) => j.city)).size
   const open = `${val('open', String(jobs.length))} open ${pluralNoun('job', jobs.length)}${cities > 1 ? ` in ${val('cities', String(cities))} cities` : ''}`
   const taken = Math.max(0, permits - jobs.length)
-  if (jobs.length === 0) return taken === 0 ? 'No permit in the last twelve months.' : `Nothing open now. A plumbing permit is on each of their ${val('taken', String(taken))} ${pluralNoun('permit', taken)}.`
-  return taken === 0 ? `${open}. No plumbing permit is on any of them.` : `${open}. ${val('taken', String(taken))} more ${taken === 1 ? 'has' : 'have'} a plumbing permit.`
+  if (jobs.length === 0) {
+    if (elsewhere > 0) return `No job is listed here. Builders counts ${val('elsewhere', String(elsewhere))} ${pluralNoun('permit', elsewhere)} with no plumbing permit${taken > 0 ? ` and ${val('taken', String(taken))} with one` : ''}.`
+    return taken === 0 ? 'No permit in the last twelve months.' : `Nothing open now. A plumbing permit is on each of their ${val('taken', String(taken))} ${pluralNoun('permit', taken)}.`
+  }
+  const more = elsewhere > 0 ? ` Builders counts ${val('elsewhere', String(elsewhere))} more with no plumbing permit, not listed here.` : ''
+  return `${taken === 0 ? `${open}. No plumbing permit is on any of them.` : `${open}. ${val('taken', String(taken))} more ${taken === 1 ? 'has' : 'have'} a plumbing permit.`}${more}`
 }
 
 // ---------- the names it files under, and who files ----------
@@ -233,14 +250,15 @@ export type ProfileTile = { key: 'open' | 'share' | 'plumbers' | 'bids'; big: st
  * The four numbers at the top. The share tile leads with dollars; a name whose permits declare
  * nothing leads with its permits, and says why.
  */
-export function profileTiles(row: Pick<BuilderRow, 'bids'>, share: BuilderShare, jobs: number, plumbers: ProfilePlumbers): ProfileTile[] {
+export function profileTiles(row: Pick<BuilderRow, 'bids'>, share: BuilderShare, jobs: number, plumbers: ProfilePlumbers, elsewhere = 0): ProfileTile[] {
   const permitsLine = `of the permits · ${ordinal(share.permitsRank)}`
   const shareTile: ProfileTile =
     share.dollarsShare == null || share.dollarsRank == null
       ? { key: 'share', big: shareWords(share.permitsShare), words: permitsLine, more: 'No value declared on their permits.' }
       : { key: 'share', big: shareWords(share.dollarsShare), words: `of the dollars declared · ${ordinal(share.dollarsRank)}`, more: `${shareWords(share.permitsShare)} ${permitsLine}` }
   return [
-    { key: 'open', big: String(jobs), words: `${pluralNoun('job', jobs)} open now`, more: null },
+    // The tile counts the jobs the page lists. What Builders counts open beside them is said under it (finding 895).
+    { key: 'open', big: String(jobs), words: `${pluralNoun('job', jobs)} open now`, more: elsewhere > 0 ? `${elsewhere} more on Builders, not listed here` : null },
     shareTile,
     plumbers.listed
       ? // The page's own permits name nobody and Builders names one: the tile says the list's count, never *0 plumbers named*.

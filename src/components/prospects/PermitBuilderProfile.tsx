@@ -11,6 +11,7 @@ import {
   filesAs,
   filesAsWords,
   markLine,
+  openElsewhere,
   openJobs,
   openJobsWords,
   ourBidsLine,
@@ -103,7 +104,9 @@ export function PermitBuilderProfile({
   const used = useMemo(() => plumbersUsed(permits ?? [], row), [permits, row])
   const spellings = useMemo(() => filesAsWords(filesAs(row, permits ?? [])), [row, permits])
   const people = useMemo(() => filers(permits ?? []), [permits])
-  const tiles = useMemo(() => profileTiles(row, share, jobs.length, used), [row, share, jobs.length, used])
+  // The open permits Builders counts that are not jobs here: said on the tile and over the list (finding 895).
+  const notListed = openElsewhere(row, jobs.length)
+  const tiles = useMemo(() => profileTiles(row, share, jobs.length, used, notListed), [row, share, jobs.length, used, notListed])
   const tied = ground?.book.tied.get(row.key) ?? []
   const byWord = byWordWords(row)
 
@@ -174,7 +177,7 @@ export function PermitBuilderProfile({
             <section aria-label="Working on now" style={card}>
               <h3 style={heading}>Working on now</h3>
               <div style={{ ...muted, marginBottom: jobs.length > 0 ? 6 : 0 }}>
-                <ValueSentence text={openJobsWords(jobs, permits.length + used.elsewhere)} />
+                <ValueSentence text={openJobsWords(jobs, permits.length + used.elsewhere, notListed)} />
               </div>
               {jobs.map((j) => (
                 <div key={j.id} data-profile-job={j.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--border)' }}>

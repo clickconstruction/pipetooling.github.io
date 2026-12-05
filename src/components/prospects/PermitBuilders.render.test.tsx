@@ -532,8 +532,11 @@ describe('A company’s profile (punch list #465, step 2)', () => {
     await waitFor(() => expect(page.querySelector('[data-profile-tile="open"]')).not.toBeNull())
     expect(within(page).getByText('Ours')).toBeTruthy()
     expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and them4 priced, 1 won in two years, the last on Aug 26.Marked Good by Sam: Pays on time.')
-    expect(within(page).getByRole('region', { name: 'Working on now' }).textContent).toBe('Working on nowNo permit in the last twelve months.')
-    expect(within(page).getByRole('region', { name: 'Who they use' }).textContent).toBe('Who they useNo plumbing permit on any of their jobs yet.')
+    // Builders counts 6 permits and 3 open for the name, and the page's own read holds none of them: the page says the
+    // list's counts, never *No permit* or *No plumbing permit* beside a row that counts them (finding 895).
+    expect(within(page).getByRole('region', { name: 'Working on now' }).textContent).toBe('Working on nowNo job is listed here. Builders counts 3 permits with no plumbing permit and 3 with one.')
+    expect(within(page).getByRole('region', { name: 'Who they use' }).textContent).toBe('Who they useA plumbing permit is on 3 of their jobs, and none names the plumber.')
+    expect((page.querySelector('[data-profile-tile="open"]') as HTMLElement).textContent).toBe('0jobs open now3 more on Builders, not listed here')
   })
 
   it('says so when no permit of the year names the key, and offers the list', async () => {
