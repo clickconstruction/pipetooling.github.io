@@ -32,6 +32,7 @@ import { MissedClockInDoor } from '../components/clock/MissedClockInDoor'
 import TurnawayModal from '../components/jobMode/TurnawayModal'
 import JobReportsModal from '../components/JobReportsModal'
 import AdditionalReportModal from '../components/AdditionalReportModal'
+import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import {
   DASHBOARD_CLOCK_STRIP_SCOPE_KEY,
   readClockStripScopeFromStorage,
@@ -377,6 +378,8 @@ export default function Dashboard() {
     userNames,
     userName,
     loadAssignedSteps,
+    bootFailure,
+    readBootAgain,
   } = useDashboardBoot({ authUserId: authUser?.id })
   /** Mirrors DashboardMyInboxCard’s render gate (reported via onVisibleChange) for the SectionDock entry. */
   const [myInboxDockVisible, setMyInboxDockVisible] = useState(true)
@@ -1881,6 +1884,8 @@ export default function Dashboard() {
           onCounts={setRecentReportCounts}
         />
       </PhoneFold>
+      {/* The boot read's failure says its reason and offers Retry where one helps (finding 950). It was one raw red line. */}
+      <OfflineRetryPanel failure={bootFailure} onRetry={readBootAgain} surface="dashboard-boot" idempotent style={{ marginBottom: '1rem' }} />
       {userError && <p style={{ color: 'var(--text-red-700)', marginBottom: '1rem' }}>{userError}</p>}
 
       {zzTestJobsReadFailed ? (

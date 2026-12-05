@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { fetchDashboardPhase1 } from '../lib/dashboardBootQueries'
+import { fetchDashboardPhase1, readPastStolenLock } from '../lib/dashboardBootQueries'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import { readDashboardBootCache, writeDashboardBootCache } from '../lib/dashboardBootCache'
 import { toLocalDateString } from '../lib/dailyGoalsGate'
 import type { AssignedStep, ChecklistInstance, Step, SubscribedStep } from '../lib/dashboardBootTypes'
@@ -8,6 +9,8 @@ import type { AssignedStep, ChecklistInstance, Step, SubscribedStep } from '../l
 export type UseDashboardBootInput = {
   authUserId: string | undefined
 }
+
+export const DASHBOARD_BOOT_FAILED_WORDS = 'Your Dashboard did not load.'
 
 /**
  * Dashboard phase-1 boot seam (extraction-series refactor; no behavior change).
@@ -22,6 +25,9 @@ export type UseDashboardBootInput = {
  * My Inbox toggle/forward handlers, `userError` via the forward flow) is
  * returned with its setter; as of v2.722 those handlers live in
  * `DashboardMyInboxCard`, which receives the setters as props from the parent.
+ *
+ * A boot read whose sign-in lock was stolen is sent again (finding 950, `readPastStolenLock`). A failure of
+ * the person's own row is kept as `bootFailure`, in plain words, for the retry panel; `readBootAgain` is its Retry.
  */
 export function useDashboardBoot({ authUserId }: UseDashboardBootInput) {
   const [subscribedSteps, setSubscribedSteps] = useState<SubscribedStep[]>([])
@@ -34,6 +40,13 @@ export function useDashboardBoot({ authUserId }: UseDashboardBootInput) {
   const [subscribedLoading, setSubscribedLoading] = useState(true)
   const [userNames, setUserNames] = useState<Set<string>>(new Set())
   const [userName, setUserName] = useState<string | null>(null)
+  const [bootFailure, setBootFailure] = useState<OfflineRecoveryLastError | null>(null)
+  // Each Retry press on the boot's failure reads the boot again.
+  const [bootReads, setBootReads] = useState(0)
+  const readBootAgain = useCallback(() => {
+    setBootFailure(null)
+    setBootReads((n) => n + 1)
+  }, [])
 
   useEffect(() => {
     if (!authUserId) {
@@ -42,6 +55,14 @@ export function useDashboardBoot({ authUserId }: UseDashboardBootInput) {
     }
     let cancelled = false
     setUserError(null)
+    setBootFailure(null)
+    const bootFailed = (error: unknown) => {
+      setBootFailure(recoveryFailureFromError(error, DASHBOARD_BOOT_FAILED_WORDS))
+      setUserLoading(false)
+      setChecklistLoading(false)
+      setAssignedLoading(false)
+      setSubscribedLoading(false)
+    }
     const today = toLocalDateString(new Date())
     const cached = readDashboardBootCache(authUserId, today)
 
@@ -59,16 +80,13 @@ export function useDashboardBoot({ authUserId }: UseDashboardBootInput) {
     }
 
     // Phase 1: shared query module (see dashboardBootQueries.ts); stale cache hydrates above before this resolves.
-    fetchDashboardPhase1(supabase, authUserId, today).then(([userRes, allUsersRes, subsRes, checklistRes]) => {
+    readPastStolenLock(() => fetchDashboardPhase1(supabase, authUserId, today)).then(([userRes, allUsersRes, subsRes, checklistRes]) => {
       if (cancelled) return
 
       const { data: userData, error: userErr } = userRes
       if (userErr) {
-        setUserError(userErr.message)
-        setUserLoading(false)
-        setChecklistLoading(false)
-        setAssignedLoading(false)
-        setSubscribedLoading(false)
+        // The reason in plain words on the retry panel (finding 950). It was the raw message, one red line.
+        bootFailed(userErr)
         return
       }
 
@@ -255,9 +273,11 @@ export function useDashboardBoot({ authUserId }: UseDashboardBootInput) {
       }
 
       void Promise.all([loadSubscribed(), loadAssigned()]).catch(() => {})
+    }, (thrown: unknown) => {
+      if (!cancelled) bootFailed(thrown)
     })
     return () => { cancelled = true }
-  }, [authUserId])
+  }, [authUserId, bootReads])
 
   /** Full reload of assigned steps; used by the workflow-step action handlers after start/complete/reject/skip. */
   const loadAssignedSteps = useCallback(async () => {
@@ -355,5 +375,7 @@ export function useDashboardBoot({ authUserId }: UseDashboardBootInput) {
     userNames,
     userName,
     loadAssignedSteps,
+    bootFailure,
+    readBootAgain,
   }
 }
