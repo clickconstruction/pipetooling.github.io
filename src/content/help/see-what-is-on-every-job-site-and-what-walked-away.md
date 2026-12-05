@@ -334,4 +334,4 @@ Open the search box at the top of the app and type a stencil, a part or a place.
 
 Open **Materials** and press **On site**. Type a part, its maker or a stencil in **Find a part or a box on any job**. Each row names the box, its job and how many are on hand. Press **Open the job** to go to that job's page.
 
-A label the camera cannot read has a code printed under it. Press **Scan a label** at the right end of the tabs and type the eight characters. On a phone it is the first icon beside **Track**. Press {{button:blue|Open the box}} and the box opens on the phone screen.
+A label the camera cannot read has a code printed under it. Press **Scan a label** at the right end of the tabs and type the eight characters. A code uses the numbers 0 to 9 and the letters A to F. A letter O typed for a zero is read as the zero. On a phone it is the first icon beside **Track**. Press {{button:blue|Open the box}} and the box opens on the phone screen.

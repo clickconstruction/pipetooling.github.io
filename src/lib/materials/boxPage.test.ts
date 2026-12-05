@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { APP_SETTINGS_KEY_PHYSICAL_INVOICE_ISSUER_V1 } from '../appSettingsKeys'
 import { BOX_PAGE_COMPANY_KEY, BOX_PAGE_LOCKED_WORDS, BOX_PAGE_BID_SUBJECT, BOX_PAGE_KNOW_LINE_ES, BOX_PAGE_SIGN_IN_ERROR, BOX_PAGE_WEBSITE, boxPageAsksInside, boxPageBidHref, boxPageBidWords, boxPageCallHref, boxPageCode, boxPageCodeWords, boxPageCompanyEmail, boxPageCompanyPhone, boxPageEmail, boxPageKnowLine, boxPageMailHref, boxPageNameWords, boxPageOursWords, boxPageSheet, boxPageDayWords, boxPageDialNumber, boxPageEarlyAnswer, boxPageNoun, boxPageOfficePhone, boxPagePath, boxPagePlate, boxPageStickerAnswer, boxPageTextHref, boxPageTextWords, boxPageView, boxPageWorkWords, buildBoxPagePayload, parseBoxPageResponse } from './boxPage'
-import { typedCodeWords } from './boxPageMemory'
+import { plainWordsFailures } from '../plainWords'
+import { readTypedCode, TYPED_CODE_NOT_A_CODE_WORDS, TYPED_CODE_SHORT_WORDS, typedCodeSlip, typedCodeWords } from './boxPageMemory'
 import { labelPlate } from './labels'
 
 const CONTAINER = { id: '4f2a9c18-1111-4222-8333-444455556666', label: 'B3', kind: 'cage', retired_at: null, code: '4F2A9C18' }
@@ -36,6 +37,30 @@ describe('the box page code', () => {
     expect(boxPageCodeWords('4F2A9C18')).toBe('4F2A-9C18')
     expect(boxPagePath('4F2A9C18')).toBe('/b/4f2a9c18')
     expect(typedCodeWords('4f2a9c')).toBe('4F2A-9C')
+  })
+
+  it('reads a letter typed for a digit as the digit, since no code holds an O, an I or an L (finding 897)', () => {
+    // The walker's code: a letter O where the label prints a zero.
+    expect(typedCodeWords('1a2b3c4o')).toBe('1A2B-3C40')
+    expect(readTypedCode('1A2B-3C4O')).toEqual({ kind: 'code', code: '1A2B3C40' })
+    expect(readTypedCode('la2b 3c4i')).toEqual({ kind: 'code', code: '1A2B3C41' })
+    expect(readTypedCode('OOOO-OOOO')).toEqual({ kind: 'code', code: '00000000' })
+    // What the page opens is a code by the function's own rule.
+    expect(boxPageCode('1A2B3C40')).toBe('1A2B3C40')
+  })
+
+  it('tells too few characters from a character no code uses, each with its own sentence (finding 897)', () => {
+    expect(readTypedCode('')).toEqual({ kind: 'empty' })
+    expect(readTypedCode('4f2a9c')).toEqual({ kind: 'short' })
+    expect(readTypedCode('4F2A9C1G')).toEqual({ kind: 'not_a_code' })
+    expect(readTypedCode('ZZNOCODE')).toEqual({ kind: 'not_a_code' })
+    expect(typedCodeSlip({ kind: 'short' })).toBe(TYPED_CODE_SHORT_WORDS)
+    expect(typedCodeSlip({ kind: 'empty' })).toBe(TYPED_CODE_SHORT_WORDS)
+    expect(typedCodeSlip({ kind: 'not_a_code' })).toBe(TYPED_CODE_NOT_A_CODE_WORDS)
+    expect(typedCodeSlip({ kind: 'code', code: '4F2A9C18' })).toBeNull()
+    // All eight typed is never told to type all eight.
+    expect(TYPED_CODE_NOT_A_CODE_WORDS).not.toContain('all eight')
+    for (const w of [TYPED_CODE_SHORT_WORDS, TYPED_CODE_NOT_A_CODE_WORDS]) expect(plainWordsFailures(w), w).toEqual([])
   })
 })
 

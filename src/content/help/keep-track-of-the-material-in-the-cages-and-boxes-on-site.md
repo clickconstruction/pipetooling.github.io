@@ -162,7 +162,7 @@ A printed label carries a code. Point your camera at it and the box opens. A lab
 
 A label printed before November 11, 2026 can open a web search on an iPhone. Print that label again and the new one opens the box. Until then, type its code with **Scan a label**.
 
-A label the camera cannot read still opens. Tap **Scan a label** beside the search and type the eight characters under the code. Tap {{button:blue|Open the box}}. A box on another job opens on that job. A sticker's code works the same way. The sticker's box opens, or a reserved sticker opens the sheet that puts it on a box.
+A label the camera cannot read still opens. Tap **Scan a label** beside the search and type the eight characters under the code. A code uses the numbers 0 to 9 and the letters A to F. A letter O typed for a zero is read as the zero. Tap {{button:blue|Open the box}}. A box on another job opens on that job. A sticker's code works the same way. The sticker's box opens, or a reserved sticker opens the sheet that puts it on a box.
 
 To print one box's label, open the box, tap **More** and tap **Print the label**. The label window opens right there. A whole job's labels print from Materials, with **Print labels** at the right end of the tabs. On a phone, press the **Print** icon beside **Track** there. The office, an estimator, a primary and a superintendent have that press.
 
