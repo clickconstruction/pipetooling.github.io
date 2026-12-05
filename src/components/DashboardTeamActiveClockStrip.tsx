@@ -36,7 +36,7 @@ import { recordHoursApproved, type HoursApprovedSurface } from '../lib/hoursAppr
 import { supabase } from '../lib/supabase'
 import { countDistinctJobsPerAssignee } from '../lib/currentlyInDispatchCounts'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
-import { denverCalendarDayKey, getDefaultWeekRange, todayYmdInAppTz } from '../utils/dateUtils'
+import { denverCalendarDayKey, getDefaultWeekRange, todayYmdInAppTz, formatDenverTimeOnly } from '../utils/dateUtils'
 import { useUserReviewModal } from '../contexts/UserReviewModalContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext'
@@ -80,7 +80,11 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 const EMPTY_JOBS_WORKED_TODAY_REPORT_KEYS: ReadonlySet<string> = new Set<string>()
 const EMPTY_JOBS_WORKED_TODAY_REPORT_ID_BY_KEY: ReadonlyMap<string, string> = new Map<string, string>()
 
-const timeOpts: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
+/**
+ * A session's clock in or clock out on the strip, in the company's time zone (finding 888). The Clock sessions table
+ * under the strip, the gap line and the clock bar all read the company's clock, so the strip does too.
+ */
+const stripClockTime = (at: string | Date): string => formatDenverTimeOnly(new Date(at).getTime())
 
 function findTodaySessionInStrip(
   rows: readonly ClockedInTodayStripRow[],
@@ -980,11 +984,11 @@ export function DashboardTeamActiveClockStrip({
       if (!s) continue
       const st = stripApproveStatusForSession(s, optimisticStripApprovedIds)
       if (st === 'open') return null
-      const tIn = new Date(s.clocked_in_at).toLocaleTimeString(undefined, timeOpts)
+      const tIn = stripClockTime(s.clocked_in_at)
       const openS = s.clocked_out_at == null
       const timeRangeLabel = openS
         ? `${tIn} - Open`
-        : `${tIn} - ${new Date(s.clocked_out_at!).toLocaleTimeString(undefined, timeOpts)}`
+        : `${tIn} - ${stripClockTime(s.clocked_out_at!)}`
       return stripActionsPayloadFromSession(
         s,
         stripClockedInTodayDisplayLabel(row, authUserId),
@@ -1671,7 +1675,7 @@ export function DashboardTeamActiveClockStrip({
                 : shortJb ?? (s.job_ledger_id ? 'Job' : s.bid_id ? 'Bid' : null)
               const titleText = synthetic ? 'On schedule; session sync may follow' : fullJobBid ?? linkText ?? undefined
               const elapsedStr = formatElapsedOpen(s.clocked_in_at, nowMs)
-              const inStr = inDate.toLocaleTimeString(undefined, timeOpts)
+              const inStr = stripClockTime(inDate)
               const cr = s as ClockSessionRow
               const sessionInCell = (
                 <>
@@ -2099,7 +2103,7 @@ export function DashboardTeamActiveClockStrip({
                           )}
                           <span style={{ ...stripClockStripSummaryPipeTime, whiteSpace: 'nowrap' }}>
                             {' | '}
-                            {new Date(row.firstClockedInAt).toLocaleTimeString(undefined, timeOpts)}
+                            {stripClockTime(row.firstClockedInAt)}
                           </span>
                         </td>
                       </tr>
@@ -2139,7 +2143,7 @@ export function DashboardTeamActiveClockStrip({
                                   <caption style={srOnly}>{`Today’s sessions for ${rowLabel}`}</caption>
                                   <tbody>
                                     {row.todaySessions.map((s, idx) => {
-                                      const tIn = new Date(s.clocked_in_at).toLocaleTimeString(undefined, timeOpts)
+                                      const tIn = stripClockTime(s.clocked_in_at)
                                       const open = s.clocked_out_at == null
                                       const sec = sessionDurationSeconds(s.clocked_in_at, s.clocked_out_at, nowMs)
                                       const dur = formatDurationFromSeconds(sec)
@@ -2158,7 +2162,7 @@ export function DashboardTeamActiveClockStrip({
                                       )
                                       const timeRangeLabel = open
                                         ? `${tIn} - Open`
-                                        : `${tIn} - ${new Date(s.clocked_out_at!).toLocaleTimeString(undefined, timeOpts)}`
+                                        : `${tIn} - ${stripClockTime(s.clocked_out_at!)}`
                                       return (
                                         <tr key={s.id || `${s.user_id}-${s.clocked_in_at}-${idx}`}>
                                           <td style={clockedInTodayDetailCell}>
@@ -2255,10 +2259,7 @@ export function DashboardTeamActiveClockStrip({
                                                         locationSource={s.clock_out_location_source ?? null}
                                                         baseStyle={clockedInTodaySessionTimeText}
                                                       >
-                                                        {new Date(s.clocked_out_at!).toLocaleTimeString(
-                                                          undefined,
-                                                          timeOpts,
-                                                        )}
+                                                        {stripClockTime(s.clocked_out_at!)}
                                                       </StripClockTimeMapButton>
                                                       {'•'}
                                                       <span style={clockedInTodaySessionTimeText}>{dur}</span>
@@ -2732,10 +2733,7 @@ export function DashboardTeamActiveClockStrip({
                                   <span style={srOnly}>{`Sessions on ${job.label}`}</span>
                                   <div style={jobsWorkedTodaySessionList}>
                                     {job.sessions.map((s, idx) => {
-                                      const tIn = new Date(s.clocked_in_at).toLocaleTimeString(
-                                        undefined,
-                                        timeOpts,
-                                      )
+                                      const tIn = stripClockTime(s.clocked_in_at)
                                       const open = s.clocked_out_at == null
                                       const sec = sessionDurationSeconds(
                                         s.clocked_in_at,
@@ -2749,7 +2747,7 @@ export function DashboardTeamActiveClockStrip({
                                       )
                                       const timeRangeLabel = open
                                         ? `${tIn} - Open`
-                                        : `${tIn} - ${new Date(s.clocked_out_at!).toLocaleTimeString(undefined, timeOpts)}`
+                                        : `${tIn} - ${stripClockTime(s.clocked_out_at!)}`
                                       const personName = stripPersonDisplayName(s)
                                       const memo = (s.notes ?? '').trim()
                                       return (
@@ -2882,10 +2880,7 @@ export function DashboardTeamActiveClockStrip({
                                                   locationSource={s.clock_out_location_source ?? null}
                                                   baseStyle={jobsWorkedTodaySessionTimeText}
                                                 >
-                                                  {new Date(s.clocked_out_at!).toLocaleTimeString(
-                                                    undefined,
-                                                    timeOpts,
-                                                  )}
+                                                  {stripClockTime(s.clocked_out_at!)}
                                                 </StripClockTimeMapButton>
                                               </>
                                             )}
