@@ -161,6 +161,16 @@ The window on a day that holds a bid is steps 3 to 7 of v2.9217's look. Those ne
 
 **The look, after the deploy.** Read only, on a pane whose time zone is not the company's: one session reads the same clock in and clock out in the day view, in the Clock sessions table under it and in the day's audit.
 
+## Finding 893, mended in v2.9365
+
+**What the walker read (2026-12-05, on the live site, as the sample estimator).** A gap of 90 seconds, from 11:33:57 PM to 11:35:27 PM. The line on People → Hours and the strip in the day view both read *off the clock 11:33 PM to 11:35 PM · 1 min*: two times two minutes apart, and a length of one.
+
+**Why.** The two times drop their seconds. The length was rounded from the seconds between the two instants.
+
+**The mend.** The length is counted between the two clock minutes the line writes (`gapClockMinutes` in `sessionGaps.ts`). The walker's gap reads *2 min*. No time is stored or paid differently.
+
+**The look, after the deploy.** As a sample account by View as, with the live-write slot: a break that crosses two minute edges in under two minutes, read on People → Hours and in the day view, then taken back. It is in `docs/recent-features/v2.9365.md`.
+
 ## How to verify
 
 Step 1, on the live site, on a ZZ Test person who clocks by the hour, with the live-write slot:
