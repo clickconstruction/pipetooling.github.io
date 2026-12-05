@@ -3,6 +3,7 @@ import {
   addBusinessDays,
   buildMoneyInWeek,
   checkNumberWords,
+  paymentCheckNumber,
   dayColumnLabel,
   dayWord,
   isCustomerDeposit,
@@ -502,6 +503,42 @@ describe('a pending deposit and the bank’s own day (punch list #437, piece 2)'
     expect(checkNumberWords('0')).toBe('0')
     expect(checkNumberWords('')).toBeNull()
     expect(checkNumberWords(null)).toBeNull()
+  })
+
+  // Finding 962: a payment applied from a bank deposit carries the bank's own id as its reference, and the chip read
+  // *Landed · check #* and all 36 characters of it. The id below is made up, in the bank's shape.
+  const BANK_ID = '0a1b2c3d-4e5f-11f0-a1b2-0c1d2e3f4a5b'
+
+  it('reads a typed reference as a check’s number and an id as none (finding 962)', () => {
+    expect(paymentCheckNumber('4417')).toBe('4417')
+    expect(paymentCheckNumber(' 3310A ')).toBe('3310A')
+    expect(paymentCheckNumber(BANK_ID)).toBeNull()
+    expect(paymentCheckNumber(BANK_ID.toUpperCase())).toBeNull()
+    expect(paymentCheckNumber('')).toBeNull()
+    expect(paymentCheckNumber(null)).toBeNull()
+  })
+
+  it('says Landed · check, with no number, for a landed check whose reference is the bank’s id', () => {
+    const view = buildMoneyInWeek(
+      input({
+        payments: [payment({ paymentId: 'p1', usd: 150, paymentType: 'checkDeposit', referenceNumber: BANK_ID, bankTransactionId: 'm1' })],
+        linkedDeposits: new Map([['m1', { postedYmd: TODAY, kind: 'checkDeposit' }]]),
+      }),
+    )
+    const row = view.days.flatMap((d) => d.rows).find((r) => r.key === 'landed:p1')
+    expect(row?.tag).toBe('Landed · check')
+    expect(row?.reference).toBeNull()
+  })
+
+  it('does not hide the number the bank read behind a reference that is an id', () => {
+    const view = buildMoneyInWeek(input({ unlinked: [unlinked({ paymentId: 'u1', usd: 4980, referenceNumber: BANK_ID })], deposits: [deposit({ mercuryTransactionId: 'p1', checkNumber: '03310' })] }))
+    const bank = view.days.flatMap((d) => d.rows).find((r) => r.kind === 'bank')
+    expect(bank?.reference).toBe('3310')
+    expect(bank?.sub.startsWith('check #3310 · ')).toBe(true)
+    const drawer = buildMoneyInWeek(input({ unlinked: [unlinked({ paymentId: 'u2', referenceNumber: BANK_ID })] }))
+    const inDrawer = drawer.drawer.rows.find((r) => r.key === 'drawer:u2')
+    expect(inDrawer?.reference).toBeNull()
+    expect(inDrawer?.sub.startsWith('check · recorded ')).toBe(true)
   })
 
   it('writes each ending of the line', () => {
