@@ -33,7 +33,7 @@ import {
 import { openHtmlPreviewWindow, openHtmlPrintWindow } from '../../lib/jobsDocuments/printWindow'
 import { fileSentCopy, printAndFile } from '../../lib/sent/sentCopiesIo'
 import { lienAffidavitPrintPaper, lienNoticePrintFields, lienPrintSourceSnapshot } from '../../lib/jobs/lienPrintSworn'
-import { LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
+import { LIEN_AFFIDAVIT_TAB_HELD_SELECTOR, LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, lienReleaseTabSpot } from '../../lib/jobs/lienWindowNextStep'
 import { lienWindowPrintNote } from '../../lib/jobs/lienWindowPrintNote'
 import type { LienTimelineNoticeState } from '../../lib/jobs/lienTimeline'
 import { LIEN_HELP_STYLES, lienHelpCoverSheetHtml, lienHelpGuideCopyHtml, lienHelpNoticeMailBy, lienHelpNoticeSheetHtml, lienHelpPaperFromFields, lienHelpPrintHtml, type LienHelpNotice } from '../../lib/jobs/lienHelpSheet'
@@ -437,12 +437,13 @@ export default function LienFilingTabs({
     landUndo.current?.()
     landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_RELEASE_TAB_SPOT_SELECTOR[releaseSpot]))
   }, [landRelease, activeTab, releaseSpot])
-  // The head's affidavit step (v2.9230, finding 820) lands the same way, on the paper's own presses.
+  // The head's affidavit step (v2.9230, finding 820) lands the same way, on the paper's own presses. A paper held by
+  // its checks draws none of them, so the press lands on the first check that is not met (finding 891).
   useEffect(() => {
     if (!landAffidavit || activeTab !== 'affidavit' || affidavitLandedAt.current === landAffidavit.at) return
     affidavitLandedAt.current = landAffidavit.at
     landUndo.current?.()
-    landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR))
+    landUndo.current = landOnWhenThere(() => document.querySelector<HTMLElement>(LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR) ?? document.querySelector<HTMLElement>(LIEN_AFFIDAVIT_TAB_HELD_SELECTOR))
   }, [landAffidavit, activeTab])
 
   // The desk holds this job's approved notice (v2.7516): this tab's print is a new, unsigned copy, and the tab says which paper to print.
@@ -1829,7 +1830,7 @@ export default function LienFilingTabs({
           <div style={{ border: '1px solid var(--border-strong)', background: 'var(--bg-amber-tint)', borderRadius: 8, padding: '0.55rem 0.7rem', marginBottom: '0.8rem' }}>
             <div style={{ fontSize: '0.75rem', fontWeight: 800, marginBottom: '0.35rem' }}>Before this affidavit can be generated</div>
             {affidavitGates.map((g, i) => (
-              <div key={i} style={{ fontSize: '0.75rem', margin: '0.15rem 0', color: g.ok ? 'var(--text-green-700)' : 'var(--text-amber-700)', fontWeight: g.ok ? 500 : 700 }}>
+              <div key={i} data-lien-affidavit-check={g.ok ? 'met' : 'unmet'} style={{ fontSize: '0.75rem', margin: '0.15rem 0', color: g.ok ? 'var(--text-green-700)' : 'var(--text-amber-700)', fontWeight: g.ok ? 500 : 700 }}>
                 {g.ok ? '✓' : '✗'} {g.label}
               </div>
             ))}
