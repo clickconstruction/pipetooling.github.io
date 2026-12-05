@@ -28,6 +28,7 @@ import {
 import { closeWeekStillRunning, MONEYFILL_WEEK_PARAM, parseCloseWeekParam } from '../lib/closeWeekAnchor'
 import { WEEK_CLOSE_OPENED_CONTROL, weekCloseOpenedTarget } from '../lib/quickfill/closeWeekChip'
 import { recordNavClick } from '../lib/navClickTelemetry'
+import { MONEYFILL_WEEK_ARROW } from '../lib/moneyfillWeekArrows'
 import {
   NONCARD_QUEUE_WINDOW_DAYS,
   noncardQueueTotalOutflow,
@@ -105,6 +106,8 @@ export default function Moneyfill() {
     color: 'var(--text-700)',
     fontSize: '0.8125rem',
   }
+  // The two week arrows grow to a fingertip on a phone (finding 961).
+  const weekArrowStyle: React.CSSProperties = { ...navBtnStyle, ...MONEYFILL_WEEK_ARROW }
 
   return (
     <div style={{ padding: '1.5rem', maxWidth: 1200, margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
@@ -123,10 +126,10 @@ export default function Moneyfill() {
               </span>
             ) : null}
           </h2>
-          <button type="button" aria-label="Previous week" style={navBtnStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, -7))}>
+          <button type="button" aria-label="Previous week" style={weekArrowStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, -7))}>
             ‹
           </button>
-          <button type="button" aria-label="Next week" style={navBtnStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, 7))}>
+          <button type="button" aria-label="Next week" style={weekArrowStyle} onClick={() => setWeekMonday((m) => addDaysYmd(m, 7))}>
             ›
           </button>
           <span style={{ marginLeft: 'auto', fontSize: '0.8125rem', color: 'var(--text-muted)' }} role="status">
