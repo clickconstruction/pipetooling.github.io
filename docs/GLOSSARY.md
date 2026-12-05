@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-04
+last_updated: 2026-12-05
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -2392,6 +2392,7 @@ A line is **read here** when the page gives its reader a read, and since v2.9321
 Since v2.9324 two lines of the Sales band are read here too (`consoleSales.ts`): **GCs to call** is the builders with a promised call that is due (`bidFollowupsDue`), and **papers waiting on a signature** is, since v2.9357, what Documents → Agreements counts under **Job contracts** and **Waiting on a signature** (`countAgreementsWaitingOrThrow`), with a door that opens the tab on those two chips (`agreementsPickHref`, finding 886).
 Since v2.9326 two lines of the Market band are read here (`consoleMarket.ts`): **price requests to chase** is the price requests past the date asked for with nothing in (`loadPriceRequestsLate`), and **robot bids to audit** is the robot bids a person can judge now (`loadBidAuditsPending`).
 Since v2.9328 one line of the Build band is read here (`consoleBuild.ts`): **time cards to approve** is the closed clock sessions that wait on approval (`count_pending_clock_session_approvals`).
+Since v2.9354 every count on the page, a tile's, a band's two totals, a step's and a hand-off's, is said by `countSaid` (`consoleLoad.ts`) with its thousands grouped (finding 885).
 Since v2.9359 a tile's oldest wait opens *Of the lines that say how long* when a counted line with something on it states no day (`noDay` in `consoleTiles`, `oldestWords`, finding 887).
 Since v2.9340 **answers to chase** is read here too: the submittals shared three days or more that nobody has opened since (`loadSubmittalNudgeOrThrow`, the `unopened` count of `summarizeSubmittalNudge`).
 Since v2.9330 one line of the Collect band is read here (`consoleCollect.ts`): **releases owed** is the conditional lien releases whose money has landed and whose unconditional release is not issued (`loadLienReleasesOwed`).
@@ -6921,6 +6922,7 @@ the addresses keep `?tab=deadlines`);
 Monthly notices, Lien affidavits and Retainage notices are a second row under By paper, and since **v2.7219** By job is a fourth view beside it (the row read Notices, Affidavits, Retainage and Timeline until then;
 `?tab=timeline` still opens it).
 Since **v2.7784** a computer's tabs for the three read **Date · Paper · Job** (`lienDeskViewTab`), each still named By date, By paper and By job to a screen reader, in its hover hint, on a phone and in the guides.
+Since v2.9337 (punch list #460) **Date** leads with To do's own rows by the day, under *Start here*: a section a day, *Today*, *This week*, *By* the next legal day, *Later*, *The day has passed* and *No legal day* (`groupLienNextUpByDay`, `LienDeskNextUp`'s `byDate`), above the three levels the tab has.
 Since **v2.7789** the three paper tabs sit on the title line, between the views and the tools, on a computer whose measured title line holds them (`lienDeskPapersFit`), and lead the second row where it does not and on a phone.
 Since **v2.4718** a gate's section is a row (number · label column · the fact with its doors first · one muted line) that folds on a clear job behind its cell or *More details ∨* (the press's name since v2.7423, when it also moved up under the last open row), and gate 3 is one line (`propertyKindLine`) whose *Change ›* opens the kind switch with `propertyKindSwitchWarning` — two clicks to switch, on purpose.
 **The pay offer** (**v2.4713**): when the leader approves a § 53.056 notice, a box above the footer (`LienOfferBox`) offers a discount on each enclosed Stripe bill paid in full by a day — 10% and 14 days after mailing by default, never later than a week before the affidavit must be filed (`lienPayOffer.ts`;
@@ -7228,7 +7230,8 @@ A lien whose bills read paid by a check that has not cleared stands on a fourth 
 Since v2.8735 (punch list #437, call 4) only a leader, a controller or a dev is offered that press on a check that has not cleared (`canActBeforeCheckClears` in `checkCleared.ts`), and anyone else reads who can.
 Since v2.9264 the press with money still open is the office's, the assistant included (`canOverrideRelease`), and it opens the override's window, while the typed reason on a check that has not cleared stays with the three.
 The check pane does not record a check the bank holds and has not cleared, and a place says when **a check for exactly what pays its liens off** is at the bank and when it is ready to record.
-Since v2.9344 (punch list #437, piece 3) a **held check** has a record of its own, `held_checks` with one `held_check_lines` row a bill it is held for, written by `hold_check_for_bills`, `let_held_check_go` and `pair_held_check`, and no screen reads it yet.
+Since v2.9344 (punch list #437, piece 3) a **held check** has a record of its own, `held_checks` with one `held_check_lines` row a bill it is held for, written by `hold_check_for_bills`, `let_held_check_go` and `pair_held_check`, and no screen read it until v2.9350.
+Since v2.9351 (`20261204171800_held_check_accounts_receivable.sql`) a deposit under a live hold leaves Accounts Receivable's list and count as a closed one does, and the apply and a bill's own payment press (`mark_invoice_paid`) take what a live hold keeps for a bill out of what the bill has open.
 Since v2.9348 a held check is **counted** when the bank has posted its deposit and its day has come (`_held_check_count_day`): one payment a held line, dated that day, while a check that **came back** ends its hold with nothing counted and one the bank could not read goes back **in the drawer** with its hold.
 Since v2.9265 (punch list #477) a deposited check's **wait** ends seven days from the day the bank shows the deposit, or on the bank's own day when that is later (`checkWaitEndsYmd`), and a check the bank shows no deposit of never clears by the calendar.
 Since v2.9350 (punch list #437, piece 3) the Dashboard's **Checks** card says *A check is at the bank* for a check deposit nobody has held, with what it **fits**, the open bills that come to it to the cent (`heldCheckFit` in `heldCheck.ts`), and **Hold it for these N bills**.

@@ -4,7 +4,7 @@ The record of a held check, and the three functions that write it. Punch list #4
 
 Today a paper check typed on a bill counts the moment it is saved. Card #437 holds a check for its bills from the day it comes and counts it only once the bank has made it good. This file is the record of a hold and nothing else.
 
-**It is additive whole.** No table, policy, trigger or function that exists is changed. No screen calls these functions yet. Nothing here counts a check: no payment is written, no bill or job is marked paid, and nothing reads a hold to decide whether a bill is chased, a lien is released or a deposit is offered in Accounts Receivable. The count is a migration of its own, and it is not this one.
+**It is additive whole.** No table, policy, trigger or function that exists is changed. No screen called these functions until v2.9350, whose Dashboard **Checks** card and Needs you line call the three presses (`src/lib/jobs/heldCheckIo.ts`). Nothing here counts a check: no payment is written, no bill or job is marked paid, and nothing reads a hold to decide whether a bill is chased, a lien is released or a deposit is offered in Accounts Receivable. The count is a migration of its own, and it is not this one.
 
 ## The tables
 
@@ -80,7 +80,7 @@ The reason a bank row cannot take a hold, or NULL. Read by the two functions abo
 ## What is not here, and what that means
 
 - **The count.** A trigger on `mercury_transactions`, a daily run and the payments it writes are the next migration. It touches the bank's table and writes money, so it is opened for Taunya and not armed by a session.
-- **Accounts Receivable does not know a deposit is held.** Its list, its count and its apply read nothing here. With no screen calling `hold_check_for_bills`, no hold exists, so nothing differs today. The screens that make a hold wait for that change, or the count must leave a line held when its deposit was applied another way.
+- **Accounts Receivable did not know a deposit is held until `20261204171800_held_check_accounts_receivable.sql` (v2.9351).** Until that file its list, its count and its apply read nothing here. Since it a deposit under a live hold leaves the list and the count, and the apply and the bill's own payment press refuse what a hold keeps. The screens that make a hold (v2.9350) merged after it.
 - **A bill does not know it is held.** *Record payment*, the chase list, the statements, the customer's page and the lien lists read nothing here. Those are pieces 4 and 5.
 
 ## Bed
@@ -91,7 +91,7 @@ Docker is down on the office Mac, so the bed's first run on the real schema is C
 
 ## Push
 
-Nothing on `main` calls a name this file creates, so the push owes no client and no client owes the push. Additive: two tables, seven indexes, two policies and four functions. The only locks on tables that exist are the brief ones the foreign keys take on `mercury_transactions`, `jobs_ledger`, `jobs_ledger_invoices`, `jobs_ledger_payments` and `users`, under a 3 second timeout: a push that meets a busy table fails fast and is tried again.
+Nothing on `main` called a name this file creates at its push, so the push owed no client and no client owed the push. Additive: two tables, seven indexes, two policies and four functions. The only locks on tables that exist are the brief ones the foreign keys take on `mercury_transactions`, `jobs_ledger`, `jobs_ledger_invoices`, `jobs_ledger_payments` and `users`, under a 3 second timeout: a push that meets a busy table fails fast and is tried again.
 
 To undo: drop the four functions, then `held_check_lines`, then `held_checks`. Nothing else was changed.
 

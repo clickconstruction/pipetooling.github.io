@@ -42,6 +42,6 @@ Never treat a naive `time` column as UTC. Avoid `new Date(year, monthIndex, day,
 
 - **Calendar weeks, “today,” `YYYY-MM-DD` in Chicago:** [`src/utils/dateUtils.ts`](../src/utils/dateUtils.ts).
 - **Naive schedule `HH:MM[:SS]` strings (labels):** [`src/lib/jobScheduleChicago.ts`](../src/lib/jobScheduleChicago.ts) (e.g. `scheduleFormatWindow`).
-- **A clock session's times:** drawn in `APP_CALENDAR_TZ` with `formatDenverTimeOnly`, never in the device's zone, so a session's row, the gap line beside it and the clock bar read one clock on every device.
+- **A clock session's times:** drawn in `APP_CALENDAR_TZ` with `formatDenverTimeOnly`, never in the device's zone, so a session's row, the gap line beside it and the clock bar read one clock on every device. Six screens are held to it by `src/lib/clock/hoursScreensCompanyClock.test.ts` (the Clock sessions table, the clock strip, the day's audit, the unassigned hours, the map of who is clocked in and the Dashboard's My Team, v2.9353 and v2.9355), and a new screen that draws a session's times joins that list.
 
 SQL migrations and RPCs may embed `'America/Chicago'` for `timezone()` / defaults; that is expected and not checked by `check:timezone` (script scopes app + Edge TS only).

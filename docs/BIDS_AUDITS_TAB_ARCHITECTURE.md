@@ -8,7 +8,7 @@ covers:
   - src/components/bids/BidsAuditsTab.tsx
 mapped_at: 7379b248f
 audience: Developers, AI Agents
-last_updated: 2026-10-09
+last_updated: 2026-12-05
 ---
 
 > **Line numbers are as of `7379b248f`** (the `mapped_at` commit) and drift with every edit — search the symbol named beside each range. Regenerate the fact sheet with `npm run map -- src/components/bids/BidsAuditsTab.tsx`. 28 commits in 90 days.
@@ -180,7 +180,7 @@ Verification per step: `npm run typecheck && npm run lint && npm test`, behavior
 
 ## Hazards
 
-- **The seal (shadow anchoring):** before our own bid goes out, nothing of the robot's or of ours may show. Four places hold it: `refValue` is null for an unsent reference (249); the priced rows are never read for a sealed audit (513); the door cannot open one (489); the host draws no card for one (1489). A sealed row in the queue still calls `openCard` — it is the host that refuses.
+- **The seal (shadow anchoring):** before our own bid goes out, nothing of the robot's or of ours may show. Four places hold it: `refValue` is null for an unsent reference (249); the priced rows are never read for a sealed audit (513); the door cannot open one (489); the host draws no card for one (1489). A sealed row in the queue still calls `openCard` — it is the host that refuses. Since v2.9338 the tables hold it too: the restrictive read policy `robot_copy_seal` answers no count row, price or note of a copy whose bid has no `bid_date_sent` and whose run is not scored (`sealed_robot_copy_ids()`, `docs/ACCESS_CONTROL.md` → *A robot's own copy of a bid*), so a read of a sealed copy's rows comes back empty where the page alone held it before.
 - **Every write blanks the page:** `insertNote` and `setAuditStatus` end in `load()`, which sets `loading` true, and line 1404 draws *Loading audits…* in place of the grid. The card is unmounted and redrawn after each note, answer and verdict. Its state survives only because it lives in the tab, keyed by audit id — an `AuditCard` that owns `verdictDraft`, `composer` or `cardFolds` would lose them on every post.
 - **Verdicts are remembered for the session only:** `verdictPosted`, `aliasAnswer` and `rowJudgments` are never rebuilt from `bid_audit_notes`. After a tab change or a reload a judged difference offers its buttons again. `verdictPosted` is set before the insert returns, so a failed post still shows ✓.
 - **👍 writes nothing:** in the fallback list `rowJudgments` is local; only 🚩 leads to a note (by prefilling the composer).
