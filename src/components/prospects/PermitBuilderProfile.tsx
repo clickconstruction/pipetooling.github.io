@@ -99,7 +99,8 @@ export function PermitBuilderProfile({
   const { askFor, checkingId, checkFact } = useBuilderAskFor(row.key, name, undefined, readAgain)
 
   const jobs = useMemo(() => (permits ? openJobs(permits, todayYmd) : []), [permits, todayYmd])
-  const used = useMemo(() => plumbersUsed(permits ?? []), [permits])
+  // The row is Builders' own count, which reads history too: the plumbing permits the page does not hold come from it (finding 895).
+  const used = useMemo(() => plumbersUsed(permits ?? [], row), [permits, row])
   const spellings = useMemo(() => filesAsWords(filesAs(row, permits ?? [])), [row, permits])
   const people = useMemo(() => filers(permits ?? []), [permits])
   const tiles = useMemo(() => profileTiles(row, share, jobs.length, used), [row, share, jobs.length, used])
@@ -173,7 +174,7 @@ export function PermitBuilderProfile({
             <section aria-label="Working on now" style={card}>
               <h3 style={heading}>Working on now</h3>
               <div style={{ ...muted, marginBottom: jobs.length > 0 ? 6 : 0 }}>
-                <ValueSentence text={openJobsWords(jobs, permits.length)} />
+                <ValueSentence text={openJobsWords(jobs, permits.length + used.elsewhere)} />
               </div>
               {jobs.map((j) => (
                 <div key={j.id} data-profile-job={j.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--border)' }}>

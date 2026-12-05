@@ -137,6 +137,52 @@ describe('who they use', () => {
   })
 })
 
+describe('who they use, beside a list that counts permits the page does not hold (finding 895)', () => {
+  // Builders counts every permit of the name, history too. The page's own read leaves history out.
+  const listRow = (over: Partial<{ permits: number; open: number; plumber: string | null; plumber_jobs: number }> = {}) => ({ permits: 7, open: 4, plumber: null, plumber_jobs: 0, ...over })
+  const open4 = [permit(), permit(), permit(), permit()]
+
+  it('says the plumbing permits the list counts, where the page holds none of them', () => {
+    // The walker's company: 7 permits, 4 open now, and the three with a plumbing permit are not on the page's read.
+    const used = plumbersUsed(open4, listRow())
+    expect(used).toMatchObject({ named: 0, unnamed: 0, elsewhere: 3, listed: null })
+    expect(plainSentence(plumbersUsedWords(used))).toBe('A plumbing permit is on 3 of their jobs, and none names the plumber.')
+    // The line over the jobs counts them too.
+    expect(plainSentence(openJobsWords(openJobs(open4, TODAY), open4.length + used.elsewhere))).toBe('4 open jobs. 3 more have a plumbing permit.')
+  })
+
+  it('adds the ones it does not hold to the ones it does', () => {
+    const used = plumbersUsed([...open4, permit({ plumber_permit_on: '2026-11-01' })], listRow({ permits: 8 }))
+    expect(used).toMatchObject({ unnamed: 1, elsewhere: 3 })
+    expect(plainSentence(plumbersUsedWords(used))).toBe('A plumbing permit is on 4 of their jobs, and none names the plumber.')
+  })
+
+  it('names the plumber the list names, where the page’s own permits name nobody', () => {
+    const used = plumbersUsed(open4, listRow({ plumber: 'Lone Oak Plumbing', plumber_jobs: 2 }))
+    expect(used.listed).toMatchObject({ name: 'Lone Oak Plumbing', jobs: 2 })
+    expect(plainSentence(plumbersUsedWords(used))).toBe('Lone Oak Plumbing on 2 of the 3 jobs with a plumbing permit.')
+    expect(plainSentence(plumbersUsedWords(plumbersUsed([permit()], { permits: 2, open: 1, plumber: 'Lone Oak Plumbing', plumber_jobs: 1 })))).toBe('Lone Oak Plumbing on the one job with a plumbing permit.')
+    // The tile says the list's count, never 0 plumbers named.
+    expect(profileTiles({ bids: 0 }, share(), 4, used)[2]).toEqual({ key: 'plumbers', big: '2', words: 'jobs name Lone Oak Plumbing', more: null })
+  })
+
+  it('keeps its own count where its permits name a plumber, and says how many more jobs have a plumbing permit', () => {
+    const rows = [...open4, permit({ plumber: 'Lone Oak Plumbing', plumber_permit_on: '2026-11-01' }), permit({ plumber: 'Lone Oak Plumbing', plumber_permit_on: '2026-11-02' })]
+    const used = plumbersUsed(rows, listRow({ permits: 9, open: 4, plumber: 'Lone Oak Plumbing', plumber_jobs: 4 }))
+    expect(used).toMatchObject({ named: 2, elsewhere: 3, listed: null })
+    expect(plainSentence(plumbersUsedWords(used))).toBe('Lone Oak Plumbing on 2 of the 2 jobs that name a plumber. A plumbing permit is on 3 more of their jobs.')
+  })
+
+  it('changes nothing where the page holds every plumbing permit the list counts, or no row is given', () => {
+    const rows = [permit({ plumber_permit_on: '2026-11-01' }), permit()]
+    expect(plumbersUsed(rows, listRow({ permits: 2, open: 1 }))).toMatchObject({ unnamed: 1, elsewhere: 0, listed: null })
+    expect(plumbersUsed(rows)).toMatchObject({ elsewhere: 0, listed: null })
+    // A list read a moment before the page can count fewer: never under nothing.
+    expect(plumbersUsed(rows, listRow({ permits: 1, open: 1 })).elsewhere).toBe(0)
+    expect(plumbersUsedWords(plumbersUsed([permit()], listRow({ permits: 1, open: 1 })))).toBe('No plumbing permit on any of their jobs yet.')
+  })
+})
+
 describe('the four tiles', () => {
   it('reads the count, the two shares with a rank on each, the plumbers and our bids', () => {
     const used = plumbersUsed([permit({ plumber: 'Lone Oak Plumbing' }), permit({ plumber: 'Tri-County Mechanical' }), permit({ plumber: 'Lone Oak Plumbing' })])
