@@ -25,7 +25,7 @@ import { openInExternalBrowser } from '../lib/openInExternalBrowser'
 import { type DocumentsPageTab, documentsTabGroupsFor, parseDocumentsPageTabFromSearch, shownDocumentsPageTab } from '../lib/documentsPageTab'
 import { canReadSentCopies } from '../lib/sent/sentCopies'
 import { DocumentsAgreementsTab } from '../components/documents/DocumentsAgreementsTab'
-import { canSeeAgreements } from '../lib/documents/agreementsLedger'
+import { AGREEMENTS_KIND_PARAM, AGREEMENTS_STATE_PARAM, canSeeAgreements } from '../lib/documents/agreementsLedger'
 import { canUseDocumentBuilder } from '../lib/documentBuilder/access'
 import { BUILDER_PARAM } from '../lib/documentBuilder/builders'
 import { DocumentsSentLedger } from '../components/documents/DocumentsSentLedger'
@@ -1842,6 +1842,9 @@ export default function Documents() {
     const nextParams = new URLSearchParams(searchParams)
     nextParams.set('tab', next)
     nextParams.delete('ledger')
+    // A link's pick of chips belongs to the Agreements tab it opened (finding 886).
+    nextParams.delete(AGREEMENTS_KIND_PARAM)
+    nextParams.delete(AGREEMENTS_STATE_PARAM)
     // A builder left open belongs to the Document builder tab alone.
     nextParams.delete(BUILDER_PARAM)
     setSearchParams(nextParams, { replace: true })

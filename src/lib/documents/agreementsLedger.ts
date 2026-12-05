@@ -208,6 +208,33 @@ export function kindsOfPick(pick: KindPick, reader: AgreementsReader = 'office')
   return reader === 'office' ? AGREEMENT_GROUP_KINDS[pick] : (ESTIMATOR_GROUP_KINDS[pick] ?? [])
 }
 
+// ── The chips a link picks (finding 886) ──────────────────────────────────────────────────────────────────────────────
+
+/** A link opens the tab on a pair of chips: `/documents?tab=agreements&kind=jobs&state=waiting`. */
+export const AGREEMENTS_KIND_PARAM = 'kind'
+export const AGREEMENTS_STATE_PARAM = 'state'
+
+export type AgreementsPick = { kind: KindPick; state: StatePick }
+
+/** The tab's address opened on a pair of chips, for a line on another page that counts what those chips count. */
+export function agreementsPickHref(pick: AgreementsPick): string {
+  return `/documents?tab=agreements&${AGREEMENTS_KIND_PARAM}=${pick.kind}&${AGREEMENTS_STATE_PARAM}=${pick.state}`
+}
+
+/**
+ * The chips an address picks, or null when it names neither. A word that is no chip, or a kind the reader has no chip
+ * for, reads as the tab's own pick for that row: **All**, and **Sent and signed**.
+ */
+export function agreementsPickFromSearch(search: string, reader: AgreementsReader = 'office'): AgreementsPick | null {
+  const params = new URLSearchParams(search)
+  const kindAsked = params.get(AGREEMENTS_KIND_PARAM)
+  const stateAsked = params.get(AGREEMENTS_STATE_PARAM)
+  if (kindAsked == null && stateAsked == null) return null
+  const kind = agreementKindChips(reader).find((c) => c.key === kindAsked)?.key ?? 'all'
+  const state = AGREEMENT_STATE_CHIPS.find((c) => c.key === stateAsked)?.key ?? 'live'
+  return { kind, state }
+}
+
 /** The states a read asks for, or null for every state. */
 export function statesOfPick(pick: StateAsk): ReadonlyArray<AgreementState> | null {
   if (pick === 'any') return null

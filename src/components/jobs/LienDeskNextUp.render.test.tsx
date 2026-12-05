@@ -818,6 +818,21 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
+  it('a phone’s row that says its sentence leaves the step’s words off, where the chip cut them to two letters (finding 890)', () => {
+    const waits = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Test Elm Court', action: 'approve', button: null })
+    const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
+    // With no sentence the row says whose step it is beside the chip, as it did.
+    const plain = render(<LienDeskNextUp rows={[waits]} loading={false} isMobile byAct onAct={vi.fn()} />)
+    expect(rowOf('notice:j8').querySelector('[data-lien-next-up-step-words]')!.textContent).toBe('Approve · leader')
+    plain.unmount()
+    // With one, the sentence says it and the last line holds the chip and the money alone.
+    render(<LienDeskNextUp rows={[{ ...waits, why: 'The notice waits on the leader to approve it.' }]} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 2850} />)
+    const said = rowOf('notice:j8')
+    expect(said.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice waits on the leader to approve it.')
+    expect(said.querySelector('[data-lien-next-up-step-words]')).toBeNull()
+    expect(said.querySelector('[data-lien-next-up-meta] [data-lien-next-up-amount]')).toBeTruthy()
+  })
+
   it('a computer’s row of one job ends its second line with the door to the Lien window; a fold and a phone have none (v2.9131, punch list #460)', () => {
     const onAct = vi.fn()
     const onOpenLienWindow = vi.fn()

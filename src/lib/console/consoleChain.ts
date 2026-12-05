@@ -20,8 +20,8 @@
 import { DOOR_PARAM, bridgeDeskHref } from '../bridge/doors'
 import { BID_BOARD_PATH, ESTIMATES_PATH } from '../bridge/sales/salesDesk'
 import type { StageId } from '../bridge/stageFlow'
-import { CODE_NEEDS_YOU_HREF } from '../contracts/codeNeedsYou'
 import { BRIDGE_PATH } from '../devBridgeLanding'
+import { agreementsPickHref, type AgreementsPick } from '../documents/agreementsLedger'
 import { lienDeskHref } from '../lien/lienDeskRoute'
 import { OVERVIEW_DOORS } from '../prospects/funnelOverview'
 import { STEP_HOMES } from '../prospects/funnelPlace'
@@ -132,6 +132,9 @@ const BUILD_DESK = door('Open the Build desk', bridgeDeskHref('build'))
 const BILL_DESK = door('Open the Bill desk', bridgeDeskHref('bill'))
 const COLLECT_DESK = door('Open the Collect desk', bridgeDeskHref('collect'))
 const BID_BOARD = door('Open the Bid board', BID_BOARD_PATH)
+/** The two chips *Sign the paper* counts by and opens on: **Job contracts**, **Waiting on a signature** (finding 886). */
+export const PAPERS_WAITING_PICK: AgreementsPick = { kind: 'jobs', state: 'waiting' }
+const PAPERS_WAITING_HREF = agreementsPickHref(PAPERS_WAITING_PICK)
 const ESTIMATES = door('Open Estimates', ESTIMATES_PATH)
 const RECEIVABLE = door('Open Accounts receivable', '/accounts-receivable')
 
@@ -174,7 +177,7 @@ export const CONSOLE_CHAIN: ReadonlyArray<ConsoleBand<ConsoleReader>> = [
       { key: 'sales.chase', name: 'Chase the answer', robots: line('reminder in line', 'reminders in line', null), people: line('GC to call', 'GCs to call', 'gcs_to_call', door('Open the call queue', '/bids?tab=call-queue')) },
       { key: 'sales.record', name: 'Record the answer', robots: NONE, people: line('bid past its answer day', 'bids past their answer day', 'bids_past_their_pace', door('Open Waiting to hear', '/bids?tab=waiting-to-hear')) },
       { key: 'sales.estimate', name: 'Estimate: wait for the yes', robots: NONE, people: line('estimate sent with no answer', 'estimates sent with no answer', 'estimates_unanswered', ESTIMATES) },
-      { key: 'sales.sign', name: 'Sign the paper', robots: line('signing reminder in line', 'signing reminders in line', null), people: line('paper waiting on a signature', 'papers waiting on a signature', 'papers_unsigned', door('Open Agreements', CODE_NEEDS_YOU_HREF)) },
+      { key: 'sales.sign', name: 'Sign the paper', robots: line('signing reminder in line', 'signing reminders in line', null), people: line('paper waiting on a signature', 'papers waiting on a signature', 'papers_unsigned', door('Open Agreements', PAPERS_WAITING_HREF)) },
       { key: 'sales.job', name: 'Make it a job', robots: NONE, people: line('won bid with no job yet', 'won bids with no job yet', null, BID_BOARD) },
       { key: 'sales.account', name: 'Open the supply-house account', robots: NONE, people: line('won job with no account', 'won jobs with no account', 'job_accounts_missing', door('Open Job accounts', '/bids?tab=job-accounts')) },
     ],
