@@ -48,6 +48,7 @@ import {
 import { AssignSessionJobPopover, type AssignSessionJobSavedPatch } from '../clock-sessions/AssignSessionJobPopover'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
+import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import type { DrivingDistanceResponse } from '../../lib/bidDistanceToOffice'
 import { computeTravelForStops, formatTravelLine, travelSummaryLine, type StopTravel, type TravelInvoke, type TravelStopInput } from '../../lib/clockedInMapTravel'
 import { EmptyState } from '../EmptyState'
@@ -66,7 +67,6 @@ const OFFICE_RING_MILES: readonly number[] = [25]
 /** The map's empty state (punch list #184, sweep C): over the map, or under the office anchor when it still draws. */
 const NOBODY_CLOCKED_ON_A_JOB = 'Nobody is clocked on a job right now.'
 
-const TIME_OPTS: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' }
 
 const OUTLINE_BUTTON: CSSProperties = {
   padding: '0.3rem 0.7rem',
@@ -113,7 +113,7 @@ const RAIL_HEAD: CSSProperties = {
 
 function formatSince(iso: string): string {
   const d = new Date(iso)
-  return Number.isFinite(d.getTime()) ? d.toLocaleTimeString(undefined, TIME_OPTS) : '—'
+  return Number.isFinite(d.getTime()) ? formatDenverTimeOnly(d.getTime()) : '—'
 }
 
 function CountDot({ kind, count, size = 20 }: { kind: ClockedInStop['kind']; count: number | null; size?: number }) {

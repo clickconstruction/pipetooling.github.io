@@ -2,7 +2,7 @@
 name: "The clock: a break in one press"
 number: 473
 group: ready
-status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · step 1's, Job Mode's phone and finding 866's looks passed 2026-12-04 · finding 884 (a session's row on the device's clock beside the gap line on the company's) mended in v2.9353, its look owed · step 2's looks 3 to 8, step 3's wide card and step 4's looks owed
+status: asked 2026-12-02 by an estimator · the person decided every call that day · step 1, the Dashboard bar, live as v2.9178 · step 3, Job Mode, built as v2.9203 · step 2, the gap line, built in PR #10699 · step 4, Done for the day, built as v2.9217 · all four steps built · step 1's, Job Mode's phone and finding 866's looks passed 2026-12-04 · finding 884 (a session's row on the device's clock beside the gap line on the company's) mended in v2.9353, its look owed · finding 888 (the day view over the table on the device's clock) mended in v2.9355, its look owed · step 2's looks 3 to 8, step 3's wide card and step 4's looks owed
 summary: >
   An estimator asked for a Break button that stops her time in one press. Today a lunch is a whole
   clock out and a whole clock in: about eight presses, a job or bid picked again and a plan typed
@@ -152,6 +152,14 @@ The window on a day that holds a bid is steps 3 to 7 of v2.9217's look. Those ne
 **The mend.** A session's row writes its two times with the company's clock, in the table, on a phone's card and on the Dashboard's My Team. The stamp of who approved, rejected or revoked the session does too. Nothing stored changes.
 
 **The look, after the deploy.** Read only, on a pane whose time zone is not the company's: on a day with two sessions and time between them, the later session's clock in is the gap line's second time and the earlier session's clock out is its first.
+
+## Finding 888, mended in v2.9355
+
+**What the walker read (2026-12-04, on the live site, on a pane set to Eastern time).** The day view at the top of People → Hours drew a session's clock in and clock out on the device's clock. After v2.9353 the Clock sessions table under it reads the company's, so one session read an hour apart on one page.
+
+**The mend.** The clock strip writes every time with the company's clock, on People → Hours and on the Dashboard. So do the windows opened from it: the day's audit, the unassigned hours and the map of who is clocked in. The Dashboard's My Team list of the day's sessions does too. A test holds the six screens that draw a session's times to it.
+
+**The look, after the deploy.** Read only, on a pane whose time zone is not the company's: one session reads the same clock in and clock out in the day view, in the Clock sessions table under it and in the day's audit.
 
 ## How to verify
 
