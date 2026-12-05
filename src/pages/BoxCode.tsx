@@ -17,7 +17,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { BoxPublicPage } from '../components/materials/BoxPublicPage'
 import { useAuth } from '../hooks/useAuth'
-import { boxCodeWords, normalizeBoxCode } from '../lib/materials/labels'
+import { boxCodeWords } from '../lib/materials/labels'
+import { addressCodeDetail, NOT_A_BOX_CODE_TITLE, readAddressCode, type AddressCode } from '../lib/materials/boxPageMemory'
 import { resolveBoxCode } from '../lib/materials/onSiteStore'
 import { blankStickerPath, lostStickerDetail, LOST_STICKER_TITLE, NO_BOX_DETAIL, noBoxTitle, OUT_OF_REACH_STICKER_TITLE, retiredBoxStickerTitle, retiredLabelDetail, retiredLabelTitle, type CodeLookup } from '../lib/materials/stickers'
 import { formatErrorMessage } from '../utils/errorHandling'
@@ -25,7 +26,10 @@ import { noteScannedBox } from '../lib/materials/pinAsk'
 
 export default function BoxCode() {
   const { code = '' } = useParams()
-  const wanted = normalizeBoxCode(code)
+  // Held to the code's own rule before anything is read (finding 899): eight characters that no code holds read
+  // *That is not a box code* signed in, as they do with no sign-in, and nothing is asked of the tables.
+  const read = readAddressCode(code)
+  const wanted = read.kind === 'code' ? read.code : ''
   const { user, loading } = useAuth()
   if (loading) {
     return (
@@ -35,11 +39,14 @@ export default function BoxCode() {
     )
   }
   if (!user) return <BoxPublicPage code={wanted} />
-  return <SignedInBox wanted={wanted} />
+  return <SignedInBox wanted={wanted} slip={read.kind === 'code' ? null : read} />
 }
 
+/** An address that is not a code: too short, or eight characters that no code holds. */
+type Slip = Exclude<AddressCode, { kind: 'code' }>
+
 /** What the page says when the code is not a box to open: a heading and one line under it. */
-function wordsFor(found: CodeLookup, words: string, wanted: string, error: string | null): { title: string; detail: string } {
+function wordsFor(found: CodeLookup, words: string, slip: Slip | null, error: string | null): { title: string; detail: string } {
   if (error) return { title: `Box ${words} did not open`, detail: error }
   switch (found.kind) {
     case 'lost':
@@ -51,15 +58,12 @@ function wordsFor(found: CodeLookup, words: string, wanted: string, error: strin
     case 'out_of_reach':
       return { title: OUT_OF_REACH_STICKER_TITLE, detail: 'Ask the office to add you to that job.' }
     default:
-      return {
-        title: wanted ? noBoxTitle(words) : 'That is not a box code',
-        detail: wanted ? NO_BOX_DETAIL : 'Open On site and find the box by its stencil.',
-      }
+      return slip ? { title: NOT_A_BOX_CODE_TITLE, detail: addressCodeDetail(slip) } : { title: noBoxTitle(words), detail: NO_BOX_DETAIL }
   }
 }
 
 /** Signed in: the box's screen on the On site tab, as before the public page; a sticker with no box to open says why. */
-function SignedInBox({ wanted }: { wanted: string }) {
+function SignedInBox({ wanted, slip }: { wanted: string; slip: Slip | null }) {
   const [found, setFound] = useState<CodeLookup | 'looking'>(wanted ? 'looking' : { kind: 'none' })
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
@@ -73,7 +77,7 @@ function SignedInBox({ wanted }: { wanted: string }) {
   if (found !== 'looking' && found.kind === 'box') return <Navigate to={`/tally?tab=on-site&job=${found.container.jobId}&container=${found.container.id}`} replace />
   if (found !== 'looking' && found.kind === 'blank') return <Navigate to={blankStickerPath(found.sticker)} replace />
   const words = wanted ? boxCodeWords(wanted) : ''
-  const said = found === 'looking' ? null : wordsFor(found, words, wanted, error)
+  const said = found === 'looking' ? null : wordsFor(found, words, slip, error)
   return (
     // v2.6131: a flex item in Layout's column with auto side margins is sized by its content, so the page drew
     // narrower than the screen when its lines were short and moved as each load landed (v2.6117, Job Parts

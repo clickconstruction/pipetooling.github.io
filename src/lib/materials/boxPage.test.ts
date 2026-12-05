@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { APP_SETTINGS_KEY_PHYSICAL_INVOICE_ISSUER_V1 } from '../appSettingsKeys'
 import { BOX_PAGE_COMPANY_KEY, BOX_PAGE_LOCKED_WORDS, BOX_PAGE_BID_SUBJECT, BOX_PAGE_KNOW_LINE_ES, BOX_PAGE_SIGN_IN_ERROR, BOX_PAGE_WEBSITE, boxPageAsksInside, boxPageBidHref, boxPageBidWords, boxPageCallHref, boxPageCode, boxPageCodeWords, boxPageCompanyEmail, boxPageCompanyPhone, boxPageEmail, boxPageKnowLine, boxPageMailHref, boxPageNameWords, boxPageOursWords, boxPageSheet, boxPageDayWords, boxPageDialNumber, boxPageEarlyAnswer, boxPageNoun, boxPageOfficePhone, boxPagePath, boxPagePlate, boxPageStickerAnswer, boxPageTextHref, boxPageTextWords, boxPageView, boxPageWorkWords, buildBoxPagePayload, parseBoxPageResponse } from './boxPage'
 import { plainWordsFailures } from '../plainWords'
-import { readTypedCode, TYPED_CODE_NOT_A_CODE_WORDS, TYPED_CODE_SHORT_WORDS, typedCodeSlip, typedCodeWords } from './boxPageMemory'
+import { addressCodeDetail, BOX_CODE_RULE_WORDS, FIND_BY_STENCIL_WORDS, NOT_A_BOX_CODE_TITLE, readAddressCode, readTypedCode, TYPED_CODE_NOT_A_CODE_WORDS, TYPED_CODE_SHORT_WORDS, typedCodeSlip, typedCodeWords } from './boxPageMemory'
 import { labelPlate } from './labels'
 
 const CONTAINER = { id: '4f2a9c18-1111-4222-8333-444455556666', label: 'B3', kind: 'cage', retired_at: null, code: '4F2A9C18' }
@@ -61,6 +61,36 @@ describe('the box page code', () => {
     // All eight typed is never told to type all eight.
     expect(TYPED_CODE_NOT_A_CODE_WORDS).not.toContain('all eight')
     for (const w of [TYPED_CODE_SHORT_WORDS, TYPED_CODE_NOT_A_CODE_WORDS]) expect(plainWordsFailures(w), w).toEqual([])
+  })
+})
+
+describe('a box’s address, signed in (finding 899)', () => {
+  it('reads a code with or without its dash, in either case, and keeps the first eight characters', () => {
+    expect(readAddressCode('4f2a-9c18')).toEqual({ kind: 'code', code: '4F2A9C18' })
+    expect(readAddressCode('4F2A9C18')).toEqual({ kind: 'code', code: '4F2A9C18' })
+    expect(readAddressCode('4F2A9C18extra')).toEqual({ kind: 'code', code: '4F2A9C18' })
+  })
+
+  it('agrees with the rule the page with no sign-in holds an address to', () => {
+    for (const raw of ['4F2A9C18', 'ZZNOCODE', '4F2A9C1G', '0000000O']) {
+      expect(readAddressCode(raw).kind === 'code', raw).toBe(boxPageCode(raw) != null)
+    }
+  })
+
+  it('says eight characters that no code holds are not a code, and fewer are short', () => {
+    expect(readAddressCode('ZZNOCODE')).toEqual({ kind: 'not_a_code' })
+    // An address is read as written: the O a typed field takes for a zero stays an O here.
+    expect(readAddressCode('0000000O')).toEqual({ kind: 'not_a_code' })
+    expect(readAddressCode('4F2A')).toEqual({ kind: 'short' })
+    expect(readAddressCode('')).toEqual({ kind: 'short' })
+  })
+
+  it('words the rule only when the rule was broken, and always the way to the box', () => {
+    expect(addressCodeDetail({ kind: 'not_a_code' })).toBe(`${BOX_CODE_RULE_WORDS} ${FIND_BY_STENCIL_WORDS}`)
+    expect(addressCodeDetail({ kind: 'short' })).toBe(FIND_BY_STENCIL_WORDS)
+    expect(TYPED_CODE_NOT_A_CODE_WORDS.startsWith(BOX_CODE_RULE_WORDS)).toBe(true)
+    expect(NOT_A_BOX_CODE_TITLE).toBe('That is not a box code')
+    for (const w of [BOX_CODE_RULE_WORDS, FIND_BY_STENCIL_WORDS]) expect(plainWordsFailures(w), w).toEqual([])
   })
 })
 
