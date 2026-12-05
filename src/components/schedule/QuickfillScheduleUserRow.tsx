@@ -19,6 +19,7 @@ import {
   type AddBlockTimelineSegment,
 } from '../../lib/scheduleDispatchAddBlockTimeline'
 import { segmentsToOccupiedBands } from '../../lib/quickfillScheduleSegments'
+import { AGENDA_PRESS, AGENDA_PRESS_BOX } from '../../lib/scheduleAgendaPress'
 import { BlockMachineChips } from '../machines/MachineStops'
 import type { BoundaryDot } from '../../lib/dayScheduleDotDrag'
 
@@ -417,23 +418,6 @@ function agendaShortTime(hhmm: string): string {
   return full.replace(':00', '').replace(' AM', 'a').replace(' PM', 'p')
 }
 
-const AGENDA_SMALL_BUTTON: CSSProperties = {
-  width: '1.75rem',
-  height: '1.75rem',
-  padding: 0,
-  margin: 0,
-  border: 'none',
-  borderRadius: 6,
-  background: 'var(--bg-muted)',
-  color: 'var(--text-faint)',
-  fontWeight: 600,
-  lineHeight: 1,
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-}
-
 /**
  * Phone agenda rendering of one person's day (v2.1350): name + "8a–4p · N stops"
  * summary line with the +/⇅ actions, then one text row per scheduled block
@@ -528,13 +512,13 @@ function QuickfillScheduleUserAgendaRow({
           {isFree ? 'Free' : summary}
         </span>
         {onScheduleAddClick ? (
-          <button type="button" onClick={onScheduleAddClick} title={`Add job to schedule for ${displayName}`} aria-label={`Add schedule block for ${displayName} on this day`} style={{ ...AGENDA_SMALL_BUTTON, fontSize: '1rem' }}>
-            +
+          <button type="button" onClick={onScheduleAddClick} title={`Add job to schedule for ${displayName}`} aria-label={`Add schedule block for ${displayName} on this day`} style={AGENDA_PRESS}>
+            <span aria-hidden style={{ ...AGENDA_PRESS_BOX, fontSize: '1rem' }}>+</span>
           </button>
         ) : null}
         {onReorderClick ? (
-          <button type="button" onClick={onReorderClick} title={`Reorder ${displayName}'s jobs for this day`} aria-label={`Reorder ${displayName}'s jobs on this day`} style={{ ...AGENDA_SMALL_BUTTON, fontSize: '0.875rem' }}>
-            ⇅
+          <button type="button" onClick={onReorderClick} title={`Reorder ${displayName}'s jobs for this day`} aria-label={`Reorder ${displayName}'s jobs on this day`} style={AGENDA_PRESS}>
+            <span aria-hidden style={{ ...AGENDA_PRESS_BOX, fontSize: '0.875rem' }}>⇅</span>
           </button>
         ) : null}
       </div>
