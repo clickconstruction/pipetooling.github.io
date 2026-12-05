@@ -57,6 +57,7 @@ import {
   matchAccountingLabelRuleCriteria,
   parseAccountingLabelRuleCriteria,
 } from '../../lib/accountingLabelRuleMatch'
+import { approveAllDead, approveAllPressLook } from '../../lib/accountingApproveAllPress'
 import { buildAccountingRuleOverlapReport } from '../../lib/accountingRuleOverlap'
 import {
   buildAccountingRulesToInsert,
@@ -1376,6 +1377,8 @@ export function BankingMercuryAccountingTab({
     [pendingFilteredApprovals, conflictSuggestionIds],
   )
   const conflictFilteredCount = pendingFilteredApprovals.length - approvableFilteredCount
+  // The global Approve all cannot be pressed: it takes the dead press's grey pair, never its green (`accountingApproveAllPress.ts`).
+  const approveAllPressDead = approveAllDead({ loading: pendingLoading, approvable: approvableFilteredCount, busy: approveAllBusy })
 
   const handleApprove = useCallback(
     async (p: PendingApproval, chosenLabelId: string) => {
@@ -2195,16 +2198,14 @@ export function BankingMercuryAccountingTab({
               type="button"
               title="Approve every pending suggestion shown, using each row’s Accounting Label"
               aria-label="Approve all pending suggestions"
-              disabled={pendingLoading || approvableFilteredCount === 0 || approveAllBusy}
+              disabled={approveAllPressDead}
               onClick={() => void handleApproveAll()}
               style={{
                 padding: '0.45rem 0.9rem',
                 fontWeight: 600,
-                background: approveAllBusy ? '#94a3b8' : '#059669',
-                color: '#fff',
                 border: 'none',
                 borderRadius: 6,
-                cursor: pendingLoading || approvableFilteredCount === 0 || approveAllBusy ? 'not-allowed' : 'pointer',
+                ...approveAllPressLook(approveAllPressDead),
               }}
             >
               {approveAllBusy
