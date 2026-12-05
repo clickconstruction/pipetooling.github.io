@@ -185,7 +185,7 @@ describe('a GC’s margin report', () => {
     expect(line.textContent).toContain(LOCK_WORDS)
     expect(line.textContent).not.toContain('..')
     expect(line.textContent).not.toContain('Load the page again')
-    expect(line.textContent).toContain('No margin is drawn from a cost that did not read.')
+    expect(line.textContent).toContain('A margin is never drawn from a cost that did not read.')
     const inKindReads = io.fetchInKindCostByJob.mock.calls.length
     fireEvent.click(within(line).getByRole('button', { name: 'Retry' }))
     // Both cost reads run again, and the report draws from them.

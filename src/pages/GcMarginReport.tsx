@@ -140,7 +140,7 @@ export default function GcMarginReport() {
             {failure ? null : costsFailure ? (
               <div data-testid="gmr-costs-failed">
                 <OfflineRetryPanel surface="gc-margin-report-costs" failure={costsFailure} onRetry={readCostsAgain} idempotent />
-                <p className="gmr-sub">No margin is drawn from a cost that did not read.</p>
+                <p className="gmr-sub">A margin is never drawn from a cost that did not read.</p>
               </div>
             ) : (
               <p className="gmr-sub">Reading their jobs and what each one cost…</p>
