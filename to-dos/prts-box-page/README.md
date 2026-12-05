@@ -195,6 +195,8 @@ Designed 2026-11-09 from the owner's ask of that morning; the tape labels and th
 
 **Left**: each press of the company's card pressed once on a real phone (*The company's card*); the tape walk on both printers and both widths. The ZZ walk passed 2026-11-17, sign-in hand-off included (*The ZZ walk*). Then retire the card and let the release notes carry it.
 
+Findings 897 and 899 of run 23's walk are mended (v2.9368 and v2.9379, 2026-12-05). On the Scan a label page a letter O typed for a zero, or an I or an L for a one, opens the box, and eight characters that no code holds read the code's rule instead of *Type all eight characters*. An address with eight characters that are not a code (`/b/ZZNOCODE`) reads *That is not a box code* signed in and signed out, and nothing is looked up. The look is owed on both pages, signed in and with no sign-in: `docs/recent-features/v2.9368.md`, `docs/recent-features/v2.9379.md`.
+
 **Learned on the way** (for the next stacked train): after a replay onto main the SQL beds run can post only its `changes` job, so the required `sql-beds` check never appears and the queue will not take the PR; `gh run rerun` on that run posts it, then `enqueuePullRequest`. PR 3 sat four hours on this.
 
 ## The page a scan opens, a second look (2026-11-10)
