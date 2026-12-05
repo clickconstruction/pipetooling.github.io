@@ -67,7 +67,7 @@ import { useQuickfillPercentComplete } from '../hooks/useQuickfillPercentComplet
 import { useQuickfillMessages } from '../hooks/useQuickfillMessages'
 import { useQuickfillFieldPhotos } from '../hooks/useQuickfillFieldPhotos'
 import { useKeptRead } from '../hooks/useKeptRead'
-import { QUICKFILL_KEPT_SCOPES, buildQuickfillKeptRows, keptMarkedAtsBySection, quickfillDeckLoading, quickfillKeptCountLine, quickfillKeptDeckRows, quickfillKeptKey, quickfillKeptRowIsValid, quickfillStationReadsOn, type QuickfillKeptRow } from '../lib/quickfill/keptDeck'
+import { QUICKFILL_KEPT_SCOPES, QUICKFILL_ROUND_READING_WORDS, buildQuickfillKeptRows, keptMarkedAtsBySection, quickfillDeckLoading, quickfillKeptCountLine, quickfillKeptDeckRows, quickfillKeptKey, quickfillKeptRowIsValid, quickfillRoundListWaits, quickfillStationReadsOn, type QuickfillKeptRow } from '../lib/quickfill/keptDeck'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/offlineRecoveryState'
 import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import { fieldPhotoAgeRows, fieldPhotosAgedNextLine, fieldPhotosMarkNote, fieldPhotosSince } from '../lib/quickfill/fieldPhotosAge'
@@ -2042,6 +2042,8 @@ function QuickfillPage() {
   const deckHas = (sectionId: string) => deckRows.some((r) => r.sectionId === sectionId)
   const deckReadBroken = deckReadError != null && !deckKept && !deckEverLanded
   const keptDeckProps = deckKept && keptDeck.readAt != null ? { readAt: keptDeck.readAt, failed: keptDeck.failed, onRetry: retryDeckRead } : null
+  // The phone's list waits for the deck's first read when nothing is kept: before the history lands every station reads *due today*.
+  const roundListWaits = quickfillRoundListWaits({ kept: deckKept, landed: deckEverLanded || (sectionMarksLoaded && roundEventsLoaded), broken: deckReadBroken })
   // A round screen's count line (punch list #156, v2.5826): the live count, and the *last look*
   // words apart, which QuickfillRoundScreen draws as a door to the station's Mark history. On a
   // kept deck (#183 PR 4) the count and the Next line are the kept row's, *3 open at 7:52 AM*.
@@ -2161,6 +2163,10 @@ function QuickfillPage() {
               {deckReadBroken && deckReadError ? (
                 // The round's read failed with nothing kept (#183 PR 4): the reason, and Retry when the signal was the trouble; never a list of never-marked stations.
                 <OfflineRetryPanel failure={deckReadError} onRetry={retryDeckRead} surface="quickfill-deck" idempotent style={{ marginBottom: '0.6rem' }} />
+              ) : roundListWaits ? (
+                <p role="status" data-testid="quickfill-round-reading" style={{ margin: '0 0 0.6rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                  {QUICKFILL_ROUND_READING_WORDS}
+                </p>
               ) : (
                 <QuickfillRoundList rows={deckRows} kept={keptDeckProps} search={roundSearch} onSearch={setRoundSearch} onOpen={(id) => goRound(id)} now={roundNow} hourNow={companyHour} closeSheet={roundCloseToday} />
               )}
