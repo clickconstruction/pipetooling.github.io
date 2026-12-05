@@ -26,12 +26,13 @@ import { supabase } from '../lib/supabase'
 import { estimateCustomerFetchQuery, isEstimateViewStaffPreview } from '../lib/estimateViewPreview'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
+import { ESTIMATE_LINK_EXPIRED_WORDS, ESTIMATE_LINK_MISSING_WORDS } from '../lib/estimateAcceptLinkWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
 /** The estimate's own words for an answer coded `expired`, on the load and on a send. */
-const EXPIRED_WORDS = 'This link has expired. Reply to our email or call the office and we will send a fresh one.'
+const EXPIRED_WORDS = ESTIMATE_LINK_EXPIRED_WORDS
 
 type PublicEstimate = {
   id: string
@@ -105,7 +106,7 @@ export default function EstimateAccept() {
   useEffect(() => {
     if (!token) {
       setLoading(false)
-      setError('This link is missing required information.')
+      setError(ESTIMATE_LINK_MISSING_WORDS)
       return
     }
     const ac = new AbortController()

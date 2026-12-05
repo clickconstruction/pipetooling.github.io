@@ -20,8 +20,11 @@ export const CONTRACT_LINK_EXPIRED_WORDS = 'This link has expired. Ask the offic
  */
 export const CONTRACT_PAPER_NOT_READY_WORDS = 'This paper is not ready to sign yet. Ask the office that sent it.'
 
-/** An address that came with no token: the page has nothing to ask the office's function for. */
-export const CONTRACT_LINK_MISSING_WORDS = 'This link is missing required information.'
+/**
+ * An address that came with no token: the page has nothing to ask the office's function for. Since finding 963 it ends
+ * in the next step, as the other three do.
+ */
+export const CONTRACT_LINK_MISSING_WORDS = 'This link is missing required information. Ask the office for a new link.'
 
 /**
  * Why the signing page has no paper to show, kept as a kind and never as a finished sentence (finding 829), so the
@@ -53,7 +56,7 @@ const DEAD_LINK_WORDS: Record<PortalLang, Record<ContractDeadLinkKind, string>> 
     gone: 'Este enlace ya no funciona. Puede que un enlace más nuevo lo haya reemplazado. Pida un enlace nuevo a la oficina.',
     expired: 'Este enlace ya venció. Pida un enlace nuevo a la oficina.',
     paper_not_ready: 'Este documento todavía no está listo para firmar. Pregunte a la oficina que se lo envió.',
-    missing: 'A este enlace le falta información necesaria.',
+    missing: 'A este enlace le falta información necesaria. Pida un enlace nuevo a la oficina.',
   },
 }
 

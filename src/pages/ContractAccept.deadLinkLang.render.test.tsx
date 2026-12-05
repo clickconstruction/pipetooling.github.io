@@ -140,9 +140,9 @@ describe('the signer’s page with no paper to show has Español (finding 829)',
 
   it('reads an address with no token in Spanish', async () => {
     open('/contract/accept')
-    await screen.findByText('This link is missing required information.')
+    await screen.findByText('This link is missing required information. Ask the office for a new link.')
     fireEvent.click(screen.getByRole('button', { name: 'Español' }))
-    expect(screen.getByText('A este enlace le falta información necesaria.')).toBeTruthy()
+    expect(screen.getByText('A este enlace le falta información necesaria. Pida un enlace nuevo a la oficina.')).toBeTruthy()
     expect(document.documentElement.lang).toBe('es')
   })
 
