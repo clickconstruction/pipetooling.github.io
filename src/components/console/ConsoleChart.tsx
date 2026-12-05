@@ -2,7 +2,7 @@ import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { CHAIN_END, ROBOT_STATE_WORDS, type ConsoleBandKey, type ConsoleDoor, type ConsoleSideKey, type RobotState } from '../../lib/console/consoleChain'
-import { handOffWords, oldestWords } from '../../lib/console/consoleLoad'
+import { countSaid, handOffWords, oldestWords } from '../../lib/console/consoleLoad'
 import { HIDE_ALL_WORDS, HIDE_STEPS_WORDS, SHOW_ALL_WORDS, SHOW_STEPS_WORDS, type ConsoleBandView, type ConsoleStepView, type PeopleSideView } from '../../lib/console/consoleView'
 
 /**
@@ -109,7 +109,7 @@ function Side({ side, load, stepKey, phone, todayYmd }: { side: ConsoleSideKey; 
     <div style={{ ...cellBase, ...edge }} data-testid={testId} data-kind="line">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
         <span style={{ fontSize: phone ? '1.06rem' : '1.25rem', lineHeight: 1.1 }} data-testid={`${testId}-count`}>
-          <WorkedOutValue>{load.count.toLocaleString('en-US')}</WorkedOutValue>
+          <WorkedOutValue>{countSaid(load.count)}</WorkedOutValue>
         </span>
         <span style={{ fontWeight: 600, minWidth: 0 }}>{load.unit}</span>
       </div>

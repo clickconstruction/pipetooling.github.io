@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { lienNextUpCount, lienRowWaits, type LienNextUpRow } from './lienNextUp'
-import { groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDayCountWords, lienDaySectionOf, lienRowPapers, lienSendLeaderName, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
+import { LIEN_START_HERE_WORDS, groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDayCountWords, lienDaySectionOf, lienRowPapers, lienRowStartsHere, lienSendLeaderName, lienStartHere, lienStartHereWords, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
 
 // Every job, GC, day and amount here is made up. Today is 2026-11-30.
 const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
@@ -225,5 +225,61 @@ describe('what a day’s head counts (v2.9337, Date’s rows by the day)', () =>
 
   it('a day of waiting rows alone says so, and never reads 0 papers', () => {
     expect(head([wait])).toEqual(['1 waiting on someone else'])
+  })
+})
+
+describe('Start here, above either view (v2.9343, punch list #460, call 2)', () => {
+  it('lifts a row this viewer can move whose last day is today or has passed, and no other', () => {
+    const of = (over: Partial<LienNextUpRow>) => lienRowStartsHere(row(over))
+    expect(of({ dueOn: '2026-11-30', daysLeft: 0 })).toBe(true)
+    expect(of({ dueOn: '2026-11-15', daysLeft: -15 })).toBe(true)
+    // Tomorrow is not today.
+    expect(of({ dueOn: '2026-12-01', daysLeft: 1 })).toBe(false)
+    // A row that waits on someone else is not this viewer's to start on, whatever its day.
+    expect(of({ dueOn: '2026-11-30', daysLeft: 0, button: null })).toBe(false)
+    // No legal day, nothing to run out today.
+    expect(of({ dueOn: null, daysLeft: null })).toBe(false)
+  })
+
+  it('hands back the band and the rest: every row once, today first, then the latest day that passed', () => {
+    const more = [...rows, row({ key: 'notice:j10', jobId: 'j10', title: '710 · Hazel Yard', action: 'draft_late', button: 'Draft it late', dueOn: '2026-11-28', daysLeft: -2 }), row({ key: 'notice:j11', jobId: 'j11', title: '711 · Iris Row', action: 'approve', button: null, dueOn: '2026-11-30', daysLeft: 0 })]
+    const { start, rest } = lienStartHere(more, { amount })
+    expect(start).toMatchObject({ key: 'start', label: LIEN_START_HERE_WORDS, sub: '1 is due today. 2 are past the last day.', countWords: '3 papers', total: 9870 + 1310, firstDay: '2026-11-15' })
+    expect(start!.rows.map((r) => r.key)).toEqual(['affidavit:j6', 'notice:j10', 'notice:j5'])
+    expect(start!.waiting).toEqual([])
+    // The waiting row due today stays in the list: it is not this viewer's.
+    expect(rest.map((r) => r.key)).toContain('notice:j11')
+    expect([...start!.rows, ...rest].map((r) => r.key).sort()).toEqual(more.map((r) => r.key).sort())
+    expect(rest.some(lienRowStartsHere)).toBe(false)
+  })
+
+  it('keeps the counts agreeing in both views: the band and the heads outside waiting add to the tab', () => {
+    const { start, rest } = lienStartHere(rows, { amount })
+    const tab = lienNextUpCount(rows)
+    const byAct = groupLienNextUpByAct(rest, { amount })
+    const byDay = groupLienNextUpByDay(rest, { amount })
+    expect(start!.rows.length + byAct.filter((s) => s.key !== 'waiting').reduce((n, s) => n + s.rows.length, 0)).toBe(tab)
+    expect(start!.rows.length + byDay.reduce((n, s) => n + s.rows.length, 0)).toBe(tab)
+    expect(lienViewRowKeys([start!, ...byAct])).toEqual(rows.map((r) => r.key).sort())
+    expect(lienViewRowKeys([start!, ...byDay])).toEqual(rows.map((r) => r.key).sort())
+    // By the day, a lifted row leaves Today and The day has passed: neither is drawn twice.
+    expect(byDay.flatMap((s) => (s.key === 'today' || s.key === 'passed' ? s.rows : []))).toEqual([])
+  })
+
+  it('has no band when nothing is lifted, and leaves the list as it came', () => {
+    const calm = rows.filter((r) => !lienRowStartsHere(r))
+    expect(lienStartHere(calm)).toEqual({ start: null, rest: calm })
+    expect(lienStartHere([])).toEqual({ start: null, rest: [] })
+  })
+
+  it('says what it holds in plain words, by the count of days alone', () => {
+    expect(lienStartHereWords(1, 0)).toBe('Its last day is today.')
+    expect(lienStartHereWords(3, 0)).toBe('The last day for each is today.')
+    expect(lienStartHereWords(0, 1)).toBe('Its last day has passed.')
+    expect(lienStartHereWords(0, 4)).toBe('The last day for each has passed.')
+    expect(lienStartHereWords(2, 1)).toBe('2 are due today. 1 is past the last day.')
+    expect(lienStartHereWords(1, 2)).toBe('1 is due today. 2 are past the last day.')
+    for (const [t, p] of [[1, 0], [3, 0], [0, 1], [0, 4], [2, 1], [1, 2]] as const) expect(plainWordsFailures(lienStartHereWords(t, p))).toEqual([])
+    expect(plainWordsFailures(`${LIEN_START_HERE_WORDS}.`)).toEqual([])
   })
 })

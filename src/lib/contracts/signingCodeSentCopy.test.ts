@@ -284,6 +284,40 @@ const world = async (book: Row = {}, fail: Parameters<typeof fakeDb>[1] = {}) =>
     fail,
   )
 
+/**
+ * The same database, with its look for a sent copy held until `presses` of them have looked: each sees what was
+ * there when it asked, and none writes before the last has asked. That is the order two presses at once take when
+ * neither is ahead, held still so a test of it does not turn on which hash comes back first.
+ */
+function bothLookFirst<T extends { from(table: string): { select(columns?: string): Record<string, unknown> } }>(db: T, presses = 2): T {
+  let looked = 0
+  let open!: () => void
+  const all = new Promise<void>((resolve) => {
+    open = resolve
+  })
+  return {
+    ...db,
+    from(table: string) {
+      const real = db.from(table)
+      if (table !== 'sent_documents') return real
+      return {
+        ...real,
+        select(columns?: string) {
+          const chain = real.select(columns)
+          const look = chain.maybeSingle as () => Promise<Reply>
+          chain.maybeSingle = async () => {
+            const reply = await look()
+            if (++looked >= presses) open()
+            await all
+            return reply
+          }
+          return chain
+        },
+      }
+    },
+  } as T
+}
+
 const DANA = { name: 'Dana Ruiz', device: 'device-0000-0000-0001' }
 const open = (db: Awaited<ReturnType<typeof world>>, body: Row = DANA) => openSigningCode(db, deps(), { token: TOKEN, body, origin: 'https://app.example' })
 
@@ -334,10 +368,32 @@ describe('filing it, beside the open', () => {
   it('keeps one row when two presses file the same paper at once: the table’s own key', async () => {
     const db = await world()
     const answer = await open(db)
-    const both = await Promise.all([fileSigningCodeCopy(db, { sha256Hex }, answer.body.accept_url), fileSigningCodeCopy(db, { sha256Hex }, answer.body.accept_url)])
+    // Both presses look for the copy before either writes it. Left to the clock, a hash that came back late let one
+    // press finish first, and the other then found the copy there (finding 881, a merge queue's build).
+    const held = bothLookFirst(db)
+    const both = await Promise.all([fileSigningCodeCopy(held, { sha256Hex }, answer.body.accept_url), fileSigningCodeCopy(held, { sha256Hex }, answer.body.accept_url)])
     expect(both).toEqual(['filed', 'filed'])
-    expect(db.tables.sent_documents).toHaveLength(1)
+    // Both wrote the same page to the same path and both asked for the same row. The key kept one.
+    expect(db.uploads).toHaveLength(2)
     expect(new Set(db.uploads.map((u) => u.path)).size).toBe(1)
+    expect(db.writes.filter((w) => w.table === 'sent_documents')).toHaveLength(2)
+    expect(db.tables.sent_documents).toHaveLength(1)
+  })
+
+  it('keeps one row when one of two presses gets ahead: the other finds the copy there', async () => {
+    const db = await world()
+    const answer = await open(db)
+    // Both start at once. The second press's first hash comes back after the first press is done.
+    const first = fileSigningCodeCopy(db, { sha256Hex }, answer.body.accept_url)
+    const late = async (value: string) => {
+      await first
+      return sha256Hex(value)
+    }
+    const second = fileSigningCodeCopy(db, { sha256Hex: late }, answer.body.accept_url)
+    expect(await Promise.all([first, second])).toEqual(['filed', 'there'])
+    expect(db.uploads).toHaveLength(1)
+    expect(db.writes.filter((w) => w.table === 'sent_documents')).toHaveLength(1)
+    expect(db.tables.sent_documents).toHaveLength(1)
   })
 
   it('gives a paper started before this, or one whose copy was lost, its copy on the next open, dated the day it went out', async () => {

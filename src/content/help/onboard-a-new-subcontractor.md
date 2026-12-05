@@ -2,7 +2,7 @@
 title: onboard a new subcontractor
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: onboard, onboarding, new sub, subcontractor, first time, roster, invite, packet, master subcontract, handbook, coi, w-9, insurance, license, checklist, where is
+keywords: onboard, onboarding, new sub, subcontractor, first time, roster, invite, packet, master subcontract, handbook, coi, w-9, insurance, license, checklist, where is, individual contractor, one person, works for themselves
 order: 74
 ---
 Onboarding a sub is four stops in the app. A sub is a subcontractor, an outside tradesman you hire for a job.
@@ -28,6 +28,17 @@ There are two doors, depending on where the person came from:
 :::example External vs. account
 A sub added from the hiring board or from **Add to roster** is a roster row with no login — it wears a {{chip:gray|no login}} chip on People → Users. That's enough for contracts, sub labor sheets, work orders and the portal. When they get an account later, use **Link account** in the row's ⋯ menu so the two rows fold into one — see [link an external subcontractor to their new account](?g=link-external-person-to-account).
 :::
+
+### Say a sub is an individual contractor
+
+Some subs are one person working for themselves. Others are workers of a sub that is a company. The sub's file says which.
+
+1. Go to People → **Users** and find the sub's row.
+2. Open the **⋯** menu and press **Edit**.
+3. Tick **Individual contractor**.
+4. Press **Save**.
+
+The tick is off until you set it. It shows on a sub's file only. Nothing else changes yet.
 
 ## 2. Send the paperwork
 

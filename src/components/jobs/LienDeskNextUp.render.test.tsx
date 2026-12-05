@@ -854,7 +854,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     const onPress = vi.fn()
     const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', dueOn: null, daysLeft: null, action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
     const reminder = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Dogwood', sub: 'Sent · day 10', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the courtesy notice' })
-    const closed = row({ key: 'notice:j9', jobId: 'j9', title: '1170 · ZZ Birch', sub: 'A window closed with nothing recorded', dueOn: '2026-09-15', daysLeft: -20, action: 'note_missed', button: 'Note it' })
+    const closed = row({ key: 'notice:j9', jobId: 'j9', title: '1170 · ZZ Birch', sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, action: 'note_missed', button: 'Note it' })
     draw({ byAct: true, rows: [...rows, retainage, reminder, closed], onAct, remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress }, trackPress: { button: 'Print 3 for notarization ›', onPress: vi.fn() } })
     const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
     expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), (s.querySelector('h3') as HTMLElement).textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent])).toEqual([
@@ -1082,6 +1082,72 @@ describe('LienDeskNextUp · the chip says the paper in plain words (v2.9335, pun
   })
 })
 
+describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list #460, call 2)', () => {
+  const today = row({ key: 'affidavit:j6', kind: 'affidavit', jobId: 'j6', title: '706 · ZZ Test Alder Court', sub: 'Filed · copies to mail', dueOn: '2026-10-05', daysLeft: 0, action: 'record_service', serveStage: 'print', button: 'Print the copies to mail', target: { open: 'affidavits', jobId: 'j6' } })
+  const passed = row({ key: 'notice:j7', jobId: 'j7', title: '707 · ZZ Test Birch Street', sub: 'Late notice to send', dueOn: '2026-10-02', daysLeft: -3, action: 'draft_late', button: 'Draft it late' })
+  const theirs = row({ key: 'notice:j8', jobId: 'j8', title: '708 · ZZ Test Cedar Hollow', sub: 'Awaiting approval', dueOn: '2026-10-05', daysLeft: 0, action: 'approve', button: null })
+  const later = row({ key: 'notice:j9', jobId: 'j9', title: '709 · ZZ Test Hazel Yard' })
+  const sectionsOf = () => [...document.querySelectorAll('[data-lien-next-up-section]')].map((s) => s.getAttribute('data-lien-next-up-section'))
+
+  it('a computer: the band leads, ringed, with today’s row first, and no lifted row is drawn again below', () => {
+    const onAct = vi.fn()
+    render(<LienDeskNextUp rows={[later, passed, theirs, today]} loading={false} isMobile={false} byAct onAct={onAct} amountFor={(r) => (r.jobId === 'j6' ? 9870 : r.jobId === 'j7' ? 1310 : 500)} />)
+    expect(sectionsOf()).toEqual(['start', 'send', 'waiting'])
+    const band = document.querySelector('[data-lien-next-up-section="start"]') as HTMLElement
+    expect(band.getAttribute('aria-label')).toBe('Start here')
+    expect(band.querySelector('h3')!.textContent).toBe('Start here · 2 papers')
+    expect(band.querySelector('[data-lien-next-up-section-sub]')!.textContent).toBe('1 is due today. 1 is past the last day.')
+    expect(band.querySelector('[data-lien-next-up-group-total]')!.textContent).toBe('$11,180')
+    expect(band.style.border).toBe('2px solid rgb(37, 99, 235)')
+    expect([...band.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))).toEqual(['affidavit:j6', 'notice:j7'])
+    // Each row once on the whole list: the band's two, the one to send and the one that waits on the leader.
+    expect([...document.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))).toEqual(['affidavit:j6', 'notice:j7', 'notice:j9', 'notice:j8'])
+    // A row in the band is the row it was: its paper, its day and its own press.
+    const first = band.querySelector('[data-lien-next-up-row="affidavit:j6"]') as HTMLElement
+    expect(first.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Lien affidavit')
+    fireEvent.click(within(first).getByRole('button', { name: 'Print the copies to mail' }))
+    expect(onAct.mock.calls[0]![0].key).toBe('affidavit:j6')
+    // No other section is ringed.
+    expect((document.querySelector('[data-lien-next-up-section="send"]') as HTMLElement).style.border).toBe('')
+  })
+
+  it('a phone: the band is the first group, with the same rows and its one line', () => {
+    render(<LienDeskNextUp rows={[later, passed, theirs, today]} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 500} />)
+    expect(sectionsOf()).toEqual(['start', 'send', 'waiting'])
+    const band = document.querySelector('[data-lien-phone-group="start"]') as HTMLElement
+    expect(band.querySelector('h3')!.textContent).toContain('Start here · 2')
+    expect(band.querySelector('[data-lien-phone-first-day]')!.textContent).toBe('first day was Fri Oct 2')
+    expect(band.querySelector('[data-lien-next-up-section-sub]')!.textContent).toBe('1 is due today. 1 is past the last day.')
+    expect(band.style.borderTop).toBe('2px solid rgb(37, 99, 235)')
+    expect([...band.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))).toEqual(['affidavit:j6', 'notice:j7'])
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(4)
+  })
+
+  it('no band when no row this login can move is due today or past its day, and none on a list drawn without the sections', () => {
+    const calm = render(<LienDeskNextUp rows={[later, theirs]} loading={false} isMobile={false} byAct onAct={vi.fn()} />)
+    expect(sectionsOf()).toEqual(['send', 'waiting'])
+    calm.unmount()
+    render(<LienDeskNextUp rows={[later, passed, today]} loading={false} isMobile={false} onAct={vi.fn()} />)
+    expect(document.querySelector('[data-lien-next-up-section="start"]')).toBeNull()
+  })
+
+  it('lifts a stack as one row: three affidavits ready to file, the first lien day among them today', () => {
+    const bin = { key: 'affidavit:ready', label: 'Ready to file', kind: 'affidavit' as const, order: 10 }
+    const aff = (id: string, dueOn: string, daysLeft: number) => row({ key: `affidavit:${id}`, kind: 'affidavit', jobId: id, title: `7${id} · ZZ Test ${id}`, sub: 'Approved · ready to file', dueOn, daysLeft, action: 'file_affidavit', button: 'File the affidavit', target: { open: 'affidavits', jobId: id } })
+    const three = [aff('a', '2026-10-20', 15), aff('b', '2026-10-05', 0), aff('c', '2026-10-20', 15)]
+    const folds = [{ bin: bin.key, action: 'file_affidavit' as const, title: (n: number) => `${n} affidavits approved and ready to file`, sub: 'One stack for the notary, then the county clerk.', button: 'Print 3 for notarization ›', target: { open: 'affidavit_pile' as const, pile: 'ready' as const } }]
+    render(<LienDeskNextUp rows={[later, ...three]} loading={false} isMobile={false} byAct onAct={vi.fn()} byBin={{ binFor: (r) => (r.kind === 'affidavit' ? bin : null), folds }} />)
+    const band = document.querySelector('[data-lien-next-up-section="start"]') as HTMLElement
+    // The stack is one act, and its first day is today: the whole of it is where to start.
+    expect(band.querySelector('h3')!.textContent).toBe('Start here · 1 stack')
+    expect([...band.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))).toEqual(['fold:affidavit:ready:file_affidavit'])
+    expect(within(band).getByRole('button', { name: 'Print 3 for notarization ›' })).toBeTruthy()
+    // No affidavit is drawn a second time under Print and mail.
+    expect(sectionsOf()).toEqual(['start', 'send'])
+    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(2)
+  })
+})
+
 describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, calls 1 and 10)', () => {
   const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
   const list: LienNextUpRow[] = [
@@ -1090,21 +1156,51 @@ describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, 
     row({ key: 'release:r1', kind: 'release', jobId: 'r1', title: '713 · ZZ Test Pine Street', dueOn: '2026-12-04', daysLeft: 0, action: 'make_release', button: 'Make the release', why: 'The release is due today.' }),
     row({ key: 'affidavit:a1', kind: 'affidavit', jobId: 'a1', title: '714 · ZZ Test Oak Bend', dueOn: '2026-11-16', daysLeft: -18, action: 'note_missed', button: 'Choose how to close it', why: 'The lien day passed with nothing filed.' }),
     row({ key: 'courtesy:c1', jobId: 'c1', title: '715 · ZZ Test Dogwood', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the reminder', why: 'A plain reminder is next.' }),
+    row({ key: 'notice:n3', jobId: 'n3', title: '716 · ZZ Test Hazel Yard', dueOn: '2026-12-04', daysLeft: 0, action: 'approve', button: null, why: 'Sent for approval.' }),
   ]
+  // The rows this login cannot move, or whose day is still ahead: no band stands above them.
+  const calm = list.filter((r) => r.key !== 'release:r1' && r.key !== 'affidavit:a1')
   const heads = () => [...document.querySelectorAll('section[data-lien-next-up-day]')].map((s) => [s.getAttribute('data-lien-next-up-day'), s.getAttribute('aria-label')])
+  const sections = () => [...document.querySelectorAll('section[data-lien-next-up-group]')].map((s) => s.getAttribute('data-lien-next-up-section') ?? s.getAttribute('data-lien-next-up-day'))
   const keysUnder = (day: string) => [...document.querySelectorAll(`section[data-lien-next-up-day="${day}"] [data-lien-next-up-row]`)].map((el) => el.getAttribute('data-lien-next-up-row'))
+  const allKeys = () => [...document.querySelectorAll('[data-lien-next-up-row]')].map((el) => el.getAttribute('data-lien-next-up-row'))
 
-  it('a computer reads a section a day, today first and the undated last, each row under exactly one head', () => {
+  it('a computer reads Start here, then a section a day with the undated last, each row under exactly one head', () => {
     render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byDate onAct={vi.fn()} />)
-    expect(heads()).toEqual([['today', 'Today'], ['next', 'By Dec 15'], ['passed', 'The day has passed'], ['none', 'No legal day']])
-    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(list.length)
+    expect(sections()).toEqual(['start', 'today', 'next', 'none'])
+    expect(heads()).toEqual([['today', 'Today'], ['next', 'By Dec 15'], ['none', 'No legal day']])
+    expect([...allKeys()].sort()).toEqual(list.map((r) => r.key).sort())
     // A day's rows to act on lead, and the one that waits on someone else follows under the same head.
     expect(keysUnder('next')).toEqual(['notice:n1', 'notice:n2'])
     const head = document.querySelector('section[data-lien-next-up-day="next"] [data-lien-next-up-group-head]') as HTMLElement
     expect(head.textContent).toBe('By Dec 15 · 1 paper, 1 more waits')
     expect(document.querySelector('section[data-lien-next-up-day="next"] [data-lien-next-up-section-sub]')!.textContent).toBe('The next legal day after this week.')
-    // No section by what you do is drawn.
+    // No section by what you do is drawn: the band is the only one that is not a day.
+    expect([...document.querySelectorAll('[data-lien-next-up-section]')].map((s) => s.getAttribute('data-lien-next-up-section'))).toEqual(['start'])
+  })
+
+  it('the band is To do’s own (v2.9343): the rows this login can move due today or past, today’s first, ringed, and drawn under no day', () => {
+    render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byDate onAct={vi.fn()} amountFor={(r) => (r.jobId === 'r1' ? 900 : r.jobId === 'a1' ? 2100 : 500)} />)
+    const band = document.querySelector('[data-lien-next-up-section="start"]') as HTMLElement
+    expect(band.querySelector('h3')!.textContent).toBe('Start here · 2 papers')
+    expect(band.querySelector('[data-lien-next-up-section-sub]')!.textContent).toBe('1 is due today. 1 is past the last day.')
+    expect(band.querySelector('[data-lien-next-up-group-total]')!.textContent).toBe('$3,000')
+    expect(band.style.border).toBe('2px solid rgb(37, 99, 235)')
+    expect(band.getAttribute('data-lien-next-up-day')).toBeNull()
+    expect([...band.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))).toEqual(['release:r1', 'affidavit:a1'])
+    // Today keeps the row that waits on someone else, and says so. The day that passed held the lifted row alone, so it has no head.
+    expect(keysUnder('today')).toEqual(['notice:n3'])
+    expect(document.querySelector('section[data-lien-next-up-day="today"] [data-lien-next-up-group-head]')!.textContent).toBe('Today · 1 waiting on someone else')
+    expect(document.querySelector('section[data-lien-next-up-day="passed"]')).toBeNull()
+    // No day is ringed.
+    expect((document.querySelector('section[data-lien-next-up-day="today"]') as HTMLElement).style.border).toBe('')
+  })
+
+  it('no band when nothing this login can move is due today or past its day', () => {
+    render(<LienDeskNextUp rows={calm} loading={false} isMobile={false} byDate onAct={vi.fn()} />)
     expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
+    expect(heads()).toEqual([['today', 'Today'], ['next', 'By Dec 15'], ['none', 'No legal day']])
+    expect(allKeys()).toHaveLength(calm.length)
   })
 
   it('a row keeps To do’s shape: its paper, its sentence with the value apart, and its one press', () => {
@@ -1117,23 +1213,30 @@ describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, 
     expect([...sentence.querySelectorAll('[data-value="worked-out"]')].map((b) => b.textContent)).toEqual(['September 2026'])
     fireEvent.click(within(drawn).getByRole('button', { name: 'Open the notice' }))
     expect(onAct.mock.calls[0]![0].key).toBe('notice:n1')
+    // A row in the band is the row it was, with its own press.
+    const lifted = document.querySelector('[data-lien-next-up-section="start"] [data-lien-next-up-row="release:r1"]') as HTMLElement
+    expect(lifted.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Release of a lien')
+    fireEvent.click(within(lifted).getByRole('button', { name: 'Make the release' }))
+    expect(onAct.mock.calls[1]![0].key).toBe('release:r1')
   })
 
   it('by the day wins over by what you do, so Date never draws To do’s sections', () => {
     render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byAct byDate onAct={vi.fn()} />)
-    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
-    expect(heads()).toHaveLength(4)
+    expect(sections()).toEqual(['start', 'today', 'next', 'none'])
   })
 
-  it('a phone reads the same days in its two columns, each row with its sentence and no dots', () => {
+  it('a phone reads the band, then the same days in its two columns, each row with its sentence and no dots', () => {
     render(<LienDeskNextUp rows={list} loading={false} isMobile byDate onAct={vi.fn()} amountFor={() => 1200} />)
-    expect(heads()).toEqual([['today', 'Today'], ['next', 'By Dec 15'], ['passed', 'The day has passed'], ['none', 'No legal day']])
+    expect([...document.querySelectorAll('[data-lien-phone-group]')].map((s) => s.getAttribute('data-lien-phone-group'))).toEqual(['start', 'date:today', 'date:next', 'date:none'])
+    const band = document.querySelector('[data-lien-phone-group="start"]') as HTMLElement
+    expect(band.querySelector('h3')!.textContent).toContain('Start here · 2')
+    expect(band.style.borderTop).toBe('2px solid rgb(37, 99, 235)')
+    expect([...band.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))).toEqual(['release:r1', 'affidavit:a1'])
     expect(keysUnder('next')).toEqual(['notice:n1', 'notice:n2'])
     const drawn = document.querySelector('[data-lien-next-up-row="notice:n1"]') as HTMLElement
     expect(drawn.getAttribute('data-layout')).toBe('columns')
     expect(drawn.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
     expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
-    expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(list.length)
+    expect(allKeys()).toHaveLength(list.length)
   })
 })
-

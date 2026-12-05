@@ -5,6 +5,7 @@ import { formatErrorMessage } from '../utils/errorHandling'
 import { cascadePersonNameInPayTables } from '../lib/cascadePersonName'
 import { fetchActiveUsers } from '../lib/people/fetchActiveUsers'
 import type { PersonKind } from '../lib/people/personKinds'
+import { individualContractorPatch, isIndividualContractor } from '../lib/people/individualContractor'
 
 /** Account roles that belong on the People roster (dev is appended only for dev viewers). */
 const PEOPLE_ROSTER_ROLES = ['assistant', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent', 'controller'] as const
@@ -21,6 +22,8 @@ export type Person = {
   account_user_id: string | null
   /** v2.3618: `people.end_date` — set means a sub is on the bench since that day (`lib/people/subBench.ts`). */
   end_date?: string | null
+  /** `people.individual_contractor` (punch list #457, call A): a sub who is one person working for themselves. */
+  individual_contractor?: boolean | null
 }
 export type UserRow = {
   id: string
@@ -77,6 +80,8 @@ export function usePeopleRoster(
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState('')
+  /** **Individual contractor**, the tick on a sub's file in the Edit window (punch list #457, call A). */
+  const [individualContractor, setIndividualContractor] = useState(false)
   const [saving, setSaving] = useState(false)
 
   async function loadPeople() {
@@ -90,12 +95,13 @@ export function usePeopleRoster(
     // digital-twin accounts never reach the People tabs or their pickers; dev
     // rows (the `test` fixture) only when the viewer is dev.
     const [peopleRes, usersRes, meRes] = await Promise.all([
-      supabase.from('people').select('id, master_user_id, kind, name, email, phone, notes, account_user_id, end_date').is('archived_at', null).order('kind').order('name'),
+      supabase.from('people').select('id, master_user_id, kind, name, email, phone, notes, account_user_id, end_date, individual_contractor').is('archived_at', null).order('kind').order('name'),
       fetchActiveUsers<UserRow>('id, email, name, role, notes, phone, needs_supervision, read_only, last_sign_in_at, login_attached_at', { roles: PEOPLE_ROSTER_ROLES, orderByName: false }),
       supabase.from('users').select('role').eq('id', authUserId).single(),
     ])
     if (peopleRes.error) deps.setError(peopleRes.error.message)
-    else setPeople((peopleRes.data as Person[]) ?? [])
+    // Cast through unknown until the generated types hold `individual_contractor` (20261204140600): they are the dev seat's to fold.
+    else setPeople((peopleRes.data as unknown as Person[]) ?? [])
     let usersList = usersRes.data
     const myRole = (meRes.data as { role?: string } | null)?.role ?? null
     deps.setAuthUserRole(myRole)
@@ -111,7 +117,7 @@ export function usePeopleRoster(
     setUsers(usersList)
 
     // Load creator names for shared people (created by others)
-    const peopleData = (peopleRes.data as Person[]) ?? []
+    const peopleData = (peopleRes.data as unknown as Person[]) ?? []
     const creatorIds = [...new Set(peopleData.filter((p) => p.master_user_id !== authUserId).map((p) => p.master_user_id))]
     if (creatorIds.length > 0) {
       const { data: creators } = await supabase.from('users').select('id, name, email').is('archived_at', null).in('id', creatorIds)
@@ -146,6 +152,7 @@ export function usePeopleRoster(
     setEmail('')
     setPhone('')
     setNotes('')
+    setIndividualContractor(false)
     setFormOpen(true)
     depsRef.current.setError(null)
   }
@@ -157,6 +164,7 @@ export function usePeopleRoster(
     setEmail(p.email ?? '')
     setPhone(p.phone ?? '')
     setNotes(p.notes ?? '')
+    setIndividualContractor(isIndividualContractor(p))
     setFormOpen(true)
     depsRef.current.setError(null)
   }
@@ -234,15 +242,17 @@ export function usePeopleRoster(
     }
     let saved: Person | null = null
     if (editing) {
-      const { error: err } = await supabase.from('people').update(payload).eq('id', editing.id)
+      // The tick is named only when it changed, so a save that leaves it alone writes what it always wrote.
+      const tick = individualContractorPatch(kind, individualContractor, editing.individual_contractor)
+      const { error: err } = await supabase.from('people').update({ ...payload, ...tick }).eq('id', editing.id)
       if (err) deps.setError(err.message)
       else {
         const oldName = editing.name?.trim()
         if (oldName && oldName !== trimmedName) {
           await cascadePersonNameInPayTables(oldName, trimmedName)
         }
-        setPeople((prev) => prev.map((p) => (p.id === editing.id ? { ...p, ...payload } : p)))
-        saved = { ...editing, ...payload }
+        setPeople((prev) => prev.map((p) => (p.id === editing.id ? { ...p, ...payload, ...tick } : p)))
+        saved = { ...editing, ...payload, ...tick }
         closeForm()
       }
     } else {
@@ -269,10 +279,10 @@ export function usePeopleRoster(
     if (!authUserId) return
     const { data } = await supabase
       .from('people')
-      .select('id, master_user_id, kind, name, email, phone, notes, account_user_id, archived_at, end_date')
+      .select('id, master_user_id, kind, name, email, phone, notes, account_user_id, archived_at, end_date, individual_contractor')
       .not('archived_at', 'is', null)
       .order('archived_at', { ascending: false })
-    const list = (data ?? []) as Array<Person & { archived_at: string }>
+    const list = (data ?? []) as unknown as Array<Person & { archived_at: string }>
     const visible = (showAll ?? depsRef.current.isDev) ? list : list.filter((p) => p.master_user_id === authUserId)
     setArchivedPeople(visible)
   }
@@ -304,6 +314,8 @@ export function usePeopleRoster(
     setPhone,
     notes,
     setNotes,
+    individualContractor,
+    setIndividualContractor,
     saving,
     setSaving,
     loadPeople,

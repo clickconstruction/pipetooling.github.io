@@ -17,6 +17,10 @@
  * its own last section by act, and a section's own waiting rows by day, so the list a person works holds only what
  * they can do.
  *
+ * Above either view stands **Start here** (`lienStartHere`, v2.9343, the card's call 2): the rows this viewer can
+ * move whose last day is today or has passed, lifted out of the list and handed back apart from the rest. A view is
+ * then grouped from the rest, so a lifted row is drawn once and the counts still agree.
+ *
  * Pure: rows in, sections out. To do draws the first since v2.9094 and Date the second since v2.9337. The grouping by
  * the Board's bins (`lienNextUpByBin.ts`) stands behind them until the clean-up.
  */
@@ -245,6 +249,49 @@ export function lienDayCountWords(s: Pick<LienViewSection<LienDaySection>, 'rows
   if (!waits) return s.countWords
   if (!s.rows.length) return `${waits} waiting on someone else`
   return `${s.countWords}, ${waits} more ${waits === 1 ? 'waits' : 'wait'}`
+}
+
+/** The band's name, above either view. */
+export const LIEN_START_HERE_WORDS = 'Start here'
+
+/**
+ * Whether a row is lifted into *Start here* (punch list #460, call 2; Taunya's *Yes, every pick on every sheet*,
+ * 2026-12-01): this viewer can move it, and its last day is today or has passed. A row with no legal day is never
+ * lifted, a closed notice window among them: nothing on it runs out today.
+ */
+export function lienRowStartsHere(row: Pick<LienNextUpRow, 'button' | 'dueOn' | 'daysLeft'>): boolean {
+  return !lienRowWaits(row) && Boolean(row.dueOn) && row.daysLeft != null && row.daysLeft <= 0
+}
+
+/** Today's rows first, since their day can still be made. Then the days that passed, the latest first. Then the key. */
+function byStart(a: LienNextUpRow, b: LienNextUpRow): number {
+  const left = (r: LienNextUpRow) => r.daysLeft ?? 0
+  if (left(a) !== left(b)) return left(b) - left(a)
+  return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
+}
+
+/** What the band says it holds. The count of days and nothing about what the law makes of them (call 4). */
+export function lienStartHereWords(today: number, passed: number): string {
+  const one = today + passed === 1
+  if (!passed) return one ? 'Its last day is today.' : 'The last day for each is today.'
+  if (!today) return one ? 'Its last day has passed.' : 'The last day for each has passed.'
+  return `${today} ${today === 1 ? 'is' : 'are'} due today. ${passed} ${passed === 1 ? 'is' : 'are'} past the last day.`
+}
+
+export type LienStartHere = {
+  /** The band: the lifted rows, today's first. Null when no row is lifted, and then there is no band. */
+  start: LienViewSection<'start'> | null
+  /** Every other row, in the order it came: what a view is grouped from. */
+  rest: LienNextUpRow[]
+}
+
+/** *Start here*, lifted out of the list. Every row is in the band or in the rest, never both. */
+export function lienStartHere(rows: ReadonlyArray<LienNextUpRow>, opts: Pick<LienViewOpts, 'amount'> = {}): LienStartHere {
+  const lifted = rows.filter(lienRowStartsHere)
+  if (lifted.length === 0) return { start: null, rest: [...rows] }
+  const today = lifted.filter((r) => r.daysLeft === 0).length
+  const whole = section('start' as const, { label: LIEN_START_HERE_WORDS, sub: lienStartHereWords(today, lifted.length - today) }, lifted, [], opts.amount)
+  return { start: { ...whole, rows: [...lifted].sort(byStart) }, rest: rows.filter((r) => !lienRowStartsHere(r)) }
 }
 
 /** Every row a view holds, by key, sorted: two views of one list give the same answer. */

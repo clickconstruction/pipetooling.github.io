@@ -31,8 +31,8 @@ export type LienPhoneGroup = {
   rows: LienNextUpRow[]
   /** The open money on the group's jobs, each job once; null when no row's amount is known. */
   amount: number | null
-  /** A section of the list by what you do (`lienPhoneActGroups`): which act. Absent on a group by the day. */
-  act?: LienActSection
+  /** A section of the list by what you do (`lienPhoneActGroups`): which act, or `start` for *Start here* above it (`lienPhoneStartGroup`). Absent on a group by the day. */
+  act?: LienActSection | 'start'
   /** A section of the list by the day, as Date shows it (`lienPhoneDayGroups`): which day. Absent on every other group. */
   day?: LienDaySection
   /** A section's one line that says what it holds. */
@@ -149,6 +149,15 @@ export function lienPhoneActGroups(sections: ReadonlyArray<LienViewSection<LienA
     const soonest = s.rows.find((r) => r.dueOn === s.firstDay && r.daysLeft != null)?.daysLeft ?? null
     return { key: `act:${s.key}`, group: ACT_GROUP[s.key], label: s.label, left: null, tone: lienPhoneTone(soonest), rows: [...s.rows], amount: sumOnce(s.rows, amountFor), act: s.key, sub: s.sub, firstDay: lienPhoneFirstDayWords(s.firstDay, s.rows) }
   })
+}
+
+/**
+ * *Start here* on a phone (v2.9343, punch list #460, call 2): the band `lienStartHere` lifts, as the first group a
+ * phone draws. Its rows are today's and the ones whose day has passed, so its tone is always red. A row says its own
+ * day, as under any section.
+ */
+export function lienPhoneStartGroup(start: LienViewSection<'start'>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup {
+  return { key: 'start', group: 'now', label: start.label, left: null, tone: 'red', rows: [...start.rows], amount: sumOnce(start.rows, amountFor), act: 'start', sub: start.sub, firstDay: lienPhoneFirstDayWords(start.firstDay, start.rows) }
 }
 
 type Owed = { jobId: string; openBalance: number }

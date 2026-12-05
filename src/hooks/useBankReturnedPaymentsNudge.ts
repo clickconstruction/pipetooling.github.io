@@ -12,6 +12,16 @@ import { loadZzTestJobIds } from '../lib/jobs/zzTestJobRows'
 import { isZzTestJob } from '../lib/jobs/zzTestJobSweep'
 
 /**
+ * Every open case of a check that came back, on a job or not (`list_ar_return_cases`). It throws when the read
+ * is refused or fails, so a caller that draws a count can say so. The Console reads through it too.
+ */
+export async function loadOpenArReturnCases(): Promise<ArReturnCaseRow[]> {
+  const { data, error } = await supabase.rpc('list_ar_return_cases' as never, { p_include_closed: false } as never)
+  if (error) throw error
+  return (data ?? []) as unknown as ArReturnCaseRow[]
+}
+
+/**
  * The Dashboard's "N deposits the bank returned are still counted as paid"
  * (v2.3795): recorded payments whose Mercury deposit posted and then went
  * `failed` (a bounced check). Two small reads — the handful of failed
@@ -91,8 +101,7 @@ export function useBankReturnedPaymentsNudge(
       return
     }
     try {
-      const { data, error } = await supabase.rpc('list_ar_return_cases' as never, { p_include_closed: false } as never)
-      setCases(error ? null : ((data ?? []) as unknown as ArReturnCaseRow[]))
+      setCases(await loadOpenArReturnCases())
     } catch {
       setCases(null)
     }

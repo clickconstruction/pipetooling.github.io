@@ -20563,6 +20563,169 @@ export type Database = {
         }
         Relationships: []
       }
+      held_check_lines: {
+        Row: {
+          amount: number
+          counted_at: string | null
+          created_at: string
+          held_check_id: string
+          id: string
+          invoice_id: string
+          job_id: string
+          left_reason: string | null
+          payment_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          counted_at?: string | null
+          created_at?: string
+          held_check_id: string
+          id?: string
+          invoice_id: string
+          job_id: string
+          left_reason?: string | null
+          payment_id?: string | null
+        }
+        Update: {
+          amount?: number
+          counted_at?: string | null
+          created_at?: string
+          held_check_id?: string
+          id?: string
+          invoice_id?: string
+          job_id?: string
+          left_reason?: string | null
+          payment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "held_check_lines_held_check_id_fkey"
+            columns: ["held_check_id"]
+            isOneToOne: false
+            referencedRelation: "held_checks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "held_check_lines_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger_invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "held_check_lines_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "held_check_lines_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "held_check_lines_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger_payments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      held_checks: {
+        Row: {
+          bank_day: string | null
+          check_amount: number
+          check_number: string | null
+          counted_on: string | null
+          deposited_on: string | null
+          end_note: string | null
+          end_reason: string | null
+          ended_at: string | null
+          ended_by: string | null
+          held_at: string
+          held_by: string
+          id: string
+          mercury_transaction_id: string | null
+          payer_name: string | null
+          received_on: string | null
+          unread_at: string | null
+          unread_mercury_transaction_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          bank_day?: string | null
+          check_amount: number
+          check_number?: string | null
+          counted_on?: string | null
+          deposited_on?: string | null
+          end_note?: string | null
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          held_at?: string
+          held_by: string
+          id?: string
+          mercury_transaction_id?: string | null
+          payer_name?: string | null
+          received_on?: string | null
+          unread_at?: string | null
+          unread_mercury_transaction_id?: string | null
+        }
+        Update: {
+          bank_day?: string | null
+          check_amount?: number
+          check_number?: string | null
+          counted_on?: string | null
+          deposited_on?: string | null
+          end_note?: string | null
+          end_reason?: string | null
+          ended_at?: string | null
+          ended_by?: string | null
+          held_at?: string
+          held_by?: string
+          id?: string
+          mercury_transaction_id?: string | null
+          payer_name?: string | null
+          received_on?: string | null
+          unread_at?: string | null
+          unread_mercury_transaction_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "held_checks_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "held_checks_held_by_fkey"
+            columns: ["held_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "held_checks_mercury_transaction_id_fkey"
+            columns: ["mercury_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "mercury_transactions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "held_checks_unread_mercury_transaction_id_fkey"
+            columns: ["unread_mercury_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "mercury_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       help_feedback: {
         Row: {
           body: string
@@ -34131,6 +34294,7 @@ export type Database = {
           email: string | null
           end_date: string | null
           id: string
+          individual_contractor: boolean
           kind: string
           license: string | null
           license_asked: boolean
@@ -34152,6 +34316,7 @@ export type Database = {
           email?: string | null
           end_date?: string | null
           id?: string
+          individual_contractor?: boolean
           kind: string
           license?: string | null
           license_asked?: boolean
@@ -34172,6 +34337,7 @@ export type Database = {
           email?: string | null
           end_date?: string | null
           id?: string
+          individual_contractor?: boolean
           kind?: string
           license?: string | null
           license_asked?: boolean
@@ -49097,6 +49263,23 @@ export type Database = {
           viewer_can_sort: boolean
         }[]
       }
+      _count_held_check_lines: {
+        Args: {
+          p_by: string
+          p_day: string
+          p_held_check_id: string
+          p_note: string
+        }
+        Returns: Json
+      }
+      _held_check_count_day: {
+        Args: { p_bank_day: string; p_deposited: string; p_posted: string }
+        Returns: string
+      }
+      _held_check_deposit_refusal: {
+        Args: { p_but_hold?: string; p_mercury_transaction_id: string }
+        Returns: string
+      }
       _mercury_raw_debit_card_id_lower: {
         Args: { p_raw: Json }
         Returns: string
@@ -49115,6 +49298,10 @@ export type Database = {
       _replace_mercury_transaction_invoice_links: {
         Args: { p_invoice_ids: string[]; p_mercury_transaction_id: string }
         Returns: undefined
+      }
+      _run_held_check_count: {
+        Args: { p_mercury_transaction_id?: string }
+        Returns: Json
       }
       _schedule_total_block_counts: {
         Args: { p_end: string; p_start: string }
@@ -50132,6 +50319,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      count_held_check_now: {
+        Args: { p_held_check_id: string; p_reason: string }
+        Returns: Json
+      }
+      count_held_checks: { Args: Record<PropertyKey, never>; Returns: Json }
       count_job_account_evidence_gaps: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -52247,6 +52439,14 @@ export type Database = {
         Args: { p_message_id: string; p_text: string }
         Returns: string
       }
+      hold_check_for_bills: {
+        Args: {
+          p_check?: Json
+          p_lines: Json
+          p_mercury_transaction_id: string
+        }
+        Returns: Json
+      }
       holds_vehicle: { Args: { p_vehicle_id: string }; Returns: boolean }
       hr_agent_write: { Args: { p: Json }; Returns: Json }
       hr_doc_apply_ops: {
@@ -53158,6 +53358,10 @@ export type Database = {
       }
       legal_void_entry: {
         Args: { p_entry_id: string; p_reason: string }
+        Returns: Json
+      }
+      let_held_check_go: {
+        Args: { p_held_check_id: string; p_note?: string }
         Returns: Json
       }
       license_expiry_notices_sweep: {
@@ -55099,6 +55303,10 @@ export type Database = {
       painted_place_opened_bump: {
         Args: { p_place_id: string }
         Returns: undefined
+      }
+      pair_held_check: {
+        Args: { p_held_check_id: string; p_mercury_transaction_id: string }
+        Returns: Json
       }
       paper_is_outside_company: {
         Args: {

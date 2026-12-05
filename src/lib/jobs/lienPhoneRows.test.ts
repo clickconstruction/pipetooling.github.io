@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lienPhoneActGroups, lienPhoneAmounts, lienPhoneDayGroups, lienPhoneFirstDayWords, lienPhoneGroups, lienPhoneLeftWords, lienPhoneStepWords, lienPhoneTone } from './lienPhoneRows'
-import { groupLienNextUpByAct, groupLienNextUpByDay } from './lienNextUpViews'
+import { lienPhoneActGroups, lienPhoneAmounts, lienPhoneDayGroups, lienPhoneFirstDayWords, lienPhoneGroups, lienPhoneLeftWords, lienPhoneStartGroup, lienPhoneStepWords, lienPhoneTone } from './lienPhoneRows'
+import { groupLienNextUpByAct, groupLienNextUpByDay, lienStartHere } from './lienNextUpViews'
 import type { LienNextUpGroup, LienNextUpRow } from './lienNextUp'
 
 const row = (key: string, over: Partial<LienNextUpRow> = {}): LienNextUpRow => ({
@@ -139,6 +139,27 @@ describe('lienPhoneActGroups (punch list #460, step E): a phone’s list by what
     ])
     expect(lienPhoneFirstDayWords(null, [])).toBeNull()
     expect(lienPhoneFirstDayWords('2026-11-16', [])).toBe('first day Mon Nov 16')
+  })
+})
+
+describe('lienPhoneStartGroup (v2.9343, punch list #460, call 2): Start here on a phone', () => {
+  const rows = [
+    row('a', { dueOn: '2026-11-16', daysLeft: 3 }),
+    row('b', { dueOn: '2026-11-13', daysLeft: 0, action: 'record_service', serveStage: 'print', button: 'Print the copies to mail' }),
+    row('d', { kind: 'notice', dueOn: '2026-11-10', daysLeft: -3, action: 'draft_late', button: 'Draft it late' }),
+    row('f', { kind: 'notice', dueOn: '2026-11-13', daysLeft: 0, action: 'approve', button: null }),
+  ]
+  const { start, rest } = lienStartHere(rows)
+
+  it('is the band as a phone’s first group: red, its one line, its rows with today’s first, and what their jobs hold', () => {
+    const group = lienPhoneStartGroup(start!, amounts({ a: 100, b: 200, d: 400, f: 600 }))
+    expect(group).toMatchObject({ key: 'start', act: 'start', group: 'now', label: 'Start here', tone: 'red', left: null, amount: 600, sub: '1 is due today. 1 is past the last day.', firstDay: 'first day was Tue Nov 10' })
+    expect(group.rows.map((r) => r.key)).toEqual(['b', 'd'])
+  })
+
+  it('and the sections under it hold every other row, none twice', () => {
+    const under = lienPhoneActGroups(groupLienNextUpByAct(rest, { leader: 'Sam' }), () => null)
+    expect(under.flatMap((x) => x.rows.map((r) => r.key)).sort()).toEqual(['a', 'f'])
   })
 })
 

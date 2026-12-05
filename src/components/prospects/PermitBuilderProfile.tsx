@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties
 import { Link } from 'react-router-dom'
 import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
 import { byWordWords } from '../../lib/research/builderAnswers'
+import { callPressLabel } from '../../lib/research/builderCall'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import {
   TIE_WORDS,
@@ -16,7 +17,6 @@ import {
   plumbersUsed,
   plumbersUsedWords,
   profileTiles,
-  type JobStanding,
 } from '../../lib/research/builderProfile'
 import type { BuilderShare } from '../../lib/research/builderShare'
 import { BUILDER_KIND_WORDS, builderName, isBuilderKind, type BuilderRow } from '../../lib/research/permitBuilders'
@@ -25,7 +25,8 @@ import type { ResearchPermitRow } from '../../lib/research/permitResearch'
 import { loadBuilderStanding } from '../../lib/research/permitResearchIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
-import { MarkPill, OursPill } from './BuilderPills'
+import { BuilderCallCard } from './BuilderCallCard'
+import { MarkPill, OursPill, StandingChip } from './BuilderPills'
 import { GoogleSearchPress } from './GoogleSearchPress'
 import { PermitAskFor } from './PermitAskFor'
 import { FilerAlsoFiles } from './FilerAlsoFiles'
@@ -44,19 +45,6 @@ const card: CSSProperties = { border: '1px solid var(--border)', borderRadius: 1
 const heading: CSSProperties = { margin: '0 0 6px', fontSize: '0.875rem', fontWeight: 600 }
 const pill: CSSProperties = { display: 'inline-block', borderRadius: 999, padding: '1px 8px', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap' }
 
-/** A job's chip: green while it waits on a skim, amber while we look, blue once we pursue, grey when closed. */
-function StandingChip({ standing }: { standing: JobStanding }) {
-  const tone: CSSProperties =
-    standing.place === 'skim'
-      ? { background: 'var(--bg-green-tint)', color: 'var(--text-green-700)' }
-      : standing.place === 'kept'
-        ? { background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }
-        : standing.place === 'pursuing'
-          ? { background: 'var(--bg-blue-tint)', color: 'var(--text-blue-800)' }
-          : { background: 'var(--bg-200)', color: 'var(--text-700)' }
-  return <span style={{ ...pill, ...tone, whiteSpace: 'normal', textAlign: 'right' }}>{standing.words}</span>
-}
-
 export function PermitBuilderProfile({
   row,
   share,
@@ -68,6 +56,7 @@ export function PermitBuilderProfile({
   readAgain,
   onBack,
   onOpenSheet,
+  onCalled,
 }: {
   row: BuilderRow
   share: BuilderShare
@@ -83,6 +72,8 @@ export function PermitBuilderProfile({
   onBack: () => void
   /** Opens the builder's sheet, where its mark, its kind and its ties are set. */
   onOpenSheet: () => void
+  /** A call was saved: the lists behind the page read again. */
+  onCalled?: () => void
 }) {
   const name = builderName(row)
   const citiesKey = (row.cities && row.cities.length > 0 ? row.cities : [city]).join('|')
@@ -90,6 +81,8 @@ export function PermitBuilderProfile({
   const [permits, setPermits] = useState<ResearchPermitRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tries, setTries] = useState(0)
+  /** The call's screen is open (punch list #465, step 3). */
+  const [calling, setCalling] = useState(false)
 
   const read = useCallback(() => loadBuilderStanding(cities, row.key, todayYmd), [cities, row.key, todayYmd])
   useEffect(() => {
@@ -128,6 +121,11 @@ export function PermitBuilderProfile({
         {row.mark && <MarkPill mark={row.mark} />}
         {spellings && <span style={muted}>{spellings}</span>}
         <span style={{ flex: '1 1 auto' }} />
+        {permits != null && jobs.length > 0 && !calling && (
+          <button type="button" onClick={() => setCalling(true)} style={{ ...press, background: '#2563eb', color: '#ffffff', border: 0, fontWeight: 600, minHeight: isMobile ? 44 : 34 }}>
+            {callPressLabel(jobs.length)}
+          </button>
+        )}
         <button type="button" onClick={onOpenSheet} style={press}>
           Mark, kind and ties
         </button>
@@ -144,6 +142,23 @@ export function PermitBuilderProfile({
         <div style={muted}>Reading their jobs…</div>
       ) : (
         <>
+          {calling && (
+            <BuilderCallCard
+              name={name}
+              row={row}
+              jobs={jobs}
+              permits={permits}
+              authUserId={authUserId}
+              todayYmd={todayYmd}
+              isMobile={isMobile}
+              onSaved={() => {
+                setTries((n) => n + 1)
+                onCalled?.()
+              }}
+              onClose={() => setCalling(false)}
+            />
+          )}
+
           <div role="group" aria-label="In numbers" style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4, 1fr)', gap: 10 }}>
             {tiles.map((t) => (
               <div key={t.key} data-profile-tile={t.key} style={{ ...card, display: 'grid', gap: 2, alignContent: 'start' }}>

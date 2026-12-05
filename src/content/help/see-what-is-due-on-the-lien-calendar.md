@@ -16,6 +16,8 @@ The tab opens on the same rows the **To do** tab has. Here they are sorted by th
 
 Each row is the row you know from **To do**. Its chip names the paper. Its sentence says why it is here and what happens next. Its one press does the next act.
 
+**Start here** leads the rows in a blue ring, as it does on **To do**. It holds the rows you can move whose last day is today or has passed. A row in **Start here** is not shown again under its day.
+
 A row that waits on someone else stands under its own day, after the rows you can move. The head counts both, like *6 papers, 2 more wait*.
 
 With nothing to do, no rows lead the tab. The months follow under the rows, as they always have.
