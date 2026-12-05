@@ -16,7 +16,11 @@
 # whose day is ahead counts nothing; the day come, the daily run writes one payment a line dated that day and leaves
 # a line whose bill was paid another way; a check that fails after posting ends its hold with no payment; one the
 # bank could not read goes back in the drawer; one posted after its day counts the day it posts; one already cleared
-# counts as it is held; and Count it now is a leader's, a controller's or a dev's. Each raises on its first failed
+# counts as it is held; and Count it now is a leader's, a controller's or a dev's. A third,
+# 40_accounts_receivable.sql (migration *_held_check_accounts_receivable, applied a second time too), plays
+# Accounts Receivable: a held deposit leaves its list and its count and shows with the hidden ones; its apply and the
+# bill's own payment press refuse what a hold keeps, in words that name the check, and take what is open past it; no
+# refusal writes a payment; and a hold let go opens everything again. Each raises on its first failed
 # assertion and ends with "held_check PASSED". PGTEST_KEEP=1 leaves the container up. Needs docker; the SQL beds
 # workflow runs it from scripts/sql-beds.txt on a ready PR that touches a migration. Never touches prod.
 set -euo pipefail
@@ -25,7 +29,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55997}"
 NAME="pgtest-held-check"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_held_check_tables.sql supabase/migrations/*_held_check_count.sql)"
+WRITES="$(ls supabase/migrations/*_held_check_tables.sql supabase/migrations/*_held_check_count.sql supabase/migrations/*_held_check_accounts_receivable.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

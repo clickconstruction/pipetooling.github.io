@@ -1,0 +1,49 @@
+---
+title: print what we made on a general contractor's work
+category: Office
+roles: dev, master_technician
+keywords: margin report, gc margin, general contractor, builder, margin, profit, unpaid jobs, what we made, print a report, gc report, 20 percent, margin we aim for, every job, ledger
+order: 131
+---
+The **Margin report** says what we made on one general contractor's work. Its first line is our margin on their jobs. It prints on two sheets. The owner and a dev can open it.
+
+## Where it is
+
+Open **Customers** and press the company. At the top of its page press {{button:outline|Margin report}}. The report opens by itself, ready to print.
+
+## The bar at the top
+
+The bar holds three values you can change. It does not print.
+
+- **General contractor** is the company the report is about. Press its name to pick another.
+- **Count jobs started on or after** is the day jobs count from. It opens at April 1, 2026. Empty it to count every job.
+- **Margin we aim for** opens at 20%.
+
+Press a value, type the new one and press {{button:blue|Keep}}. Then press {{button:blue|Print this report}}. To keep a copy, save it as a PDF from the print window.
+
+## The first sheet
+
+The first sentence gives two margins. Both are a share of what the jobs' prices add up to.
+
+- **Unpaid jobs counted at our cost** takes off what each unpaid job cost us.
+- **Unpaid money counted in full** takes off all of the unpaid money.
+
+With nothing unpaid, the two are one margin. **How we get there** shows the sum line by line. It starts from the profit the app shows, which is the price less sub labor and parts.
+
+**Unpaid jobs** lists each job with money unpaid, our cost on it and where it stands. A job that is part paid counts its share of our cost.
+
+## The second sheet
+
+**Every job** is a ledger, largest price first, in two groups. In the first group the company is the customer. In the second, the job names the company as its GC and bills someone else.
+
+**Started** is the job's first clocked day. A job nobody clocked on reads the day of its first bill. A job with no bill reads the day it was added. Those two are marked under the day, so a wrong one can be seen.
+
+## What it leaves out
+
+The sheet names these itself, under **What these figures leave out**.
+
+- Our own crew's wages on the jobs are not counted.
+- The cost of bidding their work is not counted yet.
+- A job with no cost entered lifts the margin. A job with no price sinks it. The sheet counts both.
+
+The figures are the app's own records. They are not checked against the bank or the books.

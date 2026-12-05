@@ -86,7 +86,7 @@ Lien desk lane's note of run 17 and are not on this card.
 
 ## What other cards already hold
 
-- **Card #477**, [*Lien release: what opens it once a payment is in*](../lien-release-opens-when-funds-land/README.md).
+- **Card #477**, *Lien release: what opens it once a payment is in*, retired on 2026-12-05 (its folder is in git history).
   It holds what opens the three presses, the wait on a check, the override and its prompt. It
   also holds 810's mend: a job with no payment stops reading paid. Nothing of it is built. The
   owner said *Yes, build it* on the override prompt's mock-up on 2026-12-02.
@@ -145,7 +145,7 @@ Lien desk lane's note of run 17 and are not on this card.
 10. **Built, v2.9229 and v2.9239. Keeping one fact writes one fact (S). 819.** Every writer reads the row fresh: the
     tab (v2.9229), and the run, Payoffs and the returned check's mark through `keepReleaseFacts`
     (v2.9239). No merge in the database was needed, so nothing owes a push.
-11. **Built, v2.9230. Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636.
+11. **Built, v2.9230. Go to the affidavit › lands on the work (XS). 820.** The pattern of #10636. **Finding 891, mended in v2.9364:** the walker's look on 2026-12-05 found the press still did nothing on a paper held by its unmet checks, since a held paper draws none of the presses it lands on. It now lands on the first check that is not met and lights it.
 12. **Built, v2.9232. The release's line takes a scan (S). 821.** The saved copy's editor on a release's line has
     **Upload the scanned PDF**. The scan is named as a release in the job's folder.
 13. **Built, v2.9234. Missing property facts are named before the save (S). 825.** A line above the presses names

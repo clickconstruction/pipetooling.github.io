@@ -547,8 +547,8 @@ export default function LienDeskNextUp({
         {g.rows.map((r, i) => {
           const amount = amountFor?.(r) ?? null
           const at = lienStepOfRow(r)
-          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is.
-          const stepWords = r.button ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
+          // The row's own press names the step when this viewer has one (*File the affidavit*); with none, the words beside the dots say whose step it is. A row that says its sentence, under a section by act or under a day (v2.9337), leaves them off (finding 892): the sentence says whose step it is, and beside the longer chip the words were cut to *Ap…*.
+          const stepWords = r.button || ((g.act || g.day) && r.why) ? '' : lienPhoneStepWords(at, at?.ladder ?? lienKindLadder(r.kind), leadsRow ? leadsRow(r) : Boolean(viewerIsLeader))
           // A day's head says the day; under any other head the row says its own.
           const due = g.group === 'day' ? '' : lienNextUpDueWords(r)
           const quiet = secondary(r)
@@ -573,8 +573,7 @@ export default function LienDeskNextUp({
                 <div data-lien-next-up-meta style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2px 8px', minWidth: 0 }}>
                   {chip(r)}
                   {(g.act || g.day) && r.why ? null : mark(r)}
-                  {/* A row that says its sentence leaves the step's words off (finding 892): the sentence says whose step it is, and beside the paper's chip the words were cut to *Ap…*. Main holds the rule for a section by act where the words are made; a day's rows take it here. */}
-                  {stepWords && !((g.act || g.day) && r.why) ? <span data-lien-next-up-step-words style={{ flex: '1 1 0', minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
+                  {stepWords ? <span data-lien-next-up-step-words style={{ flex: '1 1 0', minWidth: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-700)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{stepWords}</span> : null}
                   {amount != null ? <span data-lien-next-up-amount style={{ flex: 'none', marginLeft: 'auto', fontWeight: 700, fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{formatUsdNoCents(amount)}</span> : null}
                 </div>
                 {/* The second way out is a quiet line here, so the press column holds one press on every row. */}

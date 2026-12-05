@@ -66,6 +66,12 @@ export const LIEN_RELEASE_TAB_SPOT_SELECTOR: Record<LienReleaseTabSpot, string> 
  */
 export const LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR = '[data-lien-paper-actions]'
 
+/**
+ * Where the same press lands while the paper is held by its checks (finding 891): the first check that is not met.
+ * A held paper draws none of its presses, so the press had nowhere to land and said nothing.
+ */
+export const LIEN_AFFIDAVIT_TAB_HELD_SELECTOR = '[data-lien-affidavit-check="unmet"]'
+
 export function lienNextStepDaysWords(daysLeft: number | null): string {
   if (daysLeft == null) return ''
   if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? 'day' : 'days'} late`
