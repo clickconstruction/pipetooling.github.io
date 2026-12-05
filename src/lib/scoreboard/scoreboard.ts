@@ -192,7 +192,16 @@ export function placeByCity(permits: readonly ScorePermit[], cities: readonly st
   })
 }
 
-const pct = (share: number): string => `${Math.round(share * 1000) / 10}%`
+/** A share too small to say at one decimal. The words Builders and People write for the same case (`builderShare.ts`). */
+export const SHARE_TOO_SMALL_WORDS = 'under 0.1%'
+/**
+ * A share to one decimal. A plumber with a permit has a part, so a part that would round to nothing reads
+ * *under 0.1%* and never *0%* (finding 894: over a thousand rows of one to five permits each read 0% of a year).
+ */
+const pct = (share: number): string => {
+  if (share > 0 && share * 100 < 0.05) return SHARE_TOO_SMALL_WORDS
+  return `${Math.round(share * 1000) / 10}%`
+}
 /** A count in the measure's own noun: permits, or the commercial jobs a plumber is named on. */
 const countedWords = (n: number, measure: ScoreMeasure): string => `${n.toLocaleString('en-US')} ${measure === 'jobs' ? (n === 1 ? 'job' : 'jobs') : n === 1 ? 'permit' : 'permits'}`
 const plumbersWords = (n: number): string => `${n.toLocaleString('en-US')} ${n === 1 ? 'plumber' : 'plumbers'}`
@@ -216,5 +225,5 @@ export function nextUpWords(board: Scoreboard, measure: ScoreMeasure = SCORE_OPE
   return `${val('more', `${n.more.toLocaleString('en-US')} more ${measure === 'jobs' ? (n.more === 1 ? 'job' : 'jobs') : n.more === 1 ? 'permit' : 'permits'}`)} passes ${val('name', n.name)}, who has ${val('count', n.count.toLocaleString('en-US'))}.`
 }
 
-/** A share as the bar says it: 4.2%. */
+/** A share as the bar says it: 4.2%, or *under 0.1%* for a part too small to say. */
 export const shareWords = pct

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import { plumbersByJobs } from '../research/permitMarketShape'
 import { ourNameKeys } from '../research/ourNames'
-import { OUR_SCORE_KEY, SCORE_OPENS_ON, linesDownToUs, nextUpWords, ourPlaceWords, placeByCity, placePill, scoreSince, scoreboard, shareWords, type ScorePermit } from './scoreboard'
+import { OUR_SCORE_KEY, SCORE_OPENS_ON, SHARE_TOO_SMALL_WORDS, linesDownToUs, nextUpWords, ourPlaceWords, placeByCity, placePill, scoreSince, scoreboard, shareWords, type ScorePermit } from './scoreboard'
 
 // Every company, count and place here is made up.
 const TODAY = '2026-12-01'
@@ -118,6 +118,25 @@ describe('the Scoreboard (punch list #466, step 1)', () => {
     expect(board.total).toBe(market.jobs)
     // Two spellings of one name are one plumber, and a tie shares a place.
     expect(board.lines.map((l) => `${l.place} ${l.name} ${l.count}`)).toEqual(['1 Marlow Mechanical 8', '2 Juniper Pipe Co 5', '2 Quarry Road Plumbing 5', '4 Tanner & Sons Plumbing 1'])
+  })
+
+  it('never says 0% beside a count that is not nothing (finding 894)', () => {
+    // One plumber holds a year of permits and four hold one each: a part of 1 in 4,004 rounds to nothing at one decimal.
+    const rows = [...permits('Marlow Mechanical', 4000), ...['Juniper Pipe Co', 'Quarry Road Plumbing', 'Tanner & Sons Plumbing', 'Alder Creek Plumbing'].flatMap((name) => permits(name, 1))]
+    const board = scoreboard(rows, { ourKeys: ours, todayYmd: TODAY })
+    const small = board.lines.filter((l) => l.count === 1)
+    expect(small).toHaveLength(4)
+    for (const l of small) expect(shareWords(l.share)).toBe(SHARE_TOO_SMALL_WORDS)
+    expect(SHARE_TOO_SMALL_WORDS).toBe('under 0.1%')
+    expect(board.lines.map((l) => shareWords(l.share))).not.toContain('0%')
+    // Our own share reads the same words under our place.
+    expect(plainSentence(ourPlaceWords(board))).toBe('of 5 plumbers. 1 permit, under 0.1% of all of it.')
+    // The edge: one twentieth of a percent is the first part that rounds to 0.1%.
+    expect(shareWords(0.0005)).toBe('0.1%')
+    expect(shareWords(0.00049)).toBe(SHARE_TOO_SMALL_WORDS)
+    // A share of nothing is still nothing, and a whole one is whole.
+    expect(shareWords(0)).toBe('0%')
+    expect(shareWords(1)).toBe('100%')
   })
 
   it('says our place in each city, and a city that names no plumber adds nothing', () => {

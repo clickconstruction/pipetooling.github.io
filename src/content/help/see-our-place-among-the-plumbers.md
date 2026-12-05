@@ -65,7 +65,7 @@ Each row is one plumber. Our row is green.
 
 - **Place** is the plumber's rank. Two plumbers with the same count share a place.
 - **Permits** is the count. The column reads **Jobs** on the commercial side.
-- **Share** is the plumber's part of everything counted. The bar beside the share is drawn against first place.
+- **Share** is the plumber's part of everything counted. A part too small to say reads *under 0.1%*. The bar beside the share is drawn against first place.
 - **Plumbs most for** is the builder whose commercial jobs name that plumber most. A phone leaves this column out.
 
 The list stops at our row. Press the button under the list to see the plumbers below us. Press it again to hide them.
