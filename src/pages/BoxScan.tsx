@@ -9,8 +9,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { useTabTitle } from '../hooks/useTabTitle'
-import { boxPageCode, boxPagePath } from '../lib/materials/boxPage'
-import { typedCodeWords } from '../lib/materials/boxPageMemory'
+import { boxPagePath } from '../lib/materials/boxPage'
+import { readTypedCode, typedCodeSlip, typedCodeWords } from '../lib/materials/boxPageMemory'
 import { CARD, COPPER, FAINT, HAIR, INK, MUTED, PAPER, PORTAL_FONT } from '../lib/portal/portalTheme'
 
 /** The tab's title, the company after the page as a box's own page has it. */
@@ -28,12 +28,13 @@ export default function BoxScan() {
 
   const open = (e: FormEvent) => {
     e.preventDefault()
-    const code = boxPageCode(typed)
-    if (!code) {
-      setSlip('Type all eight characters under the QR code.')
+    const read = readTypedCode(typed)
+    if (read.kind !== 'code') {
+      // Too few characters and a character no code uses are two slips, each with its own sentence (finding 897).
+      setSlip(typedCodeSlip(read))
       return
     }
-    navigate(boxPagePath(code))
+    navigate(boxPagePath(read.code))
   }
 
   return (
