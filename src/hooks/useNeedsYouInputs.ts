@@ -79,6 +79,8 @@ import { useSubmittalsNudge } from './useSubmittalsNudge'
 import { useLienWatchNudge } from './useLienWatchNudge'
 import { useDocsmitSettings } from './useDocsmitSettings'
 import { todayYmdInAppTz } from '../utils/dateUtils'
+import { heldChecksNeedsYou, heldChecksView } from '../lib/jobs/heldCheck'
+import { useHeldCheckFacts } from './useHeldCheckFacts'
 import { useLienDeskData } from './useLienDeskData'
 import { CLAIM_DEV_LOOKBACK_DAYS, useClaimDevAttemptsNudge } from './useClaimDevAttemptsNudge'
 import { HOURS_APPROVALS_MIN_AGE_DAYS, usePendingHoursApprovalsNudge } from './usePendingHoursApprovalsNudge'
@@ -315,6 +317,11 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const testReportsNudge = useTestReportsReadyNudge(testReportsEnabled, hideZzTestJobs, authUserId)
   const bankReturnedEnabled = on('bankReturned')
   const bankReturnedNudge = useBankReturnedPaymentsNudge(bankReturnedEnabled, hideZzTestJobs, authUserId)
+  // Held checks (punch list #437, piece 3): the same read the Checks card inside Money in makes, shared, so the two doors agree.
+  const heldCheckDay = todayYmdInAppTz()
+  const heldCheckRead = useHeldCheckFacts(heldCheckDay, on('heldChecks'))
+  const heldChecksShown = useMemo(() => (heldCheckRead.facts ? heldChecksView(heldCheckRead.facts) : null), [heldCheckRead.facts])
+  const heldChecksLine = useMemo(() => (heldChecksShown ? heldChecksNeedsYou(heldChecksShown, heldCheckDay) : null), [heldChecksShown, heldCheckDay])
   const submittalsEnabled = on('submittals')
   const submittalsNudge = useSubmittalsNudge(submittalsEnabled)
 
@@ -441,6 +448,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     bankReturnedEnabled,
     bankReturned: bankReturnedNudge.returned,
     bankReturnCases: bankReturnedNudge.cases,
+    heldChecks: heldChecksLine,
     todayYmd: todayYmdInAppTz(),
     submittalsEnabled,
     submittalNudge: submittalsNudge.nudge,
@@ -490,6 +498,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     },
     returnedCheckIds: bankReturnedNudge.cases?.map((c) => c.mercury_transaction_id) ?? null,
     returnedCheckFirstJobId: bankReturnedNudge.returned?.first?.jobId ?? null,
+    heldCheckAct: heldChecksLine?.press.act ?? null,
     testReportFirst: testReportsNudge.drafts?.first ? { jobId: testReportsNudge.drafts.first.jobId, reportId: testReportsNudge.drafts.first.reportId } : null,
     priceRequestsLateBidId: priceRequestsLate?.first.bidId ?? null,
     priceMatrixReadyBidId: priceMatrixReady?.first.bidId ?? null,
@@ -543,6 +552,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
       lineBudgetsReviewRows,
       reloadLineBudgetsReview,
       reloadBankReturned: bankReturnedNudge.reload,
+      /** Held checks (punch list #437, piece 3): what was read, what the card draws and the line itself, for the line's presses. */
+      heldChecks: { facts: heldCheckRead.facts, view: heldChecksShown, line: heldChecksLine, todayYmd: heldCheckDay },
       arBankUnallocatedCount: arBank.count,
       refetchArBankUnallocatedCount: arBank.refetch,
       refetchStaleTallyStaffFollowUp: tallyStaff.refetch,

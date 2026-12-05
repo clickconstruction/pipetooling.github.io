@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 /**
@@ -22,6 +22,10 @@ import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { useIsMobile } from '../hooks/useIsMobile'
 import { useAuth } from '../hooks/useAuth'
 import { canAccessBanking } from '../lib/bankingAccess'
+import { isOfficeRole } from '../lib/doorRoles'
+import { heldChecksView } from '../lib/jobs/heldCheck'
+import { useHeldCheckFacts } from '../hooks/useHeldCheckFacts'
+import DashboardHeldChecks from './dashboard/DashboardHeldChecks'
 import { formatMoneyShortK } from '../lib/formatMoneyShortK'
 import { APP_CALENDAR_TZ, todayYmdInAppTz } from '../utils/dateUtils'
 import SetPromisedPayDateModal from './jobs/SetPromisedPayDateModal'
@@ -216,6 +220,8 @@ export function MoneyInStripView({
   onOpenDeposits,
   onPen,
   moved,
+  checks,
+  checksCount = 0,
 }: {
   view: MoneyInWeekView | null
   failed: MoneyInSource[]
@@ -228,6 +234,10 @@ export function MoneyInStripView({
   onPen?: (row: MoneyInRow) => void
   /** Job id → "was Thu, by pace" for chips the pen moved this visit. */
   moved?: ReadonlyMap<string, string>
+  /** The Checks card (punch list #437): the same lines Needs you carries, drawn inside the open bar. */
+  checks?: ReactNode
+  /** How many lines that card has. The closed bar says the count, so the door shows while the bar is shut. */
+  checksCount?: number
 }) {
   const isMobile = useIsMobile()
   const [open, setOpen] = useState(readOpenPref)
@@ -283,6 +293,11 @@ export function MoneyInStripView({
             </span>
           ) : null}
         </span>
+        {checksCount > 0 ? (
+          <span data-money-in-checks-count style={{ ...seg, border: '1px solid var(--border-amber-soft)', background: 'var(--bg-amber-tint)', borderRadius: 999, padding: '0.125rem 0.75rem' }}>
+            Checks · <span style={{ fontWeight: 700, color: 'var(--text-amber-800)' }}>{checksCount}</span>
+          </span>
+        ) : null}
         <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-link)', whiteSpace: 'nowrap' }}>Open ▾</span>
       </button>
     )
@@ -314,6 +329,12 @@ export function MoneyInStripView({
           Close ▴
         </button>
       </div>
+
+      {checks ? (
+        <div data-money-in-checks style={{ margin: '0 0.625rem 0.625rem' }}>
+          {checks}
+        </div>
+      ) : null}
 
       {view.drawer.count > 0 || view.drawer.olderUnbankedCount > 0 ? (
         <div style={{ margin: '0 0.625rem 0.625rem', border: '1px dashed var(--border-strong)', borderRadius: 8, padding: '0.4375rem 0.75rem', display: 'flex', gap: '0.625rem', alignItems: 'baseline', flexWrap: 'wrap', fontSize: '0.78125rem' }}>
@@ -414,11 +435,34 @@ export function MoneyInStripView({
 }
 
 /** The data-bound bar the Financials section mounts under its cards. */
-export default function DashboardMoneyInStrip({ ar, collections }: { ar: ReadonlyArray<FinancialItem>; collections: ReadonlyArray<FinancialItem> }) {
+export default function DashboardMoneyInStrip({
+  ar,
+  collections,
+  onOpenCase,
+  onOpenPayoffs,
+}: {
+  ar: ReadonlyArray<FinancialItem>
+  collections: ReadonlyArray<FinancialItem>
+  /** Opens a returned check's case, from the Checks card inside the bar. */
+  onOpenCase?: (mercuryTransactionId: string) => void
+  /** Opens the Lien desk's Payoffs, from the Checks card inside the bar. */
+  onOpenPayoffs?: () => void
+}) {
   const arItems = useMemo(() => [...ar], [ar])
   const collectionsItems = useMemo(() => [...collections], [collections])
   const { view, failed, loading, readAtIso, refresh } = useMoneyInWeek(true, arItems, collectionsItems)
   const { role } = useAuth()
+  // The Checks card inside the bar (punch list #437, piece 3): the same card Needs you's line opens, off the same
+  // shared read, so the shut bar can say how many checks wait inside without a second read.
+  const checksDay = todayYmdInAppTz()
+  const checksOffice = isOfficeRole(role)
+  const { facts: checkFacts, failure: checksFailure } = useHeldCheckFacts(checksDay, checksOffice)
+  const checksCount = useMemo(() => {
+    if (!checkFacts) return 0
+    const v = heldChecksView(checkFacts)
+    return v.offers.length + v.said.length
+  }, [checkFacts])
+  const checksShown = checksOffice && (checksCount > 0 || checksFailure != null)
   const navigate = useNavigate()
   const jobDetailModal = useJobDetailModal()
   const [penRow, setPenRow] = useState<MoneyInRow | null>(null)
@@ -447,6 +491,8 @@ export default function DashboardMoneyInStrip({ ar, collections }: { ar: Readonl
         onOpenDeposits={() => navigate('/accounts-receivable')}
         onPen={setPenRow}
         moved={moved}
+        checksCount={checksCount}
+        checks={checksShown ? <DashboardHeldChecks inside todayYmd={checksDay} role={role} onOpenCase={onOpenCase} onOpenPayoffs={onOpenPayoffs} /> : undefined}
       />
       {penRow?.jobId ? (
         <SetPromisedPayDateModal

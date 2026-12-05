@@ -145,6 +145,8 @@ export type LienPayoffStep = {
   releaseFields?: unknown
   /** Nothing is open on the job and it keeps no payment (#477, finding 810): the lien stays on `money` until one is recorded. */
   noPayment?: boolean
+  /** A live check is held for this job's bills (#437, piece 3): `warn` says where it is. With no press, it covers all that is open. */
+  heldCheck?: boolean
 }
 
 /** The three steps as the window's legend reads them. */
@@ -259,8 +261,13 @@ export type LienPayoffStepInput = {
   bank?: ReadonlyArray<BankCheck>
   /** The bank confirmed the funds, on a leader's, a controller's or a dev's word (piece 4): the release is owed before the bank's day. */
   funds?: FundsConfirmed | null
+  /** A live check held for this job's bills (#437, piece 3): what it holds for them, and what Payoffs says of it (`heldCheck.ts`). */
+  held?: LienPayoffHeld | null
   todayYmd: string
 }
+
+/** A live held check on a job: the sum of its lines on the job's bills that are not counted, and its sentence. */
+export type LienPayoffHeld = { amount: number; say: string }
 
 /** Where one filed lien stands and the one press that comes next. */
 export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
@@ -321,14 +328,19 @@ export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
 
   if (owes) {
     const partPaid = payments.some((p) => num(p.amount) > 0) && open < num(affidavit.amount) - 0.004
+    // A check held for these bills (#437, piece 3): nothing is counted, so the money is still open and the lien stays
+    // on it. The line says where the check is, and a check that covers all that is open takes the payment press away.
+    const held = input.held && num(input.held.amount) > 0.004 ? input.held : null
+    const heldWhole = held != null && num(held.amount) >= open - 0.004
     return {
       step: 'money',
       say: partPaid ? `Part paid. ${stillOpen}` : stillOpen,
-      warn: null,
-      warnTone: null,
-      press: { label: 'Record the payment ›', door: 'bill' },
+      warn: held ? held.say : null,
+      warnTone: held ? 'amber' : null,
+      press: heldWhole ? null : { label: 'Record the payment ›', door: 'bill' },
       releaseId: null,
       ...facts,
+      ...(held ? { heldCheck: true } : {}),
     }
   }
 
@@ -501,6 +513,8 @@ export type LienPayoffFacts = {
   otherJobs?: ReadonlyArray<LienPayoffJob>
   /** The bank's check deposits (#437, piece 1). With none, a check waits seven days from the day typed. */
   bank?: ReadonlyArray<BankCheck>
+  /** The live held checks, by the job whose bills they are held for (#437, piece 3). */
+  heldByJob?: Readonly<Record<string, LienPayoffHeld>>
   todayYmd: string
 }
 
@@ -525,7 +539,7 @@ export function lienPayoffPlaces(facts: LienPayoffFacts): LienPayoffPlace[] {
       filedYmd: (a.filed_at ?? '').slice(0, 10),
       lienAmount: num(a.amount),
       open,
-      step: lienPayoffStep({ affidavit: a, releases: facts.releases, affidavitsOnJob: onJob.get(a.job_id) ?? 1, open, payments: facts.paymentsByJob[a.job_id] ?? [], bank: facts.bank, funds: note.funds, todayYmd: facts.todayYmd }),
+      step: lienPayoffStep({ affidavit: a, releases: facts.releases, affidavitsOnJob: onJob.get(a.job_id) ?? 1, open, payments: facts.paymentsByJob[a.job_id] ?? [], bank: facts.bank, funds: note.funds, held: facts.heldByJob?.[a.job_id] ?? null, todayYmd: facts.todayYmd }),
       askedYmd: note.askedYmd,
       funds: note.funds,
       fields: a.fields ?? null,

@@ -4,7 +4,8 @@
  * one line, pressed open to the week line with the drawer shelf, last week's
  * column and today's column, doors on the chips (the Banking door left off
  * for a role that cannot open Banking), the failed-source line, and the
- * remembered open state.
+ * remembered open state. Held checks (punch list #437, piece 3) sit inside it:
+ * a count on the shut bar and the Checks card under the open bar's head.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
@@ -18,6 +19,8 @@ const phone = { on: false }
 vi.mock('../hooks/useIsMobile', () => ({ useIsMobile: () => phone.on }))
 const hook = vi.hoisted(() => ({ state: null as MoneyInWeekState | null }))
 vi.mock('../hooks/useMoneyInWeek', () => ({ useMoneyInWeek: () => hook.state }))
+const checks = vi.hoisted(() => ({ facts: null as import('../lib/jobs/heldCheck').HeldCheckFacts | null, failure: null as string | null }))
+vi.mock('../hooks/useHeldCheckFacts', () => ({ useHeldCheckFacts: (_day: string, enabled: boolean) => ({ facts: enabled ? checks.facts : null, failure: enabled ? checks.failure : null, retry: () => undefined }) }))
 vi.mock('../hooks/useAuth', async () => (await import('../test/renderSmokeMocks')).useAuthModuleMock({ role: 'assistant' }))
 vi.mock('../lib/supabase', async () => ({ supabase: (await import('../test/renderSmokeMocks')).makeSupabaseStub() }))
 
@@ -72,6 +75,8 @@ function renderBar(over: Partial<Parameters<typeof MoneyInStripView>[0]> = {}) {
 beforeEach(() => {
   localStorage.clear()
   phone.on = false
+  checks.facts = null
+  checks.failure = null
 })
 
 describe('DashboardMoneyInStrip', () => {
@@ -101,6 +106,27 @@ describe('DashboardMoneyInStrip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close ▴' }))
     expect(localStorage.getItem(MONEY_IN_OPEN_KEY)).toBe('0')
     expect(screen.queryByText('In the drawer')).toBeNull()
+  })
+
+  it('says on the shut bar how many checks wait inside, and draws them under the open bar\u2019s head', () => {
+    renderBar({ checksCount: 2, checks: <div data-a-checks-card>The checks</div> })
+    const bar = screen.getByRole('button', { name: /Money in/ })
+    expect(document.querySelector('[data-money-in-checks-count]')?.textContent).toBe('Checks · 2')
+    expect(document.querySelector('[data-money-in-checks]')).toBeNull()
+    fireEvent.click(bar)
+    const slot = document.querySelector('[data-money-in-checks]')
+    expect(slot?.textContent).toBe('The checks')
+    // Above the drawer shelf, so a check to hold is the first thing under the head.
+    const shelf = screen.getByText('In the drawer')
+    expect(slot!.compareDocumentPosition(shelf) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelector('[data-money-in-checks-count]')).toBeNull()
+  })
+
+  it('says nothing of checks with none inside', () => {
+    renderBar()
+    expect(document.querySelector('[data-money-in-checks-count]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Money in/ }))
+    expect(document.querySelector('[data-money-in-checks]')).toBeNull()
   })
 
   it('opens already open when it was left open', () => {
@@ -189,5 +215,36 @@ describe('DashboardMoneyInStrip, wired', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('heading', { name: 'Write down their word' })).toBeNull()
   })
-})
 
+  // A made-up check that reached the bank, with no bill it fits.
+  const oneCheck = (): import('../lib/jobs/heldCheck').HeldCheckFacts => {
+    const check = { id: 'b1', amount: 640, status: 'pending' as const, depositedYmd: '2026-10-26', postedYmd: null, bankDayYmd: '2026-11-02', checkNumber: '2200', failureReason: null }
+    return { holds: [], lines: [], bank: [check], bankPayer: {}, toHold: [check], bills: [], jobLabel: {}, lienedJobIds: [], todayYmd: '2026-10-26' }
+  }
+
+  it('counts the held checks on the shut bar and draws the Checks card inside the open one', async () => {
+    hook.state = { view: week(), failed: [], loading: false, readAtIso: null, refresh: vi.fn() }
+    checks.facts = oneCheck()
+    renderWithProviders(<DashboardMoneyInStrip ar={[]} collections={[]} />)
+    await settle()
+    expect(document.querySelector('[data-money-in-checks-count]')?.textContent).toBe('Checks · 1')
+    fireEvent.click(screen.getByRole('button', { name: /Money in/ }))
+    await settle()
+    const card = document.querySelector('[data-money-in-checks] [data-held-checks]')
+    expect(card?.textContent).toContain('A check is at the bank.')
+    expect(card?.querySelector('[data-held-check-choose]')).toBeTruthy()
+  })
+
+  it('draws no Checks card inside with no check, and says why inside when the checks could not be read', async () => {
+    localStorage.setItem(MONEY_IN_OPEN_KEY, '1')
+    hook.state = { view: week(), failed: [], loading: false, readAtIso: null, refresh: vi.fn() }
+    const first = renderWithProviders(<DashboardMoneyInStrip ar={[]} collections={[]} />)
+    await settle()
+    expect(document.querySelector('[data-money-in-checks]')).toBeNull()
+    first.unmount()
+    checks.failure = 'The checks could not be read: lost signal'
+    renderWithProviders(<DashboardMoneyInStrip ar={[]} collections={[]} />)
+    await settle()
+    expect(document.querySelector('[data-money-in-checks] [data-held-checks-failure]')?.textContent).toContain('lost signal')
+  })
+})

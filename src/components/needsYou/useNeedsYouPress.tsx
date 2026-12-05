@@ -12,6 +12,9 @@ import { DashboardStaleTallyStaffFollowUpModal } from '../DashboardStaleTallySta
 import { DashboardLienReleaseQueueModal } from '../dashboard/DashboardLienReleaseQueueModal'
 import { DashboardLienWaiversToSignModal } from '../dashboard/DashboardLienWaiversToSignModal'
 import { DashboardArDepositsModal } from '../dashboard/DashboardArDepositsModal'
+import { useHeldCheckPresses } from '../dashboard/useHeldCheckPresses'
+import { LIEN_DESK_PATH } from '../../lib/lien/lienDeskRoute'
+import type { HeldCheckDoorAct } from '../../lib/jobs/heldCheck'
 
 // Today's sends (v2.5595): the window behind the Needs you line, loaded when it opens so the hosts' chunks stay as they were.
 const JobPapersWaitingWindow = lazy(() => import('../jobs/JobPapersWaitingWindow').then((m) => ({ default: m.JobPapersWaitingWindow })))
@@ -21,6 +24,8 @@ const TodaysSendsWindow = lazy(() => import('../dashboard/TodaysSendsWindow').th
 const GcReviewWindow = lazy(() => import('../dashboard/GcReviewWindow').then((m) => ({ default: m.GcReviewWindow })))
 // The owner's weekly review of the assumed line budgets (punch list #234, PR 1c), loaded when it opens.
 const LineBudgetsReviewWindow = lazy(() => import('../dashboard/LineBudgetsReviewWindow').then((m) => ({ default: m.LineBudgetsReviewWindow })))
+// The Checks card as a window (punch list #437, piece 3), for a line that speaks for more than one check.
+const HeldChecksWindow = lazy(() => import('../dashboard/HeldChecksWindow'))
 
 type WindowDoor = Extract<NeedsYouDoor, { kind: 'window' }>
 
@@ -53,6 +58,27 @@ export function useNeedsYouPress({
   const navigate = useNavigate()
   const testReportModal = useTestReportModalOptional()
   const [open, setOpen] = useState<WindowDoor | null>(null)
+  // A held check (punch list #437, piece 3): the line's presses are the Checks card's own, one copy for both doors.
+  const held = handles.heldChecks
+  const heldPresses = useHeldCheckPresses({ facts: held.facts })
+  const heldCheckPress = useCallback(
+    (act: HeldCheckDoorAct) => {
+      const line = held.line
+      const offer = line?.checkId ? held.view?.offers.find((o) => o.check.id === line.checkId) : undefined
+      const said = line?.holdId ? held.view?.said.find((s) => s.hold.id === line.holdId) : undefined
+      if (act === 'release') navigate(`${LIEN_DESK_PATH}?payoffs=1`)
+      else if (offer && act === 'hold') heldPresses.holdFit(offer)
+      else if (offer && (act === 'see' || act === 'choose')) heldPresses.openHold(offer)
+      else if (offer && act === 'else') heldPresses.openElse(offer)
+      else if (offer && act === 'pair') heldPresses.pairOffer(offer)
+      else if (said && act === 'let_go') heldPresses.letGoSaid(said)
+      else if (said && act === 'open') heldPresses.openSaid(said)
+      else if (said?.hold.mercury_transaction_id && act === 'case') setOpen({ kind: 'window', window: 'returned-check', depositId: said.hold.mercury_transaction_id })
+      // Several checks, or a line whose check has gone since it was drawn: the card, where each check has its own presses.
+      else setOpen({ kind: 'window', window: 'held-checks' })
+    },
+    [held, heldPresses, navigate],
+  )
 
   const onAction = useCallback(
     (item: NeedsYouItem) => {
@@ -74,9 +100,11 @@ export function useNeedsYouPress({
         }
       } else if (door.kind === 'station') {
         if (!onStation?.(door.station)) navigate(door.href)
+      } else if (door.kind === 'held-check') {
+        heldCheckPress(door.act)
       }
     },
-    [doorData, handles, host, navigate, onStation, testReportModal],
+    [doorData, handles, heldCheckPress, host, navigate, onStation, testReportModal],
   )
 
   const onSecondary = useCallback(
@@ -85,6 +113,10 @@ export function useNeedsYouPress({
       if (!door) return
       if (door.kind === 'href') {
         navigate(door.href)
+        return
+      }
+      if (door.kind === 'held-check') {
+        heldCheckPress(door.act)
         return
       }
       const { bulkDelete, bulkHours, claimDev, robotBacklogNudge, robotSilenceNudge } = handles
@@ -98,7 +130,7 @@ export function useNeedsYouPress({
       } as const
       nudges[door.nudge]()
     },
-    [handles, navigate],
+    [handles, heldCheckPress, navigate],
   )
 
   const close = () => setOpen(null)
@@ -146,6 +178,21 @@ export function useNeedsYouPress({
       {open?.window === 'line-budgets-review' && handles.lineBudgetsReviewRows ? (
         <Suspense fallback={null}>
           <LineBudgetsReviewWindow review={handles.lineBudgetsReviewRows} onClose={close} onChanged={() => handles.reloadLineBudgetsReview()} />
+        </Suspense>
+      ) : null}
+      {heldPresses.window}
+      {open?.window === 'held-checks' ? (
+        <Suspense fallback={null}>
+          <HeldChecksWindow
+            todayYmd={held.todayYmd}
+            role={doorData.role}
+            onClose={close}
+            onOpenCase={(depositId) => setOpen({ kind: 'window', window: 'returned-check', depositId })}
+            onOpenPayoffs={() => {
+              close()
+              navigate(`${LIEN_DESK_PATH}?payoffs=1`)
+            }}
+          />
         </Suspense>
       ) : null}
       {officeEligible ? (

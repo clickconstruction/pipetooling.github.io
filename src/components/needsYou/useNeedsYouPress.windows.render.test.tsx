@@ -41,6 +41,18 @@ vi.mock('../dashboard/GcReviewWindow', () => ({
     </div>
   ),
 }))
+vi.mock('../dashboard/HeldChecksWindow', () => ({
+  default: ({ onClose, onOpenCase }: { onClose: () => void; onOpenCase?: (id: string) => void }) => (
+    <div data-held-checks-window>
+      <button type="button" onClick={() => onOpenCase?.('tx-7')}>
+        Open a case from the card
+      </button>
+      <button type="button" onClick={onClose}>
+        Close the checks
+      </button>
+    </div>
+  ),
+}))
 vi.mock('../dashboard/DashboardLienReleaseQueueModal', () => ({ DashboardLienReleaseQueueModal: () => null }))
 vi.mock('../dashboard/DashboardLienWaiversToSignModal', () => ({ DashboardLienWaiversToSignModal: () => null }))
 vi.mock('../dashboard/DashboardStaleTallyStaffFollowUpModal', () => ({ DashboardStaleTallyStaffFollowUpModal: () => null }))
@@ -48,7 +60,9 @@ vi.mock('../dashboard/DashboardStaleTallyStaffFollowUpModal', () => ({ Dashboard
 const reloadBankReturned = vi.fn()
 const reloadStatementRound = vi.fn()
 const refetchArBankUnallocatedCount = vi.fn(async () => {})
-const handles = { reloadBankReturned, reloadStatementRound, refetchArBankUnallocatedCount } as unknown as NeedsYouHandles
+// No check is read here: the line's press falls to the card, as it does when a check has gone since the line was drawn.
+const heldChecks = { facts: null, view: null, line: null, todayYmd: '2026-11-24' }
+const handles = { reloadBankReturned, reloadStatementRound, refetchArBankUnallocatedCount, heldChecks } as unknown as NeedsYouHandles
 const item = (key: NeedsYouItem['key']): NeedsYouItem => ({ key, severity: 'amber', kicker: '', title: key, detail: '', figure: '1', actionLabel: 'Open' })
 
 function Host({ doorData }: { doorData: NeedsYouDoorData }) {
@@ -57,6 +71,9 @@ function Host({ doorData }: { doorData: NeedsYouDoorData }) {
     <div>
       <button type="button" onClick={() => press.onAction(item('returned-check'))}>
         Open the check
+      </button>
+      <button type="button" onClick={() => press.onAction(item('held-checks'))}>
+        See the checks
       </button>
       <button type="button" onClick={() => press.onAction(item('statement-round'))}>
         Open the list
@@ -102,5 +119,24 @@ describe('useNeedsYouPress · the two windows of v2.6096', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close the review' }))
     expect(document.querySelector('[data-gc-review-window]')).toBeNull()
     expect(reloadStatementRound).toHaveBeenCalledTimes(1)
+  })
+
+  it('the held checks\u2019 line opens the Checks card in a window, and a returned check\u2019s case from it (punch list #437)', async () => {
+    renderWithProviders(<Host doorData={{ role: 'assistant', heldCheckAct: 'all' }} />)
+    await settle()
+    expect(document.querySelector('[data-held-checks-window]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'See the checks' }))
+    await screen.findByRole('button', { name: 'Close the checks' })
+    fireEvent.click(screen.getByRole('button', { name: 'Open a case from the card' }))
+    expect(document.querySelector('[data-ar-window]')?.getAttribute('data-ar-window')).toBe('tx-7')
+    expect(document.querySelector('[data-held-checks-window]')).toBeNull()
+  })
+
+  it('closing the Checks card leaves nothing open', async () => {
+    renderWithProviders(<Host doorData={{ role: 'assistant', heldCheckAct: 'all' }} />)
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'See the checks' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Close the checks' }))
+    expect(document.querySelector('[data-held-checks-window]')).toBeNull()
   })
 })
