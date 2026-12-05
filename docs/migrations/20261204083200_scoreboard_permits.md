@@ -42,7 +42,7 @@ Timed on prod the same day, as a plain read with the same body: 410 ms for the y
 
 - `SET lock_timeout = '3s'` first. One `CREATE OR REPLACE FUNCTION`, one comment, one revoke, one grant. No lock on a table.
 - Idempotent: a second run changes nothing.
-- Nothing on `main` calls the function, so the push changes no screen.
+- Nothing on `main` called the function at the push, so the push changed no screen. Since v2.9310 the page at `/scoreboard` calls it, once on opening (`src/lib/scoreboard/scoreboardIo.ts`).
 
 ## Tested
 

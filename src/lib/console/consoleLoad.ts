@@ -120,9 +120,12 @@ export function bandTotals(band: ConsoleBand, reads: ConsoleReads): Record<Conso
   return out
 }
 
-/** "12 in line" and "46 waiting", the two numbers on a band's bar. */
+/** A count as the page says it, with its thousands grouped: 1,204 (finding 885). The tiles and a step's own count read the same way. */
+export const countSaid = (count: number): string => count.toLocaleString('en-US')
+
+/** "12 in line" and "1,204 waiting", the two numbers on a band's bar. */
 export function bandTotalWords(totals: Record<ConsoleSideKey, number>): Record<ConsoleSideKey, string> {
-  return { robots: `${totals.robots} in line`, people: `${totals.people} waiting` }
+  return { robots: `${countSaid(totals.robots)} in line`, people: `${countSaid(totals.people)} waiting` }
 }
 
 /** The three tiles over the chart. */
@@ -210,7 +213,7 @@ export function peopleTileWords(t: ConsoleTiles['people'], todayYmd: string): st
 /** A robot's line that waits on a person: "2 need a person". Null when none does. */
 export function handOffWords(handOff: number): string | null {
   if (handOff <= 0) return null
-  return `${val('hand_off', String(handOff))} ${handOff === 1 ? 'needs' : 'need'} a person`
+  return `${val('hand_off', countSaid(handOff))} ${handOff === 1 ? 'needs' : 'need'} a person`
 }
 
 /** How many of the chain's lines are counted, of how many it names: "31 of 48 lines counted". */
