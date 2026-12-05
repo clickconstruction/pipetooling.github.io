@@ -35,6 +35,7 @@ import { formatCurrency } from '../../lib/jobs/jobFormatting'
 import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { retainageReleaseDraft, type RetainageHeldLine } from '../../lib/ar/retainageHeld'
 import { draftRetainageReleaseBill } from '../../lib/ar/retainageHeldIo'
+import { arHeadLayout } from '../../lib/ar/arPhoneLayout'
 import { depositClearsYmd } from '../../lib/jobs/checkClearing'
 import { arApplyClosesReplacedCase, arCaseAfterClose, arOfferCloseMovesPane, arCaseDay, arCaseMoney, arCaseThisReplaces, arCombinedReplacementFor, arMadeGoodAfterApply, arPayerCameBackNote, arReplacementFor, arReturnCaseView, type ArReturnCaseView } from '../../lib/jobs/arReturnCase'
 import { arCaseFeeOffer, type ArCaseFeeRow } from '../../lib/jobs/arReturnCaseFee'
@@ -534,6 +535,7 @@ export default function BankPaymentsModal({
   const [bodyWidth, setBodyWidth] = useState<number | null>(null)
   const [mobilePane, setMobilePane] = useState(false)
   const narrow = bodyWidth != null && bodyWidth > 0 && bodyWidth < 640
+  const headLayout = arHeadLayout(narrow)
   const selectRow = useCallback((id: string) => {
     holdNothingRef.current = false
     setSelectedId(id)
@@ -2356,17 +2358,18 @@ export default function BankPaymentsModal({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            gap: '1rem',
             padding: '1rem 1.25rem',
             borderBottom: '1px solid var(--border)',
+            ...headLayout.row,
           }}
+          data-testid="ar-head-row"
         >
-          <h2 id="accounts-receivable-modal-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          <h2 id="accounts-receivable-modal-title" style={{ margin: 0, fontSize: '1.125rem', fontWeight: 600, whiteSpace: 'nowrap', ...headLayout.title }}>
             Accounts Receivable
           </h2>
           {/* AR refresh (v2.3379): the header summarises the pile instead of explaining the modal. */}
           {depositSummary || caseViews.length > 0 ? (
-            <span data-testid="ar-summary" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span data-testid="ar-summary" style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', flex: '1 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', ...headLayout.summary }}>
               {caseViews.length > 0 ? (
                 <>
                   <strong style={{ color: 'var(--text-red-700)' }}>{caseViews.length} came back</strong>
@@ -2383,7 +2386,7 @@ export default function BankPaymentsModal({
               )}
             </span>
           ) : (
-            <span style={{ flex: '1 1 auto' }} />
+            <span style={{ flex: '1 1 auto', ...(narrow ? { display: 'none' } : null) }} />
           )}
           {/* Bank transfer details (v2.3308): the routing / account / check address
               the customer on the phone is asking for — the same row the portal
@@ -2445,6 +2448,7 @@ export default function BankPaymentsModal({
               padding: '0.35rem 0.65rem',
               cursor: 'pointer',
               fontSize: '0.875rem',
+              ...headLayout.close,
             }}
           >
             Close

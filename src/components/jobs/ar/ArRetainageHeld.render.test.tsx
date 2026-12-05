@@ -144,4 +144,19 @@ describe('ArRetainageHeld', () => {
     const one = assembleRetainageHeld([job({ id: 'j', lien_retainage_held: 10 })], [], [])
     expect(retainageBandSummary(buildRetainageHeldSection(one.inputs, TODAY))).toBe('$10.00 on 1 job')
   })
+
+  it('on a phone holds each card to the band and lets its presses drop under the age line (finding 960)', () => {
+    const { section, facts } = built()
+    render(<ArRetainageHeld section={section} facts={facts} loading={false} error={null} narrow onOpenJob={vi.fn()} />)
+    const cards = screen.getAllByTestId('ar-retainage-line')
+    expect(cards).toHaveLength(3)
+    for (const card of cards) {
+      expect(card.tagName).toBe('LI')
+      expect(card.style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+      expect(card.style.minWidth).toBe('0')
+      expect((card.parentElement as HTMLElement).style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+      expect(within(card).getByTestId('ar-retainage-doors-row').style.flexWrap).toBe('wrap')
+      expect(within(card).getByTestId('ar-retainage-open-job')).toBeTruthy()
+    }
+  })
 })
