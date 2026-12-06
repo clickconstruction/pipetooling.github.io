@@ -99,3 +99,8 @@ Its cause is not proved. What this read adds: the sign-in's renewal loses its lo
 3. Since step 1: `signin` reads two files fetched, the cache whole and the app drawn with the host unreachable.
 4. Since step 2: `failed` reads an active worker and every file in the cache after one 503.
 5. After step 3: a one-merge new build reads tens of files.
+
+## Run 24's look 1 (2026-12-06)
+
+Look 1, the first-visit install (v2.8995), passed on the live build, read by `walking-2` at 20:24 UTC: a fresh signed-out profile on the sign-in page had its service worker active inside 22.5 seconds, with 1,155 files kept. No row was made.
+
