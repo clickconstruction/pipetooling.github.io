@@ -27,6 +27,9 @@ const io = vi.hoisted(() => ({
   developmentId: null as string | null,
   answers: [] as unknown[],
   failAnswers: false,
+  /** A site's read waits on this before it answers (finding 972), so the time between the pick and its rows can be looked at. */
+  siteGate: null as Promise<void> | null,
+  answersGate: null as Promise<void> | null,
 }))
 // Punch list #453: the office's list of uploaded documents reads through its own io, held here so this smoke reads no network.
 vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
@@ -45,6 +48,7 @@ vi.mock('../../lib/documents/agreementsLedgerIo', () => ({
   readAgreements: async (q: AgreementsQuery) => {
     io.asks.push(q.site ? [...q.site.keys].sort().join(' | ') : 'every')
     io.developmentAsks.push(q.site?.developmentId ?? '')
+    if (q.site && io.siteGate) await io.siteGate
     return { rows: q.site ? io.rows.slice(0, 1) : io.rows, more: false }
   },
   countAgreementsWaiting: async () => 1,
@@ -61,6 +65,7 @@ vi.mock('../../hooks/useAddressesOnFile', () => ({
 }))
 vi.mock('../../hooks/useAddressLookAlikes', () => ({
   readAnswers: async () => {
+    if (io.answersGate) await io.answersGate
     if (io.failAnswers) throw new Error('refused')
     return io.answers
   },
@@ -105,6 +110,8 @@ beforeEach(() => {
   io.developmentId = null
   io.answers = []
   io.failAnswers = false
+  io.siteGate = null
+  io.answersGate = null
   io.rows = [row({ site_address_key: KEY_QUARRY, site_address: QUARRY }), row({ id: 'supply_house_agreement:d2', source_id: 'd2', paper_name: 'Vendor terms', with_name: 'Example Pipe & Valve' })]
 })
 afterEach(() => cleanup())
@@ -157,6 +164,40 @@ describe('Documents → Agreements · the site', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
     expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
+  })
+
+  it('while a picked site’s papers are read, the list before it is not drawn under the site’s line (finding 972)', async () => {
+    let answer = () => {}
+    io.siteGate = new Promise<void>((done) => { answer = done })
+    renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findAllByTestId('documents-agreements-row')).toHaveLength(2)
+    expect(screen.getByTestId('documents-agreements-count').textContent).toBe('2 agreements')
+    await pickQuarry()
+    await waitFor(() => expect(screen.getByTestId('documents-agreements-site')).toBeTruthy())
+    // The site's line stands, its read has not answered: no row and no count of every paper, only the loading line.
+    expect(screen.queryAllByTestId('documents-agreements-row')).toHaveLength(0)
+    expect(screen.queryByTestId('documents-agreements-count')).toBeNull()
+    expect(screen.getByTestId('documents-agreements-loading')).toBeTruthy()
+    answer()
+    await waitFor(() => expect(screen.getAllByTestId('documents-agreements-row')).toHaveLength(1))
+    expect(screen.getByTestId('documents-agreements-count').textContent).toBe('1 agreement')
+    expect(screen.queryByTestId('documents-agreements-loading')).toBeNull()
+  })
+
+  it('from the press on a site, while the site’s own place is read, the list before it is not drawn either', async () => {
+    let answer = () => {}
+    io.answersGate = new Promise<void>((done) => { answer = done })
+    renderWithProviders(<DocumentsAgreementsTab />)
+    expect(await screen.findAllByTestId('documents-agreements-row')).toHaveLength(2)
+    await pickQuarry()
+    // The place read has not answered: no site line yet, and already no row and no count from before.
+    await waitFor(() => expect(screen.getByTestId('documents-agreements-loading')).toBeTruthy())
+    expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
+    expect(screen.queryAllByTestId('documents-agreements-row')).toHaveLength(0)
+    expect(screen.queryByTestId('documents-agreements-count')).toBeNull()
+    answer()
+    await waitFor(() => expect(screen.getAllByTestId('documents-agreements-row')).toHaveLength(1))
+    expect(screen.getByTestId('documents-agreements-site')).toBeTruthy()
   })
 
   it('an address in a development asks for that development’s papers too, and the line over the list names it', async () => {
