@@ -65,6 +65,15 @@ export function buildDayPhoneGroups(
   }
 }
 
+/**
+ * A chip's words: its group and how many are in it, *Free 42*. While the day is still being read
+ * the count is not known, so the chip says its group alone: the three chips read *Crews 0*,
+ * *Office 0*, *Free 0* over *Loading…* for the seconds of a first open (run 23, finding 965).
+ */
+export function dayPhoneChipWords(label: string, count: number, reading: boolean): string {
+  return reading ? label : `${label} ${count}`
+}
+
 /** The group the Day opens on: the crews, unless nobody on a crew has a block — then the first group with anyone in it. */
 export function dayPhoneDefaultGroup(counts: Record<DayPhoneGroupKey, number>): DayPhoneGroupKey {
   if (counts.crews > 0) return 'crews'
