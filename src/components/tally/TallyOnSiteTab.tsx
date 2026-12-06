@@ -820,6 +820,18 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
   // ── a container, or its count ───────────────────────────────────────────────────────────────
   const container = containers.find((c) => c.id === view.id)
   if (!container) {
+    // A box's own address, the one its label opens (finding 970): until the job's boxes have been read once, a box
+    // that is not in the list is not known to be gone. A read still running says so, and one that failed says its
+    // reason with Retry, as the list does. *Not on this job any more* waits for a read that came back without it.
+    if (!load.loaded) {
+      return (
+        <div data-testid="on-site-box-unread" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.75rem' }}>
+          {load.error ? null : <p style={{ ...muted, margin: 0 }}>Loading the boxes…</p>}
+          <OfflineRetryPanel failure={load.error ? recoveryFailureFromError(load.raw, 'The boxes on this job did not load.') : null} onRetry={load.retry} surface="materials-on-site-phone-box" idempotent />
+          <button type="button" style={btn} onClick={() => setView({ kind: 'containers' })}>Back to the containers</button>
+        </div>
+      )
+    }
     return (
       <div style={{ display: 'grid', gap: '0.75rem' }}>
         <p style={muted}>That container is not on this job any more.</p>

@@ -41,7 +41,8 @@ vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
   return useAuthModuleMock({ role: 'helpers', user: { id: 'u1', email: 'mateo@example.com' }, profileName: 'Mateo' })
 })
-vi.mock('../../hooks/useOnSiteStore', () => ({ useOnSiteJob: () => ({ loaded: true, loading: false, error: null, raw: null, retry: () => {} }), useOnSiteStoreVersion: () => 0 }))
+const jobRead = vi.hoisted(() => ({ state: { loaded: true, loading: false, error: null as string | null, raw: null as unknown }, retry: (() => {}) as () => void }))
+vi.mock('../../hooks/useOnSiteStore', () => ({ useOnSiteJob: () => ({ ...jobRead.state, retry: jobRead.retry }), useOnSiteStoreVersion: () => 0 }))
 vi.mock('../../hooks/useAddressGeocodeCoords', () => ({ useAddressGeocodeCoords: () => ({ coords: new Map() }) }))
 vi.mock('../../hooks/useSiteBoxNames', () => ({ useSiteBoxNames: () => ({ rows: [], siteId: null, loaded: true }) }))
 // The job's stickers (punch list #329, PR 3): none in these tests.
@@ -95,8 +96,45 @@ const boxOpen = () => screen.findByRole('button', { name: 'Back to the container
 
 beforeEach(() => {
   store.containers = [box('a2', 'j1', 'A2'), box('zz1', 'j2', 'ZZ1')]
+  jobRead.state = { loaded: true, loading: false, error: null, raw: null }
+  jobRead.retry = () => {}
 })
 afterEach(() => cleanup())
+
+describe('TallyOnSiteTab · a box’s own address before its job’s boxes are read (finding 970)', () => {
+  it('says the boxes are loading while the read runs, never that the box is gone', async () => {
+    store.containers = []
+    jobRead.state = { loaded: false, loading: true, error: null, raw: null }
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    await boxOpen()
+    expect(screen.getByTestId('on-site-box-unread').textContent).toContain('Loading the boxes…')
+    expect(screen.queryByText('That container is not on this job any more.')).toBeNull()
+  })
+
+  it('a read that failed says its reason with Retry, and Retry reads again', async () => {
+    store.containers = []
+    const raw = new TypeError('Failed to fetch')
+    jobRead.state = { loaded: false, loading: false, error: raw.message, raw }
+    jobRead.retry = vi.fn()
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    await boxOpen()
+    const unread = screen.getByTestId('on-site-box-unread')
+    expect(unread.textContent).not.toContain('Loading the boxes…')
+    expect(screen.queryByText('That container is not on this job any more.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Retry|Try again/ }))
+    expect(jobRead.retry).toHaveBeenCalledTimes(1)
+  })
+
+  it('says the box is gone only once the read came back without it', async () => {
+    store.containers = [box('a2', 'j1', 'A2')]
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    expect(await screen.findByText('That container is not on this job any more.')).toBeTruthy()
+    expect(screen.queryByTestId('on-site-box-unread')).toBeNull()
+  })
+})
 
 describe('TallyOnSiteTab · the address of an open box', () => {
   it('a scan keeps its job and box on the address while the box is open, so a reload opens it again', async () => {
