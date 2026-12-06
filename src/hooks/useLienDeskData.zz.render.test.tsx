@@ -25,6 +25,7 @@ const RPC: Record<string, unknown[]> = {
 // A reader that answers an error instead of rows, by name: PostgREST's answer for a function that is not there yet.
 const RPC_REFUSED: Record<string, { code: string; message: string }> = {}
 const job = (id: string, name: string, customer: string) => ({ id, hcp_number: id, click_number: null, job_name: name, customer_name: customer, gc_customer_id: 'gc-1', revenue: 500, payments_made: 0 })
+const IN_READS: Array<{ table: string; column: string; values: unknown[] }> = []
 const TABLES: Record<string, unknown[]> = {
   job_lien_desk_items: [
     { id: 'iA', job_id: 'A', kind: 'notice_53_056', status: 'held', months: ['2026-08'], created_at: '2026-10-01', voided_at: null },
@@ -39,6 +40,11 @@ vi.mock('../lib/supabase', () => ({
     from: (table: string) => {
       const chain: Record<string, unknown> = {}
       for (const m of ['select', 'is', 'order', 'in', 'eq', 'overlaps']) chain[m] = () => chain
+      // Which jobs a table was asked for (finding 975).
+      chain.in = (column: string, values: unknown[]) => {
+        IN_READS.push({ table, column, values })
+        return chain
+      }
       chain.then = (resolve: (v: unknown) => void) => resolve({ data: TABLES[table] ?? [], error: null })
       return chain
     },
@@ -453,6 +459,27 @@ describe('useLienDeskData · a lien day that passed with nothing filed stays unt
   it('the Dashboard’s light read carries it too, so its strip and the Board count the same papers', async () => {
     const data = await withClosed([closedDay('C')], { light: true })
     expect(data.affidavits.piles.missed.map((e) => e.jobId)).toEqual(['C'])
+  })
+
+  it('reads the filings of a job whose lien was recorded by hand and that is on none of the lists (finding 975)', async () => {
+    RPC.list_lien_filed_days = [{ job_id: 'F', deadline: '2026-01-15', last_month: '2025-10', month_source: 'hand' }]
+    const filings = TABLES.job_lien_filings
+    TABLES.job_lien_filings = [{ id: 'fF', job_id: 'F', kind: 'affidavit', filed_at: '2026-10-06', served_at: null, serve_due: '2026-10-11', voided_at: null }]
+    IN_READS.length = 0
+    try {
+      const data = await withClosed([], { jobs: [{ ...job('F', 'Fern Street shop', 'Ann Lee'), status: 'billed' }] })
+      const asked = IN_READS.filter((r) => r.table === 'job_lien_filings' && r.column === 'job_id').flatMap((r) => r.values)
+      expect(asked).toContain('F')
+      expect(data.filingsByJob.F?.map((f) => f.id)).toEqual(['fF'])
+      // The job joins the desk's jobs and no list.
+      expect(data.jobsById.F).toBeTruthy()
+      expect(data.rows.map((r) => r.job_id)).not.toContain('F')
+      expect(data.affidavitRows.map((r) => r.job_id)).toEqual(['Y'])
+    } finally {
+      delete RPC.list_lien_filed_days
+      if (filings) TABLES.job_lien_filings = filings
+      else delete TABLES.job_lien_filings
+    }
   })
 
   it('before the migration is pushed the reader is not there: the desk reads as before, with no closed day', async () => {
