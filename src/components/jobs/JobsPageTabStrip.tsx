@@ -1,6 +1,7 @@
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, useEffect, useRef, type CSSProperties } from 'react'
 import { ScrollableTabStrip } from '../ScrollableTabStrip'
 import { pageTabStyle } from '../../lib/pageTabStyle'
+import { litTabScrollLeft } from '../../lib/checklistTabStrip'
 import type { JobsPageTab, JobsPageTabKey } from '../../lib/jobs/jobsPageTabs'
 import { PHONE_TAB_FADE_SLACK_PX, PHONE_TAB_PEEK_PX, type PhoneTabRows } from '../../lib/phoneLayout/phoneTabRows'
 
@@ -17,6 +18,10 @@ const BAR: CSSProperties = { color: 'var(--text-faint)', padding: '0 0.1rem', po
  * its right. On it (`rows.oneLine`) the same buttons sit in `ScrollableTabStrip`, which fades an edge that
  * has more past it and brings the open tab whole into view, and the title is not drawn while the top bar
  * names the page.
+ *
+ * The plain row brings the open tab whole into view too: at a phone's width the tab the page opens on lay
+ * across the row's right end, its box cut beside the title. The buttons carry no mark of their own, so the open
+ * one is found by its place in the row.
  */
 export function JobsPageTabStrip({
   tabs,
@@ -33,6 +38,24 @@ export function JobsPageTabStrip({
   sticky: boolean
   rows: PhoneTabRows
 }) {
+  const plainRow = useRef<HTMLDivElement | null>(null)
+  const activeIndex = tabs.findIndex((t) => t.key === activeTab)
+  useEffect(() => {
+    const strip = plainRow.current
+    const el = activeIndex >= 0 ? strip?.querySelectorAll<HTMLElement>('button')[activeIndex] : undefined
+    if (!strip || !el) return
+    const at = el.getBoundingClientRect()
+    const next = litTabScrollLeft({
+      tabLeft: at.left - strip.getBoundingClientRect().left + strip.scrollLeft,
+      tabWidth: at.width,
+      scrollLeft: strip.scrollLeft,
+      stripWidth: strip.clientWidth,
+      titleWidth: 0,
+    })
+    if (next != null) strip.scrollLeft = next
+    // The row's tabs wait on the role, so the count is looked at again with the open tab.
+  }, [activeIndex, tabs.length])
+
   const buttons = tabs.map((t) => (
     <Fragment key={t.key}>
       {t.barBefore ? <span style={BAR}>|</span> : null}
@@ -80,7 +103,7 @@ export function JobsPageTabStrip({
 
   return (
     <div data-jobs-page-tabs style={frame}>
-      <div style={{ flex: 1, minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      <div ref={plainRow} style={{ flex: 1, minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: 'max-content' }}>{buttons}</div>
       </div>
       <h1 style={TITLE}>Jobs</h1>
