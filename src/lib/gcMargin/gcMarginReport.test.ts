@@ -3,9 +3,11 @@ import { plainSentence } from '../valuesInPlace'
 import {
   MARGIN_AIM_DEFAULT_PCT,
   MARGIN_FROM_DEFAULT_YMD,
+  NO_MARGIN_WITHOUT_WORDS,
   aimShortWords,
   buildGcMarginReport,
   jobStarted,
+  leftOutPullWords,
   marginBidding,
   marginLeadWords,
   marginNotCountedWords,
@@ -189,6 +191,26 @@ describe('the corners', () => {
     expect(r.all.left).toBe(650)
     expect(r.leftOut.without).toEqual({ left: 400, marginPct: 40 })
     expect(standingWords(r.customer.lines.find((l) => l.number === 'ZZ403')!, String)).toBe('No price entered')
+  })
+  it('has no margin without the short jobs when every job is short a cost or a price', () => {
+    // Finding 901: the page wrote a dash where this margin goes.
+    const r = buildGcMarginReport({
+      jobs: [
+        job({ id: 'a', number: 'ZZ411', price: 500, paid: 500, invoiced: 500 }),
+        job({ id: 'b', number: 'ZZ412', price: null, parts: 5 }),
+      ],
+    })
+    expect(r.leftOut.noCost.jobs).toBe(1)
+    expect(r.leftOut.noPrice).toEqual({ jobs: 1, cost: 5 })
+    expect(r.leftOut.without).toEqual({ left: 0, marginPct: null })
+    expect(NO_MARGIN_WITHOUT_WORDS).toBe('No job is left with a price, so there is no margin to show.')
+    expect(NO_MARGIN_WITHOUT_WORDS).not.toMatch(/[—–]/)
+  })
+  it('says one short job as It and more as They', () => {
+    expect(leftOutPullWords(1, 'sink')).toBe('It sinks the margin.')
+    expect(leftOutPullWords(1, 'lift')).toBe('It lifts the margin.')
+    expect(leftOutPullWords(2, 'sink')).toBe('They sink the margin.')
+    expect(leftOutPullWords(3, 'lift')).toBe('They lift the margin.')
   })
   it('lists the jobs that lost money, largest loss first', () => {
     const r = buildGcMarginReport({
