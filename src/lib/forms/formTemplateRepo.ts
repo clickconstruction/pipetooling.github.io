@@ -121,6 +121,16 @@ export async function readFormHolds(formIds: readonly string[]): Promise<Map<str
   return formHoldsByForm(rows ?? [])
 }
 
+/**
+ * How many signed papers were made from a form (finding 982): the Delete form window says the number, since each
+ * outlives the form and its record then lists no answer. A count alone, no row read.
+ */
+export async function countSignedPapersOfForm(formId: string): Promise<number> {
+  const { count, error } = await supabase.from('person_contract_documents').select('id', { count: 'exact', head: true }).eq('form_template_id', formId).eq('status', 'signed')
+  if (error) throw error
+  return count ?? 0
+}
+
 export async function deleteFormTemplate(row: FormTemplateRow): Promise<void> {
   await withSupabaseRetry(async () => supabase.from('contract_form_templates' as never).delete().eq('id', row.id), 'delete form template')
   await supabase.storage.from(FORM_TEMPLATES_BUCKET).remove([row.pdf_storage_path])

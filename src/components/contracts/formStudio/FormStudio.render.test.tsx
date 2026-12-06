@@ -13,10 +13,11 @@ const repo = vi.hoisted(() => ({
   listFormTemplates: vi.fn<() => Promise<FormTemplateRow[]>>(),
   readFormHolds: vi.fn<(ids: readonly string[]) => Promise<Map<string, number>>>(),
   deleteFormTemplate: vi.fn<(row: FormTemplateRow) => Promise<void>>(),
+  countSignedPapersOfForm: vi.fn<(id: string) => Promise<number>>(),
 }))
 vi.mock('../../../lib/forms/formTemplateRepo', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../../lib/forms/formTemplateRepo')>()
-  return { ...real, listFormTemplates: repo.listFormTemplates, readFormHolds: repo.readFormHolds, deleteFormTemplate: repo.deleteFormTemplate }
+  return { ...real, listFormTemplates: repo.listFormTemplates, readFormHolds: repo.readFormHolds, deleteFormTemplate: repo.deleteFormTemplate, countSignedPapersOfForm: repo.countSignedPapersOfForm }
 })
 vi.mock('../../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../../test/renderSmokeMocks')
@@ -53,6 +54,7 @@ describe('FormStudio · Delete', () => {
   beforeEach(() => {
     repo.listFormTemplates.mockReset().mockResolvedValue([held, free])
     repo.readFormHolds.mockReset().mockResolvedValue(new Map([['f-held', 2]]))
+    repo.countSignedPapersOfForm.mockReset().mockResolvedValue(2)
     repo.deleteFormTemplate.mockReset().mockResolvedValue(undefined)
   })
   afterEach(cleanup)
@@ -105,12 +107,22 @@ describe('FormStudio · Delete', () => {
     const freePress = screen.getAllByRole('button', { name: /^Delete /})[1]!
     fireEvent.click(freePress)
     await screen.findByText('Delete "Old W-9 layout"?')
-    expect(screen.getByText('The uploaded PDF and its boxes are removed. A paper already made from it keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')).toBeTruthy()
+    expect(repo.countSignedPapersOfForm).toHaveBeenCalledWith('f-free')
+    expect(screen.getByText('The uploaded PDF and its boxes are removed. 2 signed papers were made from it. Each keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete form' }))
     await waitFor(() => expect(repo.deleteFormTemplate).toHaveBeenCalledWith(free))
     await waitFor(() => expect(screen.queryByText('Old W-9 layout')).toBeNull())
     expect(onSaved).toHaveBeenCalled()
     expect(screen.getByText('Site secrecy form')).toBeTruthy()
+  })
+
+  it('a count that does not read says it of any paper, and the delete still goes', async () => {
+    repo.countSignedPapersOfForm.mockRejectedValueOnce(new Error('refused'))
+    await draw()
+    fireEvent.click(screen.getAllByRole('button', { name: /^Delete /})[1]!)
+    await screen.findByText('The uploaded PDF and its boxes are removed. A paper already signed on it keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')
+    fireEvent.click(screen.getByRole('button', { name: 'Delete form' }))
+    await waitFor(() => expect(repo.deleteFormTemplate).toHaveBeenCalledWith(free))
   })
 
   it('a refusal the database sends anyway is said in plain words, and the press goes dead', async () => {

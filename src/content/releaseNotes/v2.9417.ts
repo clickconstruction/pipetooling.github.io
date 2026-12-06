@@ -8,7 +8,7 @@ const note: ReleaseNote = {
   highlights: [
     'Deleting a form made every paper signed on it read No document content was stored, with its signed PDF still kept.',
     'The record now shows Open signed PDF for such a paper, and says its answers are in the PDF.',
-    'The Delete form window now says that a paper already made keeps its signed PDF and stops listing its answers.',
+    'The Delete form window now counts the signed papers made from the form, and says what each keeps.',
   ],
 }
 
