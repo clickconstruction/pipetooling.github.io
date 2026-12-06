@@ -38,7 +38,7 @@ import type { LienAffidavitMonthsByHand } from '../lib/jobs/lienAffidavitMonthsB
 import type { JobLienFilingRow } from '../lib/jobs/lienDeadlines'
 import type { JobDemandLetterRow } from '../lib/jobs/demandLetterTracking'
 import { zzTestJobIds } from '../lib/jobs/zzTestJobVisibility'
-import { lienFiledDayRows } from '../lib/jobs/lienFiledDays'
+import { lienDeskJobIds, lienFiledDayRows } from '../lib/jobs/lienFiledDays'
 import { isZzTestJob } from '../lib/jobs/zzTestJobSweep'
 import { lienBilledOpen } from '../lib/jobs/lienBilledOpen'
 import { lienJobIdsOffDesk, withLienOffDeskColumns } from '../lib/jobs/lienInKind'
@@ -144,7 +144,9 @@ export function useLienDeskData(
         )
         const affidavitRowsRead = lienDeskKeepRows(withLienClosedDays((affRaw ?? []) as unknown as LienAffidavitRow[], (closedRaw ?? []) as unknown as LienAffidavitRow[]).map((r) => ({ ...r, open_balance: Number(r.open_balance) || 0 })), itemsRead, 'affidavit', todayYmd)
         const retainageRowsRead = lienDeskKeepRows(((retRaw ?? []) as unknown as LienRetainageRow[]).map((r) => ({ ...r, retainage_held: Number(r.retainage_held) || 0, open_balance: Number(r.open_balance) || 0 })), itemsRead, 'retainage_53_057', todayYmd)
-        const jobIdsRead = [...new Set([...rowsRead.map((r) => r.job_id), ...itemsRead.map((i) => i.job_id), ...affidavitRowsRead.map((r) => r.job_id), ...retainageRowsRead.map((r) => r.job_id)])]
+        // A job with a filed lien is read too, whatever list it is on (finding 975): its copies owed reach the Board from its filings.
+        const filedDaysRead = lienFiledDayRows(filedRaw)
+        const jobIdsRead = lienDeskJobIds([rowsRead, itemsRead, affidavitRowsRead, retainageRowsRead], filedDaysRead)
 
         // The GCs' standing rules come with the jobs; everything else is the desk's own detail.
         const jobsRead: LienDeskJob[] = []
@@ -509,7 +511,7 @@ export function useLienDeskData(
           paymentsByJob,
           affidavits,
           affidavitRows,
-          filedDays: lienFiledDayRows(filedRaw),
+          filedDays: filedDaysRead,
           retainage,
           retainageRows,
           ...(light ? {} : { retainageUnrecorded: hideZz ? unrecordedRead.rows.filter((r) => !isZzTestJob({ job_name: r.name })) : unrecordedRead.rows, retainageUnrecordedFailure: unrecordedRead.failure }),

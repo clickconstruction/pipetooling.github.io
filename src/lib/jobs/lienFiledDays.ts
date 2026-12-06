@@ -41,3 +41,13 @@ export function lienFilingDayByJob(
   for (const r of deskRows) if (r.deadline) by.set(r.job_id, r.deadline)
   return by
 }
+
+/**
+ * The jobs whose detail the desk reads: every job on one of its four lists, then every job with a filed lien (finding
+ * 975). A lien recorded by hand on a job with no desk paper and outside the lists' dates was on none of them, so its
+ * filings were never read and its copies never reached *Filed · copies to mail*. The filed-lien read adds the job and
+ * no row: the lists stay as they were. Each job once, the lists' order first.
+ */
+export function lienDeskJobIds(lists: ReadonlyArray<ReadonlyArray<{ job_id: string }>>, filedDays: ReadonlyArray<LienFiledDayRow>): string[] {
+  return [...new Set([...lists.flatMap((list) => list.map((r) => r.job_id)), ...filedDays.map((d) => d.job_id)])]
+}
