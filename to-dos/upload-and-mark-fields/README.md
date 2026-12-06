@@ -264,3 +264,36 @@ On ZZ Test rows alone, nothing sent to a real address, every row named and taken
    an estimator, no press.
 7. **Take back.** Take the paper back, archive the document, delete the form, and name what a session
    cannot delete.
+
+## Run 24's walk on the live site (2026-12-06)
+
+Walked whole by `walking-2` on the live build at v2.9415, the seven steps of *How to verify*, on ZZ Test names.
+
+- Step 1, upload: passed. A Word file and an 11 MB PDF were each turned away in words ending *The app kept nothing.* A one-page PDF read *Read. 1 page.* **Mark the places** was dead until then.
+- Step 2, mark: passed. Four places put down, the signature taken off and put back, and **Check it** said the right thing each time.
+- Step 3, send: passed, though the email itself did not go. The window said *The email did not go. The paper is made and its link works.* The mail provider refuses an example.com address, so this step's sink address cannot be one.
+- Step 4, sign: passed, signed out at 375 wide by a made link. No sideways scroll, **Read the page larger** pans in its own frame, the walk of two asks, **Check your answers**, signed.
+- Step 5, kept: passed. Each answer sits where its box was marked. The record's press is named **Open signed PDF**; this card calls it *Open the filled PDF*.
+- Step 6, roles: passed. The sample Assistant has the press and the upload stores. The sample Estimator has no press.
+- Step 7, take back: as far as the app goes. A signed paper has no **Take back** and the kept document has no **Delete…**. Two ZZ Test rows stand that no press deletes, named in the walker's note.
+- Finding 981: after the send window closed, the document's line still read *Ready to send* until a reload. Mended as v2.9416 and waiting to merge when this was written.
+
+Nothing of the walk is left for a walker. The card is not retired here: finding 981's mend owes its look.
+
+## Questions for the person (run 24)
+
+**1. Should ‹ Close on the editor ask before it drops unsaved marks?**
+
+With places marked and not saved, **‹ Close** closes without a word and the list then reads *0 places*. Seen by `walking-2`.
+
+- **Ask first: Keep marking, or Close and lose the marks.** *The pick.* Marking a page is a few minutes' work, and nothing says it is gone.
+- Leave it, if **Check it** and **Keep it** are meant as the only way the marks are kept.
+
+**2. Whose documents does *Documents you uploaded* list?**
+
+The list is headed *Documents you uploaded*, and the sample Assistant's list held the dev's document too.
+
+- **Rename it to say it is the office's list, such as *Uploaded documents*.** *The pick.* One shared list is what the office needs, and the heading should say so.
+- Keep the heading and list only the reader's own.
+
+**Seen and left.** The upload window's name field has a placeholder and no label tied to it. The page jumps 49 px down while a kind is armed and back when it is placed.

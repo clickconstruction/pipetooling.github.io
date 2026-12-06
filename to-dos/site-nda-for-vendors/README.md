@@ -288,3 +288,4 @@ With a site picked in **Find by site…** and no paper on it, the list read *No 
 
 **Finding 978's look (2026-12-06).** Passed on the live build at v2.9414, by `walking-2` at 20:30 UTC. With the list's read dropped: one line, *No connection, so this could not load. Nothing was lost. It loads again when the signal is back.*, with **Retry**, in light and dark. **Retry** read the site's agreements. A refusal read its reason with no Retry.
 
+**Finding 978's other half (2026-12-06).** With no site picked and the list's own read dropped at the page's load, the same words and **Retry** draw, and **Retry** reads the whole list. Passed on the live build at v2.9415.
