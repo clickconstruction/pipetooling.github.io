@@ -40,3 +40,35 @@ export const AGENDA_PRESS_BOX: CSSProperties = {
   alignItems: 'center',
   justifyContent: 'center',
 }
+
+/**
+ * A person's name at the head of a Day row (run 23, finding 964). The name is the one piece of the row with no
+ * bound on its length, so it is the piece that gives way: it may shrink, and a name too long for its share goes
+ * to a second line, whole. Before, nothing let it shrink and the status beside it took the squeeze: a company
+ * with a five-word name read *F..* where every other row read *Free*.
+ */
+export const AGENDA_NAME: CSSProperties = {
+  flex: '0 1 auto',
+  minWidth: 0,
+  whiteSpace: 'normal',
+  overflowWrap: 'anywhere',
+  fontWeight: 600,
+  fontSize: '0.875rem',
+  color: 'var(--text-strong)',
+  textAlign: 'left',
+}
+
+/**
+ * The row's status: *Free*, or the day's first and last hour and its count of stops. It is short by its making,
+ * so it is drawn whole on one line and never shrinks. Its left margin takes the row's spare width, which keeps
+ * the status and the presses after it at the row's right edge.
+ */
+export const AGENDA_STATUS: CSSProperties = {
+  flex: 'none',
+  marginLeft: 'auto',
+  fontSize: '0.75rem',
+  color: 'var(--text-muted)',
+  textAlign: 'right',
+  whiteSpace: 'nowrap',
+}
+
