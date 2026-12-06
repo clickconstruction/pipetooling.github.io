@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { lienMailProof } from './lienMailProof'
+import { lienFilingHasMailProof, lienMailProof } from './lienMailProof'
 import { addRecordedMailedCopy, type AddRecordedCopyIo } from './lienMailProofIo'
 
 const copy = (n: number) => ({ url: `https://drive.example/file/${n}`, driveFileId: `d${n}`, name: `Lien notice as mailed · 1042 · 2026-11-17${n > 1 ? ` · ${n}` : ''}.pdf`, at: '2026-11-17T15:00:00Z', by: 'u1' })
@@ -132,5 +132,12 @@ describe('addRecordedMailedCopy', () => {
     expect((vi.mocked(io.put).mock.calls[0]![1] as File).name).toBe('Lien notice as mailed · 1042 · 2026-11-18.pdf')
     expect(io.setDocument).toHaveBeenCalledWith('f1', 'https://drive.example/file/9', 'What was mailed: Lien notice as mailed · 1042 · 2026-11-18.pdf')
     expect(io.addToItem).not.toHaveBeenCalled()
+  })
+})
+
+describe('which papers have a What went out block (finding 906)', () => {
+  it('a notice, a retainage notice and an affidavit do; a release of record does not, so its line keeps the saved copy’s link', () => {
+    expect(['notice_53_056', 'retainage_53_057', 'affidavit'].map(lienFilingHasMailProof)).toEqual([true, true, true])
+    expect(lienFilingHasMailProof('release_of_record')).toBe(false)
   })
 })

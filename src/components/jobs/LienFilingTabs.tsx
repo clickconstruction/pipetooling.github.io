@@ -61,6 +61,7 @@ import { LienReceiptPhotoPress } from './LienReceiptPhotoPress'
 import { keepLienCopyProof } from '../../lib/jobs/lienReceiptKeepIo'
 import LienFilingMailProof from './LienFilingMailProof'
 import { readJobMailedCopies, type JobMailedCopies } from '../../lib/jobs/lienMailProofIo'
+import { lienFilingHasMailProof } from '../../lib/jobs/lienMailProof'
 import { lienServeHasContractor } from '../../lib/jobs/lienServeNumbers'
 import { LienServeCopiesPress } from './LienServeCopiesPress'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
@@ -1385,6 +1386,12 @@ export default function LienFilingTabs({
               return (
                 <span style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }} data-testid="filing-document">
                   {!url && words ? <span style={{ color: 'var(--text-muted)' }}>{words}</span> : null}
+                  {/* A paper with no What went out block keeps its saved copy's link here (finding 906, v2.9407): a release's stamped scan had no link anywhere. */}
+                  {url && !lienFilingHasMailProof(f.kind) ? (
+                    <a href={url} target="_blank" rel="noreferrer" data-testid="filing-document-link" style={{ color: 'var(--text-link)', fontWeight: 600 }}>
+                      {words}
+                    </a>
+                  ) : null}
                   <button type="button" onClick={() => { setDocEditId(f.id); setDocEdit({ url: doc.document_url ?? '', note: doc.document_note ?? '' }) }} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 0, fontSize: '0.72rem', textDecoration: 'underline dotted' }}>
                     {url ? 'change the saved copy' : words ? 'change' : 'link the saved copy'}
                   </button>

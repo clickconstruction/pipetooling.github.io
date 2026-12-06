@@ -88,6 +88,14 @@ function paperOf(kind: string): LienMailProofPaper | null {
   return null
 }
 
+/**
+ * Whether a filing of this kind draws the *What went out* block, which holds its saved copy's link. A kind with no
+ * block, a release of record, keeps the link on its own line (finding 906, v2.9407): it had no link anywhere.
+ */
+export function lienFilingHasMailProof(kind: string): boolean {
+  return paperOf(kind) != null
+}
+
 function who(recipient: LienMailProofCopy): string {
   return LIEN_SEND_RECIPIENT_WORDS[recipient] ?? recipient
 }
