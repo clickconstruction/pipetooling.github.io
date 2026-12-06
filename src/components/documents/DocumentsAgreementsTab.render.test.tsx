@@ -50,6 +50,8 @@ const io = vi.hoisted(() => ({
   /** Who is signed in. The office's assistant unless a test says otherwise. */
   role: 'assistant' as string,
   takeBacks: [] as string[],
+  /** How many times *Documents you uploaded* was read. */
+  uploadReads: 0,
   takeBackOutcome: { kind: 'taken' } as { kind: string },
   takeBackFail: null as null | Error,
 }))
@@ -79,7 +81,10 @@ vi.mock('../../lib/contracts/personPaperReminderIo', () => ({
 }))
 // Punch list #453: the list of uploaded documents reads through its own io, held here so the tab's smoke reads no network.
 vi.mock('../../lib/documents/uploadedDocumentIo', () => ({
-  readUploadedDocuments: async () => ({ rows: io.uploaded, copies: [], packets: [], bookEntries: [] }),
+  readUploadedDocuments: async () => {
+    io.uploadReads += 1
+    return { rows: io.uploaded, copies: [], packets: [], bookEntries: [] }
+  },
   keepUploadedDocument: async () => ({ documentName: '' }),
   deleteUploadedDraft: async () => undefined,
   readUploadedPdfFile: async () => new ArrayBuffer(8),
@@ -695,9 +700,12 @@ describe('DocumentsAgreementsTab', () => {
     ).toBeTruthy()
     // Nothing is deleted until the confirm's own press, which names the act.
     expect(io.takeBacks).toEqual([])
+    const uploadReadsBefore = io.uploadReads
     fireEvent.click(screen.getByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Mutual secrecy agreement was taken back from Tallgrass Supply Co. Its signing link no longer works.')).toBeTruthy()
     expect(io.takeBacks).toEqual(['p1'])
+    // Documents you uploaded counts the papers out on each document, so it reads again too (finding 984).
+    await waitFor(() => expect(io.uploadReads).toBe(uploadReadsBefore + 1))
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
   })
 
