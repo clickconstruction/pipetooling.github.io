@@ -225,6 +225,16 @@ Walked by the browser walker on a ZZ Test job of its own, on the live build, and
 - Step 12 was finding 906: the release's line gave no link to its saved scan. Mended in the code as v2.9407 and waiting to merge when this was written.
 - Left for a walker: step 9, which needs two liens on one job, and step 5, which needs a payment. The rest is the owner's two looks.
 
+### The second sitting, on a job with two liens
+
+Walked by `walking-2` on a ZZ Test job of its own, on the live build at v2.9399, and the job deleted after.
+
+- Passed: step 9 in part. The Board keeps one chip a bin and says the count, Payoffs has a row for each lien, the path reads Payoffs' hold, and To do counts both liens once the job is on the desk's lists. Not seen: **Mail N copy ›** and **Make N release ›**, which need a run and a payment.
+- Passed again on two liens: step 1, and step 2 with its Billed-row half: a saved, unrecorded release does not read as released.
+- Finding 976, step 2's ground: one recorded release took the job's other lien off its row in Billed. The billed rows' read was the one surface not yet on the shared reading. Mended as v2.9412 and waiting to merge when this was written.
+- Finding 975, step 9's ground: a lien recorded by hand on a job that is on none of the desk's lists never reaches **Filed · copies to mail**. The desk reads filings only for the jobs on its lists. Asked of the managing session before anything is built, since a mend would put every such real lien on the Board.
+- A lien recorded on a job with no bill at all is outside the desk either way: the desk's filed-lien read lists billed, unpaid jobs.
+
 ## Questions for the person (run 24)
 
 **1. Should *Void the release anyway* on a recorded release ask once more?**
@@ -242,3 +252,12 @@ On a job with a filed lien, its copies owed in 5 days and no payment recorded, *
 - Leave it, if the line is meant to speak only for the release.
 
 Neither was seen in the code by the build lane, so neither is called a fault here. No picture: the rows were a ZZ Test job's and are deleted.
+
+**3. Should To do count a job's open amount once a job, or once a lien?**
+
+On a job with two filed liens and $100 open, To do's stack for the copies read $200: the job's open amount counted once for each lien. Seen by `walking-2` on its ZZ Test job.
+
+- **Once a job.** *The pick.* The stack's figure is money still owed, and the job owes it once.
+- Once a lien, if the figure is meant as the sum of the claims.
+
+**A note on question 2.** On the same job with a bill on it, *Next on the path* read *Serve the filed affidavit — by Dec 11*. It read Payoffs' hold, *No payment is recorded on this job*, only while the job had nothing open. So the line already puts the copies first on a job that owes money.

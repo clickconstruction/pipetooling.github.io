@@ -187,6 +187,10 @@ A local preview reads the live site. Look only. Save no call on a real company.
 - After step 3, on a ZZ test name, one save leaves one call on the lead and one answer on each job answered, and a job with no answer is where it was.
 - Opening a profile adds no read that runs again and again: count the requests for ten seconds after it has drawn.
 
+## Run 24's note (2026-12-06)
+
+The card's call on a company could not be walked on a ZZ Test name. No press makes a permit row, and a saved call writes a `permit_verdicts` row that nothing deletes, so the walk would leave a row behind. The four ways in and the app search are read without a write. Reported by `walking-2`.
+
 ## What this card leaves alone
 
 - Card #405, the Market page: its call list, its table, its clock and the plumbers' part. Step 5 adds a part beside them.

@@ -104,6 +104,13 @@ The page had four calls, each with the builder's pick: where you land after the 
 
 It owes one migration, `20261203230200_lien_retainage_standing.sql`, pushed right after the merge.
 
+## Run 24's looks (2026-12-06)
+
+Walked by `walking-2` on a ZZ Test job of its own, on the live build at v2.9399, and the job deleted after.
+
+- Finding 878 (v2.9304) passed. The Billed row's line followed the day our contract ended from Edit Job inside one second, three times, with no reload.
+- Finding 977, on finding 873's return: a figure typed in **Retainage the GC holds** and **Close job window** pressed at once saved the figure, and the Lien window did not come back. The save's word landed after Edit Job had closed. With the box left first and a wait, the window came back. Mended as v2.9411: the return waits ten seconds for a save on its way. Waiting to merge when this was written.
+
 ## What it would take
 
 1. **A kernel for the tab's lines.** One pure file that takes what the desk and the job hold for the retainage notice and answers the tab: the standing line, the values, the next line and the door. Unit tests for the three states and for a window that has closed.
