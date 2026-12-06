@@ -300,3 +300,20 @@ In an iPhone simulator, iOS 26.4, Safari, on box ZZ4 of the ZZ Test Walk Project
 - **Not read:** 402 wide after v2.8738, and any On site sheet but Add a part with the keys up. How tall the room is on a real phone is not known from a simulator.
 
 With this look findings 301 and 310 read clean. It does not close the card: the tiles call's mock-up, two of v2.8612's four places and the owner's look on a phone are still in `next`.
+
+## Run 24's looks (2026-12-06)
+
+Finding 970: a box opened by its own address, the one its label opens, said the box was not on this job any more when the job's boxes had not been read yet or their read had failed. Mended in the code as v2.9400 and waiting to merge when this was written. Seen in a headless browser with the read held: *Loading the boxes…* with **Back to the containers**. With the read dropped: the failure's reason with **Retry**, and the box draws after the press.
+
+Finding 971, on the same ground: the Materials desk said no job had a container before its read was back. Mended as v2.9401, waiting to merge. Seen with the read held: no count, no empty words, no Drive folders card.
+
+## Questions for the person (run 24)
+
+**1. With the signal lost on a box's screen, should two failures show at once?**
+
+With the read dropped, two red blocks stand on the screen. One is the line at the top of every screen, *Could not reach the app.*, whose **Retry** opens the page again. The other is the box screen's own, with the read's reason and a **Retry** that reads the boxes again. Every screen that draws its own failure has both.
+
+- **Leave it.** *The pick.* The two say different things: the top line is the app's health, the block is this read. Taking one away is a change to every screen, not to this one.
+- Hide a screen's own block while the top line is red, on every screen. One failure, one **Retry**. The page is then opened again where the read alone would have done.
+
+Seen in a headless browser with the read dropped, on the look branch of run 24. No picture kept in the repo.

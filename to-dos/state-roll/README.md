@@ -201,3 +201,16 @@ Not legal advice, and a lawyer's answer is wanted before step four ships a list 
 - An autodialled or prerecorded call or text to a cell needs prior consent, recruiting included.
 - Texas law defines a solicitation as inducing a person to buy or receive an item, and counts a text as a call. A job offer is not a sale as worded. Whether it is covered is a lawyer's to say.
 - Whether a sub agreement bars hiring that sub's plumbers.
+
+## Questions for the person (run 24)
+
+**1. How is walk 3 made, when no sample account holds the Hiring switch?**
+
+Walk 3 wants a person who holds Hiring and Prospects and cannot open People → Licenses. The sample estimator holds neither switch, so the walk cannot be made on a sample. Ticking a sample's access is a change to an account the walker did not make, so it was left alone.
+
+- **Give the sample estimator the Prospects and Hiring switches for one walk, and take them off after.** *The pick*, the simulator's and the build lane's. Walks 3 and 4 can then both be made on samples, and the sample ends as it began.
+- Leave walk 3 to its render test and retire the line.
+
+What was seen, by run 24's phone walk on v2.9399, an iPhone 17 Pro at 402 points, View as the sample estimator, `/prospects?tab=roll`: the page says the person has no access to Prospects and names the dev's door, with no strip and no State roll. That is walk 4's side, closed in plain words, and it passes for an account with neither switch. Walk 4's own line, a person with Prospects and no Hiring who sees no State roll pill, is not made either, for the same lack of a sample.
+
+Picture: `/Users/williamdouglas/Library/Application Support/Claude/side-session-notes/local_3bab53e8-e0ac-4436-a7ba-6e86240a96a3/simulator-pics/411-sample-estimator-prospects-closed-light.png`

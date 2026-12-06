@@ -259,3 +259,20 @@ and the held state at every other send (piece 6).
 - **Piece 3, the line that says a paper prints its address (v2.8691).** Not seen live. A company's own list was read on a scratch page in the worktree at 375 px and 1200 px, before and after. Until a paper is sent with the box ticked, no line on prod says *printed on the paper*, and every list reads as it did. On Documents → Agreements the words wait for the push of `20261127050501_agreements_on_file_site_print.sql`: before it the list reads again without the column and says nothing of a print.
 - **Pieces 3 to 7.** ZZ Test jobs, a ZZ Test supply house with a sink address, and a ZZ Test paper only.
   Nothing goes to a real vendor before an attorney has read the wording.
+
+## Run 24's looks at piece 3 (2026-12-06)
+
+- **Papers for this site** on a ZZ Test development's page (v2.8669) and on a ZZ Test job's Documents tab (v2.8665): seen on a phone on the live build, both pass.
+- Agreements' **Find by site**: seen on a phone, and it showed finding 972, the list of the site before standing under a new site's line. Mended in the code as v2.9403 and waiting to merge when this was written. Seen in a headless browser with the read held: the site's line, **Clear the site**, *Loading…*, no list and no count.
+- These are the phone looks that could be made. They are not known to be the card's last looks.
+
+## Questions for the person (run 24)
+
+**1. Should a site pick in Agreements live through the page's Retry?**
+
+With the signal lost, the red line at the top of every screen says *Could not reach the app.* and its **Retry** opens the page again. On Agreements that drops the site picked in **Find by site**, because the pick is kept in the page and not in its address. The list comes back as every site's.
+
+- **Keep the pick in the page's address, so a page opened again lands on the same site.** *The pick.* It also makes a site's papers a link someone can send. It is a small build, and it changes what the address of the page means, so it was not built unasked.
+- Leave it. A lost signal is rare, and picking the site again is two presses.
+
+Seen in a headless browser with the read dropped, on the look branch of run 24. No picture kept in the repo.

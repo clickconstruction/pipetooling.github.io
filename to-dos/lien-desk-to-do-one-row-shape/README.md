@@ -19,7 +19,7 @@ summary: >
 next: The rest of the clean-up, step 6 of Left to do. A look at Date with the rows on top is owed.
 size: L as a train of twelve (S · S · M · M · S · S · M · S · M · S · M · S); left: the rest of the clean-up (S)
 blocker: Nothing. Every call is answered.
-ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120 · 9131 · 9134 · 9137 · 9168 · 9335 · 9337 · 9343 · 9346
+ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120 · 9131 · 9134 · 9137 · 9168 · 9335 · 9337 · 9343 · 9346 · 9394
 opinion: build — the complaint is about the page the lien office works from all day, and the kernels already hold every fact the new rows need
 ---
 
@@ -98,6 +98,8 @@ In this order. Every call each one leans on is answered.
 6. **Take out what is left (S). The dots are out, v2.9346.** The dots on a row, which a phone's sentence rows left off in v2.9335 and a computer's in v2.9346. Still to take out, as one mechanical PR once PR #10842 is settled: the grouping by bin that still sits in `LienDeskNextUp.tsx` behind `byAct` being off with its tests, a phone's grouping by the day (`lienPhoneGroups`), the unused styles, and the docs' map. **The three colours of counts stay** (picked 2026-12-05 under the owner's rule to choose where sure): they are the pinned bar's parts and each is a press to a Board tile, so each is a door.
 
 Also left from step D: a section runs soonest day first, and the rows at risk are not lifted to its top. Also left from step E: a phone has no folds, so three affidavits ready to file are three rows, and its head keeps its own look. Also left, from finding 848: a retainage tab in the Lien window, told under the calls below.
+
+Mended on this ground in run 24: a *Lien in place* chip and a *Release of a lien* chip are plain tags, since v2.9394 (finding 904). The chip was a door that opened a monthly notice for a lien already filed. `lienRowHasPaper` now names the kinds with a paper, notice and affidavit, and the chip, the paper window's rows and a phone's job screen read that one rule. Run 24's phone walk read **By date** as the sample leader on v2.9393: Start here on top, then the days, and every row met has one press.
 
 ## The calls of 2026-12-01, answered
 

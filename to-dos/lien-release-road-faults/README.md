@@ -216,3 +216,29 @@ Written on 2026-12-02 (UTC), brought current on 2026-12-03 (UTC). Of the fourtee
 are built: 1 to 13. Step 8's migration is pushed (2026-12-03, 06:46 UTC) and step 7 is on main. Step 14 was measured and
 the owner closed it with no build. Step 9 is built (v2.9269), and finding 810 is built with
 card #477 (v2.9267). Nothing is left to build. One look on step 9 is with the owner. The looks on the live site are owed for every step.
+
+## Run 24's walk (2026-12-06)
+
+Walked by the browser walker on a ZZ Test job of its own, on the live build, and the job deleted after.
+
+- Passed: step 2, step 3, step 4, step 6, step 7 with its warning on a recorded release, step 8, step 11 at 1280 and 375, and step 13.
+- Step 12 was finding 906: the release's line gave no link to its saved scan. Mended in the code as v2.9407 and waiting to merge when this was written.
+- Left for a walker: step 9, which needs two liens on one job, and step 5, which needs a payment. The rest is the owner's two looks.
+
+## Questions for the person (run 24)
+
+**1. Should *Void the release anyway* on a recorded release ask once more?**
+
+On a recorded release the first press draws the warning: *The county recorded this release … Ask counsel first*, with **Keep the release** and **Void the release anyway**. **Void the release anyway** then voids at once. An unrecorded release asks with **Confirm void**.
+
+- **Leave it.** *The pick.* The warning with its two presses is the second ask, and it says more than **Confirm void** does.
+- Add **Confirm void** after **Void the release anyway**, so both kinds end on the same press.
+
+**2. What should *Next on the path* say on a filed lien with copies owed and no payment?**
+
+On a job with a filed lien, its copies owed in 5 days and no payment recorded, *Next on the path* read *No payment is recorded on this job. Record the payment first.* The copies have a day on them, and the payment has none.
+
+- **The copies come first: the line names them and their day, and the payment follows once they are served.** *The pick.* A dated duty should not sit behind an undated one.
+- Leave it, if the line is meant to speak only for the release.
+
+Neither was seen in the code by the build lane, so neither is called a fault here. No picture: the rows were a ZZ Test job's and are deleted.
