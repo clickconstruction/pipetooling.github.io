@@ -274,3 +274,13 @@ Walked on clicktooling.com as the dev, at 1280 and 375 px, in dark. Two made-up 
   3. While imitating through View as, the refused page has no **Exit** press. View as is punch list #417's.
   4. The delete's confirm does not say what goes with the bill: the kept PDF and the lines.
 
+## Run 24's two reads (2026-12-06)
+
+Read by `walking-2` on the live build at v2.9413, on a bill of its own on the standing ZZ Test Supply house, made and deleted.
+
+- Call 9, a bill with no PDF: passed for the words and the offer. The bill's own page reads *This bill has no PDF yet. Add one on the bill to see the paper here. The facts beside it still read from the bill.* with **Open the bill**.
+- Call 4, the link opened signed out: passed. The page reads *Sign in to open this file.* with **Sign in**, and nothing of the bill. Not seen: the way back to the invoice after the sign-in.
+- Finding 979, on call 9: **Open the bill** landed on Supply houses and opened nothing, since nothing read a lone `bill` in the address. Mended as v2.9415 and waiting to merge when this was written.
+
+These two reads were the card's last. It is not retired here: finding 979's mend owes its look first.
+
