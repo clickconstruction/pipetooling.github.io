@@ -164,7 +164,7 @@ import {
 } from '../lib/peopleHoursPendingByCell'
 import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
 import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
-import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
+import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, getDefaultWeekRange, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
 import { PeopleHoursApprovalsQueueModal } from '../components/people/PeopleHoursApprovalsQueueModal'
@@ -451,13 +451,9 @@ export default function People() {
   const [hoursDisplayOrder, setHoursDisplayOrder] = useState<Record<string, number>>({})
   const hoursTeams = usePeopleHoursTeams({ canAccessPay, setError, archived: archivedRoster, payConfig, getCostForPersonDate })
   const { loadTeams } = hoursTeams
-  const [hoursDateStart, setHoursDateStart] = useState(() => {
-    const d = new Date()
-    const day = d.getDay()
-    const start = new Date(d)
-    start.setDate(d.getDate() - day)
-    return localCalendarDayKey(start)
-  })
+  // The week the Hours tab opens on is the company's, as its day view is (finding 900): read once, so both ends agree.
+  const [hoursOpeningWeek] = useState(getDefaultWeekRange)
+  const [hoursDateStart, setHoursDateStart] = useState(hoursOpeningWeek.start)
   // Pay History tab state
   const {
     payStubs,
@@ -535,13 +531,7 @@ export default function People() {
   const [hoursFocusRequest, setHoursFocusRequest] = useState<{ workDate: string; personName: string } | null>(null)
   const [hoursFlashWorkDate, setHoursFlashWorkDate] = useState<string | null>(null)
   const [hoursFlashPersonName, setHoursFlashPersonName] = useState<string | null>(null)
-  const [hoursDateEnd, setHoursDateEnd] = useState(() => {
-    const d = new Date()
-    const day = d.getDay()
-    const start = new Date(d)
-    start.setDate(d.getDate() - day + 6)
-    return localCalendarDayKey(start)
-  })
+  const [hoursDateEnd, setHoursDateEnd] = useState(hoursOpeningWeek.end)
   /** Earliest Hours-tab date visible to this viewer, or null for no limit (non-assistants, or the unlimited setting). */
   const { floorYmd: hoursFloorYmd } = useAssistantHoursWindow(isAssistant)
   // Snap-back invariant: no code path may leave the range below the floor.
