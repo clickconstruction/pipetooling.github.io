@@ -99,4 +99,16 @@ export const HELD_SAVE_WORDS = {
 export const SAVE_NOT_SENT_WORDS = {
   offline: 'Not saved. This computer has no signal. Your words are still in this form, and nothing is lost.',
   fallback: 'Save failed',
+  /** The paper is gone (finding 907, v2.9410): the save function's own words were a developer's, and named no way on. */
+  gone: 'Not saved. This paper was deleted after you opened it. Your words are still in this form.',
+  goneCopy: 'Keep mine as a copy saves them as a new paper.',
 } as const
+
+/**
+ * True when a save was refused because its paper is no longer there: the save function raises
+ * *Contract template document not found* for a paper deleted since the form opened.
+ */
+export function savePaperGone(error: unknown): boolean {
+  const said = error instanceof Error ? error.message : typeof error === 'object' && error != null && 'message' in error ? String((error as { message: unknown }).message ?? '') : typeof error === 'string' ? error : ''
+  return /contract template document not found/i.test(said)
+}

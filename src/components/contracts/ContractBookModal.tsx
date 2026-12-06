@@ -46,7 +46,7 @@ import { useOptionalAuth } from '../../hooks/useAuth'
 import { paperFormFields, paperSavedSince, wordsMayBeKept, wordsToOpenOn } from '../../lib/contracts/typedWords'
 import { TypedWordsAsideLine, TypedWordsBack, TypedWordsQuietLine, TypedWordsRowNote } from './LibraryTypedWords'
 import { useLibraryTypedWords } from './useLibraryTypedWords'
-import { SAVE_NOT_SENT_WORDS, saveVerdict } from '../../lib/contracts/heldSave'
+import { HELD_SAVE_WORDS, SAVE_NOT_SENT_WORDS, savePaperGone, saveVerdict } from '../../lib/contracts/heldSave'
 import { HeldSavePanel } from './LibraryHeldSave'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
@@ -907,7 +907,12 @@ export function ContractBookModal({
       leaveEdit()
     } catch (e) {
       // The form and its words stay. A lost signal offers **Try again**, and a refusal says its reason.
-      setSaveFailure(recoveryFailureFromError(e, SAVE_NOT_SENT_WORDS.fallback))
+      // A paper deleted since the form opened (finding 907): the reason in plain words, and the held panel goes,
+      // since there is no save left to write over. **Keep mine as a copy** is drawn below the reason.
+      if (savePaperGone(e)) {
+        setHeldSave(null)
+        setSaveFailure(recoveryFailureFromError(e, SAVE_NOT_SENT_WORDS.fallback, SAVE_NOT_SENT_WORDS.gone))
+      } else setSaveFailure(recoveryFailureFromError(e, SAVE_NOT_SENT_WORDS.fallback))
     } finally {
       setSaving(false)
     }
@@ -1879,6 +1884,15 @@ export function ContractBookModal({
                       {saveFailure && !auth ? (
                         <p role="alert" style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-red-700)' }}>
                           {saveFailure.message}
+                        </p>
+                      ) : null}
+                      {/* The paper is gone (finding 907): the way on is a new paper on these words. */}
+                      {saveFailure?.message === SAVE_NOT_SENT_WORDS.gone && copyRefusal(row) == null ? (
+                        <p data-paper-gone style={{ margin: 0, fontSize: '0.875rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                          <span>{SAVE_NOT_SENT_WORDS.goneCopy}</span>
+                          <button type="button" onClick={() => keepMineAsCopy()} disabled={saving || deleting} style={{ minHeight: 44 }}>
+                            {HELD_SAVE_WORDS.keepCopy}
+                          </button>
                         </p>
                       ) : null}
                       {/* Unsaved words are kept on this computer as they are typed: the line says so, and when. */}
