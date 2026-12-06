@@ -264,6 +264,10 @@ and the held state at every other send (piece 6).
 
 - **Papers for this site** on a ZZ Test development's page (v2.8669) and on a ZZ Test job's Documents tab (v2.8665): seen on a phone on the live build, both pass.
 - Agreements' **Find by site**: seen on a phone, and it showed finding 972, the list of the site before standing under a new site's line. Mended in the code as v2.9403 and waiting to merge when this was written. Seen in a headless browser with the read held: the site's line, **Clear the site**, *Loading…*, no list and no count.
+- At desk width on the live build (client v2.9415), 21:41 to 21:46 UTC, all reads: **Papers for this site** on the ZZ Test development's page (v2.8669) and on a ZZ Test job's Documents tab (v2.8665) pass, a row a company, no sideways scroll.
+- v2.8665's other half, a company's own record: the Edit Supply House window's Papers list reads each paper's site, and *printed on the paper* where the box was ticked. It passes at 1280 and at 375.
+- That look met finding 983: on a phone a supply house's **Edit** opened its window under the house's own screen. Mended in v2.9418 (#10946), and the mend passes on the live build at 375 wide: the window is on top, a field takes a press and **Cancel** closes it.
+- v2.8640's question at phone width is named and not made: it leaves a map-cache row with no press to clear it.
 - These are the phone looks that could be made. They are not known to be the card's last looks.
 
 ## Questions for the person (run 24)
@@ -288,3 +292,4 @@ With a site picked in **Find by site…** and no paper on it, the list read *No 
 
 **Finding 978's look (2026-12-06).** Passed on the live build at v2.9414, by `walking-2` at 20:30 UTC. With the list's read dropped: one line, *No connection, so this could not load. Nothing was lost. It loads again when the signal is back.*, with **Retry**, in light and dark. **Retry** read the site's agreements. A refusal read its reason with no Retry.
 
+**Finding 978's other half (2026-12-06).** With no site picked and the list's own read dropped at the page's load, the same words and **Retry** draw, and **Retry** reads the whole list. Passed on the live build at v2.9415.

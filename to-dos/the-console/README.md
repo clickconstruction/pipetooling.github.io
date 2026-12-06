@@ -408,3 +408,8 @@ The Console:
 - The work itself. Every press on the Console opens the page that does it.
 - The robots' own page under Bids. The Console links to it.
 - The four Bridge cards that are open: #334, the Bridge as a pulse, and the cards in `to-dos/bridge-narrowest-step`, `bridge-stage-desks` and `bridge-truck-thresholds`. Each changes the Bridge's body, not its first line. Run `npm run sessions` before step 1 all the same.
+
+## Run 24's look (2026-12-06)
+
+*A band folds to one line* passes on the live build (client v2.9415) at 1280 by 900, 21:46 to 21:52 UTC. A press on the Sales bar folded it to one line that kept its two totals and read **Show the steps**. A reload kept it folded. **Hide every band's steps** folded all eight and the page stood one screen tall. **Show every band's steps** opened them all. Left with nothing folded.
+

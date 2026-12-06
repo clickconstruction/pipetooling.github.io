@@ -796,3 +796,7 @@ the same evening answered the Drive question and reshaped the checks and the ord
 research above was read on 2026-11-09; the prod counts will drift. One thing was not checked and
 is named where it matters: how many supplier mails with a bill reach a mailbox the app does not
 read. How much of the spend the top codes cover is answered in *The measure*.
+
+## Run 24's look (2026-12-06)
+
+The estimator's look (v2.8850) passed on the live build at v2.9415, read by `walking-2`. As the sample Estimator, *What we buy* draws with the House filter and no Job filter, *What to stock* has no Jobs column, and *Price over time* opens. As the dev both the Job filter and the Jobs column are there. Not seen: an estimator on *The book* card with no **Use $…** press, since no part tried had the card. PR 2b's look on a ZZ Test part (v2.8917) is not made: it needs a bill the reader has swept, and it leaves a crosswalk row and price rows that no press deletes.
