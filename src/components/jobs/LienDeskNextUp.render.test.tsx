@@ -258,6 +258,14 @@ describe('LienDeskNextUp · the job as a door (v2.4628)', () => {
     expect(onOpenJob).toHaveBeenCalledWith('j1')
     expect(screen.queryByTestId('lien-next-up-zoom-j2')).toBeNull()
     expect(screen.getByTestId('lien-next-up-job-j2').textContent).toBe('651 · Tune 5')
+    // One shape for the name (v2.9404): the one door takes the row's size, not the stylesheet's button size, and the
+    // split name keeps the spaces round its dot, which a flex row drops from a piece of its own.
+    const oneDoor = screen.getByTestId('lien-next-up-job-j2')
+    expect(oneDoor.style.fontSize).toBe('inherit')
+    expect(oneDoor.style.lineHeight).toBe('inherit')
+    const dot = document.querySelector('[data-lien-next-up-dot]') as HTMLElement
+    expect(dot.textContent).toBe(' · ')
+    expect(dot.style.whiteSpace).toBe('pre')
   })
   it('without onOpenJob the title is plain words, as before', () => {
     render(<LienDeskNextUp rows={[row({})]} loading={false} isMobile={false} onAct={() => {}} />)
