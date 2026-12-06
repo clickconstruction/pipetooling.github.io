@@ -17,6 +17,14 @@
   background-color: var(--bg-page);
 }
 
+/* A phone turned on its side (run 24, finding 968): Safari on an iPhone blows up the words of the blocks it takes
+   for body text, about twice the size, and leaves the rest alone, so a strip's names ran into the marks beside
+   them. 100% keeps every size as written. A pinch still zooms and the phone's own text size setting still holds. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body {
   overscroll-behavior-y: none;
