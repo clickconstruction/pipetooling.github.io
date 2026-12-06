@@ -364,3 +364,23 @@ The recipes below were written before the build, for the design as drawn.
 5. **A field with no place.** Delete the sentence that holds a field and press Save. The builder
    says the field has no place, and saves nothing.
 6. **Dark, and a phone.** The builder and the record in dark at 375 px. The signer's page stays light.
+
+## Run 24's walk (2026-12-06)
+
+The browser walker walked the four steps at the head of *How to verify* on the live build (client v2.9415), 21:17 to 21:40 UTC, on ZZ Test rows. All four pass.
+
+1. A form made from a paper's words, six fields each on its rule, published.
+2. **Send a paper**: *What they will be asked · 6*, the legal name changed in place, the send to an example.com address. The mail service refused the address and the window said the paper is made and its link works.
+3. The link at 375 wide: the words read as text with no sideways scroll, *We filled this in* on the legal name, the address as six lines, an email with no @ held **Sign and submit** with its reason, **Check your answers** read right, signed.
+4. The signed record as the dev and as the sample Assistant: *Their details and our records*, **Add 1 detail** pressed and read on Materials, then cleared again. As the sample Estimator: the answers, no card, no press.
+
+Finding 982 came out of the walk: deleting a form made its signed paper's record read *No document content was stored*, with the signed PDF and the answers still on the paper's row. Mended in v2.9417 (#10945): the record keeps its **Open signed PDF** press and says the answers are in the PDF, and the Delete form window says so before the delete. The walker's look at the mend on the live build is owed, and with it the card's last look.
+
+## Questions for the person (run 24)
+
+1. **A deleted form's answers.** After v2.9417 the record of a paper whose form is gone lists no answer, because the form's layout is what keeps a hidden number off the screen. Options: (a) leave it, the PDF holds them, **the pick**; (b) refuse **Delete form** while a signed paper holds the form; (c) keep a copy of the layout on each paper at signing, which needs a migration.
+2. **The Delete form window does not count the papers.** The library's delete says how many companies hold a copy. The Forms list has no such read. Options: (a) the sentence said every time, as now, **the pick**; (b) add the count, a small read on the press.
+3. **The press reads *Add 1 detail*.** The design above says *Add 1 new detail*. Options: (a) keep the live words and amend the design, **the pick**; (b) change the press.
+4. **After the press no line names what was added.** The row turns *same* and the press gives way to *Nothing new to add*. Options: (a) leave it, **the pick**; (b) a line that names the detail and where it went.
+5. **A bad email still counts as filled.** With an email that has no @ the signing page reads *5 of 5 filled* and **Check your answers** shows it plain until **Sign and submit** holds it. Options: (a) leave it, the press holds it with its reason, **the pick**; (b) count a wrong shape as not filled.
+
