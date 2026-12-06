@@ -5,6 +5,9 @@
 :root {
   /* The iPhone status bar / notch (v2.4397): a window whose backdrop starts at the top of the screen pads by this, the twin of --app-bottom-chrome. */
   --app-top-chrome: env(safe-area-inset-top, 0px);
+  /* A notched phone turned on its side (run 23, finding 966): the island covers this much of the screen's left or right edge, and the shell's bars and the page pad their sides by at least it. 0px upright, in a browser tab and at a desk, where nothing moves. */
+  --app-safe-left: env(safe-area-inset-left, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
   /* The Job Mode press bar (punch list #189, PR 2): its height while it is pinned above the tab bar on a phone, set by the bar itself; Layout's <main> pads by it. */
   --job-mode-press-bar: 0px;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -640,6 +643,9 @@ button:focus-visible {
   padding: var(--app-nav-pad-y) var(--app-nav-pad-x);
   /* iOS: push nav below status bar / notch so menu & settings stay tappable */
   padding-top: max(var(--app-nav-pad-y), var(--app-nav-safe-top, env(safe-area-inset-top, 0px)));
+  /* A phone on its side: the menu press and Settings stay clear of the island (finding 966). */
+  padding-left: max(var(--app-nav-pad-x), var(--app-safe-left));
+  padding-right: max(var(--app-nav-pad-x), var(--app-safe-right));
 }
 
 /* The way back from View as, on a phone (v2.7782): one amber line above the header, where as the icon
@@ -662,6 +668,8 @@ button:focus-visible {
   min-height: 24px;
   margin: 0;
   padding: 3px var(--app-nav-pad-x);
+  padding-left: max(var(--app-nav-pad-x), var(--app-safe-left));
+  padding-right: max(var(--app-nav-pad-x), var(--app-safe-right));
   border: 0;
   border-radius: 0;
   background: var(--bg-amber-200);
@@ -697,6 +705,8 @@ button:focus-visible {
 .appTopBanner {
   padding: var(--app-top-banner-pad-y, 0.4rem) var(--app-top-banner-pad-x, 1rem);
   padding-top: calc(var(--app-top-banner-pad-y, 0.4rem) + env(safe-area-inset-top, 0px));
+  padding-left: max(var(--app-top-banner-pad-x, 1rem), var(--app-safe-left));
+  padding-right: max(var(--app-top-banner-pad-x, 1rem), var(--app-safe-right));
 }
 .appTopBanner ~ .appTopBanner {
   padding-top: var(--app-top-banner-pad-y, 0.4rem);
@@ -962,6 +972,8 @@ button:focus-visible {
   min-height: 28px;
   padding: 6px 14px;
   padding-top: max(6px, var(--app-nav-safe-top, env(safe-area-inset-top, 0px)));
+  padding-left: max(14px, var(--app-safe-left));
+  padding-right: max(14px, var(--app-safe-right));
   font-size: 13px;
   line-height: 1.35;
   background: var(--bg-amber-100);
@@ -1197,6 +1209,9 @@ button:focus-visible {
   /* While the Tell the dev pill floats (a desk, the switch on) the root carries its reach, and the foot pad is at
      least that tall, so a page's last line scrolls clear of the pill (finding 411). Unset, it is the page's own pad. */
   padding-bottom: max(var(--app-main-pad), var(--tell-the-dev-reach, 0px));
+  /* A phone on its side: nothing of the page sits behind the island (finding 966). */
+  padding-left: max(var(--app-main-pad), var(--app-safe-left));
+  padding-right: max(var(--app-main-pad), var(--app-safe-right));
 }
 /* The pill is not printed, so its ground is not either. */
 @media print {
