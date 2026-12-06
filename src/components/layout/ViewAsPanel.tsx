@@ -13,9 +13,12 @@ import { humanRoleLabel } from '../../lib/roleLabels'
 import { sampleAccountsByRole, searchViewAs, switchChipsFor, VIEW_AS_ROLE_ORDER, type ViewAsSwitches } from '../../lib/viewAs'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
-import { formatErrorMessage } from '../../utils/errorHandling'
+import { errorKindOf, formatErrorMessage } from '../../utils/errorHandling'
 
 type AccountRow = { id: string; name: string | null; email: string | null; role: string | null; is_sample?: boolean | null; archived_at?: string | null } & ViewAsSwitches
+
+/** A lost signal while the panel reads the accounts. The shared sentence is a save's: *so nothing was saved*. */
+export const VIEW_AS_NO_SIGNAL = 'No connection, so the accounts could not be read. Nothing was lost.'
 
 const COLS = 'id, name, email, role, read_only, estimator_prospects_access, team_prospects_access'
 
@@ -53,7 +56,8 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
       }
       if (cancelled) return
       if (failure) {
-        setReadFailure(formatErrorMessage(failure, 'Could not read the accounts.'))
+        // A lost signal on a read never says *nothing was saved*: nothing was being saved.
+        setReadFailure(errorKindOf(failure) === 'network' ? VIEW_AS_NO_SIGNAL : formatErrorMessage(failure, 'Could not read the accounts.'))
         return
       }
       setSamples(((s.data ?? []) as AccountRow[]).map((r) => ({ ...r, is_sample: true })))

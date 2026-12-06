@@ -12,7 +12,7 @@ const SAMPLES = vi.hoisted(() => [
   { id: 's-estimator', name: 'Sample estimator', email: 'sample-estimator@samples.pipetooling.local', role: 'estimator', read_only: false, estimator_prospects_access: false, team_prospects_access: false },
 ])
 const PEOPLE = vi.hoisted(() => [{ id: 'p-wendi', name: 'Wendi Park', email: 'wendi@example.com', role: 'assistant', read_only: false, estimator_prospects_access: false, team_prospects_access: false }])
-const READ = vi.hoisted(() => ({ fail: null as { message: string } | null }))
+const READ = vi.hoisted(() => ({ fail: null as { message: string } | Error | null }))
 vi.mock('../../lib/supabase', () => {
   function makeBuilder(): Record<string, unknown> {
     const builder: Record<string, unknown> = {}
@@ -25,7 +25,7 @@ vi.mock('../../lib/supabase', () => {
 vi.mock('../../lib/people/fetchActiveUsers', () => ({ activeUsersQuery: () => Promise.resolve({ data: PEOPLE, error: null }) }))
 vi.mock('../../lib/loginAsUser', () => ({ loginAsUser: vi.fn(() => Promise.resolve()) }))
 
-import { ViewAsPanel } from './ViewAsPanel'
+import { VIEW_AS_NO_SIGNAL, ViewAsPanel } from './ViewAsPanel'
 import { loginAsUser } from '../../lib/loginAsUser'
 
 afterEach(cleanup)
@@ -61,6 +61,15 @@ describe('ViewAsPanel · the search finds the sample accounts (finding 550)', ()
     expect(people().getByText(/No people match/)).toBeTruthy()
     expect(people().getByRole('button', { name: 'Clear the search' })).toBeTruthy()
   })
+  it('a lost signal on the read says the accounts could not be read, never that nothing was saved', async () => {
+    READ.fail = new TypeError('Failed to fetch')
+    render(<ViewAsPanel onClose={vi.fn()} />)
+    const failed = await screen.findByTestId('view-as-read-failed')
+    expect(failed.textContent).toContain(VIEW_AS_NO_SIGNAL)
+    expect(failed.textContent).not.toContain('saved')
+    READ.fail = null
+  })
+
   it('a read that fails says why in plain words, calls no sample missing, and reads again on a press (finding 974)', async () => {
     READ.fail = { message: 'AbortError: Lock was stolen by another request' }
     render(<ViewAsPanel onClose={vi.fn()} />)
