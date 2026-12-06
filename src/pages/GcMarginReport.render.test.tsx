@@ -211,6 +211,21 @@ describe('a GC’s margin report', () => {
     expect(screen.queryByTestId('gmr-summary')).toBeNull()
   })
 
+  it('keeps a way back to the customer when the report did not read, and names the company once it is known', async () => {
+    io.fetchGcMarginJobs.mockRejectedValue(new Error('That company is not in the app, or you cannot open it.'))
+    const first = open()
+    await waitFor(() => expect(screen.getByText(/That company is not in the app/)).toBeTruthy())
+    const back = screen.getByTestId('gmr-wait-back')
+    expect(back.getAttribute('href')).toBe(`/customers/${COMPANY}`)
+    expect(back.textContent).toBe('← Back to the customer')
+    first.unmount()
+    // The jobs read and a cost did not: the company's name is known, so the link says it.
+    io.fetchGcMarginJobs.mockResolvedValue({ company: { id: COMPANY, name: 'Made-up Builders' }, jobs: JOBS })
+    costs.read = { state: 'failed', reason: 'the read did not finish' }
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-wait-back').textContent).toBe('← Made-up Builders'))
+  })
+
   it('is the owner’s and a dev’s alone: anyone else is sent to the Dashboard and nothing is read', async () => {
     for (const role of ['controller', 'assistant', 'estimator', 'superintendent']) {
       auth.role = role

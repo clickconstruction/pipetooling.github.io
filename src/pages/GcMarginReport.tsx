@@ -8,7 +8,7 @@
  * report. Nothing is written anywhere, and the print goes to a printer or a PDF and to nobody.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import OfflineRetryPanel from '../components/OfflineRetryPanel'
 import { GC_MARGIN_PRINT_CSS, GcMarginReportView } from '../components/gcMargin/GcMarginReportView'
 import { useAuth } from '../hooks/useAuth'
@@ -133,6 +133,12 @@ export default function GcMarginReport() {
     return (
       <div className="gmr-root" data-theme="light" data-testid="gc-margin-report-wait">
         <style>{GC_MARGIN_PRINT_CSS}</style>
+        {/* The way back while the report reads or after it did not: the report's own bar draws only with the report. */}
+        <div className="gmr-bar">
+          <Link data-testid="gmr-wait-back" to={`/customers/${companyId}`} style={{ fontSize: 13, color: 'var(--text-link)', textDecoration: 'none', alignSelf: 'center' }}>
+            ← {data ? companyName : 'Back to the customer'}
+          </Link>
+        </div>
         <div className="gmr-sheet">
           <h1>{data ? `${companyName}: our margin on their work` : 'Margin report'}</h1>
           <div style={{ marginTop: 12 }}>
