@@ -164,7 +164,8 @@ import {
 } from '../lib/peopleHoursPendingByCell'
 import { countClosedPendingSessions, describePendingOutsideVisibleWeek, pendingOutsideVisibleWeek } from '../lib/payWeekAnchor'
 import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
-import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, getDefaultWeekRange, localCalendarDayKey } from '../utils/dateUtils'
+import { companyWeekRangeAt } from '../utils/companyWeek'
+import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
 import { PeopleHoursApprovalsQueueModal } from '../components/people/PeopleHoursApprovalsQueueModal'
@@ -452,7 +453,7 @@ export default function People() {
   const hoursTeams = usePeopleHoursTeams({ canAccessPay, setError, archived: archivedRoster, payConfig, getCostForPersonDate })
   const { loadTeams } = hoursTeams
   // The week the Hours tab opens on is the company's, as its day view is (finding 900): read once, so both ends agree.
-  const [hoursOpeningWeek] = useState(getDefaultWeekRange)
+  const [hoursOpeningWeek] = useState(() => companyWeekRangeAt(Date.now()))
   const [hoursDateStart, setHoursDateStart] = useState(hoursOpeningWeek.start)
   // Pay History tab state
   const {
