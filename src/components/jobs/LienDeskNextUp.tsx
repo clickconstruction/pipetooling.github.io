@@ -268,13 +268,15 @@ export default function LienDeskNextUp({
           <button type="button" className="lienJobDoor" data-testid={`lien-next-up-zoom-${jobId}`} title={zoom.words} onClick={(ev) => { ev.stopPropagation(); zoom.press() }} style={{ border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', borderRadius: 3, flex: 'none' }}>
             {markTitle ? markTitle(split.number) : split.number}
           </button>
-          <span aria-hidden="true" style={{ flex: 'none' }}>{' · '}</span>
+          <span aria-hidden="true" data-lien-next-up-dot style={{ flex: 'none', whiteSpace: 'pre' }}>{' · '}</span>
           <button type="button" className="lienJobDoor" data-testid={`lien-next-up-job-${jobId}`} title={LIEN_JOB_DOOR_TITLE} onClick={(ev) => { ev.stopPropagation(); onOpenJob(jobId) }} style={{ border: 'none', background: 'none', padding: 0, margin: 0, font: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'left', borderRadius: 3, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {markTitle ? markTitle(split.name) : split.name}
           </button>
         </span>
       )
     }
+    // A row the Board has no chip for keeps the one door, at the row's own size (v2.9404): the stylesheet's button
+    // size made its name smaller than the rows around it. The size a caller passes still wins.
     return (
       <button
         type="button"
@@ -285,7 +287,7 @@ export default function LienDeskNextUp({
           ev.stopPropagation()
           onOpenJob(jobId)
         }}
-        style={{ ...style, border: 'none', background: 'none', padding: 0, margin: 0, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'left', borderRadius: 3, minWidth: 0, maxWidth: '100%', ...(isMobile ? { minHeight: 28 } : null) }}
+        style={{ fontSize: 'inherit', lineHeight: 'inherit', ...style, border: 'none', background: 'none', padding: 0, margin: 0, fontFamily: 'inherit', color: 'inherit', cursor: 'pointer', textAlign: 'left', borderRadius: 3, minWidth: 0, maxWidth: '100%', ...(isMobile ? { minHeight: 28 } : null) }}
       >
         {markTitle ? markTitle(r.title) : r.title}
       </button>
