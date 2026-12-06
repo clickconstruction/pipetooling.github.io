@@ -86,11 +86,14 @@ export const reviewFoldHeader = (
       textAlign: 'left',
     }}
   >
-    <span>{label}</span>
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+    <span style={{ minWidth: 0 }}>{label}</span>
+    {/* The count and the arrow never give room to a long name: at 375 points *3 open* broke over two lines. */}
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
       {badge != null ? (
         <span
+          data-testid="review-fold-badge"
           style={{
+            whiteSpace: 'nowrap',
             fontSize: '0.75rem',
             fontWeight: 600,
             padding: '0.1rem 0.55rem',
