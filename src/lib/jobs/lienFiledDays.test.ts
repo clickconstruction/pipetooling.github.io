@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { lienFiledDayRows, lienFilingDayByJob } from './lienFiledDays'
+import { lienFiledDayRows, lienFilingDayByJob, lienDeskJobIds } from './lienFiledDays'
 import { lienFlowOf } from './lienInPlace'
 
 // Every job, day and figure here is made up.
@@ -49,3 +49,15 @@ describe('the suit day on the desk', () => {
     expect(lienFlowOf([], { todayYmd: '2026-12-06', filingDeadline: (id) => lienFilingDayByJob([], []).get(id) }).inPlaceFoot).toBe('')
   })
 })
+
+describe('the jobs whose detail the desk reads (finding 975)', () => {
+  it('adds a job with a filed lien that is on none of the lists, each job once', () => {
+    expect(lienDeskJobIds([[{ job_id: 'A' }, { job_id: 'B' }], [{ job_id: 'A' }], []], [{ job_id: 'F', deadline: '2026-01-15' }, { job_id: 'B', deadline: '2026-01-15' }])).toEqual(['A', 'B', 'F'])
+  })
+
+  it('reads the lists alone when no lien is filed, as before', () => {
+    expect(lienDeskJobIds([[{ job_id: 'A' }], [{ job_id: 'C' }]], [])).toEqual(['A', 'C'])
+    expect(lienDeskJobIds([], [])).toEqual([])
+  })
+})
+

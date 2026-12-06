@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lienWindowReturnArmed, lienWindowReturnSaved, lienWindowReturnStep } from './lienWindowReturn'
+import { lienWindowReturnArmed, lienWindowReturnLateSave, lienWindowReturnSaved, lienWindowReturnStep } from './lienWindowReturn'
 
 describe('back to the Lien window after Edit Job (finding 873, call 1)', () => {
   const armed = lienWindowReturnArmed('job-1')
@@ -17,7 +17,25 @@ describe('back to the Lien window after Edit Job (finding 873, call 1)', () => {
 
   it('leaves the person on the page behind when Edit Job closes with nothing saved', () => {
     const open = lienWindowReturnStep(armed, true).pending
-    expect(lienWindowReturnStep(open, false)).toEqual({ pending: null, reopen: null })
+    const closed = lienWindowReturnStep(open, false)
+    expect(closed.reopen).toBeNull()
+    // The wait is kept, marked closed, only for a save on its way (finding 977).
+    expect(closed.pending).toEqual({ what: 'job-1', seenOpen: true, saved: false, closed: true })
+    expect(lienWindowReturnStep(closed.pending, false)).toEqual({ pending: closed.pending, reopen: null })
+  })
+
+  it('opens the window when the save the close press started lands after Edit Job closed (finding 977)', () => {
+    const closed = lienWindowReturnStep(lienWindowReturnStep(armed, true).pending, false).pending
+    expect(lienWindowReturnLateSave(closed)).toEqual({ pending: null, reopen: 'job-1' })
+    // While Edit Job is open a save is only noted, and with no door pressed it is nothing.
+    const open = lienWindowReturnStep(armed, true).pending
+    expect(lienWindowReturnLateSave(open)).toEqual({ pending: { what: 'job-1', seenOpen: true, saved: true }, reopen: null })
+    expect(lienWindowReturnLateSave(null)).toEqual({ pending: null, reopen: null })
+  })
+
+  it('ends a closed wait when Edit Job opens again, so a later save there opens nothing', () => {
+    const closed = lienWindowReturnStep(lienWindowReturnStep(armed, true).pending, false).pending
+    expect(lienWindowReturnStep(closed, true)).toEqual({ pending: null, reopen: null })
   })
 
   it('does nothing with no door pressed, and a save with no door pressed is no wait', () => {
