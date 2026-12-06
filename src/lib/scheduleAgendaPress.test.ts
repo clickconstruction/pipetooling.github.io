@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { phoneGiveBack, phoneTall } from './phonePressFloor'
-import { AGENDA_PRESS, AGENDA_PRESS_BOX, AGENDA_PRESS_BOX_PX } from './scheduleAgendaPress'
+import { AGENDA_NAME, AGENDA_PRESS, AGENDA_PRESS_BOX, AGENDA_PRESS_BOX_PX, AGENDA_STATUS } from './scheduleAgendaPress'
 
 describe('the small presses on a Day row (finding 956)', () => {
   it('is a fingertip each way on a phone and the box’s own size at a desk', () => {
@@ -28,3 +28,25 @@ describe('the small presses on a Day row (finding 956)', () => {
     expect(AGENDA_PRESS.flex).toBe('none')
   })
 })
+
+describe('the name and the status on a Day row (finding 964)', () => {
+  it('draws the status whole: one line, never shrinking, nothing cut', () => {
+    expect(AGENDA_STATUS.flex).toBe('none')
+    expect(AGENDA_STATUS.whiteSpace).toBe('nowrap')
+    expect(AGENDA_STATUS.overflow).toBeUndefined()
+    expect(AGENDA_STATUS.textOverflow).toBeUndefined()
+  })
+
+  it('keeps the status and the presses at the row’s right edge', () => {
+    expect(AGENDA_STATUS.marginLeft).toBe('auto')
+  })
+
+  it('lets the name give way, onto a second line and whole', () => {
+    expect(AGENDA_NAME.flex).toBe('0 1 auto')
+    expect(AGENDA_NAME.minWidth).toBe(0)
+    expect(AGENDA_NAME.whiteSpace).toBe('normal')
+    expect(AGENDA_NAME.overflowWrap).toBe('anywhere')
+    expect(AGENDA_NAME.overflow).toBeUndefined()
+  })
+})
+

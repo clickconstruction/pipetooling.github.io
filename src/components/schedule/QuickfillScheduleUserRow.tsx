@@ -19,7 +19,7 @@ import {
   type AddBlockTimelineSegment,
 } from '../../lib/scheduleDispatchAddBlockTimeline'
 import { segmentsToOccupiedBands } from '../../lib/quickfillScheduleSegments'
-import { AGENDA_PRESS, AGENDA_PRESS_BOX } from '../../lib/scheduleAgendaPress'
+import { AGENDA_NAME, AGENDA_PRESS, AGENDA_PRESS_BOX, AGENDA_STATUS } from '../../lib/scheduleAgendaPress'
 import { BlockMachineChips } from '../machines/MachineStops'
 import type { BoundaryDot } from '../../lib/dayScheduleDotDrag'
 
@@ -501,14 +501,14 @@ function QuickfillScheduleUserAgendaRow({
             onClick={() => onOpenPersonMyTime(userId, displayName)}
             title={`Time and attendance for ${displayName} (${scheduleDayYmd})`}
             aria-label={`Time and attendance for ${displayName} on ${scheduleDayYmd}`}
-            style={{ margin: 0, padding: 0, border: 'none', background: 'none', font: 'inherit', fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-strong)', cursor: 'pointer', textAlign: 'left' }}
+            style={{ margin: 0, padding: 0, border: 'none', background: 'none', font: 'inherit', cursor: 'pointer', ...AGENDA_NAME }}
           >
             {displayName}
           </button>
         ) : (
-          <span style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--text-strong)' }}>{displayName}</span>
+          <span style={AGENDA_NAME}>{displayName}</span>
         )}
-        <span style={{ flex: 1, minWidth: 0, fontSize: '0.75rem', color: 'var(--text-muted)', textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <span data-agenda-status style={AGENDA_STATUS}>
           {isFree ? 'Free' : summary}
         </span>
         {onScheduleAddClick ? (
