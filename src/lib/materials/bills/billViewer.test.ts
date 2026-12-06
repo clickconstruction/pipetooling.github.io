@@ -4,6 +4,7 @@ import {
   BILL_PAGES_AT_ONCE,
   BILL_VIEWER_WORDS,
   billEditHref,
+  supplyHousesDoor,
   billFileKind,
   billLinesToList,
   billOnJobAmount,
@@ -148,3 +149,21 @@ describe('the amount on a job, the bill’s door and the words', () => {
     for (const words of Object.values(BILL_VIEWER_WORDS)) expect(plainWordsFailures(words)).toEqual([])
   })
 })
+
+describe('what a Supply houses address asks to open (finding 979)', () => {
+  it('a lone bill is the bill\'s own id, for its Edit window: what billEditHref writes', () => {
+    const params = new URLSearchParams(billEditHref('inv-1').split('?')[1])
+    expect(supplyHousesDoor(params.get('house'), params.get('bill'))).toEqual({ kind: 'bill', invoiceId: 'inv-1' })
+  })
+
+  it('with a house, bill is a mail file for Add invoice, as before', () => {
+    expect(supplyHousesDoor('h-1', 'file-9')).toEqual({ kind: 'house', houseId: 'h-1', fileId: 'file-9' })
+    expect(supplyHousesDoor('h-1', null)).toEqual({ kind: 'house', houseId: 'h-1', fileId: null })
+  })
+
+  it('asks nothing with neither', () => {
+    expect(supplyHousesDoor(null, null)).toBeNull()
+    expect(supplyHousesDoor('', '')).toBeNull()
+  })
+})
+

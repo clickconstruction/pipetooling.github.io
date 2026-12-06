@@ -287,6 +287,21 @@ describe('SupplyHousesTab — a house and its bills', () => {
     expect(handled).toHaveBeenCalledTimes(1)
   })
 
+  it('opens a bill a link names: its house, and the bill\'s own Edit window, once (finding 979)', async () => {
+    const handled = vi.fn()
+    await renderTab({ openInvoiceId: 'late', onOpenInvoiceHandled: handled })
+    await waitFor(() => expect(screen.getByRole('dialog', { name: /^Edit invoice$/ })).toBeTruthy())
+    expect(byId('invoice-number').value).toBe('S-late')
+    expect(handled).toHaveBeenCalledTimes(1)
+  })
+
+  it('a link to a bill that is gone opens nothing and is still handled', async () => {
+    const handled = vi.fn()
+    await renderTab({ openInvoiceId: 'no-such-bill', onOpenInvoiceHandled: handled })
+    await waitFor(() => expect(handled).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: /^Edit invoice$/ })).toBeNull()
+  })
+
   it('marks a bill paid in place: one write, and the bill stays where it was with Mark unpaid', async () => {
     await renderTab()
     await openHouse('h-ridge', 'S-part')
