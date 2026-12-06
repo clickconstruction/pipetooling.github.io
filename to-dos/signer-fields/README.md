@@ -374,7 +374,9 @@ The browser walker walked the four steps at the head of *How to verify* on the l
 3. The link at 375 wide: the words read as text with no sideways scroll, *We filled this in* on the legal name, the address as six lines, an email with no @ held **Sign and submit** with its reason, **Check your answers** read right, signed.
 4. The signed record as the dev and as the sample Assistant: *Their details and our records*, **Add 1 detail** pressed and read on Materials, then cleared again. As the sample Estimator: the answers, no card, no press.
 
-Finding 982 came out of the walk: deleting a form made its signed paper's record read *No document content was stored*, with the signed PDF and the answers still on the paper's row. Mended in v2.9417 (#10945): the record keeps its **Open signed PDF** press and says the answers are in the PDF, and the Delete form window counts the signed papers made from the form before the delete. The walker's look at the mend on the live build is owed, and with it the card's last look.
+Finding 982 came out of the walk: deleting a form made its signed paper's record read *No document content was stored*, with the signed PDF and the answers still on the paper's row. Mended in v2.9417 (#10945): the record keeps its **Open signed PDF** press and says the answers are in the PDF, and the Delete form window counts the signed papers made from the form before the delete. 
+The mend passes on the live build, 22:41 to 22:45 UTC. The record of the paper whose form was deleted reads **Open signed PDF** and the new words, and the PDF that opens holds all five answers. The Delete form window read *1 signed paper was made from it* on one ZZ Test form and *2 signed papers were made from it* on another.
+The walker did not read whether this card's older numbered looks were all made in earlier runs, so this is not called the card's last look.
 
 ## Questions for the person (run 24)
 
@@ -383,4 +385,4 @@ Finding 982 came out of the walk: deleting a form made its signed paper's record
 3. **The press reads *Add 1 detail*.** The design above says *Add 1 new detail*. Options: (a) keep the live words and amend the design, **the pick**; (b) change the press.
 4. **After the press no line names what was added.** The row turns *same* and the press gives way to *Nothing new to add*. Options: (a) leave it, **the pick**; (b) a line that names the detail and where it went.
 5. **A bad email still counts as filled.** With an email that has no @ the signing page reads *5 of 5 filled* and **Check your answers** shows it plain until **Sign and submit** holds it. Options: (a) leave it, the press holds it with its reason, **the pick**; (b) count a wrong shape as not filled.
-
+6. **The Delete form window named a library document that had been deleted.** On a form made from an upload the window said its Contract library document stays but stops being a form, after that library entry was deleted earlier the same sitting. It is not known whether the upload itself counts as that document or the window read an old list. Options: (a) read it once and mend the sentence if the list was old, **the pick**; (b) leave it.

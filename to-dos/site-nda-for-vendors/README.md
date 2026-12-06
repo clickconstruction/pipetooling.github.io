@@ -266,7 +266,7 @@ and the held state at every other send (piece 6).
 - Agreements' **Find by site**: seen on a phone, and it showed finding 972, the list of the site before standing under a new site's line. Mended in the code as v2.9403 and waiting to merge when this was written. Seen in a headless browser with the read held: the site's line, **Clear the site**, *Loading…*, no list and no count.
 - At desk width on the live build (client v2.9415), 21:41 to 21:46 UTC, all reads: **Papers for this site** on the ZZ Test development's page (v2.8669) and on a ZZ Test job's Documents tab (v2.8665) pass, a row a company, no sideways scroll.
 - v2.8665's other half, a company's own record: the Edit Supply House window's Papers list reads each paper's site, and *printed on the paper* where the box was ticked. It passes at 1280 and at 375.
-- That look met finding 983: on a phone a supply house's **Edit** opened its window under the house's own screen. Mended in v2.9418 (#10946).
+- That look met finding 983: on a phone a supply house's **Edit** opened its window under the house's own screen. Mended in v2.9418 (#10946), and the mend passes on the live build at 375 wide: the window is on top, a field takes a press and **Cancel** closes it.
 - v2.8640's question at phone width is named and not made: it leaves a map-cache row with no press to clear it.
 - These are the phone looks that could be made. They are not known to be the card's last looks.
 

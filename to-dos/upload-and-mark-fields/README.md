@@ -283,7 +283,9 @@ Nothing of the walk is left for a walker. The card is not retired here: finding 
 ## Run 24's looks after the walk (2026-12-06)
 
 - Finding 981's mend (v2.9416, #10944) passes on the live build, 21:57 to 21:59 UTC: a send window closed with nothing sent left the line as it was, and one closed after the paper was made read *Signed by 1 · Out with 1* with no reload. The editor's **Keep it and send…** opens the same window, so the one look covers both roads.
-- That look met finding 984: after **Take back the paper** the same line went on reading *Out with 1* until a reload. Mended in v2.9419 (#10947). The walker's look at it is owed, and with it the card's last look.
+- That look met finding 984: after **Take back the paper** the same line went on reading *Out with 1* until a reload. Mended in v2.9419 (#10947).
+- Finding 984's mend passes on the live build at 22:42 UTC: after **Take back the paper** the line read *Signed by 1* alone with no reload.
+- By the walker's reads that was the card's last look: the seven steps, 981 and 984 have all passed. The card stays open only for the two questions below.
 
 ## Questions for the person (run 24)
 
