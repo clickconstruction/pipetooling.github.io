@@ -363,7 +363,9 @@ export function DocumentsAgreementsTab({
   // not drawn: the reading line stands until this site's rows are in.
   const siteTag = `${siteKeysAsked}#${siteDevelopmentAsked ?? ''}`
   const [rowsSite, setRowsSite] = useState(siteTag)
-  const otherSiteRows = rows != null && rowsSite !== siteTag
+  // A site's own place read comes first, with the picker still open over the list (the held-read look of 972): the
+  // rows are another site's from the press on, not only once the site's line draws.
+  const otherSiteRows = rows != null && (rowsSite !== siteTag || siteBusy)
 
   useEffect(() => {
     if (quietEmbed) {
