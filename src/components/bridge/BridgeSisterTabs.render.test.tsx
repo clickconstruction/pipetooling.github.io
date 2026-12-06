@@ -8,7 +8,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
-import { BridgeSisterTabs } from './BridgeSisterTabs'
+import { BridgeSisterTabs, HOLD_WIDTH_CSS } from './BridgeSisterTabs'
 import type { UserRole } from '../../hooks/useAuth'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
@@ -110,6 +110,25 @@ describe('BridgeSisterTabs', () => {
     renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/bridge' })
     // first paint
     for (const a of screen.getAllByRole('link')) expect(a.style.minHeight).toBe('')
+  })
+
+  it('each tab carries its own words as an unseen heavy copy, so a lit tab is no wider than it was unlit (finding 905)', () => {
+    for (const phone of [false, true]) {
+      setScreen(phone)
+      renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/scoreboard' })
+      const row = screen.getByTestId('bridge-sister-tabs')
+      const links = within(row).getAllByRole('link')
+      // The copy is the tab's own drawn words, lit or not, so every tab's width is its heavy form's.
+      expect(links.map((a) => a.getAttribute('data-sister-tab'))).toEqual(links.map((a) => a.textContent))
+      for (const a of links) expect((a as HTMLElement).style.flexDirection).toBe('column')
+      const css = row.querySelector('style')?.textContent ?? ''
+      expect(css).toBe(HOLD_WIDTH_CSS)
+      expect(css).toContain('content: attr(data-sister-tab)')
+      expect(css).toContain('font-weight: 700')
+      expect(css).toContain('height: 0')
+      expect(css).toContain('visibility: hidden')
+      cleanup()
+    }
   })
 
   it.each<UserRole | null>(['assistant', 'controller', 'estimator', 'superintendent', 'primary', 'helpers', 'subcontractor', null])(
