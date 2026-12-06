@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { companyWeekRangeAt, getDefaultWeekRange } from './dateUtils'
+import { companyWeekRangeAt } from './companyWeek'
+import { getDefaultWeekRange } from './dateUtils'
 
 describe('companyWeekRangeAt', () => {
   it('stays in the week that is ending while the company is still in its Saturday', () => {
@@ -29,8 +30,8 @@ describe('companyWeekRangeAt', () => {
   })
 })
 
-describe('getDefaultWeekRange', () => {
-  it('is the company’s week of this moment', () => {
+describe('companyWeekRangeAt beside getDefaultWeekRange', () => {
+  it('answers what the house helper answers for this moment', () => {
     const before = companyWeekRangeAt(Date.now())
     const got = getDefaultWeekRange()
     const after = companyWeekRangeAt(Date.now())

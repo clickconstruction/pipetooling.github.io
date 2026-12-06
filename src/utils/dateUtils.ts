@@ -273,22 +273,14 @@ export function companyWeekStartSundayContaining(ymd: string): string | null {
   return ymdAddDays(ymd, -dow)
 }
 
-/**
- * The company's week, Sunday to Saturday, that holds an instant (`APP_CALENDAR_TZ`). The device's
- * own calendar plays no part: late on the company's Saturday a device to the east is already in
- * its Sunday, and a week started from `new Date()` there is next week (run 23, finding 900).
- */
-export function companyWeekRangeAt(ms: number): { start: string; end: string } {
+/** Week range: Sunday–Saturday for the current week (America/Chicago). */
+export function getDefaultWeekRange(): { start: string; end: string } {
+  const ms = Date.now()
   const todayKey = denverCalendarDayKey(ms)
   const dow = companyWeekdaySunday0(ms)
   const start = ymdAddDays(todayKey, -dow)
   const end = ymdAddDays(start, 6)
   return { start, end }
-}
-
-/** Week range: Sunday–Saturday for the current week (America/Chicago). */
-export function getDefaultWeekRange(): { start: string; end: string } {
-  return companyWeekRangeAt(Date.now())
 }
 
 /** Week range: Sunday–Saturday for the previous week (America/Chicago). */
