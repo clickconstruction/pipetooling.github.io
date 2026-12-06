@@ -489,6 +489,21 @@ export function jobsWords(n: number): string {
 }
 
 /**
+ * What the jobs short a cost or a price do to the margin, said of one job as *It* and of more as
+ * *They* (run 23, finding 901: one job read *They sink the margin.*).
+ */
+export function leftOutPullWords(jobs: number, pull: 'lift' | 'sink'): string {
+  return jobs === 1 ? `It ${pull}s the margin.` : `They ${pull} the margin.`
+}
+
+/**
+ * What *Without those jobs* says in the margin's place when no job with a price is left once the
+ * short ones are set aside, so there is nothing to take a share of. A dash stood there inside the
+ * sentence (finding 901). The words are `marginLeadWords`' own for the same case.
+ */
+export const NO_MARGIN_WITHOUT_WORDS = 'No job is left with a price, so there is no margin to show.'
+
+/**
  * The bottom line as one sentence, each figure marked so the page draws it apart (`ValueSentence`).
  * With no job unpaid the two margins are one, and the sentence says one.
  */

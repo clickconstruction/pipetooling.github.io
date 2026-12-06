@@ -14,8 +14,10 @@ import { ChangeableValue, ValueSentence, WorkedOutValue } from '../valuesInPlace
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { formatCurrency } from '../../lib/format'
 import {
+  NO_MARGIN_WITHOUT_WORDS,
   aimShortWords,
   jobsWords,
+  leftOutPullWords,
   marginLeadWords,
   marginNotCountedWords,
   outcomeWords,
@@ -407,17 +409,18 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
               </li>
               {r.leftOut.noCost.jobs > 0 ? (
                 <li>
-                  <b>Cost missing.</b> {jobsWords(r.leftOut.noCost.jobs)} with <Money amount={r.leftOut.noCost.price} /> of price and no cost. They lift the margin.
+                  <b>Cost missing.</b> {jobsWords(r.leftOut.noCost.jobs)} with <Money amount={r.leftOut.noCost.price} /> of price and no cost. {leftOutPullWords(r.leftOut.noCost.jobs, 'lift')}
                 </li>
               ) : null}
               {r.leftOut.noPrice.jobs > 0 ? (
                 <li>
-                  <b>Price missing.</b> {jobsWords(r.leftOut.noPrice.jobs)} with <Money amount={r.leftOut.noPrice.cost} /> of cost and no price. They sink the margin.
+                  <b>Price missing.</b> {jobsWords(r.leftOut.noPrice.jobs)} with <Money amount={r.leftOut.noPrice.cost} /> of cost and no price. {leftOutPullWords(r.leftOut.noPrice.jobs, 'sink')}
                 </li>
               ) : null}
               {r.leftOut.without ? (
                 <li>
-                  <b>Without those jobs</b> the app’s profit is <Money amount={r.leftOut.without.left} />, a <Pct pct={r.leftOut.without.marginPct} /> margin.
+                  <b>Without those jobs</b> the app’s profit is <Money amount={r.leftOut.without.left} />
+                  {r.leftOut.without.marginPct == null ? <>. {NO_MARGIN_WITHOUT_WORDS}</> : <>, a <Pct pct={r.leftOut.without.marginPct} /> margin.</>}
                 </li>
               ) : null}
               {r.leftOut.lost.length > 0 ? (
