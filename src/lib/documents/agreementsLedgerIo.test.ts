@@ -34,6 +34,8 @@ vi.mock('../supabase', () => {
 })
 
 import { AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT } from './agreementsLedger'
+import { errorKindOf } from '../../utils/errorHandling'
+import { OFFLINE_READ_MESSAGE, offlineRecoveryState, recoveryFailureFromError } from '../offlineRecoveryState'
 import { AGREEMENTS_VIEW, countAgreementsNotSent, countAgreementsWaiting, countAgreementsWaitingOrThrow, readAgreementsWaitingAge, forgetAgreementsViewPrint, forgetPapersEmailFailed, readAgreements, readPaperSendMarks, readPapersWhoseEmailDidNotGo } from './agreementsLedgerIo'
 
 const calls = () => db.reads[db.reads.length - 1]?.calls ?? []
@@ -163,6 +165,21 @@ describe('readAgreements', () => {
     db.answer = { data: null, error: { code: '42501', message: 'permission denied for view agreements_on_file' }, count: null }
     await expect(readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 })).rejects.toThrow(/have access/)
     expect(db.reads).toHaveLength(1)
+  })
+
+  it('a lost signal keeps its kind, so the list draws a read\'s words with Retry (finding 978)', async () => {
+    db.answer = { data: null, error: { message: 'TypeError: Failed to fetch' }, count: null }
+    const thrown = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 }).catch((e: unknown) => e)
+    expect(thrown).toBeInstanceOf(Error)
+    expect(errorKindOf(thrown)).toBe('network')
+    const panel = offlineRecoveryState({ online: true, lastError: recoveryFailureFromError(thrown, 'The agreements did not read.'), attempts: 0, idempotent: true })
+    expect(panel.message).toBe(OFFLINE_READ_MESSAGE)
+    expect(panel.showRetry).toBe(true)
+    // A refusal is no lost signal: its reason, and no Retry.
+    db.answer = { data: null, error: { code: '42501', message: 'permission denied for view agreements_on_file' }, count: null }
+    const refused = await readAgreements({ kind: 'all', state: 'live', typed: '', limit: 100 }).catch((e: unknown) => e)
+    expect(errorKindOf(refused)).not.toBe('network')
+    expect(offlineRecoveryState({ online: true, lastError: recoveryFailureFromError(refused, 'The agreements did not read.'), attempts: 0, idempotent: true }).showRetry).toBe(false)
   })
 
   it('a view that refuses again without the column throws that second reason', async () => {
