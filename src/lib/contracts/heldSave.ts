@@ -20,6 +20,7 @@
 import type { ContractBookTemplateDocument } from './contractsLibraryIo'
 import type { LibraryFormFields } from './libraryUnsaved'
 import { paperFormFields } from './typedWords'
+import { formatErrorMessage } from '../../utils/errorHandling'
 
 /** The same moment, however each read wrote it down. */
 export function sameStamp(a: string | null | undefined, b: string | null | undefined): boolean {
@@ -109,6 +110,6 @@ export const SAVE_NOT_SENT_WORDS = {
  * *Contract template document not found* for a paper deleted since the form opened.
  */
 export function savePaperGone(error: unknown): boolean {
-  const said = error instanceof Error ? error.message : typeof error === 'object' && error != null && 'message' in error ? String((error as { message: unknown }).message ?? '') : typeof error === 'string' ? error : ''
+  const said = formatErrorMessage(error, '')
   return /contract template document not found/i.test(said)
 }
