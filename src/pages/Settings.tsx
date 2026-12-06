@@ -138,7 +138,7 @@ import { SettingsOrgDefaultsSection } from '../components/settings/SettingsOrgDe
 import SettingsSearchBar from '../components/settings/SettingsSearchBar'
 import { SettingsRail } from '../components/settings/SettingsRail'
 import { ViewAsPanel } from '../components/layout/ViewAsPanel'
-import { isSettingsViewAsHash, settingsRailDoors } from '../lib/settingsRailDoors'
+import { settingsRailDoors, settingsViewAsHashAct } from '../lib/settingsRailDoors'
 import { hiddenTabsCount, hiddenTabsNote, landingTab, readRecentTabs, recentChips, rememberTab } from '../lib/settingsRail'
 import { pollScrollToSettingsAnchor, settingsSearchGuideQuery } from '../lib/settingsSearch'
 import { pickableServiceTypes } from '../lib/serviceTypePickers'
@@ -1136,8 +1136,10 @@ export default function Settings() {
 
   // `/settings#view-as` (v2.4041): the address-bar door to View as — open the panel, then drop the hash so a reload does not reopen it.
   useEffect(() => {
-    if (!isSettingsViewAsHash(location.hash)) return
-    if (myRole === 'dev' && !impersonating) setViewAsOpen(true)
+    // Wait for the role (finding 973, v2.9405): on a cold load it is not read yet, and dropping the hash then lost the door.
+    const act = settingsViewAsHashAct(location.hash, myRole, impersonating)
+    if (act === 'none' || act === 'wait') return
+    if (act === 'open') setViewAsOpen(true)
     navigate({ pathname: location.pathname, search: location.search, hash: '' }, { replace: true })
   }, [location.hash, location.pathname, location.search, myRole, impersonating, navigate])
 
