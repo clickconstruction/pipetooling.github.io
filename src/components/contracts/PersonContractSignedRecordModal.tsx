@@ -26,7 +26,7 @@ import { ClausePaper } from './ClausePaper'
 import { SignedJobSettings } from './SignedJobSettings'
 import { SignedCopyEmailPress } from './SignedCopyEmailPress'
 import { readKeptJobSettings, sealHolds, type KeptJobSettings } from '../../lib/contracts/jobPaperSettings'
-import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordTypedOnCodeName, signedRecordWitnessLine } from '../../lib/contracts/signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, signedRecordTypedOnCodeName, signedRecordWitnessLine, SIGNED_RECORD_FORM_DELETED, paperIsOfAForm } from '../../lib/contracts/signedRecordWords'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
@@ -351,7 +351,9 @@ export function PersonContractSignedRecordModal({
     }
   }
 
-  const isForm = Boolean(row?.form_template_id)
+  // The paper's own row says it is a form's: the form itself may have been deleted since (finding 982).
+  const isForm = paperIsOfAForm(row)
+  const formDeleted = isForm && !row?.form_template_id
   const twoParty = Boolean(formSchema && hasOfficeBoxes(formSchema))
   const facts = row && formSchema ? formFacts(formSchema, row.form_values ?? null, row.form_hints ?? null) : []
   const paperMissing = row && formSchema && row.form_source === 'paper' ? missingRequired(formSchema, { ...(row.form_values ?? {}), ...Object.fromEntries(Object.keys(row.form_hints ?? {}).map((k) => [k, 'x'])) }) : []
@@ -652,7 +654,11 @@ export function PersonContractSignedRecordModal({
                       {paperMissing.length > 0 ? ` Blank on the paper (required): ${paperMissing.map((m) => m.label).join(', ')}.` : ''}
                     </p>
                   ) : null}
-                  {formSchemaAsked && !formSchema ? (
+                  {formDeleted ? (
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }} data-testid="signed-record-form-deleted">
+                      {SIGNED_RECORD_FORM_DELETED}
+                    </p>
+                  ) : formSchemaAsked && !formSchema ? (
                     <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }} data-testid="signed-record-layout-closed">
                       {SIGNED_RECORD_LAYOUT_DID_NOT_READ}
                     </p>

@@ -105,7 +105,7 @@ describe('FormStudio · Delete', () => {
     const freePress = screen.getAllByRole('button', { name: /^Delete /})[1]!
     fireEvent.click(freePress)
     await screen.findByText('Delete "Old W-9 layout"?')
-    expect(screen.getByText('The uploaded PDF and its boxes are removed. This cannot be undone.')).toBeTruthy()
+    expect(screen.getByText('The uploaded PDF and its boxes are removed. A paper already made from it keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Delete form' }))
     await waitFor(() => expect(repo.deleteFormTemplate).toHaveBeenCalledWith(free))
     await waitFor(() => expect(screen.queryByText('Old W-9 layout')).toBeNull())

@@ -109,6 +109,24 @@ export function signedRecordTypedOnCodeName(row: { signing_code_id?: string | nu
   return typed && signedAs && typed.toLowerCase() !== signedAs.toLowerCase() ? typed : ''
 }
 
+/**
+ * Whether a paper is a form's, read from the paper's own row (finding 982). The form's id alone said so before, and
+ * deleting a form clears that id on every paper made from it, so a signed paper then read *No document content was
+ * stored* with its signed PDF and its answers still on the row.
+ */
+export function paperIsOfAForm(row: { form_template_id?: string | null; form_pdf_storage_path?: string | null; form_scan_storage_path?: string | null; form_values?: unknown } | null | undefined): boolean {
+  if (!row) return false
+  if (row.form_template_id || row.form_pdf_storage_path || row.form_scan_storage_path) return true
+  const values = row.form_values
+  return values != null && typeof values === 'object' && Object.keys(values).length > 0
+}
+
+/**
+ * Under **Form answers**, on a paper whose form has since been deleted. The layout said which answers print in the PDF
+ * alone, so without it none is listed.
+ */
+export const SIGNED_RECORD_FORM_DELETED = 'The form this paper was made from has since been deleted, so its answers are not listed here. The PDF holds them.'
+
 /** Under **Form answers**, when the layout did not come back: the answers cannot be named, and the PDF still holds them. */
 export const SIGNED_RECORD_LAYOUT_DID_NOT_READ = 'The form’s layout did not read, so its answers are not listed here. The PDF holds them.'
 

@@ -138,7 +138,7 @@ export function FormStudio({ packets, bookEntries, onSaved }: { packets: Contrac
     const entry = bookEntries.find((d) => d.form_template_id === row.id)
     const ok = await confirmDialog({
       title: `Delete "${row.name}"?`,
-      message: entry ? `Its Contract library document "${entry.document_name}" stays but stops being a form; people's copies keep their signed PDFs. This cannot be undone.` : 'The uploaded PDF and its boxes are removed. This cannot be undone.',
+      message: entry ? `Its Contract library document "${entry.document_name}" stays but stops being a form; people's copies keep their signed PDFs. This cannot be undone.` : 'The uploaded PDF and its boxes are removed. A paper already made from it keeps its signed PDF, and its record no longer lists the answers. This cannot be undone.',
       confirmLabel: 'Delete form',
       danger: true,
     })
