@@ -88,3 +88,16 @@ export function lienLastWorkSavedWords(day: string): string {
 export function lienLastWorkClearedWords(to: LienLastWorkBackTo): string {
   return to === 'hours' ? 'Back to the clock hours.' : `${BACK_TO_WORDS[to]}.`
 }
+
+/**
+ * Whether the day's line folds away when its window closes. The Lien window's press (`start`) opens the window
+ * over a line that was not there, so closing it with nothing saved takes the line away again. A save leaves the
+ * line standing, and so does a window that **Keep** opened on a line already drawn.
+ *
+ * A day already set by hand keeps its line too (run 23, finding 903). The window says *To undo it, press the day*,
+ * and the day is on the line: folding it took the only press that takes the day off out of the Lien window.
+ */
+export function lienLastWorkLineFolds(args: { from: 'start' | 'keep'; saved: boolean; source: 'hand' | 'hours' | 'bill' | 'created' }): boolean {
+  return args.from === 'start' && !args.saved && args.source !== 'hand'
+}
+
