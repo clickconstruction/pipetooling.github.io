@@ -124,20 +124,33 @@ export function PeopleHoursClockStripMiniCalendar({
   // first open, was off the right edge (finding 969). The row slides to the chosen day when it opens and when the
   // day changes. A day older than the row has no press in it and moves nothing.
   const row = useRef<HTMLDivElement | null>(null)
+  // The first open (finding 969 again, v2.9408): the one run on open could measure a row not yet at its final widths,
+  // before it had width or before the days' counts landed, and nothing ran again. The slide runs again whenever the
+  // row or a day changes width, and when the counts are read.
   useEffect(() => {
     const strip = row.current
-    const el = strip?.querySelector<HTMLElement>('button[aria-pressed="true"]')
-    if (!strip || !el) return
-    const at = el.getBoundingClientRect()
-    const next = litTabScrollLeft({
-      tabLeft: at.left - strip.getBoundingClientRect().left + strip.scrollLeft,
-      tabWidth: at.width,
-      scrollLeft: strip.scrollLeft,
-      stripWidth: strip.clientWidth,
-      titleWidth: 0,
-    })
-    if (next != null) strip.scrollLeft = next
-  }, [selectedYmd, narrowViewport640, miniCalendarYmds.length])
+    if (!strip) return
+    const slide = () => {
+      const el = strip.querySelector<HTMLElement>('button[aria-pressed="true"]')
+      if (!el || strip.clientWidth === 0) return
+      const at = el.getBoundingClientRect()
+      const next = litTabScrollLeft({
+        tabLeft: at.left - strip.getBoundingClientRect().left + strip.scrollLeft,
+        tabWidth: at.width,
+        scrollLeft: strip.scrollLeft,
+        stripWidth: strip.clientWidth,
+        titleWidth: 0,
+      })
+      if (next != null) strip.scrollLeft = next
+    }
+    slide()
+    if (typeof ResizeObserver === 'undefined') return
+    const seen = new ResizeObserver(slide)
+    seen.observe(strip)
+    // The days themselves too: a day grows when its count lands, which moves the chosen day with the row's width unchanged.
+    strip.querySelectorAll('button').forEach((day) => seen.observe(day))
+    return () => seen.disconnect()
+  }, [selectedYmd, narrowViewport640, miniCalendarYmds.length, countsLoading])
 
   return (
     <div
