@@ -280,6 +280,11 @@ Walked whole by `walking-2` on the live build at v2.9415, the seven steps of *Ho
 
 Nothing of the walk is left for a walker. The card is not retired here: finding 981's mend owes its look.
 
+## Run 24's looks after the walk (2026-12-06)
+
+- Finding 981's mend (v2.9416, #10944) passes on the live build, 21:57 to 21:59 UTC: a send window closed with nothing sent left the line as it was, and one closed after the paper was made read *Signed by 1 · Out with 1* with no reload. The editor's **Keep it and send…** opens the same window, so the one look covers both roads.
+- That look met finding 984: after **Take back the paper** the same line went on reading *Out with 1* until a reload. Mended in v2.9419 (#10947). The walker's look at it is owed, and with it the card's last look.
+
 ## Questions for the person (run 24)
 
 **1. Should ‹ Close on the editor ask before it drops unsaved marks?**
