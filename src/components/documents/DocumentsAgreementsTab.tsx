@@ -358,6 +358,13 @@ export function DocumentsAgreementsTab({
   const siteDevelopmentAsked = embedded || !site ? null : (site.development?.id ?? null)
   const siteAsk = useMemo(() => (siteKeysAsked ? { keys: siteKeysAsked.split('|'), developmentId: siteDevelopmentAsked } : null), [siteKeysAsked, siteDevelopmentAsked])
 
+  // The site the drawn rows were read for (finding 972). A site just picked, or just cleared, stood its line over the
+  // list read before it, every paper's count and all, until its own read answered. Rows read for another site are
+  // not drawn: the reading line stands until this site's rows are in.
+  const siteTag = `${siteKeysAsked}#${siteDevelopmentAsked ?? ''}`
+  const [rowsSite, setRowsSite] = useState(siteTag)
+  const otherSiteRows = rows != null && rowsSite !== siteTag
+
   useEffect(() => {
     if (quietEmbed) {
       setRows(null)
@@ -370,6 +377,7 @@ export function DocumentsAgreementsTab({
       .then((read) => {
         if (cancelled) return
         setRows(read.rows)
+        setRowsSite(siteTag)
         setMore(read.more)
         setFailure(null)
       })
@@ -383,7 +391,7 @@ export function DocumentsAgreementsTab({
     return () => {
       cancelled = true
     }
-  }, [kindAsk, stateAsk, asked, limit, tries, quietEmbed, reader, siteAsk])
+  }, [kindAsk, stateAsk, asked, limit, tries, quietEmbed, reader, siteAsk, siteTag])
 
   // The count on Waiting on a signature, under the kind picked; a count that cannot be read leaves the chip's words alone.
   // The Search tab draws no chips, so it asks for no count.
@@ -646,7 +654,7 @@ export function DocumentsAgreementsTab({
   }
   // *70 agreements · Sent and signed · Newest first*: what a phone's list shows, in words.
   const listLine = agreementsListLine({
-    count: rows != null && rows.length > 0 ? (more ? `The newest ${agreementCountWords(rows.length)}` : agreementCountWords(rows.length)) : '',
+    count: rows != null && !otherSiteRows && rows.length > 0 ? (more ? `The newest ${agreementCountWords(rows.length)}` : agreementCountWords(rows.length)) : '',
     kindLabel: kind === 'all' ? null : (agreementKindChips(reader).find((c) => c.key === kind)?.label ?? null),
     stateLabel: agreementStateChips(notSent, state).find((c) => c.key === state)?.label ?? '',
     sortLabel: addressSort.on ? BY_ADDRESS_WORDS.byAddress : BY_ADDRESS_WORDS.newest,
@@ -854,9 +862,9 @@ export function DocumentsAgreementsTab({
           ) : null}
           {phoneHeader ? <AddressSortSentence text={addressSort.sentence} /> : null}
           {failure ? <OfflineRetryPanel failure={failure} onRetry={retry} surface="documents-agreements" idempotent busy={reading} /> : null}
-          {rows == null && !failure ? (
-            <p style={quiet}>Loading…</p>
-          ) : rows != null && rows.length === 0 ? (
+          {(rows == null || otherSiteRows) && !failure ? (
+            <p style={quiet} data-testid="documents-agreements-loading">Loading…</p>
+          ) : otherSiteRows ? null : rows != null && rows.length === 0 ? (
             <div data-testid="documents-agreements-empty">
               <EmptyState {...emptyWordsWithPress(empty, narrowed ? { onPress: clear } : { to: AGREEMENTS_EMPTY_PAGE.to })} />
             </div>
