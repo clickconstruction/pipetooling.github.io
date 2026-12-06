@@ -38,6 +38,7 @@ import type { LienAffidavitMonthsByHand } from '../lib/jobs/lienAffidavitMonthsB
 import type { JobLienFilingRow } from '../lib/jobs/lienDeadlines'
 import type { JobDemandLetterRow } from '../lib/jobs/demandLetterTracking'
 import { zzTestJobIds } from '../lib/jobs/zzTestJobVisibility'
+import { lienFiledDayRows } from '../lib/jobs/lienFiledDays'
 import { isZzTestJob } from '../lib/jobs/zzTestJobSweep'
 import { lienBilledOpen } from '../lib/jobs/lienBilledOpen'
 import { lienJobIdsOffDesk, withLienOffDeskColumns } from '../lib/jobs/lienInKind'
@@ -110,7 +111,7 @@ export function useLienDeskData(
         // The three readers are asked further ahead than the desk's lead (v2.7261, punch list #354), and the rows past the
         // lead are kept only on a job with a started paper of that kind (`lienDeskStarted.ts`), so a drafted, held or
         // approved paper due in six weeks is on the desk and nothing else past thirty days is.
-        const [rowsRaw, itemsRaw, affRaw, closedRaw, retRaw, unrecordedRead] = await Promise.all([
+        const [rowsRaw, itemsRaw, affRaw, closedRaw, filedRaw, retRaw, unrecordedRead] = await Promise.all([
           withSupabaseRetry(() => supabase.rpc('list_lien_notice_months', { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: due months'),
           withSupabaseRetry(
             () => supabase.from('job_lien_desk_items').select('*').is('voided_at', null).order('created_at', { ascending: false }),
@@ -119,6 +120,8 @@ export function useLienDeskData(
           withSupabaseRetry(() => supabase.rpc('list_lien_affidavit_windows', { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: affidavit windows').catch(() => []),
           // The lien days that passed with nothing filed and no answer (v2.7817): the windows reader stops listing a job seven days after its day, and this one keeps it from the eighth. Read in light mode too, so the Dashboard's strip and the Board agree. Empty until its migration is pushed, and on any failed read, never the desk dark.
           withSupabaseRetry(() => supabase.rpc('list_lien_closed_days' as never), 'lien desk: closed lien days').catch(() => []),
+          // A filed lien's filing day at any age (v2.9393, finding 902): its suit day hangs on it, and the two reads above stop listing it on the eighth day. The desk's own read, never the Dashboard's light one. Empty until its migration is pushed, so the client can ship first.
+          light ? Promise.resolve([]) : withSupabaseRetry(() => supabase.rpc('list_lien_filed_days' as never), 'lien desk: filed lien days').catch(() => []),
           // The retainage reader (v2.3753) — empty until its migration is pushed, so the client can ship first.
           withSupabaseRetry(() => supabase.rpc('list_lien_retainage_windows' as never, { p_within_days: LIEN_DESK_STARTED_READ_DAYS } as never), 'lien desk: retainage windows').catch(() => []),
           // Retainage nobody recorded (fix A of the retainage clock check): the desk's own read, never the Dashboard's light one. A refused read says why on the Retainage list and leaves the desk standing.
@@ -506,6 +509,7 @@ export function useLienDeskData(
           paymentsByJob,
           affidavits,
           affidavitRows,
+          filedDays: lienFiledDayRows(filedRaw),
           retainage,
           retainageRows,
           ...(light ? {} : { retainageUnrecorded: hideZz ? unrecordedRead.rows.filter((r) => !isZzTestJob({ job_name: r.name })) : unrecordedRead.rows, retainageUnrecordedFailure: unrecordedRead.failure }),
@@ -540,6 +544,7 @@ export function useLienDeskData(
             items: [],
             affidavits: EMPTY_AFFIDAVITS,
             affidavitRows: [],
+            filedDays: [],
             retainage: EMPTY_LIEN_RETAINAGE_QUEUE(),
             retainageRows: [],
             letterTwoByJob: {},

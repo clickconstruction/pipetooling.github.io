@@ -56,6 +56,7 @@ import LienDesk from '../components/jobs/LienDesk'
 import LienInstrumentsModal from '../components/jobs/LienInstrumentsModal'
 import { readLienPayoffFacts } from '../lib/jobs/lienPayoffIo'
 import { lienPayoffPlaces, type LienPayoffFacts } from '../lib/jobs/lienPayoff'
+import { lienFilingDayByJob } from '../lib/jobs/lienFiledDays'
 import { lienFlowOf } from '../lib/jobs/lienInPlace'
 import { lienDeskPageHeightCss } from '../lib/jobs/lienDeskPageHeight'
 import { lienMailProofWindowTab, type LienMailProofLanding } from '../lib/jobs/lienMailProofDoor'
@@ -118,7 +119,8 @@ export default function LienDeskPage() {
   const liens = useMemo(() => {
     if (!payoffFacts || !data) return null
     // The last day a job's affidavit could have been filed, where the desk reads one: the suit day hangs on it.
-    const deadlineByJob = new Map((data.affidavitRows ?? []).map((r) => [r.job_id, r.deadline] as const))
+    // A filed lien's day fills in where the desk's own rows have none (finding 902).
+    const deadlineByJob = lienFilingDayByJob(data.affidavitRows ?? [], data.filedDays ?? [])
     return lienFlowOf(lienPayoffPlaces(payoffFacts).flatMap((p) => p.rows), { todayYmd, filingDeadline: (jobId) => deadlineByJob.get(jobId), keepAll: releasedAll })
   }, [payoffFacts, data, todayYmd, releasedAll])
   const deskJobs = useMemo(

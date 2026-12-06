@@ -467,6 +467,39 @@ describe('useLienDeskData · a lien day that passed with nothing filed stays unt
     }
   })
 
+  it('carries each filed lien’s filing day, whatever its age (finding 902)', async () => {
+    RPC.list_lien_filed_days = [{ job_id: 'F', deadline: '2026-01-15', last_month: '2025-10', month_source: 'hand' }]
+    try {
+      const data = await withClosed([])
+      expect(data.filedDays).toEqual([{ job_id: 'F', deadline: '2026-01-15' }])
+      // The day is a lookup for the suit day alone: it adds no row to the Board.
+      expect(data.affidavitRows.map((r) => r.job_id)).toEqual(['Y'])
+    } finally {
+      delete RPC.list_lien_filed_days
+    }
+  })
+
+  it('before the migration is pushed the filed days read as none, and the desk stands', async () => {
+    RPC_REFUSED.list_lien_filed_days = { code: 'PGRST202', message: 'Could not find the function public.list_lien_filed_days without parameters in the schema cache' }
+    try {
+      const data = await withClosed([])
+      expect(data.filedDays).toEqual([])
+      expect(data.affidavitRows.map((r) => r.job_id)).toEqual(['Y'])
+    } finally {
+      delete RPC_REFUSED.list_lien_filed_days
+    }
+  })
+
+  it('the Dashboard’s light read does not ask for them', async () => {
+    RPC.list_lien_filed_days = [{ job_id: 'F', deadline: '2026-01-15' }]
+    try {
+      const data = await withClosed([], { light: true })
+      expect(data.filedDays).toEqual([])
+    } finally {
+      delete RPC.list_lien_filed_days
+    }
+  })
+
   it('a job both readers name is listed once, by its windows row', async () => {
     const data = await withClosed([closedDay('Y'), closedDay('C')])
     expect(data.affidavitRows.map((r) => r.job_id)).toEqual(['Y', 'C'])
