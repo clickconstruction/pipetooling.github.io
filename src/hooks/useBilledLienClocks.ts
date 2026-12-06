@@ -4,7 +4,7 @@ import { withSupabaseRetry } from '../utils/errorHandling'
 import { chunkIds, fetchAllRowsChunkedIn } from '../lib/supabasePaging'
 import { calendarYmdInAppTzFromIso } from '../utils/dateUtils'
 import type { BilledLienClockJob, BilledLienClock } from '../lib/jobs/billedLienClock'
-import { isRecordedRelease } from '../lib/jobs/lienDeadlines'
+import { billedLienFilingFacts, type BilledLienFilingFacts, type BilledLienFilingRow } from '../lib/jobs/billedLienFilingFacts'
 
 /** A billed job as the lien clock reads it, and its clock. The types live in `src/lib/jobs/billedLienClock.ts`, so the lien calendar's kernel can name them without reading this hook (punch list #434). */
 export type { BilledLienClockJob, BilledLienClock }
@@ -59,10 +59,8 @@ export function useBilledLienClocks(jobs: ReadonlyArray<BilledLienClockJob> | nu
           )
           for (const r of (rows ?? []) as { id: string; property_kind: string | null }[]) kindById.set(r.id, r.property_kind ?? '')
         }
-        const filedByJob = new Map<string, string>()
-        // The service facts of the affidavit `filedByJob` chose (v2.7047, punch list #325): the row asks to serve without the Lien desk open.
-        const serviceByJob = new Map<string, { servedYmd: string | null; serveDueYmd: string | null }>()
-        const releasedByJob = new Map<string, string>()
+        // Each job's affidavit and release rows, read lien by lien once they are all in (`billedLienFilingFacts`, finding 976).
+        const filingRowsByJob = new Map<string, BilledLienFilingRow[]>()
         const noticedByJob = new Map<string, Set<string>>()
         const noticeOnFile = new Set<string>()
         // v2.5522: the notices printed and in the mail (the desk's In the mail pile): approved, printed, not yet recorded.
@@ -98,13 +96,13 @@ export function useBilledLienClocks(jobs: ReadonlyArray<BilledLienClockJob> | nu
             () =>
               supabase
                 .from('job_lien_filings')
-                .select('job_id, kind, filed_at, created_at, months_covered, served_at, serve_due')
+                .select('id, job_id, kind, filed_at, created_at, months_covered, served_at, serve_due, recording_number, fields')
                 .in('job_id', chunk)
                 .in('kind', ['affidavit', 'release_of_record', 'notice_53_056'])
                 .is('voided_at', null),
             'lien runway: filings',
           )
-          for (const r of (rows ?? []) as { job_id: string; kind: string; filed_at: string | null; created_at: string; months_covered: string[] | null; served_at?: string | null; serve_due?: string | null }[]) {
+          for (const r of (rows ?? []) as (BilledLienFilingRow & { months_covered: string[] | null })[]) {
             if (r.kind === 'notice_53_056') {
               noticeOnFile.add(r.job_id)
               const set = noticedByJob.get(r.job_id) ?? new Set<string>()
@@ -112,23 +110,14 @@ export function useBilledLienClocks(jobs: ReadonlyArray<BilledLienClockJob> | nu
               noticedByJob.set(r.job_id, set)
               continue
             }
-            // filed_at is a `date`; a row without one dates from the day it was made, in the company calendar.
-            const when = r.filed_at ? r.filed_at.slice(0, 10) : calendarYmdInAppTzFromIso(r.created_at ?? '') // tz-ok: job_lien_filings.filed_at is a date column
-            if (!when) continue
-            if (r.kind === 'affidavit') {
-              const prev = filedByJob.get(r.job_id)
-              if (!prev || when < prev) {
-                filedByJob.set(r.job_id, when)
-                // served_at and serve_due are `date` columns.
-                serviceByJob.set(r.job_id, { servedYmd: r.served_at ? r.served_at.slice(0, 10) : null, serveDueYmd: r.serve_due ? r.serve_due.slice(0, 10) : null }) // tz-ok: job_lien_filings.served_at and serve_due are date columns
-              }
-            } else if (isRecordedRelease(r)) {
-              // The county's day alone (v2.9213, finding 831): a release saved with no county day is not a release yet, so its saved day stops no clock.
-              const prev = releasedByJob.get(r.job_id)
-              if (!prev || when > prev) releasedByJob.set(r.job_id, when)
-            }
+            const list = filingRowsByJob.get(r.job_id) ?? []
+            list.push(r)
+            filingRowsByJob.set(r.job_id, list)
           }
         }
+        // filed_at, served_at and serve_due are `date` columns; an affidavit without a filing day dates from the day it was made, in the company calendar.
+        const filingFactsByJob = new Map<string, BilledLienFilingFacts>()
+        for (const [jobId, list] of filingRowsByJob) filingFactsByJob.set(jobId, billedLienFilingFacts(list, calendarYmdInAppTzFromIso))
         // The months each sub job was worked (v2.4308): the same approved sessions `last_work_date` counts.
         // A failed read leaves them unknown — the runway then counts the last month alone, as before.
         let workedByJob: Map<string, Set<string>> | null = new Map()
@@ -165,10 +154,10 @@ export function useBilledLienClocks(jobs: ReadonlyArray<BilledLienClockJob> | nu
         for (const j of jobs) {
           next[j.id] = {
             propertyKind: j.customer_address_id ? kindById.get(j.customer_address_id) ?? '' : '',
-            filedYmd: filedByJob.get(j.id) ?? null,
-            servedYmd: serviceByJob.get(j.id)?.servedYmd ?? null,
-            serveDueYmd: serviceByJob.get(j.id)?.serveDueYmd ?? null,
-            releasedYmd: releasedByJob.get(j.id) ?? null,
+            filedYmd: filingFactsByJob.get(j.id)?.filedYmd ?? null,
+            servedYmd: filingFactsByJob.get(j.id)?.servedYmd ?? null,
+            serveDueYmd: filingFactsByJob.get(j.id)?.serveDueYmd ?? null,
+            releasedYmd: filingFactsByJob.get(j.id)?.releasedYmd ?? null,
             noticedMonths: [...(noticedByJob.get(j.id) ?? [])].sort(),
             noticeOnFile: noticeOnFile.has(j.id),
             mailedMonths: [...(mailedByJob.get(j.id) ?? [])].filter((m) => !(noticedByJob.get(j.id)?.has(m))).sort(),
