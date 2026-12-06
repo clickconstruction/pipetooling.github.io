@@ -54040,6 +54040,15 @@ export type Database = {
           property_kind: string
         }[]
       }
+      list_lien_filed_days: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          deadline: string
+          job_id: string
+          last_month: string
+          month_source: string
+        }[]
+      }
       list_lien_notice_months: {
         Args: { p_within_days?: number }
         Returns: {

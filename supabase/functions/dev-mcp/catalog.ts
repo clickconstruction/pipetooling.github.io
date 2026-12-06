@@ -1623,6 +1623,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "list_legal_portal_links": [{"args":{"p_firm_id":"string"},"returns":"Json"}],
   "list_lien_affidavit_windows": [{"args":{"p_within_days?":"number"},"returns":"{ customer_id: string deadline: string desk_item_id: string desk_status: string filed: boolean gc_customer_id: string has_legal: boolean has_owner: boolean home…"}],
   "list_lien_closed_days": [{"args":{},"returns":"{ customer_id: string deadline: string desk_item_id: string desk_status: string filed: boolean gc_customer_id: string has_legal: boolean has_owner: boolean home…"}],
+  "list_lien_filed_days": [{"args":{},"returns":"{ deadline: string job_id: string last_month: string month_source: string }[]"}],
   "list_lien_notice_months": [{"args":{"p_within_days?":"number"},"returns":"{ approved_hours: number customer_id: string deadline: string desk_item_id: string desk_months: string[] desk_status: string gc_customer_id: string has_owner: b…"}],
   "list_lien_retainage_windows": [{"args":{"p_within_days?":"number"},"returns":"{ contract_ended_how: string contract_ended_on: string customer_id: string deadline: string desk_item_id: string desk_status: string gc_customer_id: string has_…"}],
   "list_manual_bank_accounts": [{"args":{},"returns":"{ mercury_account_id: string name: string net_total: number newest_posted: string oldest_posted: string tx_count: number }[]"}],
