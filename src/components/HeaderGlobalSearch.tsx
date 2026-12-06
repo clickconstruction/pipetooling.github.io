@@ -16,6 +16,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useBidPreview } from '../contexts/BidPreviewModalContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { supabase } from '../lib/supabase'
+import { HEADER_SEARCH_LAYER_PADDING } from '../lib/headerSearchLayerPad'
 import { buildClockBidsSearchParams } from '../lib/clockBidsSearchParams'
 import { useAuth, type UserRole } from '../hooks/useAuth'
 import { setDevShowsZzTestJobs, useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
@@ -901,7 +902,8 @@ export function HeaderGlobalSearchNavLayer() {
           minHeight: HEADER_ROW_MIN_HEIGHT,
           // Mirror .appNav's vertical padding (incl. the iOS safe-area clamp) so the input
           // lands on the header row it replaces instead of centering up into the notch zone.
-          padding: 'max(var(--app-nav-pad-y), var(--app-nav-safe-top, env(safe-area-inset-top, 0px))) 0.25rem var(--app-nav-pad-y)',
+          // The sides clear the island on a phone turned on its side (finding 967).
+          padding: HEADER_SEARCH_LAYER_PADDING,
           background: ctx.navOverlayBackground,
           boxSizing: 'border-box',
         }}

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { HEADER_SEARCH_LAYER_PADDING } from './headerSearchLayerPad'
 
 /**
  * The lines above the header start at the top of the glass on a Home Screen iPhone. The first one
@@ -42,7 +43,9 @@ describe('the lines above the header', () => {
   it('the header, the health strip and the search bar all read that one word', () => {
     expect(ruleBody(css, '.appNav')).toContain('var(--app-nav-safe-top, env(safe-area-inset-top, 0px))')
     expect(ruleBody(css, '.appHealthStrip')).toContain('var(--app-nav-safe-top, env(safe-area-inset-top, 0px))')
-    expect(read('components/HeaderGlobalSearch.tsx')).toContain('var(--app-nav-safe-top, env(safe-area-inset-top, 0px))')
+    // The search bar's padding is a kernel since finding 967: the word is in it, and the layer draws with it.
+    expect(HEADER_SEARCH_LAYER_PADDING).toContain('var(--app-nav-safe-top, env(safe-area-inset-top, 0px))')
+    expect(read('components/HeaderGlobalSearch.tsx')).toContain('padding: HEADER_SEARCH_LAYER_PADDING')
   })
 
   it('the class is the one the component draws in', () => {
