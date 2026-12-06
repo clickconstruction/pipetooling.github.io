@@ -167,3 +167,16 @@ export function supplyHousePhoneInvoiceRows(
       }
     })
 }
+
+/** The layer of a supply house's phone screen: over the app's own bars, since it is the whole screen of a call. */
+export const SUPPLY_HOUSE_PHONE_SCREEN_Z = 1001
+
+/**
+ * The layer of the Edit Supply House window (finding 983). On a phone the window is opened from the phone screen's
+ * **Edit**, so it sits above that screen: it once sat at the desk's layer, under the screen, and every press meant
+ * for it landed on the screen instead. The desk keeps its own layer, below the app's top bar.
+ */
+export function supplyHouseEditWindowZ(narrow: boolean): number {
+  return narrow ? SUPPLY_HOUSE_PHONE_SCREEN_Z + 2 : 800
+}
+
