@@ -389,6 +389,19 @@ describe('LienDeskNextUp · the steps (v2.4631)', () => {
 })
 
 describe('LienDeskNextUp · the chip as a door to the paper (v2.4632)', () => {
+  it('finding 904: a lien in place and a release owed keep a plain chip, never a door to a notice', () => {
+    const onOpenPaper = vi.fn()
+    const rows = [
+      row({ key: 'counsel:a7', kind: 'suit', jobId: 'j7', title: '707 · ZZ Test Maple Row', sub: 'Call counsel', action: 'call_counsel', button: 'Call counsel', target: { open: 'counsel', affidavitId: 'a7' } }),
+      row({ key: 'release:a8', kind: 'release', jobId: 'j8', title: '708 · ZZ Test Elm Row', sub: 'Release owed', action: 'draft', button: 'Open', target: { open: 'payoffs' } }),
+    ]
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={vi.fn()} onOpenPaper={onOpenPaper} gapsFor={() => 2} />)
+    expect(screen.queryByTestId('lien-next-up-paper-j7-suit')).toBeNull()
+    expect(screen.queryByTestId('lien-next-up-paper-j8-release')).toBeNull()
+    expect(document.querySelector('.lienPaperDoor')).toBeNull()
+    expect(document.querySelectorAll('[data-lien-next-up-paper]').length).toBe(2)
+  })
+
   it('with onOpenPaper the chip is a button that opens the paper and not the row, wears the gap count or a tick; a run row and retainage stay plain', () => {
     const onAct = vi.fn()
     const onOpenPaper = vi.fn()

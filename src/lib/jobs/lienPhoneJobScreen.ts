@@ -55,9 +55,14 @@ export type LienJobScreenCan = {
   job: boolean
 }
 
-/** Whether the row's chip opens its paper: a job's notice or affidavit, never a run row or a retainage notice. The row's chip reads the same rule. */
+/**
+ * Whether the row's chip opens its paper: a job's notice or affidavit and nothing else. Never a run row, a retainage
+ * notice, a release, or a lien in place (finding 904: a filed lien's row opened a notice not yet sent). The kinds
+ * with a paper are named, so a new kind has no door until it is given one. The row's chip and the desk's paper
+ * window read this one rule.
+ */
 export function lienRowHasPaper(row: Pick<LienNextUpRow, 'jobId' | 'kind' | 'jobs'>): boolean {
-  return Boolean(row.jobId) && !row.jobs && row.kind !== 'retainage' && row.kind !== 'release'
+  return Boolean(row.jobId) && !row.jobs && (row.kind === 'notice' || row.kind === 'affidavit')
 }
 
 function paperHint(gaps: number | null): { hint: string; warn: boolean } {
