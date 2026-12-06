@@ -334,6 +334,10 @@ export default function JobsMaterialsTab({ jobs, byUserId, byName, onOpenJobDeta
         />
       </div>
     )
+    // Whether the desk may say how many jobs hold a container (finding 971). Until its read has come back once, no
+    // rows means not read, not none: the count and *No job has a container yet* wait, and the loading line or the
+    // read's failure stands alone. Rows already in hand are said as they are.
+    const deskRead = desk.loaded || rows.length > 0
     if (phone) {
       // A phone (v2.8291): the desk's own figures, laid out for a thumb by `buildDeskPhone`. Three tiles stand where
       // the heading's sentence was, and a row is one press that opens its job. A row's Labels press is in the job's
@@ -365,7 +369,7 @@ export default function JobsMaterialsTab({ jobs, byUserId, byName, onOpenJobDeta
           <OfflineRetryPanel failure={desk.error ? recoveryFailureFromError(desk.raw, 'The materials desk did not load.') : null} onRetry={desk.retry} surface="materials-desk" idempotent />
           <OfflineRetryPanel failure={sites.failed ? recoveryFailureFromError(sites.failed, SITES_NOT_LOADED_WORDS, SITES_NOT_LOADED_WORDS) : null} onRetry={sites.retry} surface="materials-desk-sites" offlineMessage={SITES_NOT_LOADED_WORDS} idempotent />
           {rows.length === 0
-            ? <EmptyState compact main="No job has a container yet." next={{ label: 'Open a job', onPress: () => openJobRef.current?.querySelector('button')?.focus() }} tail="below, then add its first container." />
+            ? (deskRead ? <EmptyState compact main="No job has a container yet." next={{ label: 'Open a job', onPress: () => openJobRef.current?.querySelector('button')?.focus() }} tail="below, then add its first container." /> : null)
             : <MaterialsDeskPhone model={model} onFilter={setDeskFilter} onOpenJob={setJob} onOpenSite={setSite} onReadAgain={(id) => void loadJob(id, { force: true })} />}
           {openJobPick}
         </div>
@@ -376,7 +380,7 @@ export default function JobsMaterialsTab({ jobs, byUserId, byName, onOpenJobDeta
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap' }}>
           <h2 style={{ margin: 0, fontSize: '1.1rem' }}>Materials desk</h2>
           {desk.loading && !desk.loaded ? <span style={muted}>Loading…</span> : null}
-          <span style={muted}>{rows.length} {rows.length === 1 ? 'job' : 'jobs'} with containers · what is on every site, what went missing this week, which containers have not been counted in {STALE_COUNT_DAYS} days</span>
+          <span style={muted}>{deskRead ? `${rows.length} ${rows.length === 1 ? 'job' : 'jobs'} with containers · ` : ''}what is on every site, what went missing this week, which containers have not been counted in {STALE_COUNT_DAYS} days</span>
         </div>
         <OfflineRetryPanel failure={desk.error ? recoveryFailureFromError(desk.raw, 'The materials desk did not load.') : null} onRetry={desk.retry} surface="materials-desk" idempotent />
         <OfflineRetryPanel failure={sites.failed ? recoveryFailureFromError(sites.failed, SITES_NOT_LOADED_WORDS, SITES_NOT_LOADED_WORDS) : null} onRetry={sites.retry} surface="materials-desk-sites" offlineMessage={SITES_NOT_LOADED_WORDS} idempotent />
@@ -384,8 +388,9 @@ export default function JobsMaterialsTab({ jobs, byUserId, byName, onOpenJobDeta
           <table style={{ borderCollapse: 'collapse', width: '100%' }}>
             <thead><tr><th style={{ ...th, minWidth: 240 }}>Job</th><th style={{ ...th, ...num }}>Containers</th><th style={{ ...th, ...num }}>On site, lines</th><th style={{ ...th, ...num }}>Missing this week</th><th style={th}>Counts</th><th style={{ ...th, ...num }}>Credits due</th>{rowDoors ? <th style={th} aria-label="Doors"></th> : null}</tr></thead>
             <tbody>
-              {rows.length === 0 ? (
-                <tr><td style={td} colSpan={cols}><EmptyState compact main="No job has a container yet." next={{ label: 'Open a job', onPress: () => openJobRef.current?.querySelector('button')?.focus() }} tail="below, then add its first container." /></td></tr>
+              {rows.length === 0 ? !deskRead ? null : (
+                // The table is wider than a phone: the words keep to the screen's width and stay at its left as the table slides.
+                <tr><td style={td} colSpan={cols}><div data-testid="materials-desk-empty" style={{ position: 'sticky', left: 0, width: 'min(100%, calc(100vw - 3rem))' }}><EmptyState compact main="No job has a container yet." next={{ label: 'Open a job', onPress: () => openJobRef.current?.querySelector('button')?.focus() }} tail="below, then add its first container." /></div></td></tr>
               ) : groups.flatMap((g, gi) => {
                 const jobRow = (r: (typeof rows)[number], under: boolean) => r.failed ? (
                   <tr key={r.id} data-job-not-loaded={r.id} style={{ background: 'var(--bg-amber-100)' }}>
@@ -458,7 +463,8 @@ export default function JobsMaterialsTab({ jobs, byUserId, byName, onOpenJobDeta
             </tbody>
           </table>
         </div>
-        {driveBackfill ? <DriveFolderBackfill jobs={jobs.map(withLinks)} onFoldersMade={onFoldersMade} onOpenJobDetail={onOpenJobDetail} showToast={showToast} /> : null}
+        {/* With no job in hand yet the card would say *Every live job has a Drive folder* of none (finding 971). */}
+        {driveBackfill && jobs.length > 0 ? <DriveFolderBackfill jobs={jobs.map(withLinks)} onFoldersMade={onFoldersMade} onOpenJobDetail={onOpenJobDetail} showToast={showToast} /> : null}
         {deskMove ? <OnSiteMoveJobModal sourceJobId={null} sourceChoices={deskMove.sources} jobs={moveJobs} siteOfJob={sites.siteOfJob} role={role} onClose={() => setDeskMove(null)} onMoved={(_from, _to, words) => { showToast(words, 'success'); void loadDesk({ force: true, quiet: true }) }} /> : null}
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
           {/* v2.7310: a searchable list in place of the native select, which could only scroll; the jobs with a box first. */}
