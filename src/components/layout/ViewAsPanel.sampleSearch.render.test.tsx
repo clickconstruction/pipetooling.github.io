@@ -12,11 +12,12 @@ const SAMPLES = vi.hoisted(() => [
   { id: 's-estimator', name: 'Sample estimator', email: 'sample-estimator@samples.pipetooling.local', role: 'estimator', read_only: false, estimator_prospects_access: false, team_prospects_access: false },
 ])
 const PEOPLE = vi.hoisted(() => [{ id: 'p-wendi', name: 'Wendi Park', email: 'wendi@example.com', role: 'assistant', read_only: false, estimator_prospects_access: false, team_prospects_access: false }])
+const READ = vi.hoisted(() => ({ fail: null as { message: string } | Error | null }))
 vi.mock('../../lib/supabase', () => {
   function makeBuilder(): Record<string, unknown> {
     const builder: Record<string, unknown> = {}
     for (const m of ['select', 'eq', 'is', 'order', 'limit']) builder[m] = () => builder
-    builder.then = (f?: (v: unknown) => unknown, r?: (e: unknown) => unknown) => Promise.resolve({ data: SAMPLES, error: null }).then(f, r)
+    builder.then = (f?: (v: unknown) => unknown, r?: (e: unknown) => unknown) => Promise.resolve(READ.fail ? { data: null, error: READ.fail } : { data: SAMPLES, error: null }).then(f, r)
     return builder
   }
   return { supabase: { from: () => makeBuilder() } }
@@ -24,7 +25,7 @@ vi.mock('../../lib/supabase', () => {
 vi.mock('../../lib/people/fetchActiveUsers', () => ({ activeUsersQuery: () => Promise.resolve({ data: PEOPLE, error: null }) }))
 vi.mock('../../lib/loginAsUser', () => ({ loginAsUser: vi.fn(() => Promise.resolve()) }))
 
-import { ViewAsPanel } from './ViewAsPanel'
+import { VIEW_AS_NO_SIGNAL, ViewAsPanel } from './ViewAsPanel'
 import { loginAsUser } from '../../lib/loginAsUser'
 
 afterEach(cleanup)
@@ -59,5 +60,32 @@ describe('ViewAsPanel · the search finds the sample accounts (finding 550)', ()
     search('zzz')
     expect(people().getByText(/No people match/)).toBeTruthy()
     expect(people().getByRole('button', { name: 'Clear the search' })).toBeTruthy()
+  })
+  it('a lost signal on the read says the accounts could not be read, never that nothing was saved', async () => {
+    READ.fail = new TypeError('Failed to fetch')
+    render(<ViewAsPanel onClose={vi.fn()} />)
+    const failed = await screen.findByTestId('view-as-read-failed')
+    expect(failed.textContent).toContain(VIEW_AS_NO_SIGNAL)
+    expect(failed.textContent).not.toContain('saved')
+    READ.fail = null
+  })
+
+  it('a read that fails says why in plain words, calls no sample missing, and reads again on a press (finding 974)', async () => {
+    READ.fail = { message: 'AbortError: Lock was stolen by another request' }
+    render(<ViewAsPanel onClose={vi.fn()} />)
+    const failed = await screen.findByTestId('view-as-read-failed')
+    expect(failed.textContent).toContain('busy renewing your sign-in')
+    expect(failed.textContent).not.toContain('AbortError')
+    const roles = screen.getByTestId('view-as-roles')
+    expect(roles.textContent).not.toContain('no sample yet')
+    expect(roles.textContent).not.toContain('No sample accounts yet')
+    expect(within(roles).getAllByRole('button')[0]!.textContent).toContain('not read')
+    expect(people().queryByText('Nobody on the roster yet.')).toBeNull()
+    expect(people().queryByText('Reading the roster…')).toBeNull()
+    READ.fail = null
+    fireEvent.click(within(failed).getByRole('button', { name: 'Read again' }))
+    await waitFor(() => expect(people().getByText('Wendi Park')).toBeTruthy())
+    expect(screen.queryByTestId('view-as-read-failed')).toBeNull()
+    expect(roles.textContent).not.toContain('not read')
   })
 })

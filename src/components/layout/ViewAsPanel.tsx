@@ -13,9 +13,12 @@ import { humanRoleLabel } from '../../lib/roleLabels'
 import { sampleAccountsByRole, searchViewAs, switchChipsFor, VIEW_AS_ROLE_ORDER, type ViewAsSwitches } from '../../lib/viewAs'
 import { EmptyState } from '../EmptyState'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
-import { formatErrorMessage } from '../../utils/errorHandling'
+import { errorKindOf, formatErrorMessage } from '../../utils/errorHandling'
 
 type AccountRow = { id: string; name: string | null; email: string | null; role: string | null; is_sample?: boolean | null; archived_at?: string | null } & ViewAsSwitches
+
+/** A lost signal while the panel reads the accounts. The shared sentence is a save's: *so nothing was saved*. */
+export const VIEW_AS_NO_SIGNAL = 'No connection, so the accounts could not be read. Nothing was lost.'
 
 const COLS = 'id, name, email, role, read_only, estimator_prospects_access, team_prospects_access'
 
@@ -31,24 +34,41 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // A read that failed is not an empty roster (finding 974, v2.9406): the panel says why, offers the read again, and
+  // calls nothing missing. It drew *No sample accounts yet* and *no sample yet* on every role under a raw error.
+  const [readFailure, setReadFailure] = useState<string | null>(null)
+  const [readTry, setReadTry] = useState(0)
 
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      const [s, p] = await Promise.all([
-        supabase.from('users').select(COLS).eq('is_sample', true).is('archived_at', null),
-        activeUsersQuery<AccountRow>(COLS, { withLogin: true }),
-      ])
+      let failure: unknown = null
+      let s: { data: unknown; error: unknown } = { data: null, error: null }
+      let p: { data: unknown; error: unknown } = { data: null, error: null }
+      try {
+        ;[s, p] = await Promise.all([
+          supabase.from('users').select(COLS).eq('is_sample', true).is('archived_at', null),
+          activeUsersQuery<AccountRow>(COLS, { withLogin: true }),
+        ])
+        failure = s.error ?? p.error ?? null
+      } catch (e) {
+        failure = e
+      }
       if (cancelled) return
+      if (failure) {
+        // A lost signal on a read never says *nothing was saved*: nothing was being saved.
+        setReadFailure(errorKindOf(failure) === 'network' ? VIEW_AS_NO_SIGNAL : formatErrorMessage(failure, 'Could not read the accounts.'))
+        return
+      }
       setSamples(((s.data ?? []) as AccountRow[]).map((r) => ({ ...r, is_sample: true })))
       setPeople((p.data ?? []) as AccountRow[])
-      if (s.error || p.error) setError((s.error ?? p.error)?.message ?? 'Could not read the accounts')
+      setReadFailure(null)
       setLoaded(true)
     })()
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [readTry])
 
   const sampleByRole = useMemo(() => sampleAccountsByRole(samples), [samples])
   // The search reads the sample accounts too (finding 550): typing *Sample* found nobody.
@@ -75,6 +95,12 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
           <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'inherit' }}>×</button>
         </div>
         {error ? <p style={{ color: 'var(--text-red-700)', fontSize: '0.875rem' }}>{error}</p> : null}
+        {readFailure ? (
+          <p data-testid="view-as-read-failed" style={{ color: 'var(--text-red-700)', fontSize: '0.875rem', display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span>{readFailure}</span>
+            <button type="button" onClick={() => { setReadFailure(null); setReadTry((n) => n + 1) }}>Read again</button>
+          </p>
+        ) : null}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
           <section>
             <h3 style={sectionTitle}>Roles</h3>
@@ -84,7 +110,7 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
                 return (
                   <button key={role} type="button" disabled={!s || busy != null} onClick={() => s && void go(s)} style={{ ...rowBtn, opacity: s ? 1 : 0.6, cursor: s ? 'pointer' : 'default' }} title={s ? `View this page as ${s.name ?? humanRoleLabel(role)}` : 'No sample account for this role yet — make it under Settings → Active accounts → Sample accounts'}>
                     <span style={{ fontWeight: 600 }}>{humanRoleLabel(role)}</span>
-                    {s ? switchChipsFor(s).map((c) => <span key={c} style={chip}>{c}</span>) : <span style={{ ...chip, borderStyle: 'dashed' }}>no sample yet</span>}
+                    {s ? switchChipsFor(s).map((c) => <span key={c} style={chip}>{c}</span>) : <span style={{ ...chip, borderStyle: 'dashed' }}>{loaded ? 'no sample yet' : readFailure ? 'not read' : 'reading…'}</span>}
                     {busy === s?.id ? <span style={{ ...muted, marginLeft: 'auto', fontSize: '0.75rem' }}>opening…</span> : null}
                   </button>
                 )
@@ -96,7 +122,7 @@ export function ViewAsPanel({ onClose }: { onClose: () => void }) {
             <h3 style={sectionTitle}>People</h3>
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Name, email or role…" aria-label="Search people" style={{ width: '100%', padding: '0.4rem 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'inherit', marginBottom: '0.35rem', boxSizing: 'border-box' }} />
             <div data-testid="view-as-people" style={{ maxHeight: 360, overflow: 'auto' }}>
-              {!loaded ? (
+              {readFailure && !loaded ? null : !loaded ? (
                 <p style={muted}>Reading the roster…</p>
               ) : found.length === 0 ? (
                 query.trim() ? (
