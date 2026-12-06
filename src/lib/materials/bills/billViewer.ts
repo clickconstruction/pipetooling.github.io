@@ -180,3 +180,25 @@ export function billOnJobAmount(total: number, pct: number): number {
 export function billEditHref(invoiceId: string): string {
   return `/materials?tab=supply-houses&bill=${encodeURIComponent(invoiceId)}`
 }
+
+/**
+ * What an address on Materials → Supply houses asks to open. With a house it is the thread's *Record this bill*: the
+ * house, and `bill` is then a mail file's id for the Add invoice window. A lone `bill` is `billEditHref`'s: a bill's
+ * own id, for its Edit window (finding 979: nothing read a lone `bill`, so *Open the bill* landed on the tab and
+ * opened nothing).
+ */
+export type SupplyHousesDoor = { kind: 'house'; houseId: string; fileId: string | null } | { kind: 'bill'; invoiceId: string } | null
+
+export function supplyHousesDoor(house: string | null, bill: string | null): SupplyHousesDoor {
+  if (house) return { kind: 'house', houseId: house, fileId: bill || null }
+  if (bill) return { kind: 'bill', invoiceId: bill }
+  return null
+}
+
+/** Words for a bill's link that cannot open its Edit window. */
+export const BILL_DOOR_WORDS = {
+  gone: 'This bill is no longer on file.',
+  noHouse: 'This bill\'s house is not in the list on screen. Reload the page and try again.',
+  failed: 'The bill did not open.',
+} as const
+

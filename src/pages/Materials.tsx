@@ -1,3 +1,4 @@
+import { supplyHousesDoor } from '../lib/materials/bills/billViewer'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -110,6 +111,7 @@ export default function Materials() {
   const [supplyHousesListToOpen, setSupplyHousesListToOpen] = useState<'movable' | 'finish' | null>(null)
   /** The thread's *Record this bill* (punch list #179, v2.6095): `?house=<id>&bill=<attachment id>` opens the house and its Add invoice window on that file — read once, then dropped from the URL. */
   const [billToOpen, setBillToOpen] = useState<string | null>(null)
+  const [invoiceToOpen, setInvoiceToOpen] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   
@@ -571,10 +573,15 @@ export default function Materials() {
   // Supply-house bill capture (punch list #179, v2.6095): the thread's Record this bill and the house's Record them
   // land on /materials?tab=supply-houses&house=<id>&bill=<attachment id>; the tab opens the house and the form on the file.
   useEffect(() => {
-    const house = searchParams.get('house')
-    if (!house) return
-    setSupplyHouseToAutoOpen(house)
-    setBillToOpen(searchParams.get('bill'))
+    // A lone `bill` is a bill's own id, from the viewer's *Open the bill* (`billEditHref`, finding 979).
+    const door = supplyHousesDoor(searchParams.get('house'), searchParams.get('bill'))
+    if (!door) return
+    if (door.kind === 'house') {
+      setSupplyHouseToAutoOpen(door.houseId)
+      setBillToOpen(door.fileId)
+    } else {
+      setInvoiceToOpen(door.invoiceId)
+    }
     setSearchParams((p) => {
       const next = new URLSearchParams(p)
       next.delete('house')
@@ -2059,6 +2066,8 @@ export default function Materials() {
           onAutoOpenHouseHandled={() => setSupplyHouseToAutoOpen(null)}
           openBill={billToOpen}
           onOpenBillHandled={() => setBillToOpen(null)}
+          openInvoiceId={invoiceToOpen}
+          onOpenInvoiceHandled={() => setInvoiceToOpen(null)}
           openList={supplyHousesListToOpen}
           onOpenListHandled={() => setSupplyHousesListToOpen(null)}
         />
