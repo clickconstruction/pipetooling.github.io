@@ -6,8 +6,8 @@ import { emptyFormSchema } from '../../../lib/forms/formSchema'
 import { readPdfFields, type FormPdfLibLike } from '../../../lib/forms/fillFormPdf'
 import { mergeDraftedFields, schemaSummary } from '../../../lib/forms/formStudioState'
 import { FormFromWordsPanel } from './FormFromWordsPanel'
-import { createFormTemplate, deleteFormTemplate, downloadTemplatePdf, listFormTemplates, readFormHolds, type BookEntryLite, type FormTemplateRow } from '../../../lib/forms/formTemplateRepo'
-import { FORM_DELETE_REFUSED_WORDS, formDeleteHoldWords, isFormHeldByJobs } from '../../../lib/forms/formDeleteHold'
+import { countSignedPapersOfForm, createFormTemplate, deleteFormTemplate, downloadTemplatePdf, listFormTemplates, readFormHolds, type BookEntryLite, type FormTemplateRow } from '../../../lib/forms/formTemplateRepo'
+import { formDeleteConfirmWords, FORM_DELETE_REFUSED_WORDS, formDeleteHoldWords, isFormHeldByJobs } from '../../../lib/forms/formDeleteHold'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
 import { FormStudioEditor } from './FormStudioEditor'
 import { EmptyState } from '../../EmptyState'
@@ -136,9 +136,11 @@ export function FormStudio({ packets, bookEntries, onSaved }: { packets: Contrac
   async function remove(row: FormTemplateRow) {
     if (holds.has(row.id)) return
     const entry = bookEntries.find((d) => d.form_template_id === row.id)
+    // The count is read at the press: a failed read says it of any paper, and never stops the delete.
+    const signedPapers = await countSignedPapersOfForm(row.id).catch(() => null)
     const ok = await confirmDialog({
       title: `Delete "${row.name}"?`,
-      message: entry ? `Its Contract library document "${entry.document_name}" stays but stops being a form; people's copies keep their signed PDFs. This cannot be undone.` : 'The uploaded PDF and its boxes are removed. This cannot be undone.',
+      message: formDeleteConfirmWords({ libraryDocumentName: entry?.document_name ?? null, signedPapers }),
       confirmLabel: 'Delete form',
       danger: true,
     })

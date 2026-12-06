@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordTypedOnCodeName, signedRecordWitnessLine } from './signedRecordWords'
+import { PAPER_CONSENT_RECORD_TYPE, SIGNED_IN_PERSON_WORDS, signedInPersonLine, paperIsOfAForm, SIGNED_RECORD_FORM_DELETED, SIGNED_RECORD_LAYOUT_DID_NOT_READ, SIGNED_RECORD_PDF_RULE, SIGNED_RECORD_SIGNATURE_DID_NOT_OPEN, signedRecordRecordedDay, signedRecordSignedWhen, signedRecordSiteLine, SIGNED_RECORD_TYPED_ON_CODE_LABEL, signedRecordTypedOnCodeName, signedRecordWitnessLine } from './signedRecordWords'
 import { plainSentence } from '../valuesInPlace'
 
 describe('the Signed contract window’s words about its reads', () => {
@@ -143,5 +143,26 @@ describe('the name typed on a signing code’s page (finding 792)', () => {
   it('has a label in plain words that says where the name was typed', () => {
     expect(SIGNED_RECORD_TYPED_ON_CODE_LABEL).toBe('Typed on the signing code’s page:')
     expect(plainWordsFailures(SIGNED_RECORD_TYPED_ON_CODE_LABEL)).toEqual([])
+  })
+})
+
+describe('a paper of a form whose form was deleted since (finding 982)', () => {
+  it('is a form’s paper by its own row, with or without the form’s id', () => {
+    expect(paperIsOfAForm({ form_template_id: 'tpl-1' })).toBe(true)
+    expect(paperIsOfAForm({ form_template_id: null, form_pdf_storage_path: 'pcd-7/form.pdf' })).toBe(true)
+    expect(paperIsOfAForm({ form_template_id: null, form_scan_storage_path: 'pcd-7/scan.pdf' })).toBe(true)
+    expect(paperIsOfAForm({ form_template_id: null, form_values: { legal_name: 'Harbor Line Supply' } })).toBe(true)
+  })
+
+  it('is not one when the row holds nothing of a form', () => {
+    expect(paperIsOfAForm(null)).toBe(false)
+    expect(paperIsOfAForm({})).toBe(false)
+    expect(paperIsOfAForm({ form_template_id: null, form_pdf_storage_path: null, form_values: null })).toBe(false)
+    expect(paperIsOfAForm({ form_template_id: null, form_values: {} })).toBe(false)
+  })
+
+  it('says in plain words why the answers are not listed, and where they still are', () => {
+    expect(SIGNED_RECORD_FORM_DELETED).toBe('The form this paper was made from has since been deleted, so its answers are not listed here. The PDF holds them.')
+    expect(plainWordsFailures(SIGNED_RECORD_FORM_DELETED)).toEqual([])
   })
 })
