@@ -7,7 +7,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../supabase'
-import { formatErrorMessage } from '../../utils/errorHandling'
+import { DatabaseError, errorKindOf, formatErrorMessage } from '../../utils/errorHandling'
 import { AGREEMENTS_PAGE, paperIdsToAskOfEmail, withEmailDidNotGo, withLinkMadeByHand, AGREEMENTS_SELECT, AGREEMENTS_SELECT_BEFORE_PRINT, AGREEMENTS_SITE_KEYS_MAX, agreementFindWords, agreementsViewLacksPrint, agreementsSiteAsked, agreementsSiteOrFilter, kindsOfPick, statesOfPick, type AgreementRow, type AgreementState, type AgreementsQuery, type AgreementsReader, type KindPick } from './agreementsLedger'
 
 const db = supabase as unknown as SupabaseClient
@@ -71,7 +71,9 @@ export async function readAgreements(query: AgreementsQuery): Promise<Agreements
     viewAnswersPrint = false
     ;({ data, error } = await read(AGREEMENTS_SELECT_BEFORE_PRINT))
   }
-  if (error) throw new Error(formatErrorMessage(error, 'The agreements did not read.'))
+  // The words for the reader, and the failure's own kind kept beside them (finding 978): a bare Error lost the kind, so
+  // a lost signal drew a save's words with no Retry on the list's panel.
+  if (error) throw new DatabaseError(formatErrorMessage(error, 'The agreements did not read.'), undefined, error, { kind: errorKindOf(error) })
   const rows = (data ?? []) as unknown as AgreementRow[]
   // The papers on this page whose email did not go (finding 513): their lines say so in place of *Sent*.
   // Two marks the view does not carry, read in one ask for the page's waiting papers: the email did not go (finding
