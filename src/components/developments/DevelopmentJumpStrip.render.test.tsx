@@ -128,4 +128,41 @@ describe('DevelopmentJumpStrip', () => {
     expect(screen.getByRole('navigation', { name: 'Six looks at the site' })).toBeTruthy()
     expect(screen.getAllByTestId('development-jump')).toHaveLength(6)
   })
+
+  describe('between a phone’s width and a desk’s (finding 968, second half, v2.9409)', () => {
+    const rect = (left: number, right: number) => ({ left, right, width: right - left, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON: () => ({}) }) as DOMRect
+    const wasRect = HTMLElement.prototype.getBoundingClientRect
+    const wasWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')
+    /** A strip `width` wide whose looks are each 80 wide, with a name that ends at `nameEnd` inside its look. */
+    function measures(width: number, nameEnd: number) {
+      HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) {
+        if (this.classList.contains('stagesStageSeg')) return rect(0, 80)
+        if (this.classList.contains('stagesStageSegName')) return rect(30, nameEnd)
+        if (this.classList.contains('reviewOrd')) return rect(6, 24)
+        return rect(0, width)
+      }
+      Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => width })
+    }
+    afterEach(() => {
+      HTMLElement.prototype.getBoundingClientRect = wasRect
+      if (wasWidth) Object.defineProperty(Element.prototype, 'clientWidth', wasWidth)
+    })
+
+    it('a desk row whose names fit stays the desk row', () => {
+      screenState.phone = false
+      measures(1200, 74)
+      renderWithProviders(<DevelopmentJumpStrip looks={looks} />)
+      expect(screen.getByTestId('review-cap')).toBeTruthy()
+      expect(screen.queryByTestId('development-phone-strip')).toBeNull()
+    })
+
+    it('a desk row whose names run past their looks, a turned phone’s 750, draws the sliding row instead', () => {
+      screenState.phone = false
+      measures(750, 96)
+      renderWithProviders(<DevelopmentJumpStrip looks={looks} />)
+      expect(screen.getByTestId('development-phone-strip')).toBeTruthy()
+      expect(screen.queryByTestId('review-cap')).toBeNull()
+      expect(screen.getAllByTestId('development-jump')).toHaveLength(6)
+    })
+  })
 })
