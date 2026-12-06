@@ -433,6 +433,12 @@ export function DocumentsAgreementsTab({
   }, [rows])
 
   const retry = useCallback(() => setTries((n) => n + 1), [])
+  // A paper made by the send press: the list reads again, and so does *Documents you uploaded*, whose line counts the
+  // papers out on each document (finding 981).
+  const paperSent = useCallback(() => {
+    setTries((n) => n + 1)
+    setUploadsVersion((n) => n + 1)
+  }, [])
 
   // The Contract window says when a contract changed; the list reads again so its line follows.
   useEffect(() => {
@@ -684,7 +690,7 @@ export function DocumentsAgreementsTab({
             {canAct ? (
               <>
                 {/* The one press in words, and the one filled: it is what most people come for. */}
-                <AgreementsSendPaper onSent={retry} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
+                <AgreementsSendPaper onSent={paperSent} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
                 {/* Punch list #458: one code for everyone at the table. No job is open here, so the press asks which site first. */}
                 <SigningCodePress role={role} site={null} askSite bare iconPress="bar" testId="agreements-signing-code" onChanged={retry} />
                 <IconPress icon={<ContractLibraryIcon />} label="Contract library" size="bar" onClick={() => setLibraryOpen(true)} />
@@ -733,7 +739,7 @@ export function DocumentsAgreementsTab({
             {canAct ? (
               <>
                 <div style={{ flex: '1 1 auto', minWidth: 0, display: 'grid' }}>
-                  <AgreementsSendPaper wide onSent={retry} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
+                  <AgreementsSendPaper wide onSent={paperSent} startOn={sendStart} onOpenLibrary={() => setLibraryOpen(true)} />
                 </div>
                 <SigningCodePress role={role} site={null} askSite bare short buttonStyle={{ ...documentsQuietButton, ...pressFloor, flex: '0 0 auto' }} testId="agreements-signing-code" onChanged={retry} />
               </>

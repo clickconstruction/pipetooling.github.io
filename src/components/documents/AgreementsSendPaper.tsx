@@ -378,9 +378,16 @@ export function AgreementsSendPaper({
     setSitePicking(on)
   }
 
+  // A row written and the window then closed without its email going (finding 981): the paper is made and its link
+  // works, so the lists behind read again on that close as they do after a send.
+  const wroteRow = useRef(false)
   const close = () => {
     showSitePicker(false)
     setStep(null)
+    if (wroteRow.current) {
+      wroteRow.current = false
+      onSent()
+    }
   }
 
   // A site with an address was named for a new paper: ask whether the signer's page can show an address. Until the
@@ -642,7 +649,10 @@ export function AgreementsSendPaper({
                 </>
               )
             }
-            onRowWritten={(_id, by) => setStep((s) => (s?.at === 'send-party' && !s.again ? { ...s, kept: true, keptByCode: by === 'code' } : s))}
+            onRowWritten={(_id, by) => {
+              wroteRow.current = true
+              setStep((s) => (s?.at === 'send-party' && !s.again ? { ...s, kept: true, keptByCode: by === 'code' } : s))
+            }}
             initialEmail={step.facts.initialEmail}
             initialSignerName={step.facts.signerName}
             initialSignerTitle={step.facts.signerTitle}
@@ -650,6 +660,7 @@ export function AgreementsSendPaper({
             personId={null}
             onClose={close}
             onSent={() => {
+              wroteRow.current = false
               setStep(null)
               onSent()
             }}
@@ -682,9 +693,13 @@ export function AgreementsSendPaper({
               ) : null
             }
             {...(step.site && !step.again ? { rowSite: paperSiteColumns(step.site, sitePrintsAtSend(step.site, step.printsAddress === true, printReady)) } : {})}
-            onRowWritten={(_id, by) => setStep((s) => (s?.at === 'send' ? { ...s, kept: true, keptByCode: by === 'code' } : s))}
+            onRowWritten={(_id, by) => {
+              wroteRow.current = true
+              setStep((s) => (s?.at === 'send' ? { ...s, kept: true, keptByCode: by === 'code' } : s))
+            }}
             onClose={close}
             onSent={() => {
+              wroteRow.current = false
               setStep(null)
               onSent()
             }}
