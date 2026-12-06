@@ -4,7 +4,7 @@
  * opened at its left end with the chosen day, today, off the right edge. jsdom measures nothing, so the measures
  * here are a 402 point phone's: a day is 56 wide with 6 between, and the row shows 340.
  */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { PeopleHoursClockStripMiniCalendar, buildPeopleHoursClockStripMiniCalendarYmds } from './PeopleHoursClockStripMiniCalendar'
 
@@ -63,5 +63,20 @@ describe('the eleven days on a phone · the chosen day is in view (finding 969)'
     phoneMeasures()
     render(draw('2026-11-01'))
     expect(screen.getByTestId('people-hours-mini-calendar').scrollLeft).toBe(0)
+  })
+
+  it('mounted with no width, inside a segment not shown yet, it slides when the row first has width (969 again, v2.9408)', () => {
+    let grew: (() => void) | null = null
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { grew = cb } observe() {} disconnect() {} })
+    // No width yet: nothing is measured and nothing moves.
+    Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 0 })
+    render(draw(TODAY))
+    const row = screen.getByTestId('people-hours-mini-calendar')
+    expect(row.scrollLeft).toBe(0)
+    // The segment shows: the row has a phone's measures, and the observer's call slides it to today.
+    phoneMeasures()
+    grew!()
+    expect(row.scrollLeft).toBe(10 * STEP + DAY - SHOWN)
+    vi.unstubAllGlobals()
   })
 })
