@@ -395,6 +395,21 @@ describe('a save that does not land', () => {
     expect(saves()).toHaveLength(2)
   })
 
+  it('a save over a paper deleted meanwhile says so in plain words and offers Keep mine as a copy (finding 907)', async () => {
+    db.fresh = { ...SITE }
+    db.rpcError = { message: 'Contract template document not found', code: 'P0001', details: null, hint: null }
+    openBook()
+    editAndSave('Placeholder words. My line.')
+    await waitFor(() => expect(document.body.textContent).toContain(SAVE_NOT_SENT_WORDS.gone))
+    expect(document.body.textContent).not.toContain('Contract template document not found')
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+    expect(document.querySelector('[data-held-save]')).toBeNull()
+    expect(editBox().value).toBe('Placeholder words. My line.')
+    const gone = document.querySelector<HTMLElement>('[data-paper-gone]')!
+    expect(gone.textContent).toContain(SAVE_NOT_SENT_WORDS.goneCopy)
+    expect(within(gone).getByRole('button', { name: HELD_SAVE_WORDS.keepCopy })).toBeTruthy()
+  })
+
   it('a refusal says its reason and offers no Retry', async () => {
     db.fresh = { ...SITE }
     db.rpcError = { message: 'Not allowed', code: 'P0001', details: null, hint: null }

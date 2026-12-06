@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import type { ContractBookTemplateDocument } from './contractsLibraryIo'
-import { HELD_SAVE_WORDS, SAVE_NOT_SENT_WORDS, paperHoldsForm, sameStamp, saveVerdict } from './heldSave'
+import { HELD_SAVE_WORDS, SAVE_NOT_SENT_WORDS, paperHoldsForm, sameStamp, savePaperGone, saveVerdict } from './heldSave'
 import type { LibraryFormFields } from './libraryUnsaved'
 
 const row = (over: Partial<ContractBookTemplateDocument> = {}): ContractBookTemplateDocument => ({
@@ -118,7 +118,19 @@ describe('the words', () => {
       `${HELD_SAVE_WORDS.keepCopy}.`,
       HELD_SAVE_WORDS.keepCopyHelp,
       SAVE_NOT_SENT_WORDS.offline,
+      SAVE_NOT_SENT_WORDS.gone,
+      SAVE_NOT_SENT_WORDS.goneCopy,
     ]
     expect(plainWordsFailures(sentences.join(' '))).toEqual([])
+  })
+})
+
+describe('a save whose paper is gone (finding 907)', () => {
+  it('reads the save function’s refusal, however it was thrown, and no other', () => {
+    expect(savePaperGone({ message: 'Contract template document not found', code: 'P0001', details: null, hint: null })).toBe(true)
+    expect(savePaperGone(new Error('Failed to update contract book entry: Contract template document not found'))).toBe(true)
+    expect(savePaperGone({ message: 'Not allowed', code: 'P0001' })).toBe(false)
+    expect(savePaperGone(new TypeError('Failed to fetch'))).toBe(false)
+    expect(savePaperGone(null)).toBe(false)
   })
 })
