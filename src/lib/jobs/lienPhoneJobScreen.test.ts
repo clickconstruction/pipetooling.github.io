@@ -56,6 +56,13 @@ describe('lienRowHasPaper', () => {
     expect(lienRowHasPaper({ jobId: null, kind: 'notice' })).toBe(false)
     expect(lienRowHasPaper({ jobId: 'j', kind: 'notice', jobs: [] })).toBe(false)
   })
+
+  it('a lien in place and a release have no paper to open (finding 904)', () => {
+    expect(lienRowHasPaper({ jobId: 'j', kind: 'suit' })).toBe(false)
+    expect(lienRowHasPaper({ jobId: 'j', kind: 'release' })).toBe(false)
+    const s = lienJobScreen(row({ kind: 'suit' }), card, { amount: null, gaps: null, can: all })
+    expect(s.doors.map((d) => d.key)).toEqual(['lien_window', 'job'])
+  })
 })
 
 describe('lienJobScreenClosesOnAct', () => {

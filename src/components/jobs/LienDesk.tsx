@@ -105,7 +105,7 @@ import { EmptyState } from '../EmptyState'
 import { lienDeskAimAddressJob, lienDeskAimFrom, lienDeskAimSpent, lienDeskOffListWords, lienDeskReaimKey, readLienDeskAim, type LienDeskAim } from '../../lib/lien/lienDeskAim'
 import { lienDeskJobLabel as jobLabel, lienDeskJobNumber as jobNumberOf, splitLienJobLabel } from '../../lib/jobs/lienJobLabel'
 import { lienStepCard, lienStepDueWords, LIEN_STEP_LADDERS, lienStepOfRow, type LienStepFacts } from '../../lib/jobs/lienNextUpSteps'
-import { lienJobScreen, lienJobScreenClosesOnAct } from '../../lib/jobs/lienPhoneJobScreen'
+import { lienJobScreen, lienJobScreenClosesOnAct, lienRowHasPaper } from '../../lib/jobs/lienPhoneJobScreen'
 import { freshHtml, gapToken, lienPaperFilledSince, lienPaperFixWindow, lienPaperGaps, paintGaps, withFreshMarks, withGapTokens, type LienPaperFacts, type LienPaperFixWindow, type LienPaperGap } from '../../lib/jobs/lienPaperGaps'
 import LienPaperPropertyWindow from './LienPaperPropertyWindow'
 import LienPaperGcWindow from './LienPaperGcWindow'
@@ -987,7 +987,7 @@ export default function LienDesk({
   const [paperOpen, setPaperOpen] = useState<number | null>(null)
   // A stop's paper (v2.4793): the index of the timeline stop whose window is open on the notice pane; null when closed.
   const [stopOpen, setStopOpen] = useState<number | null>(null)
-  const paperRows = useMemo(() => nextUpRows.filter((r) => r.jobId && r.kind !== 'retainage'), [nextUpRows])
+  const paperRows = useMemo(() => nextUpRows.filter(lienRowHasPaper), [nextUpRows])
   // Fix it from the paper (v2.4719): the window stacked over the paper, and the blanks the row had when it opened.
   const [paperFix, setPaperFix] = useState<{ index: number; window: LienPaperFixWindow; gap: LienPaperGap } | null>(null)
   // The affidavit pane's gate doors open the same window over the desk (v2.4724).

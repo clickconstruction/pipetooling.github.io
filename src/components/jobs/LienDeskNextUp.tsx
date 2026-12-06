@@ -10,6 +10,7 @@ import { lienKindLadder, lienStepCard, lienStepOfRow, type LienStepFacts } from 
 import { lienPhoneActGroups, lienPhoneDayGroups, lienPhoneGroups, lienPhoneStartGroup, lienPhoneStepWords, type LienPhoneGroup } from '../../lib/jobs/lienPhoneRows'
 import { LIEN_PHONE_PRESS_MIN_HEIGHT, LIEN_PHONE_QUIET_MIN_HEIGHT, lienPhonePressShortened, lienPhonePressWords, lienPhoneRowColumns } from '../../lib/jobs/lienPhonePress'
 import { LIEN_ROW_PAPER_WIDTH_PX, lienRowPaper, lienRowPaperWords } from '../../lib/jobs/lienRowPaperWords'
+import { lienRowHasPaper } from '../../lib/jobs/lienPhoneJobScreen'
 import { LIEN_ROW_PRESS_WIDTH_PX, lienRowPressBox, lienRowQuietBox } from '../../lib/jobs/lienRowPress'
 import { formatUsdNoCents } from '../../lib/jobs/jobFormatting'
 import { LIEN_JOB_DOOR_TITLE } from './LienJobNumber'
@@ -295,7 +296,7 @@ export default function LienDeskNextUp({
     // The paper in plain words (v2.9335, punch list #460, call 11): *Monthly notice*, never *Notice*. A row that stands
     // for several papers, a fold or a run, says its paper as a row of one does: its own words carry the count.
     const words = lienRowPaperWords(r)
-    const canOpen = onOpenPaper && r.jobId && !r.jobs && r.kind !== 'retainage' && r.kind !== 'release'
+    const canOpen = onOpenPaper && lienRowHasPaper(r)
     if (!canOpen) return <span data-lien-next-up-paper={lienRowPaper(r)} style={{ ...tag(r.kind), ...paperTone(r) }}>{words}</span>
     const gaps = gapsFor?.(r) ?? null
     return (
