@@ -858,6 +858,16 @@ describe('Release of record: the release’s line takes the county’s stamped c
     expect(onChanged).toHaveBeenCalled()
   })
 
+  it('a release with a saved copy draws its link on the line, named by its note; an affidavit’s stays in What went out (finding 906)', () => {
+    draw({ job: paid(), filings: [lien({ document_url: 'https://drive.google.com/file/d/zz-lien/view' }) as never, release({ document_url: 'https://drive.google.com/file/d/zz-scan/view', document_note: 'the county’s stamped release, scanned' }) as never] })
+    const link = row('r1').querySelector<HTMLAnchorElement>('[data-testid="filing-document-link"]')!
+    expect(link.getAttribute('href')).toBe('https://drive.google.com/file/d/zz-scan/view')
+    expect(link.target).toBe('_blank')
+    expect(link.textContent).toBe('Saved copy · Drive — the county’s stamped release, scanned')
+    expect([...row('r1').querySelectorAll('button')].some((b) => b.textContent === 'change the saved copy')).toBe(true)
+    expect(row('a1').querySelector('[data-testid="filing-document-link"]')).toBeNull()
+  })
+
   it('takes a scan before the county’s day is typed, with no day in the name', async () => {
     draw({ job: paid(), filings: [lien() as never, release() as never] })
     openCopy('r1')
