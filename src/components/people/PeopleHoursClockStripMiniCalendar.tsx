@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
+import { litTabScrollLeft } from '../../lib/checklistTabStrip'
 import { APP_CALENDAR_TZ, referenceDateForWorkDateYmd } from '../../utils/dateUtils'
 import { shiftWorkDateYmd } from '../../lib/peopleHoursClockStripSelectedDay'
 
@@ -119,8 +120,29 @@ export function PeopleHoursClockStripMiniCalendar({
   countsLoading,
   narrowViewport640,
 }: Props) {
+  // On a phone the eleven days slide sideways and the row opened at its left end, so the chosen day, today on a
+  // first open, was off the right edge (finding 969). The row slides to the chosen day when it opens and when the
+  // day changes. A day older than the row has no press in it and moves nothing.
+  const row = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    const strip = row.current
+    const el = strip?.querySelector<HTMLElement>('button[aria-pressed="true"]')
+    if (!strip || !el) return
+    const at = el.getBoundingClientRect()
+    const next = litTabScrollLeft({
+      tabLeft: at.left - strip.getBoundingClientRect().left + strip.scrollLeft,
+      tabWidth: at.width,
+      scrollLeft: strip.scrollLeft,
+      stripWidth: strip.clientWidth,
+      titleWidth: 0,
+    })
+    if (next != null) strip.scrollLeft = next
+  }, [selectedYmd, narrowViewport640, miniCalendarYmds.length])
+
   return (
     <div
+      ref={row}
+      data-testid="people-hours-mini-calendar"
       style={{
         marginBottom: '0.65rem',
         overflowX: narrowViewport640 ? 'auto' : 'visible',
