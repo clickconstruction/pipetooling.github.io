@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-05
+last_updated: 2026-12-06
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -447,6 +447,7 @@ On a profile a job is **open now** while no plumbing permit sits on it, whatever
 Since v2.9277 the page has four more ways in: **Everything they are working on** on the card of who pulled a permit and on the builder's sheet over Market, *See who is building* on the Overview's Identify box, and a tied name on a customer's **Permits** tab, where *Us and them* on the page links back to each tied customer.
 Since v2.9312 the header's search is a way in too: a company's name finds its row under **Builders on permits** and the row opens the page, for the office and an estimator, from one read a session of `research_builders_v2` with five columns (`builderSearch.ts`, `builderSearchIo.ts`, the door kind `builder` in `src/lib/search/doors.ts`).
 Since v2.9317 the calling deck has that press too, on a lead whose source is *A permit*, and it opens the profile by the key the lead's name makes (`leadProfileHref`).
+Since v2.9367 (finding 895) **Who they use** and the line over **Working on now** count the plumbing permits the Builders list counts: `plumbersUsed` takes the name's row on Builders, and a permit the list counts and the page's own read does not hold, one read back as history, is said in words and listed nowhere (`elsewhere`, `openElsewhere`).
 Since v2.9291 the open Permits tab **follows its address** (finding 870, `permitsViewAsked`): a link to one of its views pressed while it is open, or the browser's Back, changes the view, where before the tab wrote its old view back over the address and **Everything they are working on** opened nothing.
 **One call, every job** (v2.9316, punch list #465 step 3, `builderCall.ts`, `builderCallIo.ts`, `BuilderCallCard`) is the card a profile's **Call about all 5 jobs** opens: every open job a row with four answers, *Open to us*, *Has a plumber*, *Not out to bid yet* and *Did not come up*, and one save that logs one *Answered* on the company's lead and writes a row of `permit_verdicts` on each job answered.
 An answer there is held to where the job stands: *Open to us* pursues a job we do not pursue yet, *Has a plumber* closes one no plumber closed yet, *Not out to bid yet* sends a job on the skim or under Investigating to Investigating with a day to look again, and *Did not come up* moves nothing and is said in the call's line.
@@ -3734,6 +3735,7 @@ Since v2.8854 (punch list #440, piece 1) a payment on a bill made in Stripe's te
 The week runs Monday–Sunday (`weekMondayContaining`), not the Sun–Sat pay week the Bridge reads;
 **Pace · a guess** is an open bill with no promise placed on its payer's expected day, a hosted Stripe invoice included, and it and **Their word** take the pen, *Write down their word*;
 the bank days are weekdays (`addBusinessDays` knows no holidays).
+Since v2.9381 (finding 962) a payment's reference with the shape of an id, which a payment applied from a bank deposit carries, is never read as a check's number (`paymentCheckNumber` in `moneyInWeek.ts`), so that landed check reads *Landed · check* and a deposit at the bank falls through to the number the bank read.
 Kernel `src/lib/moneyInWeek.ts`;
 the deposit rule (which deposit is a customer paying, which typed-in payment carries it, which is on no bill yet) is `src/lib/moneyInDeposits.ts`, read by Bills sent's By day paid too since v2.8493;
 reads `moneyInWeekLoad.ts`, the deposit reads `moneyInDepositsLoad.ts`;
@@ -4625,6 +4627,7 @@ On People → Hours the line sits beside the later session, measured in the acti
 Where the line does not sit between its two sessions, it leads with the person's name.
 In the My Time day editor the strip between two groups of sessions reads the same words.
 The line's two times and the times on a session's own row are the company's clock on every device, as the day editor's are (finding 884, v2.9353).
+The line's length is the minutes between the two clock minutes it writes (`gapClockMinutes`, finding 893, v2.9365), so it agrees with its two times and never with the seconds between them.
 The rule's home is *Display and parsing* in the time and zones doc.
 My time's week list draws no gap line, since it is one row a job for the week and holds no two sessions side by side (the person, 2026-12-03).
 

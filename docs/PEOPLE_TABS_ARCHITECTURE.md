@@ -8,7 +8,7 @@ covers:
   - src/pages/People.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-04
+last_updated: 2026-12-06
 ---
 
 ## Overview
@@ -251,7 +251,7 @@ Extracted to [`PeopleOverheadTab`](../src/components/people/PeopleOverheadTab.ts
 | Pay tools | 3707–3765 | `HoursApprovedNudgeChip` (v2.2946), `ReviewHoursModal` | The nudge (`foldHoursApproved`, tested) opens Draft Payroll via `openDraftPayrollFromHours` 513–527. `onReviewedChange` is a no-op (the `hours_reviewed` loader left the parent). |
 | Section nav | 3767–3812 | inline | `jumpToHoursTabSection` 420–428 |
 | Clock strip | 3813–3881 | inline header (Match sessions + Approvals buttons with amber badges) + [`PeopleHoursDashboardClockStrip`](../src/components/people/PeopleHoursDashboardClockStrip.tsx) (528) | badges from `unassignedSessionCount` (704, `fetchUnassignedClockSessionCount`) and `usePendingHoursApprovalsNudge` (706) |
-| Week range | 3882–3890 | [`PeopleHoursWeekRange`](../src/components/people/PeopleHoursWeekRange.tsx) (174; 7 props) | assistant floor (`minDateYmd`, v2.1592) |
+| Week range | 3882–3890 | [`PeopleHoursWeekRange`](../src/components/people/PeopleHoursWeekRange.tsx) (174; 7 props) | assistant floor (`minDateYmd`, v2.1592); since v2.9386 the range opens on the company's Sunday to Saturday week, never the device's (`companyWeekRangeAt` in `utils/companyWeek.ts`, read once in `People.tsx`), while the pay stub period still starts from the device's week |
 | Hours grid | 3893–3980 | [`PeopleHoursGridJobHighlight`](../src/components/people/PeopleHoursGridJobHighlight.tsx) (173), [`PeopleHoursPendingBanner`](../src/components/people/PeopleHoursPendingBanner.tsx) (146; `onOpenQueue` v2.2694, `outsideWeekLine` v2.2858; since v2.8972 a week with nothing pending draws the line alone as an `EmptyState` with **Open Hours approvals**), [`PeopleHoursGrid`](../src/components/people/PeopleHoursGrid.tsx) (880; **30 props** — `approvedClockHoursForCell` and `onTypedOverClockHours` stop a typed 0 from covering approved clock hours, v2.4263) | Align hours button (`canEditCrewJobs`, v2.1098). The grid owns its cell-edit state. The parent passes the shared predicates as function props. |
 | Sessions | 3981–4008 | [`PeopleHoursSessions`](../src/components/people/PeopleHoursSessions.tsx) (442; 20 props; owns the four filtered lists and the searching / no-match flags since v2.4965; since v2.9158 it reads the bids of each day once through `useSessionsBidDay` and hands the three tables `bidDayOf`; since v2.9189 that read takes `bid_day_entries.seen`, so a day kept since v2.9160 draws its bar; since v2.9212 it also hands each table the three lists together as `gapsAmong`, and `ClockSessionsTable` draws the time off the clock between two sessions as one line beside the later one, from the kernel [`lib/clock/sessionGaps.ts`](../src/lib/clock/sessionGaps.ts)) | Force-clock-out / approve / reject / revoke happen inside. Reloads go through `loadAllClockSessionsRef` / `loadPeopleHoursRef`. |
 | Due by team | 2596 | [`PeopleHoursDueSummaries`](../src/components/people/PeopleHoursDueSummaries.tsx) (131; 3 props: `open`, `onToggle`, `teams`) | `teamLedgerModalTeam` lives inside |
