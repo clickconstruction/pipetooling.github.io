@@ -287,3 +287,9 @@ Findings on these files from the walks of 2026-11-30: 651 and 655 (where the cur
 opens and after **Cancel**) and 656 (the delete confirm's cursor) are mended in v2.9074. One half of 655 is
 not: **Cancel** on **Send again** is the send window's, not this form's. 703 and 704 (on a phone, **Add
 Contract** opening under its **Packet** menu, and the box for the words a screen tall) are mended in v2.9083.
+
+## Questions for the person (run 24)
+
+1. **Step 5's Escape road.** The step says *type, press Escape, open the paper: the words are back*. Seen on the live build (client v2.9415) on a ZZ Test paper, 2026-12-06: after typing, the form said *Your words are kept on this computer*. Escape asked **Close without saving?** with the body's was and now. **Close without saving** dropped the copy kept on the computer, and **Edit** then opened the paper with its saved words. Nothing was saved to the paper. Options: (a) right as it stands, and the step is reworded to say the saved words are back after the person chose to drop the typed ones, **the pick**; (b) the typed words are kept through that press and offered on the next open.
+2. **Close without saving shuts the whole Contract library window.** The editor alone could close and leave the library open. Options: (a) leave it, **the pick**; (b) close the editor alone.
+
