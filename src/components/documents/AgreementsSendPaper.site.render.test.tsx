@@ -117,8 +117,11 @@ vi.mock('../contracts/ContractSendWindow', () => ({
     siteSlot?: ReactNode
     preparePartyPaper?: (input: { signerName: string; signerEmail: string; typedCompany: string; keep: boolean }) => Promise<string>
     onRowWritten?: (docId: string, by?: 'code') => void
+    onClose?: () => void
   }) => (
     <div data-testid="send-window">
+      {/* Named by its label alone, so the window's text stays what the other cases read. */}
+      <button type="button" aria-label="fake close" onClick={() => p.onClose?.()} />
       {`${p.again ? 'again' : 'first'}|${p.docId}`}
       {p.siteSlot}
       {p.preparePartyPaper ? (
@@ -174,8 +177,8 @@ beforeEach(() => {
 afterEach(() => cleanup())
 
 /** Send a paper, the paper, then a pick under Supply houses: the email window is open. */
-async function openOn(pick: RegExp) {
-  renderWithProviders(<AgreementsSendPaper onSent={() => {}} onOpenLibrary={() => {}} startOn={{ documentName: 'Vendor NDA' }} />)
+async function openOn(pick: RegExp, onSent: () => void = () => {}) {
+  renderWithProviders(<AgreementsSendPaper onSent={onSent} onOpenLibrary={() => {}} startOn={{ documentName: 'Vendor NDA' }} />)
   await screen.findByRole('dialog', { name: 'Send Vendor NDA: who is it with?' })
   fireEvent.click(screen.getByRole('button', { name: 'Supply houses' }))
   fireEvent.click(await screen.findByRole('button', { name: pick }))
@@ -478,6 +481,27 @@ describe('Send a paper · the box that prints the site’s address', () => {
     expect(box().checked).toBe(true)
     expect(box().disabled).toBe(true)
     expect(hint()).toBe(`Above the paper the signer reads Site address: ${QUARRY}.`)
+  })
+
+  it('a window closed after its row was written tells the lists to read again, and a close with nothing written does not (finding 981)', async () => {
+    const onSent = vi.fn()
+    await openOn(/^Lena Park/, onSent)
+    await screen.findByTestId('send-window')
+    fireEvent.click(screen.getByRole('button', { name: 'fake party send' }))
+    await waitFor(() => expect(io.wrote).toHaveLength(2))
+    // The email has not gone: the paper is made, and the window is closed by hand.
+    expect(onSent).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
+    await waitFor(() => expect(screen.queryByTestId('send-window')).toBeNull())
+    expect(onSent).toHaveBeenCalledTimes(1)
+    cleanup()
+
+    const untouched = vi.fn()
+    await openOn(/^Lena Park/, untouched)
+    await screen.findByTestId('send-window')
+    fireEvent.click(screen.getByRole('button', { name: 'fake close' }))
+    await waitFor(() => expect(screen.queryByTestId('send-window')).toBeNull())
+    expect(untouched).not.toHaveBeenCalled()
   })
 
   it('a row written by Show a code to scan says it is kept, and names no Send email (finding 689)', async () => {
