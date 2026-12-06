@@ -1,4 +1,4 @@
-import { buildDayPhoneGroups, dayPhoneDefaultGroup, dayPhoneVisibleSections, type DayPhoneGroupKey } from '../../lib/schedule/dayPhoneGroups'
+import { buildDayPhoneGroups, dayPhoneChipWords, dayPhoneDefaultGroup, dayPhoneVisibleSections, type DayPhoneGroupKey } from '../../lib/schedule/dayPhoneGroups'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { SubsOnSiteForDay } from '../schedule/SubsOnSiteForDay'
 import { Link, useNavigate } from 'react-router-dom'
@@ -1406,7 +1406,7 @@ export function QuickfillScheduleSection({
         onClick={() => setDayPhoneGroupPicked(key)}
         style={{ minHeight: 36, padding: '0 0.8rem', borderRadius: 999, border: active ? '1px solid var(--border-blue)' : '1px solid var(--border-strong)', background: active ? 'var(--bg-blue-tint)' : 'var(--surface)', color: active ? 'var(--text-blue-700)' : 'var(--text-700)', font: 'inherit', fontSize: '0.875rem', fontWeight: active ? 700 : 500, cursor: 'pointer', opacity: dayPhoneSearching ? 0.6 : 1 }}
       >
-        {label} {dayPhoneGroups.counts[key]}
+        {dayPhoneChipWords(label, dayPhoneGroups.counts[key], loading)}
       </button>
     )
   }
