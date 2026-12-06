@@ -232,8 +232,7 @@ Walked by `walking-2` on a ZZ Test job of its own, on the live build at v2.9399,
 - Passed: step 9 in part. The Board keeps one chip a bin and says the count, Payoffs has a row for each lien, the path reads Payoffs' hold, and To do counts both liens once the job is on the desk's lists. Not seen: **Mail N copy ›** and **Make N release ›**, which need a run and a payment.
 - Passed again on two liens: step 1, and step 2 with its Billed-row half: a saved, unrecorded release does not read as released.
 - Finding 976, step 2's ground: one recorded release took the job's other lien off its row in Billed. The billed rows' read was the one surface not yet on the shared reading. Mended as v2.9412 and waiting to merge when this was written.
-- Finding 975, step 9's ground: a lien recorded by hand on a job that is on none of the desk's lists never reaches **Filed · copies to mail**. The desk reads filings only for the jobs on its lists. Asked of the managing session before anything is built, since a mend would put every such real lien on the Board.
-- A lien recorded on a job with no bill at all is outside the desk either way: the desk's filed-lien read lists billed, unpaid jobs.
+- Finding 975, step 9's ground: a lien recorded by hand on a job that is on none of the desk's lists never reached **Filed · copies to mail**. The desk read filings only for the jobs on its lists. Mended as v2.9413 on the managing session's pick: the desk also reads the jobs its filed-lien read names. Read on prod first: no lien on file moved. Waiting to merge when this was written.
 
 ## Questions for the person (run 24)
 
@@ -261,3 +260,10 @@ On a job with two filed liens and $100 open, To do's stack for the copies read $
 - Once a lien, if the figure is meant as the sum of the claims.
 
 **A note on question 2.** On the same job with a bill on it, *Next on the path* read *Serve the filed affidavit — by Dec 11*. It read Payoffs' hold, *No payment is recorded on this job*, only while the job had nothing open. So the line already puts the copies first on a job that owes money.
+
+**4. Should a lien on a job with no bill show its copies owed on the desk?**
+
+After v2.9413 the desk reads every billed, unpaid job with a filed lien. A lien recorded on a job with no bill, or with nothing open, is still left off: the Board counts nothing for its copies, and only the job's own Lien window says *Serve the filed affidavit*. Seen by `walking-2` on its ZZ Test job before a bill was made.
+
+- **Leave it.** *The pick.* A lien is filed for money a bill asks for, so the case is a test's and not the office's. Widening the read needs a migration.
+- Read every job with a live filed lien, paid or not, so the copies' day is never off the desk.
