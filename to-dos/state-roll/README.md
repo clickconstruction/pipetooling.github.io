@@ -214,3 +214,12 @@ Walk 3 wants a person who holds Hiring and Prospects and cannot open People → 
 What was seen, by run 24's phone walk on v2.9399, an iPhone 17 Pro at 402 points, View as the sample estimator, `/prospects?tab=roll`: the page says the person has no access to Prospects and names the dev's door, with no strip and no State roll. That is walk 4's side, closed in plain words, and it passes for an account with neither switch. Walk 4's own line, a person with Prospects and no Hiring who sees no State roll pill, is not made either, for the same lack of a sample.
 
 Picture: `/Users/williamdouglas/Library/Application Support/Claude/side-session-notes/local_3bab53e8-e0ac-4436-a7ba-6e86240a96a3/simulator-pics/411-sample-estimator-prospects-closed-light.png`
+
+## Run 24's walks on the live site (2026-12-06)
+
+Walked by `walking-2` on the live build at v2.9413.
+
+- Passed: walk 1 (Our own, at 1100 and 375, light and dark), walk 5 (Pulls at 375 in dark), walk 6 (the guide's *Check our own licenses* at 375, both themes).
+- Passed as far as a sample account shows: walk 4. The sample Estimator and Assistant land on the Dashboard with no State roll door.
+- Passed: Everyone with the person's sheet (v2.8390) at 1100 and 375 in light and dark: the search, seven chips 44 tall on a phone, fifty rows a page, the sheet's sections, and Escape shuts it.
+- Not made, by the card's own holds: walk 2 (**Use the state's date** writes on a real person's license), walk 3 (needs a named real account), and a note or **Leave off** on a row.
