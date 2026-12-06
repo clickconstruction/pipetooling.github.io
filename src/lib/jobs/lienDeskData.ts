@@ -4,6 +4,7 @@ import type { LienDeskItemRow, LienDeskNeedsYou, LienDeskQueue, LienNoticeMonthR
 import type { PromisedPayDate } from './billedExpectedPay'
 import type { LienAffidavitQueue, LienAffidavitRow } from './lienDeskAffidavits'
 import type { LienRetainageQueue, LienRetainageRow } from './lienDeskRetainage'
+import type { LienFiledDayRow } from './lienFiledDays'
 import type { LetterTwoStatus } from './lienLetterTwo'
 import type { OwnerCall } from './lienOwnerCall'
 import type { CustomerAddressRow, JobPropertyOwnerLike } from './lienProperty'
@@ -92,6 +93,8 @@ export type LienDeskData = {
   /** The affidavit kind (v2.3412): the § 53.052 window per job. */
   affidavits: LienAffidavitQueue
   affidavitRows: LienAffidavitRow[]
+  /** Each filed lien's last day to file, at any age (v2.9393): the suit day hangs on it where the rows above have none. The Lien desk's own read alone carries it. */
+  filedDays?: LienFiledDayRow[]
   /** The retainage kind (v2.3753): the § 53.057 window per job with recorded retainage. */
   retainage: LienRetainageQueue
   retainageRows: LienRetainageRow[]
