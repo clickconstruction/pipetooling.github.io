@@ -68,4 +68,8 @@ It ends with the four fence calls: a person in training writes nothing, a digita
 
 ## Applied
 
-Not yet. It is pushed with `bash scripts/db-push.sh` after its PR merges, and the types are regenerated in a `chore(types)` PR after that. This part is written at the push.
+Pushed on 2026-12-07 at 20:52 UTC with `bash scripts/db-push.sh` from the main clone at `34c3767807`, after #11043 merged at 20:50 UTC. The push carried this file and no other.
+
+Read back: `npm run check:migration-drift` read 1573 local files and 1573 remote versions, fully applied. The types regenerated from the linked database show the table with its eight columns and its one foreign key, and nothing else changed in them.
+
+Not read back: the two policies, the grants and the four fences, which only the bed has run. No row was written on prod.

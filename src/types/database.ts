@@ -6196,6 +6196,48 @@ export type Database = {
           },
         ]
       }
+      builder_name_answers: {
+        Row: {
+          answer: string
+          answered_at: string
+          answered_by: string
+          builder_key: string
+          id: string
+          name: string
+          other_key: string
+          other_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          answered_at?: string
+          answered_by: string
+          builder_key: string
+          id?: string
+          name?: string
+          other_key: string
+          other_name?: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          answered_by?: string
+          builder_key?: string
+          id?: string
+          name?: string
+          other_key?: string
+          other_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_name_answers_answered_by_fkey"
+            columns: ["answered_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       builders: {
         Row: {
           created_at: string
