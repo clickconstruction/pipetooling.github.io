@@ -3,10 +3,14 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import {
   CALL_ANSWERS,
   CALL_ANSWER_WORDS,
+  CALL_MARKET_SAY,
   callFailedWords,
   callLandsWords,
   callLeadRole,
   callLeadWords,
+  callMarketFailedWords,
+  callMarketWords,
+  callMarksMarket,
   callNoteWords,
   callRetryLabel,
   callSaveLabel,
@@ -28,8 +32,9 @@ import { StandingChip } from './BuilderPills'
 /**
  * One call, every job (punch list #465, step 3): the call's screen on a company's profile. Every open job
  * is a row with four answers. One press saves one call on the company's lead and an answer on each job
- * answered, and a job with no answer stays where it is. The rules are `builderCall.ts`, and every write
- * goes through a table the app already writes (`builderCallIo.ts`).
+ * answered, and a job with no answer stays where it is. A call with a job open to us also answers the name
+ * on Market's call list as Pursuing. The rules are `builderCall.ts`, and every write goes through a table
+ * the app already writes (`builderCallIo.ts`).
  */
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.78rem' }
 const card: CSSProperties = { border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: '12px 14px' }
@@ -48,7 +53,7 @@ const answerPress = (on: boolean, tall: boolean): CSSProperties => ({
 })
 
 /** What the last save did, said beside the press until an answer is pressed again. */
-type Saved = { words: string | null; lead: string | null; failed: string | null }
+type Saved = { words: string | null; lead: string | null; failed: string | null; market: string | null; marketFailed: string | null }
 
 export function BuilderCallCard({
   name,
@@ -92,7 +97,7 @@ export function BuilderCallCard({
     setGot((g) => pressAnswer(g, jobId, answer))
     setError(null)
     // A press after a clean save starts the next call. A press after a failed answer is still this call, and its reason stays.
-    setSaved((was) => (logged && was ? { words: null, lead: null, failed: was.failed } : null))
+    setSaved((was) => (logged && was ? { words: null, lead: null, failed: was.failed, market: null, marketFailed: null } : null))
   }
 
   const save = async () => {
@@ -100,12 +105,14 @@ export function BuilderCallCard({
     setSaving(true)
     setError(null)
     try {
-      const outcome = await runCall(steps, builderCallWriters({ name, role, userId: authUserId, todayYmd, permits, note: callNoteWords(jobs, got) }), logged)
+      const outcome = await runCall(steps, builderCallWriters({ name, builderKey: row.key, role, userId: authUserId, todayYmd, permits, note: callNoteWords(jobs, got) }), logged)
       const failedIds = new Set(outcome.failed.map((f) => f.jobId))
       setSaved({
         words: callSavedWords(name, steps.length - failedIds.size),
         lead: logged ? null : callLeadWords(outcome.made, deckWords),
         failed: callFailedWords(jobs, outcome.failed),
+        market: outcome.market ? callMarketWords(todayYmd) : null,
+        marketFailed: outcome.marketFailed ? callMarketFailedWords(outcome.marketFailed) : null,
       })
       // An answer that could not be kept stays lit, and the next press keeps it without a second call.
       setGot((g) => Object.fromEntries(Object.entries(g).filter(([jobId]) => failedIds.has(jobId))))
@@ -190,6 +197,23 @@ export function BuilderCallCard({
             )}
           </span>
         </div>
+        {/* Market's call list (the owner's answer of 2026-12-07): said before the save while a job is lit Open to us, and after it. */}
+        {saved?.market ? (
+          <div data-call-market="" style={{ fontSize: '0.8125rem' }}>
+            <ValueSentence text={saved.market} />
+          </div>
+        ) : (
+          !saved?.words && callMarksMarket(steps) && (
+            <div data-call-market="" style={muted}>
+              {CALL_MARKET_SAY}
+            </div>
+          )
+        )}
+        {saved?.marketFailed && (
+          <div data-call-market-failed="" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem' }}>
+            {saved.marketFailed}
+          </div>
+        )}
         {saved?.failed && (
           <div data-call-failed="" style={{ color: 'var(--text-red-700)', fontSize: '0.8125rem' }}>
             {saved.failed}

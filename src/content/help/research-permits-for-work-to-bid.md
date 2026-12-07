@@ -317,6 +317,8 @@ The line beside the save says what the save will do. Read it before you press.
 
 Press **Save the call and 2 answers**. The number counts the answers you pressed. One call is logged on the company's lead. A job that is open to us goes to **Pursuing**. A job that has a plumber is closed. A job that is not out to bid yet goes to **Investigating**. Its day to look again is two weeks out. A job with no answer stays where it is.
 
+A job that is open to us does one more thing. It takes the company off Market's call list, as **Pursuing**. The card says so before you save. Market may offer the company again in three months. A call with no job open to us leaves that list alone.
+
 **They are** says what kind of company this is. It picks the deck the lead is on. A lead of the same name is used again. One is made when there is none.
 
 Did an answer fail to save? It stays lit, with the reason in red. Press **Keep 1 answer** to try again. The call is not logged twice.

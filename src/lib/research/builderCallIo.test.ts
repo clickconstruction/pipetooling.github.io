@@ -13,6 +13,7 @@ const db = vi.hoisted(() => ({
   answers: {} as Record<string, { data?: unknown; error?: { message: string } | null }>,
 }))
 const verdicts = vi.hoisted(() => ({ recordVerdict: vi.fn() }))
+const marketIo = vi.hoisted(() => ({ recordCallAnswer: vi.fn() }))
 
 vi.mock('../supabase', () => {
   const from = (table: string) => {
@@ -51,19 +52,21 @@ vi.mock('../supabase', () => {
 })
 vi.mock('../companyOwner', () => ({ resolveCompanyOwnerUserId: vi.fn().mockResolvedValue('owner-1') }))
 vi.mock('./permitResearchIo', () => verdicts)
+vi.mock('./permitMarketIo', () => marketIo)
 
 import { CALL_LEAD_NOTE, builderCallWriters } from './builderCallIo'
 
 const permit = (id: string, over: Partial<ResearchPermitRow> = {}): ResearchPermitRow =>
   ({ id, city: 'Austin', zip: '78701', stage: 'applied', permit_number: `BP-${id}`, permit_type: 'Commercial building', project_name: null, work_type: 'New commercial', area_sf: 6200, address: '900 Tanner Row', filed_on: '2026-11-05', declared_value: 2_400_000, contact: 'Dana Whitlock, Sable Creek Construction', plumber: null, plumber_permit_on: null, verdict: null, verdict_reason_code: null, verdict_for_user: null, ...over }) as ResearchPermitRow
 const PERMITS = [permit('a'), permit('b', { verdict_for_user: 'u7' })]
-const make = (role: 'gc' | 'owner' = 'gc') => builderCallWriters({ name: 'Sable Creek Construction', role, userId: 'u1', todayYmd: '2026-12-04', permits: PERMITS, note: 'Called about 2 jobs. Open to us: 900 Tanner Row.' })
+const make = (role: 'gc' | 'owner' = 'gc') => builderCallWriters({ name: 'Sable Creek Construction', builderKey: 'sablecreekconstruction', role, userId: 'u1', todayYmd: '2026-12-04', permits: PERMITS, note: 'Called about 2 jobs. Open to us: 900 Tanner Row.' })
 const writes = () => db.asked.filter((a) => a.verb !== 'select')
 
 beforeEach(() => {
   db.asked.length = 0
   db.answers = {}
   verdicts.recordVerdict.mockReset().mockResolvedValue(undefined)
+  marketIo.recordCallAnswer.mockReset().mockResolvedValue(undefined)
 })
 
 describe('The lead', () => {
@@ -150,6 +153,19 @@ describe('An answer on a job', () => {
     await make().look('b')
     expect(writes()).toEqual([])
     expect(verdicts.recordVerdict).toHaveBeenCalledWith({ permitId: 'b', verdict: 'look', reason: 'Not out to bid yet, said on a call about all their jobs.', lookAgainOn: '2026-12-18', prospectId: null, userId: 'u1', forUserId: 'u7' })
+  })
+
+  it('a job open to us answers the name on Market’s call list as Pursuing, about that job and on the call’s lead', async () => {
+    await make().market('a', 'lead-7')
+    expect(writes()).toEqual([])
+    expect(verdicts.recordVerdict).not.toHaveBeenCalled()
+    // The row Market's own Pursue press appends: a quarter out, the city of the job, the lead and the permit.
+    expect(marketIo.recordCallAnswer).toHaveBeenCalledWith({ builderKey: 'sablecreekconstruction', answer: 'pursue', reason: 'Open to us, said on a call about all their jobs.', lookAgainOn: '2027-03-04', city: 'Austin', prospectId: 'lead-7', permitId: 'a' })
+  })
+
+  it('a refusal on Market’s call list is thrown with its reason', async () => {
+    marketIo.recordCallAnswer.mockRejectedValue(new Error('Failed to keep the answer: refused'))
+    await expect(make().market('a', 'lead-7')).rejects.toThrow('Failed to keep the answer: refused')
   })
 
   it('a job that left the page is refused in words, and nothing is written', async () => {
