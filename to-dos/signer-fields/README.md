@@ -2,7 +2,7 @@
 name: "Fields a signer fills in: a paper's builder places them, and an outside signer's details land on the paper and are offered to our records"
 number: 452
 group: close
-status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · not yet walked on the live site
+status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · the other doors built 2026-12-07 as v2.9439 (a roster person's own form) and v2.9443 (a site's ask), and the match for someone on no list the same day as v2.9441 · not yet walked on the live site
 summary: >
   The owner likes how a document tool he uses lets the builder of a contract place its signature
   fields, and wants ours to work that way and go further: the builder also places fields the
@@ -13,8 +13,8 @@ summary: >
   is one field layer for both: the same kinds, the same settings and the same walk for the signer,
   set in the sentences of a worded paper and drawn at a spot on a PDF. What the signer writes lands
   on the signed copy and is offered to our records, never saved over them.
-next: One sitting on ZZ Test rows: the four steps at the head of *How to verify*. Then what is left under *Where it stands*.
-size: L, built; left: the other doors that send a paper (S) and a match by email or phone for someone on no list (S)
+next: One sitting on ZZ Test rows: the four steps at the head of *How to verify*, and the looks of v2.9439, v2.9441 and v2.9443. Then what is left under *Where it stands*.
+size: L, built; left: the live walk
 blocker: None. An attorney's read of the paper's words comes before a real paper is sent, as for any paper.
 opinion: build — most of the engine exists in the Form Studio and the signing page, and the part the owner asked for, an outside signer's own details, is small on top of it
 ---
@@ -53,8 +53,8 @@ With all six on main the ask is whole: write an NDA in the Contract library, mak
 **Left to do.**
 
 1. **The live walk.** The four steps at the head of *How to verify*, on ZZ Test rows and a sink address.
-2. **The other doors that send a paper.** A person's row on People → Contracts and a site's **Ask every outside company on this site…** send a form with nothing filled in ahead for an outside party. The site's window is card #439's.
-3. **Someone on no list.** The card on the signed record sends them to **Add to a list**. A match by email, then by phone, was designed and is not built.
+2. ~~**The other doors that send a paper.**~~ **Built 2026-12-07.** A roster person's first send of a form shows **What they will be asked**, on People → Contracts and in **Send a paper** (v2.9439): the roster's own lines say so, and the rest can be filled in ahead. A site's **Ask every outside company on this site…** sends a form with what the company's record says filled in (v2.9443). Its window shows no list: nothing is typed there, and the fill is what the record knows.
+3. ~~**Someone on no list.**~~ **Built 2026-12-07 as v2.9441.** The card on the signed record looks for them on file by the email they wrote, then by the phone, names up to three matches, and ties the paper to one on a press. **Add to a list** stays beside it. Left unbuilt and said in the fragment: a company that only looks alike by name is not offered, and the details go to the record by the card's own **Add** press after the tie, not with it.
 4. **Not checked on prod, each to read in the first sitting:** that the controller's role may upload to the form templates bucket, and which of the office's roles each record's own policy lets write an address, a phone, an email and a title.
 5. **Not in this card:** our own signature (card #412), a second outside signer, a field inside a sentence, and a tax number, which stays on the W-9.
 
