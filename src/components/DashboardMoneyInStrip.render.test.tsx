@@ -233,6 +233,9 @@ describe('DashboardMoneyInStrip, wired', () => {
     const card = document.querySelector('[data-money-in-checks] [data-held-checks]')
     expect(card?.textContent).toContain('A check is at the bank.')
     expect(card?.querySelector('[data-held-check-choose]')).toBeTruthy()
+    // Inside Money in the card keeps its own frame and its own label: only the window draws it bare.
+    expect(card?.getAttribute('data-held-checks')).toBe('card')
+    expect(card?.querySelector('h3')?.textContent).toBe('Checks')
   })
 
   it('draws no Checks card inside with no check, and says why inside when the checks could not be read', async () => {
