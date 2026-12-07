@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import PeopleContractsTab from './PeopleContractsTab'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { TEMPLATE_TAG } from '../../lib/contracts/templateShelf'
 
 vi.mock('../../hooks/useAuth', async () => {
@@ -88,6 +88,7 @@ describe('People → Contracts: a packet keeps its templates (punch list #459)',
     renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
     // One paper is owed, not two: the template is not counted against the person.
     expect(await screen.findByText('1 unsent')).toBeTruthy()
+    await settle()
     fireEvent.click(screen.getByText('Pat Lee'))
     await screen.findByText('Safety rules')
     expect(screen.queryByText('Agreement starting words')).toBeNull()
@@ -95,8 +96,15 @@ describe('People → Contracts: a packet keeps its templates (punch list #459)',
 
   it('lists what each packet hands out, says the template stays, and assigns the paper in use alone', async () => {
     renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
-    fireEvent.click(await screen.findByText('Pat Lee'))
-    fireEvent.click(await screen.findByRole('button', { name: /Assign packets/ }))
+    // The tab reads six tables and draws again as each lands, so a node held across an await can be a stale one
+    // and a press on it does nothing (the merge queue's build of #10978, 2026-12-07). Wait for the reads to
+    // settle, then find and press in one tick.
+    await screen.findByText('1 unsent')
+    await settle()
+    fireEvent.click(screen.getByText('Pat Lee'))
+    await screen.findByRole('button', { name: /Assign packets/ })
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: /Assign packets/ }))
     const dialog = await screen.findByRole('dialog')
     expect(await within(dialog).findByText('Yard rules')).toBeTruthy()
     expect(within(dialog).queryByText(/Yard starting words/)).toBeNull()
