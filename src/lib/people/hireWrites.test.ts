@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HIRE_LINK_WORDS, hirePlan, inviteHireBody, type HireInput } from './hireWrites'
+import { HIRE_LINK_WORDS, hireDeadReason, hirePlan, inviteHireBody, type HireInput } from './hireWrites'
 
 const base: HireInput = {
   name: 'Ana Ruiz',
@@ -107,5 +107,20 @@ describe('hirePlan and the invite body, a link with no email (finding 988)', () 
   it('the words under the link name the person', () => {
     expect(HIRE_LINK_WORDS.after(' Ana Ruiz ')).toBe('No email went. Give this link to Ana Ruiz. They choose a password from it.')
     expect(HIRE_LINK_WORDS.after('')).toBe('No email went. Give this link to them. They choose a password from it.')
+  })
+})
+
+describe('hireDeadReason: a dead Hire says why (run 24’s remark on the Hire form)', () => {
+  it('names the first thing to mend, in the form’s own words', () => {
+    expect(hireDeadReason({ name: '  ', problems: ['A name is required.'], archivedMatch: false })).toBe('Type a name first.')
+    expect(hireDeadReason({ name: 'ZZ Test Hire', problems: [], archivedMatch: true })).toBe('Bring them back, or say this is someone else.')
+    const noWage = hirePlan({ ...base, name: 'ZZ Test Hire', hourlyWage: null }, { canInvite: true, canAccessPay: true, canAccessContracts: false, canSetSchedule: false }).problems
+    expect(hireDeadReason({ name: 'ZZ Test Hire', problems: noWage, archivedMatch: false })).toBe('An hourly wage is required — a pay row with no wage cannot be paid.')
+    // Two things wrong: the first is said, and the form's list holds the rest.
+    expect(hireDeadReason({ name: 'ZZ Test Hire', problems: ['Pick a start date.', 'Pick the workday start time.'], archivedMatch: false })).toBe('Pick a start date.')
+  })
+
+  it('says nothing when Hire can be pressed', () => {
+    expect(hireDeadReason({ name: 'ZZ Test Hire', problems: [], archivedMatch: false })).toBeNull()
   })
 })

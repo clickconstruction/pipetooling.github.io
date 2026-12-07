@@ -16,6 +16,7 @@ import {
   createHireLogin,
   HIRE_LINK_WORDS,
   INVITE_LINK_MISSING,
+  hireDeadReason,
   saveSalaryTemplate,
   upsertPayConfigRow,
   type HireInput,
@@ -250,6 +251,8 @@ export function HirePersonModal({
   }
 
   const nameField = input.name.trim()
+  // Why Hire is dead, said beside it; while a run is under way the press says *Hiring…* and needs no reason.
+  const deadReason = running ? null : hireDeadReason({ name: nameField, problems: plan.problems, archivedMatch: archivedMatch != null })
   const kindOptions: PersonKind[] = KINDS
 
   return (
@@ -491,11 +494,17 @@ export function HirePersonModal({
             </>
           ) : (
             <>
+              {/* A dead Hire says why, here beside it: the list of problems is up in the form, out of sight once the body scrolls. */}
+              {!started && deadReason ? (
+                <span id="hire-dead-reason" data-hire-dead-reason style={{ marginRight: 'auto', minWidth: 0, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
+                  {deadReason}
+                </span>
+              ) : null}
               <button type="button" style={BTN_QUIET} onClick={onClose} disabled={running}>
                 {started ? 'Close' : 'Cancel'}
               </button>
               {!started ? (
-                <button type="button" style={deskBtn(BTN_BLUE, running || plan.problems.length > 0 || !nameField || archivedMatch != null)} disabled={running || plan.problems.length > 0 || !nameField || archivedMatch != null} title={archivedMatch ? 'Bring them back, or say this is someone else.' : undefined} onClick={() => void run(null)}>
+                <button type="button" style={deskBtn(BTN_BLUE, running || deadReason != null)} disabled={running || deadReason != null} title={deadReason ?? undefined} aria-describedby={deadReason ? 'hire-dead-reason' : undefined} onClick={() => void run(null)}>
                   {running ? 'Hiring…' : `Hire ${nameField || ''}`.trim()}
                 </button>
               ) : null}

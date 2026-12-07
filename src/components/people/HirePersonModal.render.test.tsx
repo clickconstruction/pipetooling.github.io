@@ -125,3 +125,24 @@ describe('HirePersonModal, a link with no email (finding 988)', () => {
     expect(screen.queryByLabelText('The invite link')).toBeNull()
   })
 })
+
+describe('HirePersonModal, a dead Hire says why beside it (run 24’s remark)', () => {
+  it('names the first thing to mend at the press, and nothing once Hire can be pressed', async () => {
+    renderWithProviders(<HirePersonModal authUserId="u-dev" isDev={true} canAccessPay={true} canAccessContracts={false} canSetSchedule={false} onClose={vi.fn()} onHired={vi.fn()} />)
+    await settle()
+    const reason = () => document.querySelector('[data-hire-dead-reason]')?.textContent ?? null
+    expect(reason()).toBe('Type a name first.')
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'ZZ Test Dead Hire' } })
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'zz-test-dead@example.com' } })
+    // The pay rate is empty: the press is dead and says so, beside it and on hover.
+    const hire = screen.getByRole('button', { name: 'Hire ZZ Test Dead Hire' }) as HTMLButtonElement
+    expect(hire.disabled).toBe(true)
+    expect(reason()).toBe('An hourly wage is required — a pay row with no wage cannot be paid.')
+    expect(hire.title).toBe(reason())
+    expect(hire.getAttribute('aria-describedby')).toBe('hire-dead-reason')
+    fireEvent.change(screen.getByLabelText('Hourly wage'), { target: { value: '22' } })
+    expect(reason()).toBeNull()
+    expect(hire.disabled).toBe(false)
+    expect(hire.title).toBe('')
+  })
+})
