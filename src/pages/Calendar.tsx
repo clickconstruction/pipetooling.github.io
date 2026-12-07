@@ -11,6 +11,7 @@ import { bidFollowupCalendarItems, type BidFollowupCalendarItem } from '../lib/b
 import { loadBidFollowupRows } from '../hooks/useBidFollowupsDue'
 import { useAuth } from '../hooks/useAuth'
 import { useMatchMedia } from '../hooks/useMatchMedia'
+import { useEscapeKey } from '../hooks/useEscapeKey'
 import type { Database } from '../types/database'
 import { withSupabaseRetry } from '../utils/errorHandling'
 import { APP_CALENDAR_TZ } from '../utils/dateUtils'
@@ -268,6 +269,8 @@ export default function Calendar() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedDayForModal, setSelectedDayForModal] = useState<Date | null>(null)
+  // Escape closes the day's window as its Close press does (finding 995). The picked day under the month stays.
+  useEscapeKey(selectedDayForModal != null, () => setSelectedDayForModal(null))
   /** The day picked in the month grid on a phone, listed under the grid (punch list #487). Null lists today when it is in view. */
   const [phoneDayKey, setPhoneDayKey] = useState<string | null>(null)
   const phoneDayListRef = useRef<HTMLDivElement | null>(null)
