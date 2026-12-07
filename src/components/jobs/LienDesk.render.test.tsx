@@ -6428,7 +6428,7 @@ describe('LienDesk · serve the filed liens together (punch list #366)', () => {
 
   it('a lien past its suit day is not asked for its mailing: To do and the copies’ door leave it out (finding 1008)', async () => {
     const lapsed = { affidavitId: 'f-j651', jobId: 'j651', jobNumber: '651', bin: 'lapsed', suitYmd: '2026-09-20', daysLeft: -30, tone: 'quiet', note: '' } as unknown as LienFlow['lapsed'][number]
-    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed], releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0 }
+    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed], releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0, copiesToMail: 0 }
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={desk(['j650', 'j651'])} initialKind="next" liens={liens} />)
     await settle()
     // One lien still owes its copies, so its own row stands and nothing is folded for two.
