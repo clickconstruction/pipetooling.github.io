@@ -17,7 +17,7 @@ import { noticeDeadlineForMonth } from './lienDeadlines'
 import type { LienApprover } from './lienApprovalWait'
 import { earliestSendDay } from './lienSentAt'
 import { releaseHeldShort } from './lienPayoff'
-import { jobReleaseStanding } from './lienReleaseStanding'
+import { jobReleaseStanding, releasesHeldOffPath } from './lienReleaseStanding'
 
 /**
  * The Lien desk's view of a job, folded into the timeline kernel's input
@@ -309,6 +309,7 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
     releasedAt: releaseStanding.recordedYmd || null,
     releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
     releaseHeld: releaseStanding.state === 'saved' && releaseHeldShort(src.openBalance, releaseStanding.release?.fields),
+    releasesHeldElsewhere: releasesHeldOffPath(live, releaseStanding, src.openBalance),
     paid: src.openBalance <= 0,
     // The same two facts the Lien window's head reads, so the desk's path and the tab cannot disagree (finding 818).
     releaseWaits: src.releaseHold?.waits ?? null,
@@ -469,6 +470,7 @@ export function buildLienTimelineFromWindow(src: {
     releasedAt: releaseStanding.recordedYmd || null,
     releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
     releaseHeld: releaseStanding.state === 'saved' && releaseHeldShort(src.openBalance, releaseStanding.release?.fields),
+    releasesHeldElsewhere: releasesHeldOffPath(live, releaseStanding, src.openBalance),
     paid: src.openBalance <= 0,
     releaseWaits: src.releaseWaits ?? null,
     releaseNoPayment: src.releaseNoPayment ?? false,

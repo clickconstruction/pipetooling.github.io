@@ -86,6 +86,12 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     expect(held.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', words: 'saved Dec 1 · held' })
     expect(held.next).toMatchObject({ words: 'The release was made Dec 1. It is held. Do not sign it or record it yet.', act: { kind: 'release', label: 'Open the release of record ›' } })
     expect(held.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    // Two liens, the release saved on the first (finding 1013): the path follows the second, and its Release stop counts the held one.
+    const laterLien = filing({ id: 'a2', kind: 'affidavit', filed_at: '2026-07-21', served_at: '2026-07-23', recording_number: '2026-2' })
+    const firstRelease = { ...release, fields: { releasesFilingId: 'a' } }
+    const two = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, laterLien, firstRelease], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
+    expect(two.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', dateWords: 'when the payment is recorded', words: '1 saved on another lien · held', move: 'ours' })
+    expect(two.next.words).not.toContain('The release was made')
     // Let go with money open on a reason: not held.
     const letGo = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, { ...release, fields: { releasedUnpaidReason: 'Settled.' } }], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
     expect(letGo.steps.find((s) => s.kind === 'release')?.words).toBe('saved Dec 1 · record it at the county')

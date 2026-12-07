@@ -260,6 +260,12 @@ export interface LienTimelineInput {
    * and the press then say the hold and never *record it at the county*.
    */
   releaseHeld?: boolean
+  /**
+   * Saved releases on the job's other liens that the bills hold (finding 1013, `releasesHeldOffPath`). The path
+   * follows one lien. When that lien has no release and the bills owe, the Release stop counts these, so a held
+   * release is said whichever lien the path follows. Absent or 0 with none.
+   */
+  releasesHeldElsewhere?: number
   paid: boolean
   /**
    * The bills read paid by a check the bank has not cleared (v2.9092): the release waits, so the path does not say
@@ -556,6 +562,8 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
   const releasedAt = input.releasedAt ? input.releasedAt.slice(0, 10) : '' // tz-ok: a release filing's filed_at (date) or a day already on Chicago's calendar
   const releaseSavedAt = !releasedAt && input.releaseSavedAt ? input.releaseSavedAt.slice(0, 10) : '' // tz-ok: a day already on Chicago's calendar
   const releaseHeld = Boolean(releaseSavedAt && input.releaseHeld)
+  // A held release on another lien (finding 1013): read only where this lien has no release of its own and the bills owe.
+  const releasesHeldElsewhere = !releasedAt && !releaseSavedAt && !input.paid ? Math.max(0, Math.floor(input.releasesHeldElsewhere ?? 0)) : 0
 
   // 4 · § 53.057 retainage — before the affidavit; drawn undated until the contract-end date exists
   if (!filedAt) {
@@ -678,6 +686,9 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: clears, dateWords: clears ? lienDateWords(clears, todayYmd) : 'when the check clears', state: 'later', words: 'paid · waits for the check to clear', daysLeft: clears ? days(todayYmd, clears) : null, door: null })
     } else if (input.paid) {
       steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: '', dateWords: 'now', state: 'due', words: 'paid · file the release of record', daysLeft: 0, door: null })
+    } else if (releasesHeldElsewhere > 0) {
+      // This lien has no release, and another lien's saved release is held (finding 1013): the stop says so, as ours.
+      steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: '', dateWords: 'when the payment is recorded', state: 'later', words: `${releasesHeldElsewhere} saved on ${releasesHeldElsewhere === 1 ? 'another lien' : 'other liens'} · held`, daysLeft: null, door: null })
     } else {
       steps.push({ kind: 'release', key: 'release', cite: '', label: 'Release', date: '', dateWords: 'when paid', state: 'later', words: 'release of record', daysLeft: null, door: null })
     }
@@ -705,7 +716,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
 
   // Whose move each live step is (v2.3877).
   const paidBy: LienTimelineMove = input.isSub ? 'gc' : 'owner'
-  for (const s of steps) s.move = s.kind === 'release' && releaseSavedAt ? 'ours' : s.kind === 'release' && s.state === 'later' && input.paid && input.releaseWaits ? 'bank' : moveFor(s, input.paid, paidBy)
+  for (const s of steps) s.move = s.kind === 'release' && (releaseSavedAt || releasesHeldElsewhere > 0) ? 'ours' : s.kind === 'release' && s.state === 'later' && input.paid && input.releaseWaits ? 'bank' : moveFor(s, input.paid, paidBy)
 
   // Fold consecutive closed months into one node (v2.4111) — the strip draws `folded`; next and waitingOn read the unfolded steps.
   const folded = foldClosedNoticeSteps(steps)

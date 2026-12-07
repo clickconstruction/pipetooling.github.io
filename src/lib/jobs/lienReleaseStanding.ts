@@ -21,7 +21,7 @@
  * The app counts the days and does not judge the law.
  */
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
-import { releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffRelease } from './lienPayoff'
+import { releaseHeldShort, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffRelease } from './lienPayoff'
 import { releaseTargets } from './lienReleaseOfRecord'
 
 export type JobReleaseState = 'none' | 'saved' | 'recorded'
@@ -56,6 +56,16 @@ export function jobReleaseStanding<F extends FilingLike>(live: ReadonlyArray<F>)
   if (!release) return { state: 'none', lien: on?.affidavit ?? null, release: null, savedYmd: '', recordedYmd: '', instrument: '' }
   const recordedYmd = (release.filed_at ?? '').slice(0, 10)
   return { state: recordedYmd ? 'recorded' : 'saved', lien: on?.affidavit ?? null, release, savedYmd: calendarYmdInAppTzFromIso(release.created_at), recordedYmd, instrument: releaseOwnInstrument(release) }
+}
+
+/**
+ * How many saved releases the job's path is not on are held by bills that owe again (finding 1013). A job stands on
+ * one lien, so on a job with two the path can follow the lien with no release while the other lien's release sits
+ * saved and held. The path's Release stop counts those, so the hold is said whichever lien the path follows.
+ * `releaseHeldShort` is the rule, the one the tab, the run and Payoffs share. A recorded release is never held.
+ */
+export function releasesHeldOffPath<F extends FilingLike>(live: ReadonlyArray<F>, standing: Pick<JobReleaseStanding<F>, 'release'>, open: number): number {
+  return live.filter((f) => f.kind === 'release_of_record' && !(f.filed_at ?? '').slice(0, 10) && f.id !== standing.release?.id && releaseHeldShort(open, f.fields)).length
 }
 
 /** A stop window's line for the release: *Released Dec 3* once the county's day is kept, *Saved Dec 2 · not yet recorded at the county* until then. */
