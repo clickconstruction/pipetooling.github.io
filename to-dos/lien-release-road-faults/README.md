@@ -2,7 +2,7 @@
 name: "The release road: every fault found on the way to releasing a paid lien, and the ones left to mend"
 number: 479
 group: ready
-status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 2 is built (v2.9195) · step 3 is built (v2.9216) · step 4 is built (v2.9219, v2.9238) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 8 is built and its migration is pushed (v2.9240, 2026-12-03 06:46 UTC) · step 10 is built (v2.9229, v2.9239) · step 11 is built (v2.9230) · step 12 is built (v2.9232) · step 13 is built (v2.9234) · the owner answered the three calls on 2026-12-02 · step 7 is built (v2.9255, v2.9260) · step 14 is measured and closed with no build · step 9 is built (v2.9269), with the owner's call of 2026-12-03 on two liens of one job
+status: asked 2026-12-02 (UTC) by the owner · the road read in the code and walked once on a ZZ Test lien the same day · the five mends that were in open PRs are on main · step 1 is built (v2.9190) · step 2 is built (v2.9195) · step 3 is built (v2.9216) · step 4 is built (v2.9219, v2.9238) · step 5 is built (v2.9222) · step 6 is built (v2.9224) · step 8 is built and its migration is pushed (v2.9240, 2026-12-03 06:46 UTC) · step 10 is built (v2.9229, v2.9239) · step 11 is built (v2.9230) · step 12 is built (v2.9232) · step 13 is built (v2.9234) · the owner answered the three calls on 2026-12-02 · step 7 is built (v2.9255, v2.9260) · step 14 is measured and closed with no build · step 9 is built (v2.9269), with the owner's call of 2026-12-03 on two liens of one job · walked on ZZ Test liens on the live site 2026-12-07 by the walker of run 26: v2.9422, v2.9423, v2.9429 and v2.9431 passed · the faults that walk met mended the same day and their looks passed (findings 1004, 1005, 1006 and 1013: v2.9463, v2.9465, v2.9464, v2.9471) · not seen: v2.9435's figure and the Board's *release held* chip · finding 1007, a bank confirmation that counts for the next check, is a call for the person and nothing is built for it
 summary: >
   The owner asked for help releasing a paid lien and printing its release, and for every bug on
   the way. One thread read the road in the code and found fourteen faults, findings 808 to 821.
@@ -12,7 +12,7 @@ summary: >
   the most serious first. Two can mislead on a real lien today. On a job with two liens the
   county's stamp can land on the wrong release. And a release that is only saved already reads
   Released.
-next: Take the looks on the live site, on ZZ Test liens. Every step is built, and step 9 is the last to merge.
+next: The person's call on finding 1007, under *Run 26's walk*: a bank confirmation given for one check counts for the next check on the same lien, so a release reads owed before the second check clears. Nothing is built for it. Then the owner's own look at the refused void. The walker's looks passed on 2026-12-07, and what was not seen is listed in the same section.
 ask: owner · look · A look at the refused void on a ZZ Test lien: the window, its Take me there press, and the way back to the affidavit.
 size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: none to build
 blocker: None to build. Step 8's migration is pushed and step 7 is on main. The looks are left.
@@ -252,3 +252,13 @@ The owner answered questions 1 to 4 on 2026-12-07: build the picks. Question 5 h
 5. **A saved release held because the job owes again.** The owner's answer: *Read the hold*. Built as v2.9423 (finding 985).
 
 Questions 2 and 3 owe one look each on the live build.
+
+## Run 26's walk (2026-12-07)
+
+Walked by the browser walker of run 26 on the live site, on two ZZ Test jobs of its own with liens recorded by hand, both deleted after.
+
+- **Passed:** v2.9429 (with copies owed and no payment, the copies and their day come first), v2.9431 (Payoffs names a job's open amount once under a place), v2.9423 (a release saved and then held reads held on the tab, on Payoffs and on the place's line) and v2.9422 (a payment taken off takes its unsent paid emails off the queue).
+- **Not seen:** v2.9435's figure, since a lien recorded by hand carries no amount for a stack's row to draw. The Board's *release held* chip, since the test job sat in another lane. v2.9432 cannot be walked: it needs five failed sends.
+- **Four faults the walk met, each mended and passed the same day.** Two lines of a place counted a job's open amount once for each lien (finding 1004, v2.9463). A stack called two liens on one job two jobs (finding 1005, v2.9465). The Lien window's steps still said to record a held release (finding 1006, v2.9464). The **Release** stop did not count a held release on the job's other lien (finding 1013, v2.9471).
+- **Finding 1007, asked of the person and not answered yet. Nothing is built.** A check was recorded and its funds confirmed. The payment was removed, and a second check was typed and never confirmed. Payoffs read at once that the check had cleared and the release was owed, with **Make the release ›** live. The confirmation is kept on the lien and names no payment. The mend's pick: a confirmation names the payment it was given for and stops counting when that payment is gone.
+- **One paid email went out by mistake.** The walk's first test payment stood when the sender ran, so one *paid in full* email about the ZZ Test job reached the staff list. The walker then paid only through a script that refuses near a sender's run.

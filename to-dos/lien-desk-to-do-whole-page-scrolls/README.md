@@ -2,7 +2,7 @@
 name: "Lien desk To do: the whole page scrolls, on a tall screen too"
 number: 462
 group: waiting
-status: asked 2026-12-01 by the owner with a picture · measured on the live desk the same day · the card and the mock-up written · the owner's answer to the one call the same day, the Payoffs line and the tab row stay · step 1 built 2026-12-02 (v2.9152): one page on every screen · step 2 built the same day (v2.9155): the window stays still · left: the clean-up after a few days of use (step 3)
+status: asked 2026-12-01 by the owner with a picture · measured on the live desk the same day · the card and the mock-up written · the owner's answer to the one call the same day, the Payoffs line and the tab row stay · step 1 built 2026-12-02 (v2.9152): one page on every screen · step 2 built the same day (v2.9155): the window stays still · left: the clean-up after a few days of use (step 3) · measured again on the live desk 2026-12-07 by the walker of run 26, reads only, a pass
 summary: >
   On a tall screen the Lien desk's To do view holds the Board in place and scrolls only the list
   under it. The owner does not like this and wants to scroll the whole page with nothing locked at

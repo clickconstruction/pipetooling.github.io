@@ -2,7 +2,7 @@
 name: "Lien window: a tab for the retainage notice"
 number: 486
 group: close
-status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`) · to *does the page stand as drawn, with its four picks?* the owner typed "this is good for now" · the doors are built to the page (v2.9298) and its one migration is pushed · later looks found three more faults, each mended: a county's name said twice (finding 877, v2.9301, its look passed 2026-12-04), the Pipeline row's chip one save behind (finding 878, v2.9304) and the window not coming back after a save in Edit Job (finding 879, v2.9305)
+status: found 2026-12-02 on a walk (finding 848) · the owner picked the reading tab with a door on 2026-12-03, as a card with a drawing first · drawn 2026-12-03 · the owner answered the drawing's three calls the same day, each as picked · built (v2.9276) · the live look of 2026-12-03 saw the tab third and its words right, and found the doors' circle (finding 873) and a window one save behind (finding 874) · finding 874 is mended (v2.9295) · the owner answered finding 873's two sheets on 2026-12-03, then asked to see the doors drawn before anything is built · drawn the same day (`doors.html`) · to *does the page stand as drawn, with its four picks?* the owner typed "this is good for now" · the doors are built to the page (v2.9298) and its one migration is pushed · later looks found three more faults, each mended: a county's name said twice (finding 877, v2.9301, its look passed 2026-12-04), the Pipeline row's chip one save behind (finding 878, v2.9304) and the window not coming back after a save in Edit Job (finding 879, v2.9305) · finding 878's and finding 879's looks passed 2026-12-06 in run 24 · finding 873's looks 9 and 10 passed 2026-12-07 on a ZZ Test job, as the sample controller and as a ZZ Test primary · three faults those looks met mended the same day and their looks passed (findings 1002, 1003 and 1011: v2.9461, v2.9462, v2.9466, v2.9470), the *Nothing due yet.* band of the last not seen, since no ZZ Test job fits it
 summary: >
   A retainage row on the Lien desk has a door named Lien window. The window has no tab for a
   retainage notice, so the door opens it on the Demand letter. A person who pressed the door on
@@ -11,7 +11,7 @@ summary: >
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
   and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
   took each pick, and it is built.
-next: The looks of findings 878 and 879 on a ZZ Test job, and finding 873's looks 9 and 10. Then the owner looks at the live tab on a ZZ Test job, with its doors, and says whether the strip's two seconds after a save are built or left.
+next: The owner looks at the live tab on a ZZ Test job, with its doors, and says whether the strip's two seconds after a save are built or left. Every walker's look has passed: findings 878 and 879 on 2026-12-06, and finding 873's looks 9 and 10 on 2026-12-07, under *Run 26's looks*.
 ask: owner · look · Look at the live Retainage tab on a ZZ Test job: each door lands where its words say.
 size: S, built; left: the looks
 blocker: None to build. The looks, then the owner's look and one call (the strip's two seconds, under *Found on the live look*).
@@ -124,3 +124,13 @@ The tab itself was client only. The doors' mend (v2.9298) added one read-only fu
 
 - Moving the notice's draft, approval, print or mail record into the window. That was reading (b), and the owner picked (a).
 - The window's chosen tab has no `aria-selected` (finding 849). That is a small mend of its own.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, on a ZZ Test job of its own, deleted after.
+
+- **Finding 873's look 9 (v2.9298): a pass.** As the sample controller the Retainage tab read as it does for the office, with retainage held and with none recorded. **Set the retainage held ›** opened Edit Job on the retainage box, and the Lien window came back on **Retainage** after the save.
+- **Look 10: a pass.** As a ZZ Test primary, the one role outside the office that opens the window, the tab drew its words in five states and no door at all.
+- **Finding 1002, mended in v2.9462 and v2.9466, both looks a pass.** On a ZZ test job the tab offered the desk's door to someone whose desk leaves test jobs out, and the desk then said the job was not on its list. The tab and the band now draw no door there, and the band says the desk leaves test jobs out.
+- **Finding 1003, mended in v2.9461, its look a pass.** The window's band offered the desk's door to a primary, who has no Lien desk. It now reads *The office does this step on the Lien desk.*
+- **Finding 1011, mended in v2.9470, its look a pass on the half seen.** The band leads with the retainage notice when one is owed. The *Nothing due yet.* band was not seen, since no ZZ Test job has a notice month still running and no retainage due. Tests hold that half.

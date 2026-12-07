@@ -2,7 +2,7 @@
 name: "A feature-complete contract editor: the words first, read as the signer reads them, blanks, what a save changes, who signed each version, templates, and a phone"
 number: 459
 group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 to 4 and finding 667's mend merged 2026-11-30 (steps 3 and 4 as one PR, #10481; the mend as #10483) · step 5's first part, words kept on the computer for a paper's Edit form, built 2026-12-04 as v2.9314 · step 5's second part, the save held when the paper was saved again and the save with no signal, built the same day as v2.9318 · step 6, the template shelf, built the same day as v2.9319, in the library's own list and form · the packet that keeps its templates built 2026-12-07 as v2.9445 · steps 7 to 12 are not started
+status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 to 4 and finding 667's mend merged 2026-11-30 (steps 3 and 4 as one PR, #10481; the mend as #10483) · step 5's first part, words kept on the computer for a paper's Edit form, built 2026-12-04 as v2.9314 · step 5's second part, the save held when the paper was saved again and the save with no signal, built the same day as v2.9318 · step 6, the template shelf, built the same day as v2.9319, in the library's own list and form · the packet that keeps its templates built 2026-12-07 as v2.9445 · the looks of v2.9314, v2.9318, v2.9319 and v2.9445 made on a ZZ Test paper on the live site 2026-12-07 by the walker of run 26, all a pass · a fault that walk met, Unassign deleting a form that was out for signature, mended the same day (finding 1000, v2.9459), its look a pass · steps 7 to 12 are not started
 summary: >
   The Contract library is strong on the record: every version, what changed between two, which copy
   carries which words. It is weak on the writing. The words are a bare box at the foot of a long form.
@@ -14,7 +14,7 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: Step 7, the editor as its own page, which is a lane of its own. The looks of v2.9314, v2.9318, v2.9319 and v2.9445 on a ZZ Test paper are owed. Step 5 leaves the Add form's words, which are not kept on the computer yet. Step 6 leaves the pick lists outside the library, which still list a template.
+next: Step 7, the editor as its own page, which is a lane of its own. One commit for it, a pure move of the Edit form, is pushed on the branch `papers/459-editor-page` with no PR. Step 5 leaves the Add form's words, which are not kept on the computer yet. Step 6 leaves the pick lists outside the library, which still list a template. The looks of v2.9314, v2.9318, v2.9319 and v2.9445 passed on 2026-12-07. One call on Unassign waits on the person, under *Run 26's looks*.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 7 to 12 (M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
 ver: v2.9056 · 9058 · 9061 · 9063 · 9065 · 9074 · 9080 · 9083 · 9314 · 9318 · 9319
@@ -294,3 +294,12 @@ The owner answered on 2026-12-07: build the picks.
 
 1. **Step 5's Escape road.** The app is right as it stands, and the step above now says what it does.
 2. **Close without saving shuts the whole Contract library window.** Left as it is.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, on a ZZ Test paper and a ZZ Test person of its own.
+
+- **v2.9314, v2.9318 and v2.9319: all a pass.** Words kept on the computer for a paper's Edit form, the save held when the paper was saved again, and the template shelf.
+- **v2.9445, the packet that keeps its templates: a pass.** No copy of the template landed on the person's list, and the Assign packets window said *1 template stays in the library.*
+- **Finding 1000, mended in v2.9459, its look a pass.** **Unassign** on a packet deleted a person's form that was out for signature, and asked nothing. It now keeps every paper that is out and says so.
+- **Asked of the person, not answered yet.** Should Unassign also clear a never-sent paper of words, behind a confirm that names what goes and what stays? The mend's pick is yes, on the person's word, since it deletes more than today.

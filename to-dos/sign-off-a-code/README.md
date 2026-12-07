@@ -2,7 +2,7 @@
 name: "Sign off a QR code: a Leader shows a code, the person across from them signs on their own phone, and the Leader sees it land"
 number: 458
 group: ready
-status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · step 4 built, v2.9071, with no screen of its own · step 5 built, v2.9073 · step 6 built, v2.9078 and v2.9082 · none of steps 1 to 3 has been pressed on the live site by a person yet
+status: asked 2026-11-30 (UTC), in run 14 · read in the code the same day · drawn as a canvas of sixteen artboards, critiqued and redrawn as D the same day · the person picked D the same day and said to build all of it, A0 first · step 1 built, v2.9051 · step 2 built, v2.9054, pushed and deployed 2026-11-30 · step 3 built, v2.9064 · step 4 built, v2.9071, with no screen of its own · step 5 built, v2.9073 · step 6 built, v2.9078 and v2.9082 · none of steps 1 to 3 has been pressed on the live site by a person yet · walked on ZZ Test rows on the live site 2026-12-07 by the walker of run 26, each a pass: **Show the signing link** and its window, the code a person shows on a job (v2.9071, v2.9073, v2.9078) and the printed code (v2.9112, v2.9126, v2.9136) · three faults the printed code's walk met mended the same day and their looks passed (findings 1014, 1015 and 1016: v2.9472, v2.9473, v2.9474)
 summary: >
   A Leader standing with a sub or a vendor wants one press that puts a QR code on the screen. The other
   person scans it, says who they are, reads the paper and signs on their own phone. The Leader sees
@@ -13,7 +13,7 @@ summary: >
   and a refined third. A is a code for one person the Leader named. B is a code anyone at the table can
   use. D is B made safe: one press from the job, a code that lives only while it is shown, a name that
   lands while the person still stands there, and a way to sign with no signal.
-next: The looks on the live site that are not made yet. The press that emails a signed copy wants an inbox the owner names, and the printed code wants a real camera. The faults of a first scan are card #471.
+next: The press that emails a signed copy wants an inbox the owner names, and the printed code wants a real camera. One call on a full printed code's page waits on the person, under *Run 26's looks*. The walker's looks passed on 2026-12-07. The faults of a first scan are card #471.
 ask: anyone · walk · Press Show the signing link on a ZZ Test paper that waits, scan the code with a phone, and watch the line.
 size: L as a train of seven (S · S · M · M with a migration · M · M · S); left: the looks alone (S)
 blocker: Nothing on prod. person-paper-pdf is deployed at version 11 and signing-code at version 5, moved on 2026-12-02 by cards #457 and #471. The look of the signed-copy press needs an inbox the owner names.
@@ -389,3 +389,14 @@ a list**. Read the nine roles: only the four that send a paper see the press.
 ## Run 24's look at step 3 (2026-12-06)
 
 **Show a code to scan** from the Send window (v2.9064) passed on the live build at v2.9413, walked by `walking-2` on a ZZ Test paper for a typed ZZ Test signer, with nothing emailed. The window drew the code, *Waiting* and **Copy the link**. The link opened signed out at 375 turned the window to *Opened* inside seven seconds. **Take back**'s confirm named the paper and the signer, the line went, and the link then read *This link no longer works.* Nothing was signed. One row stands that no press deletes: the contact the window made for the typed signer, a ZZ Test name, listed in the walker's note.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, on a ZZ Test job, a ZZ Test supply house's rep and a ZZ Test form, under View as the sample controller where a role was needed.
+
+- **Show the signing link: a pass.** The press asks before it makes a new link. The window draws the code and *Waiting*. Within seconds of the link being opened, signed out at 375 wide, the window read *Opened* with the rep's name and the line read *viewed, not signed*. **Take back** asked first, and the link stopped working.
+- **The code a person shows on a job (v2.9071, v2.9073, v2.9078): a pass on every line walked.**
+- **The printed code (v2.9112, v2.9126, v2.9136): a pass.** A walk-up took a paper off a printed code, and the list, the take-back and **End** each read right.
+- **Three faults that walk met, each mended and passed the same day.** **Code to print** named a paper a code cannot carry where no paper was picked (finding 1014, v2.9472). *Printed signing codes* did not read again by itself (finding 1015, v2.9473; a real tab switch was not seen, since a headless browser never hides a tab). A full code's page told a stranger to ask *the person who showed it*, where a printed sheet has nobody showing it (finding 1016, v2.9474, which names the maker).
+- **Asked of the person, not answered yet.** Should a full printed code's page say *full* when it opens, keeping the name box for someone already mid-paper? The mend's pick is yes. It costs a change to the function that opens a code, and one deploy.
+- **Still not seen by anyone:** the press that emails a signed copy, and a scan by a real camera.

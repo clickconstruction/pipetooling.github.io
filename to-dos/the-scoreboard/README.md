@@ -2,7 +2,7 @@
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
 group: close
-status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search · step 3's tab built 2026-12-04 (v2.9329), second in the Bridge's row, with no place on it yet · step 4's table and its writer built 2026-12-07 (v2.9434) · step 4's screen built 2026-12-07 (v2.9440), the third tile, the places moved and the pill on the tab
+status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search · step 3's tab built 2026-12-04 (v2.9329), second in the Bridge's row, with no place on it yet · step 4's table and its writer built 2026-12-07 (v2.9434) · step 4's screen built 2026-12-07 (v2.9440), the third tile, the places moved and the pill on the tab · all four looks made on the live site 2026-12-07 by the walker of run 26: looks 1, 2 and 4 passed, and look 3 passed as far as it can be read with no name of ours on Settings → Company · the person's yes the same day to filling November's row from the permits held, not started
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -12,7 +12,7 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: The looks. All four steps are built (v2.9440). Owed: a look at the third tile, the pill on the tab and the row's count against the page, and a name of ours on Settings → Company, which the owner adds.
+next: A name of ours on Settings → Company, which the owner adds. Until then no place, no pill on the tab and no *Moved* can be read. Then November's row, filled from the permits held so *Moved* reads from day one: the person said yes on 2026-12-07 and it is not started. All four steps are built (v2.9440), and the looks passed on 2026-12-07 as far as they can be read without a name.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held

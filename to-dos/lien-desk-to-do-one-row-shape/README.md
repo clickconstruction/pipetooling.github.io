@@ -2,7 +2,7 @@
 name: "Lien desk To do: one row shape, and every row says its paper and why it is here"
 number: 460
 group: ready
-status: asked 2026-11-30 · the owner's yes to every pick the same day and to the four later calls on 2026-12-01 · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) and on a phone (v2.9120) · the kernel that writes each row's sentence (v2.9104) · the tab counts only rows with a press (v2.9114) · the door to the Lien window (v2.9131) · the row's sentence on a computer and a phone (v2.9134, v2.9137) · the press words (v2.9168) · the paper's words on the chip (v2.9335) · Start here above To do (v2.9343) · no dots on a computer's row (v2.9346) · Date leads with the rows by the day, under Start here (v2.9337) · left: the rest of the clean-up
+status: asked 2026-11-30 · the owner's yes to every pick the same day and to the four later calls on 2026-12-01 · built: one press size, heads that say their paper, the kernel for the two views (v2.9090, v2.9091, v2.9093) · To do by what you do on a computer (v2.9094) and on a phone (v2.9120) · the kernel that writes each row's sentence (v2.9104) · the tab counts only rows with a press (v2.9114) · the door to the Lien window (v2.9131) · the row's sentence on a computer and a phone (v2.9134, v2.9137) · the press words (v2.9168) · the paper's words on the chip (v2.9335) · Start here above To do (v2.9343) · no dots on a computer's row (v2.9346) · Date leads with the rows by the day, under Start here (v2.9337) · the clean-up done (v2.9437) · Date with the rows on top seen on the live site 2026-12-07 by the walker of run 26, as the dev, the leader and the office, at 1280 and at 375, a pass · left: what step 6 of Left to do names after it
 summary: >
   The owner does not like how everything on the Lien desk's To do page is a different size, and
   cannot tell at first glance where things fit: *Window closed* does not say whether it is a lien
@@ -16,7 +16,7 @@ summary: >
   a computer and a phone both read To do by what you do, the tab counts only the rows with a
   press, and the kernels that sort the list both ways and write each row's sentence are built.
   The rest is in Left to do, and no call is open.
-next: A look at Date with the rows on top is owed. The clean-up is done (v2.9437). What is left is named under step 6 of Left to do.
+next: What is left is named after step 6 of Left to do: the rows at risk are not lifted to a section's top, and a phone has no folds. Each is a build, not a look. The clean-up is done (v2.9437), and the look at Date with the rows on top passed on 2026-12-07.
 size: L as a train of twelve (S · S · M · M · S · S · M · S · M · S · M · S); left: the leftovers of steps D and E under Left to do
 blocker: Nothing. Every call is answered.
 ver: v2.9090 · 9091 · 9093 · 9094 · 9104 · 9114 · 9120 · 9131 · 9134 · 9137 · 9168 · 9335 · 9337 · 9343 · 9346 · 9394 · 9437
