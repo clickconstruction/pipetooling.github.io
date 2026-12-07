@@ -307,7 +307,13 @@ describe('the site (punch list #439)', () => {
     expect(agreementsSiteAsked({ keys: ['118 old quarry trail sampleton tx'] })).toBe(true)
     expect(agreementsNarrowed({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } })).toBe(true)
     expect(agreementsNarrowed({ kind: 'all', state: 'live', typed: '', site: null })).toBe(false)
-    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    // A site alone names the site and the press that undoes the pick: no filter was set by hand.
+    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: '', site: { keys: ['k'] } })).toEqual({ main: 'No paper is on file for this site.', next: 'Clear the site', tail: '' })
+    expect(plainWordsFailures('No paper is on file for this site. Clear the site')).toEqual([])
+    // A chip or a search beside the site keeps the filters' words: the press clears them all.
+    expect(agreementsEmptyWords({ kind: 'outside', state: 'live', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    expect(agreementsEmptyWords({ kind: 'all', state: 'ended', typed: '', site: { keys: ['k'] } }).next).toBe('Clear the filters')
+    expect(agreementsEmptyWords({ kind: 'all', state: 'live', typed: 'harbor', site: { keys: ['k'] } }).next).toBe('Clear the search')
   })
 
   it('reads the site’s three columns with every line', () => {
