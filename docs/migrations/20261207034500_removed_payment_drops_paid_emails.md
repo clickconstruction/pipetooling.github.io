@@ -15,7 +15,7 @@ No table changes. Two new trigger functions and two new triggers. No existing fu
 - **Taking off a job's last payment drops both kinds.** The remove verb turns the job back to billed in the same call, so the second trigger fires behind the first.
 - **One payment of several taken off deletes nothing here.** The queued row may be another payment's. The sender's check of v2.9421 judges it when the timer runs.
 - **A job that still reads paid keeps its `paid_in_full` row.** That email is still true.
-- **Only unsent rows go** (`sent_at IS NULL`). A row that was sent, skipped or superseded stays as the record. Ready to Bill rows are never touched.
+- **Only unsent rows go** (`sent_at IS NULL`). A row that was sent, skipped or superseded stays as the record. Since [20261207053800](./20261207053800_out_of_tries_paid_emails_stay.md) a row that ran out of tries (`attempts` at 5) stays too. Ready to Bill rows are never touched.
 
 ## Who may call what
 
