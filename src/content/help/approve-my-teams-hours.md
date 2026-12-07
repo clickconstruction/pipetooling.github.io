@@ -107,6 +107,8 @@ What the person typed at clock out shows under the labels. The note starts with 
 
 A session on the office job says {{chip:gray|Bids · 9}} where the job was. Hover over those words to read the job. The hours stay on that job for pay and for cost.
 
+The small window a pending chip opens on the grid shows the day's bids too. A session on the office job says {{chip:gray|Bids · 2}} beside the job's name. The labels sit under that line. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid. Everything else in the window works as before.
+
 The sizes are rough, so never bill by them. The office and people with payroll access see the labels. A crew lead sees the hours without them.
 
 ## Everywhere else you can approve

@@ -2,7 +2,7 @@
 name: "People → Hours: a day's bids in the week grid and the Pending window"
 number: 488
 group: ready
-status: not built · asked 2026-12-07 (UTC) by the owner after a mock-up in chat · the card and the mock-up written the same day · nothing in `src/` is touched
+status: asked 2026-12-07 (UTC) by the owner after a mock-up in chat · the card and the mock-up written the same day · the one call answered the same day with the pick, no · step 1, the Pending window, is v2.9433 · step 2, the week grid's strip and the total's line, is not built
 summary: >
   People → Hours draws a day's bids in two places today: the folded Sessions list, and the day
   editor behind View in My Time. The week grid's day cells and the Pending window say nothing of
@@ -10,8 +10,9 @@ summary: >
   card adds a thin strip of the bids' colours to a day's cell, one muted line in the week's total
   and the bids' labels in the Pending window. Nothing on the page is taken away or moved. Only a
   day whose list was kept shows bids, as everywhere else.
-next: The owner answers the one call below, or the build goes ahead on its pick. Then one client-only PR, kernels first.
-size: S as one client-only PR, no migration
+next: Build step 2, the strip in a day's cell and the line in the week's total. Then the look on the live site with a ZZ Test person who works on bids.
+size: S as two client-only PRs, no migration
+ver: v2.9433
 blocker: Nothing.
 opinion: build — the kept rows are read on this page already for the Sessions list, and the two places the office looks first are the two that do not show them
 ---
@@ -86,7 +87,7 @@ marked "not kept"?**
 - Yes. The office would see something on every day, at the cost of showing a guess beside the
   hours it approves.
 
-Not decided and not built. The owner answers it.
+**Answered on 2026-12-07 with the pick: no.** The managing session of run 25 put the pick to the person, who opened the build on it. A day whose list was not kept shows nothing.
 
 ## How to verify (what a walker looks at)
 
@@ -106,7 +107,9 @@ Signed in as an office role, on People → Hours, with a ZZ Test person who work
 
 ## Where it stands
 
-Not built. The card and its mock-up only (2026-12-07 UTC). The one call above is open, with its pick.
+- **Step 1, the Pending window: built as v2.9433** (2026-12-07). The window says *Bids · N* beside the office job's words and draws the labels, from one read the page makes for the window and the Sessions list together. The window shows the labels alone: no sentence and no bar, as the mock-up drew it.
+- **Step 2, the week grid's strip and the total's line: not built.**
+- The look on the live site is owed for each step.
 
 ## What this card leaves alone
 

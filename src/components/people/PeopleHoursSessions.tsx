@@ -10,7 +10,7 @@ import { CollapsibleSection } from '../CollapsibleSection'
 import { approveClockSessions, heldFromApproveResult } from '../../lib/approveClockSessions'
 import { describeHeld, typedStampsVersion } from '../../lib/clock/typedHours'
 import { useTypedStamps } from '../../hooks/useTypedStamps'
-import { useSessionsBidDay } from '../../hooks/useSessionsBidDay'
+import { useSessionsBidDay, type SessionBidDay } from '../../hooks/useSessionsBidDay'
 import { bidLabelsSearchText } from '../../lib/clock/bidDayLabels'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { EmptyState, type EmptyStateWords } from '../EmptyState'
@@ -53,7 +53,15 @@ export interface PeopleHoursSessionsProps {
   reloadHours: () => void
   rejectedSectionOpen: boolean
   onToggleRejected: () => void
+  /**
+   * The bids of each day, read by the page (punch list #488): People → Hours reads them once for this list and for
+   * the Pending window together. Left out, the list makes the read itself.
+   */
+  bidDayOf?: (sessionId: string) => SessionBidDay | undefined
 }
+
+/** Handed to the hook in place of the lists when the page has made the read: no session, so no read. */
+const NO_SESSIONS: ClockSessionRow[] = []
 
 // Empty words (punch list #184, sweep C): each list's own state when nothing is in it.
 /** Nobody clocked in is a fact, not a gap: the next lists sit right under it. */
@@ -83,6 +91,7 @@ export function PeopleHoursSessions({
   reloadHours,
   rejectedSectionOpen,
   onToggleRejected,
+  bidDayOf: bidDayOfPage,
 }: PeopleHoursSessionsProps) {
   // The bids of each day as labels (punch list #469): one read for the three lists together, before any search, since
   // a person's whole day says which bid fell in which session. A rejected session keeps its note as it was written.
@@ -91,7 +100,8 @@ export function PeopleHoursSessions({
     () => [...activeClockSessions, ...pendingApprovalClockSessions, ...approvedClockSessions],
     [activeClockSessions, pendingApprovalClockSessions, approvedClockSessions],
   )
-  const bidDayOf = useSessionsBidDay(bidDaySessions, prefixMap)
+  const bidDayOfOwn = useSessionsBidDay(bidDayOfPage ? NO_SESSIONS : bidDaySessions, prefixMap)
+  const bidDayOf = bidDayOfPage ?? bidDayOfOwn
   const activeClockSessionsFiltered = useMemo(
     () => activeClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
     [activeClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
