@@ -60,7 +60,8 @@ import type { LienTimelineCourtesy } from '../../lib/jobs/lienTimeline'
 import LienTimelineStrip from './LienTimelineStrip'
 import { LienLastWorkDayLine } from './LienLastWorkDayLine'
 import { isLienOffice } from '../../lib/jobs/lienDesk'
-import { LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
+import { isStagesOfficeRole } from '../../lib/jobs/stagesRoleGates'
+import { LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextPress, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
 import { lienApproverFor } from '../../lib/jobs/lienApprovalWait'
 import { LIEN_LAST_WORK_COLUMNS, lienLastWorkFactsOf, type LienLastWorkFacts } from '../../lib/jobs/lienLastWorkJobs'
 import LienWindowFoldedSteps from './LienWindowFoldedSteps'
@@ -168,7 +169,7 @@ export default function LienInstrumentsModal({
   land: landOnOpen = null,
   releaseLienId = null,
   noticeMonths,
-  onOpenLienDesk,
+  onOpenLienDesk: onOpenLienDeskFromHost,
   onOpenEditJob,
   onOpenRelease,
   openLastWork = false,
@@ -219,6 +220,9 @@ export default function LienInstrumentsModal({
   deskLeader?: string | null
 }) {
   const { role: authRole, user: authUser } = useAuth()
+  // Finding 1003: the Lien desk lets in the office's roles alone and sends anyone else to the Dashboard. A window
+  // read by another role (a primary on their own job) keeps every desk door shut, whatever its host hands it.
+  const onOpenLienDesk = isStagesOfficeRole(authRole) ? onOpenLienDeskFromHost : undefined
   const { showToast } = useToastContext()
   const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'>('demand')
   const [filings, setFilings] = useState<JobLienFilingRow[]>([])
@@ -1346,8 +1350,13 @@ export default function LienInstrumentsModal({
   const serveStageNow = unservedLien ? lienServeStage(unservedLien, servePrinted) : null
   const nextStep = timeline ? lienWindowNextStep(timeline.next, timeline.waitingOn, serveStageNow) : null
   const nextDoor = nextStep?.button?.door ?? null
+  const nextPress = lienWindowNextPress(nextStep, Boolean(onOpenLienDesk))
   const nextStepButton =
-    nextStep?.button && nextDoor && (nextDoor.to === 'tab' || onOpenLienDesk) ? (
+    nextPress === 'office' && !isStagesOfficeRole(authRole) ? (
+      <span data-lien-window-next-step-office style={{ flexShrink: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+        {LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES}
+      </span>
+    ) : nextStep?.button && nextDoor && nextPress === 'press' ? (
       <button
         type="button"
         data-lien-window-next-step-button
