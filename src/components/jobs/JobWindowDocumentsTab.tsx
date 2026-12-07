@@ -12,6 +12,7 @@ import { makeJobDriveFolders } from '../../lib/jobs/jobDriveFoldersIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { type SentCopy, canReadSentCopies } from '../../lib/sent/sentCopies'
 import { loadSentCopiesForJob, openSentFile } from '../../lib/sent/sentCopiesIo'
+import { onSentCopyFiled } from '../../lib/sent/sentCopyEvents'
 import { useAuth } from '../../hooks/useAuth'
 import { useTakenDown } from '../../hooks/useTakenDown'
 import { isOfficeRole } from '../../lib/doorRoles'
@@ -161,6 +162,22 @@ export function JobWindowDocumentsTab({
   const fileButton: CSSProperties = { border: 'none', background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', fontSize: '0.875rem', color: 'var(--text-blue-700)', textDecoration: 'underline' }
 
   useEffect(() => reload(), [reload])
+
+  // A copy filed about this job while the tab is open (a print or a send from the Lien window, a bill, a contract
+  // that stands over it) is read into the lists at once, with no fresh open of the job (finding 1020). The filing
+  // is the proof a row exists, so a read that answers none failed and the lists stand as they are.
+  useEffect(
+    () =>
+      onSentCopyFiled((jobIds) => {
+        if (!jobIds.includes(job.id)) return
+        void loadSentCopiesForJob(job.id)
+          .catch(() => [] as SentCopy[])
+          .then((list) => {
+            if (list.length > 0 && !takenDown()) setSent(list)
+          })
+      }),
+    [job.id, takenDown],
+  )
 
   /** Put a deleted application back on the job (#92); the table reads again. */
   const restore = async (app: SavedPayApplication) => {
