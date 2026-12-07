@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · step 1 built 2026-12-02 in two PRs: the migration (v2.9261, `research_builders_v2`, pushed to prod on 2026-12-03) and the client (v2.9263, the two shares as bars, headings that sort, the three chips, *All five cities*) · step 2's page built 2026-12-02 (v2.9266): a company's profile on an address of its own, opened from a name on Builders · four more ways in built 2026-12-03 (v2.9277): the card of who pulled it, the builder's sheet over Market, the Overview and a tied customer's record, with the search still to build · the press mended 2026-12-03 (v2.9291, finding 870) · the owner's answer 2026-12-03 to call 8: a name opens its sheet first, as built · the search built 2026-12-04 (v2.9312): a company's name in the app's search opens its page, so step 2 is whole · step 3 built 2026-12-04 (v2.9316): one call for every job
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · step 1 built 2026-12-02 in two PRs: the migration (v2.9261, `research_builders_v2`, pushed to prod on 2026-12-03) and the client (v2.9263, the two shares as bars, headings that sort, the three chips, *All five cities*) · step 2's page built 2026-12-02 (v2.9266): a company's profile on an address of its own, opened from a name on Builders · four more ways in built 2026-12-03 (v2.9277): the card of who pulled it, the builder's sheet over Market, the Overview and a tied customer's record, with the search still to build · the press mended 2026-12-03 (v2.9291, finding 870) · the owner's answer 2026-12-03 to call 8: a name opens its sheet first, as built · the search built 2026-12-04 (v2.9312): a company's name in the app's search opens its page, so step 2 is whole · step 3 built 2026-12-04 (v2.9316): one call for every job · step 4 built 2026-12-04: the read (v2.9320, pushed), the People side and a person's page (v2.9322), a person in the search (v2.9323) and *Also files for* (v2.9327) · step 5's box built 2026-12-04 (v2.9325) · finding 895 mended 2026-12-05 (v2.9367) · finding 989 mended 2026-12-07 (v2.9452) · *Never called* built 2026-12-07 (v2.9482) · step 6 not built
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -12,9 +12,9 @@ summary: >
   own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
   share, none is sorted by the person, and a call is logged against one job. This card gathers
   them into one page a name, one call for every job, and a share for every company.
-next: Step 4, people. Step 3's call (v2.9316) owes a walk on a ZZ Test name: one save leaves one call on the lead and one answer on each job answered. Step 1's migration (v2.9261) is on prod, and its client (v2.9263) and step 2's page (v2.9266) are on main. The four ways in are v2.9277 and the search is v2.9312. Each owes a look after its deploy: time the first draw on *All five cities* and of a profile, and hold three names' dollars to the Ledger.
+next: Step 6, the names, starting with the list of every spelling a page folded, which needs no answer. Six calls wait on the owner, under *The calls that wait*. Step 3's call (v2.9316) owes a walk on a ZZ Test name that nobody can make yet, since no press makes a permit row. The looks owed after a deploy are under *The looks owed*.
 size: L as a train of six (M · M · M · M · S · M)
-blocker: Nothing. All seven calls are answered.
+blocker: Nothing blocks the list of spellings. Six calls wait on the owner, under *The calls that wait*: the press that folds a name is one of them.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
 ---
 
@@ -163,19 +163,44 @@ Smallest first. Each step is one pull request with its release note and its frag
 3. **One call, every job (M).** The call's screen, the four answers, and the one save. The calling deck's press on a lead that came from a permit.
    - **The call is written** (v2.9316, 2026-12-04): the press *Call about all 5 jobs* on a profile, the call's card with four answers a job, and one save that logs one call on the company's lead and writes an answer on each job answered (`builderCall.ts`, `builderCallIo.ts`, `BuilderCallCard`). An answer is held to where the job stands, so a call never undoes a better answer. Four small picks nobody was asked about are in its fragment, each with its undo: what *Not out to bid yet* writes, a lead made when the company has none, that lead's note, and whom a pursued job is handed to.
    - **The calling deck's press is written** in a change of its own (#10820).
-   - **Left to do:** the walk on a ZZ Test name, under *How to verify*. Three things the call does not do yet: *Never called* on Us and them, the call on the person's Messages thread, and an answer on Market's call list.
+   - ***Never called* is written** (v2.9482, 2026-12-07): under *Us and them* a company's page says *Never called*, or the last call logged on a lead of its name with the day, the caller and the count (`builderLastCall.ts`, `builderLastCallIo.ts`). A reader the leads do not read to gets no line. Three small picks nobody was asked about are in its fragment, each with its undo.
+   - **Left to do:** the walk on a ZZ Test name, under *How to verify*. Two things the call does not do yet: the call on the person's Messages thread, which nobody can walk until a ZZ Test permit can be made, and an answer on Market's call list, which is a call for the owner.
 4. **People (M).** The *People* side of the list, and a person's page.
    - **The read is written** (v2.9320, 2026-12-04, a migration alone): `research_builder_contacts(p_cities)` hands over Builders' own permits counted by the company's key and the line the city wrote, in one value. The five cities hold 1,789 lines. The browser splits each line into its person and its company with `contactParts`, the one copy of that rule, so no second copy lives in SQL. The lines of a company add up to its row on Builders, and the bed holds the two together. Pushed on 2026-12-04, and on prod its answer agrees with Builders: 1,726 companies, 4,668 permits and 2,444 open on both.
    - **The People side is written** (v2.9322, 2026-12-04): the switch **Companies** or **People** over the list, on the address as `who=people`, the People list with *Files for* where *Their plumber* is, and a person's page on `person=<key>` with one row a company (`builderPeople.ts`, `PermitPeople`). Five small picks nobody was asked about are in its fragment, each with its undo: who is a person, what a person's share is a part of, when a person is ours, our bids for a person with several companies, and the words for the window.
    - **A person's name in the search is written** (v2.9323, 2026-12-04): the name finds the person under *Builders on permits* and opens their page (`personSearch.ts`).
    - ***Also files for 2 other companies* is written** (v2.9327, 2026-12-04): on a company's profile, under a person who files its permits and files for other companies too, a line that opens the person's page (`filerAlsoFiles.ts`, `FilerAlsoFiles`).
+   - **Finding 989 is mended** (v2.9452, 2026-12-07): a name of one or two letters is not a person, so an initial or a suffix like *LP* no longer heads the People list with unrelated companies under it. It was a pick taken overnight, and one revert undoes it.
    - **Left to do:** the first look on the live site.
 5. **Who holds the work (S).** The ten bars and the sentence, on Market beside the plumbers' part.
    - **The box is written** (v2.9325, 2026-12-04): **Who holds the work, by company** under the clock on Market, the ten names with the most dollars declared over all five cities, each with its two bars, and the line of what part is ours (`builderHolders.ts`, `WhoHoldsByCompany`). Six small picks nobody was asked about are in its fragment, each with its undo.
    - **Left to do:** the first look on the live site.
 6. **The names (M).** The profile's list of what it folded, and a press to fold a name it missed, on the work `lookAlikeWorklist.ts` already does.
+   - **Not built.** Read in the code on 2026-12-07: the page says *also files as* with three spellings and counts the rest, from the spellings on the name's own permits (`filesAs` in `builderProfile.ts`). The whole list with a count on each needs no answer and is the first thing to build.
+   - **The press waits on a call.** The app ties a name on a permit to a customer on a person's word (`builder_customer_answers`). Nothing holds a tie between two names on permits, so the press needs a table of its own and a rule for which counts honour it.
 
 **Finding 896 waits on the owner** (the walk of 2026-12-05, nothing built). A city can write one job's value on each of its permits, and the list adds it once a permit: the first row by dollars held four permits of one job, the same address, day and value. The hand sum still equals the row, as *How to verify* asks. The pick put to him: permits of one name at one address with the same value count their value once. It is a migration to the Builders read, and the hand check below changes with it.
+
+## The calls that wait
+
+Put to the owner through the managing session on 2026-12-07, each with a pick. None is built until its answer.
+
+1. **One job's value on each of its permits (finding 896).** The pick: permits of one name at one address with the same value count their dollars once. A migration to the Builders read.
+2. **Should a company's page read history too.** The pick: leave it as built. Since v2.9367 the page says the difference in words and its numbers add up to the list's.
+3. **A way to make a ZZ Test permit,** so step 3's call can be walked and leave nothing behind. An earlier yes was for a pair of verbs on the dev seat that makes two test permits and removes them with their answers. The pick: build it when a seat that holds the dev key will make the walk.
+4. **A name of one or two letters is not a person (finding 989, v2.9452).** The pick: keep it.
+5. **What the press that folds a name writes (step 6).** The pick: a person's word in a table of its own, with Take back, the way a name is tied to a customer. A migration.
+6. **Whether a saved call answers the name on Market's call list.** The pick: a call with a job *Open to us* marks the name Pursuing there, as Market's own press does, and any other call leaves the list alone.
+
+## The looks owed
+
+Each is read only, on the live site, and belongs to whoever walks.
+
+- Step 1: time the first draw on *All five cities*, and hold three names' dollars to the Ledger.
+- Step 2: time the first draw of a company's page.
+- Step 4: the People side, a person's page, and *Also files for* on a company's page.
+- Step 5: the box **Who holds the work, by company** on Market.
+- *Never called* (v2.9482): the road is in `docs/recent-features/v2.9482.md` under *The look owed*.
 
 ## How to verify
 

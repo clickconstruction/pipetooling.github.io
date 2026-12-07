@@ -51,6 +51,8 @@ const noteIo = vi.hoisted(() => ({ loadResearchNotes: vi.fn(async (): Promise<un
 vi.mock('../../lib/research/researchNoteIo', () => noteIo)
 // The answers under the sheet (step 5) have a smoke of their own: here none was given.
 vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
+// A company's page reads whether we ever called it (punch list #465). Here it reads no lead.
+vi.mock('../../lib/research/builderLastCallIo', () => ({ loadBuilderCalls: vi.fn(async () => ({ leads: 0, calls: 0, last: null })) }))
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
   fetchStreetViewImageBlob: vi.fn(),
