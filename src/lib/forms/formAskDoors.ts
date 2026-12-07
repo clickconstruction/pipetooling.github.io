@@ -50,6 +50,15 @@ export function personRecordFacts(
 }
 
 /**
+ * What a person's own roster row holds for the boxes the signing page fills from it (finding 997). The page reads the
+ * person's row alone, never the company they are kept with, so a company's phone does not count here. A name is always
+ * held: the page falls back to the name the paper is for.
+ */
+export function rosterHoldsOf(person: { phone?: string | null; email?: string | null } | null): { person_name: boolean; person_phone: boolean; person_email: boolean } {
+  return { person_name: true, person_phone: Boolean((person?.phone ?? '').trim()), person_email: Boolean((person?.email ?? '').trim()) }
+}
+
+/**
  * What a site's ask knows of one company when its paper is a form: the company's own record and who signs for it.
  * Nothing comes from the site, so a link that goes astray says nothing about the place. The ask types no title.
  */

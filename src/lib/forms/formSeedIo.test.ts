@@ -112,6 +112,20 @@ describe('readPersonRecordFacts', () => {
   it('answers the person’s own phone and email when the company they are kept with does not read', async () => {
     // The fake database here cannot answer the company read at all: the person's facts still come back.
     db.house = { phone: '512-555-0142', email: 'ray@example.com' }
-    expect(await readPersonRecordFacts('p1')).toEqual({ partyName: null, partyAddress: null, partyPhone: '512-555-0142', partyEmail: 'ray@example.com' })
+    expect(await readPersonRecordFacts('p1')).toEqual({
+      partyName: null,
+      partyAddress: null,
+      partyPhone: '512-555-0142',
+      partyEmail: 'ray@example.com',
+      rosterHolds: { person_name: true, person_phone: true, person_email: true },
+    })
+  })
+
+  it('says what the person’s own row holds, for the boxes the signing page fills from it (finding 997)', async () => {
+    db.house = { phone: null, email: 'ray@example.com' }
+    expect((await readPersonRecordFacts('p1')).rosterHolds).toEqual({ person_name: true, person_phone: false, person_email: true })
+    // A person the read does not find says nothing of the roster: the lines keep their words.
+    db.house = null
+    expect((await readPersonRecordFacts('p1')).rosterHolds).toBeUndefined()
   })
 })
