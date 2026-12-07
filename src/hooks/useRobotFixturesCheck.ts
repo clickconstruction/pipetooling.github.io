@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { CHECK_ROW_COLUMNS, type CheckAnswer, type CheckPull, type CheckRow, type MissedRow } from '../lib/bids/robotFixturesCheck'
 import { formatErrorMessage } from '../utils/errorHandling'
 
-// The answer columns, bid_fixture_missed_rows and the four doors land with 20261207192118_robot_fixtures_check
+// The answer columns, bid_fixture_missed_rows, the read under the check and the four doors land with 20261207192118_robot_fixtures_check
 // (v2.9491); the generated types follow the push, and the names are read at run time until then.
 const db = supabase as unknown as SupabaseClient
 
@@ -18,7 +18,8 @@ export type RobotFixturesCheckState =
 /**
  * The fixtures check on a bid set *Beside me* (punch list #468, step 2): the robot's newest read, and, once she has
  * pressed *Check the robot's fixtures*, its rows as the check shows them and the rows she says it missed. Before
- * that press no row is read at all, and a row's price and backing text are never read here
+ * that press no row is read at all: the read is found through `robot_fixtures_check_pull`, which answers its id
+ * and the check's stamps alone. A row's price and backing text are never read here
  * (`CHECK_ROW_COLUMNS`). The four doors are SECURITY DEFINER RPCs that hold who may check.
  */
 export function useRobotFixturesCheck(bidId: string | null, enabled: boolean): {
@@ -43,7 +44,9 @@ export function useRobotFixturesCheck(bidId: string | null, enabled: boolean): {
       // A reload keeps what is on the screen until the new read lands, so an answer does not blank the rows.
       setState((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }))
       try {
-        const { data: pull, error } = await db.from('bid_fixture_pulls').select('id, read_at, check_opened_at, checked_at').eq('bid_id', bidId).order('read_at', { ascending: false }).limit(1).maybeSingle()
+        // The read's id and the check's stamps come from a function and not the table, so the press finds its read
+        // whoever may read the read's own row (punch list #468, the read rule of step 2's call 14).
+        const { data: pull, error } = await db.rpc('robot_fixtures_check_pull', { p_bid_id: bidId })
         if (cancelled) return
         if (error) throw error
         if (!pull) {
