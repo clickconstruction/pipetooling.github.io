@@ -164,6 +164,14 @@ describe('cost lines on the form — the lines are the draft', () => {
     expect(draft.internal_notes).toContain('Supplier pricing holds for 14 days.')
   })
 
+  it('an item with no price rides in the description the customer reads, and in the note', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 1 })
+    expect(draft.change_order_fields.description_of_change).toBe(
+      'Bury the tanks.\n\nNot yet priced\n- Larger excavator\nThese items are not in the amount above. Each is priced in writing before that work starts.',
+    )
+    expect(draft.internal_notes).toContain('Still to be priced when drafted: Larger excavator')
+  })
+
   it('with no priced line the typed net still makes the one line', () => {
     const draft = buildBridgedChangeOrderDraft({ form: { ...form, costLines: [] }, netChangeCents: 245000 })
     expect(draft.line_items_snapshot).toHaveLength(1)
@@ -175,7 +183,7 @@ describe('cost lines on the form — the lines are the draft', () => {
     const readout = describeCostLinesReadout(form.costLines)
     expect(readout?.cents).toBe(3123400 - 1099999)
     expect(readout?.sentence).toContain('2 lines')
-    expect(readout?.sentence).toContain('1 line has no price yet')
+    expect(readout?.sentence).toContain('1 line is still to be priced and stays out of the net.')
     expect(describeCostLinesReadout([])).toBeNull()
   })
 })

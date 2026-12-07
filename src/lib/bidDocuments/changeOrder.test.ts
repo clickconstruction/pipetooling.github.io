@@ -112,3 +112,23 @@ describe('the contract summary in the document', () => {
     expect(text).toContain('This change order: —\nRevised contract price: —')
   })
 })
+
+describe('items not yet priced in the document', () => {
+  const costLines = [
+    { id: '1', item: 'Tank', quantity: '2', unitPrice: '100' },
+    { id: '2', item: 'Larger <excavator>', quantity: '', unitPrice: '' },
+  ]
+
+  it('they print under their own heading after the net, escaped', () => {
+    const html = buildChangeOrderHtml('n', 'a', 'p', 'pa', form({ impactOnCost: '', costLines }))
+    expect(html).toContain('<strong>Not yet priced</strong><br/>• Larger &lt;excavator&gt;<br/>These items are not in the amount above.')
+    expect(html.indexOf('Not yet priced')).toBeGreaterThan(html.indexOf('Net change to contract'))
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', form({ impactOnCost: '', costLines }))
+    expect(text).toContain('Net change to contract: $200.00\n\nNot yet priced\n- Larger <excavator>')
+  })
+
+  it('with nothing priced at all they still print, under the typed note', () => {
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', form({ impactOnCost: 'Pricing to follow.', costLines: [costLines[1]!] }))
+    expect(text).toContain('Pricing to follow.\n\nNot yet priced\n- Larger <excavator>')
+  })
+})

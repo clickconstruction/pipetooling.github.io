@@ -4,7 +4,17 @@
 
 import { addressLines, escapeHtml } from './htmlDoc'
 import { formatSignedDollars } from './changeOrderBridge'
-import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
+import {
+  NOT_YET_PRICED_HEADING,
+  NOT_YET_PRICED_SENTENCE,
+  costLinesNetCents,
+  formatCostLineQuantity,
+  notYetPricedText,
+  pricedCostLines,
+  toBePricedCostLines,
+  toBePricedItemWords,
+  type ChangeOrderCostLine,
+} from './changeOrderLines'
 import { contractSummaryRows, type ChangeOrderContractSummary } from './changeOrderContract'
 
 export type ChangeOrderFormData = {
@@ -68,12 +78,21 @@ function contractSummaryText(doc: ChangeOrderDocInfo | undefined): string {
     .join('\n')
 }
 
-/** The cost section as HTML: the priced lines in a table with their net, then the typed note; with no lines, the typed text alone. */
+/** The not-yet-priced items as HTML under their heading, or '' when there are none. */
+function notYetPricedHtml(form: ChangeOrderFormData): string {
+  const open = toBePricedCostLines(form.costLines ?? [])
+  if (open.length === 0) return ''
+  const br = '<br/>'
+  return '<strong>' + escapeHtml(NOT_YET_PRICED_HEADING) + '</strong>' + br + open.map((l) => '• ' + escapeHtml(toBePricedItemWords(l))).join(br) + br + escapeHtml(NOT_YET_PRICED_SENTENCE)
+}
+
+/** The cost section as HTML: the priced lines in a table with their net, then the typed note, then the items not yet priced; with no lines, the typed text alone. */
 function costSectionHtml(form: ChangeOrderFormData): string {
   const br = '<br/>'
   const note = escapeHtml(form.impactOnCost || '').replace(/\n/g, br)
+  const open = notYetPricedHtml(form)
   const lines = pricedCostLines(form.costLines ?? [])
-  if (lines.length === 0) return note || '—'
+  if (lines.length === 0) return [note, open].filter(Boolean).join(br + br) || '—'
   const cell = 'padding: 2px 16px 2px 0;'
   const right = 'padding: 2px 0 2px 16px; text-align: right;'
   const head =
@@ -88,18 +107,20 @@ function costSectionHtml(form: ChangeOrderFormData): string {
     '<tr><td colspan="3" style="padding: 6px 16px 2px 0; border-top: 1px solid #444;"><strong>Net change to contract</strong></td><td style="padding: 6px 0 2px 16px; border-top: 1px solid #444; text-align: right;"><strong>' +
     escapeHtml(formatSignedDollars(costLinesNetCents(form.costLines ?? []))) +
     '</strong></td></tr>'
-  return '<table style="border-collapse: collapse; white-space: normal;">' + head + rows + net + '</table>' + (note ? br + note : '')
+  return '<table style="border-collapse: collapse; white-space: normal;">' + head + rows + net + '</table>' + (note ? br + note : '') + (open ? br + br + open : '')
 }
 
 /** The cost section as plain text, one line a row. */
 function costSectionText(form: ChangeOrderFormData): string {
+  const open = notYetPricedText(form.costLines ?? [])
   const lines = pricedCostLines(form.costLines ?? [])
-  if (lines.length === 0) return form.impactOnCost || '—'
+  if (lines.length === 0) return [form.impactOnCost.trim() ? form.impactOnCost : '', open].filter(Boolean).join('\n\n') || '—'
   const rows = lines.map(
     (l, i) => `${l.item || 'Line ' + (i + 1)}: ${formatCostLineQuantity(l.quantity)} × ${formatSignedDollars(l.unitPriceCents)} = ${formatSignedDollars(l.amountCents)}`,
   )
   rows.push(`Net change to contract: ${formatSignedDollars(costLinesNetCents(form.costLines ?? []))}`)
   if (form.impactOnCost.trim()) rows.push('', form.impactOnCost)
+  if (open) rows.push('', open)
   return rows.join('\n')
 }
 

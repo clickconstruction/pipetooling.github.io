@@ -12,7 +12,7 @@ import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { bidDisplayName, formatDateYYMMDD } from '../../lib/bids/bidFormatting'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from '../../lib/bidDocuments/changeOrder'
 import { buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formNetChangeCents, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
-import { costLinesNetCents, formatCostLineQuantity, pricedCostLines } from '../../lib/bidDocuments/changeOrderLines'
+import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, toBePricedCostLines, toBePricedItemWords } from '../../lib/bidDocuments/changeOrderLines'
 import { summarizeChangeOrderContract, type PriorChangeOrderRow } from '../../lib/bidDocuments/changeOrderContract'
 import { loadPriorChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
 import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
@@ -426,6 +426,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
       {bridgeSheet ? (() => {
         // Priced lines on the form fix the net: it is their sum, shown and not typed.
         const itemized = pricedCostLines(bridgeSheet.form.costLines ?? [])
+        const openItems = toBePricedCostLines(bridgeSheet.form.costLines ?? [])
         const cents = itemized.length > 0 ? costLinesNetCents(bridgeSheet.form.costLines ?? []) : signedMoneyToCents(bridgeSheet.netChange)
         const rowsShown: Array<[string, string]> = [
           ['Description of change', bridgeSheet.form.detailedDescriptionOfChange.trim() || '—'],
@@ -494,6 +495,17 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                     ? 'The draft is created at $0 with no cost lines — add them in Estimates if the price changes.'
                     : <MoneyText text={`The draft is created with one line for ${formatSignedDollars(cents)}; the typed breakdown rides along as its description.`} />}
               </p>
+              {openItems.length > 0 ? (
+                <div role="alert" data-testid="co-sheet-to-be-priced" style={{ marginTop: '0.85rem', padding: '0.6rem 0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-amber-800)', lineHeight: 1.45 }}>
+                  <div style={{ fontWeight: 600 }}>{openItems.length === 1 ? '1 item is still to be priced' : `${openItems.length} items are still to be priced`}</div>
+                  <ul style={{ margin: '0.25rem 0 0.35rem', paddingLeft: '1.1rem' }}>
+                    {openItems.map((l) => (
+                      <li key={l.id}>{toBePricedItemWords(l)}</li>
+                    ))}
+                  </ul>
+                  <div>The customer signs for the amount above only. These ride in the description of change under Not yet priced, so price them here first if you can.</div>
+                </div>
+              ) : null}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1.1rem' }}>
                 <button
                   type="button"

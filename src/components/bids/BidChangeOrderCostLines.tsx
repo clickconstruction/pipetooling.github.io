@@ -2,6 +2,7 @@ import { MoneyText } from '../Money'
 import { formatSignedDollars } from '../../lib/bidDocuments/changeOrderBridge'
 import {
   costLineAmountCents,
+  costLineUnitPriceCents,
   newCostLine,
   sanitizeQuantityTyping,
   sanitizeUnitPriceTyping,
@@ -39,6 +40,8 @@ export function BidChangeOrderCostLines({ lines, onChange }: BidChangeOrderCostL
       {lines.map((line, index) => {
         const n = index + 1
         const amount = costLineAmountCents(line)
+        // An item named with no price is not a mistake: it prints under "Not yet priced".
+        const toBePriced = line.item.trim() !== '' && costLineUnitPriceCents(line.unitPrice) === null
         return (
           <div key={line.id} data-testid={`co-cost-line-${n}`} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem' }}>
             <input
@@ -70,9 +73,9 @@ export function BidChangeOrderCostLines({ lines, onChange }: BidChangeOrderCostL
             />
             <strong
               aria-label={`Amount, cost line ${n}`}
-              style={{ minWidth: '6.5rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontSize: '0.875rem', color: amount === null ? 'var(--text-muted)' : 'var(--text-strong)' }}
+              style={{ minWidth: '6.5rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontSize: '0.875rem', color: toBePriced ? 'var(--text-amber-800)' : amount === null ? 'var(--text-muted)' : 'var(--text-strong)' }}
             >
-              {amount === null ? '—' : <MoneyText text={formatSignedDollars(amount)} />}
+              {toBePriced ? 'To be priced' : amount === null ? '—' : <MoneyText text={formatSignedDollars(amount)} />}
             </strong>
             <button
               type="button"
@@ -96,7 +99,9 @@ export function BidChangeOrderCostLines({ lines, onChange }: BidChangeOrderCostL
         </button>
         {lines.length === 0 ? (
           <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Break the cost into lines. Each one becomes its own cost line on the draft.</span>
-        ) : null}
+        ) : (
+          <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Leave the price blank for an item nobody can price yet.</span>
+        )}
       </div>
     </div>
   )

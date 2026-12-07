@@ -1,5 +1,5 @@
 import type { ChangeOrderFormData } from './changeOrder'
-import { costLinesToEstimateLines, pricedCostLines, unfinishedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
+import { costLinesToEstimateLines, notYetPricedText, pricedCostLines, toBePricedCostLines, unfinishedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
 import { contractSummaryRows, withThisChange, type ChangeOrderContractSummary } from './changeOrderContract'
 
 /**
@@ -91,8 +91,11 @@ export function describeCostLinesReadout(lines: ReadonlyArray<ChangeOrderCostLin
   if (priced.length === 0) return null
   const cents = priced.reduce((sum, l) => sum + l.amountCents, 0)
   const count = priced.length === 1 ? '1 line' : `${priced.length} lines`
-  const waiting = unfinishedCostLines(lines).length
-  const held = waiting === 0 ? '' : waiting === 1 ? ' 1 line has no price yet and is left out.' : ` ${waiting} lines have no price yet and are left out.`
+  const open = toBePricedCostLines(lines).length
+  const unread = unfinishedCostLines(lines).length - open
+  const held =
+    (open === 0 ? '' : open === 1 ? ' 1 line is still to be priced and stays out of the net.' : ` ${open} lines are still to be priced and stay out of the net.`) +
+    (unread <= 0 ? '' : unread === 1 ? ' 1 line cannot be read and is left out.' : ` ${unread} lines cannot be read and are left out.`)
   return {
     cents,
     sentence: `Net change from ${count}. Each becomes its own cost line on the draft when you send for signature.${held}`,
@@ -202,10 +205,14 @@ export function buildBridgedChangeOrderDraft(input: {
   const itemized = costLinesToEstimateLines(form.costLines ?? [])
   const netChangeCents = itemized.length > 0 ? itemized.reduce((sum, l) => sum + l.amount_cents, 0) : input.netChangeCents
   const costText = form.impactOnCost.trim()
+  // Items named with no price ride in the description the customer reads, under their own heading:
+  // the draft's lines hold only money, and an item left off the paper is an item nobody agreed to price.
+  const open = notYetPricedText(form.costLines ?? [])
   const notes = [
     'Created from Bids → Change Order.',
     costText ? `${BRIDGED_COST_NOTE_PREFIX}${costText}` : '',
     form.submittedTo.trim() ? `Bid submitted to: ${form.submittedTo.trim()}` : '',
+    open ? `Still to be priced when drafted: ${toBePricedCostLines(form.costLines ?? []).map((l) => l.item.trim()).join('; ')}` : '',
     input.contract ? contractSummaryNote(withThisChange(input.contract, netChangeCents)) : '',
   ]
     .filter(Boolean)
@@ -228,7 +235,7 @@ export function buildBridgedChangeOrderDraft(input: {
           ],
     internal_notes: notes,
     change_order_fields: {
-      description_of_change: form.detailedDescriptionOfChange.trim(),
+      description_of_change: [form.detailedDescriptionOfChange.trim(), open].filter(Boolean).join('\n\n'),
       reason_for_change: form.reasonForChange.trim(),
       impact_on_schedule: form.impactOnSchedule.trim(),
       response_requested_by: form.responseRequestDate.trim(),

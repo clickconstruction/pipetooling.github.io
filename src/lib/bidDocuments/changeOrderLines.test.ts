@@ -8,9 +8,12 @@ import {
   formatCostLineQuantity,
   isBlankCostLine,
   newCostLine,
+  notYetPricedText,
   pricedCostLines,
   sanitizeQuantityTyping,
   sanitizeUnitPriceTyping,
+  toBePricedCostLines,
+  toBePricedItemWords,
   unfinishedCostLines,
   type ChangeOrderCostLine,
 } from './changeOrderLines'
@@ -99,5 +102,31 @@ describe('the lines together', () => {
   it('a quantity prints without trailing zeros', () => {
     expect(formatCostLineQuantity(2)).toBe('2')
     expect(formatCostLineQuantity(1.5)).toBe('1.5')
+  })
+})
+
+describe('items not yet priced', () => {
+  const lines = [
+    line({ id: '1', item: 'Tank', unitPrice: '100' }),
+    line({ id: '2', item: 'Larger excavator' }),
+    line({ id: '3', item: 'Bedding stone', quantity: '12' }),
+    line({ id: '4', quantity: '3' }),
+    line({ id: '5' }),
+  ]
+
+  it('a named line with no price is to be priced; a nameless or blank one is not', () => {
+    expect(toBePricedCostLines(lines).map((l) => l.id)).toEqual(['2', '3'])
+  })
+
+  it('its words carry a quantity above 1', () => {
+    expect(toBePricedItemWords(lines[1]!)).toBe('Larger excavator')
+    expect(toBePricedItemWords(lines[2]!)).toBe('12 × Bedding stone')
+  })
+
+  it('the text lists them under their heading and says they are not in the amount', () => {
+    expect(notYetPricedText(lines)).toBe(
+      'Not yet priced\n- Larger excavator\n- 12 × Bedding stone\nThese items are not in the amount above. Each is priced in writing before that work starts.',
+    )
+    expect(notYetPricedText([lines[0]!])).toBe('')
   })
 })

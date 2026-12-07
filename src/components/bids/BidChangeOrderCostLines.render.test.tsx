@@ -47,4 +47,11 @@ describe('BidChangeOrderCostLines', () => {
     expect((screen.getByLabelText('Item, cost line 1') as HTMLInputElement).value).toBe('Freight')
     expect(screen.queryByLabelText('Item, cost line 2')).toBeNull()
   })
+
+  it('an item named with no price reads To be priced, and a price takes the words away', () => {
+    render(<Harness initial={[{ id: '1', item: 'Larger excavator', quantity: '', unitPrice: '' }]} />)
+    expect(screen.getByLabelText('Amount, cost line 1').textContent).toBe('To be priced')
+    fireEvent.change(screen.getByLabelText('Unit price, cost line 1'), { target: { value: '4000' } })
+    expect(screen.getByLabelText('Amount, cost line 1').textContent).toBe('$4,000.00')
+  })
 })

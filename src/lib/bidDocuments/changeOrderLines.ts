@@ -107,6 +107,32 @@ export function unfinishedCostLines(lines: ReadonlyArray<ChangeOrderCostLine>): 
   return lines.filter((l) => !isBlankCostLine(l) && costLineAmountCents(l) === null)
 }
 
+/**
+ * Lines that name an item and carry no price yet: work both sides know is coming and nobody can
+ * price today. They stay out of the net, and the document lists them under their own heading so
+ * the customer does not sign thinking the figure is the whole of it.
+ */
+export function toBePricedCostLines(lines: ReadonlyArray<ChangeOrderCostLine>): ChangeOrderCostLine[] {
+  return lines.filter((l) => l.item.trim() !== '' && costLineUnitPriceCents(l.unitPrice) === null)
+}
+
+/** A not-yet-priced line as its words: the item, with its quantity in front when one above 1 was typed. */
+export function toBePricedItemWords(line: Pick<ChangeOrderCostLine, 'item' | 'quantity'>): string {
+  const quantity = costLineQuantity(line.quantity)
+  const item = line.item.trim()
+  return quantity !== null && quantity !== 1 ? `${formatCostLineQuantity(quantity)} × ${item}` : item
+}
+
+export const NOT_YET_PRICED_HEADING = 'Not yet priced'
+export const NOT_YET_PRICED_SENTENCE = 'These items are not in the amount above. Each is priced in writing before that work starts.'
+
+/** The not-yet-priced items as plain text under their heading, or '' when every named line has a price. */
+export function notYetPricedText(lines: ReadonlyArray<ChangeOrderCostLine>): string {
+  const open = toBePricedCostLines(lines)
+  if (open.length === 0) return ''
+  return [NOT_YET_PRICED_HEADING, ...open.map((l) => `- ${toBePricedItemWords(l)}`), NOT_YET_PRICED_SENTENCE].join('\n')
+}
+
 /** A fresh blank line whose id no line in the form holds. */
 export function newCostLine(existing: ReadonlyArray<ChangeOrderCostLine>): ChangeOrderCostLine {
   const highest = existing.reduce((max, l) => {
