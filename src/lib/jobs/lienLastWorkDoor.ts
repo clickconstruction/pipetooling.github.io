@@ -101,3 +101,11 @@ export function lienLastWorkLineFolds(args: { from: 'start' | 'keep'; saved: boo
   return args.from === 'start' && !args.saved && args.source !== 'hand'
 }
 
+/**
+ * Whether the Lien window draws the day's line (finding 1009). A press opens it, as before. A day set by hand keeps
+ * it drawn for whoever may change the day: the window that set it says *To undo it, press the day*, and the line is
+ * where the day can be pressed. It was drawn only after *change ›* and **Cancel**, and a save folded it away.
+ */
+export function lienLastWorkLineStands(args: { opened: boolean; canEdit: boolean; source: 'hand' | 'hours' | 'bill' | 'created' }): boolean {
+  return args.opened || (args.canEdit && args.source === 'hand')
+}
