@@ -140,7 +140,8 @@ describe('PaperDetailsOffer', () => {
       { table: 'supply_house_contacts', id: 'r1', party: 'supply_house', personName: 'Dana Whitlow', businessName: 'Harbor Line Supply', email: 'Dana@HarborLine.example', phone: null },
       { table: 'customer_contact_persons', id: 'cp9', party: 'customer', personName: 'Someone Else', businessName: 'Cedar Bend Homes', email: 'other@example.com', phone: '512-555-0199' },
     ]
-    renderWithProviders(<PaperDetailsOffer documentId="d2" schema={form()} values={ANSWERS} onAddToList={() => {}} />)
+    const onTied = vi.fn()
+    renderWithProviders(<PaperDetailsOffer documentId="d2" schema={form()} values={ANSWERS} onAddToList={() => {}} onTied={onTied} />)
     expect(await screen.findByText('Their email is Dana Whitlow’s, at Harbor Line Supply, a supply house.')).toBeTruthy()
     expect(io.looks).toEqual([{ email: 'dana@harborline.example', phone: '5125550142' }])
     expect(screen.getByText('We may have them on file already. Nothing is tied until you press.')).toBeTruthy()
@@ -149,6 +150,7 @@ describe('PaperDetailsOffer', () => {
     expect(screen.getByText('None of these is them?')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add to a list' })).toBeTruthy()
     expect(io.ties).toEqual([])
+    expect(onTied).not.toHaveBeenCalled()
     io.party = HOUSE
     fireEvent.click(screen.getByRole('button', { name: 'Add to Harbor Line Supply' }))
     await waitFor(() => expect(io.ties).toHaveLength(1))
@@ -158,6 +160,8 @@ describe('PaperDetailsOffer', () => {
     // The card now sets the answers beside the record it was tied to.
     await waitFor(() => expect(verdict('address')).toBe('new'))
     expect(document.querySelector('[data-offer-matches]')).toBeNull()
+    // Finding 999: the window's keeper is told once, so the list behind it stops saying Not on a list.
+    expect(onTied).toHaveBeenCalledTimes(1)
   })
 
   it('a tie that fails says why and keeps the match, and a look that fails leaves Add to a list alone', async () => {
@@ -165,11 +169,13 @@ describe('PaperDetailsOffer', () => {
     io.paper = { contactId: 'c-unknown', signerName: 'Dana Whitlow', signerEmail: '' }
     io.candidates = [{ table: 'supply_houses', id: 'h1', party: 'supply_house', personName: null, businessName: 'Harbor Line Supply', phone: '512.555.0142' }]
     io.tieFails = 'Someone has already said who they are. Close this and read the list again.'
-    const first = renderWithProviders(<PaperDetailsOffer documentId="d2" schema={form()} values={ANSWERS} onAddToList={() => {}} />)
+    const onTied = vi.fn()
+    const first = renderWithProviders(<PaperDetailsOffer documentId="d2" schema={form()} values={ANSWERS} onAddToList={() => {}} onTied={onTied} />)
     expect(await screen.findByText('Their phone is the one on file for Harbor Line Supply, a supply house.')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Add to Harbor Line Supply' }))
     expect(await screen.findByText('Someone has already said who they are. Close this and read the list again.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Add to Harbor Line Supply' })).toBeTruthy()
+    expect(onTied).not.toHaveBeenCalled()
     first.unmount()
     io.lookFails = true
     renderWithProviders(<PaperDetailsOffer documentId="d3" schema={form()} values={ANSWERS} onAddToList={() => {}} />)

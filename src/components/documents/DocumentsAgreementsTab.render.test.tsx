@@ -189,7 +189,17 @@ vi.mock('../jobs/JobContractModal', () => ({
 }))
 vi.mock('../jobs/JobContractRecordModal', () => ({ buildJobContractRecordHtml: () => '<html></html>' }))
 vi.mock('../contracts/PersonContractSignedRecordModal', () => ({
-  PersonContractSignedRecordModal: (p: { open: boolean; documentId: string | null }) => (p.open ? <div data-testid="signed-record-window">{p.documentId}</div> : null),
+  PersonContractSignedRecordModal: (p: { open: boolean; documentId: string | null; onAddToList?: () => void; onTied?: () => void }) =>
+    p.open ? (
+      <div data-testid="signed-record-window" data-offers-a-list={p.onAddToList ? 'yes' : 'no'}>
+        {p.documentId}
+        {p.onTied ? (
+          <button type="button" onClick={p.onTied}>
+            fake tie
+          </button>
+        ) : null}
+      </div>
+    ) : null,
 }))
 vi.mock('../jobs/WorkOrderAssemblerModal', () => ({
   WorkOrderAssemblerModal: (p: { open: boolean; jobs: Array<{ id: string }>; initial: { commitmentId?: string | null } | null }) =>
@@ -467,6 +477,24 @@ describe('DocumentsAgreementsTab', () => {
     expect(await screen.findByText('Noor Haddad is with Ridgeway Builders now.')).toBeTruthy()
     await waitFor(() => expect(io.asks.length).toBeGreaterThan(asksBefore))
     expect(screen.queryByTestId('add-to-list-window')).toBeNull()
+  })
+
+  it('a paper tied to a record from its own window reads the list again, and the window stops offering a list (finding 999)', async () => {
+    const off = { job_id: null, job_name: null, job_hcp_number: null, job_click_number: null, job_address: null }
+    io.rows = [
+      row({ id: 'outside_agreement:p5', kind: 'outside_agreement', source_id: 'p5', state: 'signed', paper_name: 'Credit terms letter', with_name: 'Haddad Engineering', ...off, facts: { status: 'signed', party_kind: 'none', signer_name: 'Noor Haddad' } }),
+    ]
+    renderWithProviders(<DocumentsAgreementsTab />)
+    const rows = await lines()
+    fireEvent.click(within(rows[0]!).getByRole('button', { name: 'Credit terms letter' }))
+    const record = await screen.findByTestId('signed-record-window')
+    expect(record.getAttribute('data-offers-a-list')).toBe('yes')
+    const asksBefore = io.asks.length
+    fireEvent.click(within(record).getByRole('button', { name: 'fake tie' }))
+    await waitFor(() => expect(io.asks.length).toBeGreaterThan(asksBefore))
+    // The window stays open on the paper, with no Add to a list of its own any more.
+    await waitFor(() => expect(screen.getByTestId('signed-record-window').getAttribute('data-offers-a-list')).toBe('no'))
+    expect(screen.getByTestId('signed-record-window').textContent).toBe('p5')
   })
 
   it('only a paper that waits carries Send again and Show the signing link', async () => {

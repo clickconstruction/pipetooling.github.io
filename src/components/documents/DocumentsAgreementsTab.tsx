@@ -1083,6 +1083,12 @@ export function DocumentsAgreementsTab({
                     setAddToList(signedDocId)
                     setSignedDocId(null)
                   },
+                  // Finding 999: the record's card tied the paper to someone on file. The line behind this window said
+                  // Not on a list until the next read, so the list reads now and the window drops its own offer.
+                  onTied: () => {
+                    setSignedNeedsAList(false)
+                    retry()
+                  },
                 }
               : {})}
           />

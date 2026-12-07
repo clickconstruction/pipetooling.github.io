@@ -81,6 +81,11 @@ type PersonContractSignedRecordModalProps = {
    * caller knows it from the list's row, and opens the window.
    */
   onAddToList?: () => void
+  /**
+   * The record's own card tied the paper to a record on file (finding 999). The caller reads its list again and stops
+   * offering **Add to a list**, here and on the paper's line.
+   */
+  onTied?: () => void
 }
 
 export function PersonContractSignedRecordModal({
@@ -88,6 +93,7 @@ export function PersonContractSignedRecordModal({
   onClose,
   documentId,
   onAddToList,
+  onTied,
 }: PersonContractSignedRecordModalProps) {
   // Finding 434: on a phone Close and Open the PDF stood 32 and 29 px. Each takes the Agreements presses' own floor.
   // Finding 837: Add to a list stood 18 px, and a form's three presses had no floor. They take it too. A desk takes none.
@@ -689,7 +695,7 @@ export function PersonContractSignedRecordModal({
               ) : null}
 
               {/* Punch list #452: what the signer wrote about themselves, beside what their record holds. */}
-              {isForm && formSchema && row.status === 'signed' ? <PaperDetailsOffer documentId={row.id} schema={formSchema} values={row.form_values ?? null} onAddToList={onAddToList} /> : null}
+              {isForm && formSchema && row.status === 'signed' ? <PaperDetailsOffer documentId={row.id} schema={formSchema} values={row.form_values ?? null} onAddToList={onAddToList} onTied={onTied} /> : null}
 
               {!hasRenderableSigningBody && !canonical && !refUrl && !isForm ? (
                 <p style={{ color: 'var(--text-muted)', marginBottom: '0.75rem' }}>
