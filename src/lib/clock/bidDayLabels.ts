@@ -164,6 +164,24 @@ function detailWords(kind: BidDayLabelKind, row: BidDayKeptRow, size: string): s
 
 const KIND_RANK: Record<BidDayLabelKind, number> = { changed: 0, opened: 1, added: 2 }
 
+/**
+ * A day's kept bids in the day's order, each with its colour. The order gives a bid its colour: as each first shows
+ * in the day, then the ones never seen, the app's before a person's. A bid taken off the list is left out. One place
+ * says this, so a session's labels, its bar and the strip in a day's cell of People → Hours (punch list #488) draw a
+ * bid in one colour.
+ */
+export function bidDayColorOrder(rows: readonly BidDayKeptRow[]): Array<{ row: BidDayKeptRow; color: string }> {
+  const byBid = new Map<string, BidDayKeptRow>()
+  for (const r of rows) if (r.bidId && r.state === 'kept') byBid.set(r.bidId, r)
+  const firstSeen = (r: BidDayKeptRow): number => {
+    const starts = (r.seen ?? []).filter((p) => p[1] > 0).map((p) => p[0])
+    return starts.length ? Math.min(...starts) : Number.POSITIVE_INFINITY
+  }
+  return [...byBid.values()]
+    .sort((a, b) => firstSeen(a) - firstSeen(b) || (a.source === b.source ? 0 : a.source === 'app' ? -1 : 1) || a.bidId.localeCompare(b.bidId))
+    .map((row, i) => ({ row, color: BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0] }))
+}
+
 function sentenceWords(labels: readonly BidDayLabel[], seen: { known: boolean; seconds: number }, lengthMs: number): string {
   const n = labels.length
   const count = (kind: BidDayLabelKind) => labels.filter((l) => l.kind === kind).length
@@ -193,8 +211,7 @@ export function buildSessionBidLabels(input: {
   nameOf: (bidId: string) => BidLabelName
 }): Map<string, SessionBidLabels> {
   const out = new Map<string, SessionBidLabels>()
-  const byBid = new Map<string, BidDayKeptRow>()
-  for (const r of input.rows) if (r.bidId && r.state === 'kept') byBid.set(r.bidId, r)
+  const ordered = bidDayColorOrder(input.rows)
   const sessions = input.sessions
     .filter((s) => Number.isFinite(s.inMs))
     .map((s) => {
@@ -202,18 +219,11 @@ export function buildSessionBidLabels(input: {
       return { id: s.id, inMs: s.inMs, endMs: end > s.inMs ? end : s.inMs + 60_000 }
     })
     .sort((a, b) => a.inMs - b.inMs || a.id.localeCompare(b.id))
-  if (byBid.size === 0 || sessions.length === 0) return out
+  if (ordered.length === 0 || sessions.length === 0) return out
 
-  // The day's order gives a bid its colour: as each first shows in the day, then the ones never seen.
-  const firstSeen = (r: BidDayKeptRow): number => {
-    const starts = (r.seen ?? []).filter((p) => p[1] > 0).map((p) => p[0])
-    return starts.length ? Math.min(...starts) : Number.POSITIVE_INFINITY
-  }
-  const dayOrder = [...byBid.values()].sort(
-    (a, b) => firstSeen(a) - firstSeen(b) || (a.source === b.source ? 0 : a.source === 'app' ? -1 : 1) || a.bidId.localeCompare(b.bidId),
-  )
-  const colorOf = new Map<string, string>()
-  dayOrder.forEach((r, i) => colorOf.set(r.bidId, BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0]))
+  // The day's order gives a bid its colour (`bidDayColorOrder`).
+  const dayOrder = ordered.map((o) => o.row)
+  const colorOf = new Map<string, string>(ordered.map((o) => [o.row.bidId, o.color]))
   const known = dayOrder.some((r) => r.seen != null)
 
   // Every five minutes of the day that holds a bid, with what each bid was seen for in it, in the day's order.
@@ -332,7 +342,12 @@ export function bidDayMoreLabel(total: number, open: boolean): string {
 export function bidDayJobWords(input: { bids: number; onBid: boolean; jobId: string | null; officeJobId: string | null }): string | null {
   if (!(input.bids > 0) || input.onBid) return null
   if (input.jobId && input.jobId !== input.officeJobId) return null
-  return `Bids · ${input.bids}`
+  return bidDayCountWords(input.bids)
+}
+
+/** The words of a day's count of bids, wherever a day reads as its bids: 'Bids · 9'. */
+export function bidDayCountWords(count: number): string {
+  return `Bids · ${count}`
 }
 
 /**

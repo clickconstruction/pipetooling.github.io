@@ -167,7 +167,7 @@ import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { companyWeekRangeAt } from '../utils/companyWeek'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
-import { useSessionsBidDay } from '../hooks/useSessionsBidDay'
+import { useSessionsBidDays } from '../hooks/useSessionsBidDay'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
 import { PeopleHoursApprovalsQueueModal } from '../components/people/PeopleHoursApprovalsQueueModal'
 import { PeopleHoursPhoneView, type HoursPhoneViewKey } from '../components/people/PeopleHoursPhoneView'
@@ -638,11 +638,11 @@ export default function People() {
     () => [...pendingApprovalClockSessions, ...approvedClockSessions],
     [pendingApprovalClockSessions, approvedClockSessions],
   )
-  // The bids of each day on People → Hours (punch list #488): one read for the Sessions list and the Pending window
-  // together, over the week's sessions of every status but rejected, since a person's whole day says which bid fell
-  // in which session.
+  // The bids of each day on People → Hours (punch list #488): one read for the Sessions list, the Pending window and
+  // the week grid's strips together, over the week's sessions of every status but rejected, since a person's whole
+  // day says which bid fell in which session.
   const hoursBidDaySessions = useMemo(() => [...pendingClockSessions, ...approvedClockSessions], [pendingClockSessions, approvedClockSessions])
-  const hoursBidDayOf = useSessionsBidDay(hoursBidDaySessions, prefixMap)
+  const { ofSession: hoursBidDayOf, ofDay: hoursBidDayStripOf } = useSessionsBidDays(hoursBidDaySessions, prefixMap)
   const alignHoursQueueCount = useMemo(
     () => buildAlignHoursQueue(alignHoursSessions).totalSessions,
     [alignHoursSessions],
@@ -1527,6 +1527,14 @@ export default function People() {
    * only sets `revoked_at`) so revoked hours drop off the grid as soon as `people_hours` updates.
    */
   const hoursGridNameJoin = useMemo(() => buildHoursGridNameJoin(users), [users])
+  /** A day's bids as a strip in its cell (punch list #488), by the join the cell's pending sums use. */
+  const hoursBidStripForCell = useCallback(
+    (personName: string, workDate: string) => {
+      const userId = hoursGridNameJoin.userIdByPersonName.get(personName.trim())
+      return userId ? hoursBidDayStripOf(userId, workDate) : undefined
+    },
+    [hoursGridNameJoin, hoursBidDayStripOf],
+  )
   /** v2.839: one memoized raw-sums map replaces per-cell users.find scans and shares the badge map's join, so cell and badge can never disagree. */
   const pendingHoursSumsByCell = useMemo(
     () => buildClosedPendingHoursSumsByCell(pendingClockSessions, hoursGridNameJoin.personNameByUserId),
@@ -2581,6 +2589,7 @@ export default function People() {
                 toggleHoursDayCorrect={toggleHoursDayCorrect}
                 saveHours={saveHours}
                 openManualHoursDraftFromBlur={openManualHoursDraftFromBlur}
+                bidStripForCell={hoursBidStripForCell}
               />
             </>
           )}
