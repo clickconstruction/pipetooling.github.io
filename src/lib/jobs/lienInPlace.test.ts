@@ -13,6 +13,17 @@ const DEADLINES: Record<string, string> = { '1203': '2025-12-19', '1187': '2026-
 const flow = (rows: LienPayoffRow[]) => lienFlowOf(rows, { todayYmd: TODAY, filingDeadline: (jobId) => DEADLINES[jobId] })
 
 describe('lienFlowOf · every lien on record, where it stands after it is filed (v2.9141)', () => {
+  it('keeps a lien whose saved release is held in place, with the hold on its chip (finding 985)', () => {
+    // Payoffs puts the lien back on `money` when the bills owe again. The Board follows: not Paid awaiting release.
+    const f = flow([row('1232', 'money', { savedHeld: true, releaseId: 'r-1232' }), row('1203', 'money', { savedHeld: true, releaseId: 'r-1203' }), row('1107', 'county')])
+    expect(f.paid.map((l) => l.jobId)).toEqual(['1107'])
+    const held = new Map(f.inPlace.map((l) => [l.jobId, l]))
+    // A suit day far off: the hold alone, in amber.
+    expect([held.get('1232')!.note, held.get('1232')!.tone]).toEqual(['release held', 'amber'])
+    // A suit day close: the hold, then the days.
+    expect([held.get('1203')!.note, held.get('1203')!.tone]).toEqual(['release held · 20 days', 'red'])
+  })
+
   it('sorts by Payoffs’ own stop: owed is in place, paid waits on its release, a recorded release is released', () => {
     const f = flow([row('1232', 'money'), row('1122', 'release'), row('1140', 'bank'), row('1107', 'county'), row('1088', 'done', { recordedYmd: '2026-11-18' })])
     expect(f.inPlace.map((l) => l.jobId)).toEqual(['1232'])

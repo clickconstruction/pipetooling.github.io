@@ -147,6 +147,8 @@ export type LienPayoffStep = {
   noPayment?: boolean
   /** A live check is held for this job's bills (#437, piece 3): `warn` says where it is. With no press, it covers all that is open. */
   heldCheck?: boolean
+  /** A saved release is held because the job's bills owe again (finding 985, v2.9423): the lien is back on `money` and keeps its `releaseId`. */
+  savedHeld?: boolean
 }
 
 /** The three steps as the window's legend reads them. */
@@ -169,6 +171,9 @@ export const LIEN_PAYOFF_WORDS = {
   readFailed: 'The filed liens could not be read.',
   /** A job with nothing open and no payment row (#477, finding 810): funds are known only from a payment. */
   noPayment: 'No payment is recorded on this job.',
+  /** A saved release whose job owes again (finding 985): the row's words, as the Release of record tab says them. */
+  savedHeld: 'It is held. Do not sign it or record it yet.',
+  savedHeldNext: 'Record the payment first.',
 } as const
 
 const ORDER: ReadonlyArray<LienPayoffStepKey> = ['money', 'bank', 'release', 'county', 'done']
@@ -189,6 +194,20 @@ const field = (fields: unknown, key: string): string => {
   if (!fields || typeof fields !== 'object') return ''
   const v = (fields as Record<string, unknown>)[key]
   return typeof v === 'string' ? v.trim() : ''
+}
+
+/**
+ * A saved release is held by bills that owe again (v2.9222, shared since v2.9423): money is open on the job and the
+ * release did not go out with money open on a reason. One rule for the Release of record tab, the day's run and
+ * Payoffs' row, so the three cannot say different things of one release (finding 985).
+ */
+export function releaseHeldShort(open: number, fields: unknown): boolean {
+  return open > 0.004 && !field(fields, 'releasedUnpaidReason')
+}
+
+/** What holds it, as each of the three says it. */
+export function releaseHeldShortWords(open: number): string {
+  return `Held. ${val('money', moneyWords(open))} is open on this job’s bills again.`
 }
 
 /** The affidavit a saved release names, or '' for a release saved before the link existed. */
@@ -314,6 +333,20 @@ export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
     const made = val('day', formatYmdMonthDay(calendarYmdInAppTzFromIso(release.created_at)))
     if (cameBack) {
       return { step: 'county', say: `The release was made ${made}. Do not record it.`, warn: byBank ? `${byBank} Take the payment off the bills.` : `${cameBack} The release waits for a payment that holds.`, warnTone: 'red', press: toBills, releaseId: release.id, ...facts, moneyBack: true, ...(byMark ? { moneyBackMarked: true } : {}) }
+    }
+    // The bills owe again (finding 985, v2.9423): the tab holds this release, so the row says the same and the lien
+    // is not counted as paid. On `money` every reader falls in line: the place's line, the steps and the Board.
+    if (releaseHeldShort(open, release.fields)) {
+      return {
+        step: 'money',
+        say: `The release was made ${made}. ${LIEN_PAYOFF_WORDS.savedHeld}`,
+        warn: `${releaseHeldShortWords(open)} ${LIEN_PAYOFF_WORDS.savedHeldNext}`,
+        warnTone: 'red',
+        press: { label: 'Record the payment ›', door: 'bill' },
+        releaseId: release.id,
+        ...facts,
+        savedHeld: true,
+      }
     }
     return {
       step: 'county',
@@ -478,7 +511,10 @@ export function lienPayoffPlaceHeadline(rows: ReadonlyArray<LienPayoffRow>): str
     const rest = paid > 0 ? ` ${val('count', String(paid))} more ${paid === 1 ? 'is' : 'are'} paid.` : ''
     if (owing.length === 0) return `${val('count', String(none))} ${lien(none)} on record here. No payment is recorded.${rest}`
     const noneWords = none > 0 ? ` ${val('count', String(none))} more ${none === 1 ? 'has' : 'have'} no payment recorded.` : ''
-    return `${val('count', String(owing.length))} ${lien(owing.length)} on record here. ${val('money', moneyWords(sum))} pays ${owing.length === 1 ? 'it' : 'them'} off.${noneWords}${rest}`
+    // A saved release held by bills that owe again (finding 985): its lien is counted with the money, and the line says so.
+    const heldCount = owing.filter((r) => r.step.savedHeld).length
+    const heldWords = heldCount > 0 ? ` ${val('count', String(heldCount))} saved ${heldCount === 1 ? 'release is' : 'releases are'} held until then.` : ''
+    return `${val('count', String(owing.length))} ${lien(owing.length)} on record here. ${val('money', moneyWords(sum))} pays ${owing.length === 1 ? 'it' : 'them'} off.${heldWords}${noneWords}${rest}`
   }
   if (owed) return `Paid. ${val('count', String(owed))} ${owed === 1 ? 'release is' : 'releases are'} owed here.`
   if (bank) return `Paid by a check that has not cleared. ${val('count', String(bank))} ${bank === 1 ? 'release waits' : 'releases wait'} for the bank.`

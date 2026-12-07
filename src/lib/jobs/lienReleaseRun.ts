@@ -22,10 +22,9 @@
  * screen `LienRunReleases.tsx`.
  */
 import { batchWords, type BatchWords } from '../batchWords'
-import { moneyWords } from '../moneyParts'
 import { val } from '../valuesInPlace'
 import { formatYmdMonthDay } from './billedExpectedPay'
-import { lienPayoffPlaces, type LienPayoffFacts } from './lienPayoff'
+import { lienPayoffPlaces, releaseHeldShort, releaseHeldShortWords, type LienPayoffFacts } from './lienPayoff'
 import { RELEASE_COPIES_ASK_DAYS, releaseByYmd, releaseFacts, releaseRunStage, type ReleaseFacts, type ReleaseRunStage } from './lienReleaseFacts'
 
 export { RELEASE_COPIES_ASK_DAYS, releaseRunStage, type ReleaseRunStage }
@@ -129,7 +128,6 @@ export function buildLienReleaseRun(facts: LienPayoffFacts): LienReleaseRun {
       const stage = releaseRunStage(release, facts.todayYmd)
       if (!stage) continue
       const f = releaseFacts(release.fields)
-      const owes = row.open > 0.004
       let held: string | null = null
       let heldKind: ReleaseRunLine['heldKind'] = null
       // The county's record stands whatever the money does: only the acts before it are held.
@@ -137,8 +135,8 @@ export function buildLienReleaseRun(facts: LienPayoffFacts): LienReleaseRun {
         if (row.step.moneyBack) {
           held = 'Held. The check behind it came back.'
           heldKind = 'came_back'
-        } else if (owes && !field(release.fields, 'releasedUnpaidReason')) {
-          held = `Held. ${val('money', moneyWords(row.open))} is open on this job’s bills again.`
+        } else if (releaseHeldShort(row.open, release.fields)) {
+          held = releaseHeldShortWords(row.open)
           heldKind = 'short'
         }
       }

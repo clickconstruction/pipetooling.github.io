@@ -180,6 +180,8 @@ export function lienReleaseHoldOf(step: LienPayoffRow['step']): LienReleaseHold 
 export const LIEN_RELEASED_DOOR_WORDS = { all: 'Show all ›', last: `The last ${LIEN_RELEASED_KEEP_DAYS} days ›` } as const
 
 const RELEASE_OWED = 'release owed'
+/** On the chip of a lien in place whose saved release is held because the bills owe again (finding 985). */
+export const RELEASE_HELD = 'release held'
 const COPY_TO_MAIL = 'copy to mail'
 
 /**
@@ -256,7 +258,10 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     const due = daysLeft != null && daysLeft <= LIEN_SUIT_AMBER_DAYS
     const called = due ? readCounselCalled(row.fields) : null
     if (called) counselCalled.set(row.affidavitId, called)
-    inPlace.push({ ...base, bin: 'in_place', suitYmd, daysLeft, tone: daysLeft != null && daysLeft <= LIEN_SUIT_RED_DAYS ? 'red' : due ? 'amber' : 'quiet', note: due ? daysWords(daysLeft!) : '' })
+    // A saved release held by bills that owe again (finding 985, v2.9423): the lien is in place, and its chip says the hold.
+    const held = Boolean(row.step.savedHeld)
+    const dueWords = due ? daysWords(daysLeft!) : ''
+    inPlace.push({ ...base, bin: 'in_place', suitYmd, daysLeft, tone: daysLeft != null && daysLeft <= LIEN_SUIT_RED_DAYS ? 'red' : due || held ? 'amber' : 'quiet', note: held ? (dueWords ? `${RELEASE_HELD} · ${dueWords}` : RELEASE_HELD) : dueWords })
   }
   // The soonest suit day first, then the liens with no day, by job number.
   const byNumber = (a: LienFlowLien, b: LienFlowLien) => a.jobNumber.localeCompare(b.jobNumber, undefined, { numeric: true })

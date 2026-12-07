@@ -38,7 +38,7 @@ import { ymdAddDays } from '../../utils/dateUtils'
 import { formatYmdMonthDay } from './billedExpectedPay'
 import { BANK_CHECK_WINDOW_DAYS, bankCheckForPayment, canActBeforeCheckClears, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckAnswer } from './checkCleared'
 import { isCheckPayment } from './checkClearing'
-import { lastPayment, payWayWords, releaseForAffidavit, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
+import { lastPayment, payWayWords, releaseForAffidavit, releaseHeldShort, releaseHeldShortWords, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
 import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
 import { releaseByYmd, releaseFacts, releasePaperChangedSincePrint, type ReleaseMoneyBackMark, type ReleasePaperKey } from './lienReleaseFacts'
 import { releaseMarkHolds, releaseMarkWords, releaseOnReturnedCheck } from './payoffReturned'
@@ -317,9 +317,7 @@ export function releaseMoneyBackWords(input: { recorded: boolean; payments: Read
 export function releaseSavedHold(input: { recorded: boolean; open: number; fields: unknown; cameBack: boolean }): { kind: 'came_back' | 'short'; why: string } | null {
   if (input.recorded) return null
   if (input.cameBack) return { kind: 'came_back', why: RELEASE_OF_RECORD_WORDS.heldCameBack }
-  const f = input.fields && typeof input.fields === 'object' && !Array.isArray(input.fields) ? (input.fields as Record<string, unknown>) : {}
-  const anyway = typeof f.releasedUnpaidReason === 'string' && f.releasedUnpaidReason.trim() !== ''
-  if (input.open > 0.004 && !anyway) return { kind: 'short', why: `Held. ${val('money', moneyWords(input.open))} is open on this job’s bills again. ${RELEASE_OF_RECORD_WORDS.heldShortNext}` }
+  if (releaseHeldShort(input.open, input.fields)) return { kind: 'short', why: `${releaseHeldShortWords(input.open)} ${RELEASE_OF_RECORD_WORDS.heldShortNext}` }
   return null
 }
 
