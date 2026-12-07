@@ -16,6 +16,7 @@ import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, toBePricedC
 import { summarizeChangeOrderContract, type PriorChangeOrderRow } from '../../lib/bidDocuments/changeOrderContract'
 import { loadPriorChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
 import { formatLongDate, sanitizeScheduleDaysTyping, scheduleDaysTyped, scheduleDaysWords, scheduleSectionText } from '../../lib/bidDocuments/changeOrderSchedule'
+import { blankChangeOrderForm, clearChangeOrderFormDraft, isUntouchedChangeOrderForm, readChangeOrderFormDraft, writeChangeOrderFormDraft } from '../../lib/bidDocuments/changeOrderFormDraft'
 import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
 import { BidChangeOrderContractSummary } from './BidChangeOrderContractSummary'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -29,7 +30,7 @@ import { BidWorkflowTabTitleWithPreview } from './BidWorkflowTabTitleWithPreview
 import { BidPickerStandardList } from './BidPickerStandardList'
 import { bidPickerEmptyWords } from '../../lib/bids/bidPickerEmptyWords'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
-import { localCalendarDayKey, todayYmdInAppTz } from '../../utils/dateUtils'
+import { formatCompactNoteDateTime, localCalendarDayKey, todayYmdInAppTz } from '../../utils/dateUtils'
 import { MoneyText } from '../Money'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -111,6 +112,15 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
       if (error) throw error
       const num = (data as { estimate_number: number } | null)?.estimate_number
       setBridgeSheet(null)
+      // The typed form now lives in the draft: drop the copy kept on this device, so coming back
+      // to the tab starts a fresh change order and not a second copy of this one.
+      clearChangeOrderFormDraft(authUser.id, bid.id)
+      setChangeOrderFormByBid((prev) => {
+        const next = { ...prev }
+        delete next[bid.id]
+        return next
+      })
+      setFormSavedAt((prev) => ({ ...prev, [bid.id]: '' }))
       recordNavClick(authUser.id, role, 'change_order_bridged', num != null ? `/estimates/${num}` : '/estimates')
       showToast(
         netChangeCents === 0
@@ -127,6 +137,10 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
   }
   const [changeOrderFormByBid, setChangeOrderFormByBid] = useState<Record<string, ChangeOrderFormData>>({})
   const [changeOrderCopySuccess, setChangeOrderCopySuccess] = useState(false)
+  /** When each bid's form was last kept on this device in this visit; '' when the device refused the write. */
+  const [formSavedAt, setFormSavedAt] = useState<Record<string, string>>({})
+  /** The form a press on Clear the form just emptied, held so one more press puts it back. */
+  const [clearedForm, setClearedForm] = useState<{ bidId: string; form: ChangeOrderFormData } | null>(null)
 
   /**
    * The change orders already written on the selected bid, read once a bid is picked: the contract
@@ -187,44 +201,40 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
           d.setDate(d.getDate() + 7)
           return localCalendarDayKey(d)
         })()
-        const getChangeOrderForm = (): ChangeOrderFormData => {
-          const existing = changeOrderFormByBid[bid.id]
-          if (existing) return existing
-          const contactName = (authUser?.user_metadata as { full_name?: string } | undefined)?.full_name ?? authUser?.email ?? ''
-          return {
-            bidSubmittedDate: '',
-            submittedTo: '',
-            companyName: '',
-            contactPerson: contactName,
-            phoneEmail: '',
-            responseRequestDate: defaultResponseDate,
-            detailedDescriptionOfChange: '',
-            reasonForChange: '',
-            impactOnCost: '',
-            costLines: [],
-            impactOnSchedule: '',
-            scheduleDays: '',
-            revisedCompletionDate: '',
-            checklistDetailedDesc: false,
-            checklistExactWork: false,
-            checklistReferences: false,
-            checklistSupportingDetails: false,
-            checklistReasonForChange: false,
-            checklistCostBreakdown: false,
-            checklistNetChange: false,
-            checklistUpdatedTotal: false,
-            checklistScheduleDuration: false,
-            checklistRevisedDate: false,
-            checklistScheduleJustification: false,
-          }
+        const contactName = (authUser?.user_metadata as { full_name?: string } | undefined)?.full_name ?? authUser?.email ?? ''
+        const blank = blankChangeOrderForm({ contactPerson: contactName, responseRequestDate: defaultResponseDate })
+        const existing = changeOrderFormByBid[bid.id]
+        // Until something is typed in this visit, the form is whatever this device kept for the bid.
+        const stored = !existing && authUser?.id ? readChangeOrderFormDraft(authUser.id, bid.id, blank) : null
+        const form = existing ?? stored?.form ?? blank
+        const keepOnDevice = (next: ChangeOrderFormData) => {
+          if (!authUser?.id) return
+          const savedAt = new Date().toISOString()
+          const held = writeChangeOrderFormDraft(authUser.id, bid.id, next, savedAt)
+          setFormSavedAt((prev) => ({ ...prev, [bid.id]: held ? savedAt : '' }))
         }
-        const form = getChangeOrderForm()
         const updateChangeOrderForm = (updates: Partial<ChangeOrderFormData>) => {
           setChangeOrderFormByBid((prev) => {
             const current = prev[bid.id] ?? form
             return { ...prev, [bid.id]: { ...current, ...updates } }
           })
+          keepOnDevice({ ...form, ...updates })
+          if (clearedForm) setClearedForm(null)
         }
+        const clearForm = () => {
+          setClearedForm({ bidId: bid.id, form })
+          setChangeOrderFormByBid((prev) => ({ ...prev, [bid.id]: blank }))
+          if (authUser?.id) clearChangeOrderFormDraft(authUser.id, bid.id)
+          setFormSavedAt((prev) => ({ ...prev, [bid.id]: '' }))
+        }
+        const putClearedFormBack = () => {
+          if (!clearedForm || clearedForm.bidId !== bid.id) return
+          setChangeOrderFormByBid((prev) => ({ ...prev, [bid.id]: clearedForm.form }))
+          keepOnDevice(clearedForm.form)
+          setClearedForm(null)
+        }
+        const formUntouched = isUntouchedChangeOrderForm(form)
+        const formSavedAtIso = formSavedAt[bid.id] ?? stored?.savedAt ?? ''
         const bidSubmittedDateFromBid = bid.bid_date_sent ? (bid.bid_date_sent as string).slice(0, 10) : ''
         const submittedToFromBid = (bid as { submitted_to?: string | null }).submitted_to ?? ''
         const formWithBidData = { ...form, bidSubmittedDate: bidSubmittedDateFromBid, companyName: 'Click Plumbing and Electrical', submittedTo: submittedToFromBid }
@@ -296,6 +306,34 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 ) : null}
               </div>
             </div>
+            {(() => {
+              // The form is kept on this device as it is typed. Say so where it can be seen, with
+              // the press that empties it and, right after that press, the one that puts it back.
+              const press = { padding: '0.3rem 0.75rem', background: 'var(--bg-muted)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.8125rem' } as const
+              const row = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginBottom: '1rem', fontSize: '0.8125rem', color: 'var(--text-muted)' } as const
+              if (clearedForm?.bidId === bid.id && formUntouched) {
+                return (
+                  <div role="status" data-testid="co-form-kept" style={row}>
+                    <span>The form is cleared.</span>
+                    <button type="button" onClick={putClearedFormBack} style={press}>Put it back</button>
+                  </div>
+                )
+              }
+              if (formUntouched) return null
+              return (
+                <div role="status" data-testid="co-form-kept" style={row}>
+                  {formSavedAtIso ? (
+                    <span>
+                      {existing ? 'Kept on this device as you type, last at' : 'Picked up what you typed on this device, last at'}{' '}
+                      <WorkedOutValue>{formatCompactNoteDateTime(formSavedAtIso)}</WorkedOutValue>
+                    </span>
+                  ) : (
+                    <span style={{ color: 'var(--text-amber-800)' }}>This device is not keeping the form. Copy the document before you leave the page.</span>
+                  )}
+                  <button type="button" onClick={clearForm} style={press}>Clear the form</button>
+                </div>
+              )
+            })()}
             <div style={{ marginBottom: '1rem' }}>
               <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)', marginBottom: '0.25rem' }}>Customer</div>
               <div>{customerName}</div>
@@ -441,11 +479,11 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>
                   <button type="button" onClick={copyToClipboard} style={{ padding: '0.5rem 1rem', background: '#2563eb', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}>{changeOrderCopySuccess ? 'Copied!' : 'Copy to clipboard'}</button>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy only — nothing is saved here.</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy only. It leaves no record in the app.</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>
                   <button type="button" onClick={() => { copyToClipboard(); openInExternalBrowser(googleDocsCopyUrl) }} style={{ padding: '0.5rem 1rem', background: 'var(--bg-muted)', color: 'var(--text-700)', border: '1px solid var(--border-strong)', borderRadius: 4, cursor: 'pointer', fontSize: 'inherit' }}>Open in Google Docs</button>
-                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy in Docs — nothing is saved here.</span>
+                  <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.3 }}>Paper copy in Docs. It leaves no record in the app.</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '15rem' }}>
                   <button
