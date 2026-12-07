@@ -49,6 +49,15 @@ vi.mock('../../hooks/useSiteBoxNames', () => ({ useSiteBoxNames: () => ({ rows: 
 vi.mock('../../hooks/useJobStickers', () => ({ useJobStickers: () => ({ byBox: new Map(), marksByBox: new Map(), blank: 0, reserved: { count: 0, runs: 0, span: '', names: [], anyNamed: false, printedByName: '', printedAt: '' }, toPrint: [], loaded: true, refresh: () => {} }) }))
 vi.mock('../../hooks/useOnSiteDeskJobs', () => ({ useOnSiteDeskJobs: () => ({ jobs: [], rows: [], loading: false, loaded: false, error: null, raw: null, retry: () => {} }) }))
 vi.mock('../../lib/materials/shortRequestIo', () => ({ sendShortRequest: vi.fn() }))
+// What the database says of a box that is not among the job's (finding 991): `none` unless a test says otherwise.
+const reach = vi.hoisted(() => ({ answer: 'none' as string | null, fails: false, asked: [] as string[] }))
+vi.mock('../../lib/materials/boxReachIo', () => ({
+  fetchBoxReach: async (id: string) => {
+    reach.asked.push(id)
+    if (reach.fails) throw new TypeError('Failed to fetch')
+    return reach.answer
+  },
+}))
 
 import TallyOnSiteTab from './TallyOnSiteTab'
 import { useOnSiteAddress } from '../../hooks/useOnSiteAddress'
@@ -97,6 +106,9 @@ const boxOpen = () => screen.findByRole('button', { name: 'Back to the container
 beforeEach(() => {
   store.containers = [box('a2', 'j1', 'A2'), box('zz1', 'j2', 'ZZ1')]
   jobRead.state = { loaded: true, loading: false, error: null, raw: null }
+  reach.answer = 'none'
+  reach.fails = false
+  reach.asked = []
   jobRead.retry = () => {}
 })
 afterEach(() => cleanup())
@@ -133,6 +145,60 @@ describe('TallyOnSiteTab · a box’s own address before its job’s boxes are r
     fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
     expect(await screen.findByText('That container is not on this job any more.')).toBeTruthy()
     expect(screen.queryByTestId('on-site-box-unread')).toBeNull()
+  })
+})
+
+describe('TallyOnSiteTab · a box’s own address for a box the reader may not read (finding 991)', () => {
+  it('a box on a job the reader is not on says so, with the next step and nothing of that job', async () => {
+    store.containers = [box('a2', 'j1', 'A2')]
+    reach.answer = 'out_of_reach'
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    expect(await screen.findByText('This box is on a job you are not on.')).toBeTruthy()
+    expect(screen.getByText('Ask the office to add you to that job.')).toBeTruthy()
+    const missing = screen.getByTestId('on-site-box-missing')
+    expect(missing.getAttribute('data-kind')).toBe('out_of_reach')
+    // The other job's name, number and address are nowhere in the words.
+    expect(missing.textContent).not.toMatch(/973|ZZ Test Two|2 Test St|j2/)
+    expect(screen.queryByText('That container is not on this job any more.')).toBeNull()
+    expect(reach.asked).toEqual(['zz1'])
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the containers' }))
+    await waitFor(() => expect(screen.queryByTestId('on-site-box-missing')).toBeNull())
+  })
+
+  it('a box on a job closed by unsigned papers says the papers come first', async () => {
+    store.containers = [box('a2', 'j1', 'A2')]
+    reach.answer = 'shut'
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    expect(await screen.findByText('This box is on a job with papers to sign first.')).toBeTruthy()
+    expect(screen.getByText('Read and sign, then the job opens.')).toBeTruthy()
+  })
+
+  it('an ask that fails reads as it did before the question existed', async () => {
+    store.containers = [box('a2', 'j1', 'A2')]
+    reach.fails = true
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    expect(await screen.findByText('That container is not on this job any more.')).toBeTruthy()
+    expect(screen.getByTestId('on-site-box-missing').getAttribute('data-kind')).toBe('gone')
+  })
+
+  it('asks nothing while the job’s boxes are still being read, and nothing for a box the job holds', async () => {
+    store.containers = []
+    jobRead.state = { loaded: false, loading: true, error: null, raw: null }
+    const first = load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    await boxOpen()
+    expect(reach.asked).toEqual([])
+    first.unmount()
+    store.containers = [box('a2', 'j1', 'A2'), box('zz1', 'j2', 'ZZ1')]
+    jobRead.state = { loaded: true, loading: false, error: null, raw: null }
+    load(SCAN)
+    fireEvent.click(screen.getByRole('button', { name: 'jobs load' }))
+    await boxOpen()
+    expect(screen.getByText('ZZ1')).toBeTruthy()
+    expect(reach.asked).toEqual([])
   })
 })
 

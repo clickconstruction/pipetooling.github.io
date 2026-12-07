@@ -1345,6 +1345,9 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   `mint_sticker_run`, `place_sticker` and, since v2.7406, `place_sticker_range` (a caller of `place_sticker` once a sticker, so whoever may place one sticker may place a range) are `SECURITY INVOKER`, since the gate reads the ledger under the caller's own RLS and would say yes to every job inside a definer.
   `sticker_by_code` and `box_sticker_facts` are `SECURITY DEFINER` reads for a signed-in caller who holds the code or the id: the number, blank / on a box / lost, the box with its name and job, who put it there and when.
   The code is the capability there, as it is for a label signed out, and neither is granted to `anon`.
+  Since v2.9450 (finding 991, `docs/migrations/20261207080600_box_reach.md`) `box_reach(box id)` answers one word about a box to a signed-in caller who holds its id: `open`, `out_of_reach`, `shut` or `none`.
+  It is `SECURITY INVOKER` and reads the box under the caller's own RLS first, and `box_hidden_kind`, `SECURITY DEFINER`, is the one read past the policies, which answers `shut` to the job's team alone.
+  Neither answers the job, the box's name or anything else of the row, and neither is granted to `anon`.
   Training mode's blocks, the digital-twin fence and the archived fence apply to all four tables.
 - The phone's **Short** press (v2.6742) writes no on-site row: it inserts the Job Parts Tally's request into **`jobs_tally_parts`** under that table's own insert policy (`is_office_staff()`, or a dev, master, assistant or primary who reaches the job), so a helper or subcontractor on the job's team is refused and the tab says what to tell the office instead.
 - The private bucket **`box-photos`** (2 MB a file, images only) holds a shot as `<job_id>/<photo_id>.jpg` until the photo sweep files it in Drive and deletes it;
