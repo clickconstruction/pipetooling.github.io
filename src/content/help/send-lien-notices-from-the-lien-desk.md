@@ -183,6 +183,8 @@ Under each step still to come, a small word says whose move it is. {{chip:blue|o
 The last work was in August. July's notice window closed on Sep 15, and nobody noted it yet. August's notice has been open since Sep 1, and it is due Oct 15. It waits for the leader's approval. The affidavit is due Nov 16. Next on the path says to approve the August notice within 22 days.
 :::
 
+A month that is still running has no notice to draft yet. The job's Lien window then says *Nothing due yet* and names the day the notice opens. The desk lists the job from that day.
+
 ## The By job tab
 
 The **By job** tab is the book. It lists every billed job with money open and a lien month, not only this month's notices. Each row shows the job's timeline in small, with its next step. The rows sort by the next date, so the top is what to do first. The amount on a row is what the job's sent bills still owe. Work not billed yet is not in it.

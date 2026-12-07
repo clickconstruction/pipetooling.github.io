@@ -26,6 +26,34 @@ function base(over: Partial<LienTimelineInput> = {}): LienTimelineInput {
 
 const kinds = (t: ReturnType<typeof buildLienTimeline>) => t.steps.map((s) => `${s.kind}${s.monthKey ? ':' + s.monthKey : ''}=${s.state}`)
 
+describe('a notice whose month is still running (finding 1011)', () => {
+  // Work in September, read on Sep 23: the month's notice opens Oct 1 and the desk lists the job from that day.
+  const running = base({ lastMonth: '2026-09', months: [{ key: '2026-09', deadline: '2026-12-15', fromCreation: false, outcome: 'open', at: '' }], noticeState: '' })
+  it('says when it opens and offers no press to a list that does not hold the job yet', () => {
+    const t = buildLienTimeline(running)
+    expect(t.next).toMatchObject({ kind: 'none', tone: 'quiet', words: 'Nothing due yet.', aside: 'The Sep notice opens Oct 1. Mail it by Dec 15.', date: '2026-12-15' })
+    expect(t.next.act.kind).toBe('none')
+    expect(t.waitingOn).toBeNull()
+    // The stop itself still says its day and when it opens.
+    expect(t.steps.find((s) => s.key === 'notice:2026-09')).toMatchObject({ state: 'due', opensWords: 'opens Oct 1' })
+  })
+  it('a retainage notice that is due leads, since its list holds the job now', () => {
+    const t = buildLienTimeline({ ...running, retainage: { contractEndedOn: '2026-09-10', deadline: '2026-10-12', noticed: false } })
+    expect(t.next).toMatchObject({ kind: 'retainage', aside: 'The Sep notice opens Oct 1.' })
+    expect(t.next.words).toMatch(/^Send the § 53\.057 retainage notice — /)
+    expect(t.next.act).toEqual({ kind: 'retainage', label: 'Send the retainage notice ›' })
+  })
+  it('reads as before once the month is over, while an earlier month is open, and when the desk hands its step', () => {
+    // Oct 1: the window is open.
+    expect(buildLienTimeline({ ...running, todayYmd: '2026-10-01' }).next).toMatchObject({ kind: 'notice', words: 'Draft the Sep notice — 75 days.' })
+    // August is open already: the notice is the desk's now, and September rides on it.
+    const two = buildLienTimeline({ ...running, months: [{ key: '2026-08', deadline: '2026-11-16', fromCreation: false, outcome: 'open', at: '' }, ...running.months] })
+    expect(two.next.kind).toBe('notice')
+    // The desk says where its paper stands: its word wins.
+    expect(buildLienTimeline({ ...running, noticeState: 'to_draft' }).next.kind).toBe('notice')
+  })
+})
+
 describe('suitDeadlineFor / lienDateWords', () => {
   it('is one year after the filing deadline, weekend-rolled', () => {
     expect(suitDeadlineFor('2026-12-15')).toBe('2027-12-15') // Wednesday

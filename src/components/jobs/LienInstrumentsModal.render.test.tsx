@@ -601,7 +601,13 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     }
     const first = renderWithProviders(<LienInstrumentsModal {...baseProps} job={fresh()} />)
     await settle()
-    expect((await verdict()).textContent).toMatch(/Draft the \w+ notice/)
+    // With no word from the desk and the month still running (finding 1011), the band says when the notice opens
+    // and draws no press to a list that does not hold the job yet.
+    const waiting = await verdict()
+    expect(waiting.textContent).toMatch(/Nothing due yet\./)
+    expect(waiting.textContent).toMatch(/The \w+ notice opens /)
+    expect(waiting.textContent).not.toMatch(/Draft the/)
+    expect(waiting.querySelector('[data-lien-window-next-step-button]')).toBeNull()
     first.unmount()
     renderWithProviders(<LienInstrumentsModal {...baseProps} job={fresh()} deskNotice={{ state: 'printed', holdUntil: null }} />)
     await settle()
