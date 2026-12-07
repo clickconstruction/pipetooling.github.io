@@ -22,7 +22,7 @@
  * then grouped from the rest, so a lifted row is drawn once and the counts still agree.
  *
  * Pure: rows in, sections out. To do draws the first since v2.9094 and Date the second since v2.9337. The grouping by
- * the Board's bins (`lienNextUpByBin.ts`) stands behind them until the clean-up.
+ * the Board's bins stood behind them until v2.9437 took it out; `lienNextUpByBin.ts` keeps the folds.
  */
 import { formatYmdMonthDay } from './billedExpectedPay'
 import { lienRowWaits, type LienNextUpAction, type LienNextUpRow } from './lienNextUp'

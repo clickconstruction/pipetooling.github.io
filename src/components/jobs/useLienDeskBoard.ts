@@ -16,11 +16,8 @@ import {
   lienBoardLeaderPick,
   lienBoardLeaderUserId,
   lienBoardPick,
-  lienBoardRiskPapers,
-  lienBoardRiskPhrase,
   lienBoardRiskPick,
   lienBoardRowBin,
-  lienBoardRowRisk,
   lienBoardRowStage,
   lienBoardSignSplit,
 } from '../../lib/jobs/lienBoard'
@@ -212,9 +209,6 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
   // The second tile's press (v2.7448): every paper that waits on the leader, to approve or to sign, as the tile counts them.
   const [boardLeader, setBoardLeader] = useState(false)
   const boardPick = useMemo(() => (board && boardRisk ? lienBoardRiskPick(board) : board && boardLate ? lienBoardLatePick(board) : board && boardLeader ? lienBoardLeaderPick(board, boardLeaderName) : board && boardBins ? lienBoardPick(board, boardBins) : null), [board, boardBins, boardRisk, boardLate, boardLeader, boardLeaderName])
-  // The same rule orders the list (punch list #362, step 2): a row whose paper the Board marks stands first under Needs you now.
-  const riskPapers = useMemo(() => (board ? lienBoardRiskPapers(board) : new Map<string, number>()), [board])
-  const rowRisk = useCallback((row: LienNextUpRow) => lienBoardRowRisk(riskPapers, row), [riskPapers])
   // A computer's row starts with its paper's bin, in the Board's words, and an affidavit row says where its notice stands (v2.7372, step 3).
   const rowStage = useCallback((row: LienNextUpRow) => (board ? lienBoardRowStage(board, row) : null), [board])
   // The bin itself, for a computer's list in the Board's order (punch list #362, step 4).
@@ -241,13 +235,6 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
       return lienBoardChipCard(chip, board, { todayYmd, jobName: job?.job_name, address: job?.job_address, customer: job?.customer_name, gc: gcId ? data.gcsById[gcId]?.name : null, detail: row ? (row.detail ?? row.sub) : null, leader: leaderNameFor?.(job?.master_user_id ?? null) })
     },
     [data, board, nextUpRows, todayYmd, leaderNameFor],
-  )
-  const riskLabel = useCallback(
-    (n: number) => {
-      const phrase = lienBoardRiskPhrase(board?.dayWords ?? null, n)
-      return `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)}`
-    },
-    [board],
   )
   // To do on a phone scrolls the Board, the find box and the list as one page (punch list #352, PR 0): under five
   // stacked month cards a list that took what was left got a window 26 px tall, and no row could be reached. The
@@ -439,12 +426,10 @@ export function useLienDeskBoard({ data, todayYmd, authRole, authUserId, leaderN
     approvingLot,
     approveTheLot,
     boardPick,
-    rowRisk,
     rowStage,
     rowBin,
     rowNotice,
     chipCardFor,
-    riskLabel,
     setBoardStacked,
     doNowRef,
     doNow,
