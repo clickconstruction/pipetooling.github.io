@@ -1,4 +1,4 @@
-# 20261207192118_robot_fixtures_check.sql (2026-12-07, v2.9491)
+# 20261207200100_robot_fixtures_check.sql (2026-12-07, v2.9491)
 
 The ground under the fixtures check (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 2). On a bid set *Beside me* the estimator sees the robot's fixtures by answering every row. The migration alone, before the window that calls it.
 

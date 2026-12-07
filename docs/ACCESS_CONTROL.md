@@ -1865,7 +1865,7 @@ A tech reads only their own row;
   **`bids_count_rows.plan_tag`** rides the count rows' policies.
   **`twin_shadow_runs.assisted_at` / `assist_kind` / `fixtures_score`** are written by the RPCs and by `score_locked_shadows`;
   the run's readers are unchanged.
-- **The check** (v2.9491, `20261207192118_robot_fixtures_check.sql`, punch list #468 step 2): on a bid set *Beside me* the estimator sees the robot's fixtures by answering every row.
+- **The check** (v2.9491, `20261207200100_robot_fixtures_check.sql`, punch list #468 step 2): on a bid set *Beside me* the estimator sees the robot's fixtures by answering every row.
   Her answers are columns on the two tables above, written only by the doors below: `check_opened_at`, `check_opened_by` and `checked_at` on the read, and `check_answer`, `check_count`, `check_answered_at` and `check_answered_by` on a row.
   **`bid_fixture_missed_rows`** (a fixture she says the robot missed) is **SELECT** for `authenticated` under `can_access_bid_for_pricing(bid_id)`, with no INSERT / UPDATE / DELETE policy or privilege for anyone.
   The four doors are SECURITY DEFINER behind `robot_fixture_gate`: `open_robot_fixtures_check(p_pull_id)`, `answer_robot_fixture(p_row_id, p_answer, p_count, p_reason)`, `add_robot_fixture_missed(p_pull_id, p_name, p_count)` and `remove_robot_fixture_missed(p_id)`.
