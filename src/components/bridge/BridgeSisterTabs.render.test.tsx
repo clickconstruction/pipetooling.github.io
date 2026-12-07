@@ -5,12 +5,26 @@
  *
  * jsdom lays nothing out, so a tab's height is read from the style that decides it.
  */
-import { afterEach, describe, expect, it } from 'vitest'
-import { cleanup, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { BridgeSisterTabs, HOLD_WIDTH_CSS } from './BridgeSisterTabs'
 import type { UserRole } from '../../hooks/useAuth'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
+import { monthOfDay, monthsBefore } from '../../lib/scoreboard/scoreboardMonths'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
+
+// The row's one read: the newest month the morning pull kept, for the value on The Scoreboard's tab.
+const { months } = vi.hoisted(() => ({ months: { loadNewestScoreMonth: vi.fn(), newestScoreMonthKnown: vi.fn() } }))
+vi.mock('../../lib/scoreboard/scoreboardMonthsIo', () => ({ loadNewestScoreMonth: months.loadNewestScoreMonth, newestScoreMonthKnown: months.newestScoreMonthKnown }))
+
+const THIS_MONTH = monthOfDay(todayYmdInAppTz())
+const monthRow = (month: string, place: number | null) => ({ month, asOf: month, place, plumbers: 212 })
+
+beforeEach(() => {
+  months.loadNewestScoreMonth.mockReset().mockResolvedValue(null)
+  months.newestScoreMonthKnown.mockReset().mockReturnValue(undefined)
+})
 
 const realMatchMedia = window.matchMedia
 
@@ -127,6 +141,68 @@ describe('BridgeSisterTabs', () => {
       expect(css).toContain('font-weight: 700')
       expect(css).toContain('height: 0')
       expect(css).toContain('visibility: hidden')
+      cleanup()
+    }
+  })
+
+  it('carries our place on The Scoreboard’s tab, lit or not, from the newest month on record (punch list #466, step 4)', async () => {
+    months.loadNewestScoreMonth.mockResolvedValue(monthRow(THIS_MONTH, 14))
+    for (const [route, phone] of [['/bridge', false], ['/scoreboard', false], ['/punch-list', true]] as const) {
+      setScreen(phone)
+      renderWithProviders(<BridgeSisterTabs role="master_technician" />, { route })
+      const pill = await screen.findByTestId('bridge-sister-pill-scoreboard')
+      expect(pill.textContent).toBe('#14')
+      const tab = screen.getByTestId('bridge-sister-tab-scoreboard')
+      expect(tab.getAttribute('aria-label')).toBe('The Scoreboard, our place #14')
+      expect(tab.getAttribute('href')).toBe('/scoreboard')
+      // The words beside the value hold their own heavy width, so the tab is as wide unlit as lit (finding 905).
+      const words = tab.querySelector('span[data-sister-tab]') as HTMLElement
+      expect(words.textContent).toBe(phone ? 'Scoreboard' : 'The Scoreboard')
+      expect(words.getAttribute('data-sister-tab')).toBe(words.textContent)
+      expect(words.style.flexDirection).toBe('column')
+      // No other tab carries a value.
+      expect(screen.queryByTestId('bridge-sister-pill-bridge')).toBeNull()
+      expect(screen.queryByTestId('bridge-sister-pill-punch-list')).toBeNull()
+      cleanup()
+    }
+  })
+
+  it('draws the value at once on a page opened later in the session, and none when the month holds no place or is too old', async () => {
+    months.newestScoreMonthKnown.mockReturnValue(monthRow(THIS_MONTH, 9))
+    months.loadNewestScoreMonth.mockResolvedValue(monthRow(THIS_MONTH, 9))
+    setScreen(false)
+    renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/bridge' })
+    // first paint, before any read lands
+    expect(screen.getByTestId('bridge-sister-pill-scoreboard').textContent).toBe('#9')
+    cleanup()
+
+    for (const row of [monthRow(THIS_MONTH, null), monthRow(monthsBefore(THIS_MONTH, 2), 9), null]) {
+      months.newestScoreMonthKnown.mockReturnValue(undefined)
+      months.loadNewestScoreMonth.mockReset().mockResolvedValue(row)
+      renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/bridge' })
+      await waitFor(() => expect(months.loadNewestScoreMonth).toHaveBeenCalledTimes(1))
+      await Promise.resolve()
+      expect(screen.queryByTestId('bridge-sister-pill-scoreboard')).toBeNull()
+      expect(screen.getByTestId('bridge-sister-tab-scoreboard').getAttribute('aria-label')).toBe('The Scoreboard')
+      cleanup()
+    }
+  })
+
+  it('reads nothing for a login that cannot open The Scoreboard', () => {
+    for (const role of ['assistant', 'estimator', 'subcontractor'] as const) {
+      setScreen(false)
+      renderWithProviders(<BridgeSisterTabs role={role} />, { route: '/punch-list' })
+      expect(screen.queryByTestId('bridge-sister-pill-scoreboard')).toBeNull()
+      cleanup()
+    }
+    expect(months.loadNewestScoreMonth).not.toHaveBeenCalled()
+  })
+
+  it('still holds each tab’s width with no value on the row', () => {
+    for (const phone of [false]) {
+      setScreen(phone)
+      renderWithProviders(<BridgeSisterTabs role="dev" />, { route: '/scoreboard' })
+      expect(within(screen.getByTestId('bridge-sister-tabs')).getAllByRole('link')).toHaveLength(3)
       cleanup()
     }
   })

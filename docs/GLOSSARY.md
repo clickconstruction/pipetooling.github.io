@@ -432,6 +432,8 @@ An irrigation, gas, sewer or backflow permit is **left out**, as is one that car
 The rule on irrigation, gas and sewer was picked on 2026-12-04 with the call unanswered, and it is one predicate on the client, with no migration to undo it.
 **The next place up** is how many more permits pass the plumber just above us, one more than the gap.
 **The row of the month** (v2.9434, step 4, `scoreboard_months`, migration `20261207061500`) is the Scoreboard's record of our place: `permit-pull` counts the view the page opens on each morning, every plumbing permit over twelve months in all five cities, and writes it under the month the day is in, so a finished month keeps its last morning's count (`supabase/functions/_shared/scoreboardMonth.ts`, held to the page's count by `scoreboardMonth.test.ts`).
+Since v2.9440 the page reads that record: the third tile, **Our place by month**, draws the last twelve months as one line where up is better, and it never follows a switch (`scoreboardMonths.ts`, `scoreboardMonthsIo.ts`).
+**Places moved** are a place last month less the place now, drawn only on the count the record is kept by (`isOpeningView`): one line under **Our place**, and the list's **Moved** column at a desk, read off last month's `places` by each row's key.
 Guide `see-our-place-among-the-plumbers` (*see our place among the plumbers*).
 A city on Permits is **quiet** (v2.7880, `permitQuiet.ts`) when its newest permit day is more than 7 days back, 10 for San Antonio, while our own pull ran clean inside two days: the city picker then reads *quiet since* that day, and never when the pull itself stopped.
 A builder's **share of dollars** and **share of permits** (v2.9263, punch list #465, `builderShare.ts`) are its parts of the dollars declared and of the permits on the Builders list as it was read, drawn as a dark bar and a light bar, so every name's shares add up to the whole list.
@@ -2376,6 +2378,7 @@ The open tab is a blue pill (`pageTabStyle`), the page's name and its one top he
 The row is the first thing each page draws, at the page's left edge, so it stands in one spot on every sister page.
 The Bridge's compass in the app's bar is lit on every sister page (`isSisterPath`, read by `Layout.tsx`).
 On a phone the tabs drop *The*, stand 44 px tall and keep to one line.
+Since v2.9440 a tab may carry a small value beside its words (`SisterTab.pill`): The Scoreboard's carries our place, *#14*, from the newest row of `scoreboard_months`, read once a session for a login that may open the page (`tabPill`, `loadNewestScoreMonth`), and none when that row holds no place or is older than last month.
 The row took the place of the **Punch list** press in the Bridge's top right corner (v2.7147), which led one way.
 Guide `the-bridge` (*read the Bridge*), its section *The row of tabs*.
 

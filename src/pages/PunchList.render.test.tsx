@@ -10,6 +10,9 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import type { BoardItem } from '../lib/todos/todoBoard'
 
+// The row of tabs reads the newest month of the Scoreboard's record for a login that may open it. Not this page's to test.
+vi.mock('../lib/scoreboard/scoreboardMonthsIo', () => ({ loadNewestScoreMonth: async () => null, newestScoreMonthKnown: () => undefined }))
+
 const { items } = vi.hoisted(() => {
   const row = (over: Partial<BoardItem>): BoardItem => ({
     slug: 'a',

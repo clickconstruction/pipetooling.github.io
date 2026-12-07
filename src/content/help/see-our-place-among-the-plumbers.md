@@ -2,7 +2,7 @@
 title: see our place among the plumbers
 category: Office
 roles: dev, master_technician
-keywords: scoreboard, the scoreboard, our place, place, rank, ranked, plumbers, other plumbers, competitors, market share, share, permits, plumbing permits, commercial jobs, who pulls the most permits, next place up, first place, austin, san antonio, new braunfels, san marcos, seguin, plumbs most for, counted as ours, left out, irrigation, gas, sewer
+keywords: scoreboard, the scoreboard, our place, place, rank, ranked, plumbers, other plumbers, competitors, market share, share, permits, plumbing permits, commercial jobs, who pulls the most permits, next place up, first place, austin, san antonio, new braunfels, san marcos, seguin, plumbs most for, counted as ours, left out, irrigation, gas, sewer, place by month, our place by month, moved, places moved, last month, up or down, tab, number on the tab
 where: /scoreboard
 order: 129
 ---
@@ -15,7 +15,7 @@ order: 129
 
 The Scoreboard is for the owner and devs. The page only reads. Nothing you press here changes a permit.
 
-## The two numbers at the top
+## The tiles at the top
 
 :::example The top of the page
 
@@ -28,6 +28,31 @@ The Scoreboard is for the owner and devs. The page only reads. Nothing you press
 - **Our place** is our rank. Under the rank sit the number of plumbers, our count and our share.
 - **The next place up** names the plumber just ahead of us. The line says how many more permits pass them.
 - When no counted permit names us, the tile says so. Press **Check the names that are us** to open the list of our names.
+- **Our place by month** is the third tile. Read [Our place by month](#our-place-by-month) below.
+
+## Our place by month
+
+The app keeps our place once a month. Each morning the permits are read, and that morning's place is kept for the month. A finished month keeps the place of its last morning.
+
+- **Our place by month** draws one line for the last twelve months. Up is better.
+- The words under the line name the first month on record and our place then.
+- A line needs two months on record. Until then the tile says so.
+- Under **Our place**, one line says how far we moved since last month. It reads *Up 3 places since November*, for one.
+- In the list, **Moved** says how far each plumber moved since last month. An arrow up is a better place. A dot is no change.
+- A plumber who was not on last month's list has a dot too.
+
+The app keeps one count: every plumbing permit, twelve months, all five cities. So the places moved show only on that count. Press another switch or a city and they step aside. The third tile stays as it is.
+
+A phone leaves the **Moved** column out.
+
+## Our place on the tab
+
+**The Scoreboard** tab carries our place as a small number, like *#14*. You can see it from the Bridge and the Punch list too.
+
+- The number is the morning's place, by every plumbing permit over twelve months in all five cities.
+- The number does not change when you press a switch or a city on the page.
+- A name added to our names today counts from the next morning.
+- The tab carries no number while no counted permit names us.
 
 ## What is counted
 
@@ -66,6 +91,7 @@ Each row is one plumber. Our row is green.
 - **Place** is the plumber's rank. Two plumbers with the same count share a place.
 - **Permits** is the count. The column reads **Jobs** on the commercial side.
 - **Share** is the plumber's part of everything counted. A part too small to say reads *under 0.1%*. The bar beside the share is drawn against first place.
+- **Moved** is how far the plumber moved since last month. Read [Our place by month](#our-place-by-month) above.
 - **Plumbs most for** is the builder whose commercial jobs name that plumber most. A phone leaves this column out.
 
 The list stops at our row. Press the button under the list to see the plumbers below us. Press it again to hide them.

@@ -40,6 +40,19 @@ import {
   type ScoreboardDoc,
 } from '../lib/scoreboard/scoreboardRead'
 import { SCORE_CITIES, loadScoreRecordsStarts, loadScoreboardDoc } from '../lib/scoreboard/scoreboardIo'
+import {
+  MONTH_LINE_COUNT_WORDS,
+  isOpeningView,
+  monthLine,
+  monthLineWords,
+  movedCell,
+  ourMovedWords,
+  placesMoved,
+  showsMoved,
+  sparkName,
+  sparkPoints,
+} from '../lib/scoreboard/scoreboardMonths'
+import { NO_SCORE_MONTHS, loadScoreMonths, type ScoreMonthsRead } from '../lib/scoreboard/scoreboardMonthsIo'
 
 /**
  * The Scoreboard (punch list #466, step 2): our plumbing permits beside every other plumber's across the five cities
@@ -49,8 +62,9 @@ import { SCORE_CITIES, loadScoreRecordsStarts, loadScoreboardDoc } from '../lib/
  * One read on opening hands over twelve months of permits, and every switch and chip counts what is already held.
  * The page writes nothing. The owner and a dev open it, as they open the Bridge. The rules are `lib/scoreboard`.
  *
- * Still to come on this card: the tab beside the Bridge with our place on it (step 3), and our place by month with
- * how many places each plumber moved (step 4).
+ * Since step 4 the page also reads the record the morning pull keeps, one row a month (`scoreboard_months`): the
+ * third tile draws our place by month, and on the count the record is kept by (every permit, twelve months, all five
+ * cities) the first tile says how far we moved since last month and the list says how far each plumber did.
  */
 
 /** Settings → Company, open on the card that holds the names that are us. */
@@ -122,6 +136,10 @@ function Tile({ label, ours = false, children }: { label: string; ours?: boolean
 
 type Starts = Array<{ city: string; recordsStartYmd: string | null }>
 
+const SPARK = { width: 150, height: 34 }
+/** A move's colour: up is the page's green, down the app's red, no change muted. */
+const MOVED_COLOR = { up: 'var(--text-green-700)', down: 'var(--text-red-700)', none: 'var(--text-muted)' } as const
+
 export default function Scoreboard() {
   const { user, role, loading: authLoading } = useAuth()
   const phone = useIsNarrowScreen()
@@ -132,6 +150,7 @@ export default function Scoreboard() {
   const [doc, setDoc] = useState<ScoreboardDoc | null | undefined>(undefined)
   const [ours, setOurs] = useState<OurNames>(NO_OUR_NAMES)
   const [starts, setStarts] = useState<Starts>([])
+  const [months, setMonths] = useState<ScoreMonthsRead>(NO_SCORE_MONTHS)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [measure, setMeasure] = useState<ScoreMeasure>(SCORE_OPENS_ON.measure)
   const [span, setSpan] = useState<ScoreSpan>(SCORE_OPENS_ON.span)
@@ -141,10 +160,11 @@ export default function Scoreboard() {
   const load = useCallback(async () => {
     setFailure(null)
     try {
-      const [read, names, reach] = await Promise.all([loadScoreboardDoc(todayYmd), loadOurNames(), loadScoreRecordsStarts()])
+      const [read, names, reach, kept] = await Promise.all([loadScoreboardDoc(todayYmd), loadOurNames(), loadScoreRecordsStarts(), loadScoreMonths(todayYmd)])
       setDoc(read)
       setOurs(names)
       setStarts(reach)
+      setMonths(kept)
     } catch (e) {
       setFailure(recoveryFailureFromError(e, 'Could not read the permits.'))
     }
@@ -188,6 +208,12 @@ export default function Scoreboard() {
   const barWidth = phone ? 30 : 150
   const tight: CSSProperties = phone ? { paddingLeft: 6, paddingRight: 6 } : {}
   const countHead = measure === 'jobs' ? 'Jobs' : 'Permits'
+  // The record is kept by one count, so the places moved are drawn on that view alone.
+  const opening = isOpeningView(measure, span, city)
+  const line = monthLine(months.rows, todayYmd)
+  const spark = sparkPoints(line, SPARK.width, SPARK.height)
+  const ourMoved = ourMovedWords({ nowPlace: board?.ours?.place ?? null, rows: months.rows, todayYmd, opening })
+  const moved = !phone && showsMoved(opening, months.lastMonthPlaces)
 
   return (
     <div style={{ padding: '0.25rem 0 3rem' }} data-testid="scoreboard-page">
@@ -207,7 +233,7 @@ export default function Scoreboard() {
         </p>
       ) : (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr' : 'minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr)', gap: 8 }}>
             <Tile label="Our place" ours>
               {board.ours ? (
                 <div style={{ fontSize: '2.5rem', fontWeight: 800, lineHeight: 1.05, color: 'var(--text-green-700)' }} data-testid="scoreboard-our-place">
@@ -217,6 +243,11 @@ export default function Scoreboard() {
               <p style={small} data-testid="scoreboard-our-words">
                 <ValueSentence text={ourPlaceWords(board, measure)} />
               </p>
+              {ourMoved ? (
+                <p style={small} data-testid="scoreboard-our-moved">
+                  <ValueSentence text={ourMoved} />
+                </p>
+              ) : null}
               {board.ours ? null : (
                 <p style={small}>
                   <Link to={OUR_NAMES_DOOR} style={{ color: 'var(--text-link)', fontWeight: 600 }}>
@@ -234,6 +265,18 @@ export default function Scoreboard() {
                   First place has <WorkedOutValue>{first.count.toLocaleString('en-US')}</WorkedOutValue>.
                 </p>
               ) : null}
+            </Tile>
+            <Tile label="Our place by month">
+              {spark ? (
+                <svg viewBox={`0 0 ${SPARK.width} ${SPARK.height}`} width={SPARK.width} height={SPARK.height} role="img" aria-label={sparkName(line)} style={{ display: 'block', margin: '0.3rem 0 0', maxWidth: '100%', overflow: 'visible' }} data-testid="scoreboard-month-line">
+                  <polyline points={spark.points} fill="none" stroke="#15803d" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                  <circle cx={spark.last.x} cy={spark.last.y} r={3} fill="#15803d" />
+                </svg>
+              ) : null}
+              <p style={small} data-testid="scoreboard-month-words">
+                <ValueSentence text={monthLineWords(line, months.rows)} />
+              </p>
+              <p style={{ ...small, color: 'var(--text-muted)' }}>{MONTH_LINE_COUNT_WORDS}</p>
             </Tile>
           </div>
 
@@ -280,12 +323,14 @@ export default function Scoreboard() {
                     <th style={{ ...head, ...tight }}>Plumber</th>
                     <th style={{ ...head, ...tight, textAlign: 'right' }}>{countHead}</th>
                     <th style={{ ...head, ...tight }}>Share</th>
+                    {moved ? <th style={head}>Moved</th> : null}
                     {phone ? null : <th style={head}>Plumbs most for</th>}
                   </tr>
                 </thead>
                 <tbody>
                   {list.shown.map((l) => {
                     const mine: CSSProperties = l.ours ? { background: 'var(--bg-green-tint)', fontWeight: 700 } : {}
+                    const went = moved ? movedCell(placesMoved(l.place, months.lastMonthPlaces[l.key])) : null
                     return (
                       <tr key={l.key} data-ours={l.ours ? 'yes' : undefined}>
                         <td style={{ ...cell, ...tight, ...mine, fontWeight: 800, color: l.ours ? 'var(--text-green-700)' : undefined }}>#{l.place}</td>
@@ -298,6 +343,13 @@ export default function Scoreboard() {
                           />
                           {shareWords(l.share)}
                         </td>
+                        {went ? (
+                          <td style={{ ...cell, ...mine, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: MOVED_COLOR[went.tone] }} title={went.name} data-moved={went.tone}>
+                            <span role="img" aria-label={went.name}>
+                              {went.words}
+                            </span>
+                          </td>
+                        ) : null}
                         {phone ? null : <td style={{ ...cell, ...mine, fontSize: '0.8rem', fontWeight: l.ours ? 700 : 400, overflowWrap: 'anywhere' }}>{l.mostFor ?? <span style={{ color: 'var(--text-muted)' }}>·</span>}</td>}
                       </tr>
                     )

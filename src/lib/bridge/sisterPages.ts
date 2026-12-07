@@ -64,10 +64,15 @@ export interface SisterTab {
   path: string
   /** The open page's tab. */
   lit: boolean
+  /** A small value the tab carries beside its words: our place on *The Scoreboard* (punch list #466, step 4). Null on a tab with none. */
+  pill: string | null
 }
 
-/** The row for one login at one address: the pages they may open, in order, with the open one lit. */
-export function sisterTabsFor(input: { role: UserRole | null | undefined; pathname: string; phone: boolean }): SisterTab[] {
+/**
+ * The row for one login at one address: the pages they may open, in order, with the open one lit. `scoreboardPill` is
+ * our place as the morning's row holds it, *#14*, and rides The Scoreboard's tab on every sister page.
+ */
+export function sisterTabsFor(input: { role: UserRole | null | undefined; pathname: string; phone: boolean; scoreboardPill?: string | null }): SisterTab[] {
   const open = sisterPageAt(input.pathname)
   return SISTER_PAGES.filter((p) => p.canOpen(input.role)).map((p) => ({
     key: p.key,
@@ -75,5 +80,6 @@ export function sisterTabsFor(input: { role: UserRole | null | undefined; pathna
     name: p.label,
     path: p.path,
     lit: p.key === open?.key,
+    pill: p.key === 'scoreboard' ? (input.scoreboardPill ?? null) : null,
   }))
 }
