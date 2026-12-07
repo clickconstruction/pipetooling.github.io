@@ -235,6 +235,19 @@ describe('buildLienNextUp — affidavits and retainage', () => {
     expect([printed.button, printed.serveStage, r.serveStage]).toEqual(['Enter mail numbers', 'record', 'print'])
   })
 
+  it('two liens on one job are two rows with a key each, named by their instruments (finding 1005)', () => {
+    const rows = build({ serveDue: [{ jobId: 'j9', serveDue: '2026-10-07', instrument: '2026-0412207' }, { jobId: 'j9', serveDue: '2026-10-09', instrument: ' 2026-0500001 ' }, { jobId: 'j8', serveDue: '2026-10-07', instrument: '2026-0600002' }] }).filter((r) => r.action === 'record_service')
+    expect(rows.map((r) => r.key).sort()).toEqual(['serve:j8', 'serve:j9', 'serve:j9:2'])
+    const title = (key: string) => rows.find((r) => r.key === key)!.title
+    expect(title('serve:j9')).toBe('Job j9 · instrument 2026-0412207')
+    expect(title('serve:j9:2')).toBe('Job j9 · instrument 2026-0500001')
+    // A job with one lien keeps its plain title, and a lien with no number kept reads as the job alone.
+    expect(title('serve:j8')).toBe('Job j8')
+    const bare = build({ serveDue: [{ jobId: 'j9', serveDue: '2026-10-07' }, { jobId: 'j9', serveDue: '2026-10-09', instrument: null }] }).filter((r) => r.action === 'record_service')
+    expect(bare.map((r) => r.key).sort()).toEqual(['serve:j9', 'serve:j9:2'])
+    expect(bare.every((r) => !r.title.includes('instrument'))).toBe(true)
+  })
+
   it('a filed lien’s row says what is owed and by when, and turns red the day before its day (punch list #366)', () => {
     const row = (serveDue: string) => one({ serveDue: [{ jobId: 'j9', serveDue }] })
     // Today is 2026-10-05 in this file's rows.

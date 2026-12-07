@@ -237,7 +237,7 @@ export type LienNextUpInput = {
   /** The courtesy notice per job with a sent notice (punch list #231); absent on readers that do not build it. */
   courtesyByJob?: Readonly<Record<string, CourtesyStatus>>
   /** Filed affidavits not yet served (`LienWatchResult.serveDue`). */
-  serveDue?: ReadonlyArray<{ jobId: string; serveDue: string; /** Where the copies stand; absent reads as still to print. */ stage?: LienServeStage }>
+  serveDue?: ReadonlyArray<{ jobId: string; serveDue: string; /** Where the copies stand; absent reads as still to print. */ stage?: LienServeStage; /** The lien's own instrument number: it tells two liens on one job apart (finding 1005). */ instrument?: string | null }>
   role: string | null | undefined
   todayYmd: string
   jobTitle: (jobId: string) => string
@@ -573,10 +573,18 @@ export function buildLienNextUp(input: LienNextUpInput): LienNextUpRow[] {
     }
   }
   // A filed lien's copies (punch list #366): the row says what is owed and by when, and turns red the day before its day.
+  // Two liens on one job are two rows (finding 1005): each keeps a key of its own, and names its lien by its instrument.
+  const serveOnJob = new Map<string, number>()
+  for (const s of input.serveDue ?? []) serveOnJob.set(s.jobId, (serveOnJob.get(s.jobId) ?? 0) + 1)
+  const serveSeen = new Map<string, number>()
   for (const s of input.serveDue ?? []) {
     const clock = lienServeClock(s.serveDue, input.todayYmd)
     const daysLeft = clock.serveDue ? clock.daysLeft : daysBetween(input.todayYmd, s.serveDue)
-    push({ kind: 'affidavit', key: `serve:${s.jobId}`, jobId: s.jobId, gcId: null, title: input.jobTitle(s.jobId), sub: lienServeRowWords(clock), dueOn: s.serveDue, daysLeft, severity: clock.late || daysLeft <= 1 ? 'red' : 'amber', action: 'record_service', serveStage: s.stage ?? 'print', button: office ? LIEN_SERVE_STAGE_WORDS[s.stage ?? 'print'] : null, target: { open: 'lien_window', jobId: s.jobId, tab: 'affidavit' }, facts: { late: clock.late } })
+    const nth = (serveSeen.get(s.jobId) ?? 0) + 1
+    serveSeen.set(s.jobId, nth)
+    const instrument = (s.instrument ?? '').trim()
+    const serveTitle = (serveOnJob.get(s.jobId) ?? 0) > 1 && instrument ? `${input.jobTitle(s.jobId)} · instrument ${instrument}` : input.jobTitle(s.jobId)
+    push({ kind: 'affidavit', key: nth === 1 ? `serve:${s.jobId}` : `serve:${s.jobId}:${nth}`, jobId: s.jobId, gcId: null, title: serveTitle, sub: lienServeRowWords(clock), dueOn: s.serveDue, daysLeft, severity: clock.late || daysLeft <= 1 ? 'red' : 'amber', action: 'record_service', serveStage: s.stage ?? 'print', button: office ? LIEN_SERVE_STAGE_WORDS[s.stage ?? 'print'] : null, target: { open: 'lien_window', jobId: s.jobId, tab: 'affidavit' }, facts: { late: clock.late } })
   }
 
   // ---- § 53.057 retainage ----
