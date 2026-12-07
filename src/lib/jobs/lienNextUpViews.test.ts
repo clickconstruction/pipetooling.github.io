@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { lienNextUpCount, lienRowWaits, type LienNextUpRow } from './lienNextUp'
-import { LIEN_START_HERE_WORDS, groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDayCountWords, lienDaySectionOf, lienRowPapers, lienRowStartsHere, lienSendLeaderName, lienStartHere, lienStartHereWords, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
+import { LIEN_START_HERE_WORDS, groupLienNextUpByAct, groupLienNextUpByDay, lienActSectionOf, lienDayCountWords, lienDaySectionOf, lienRowPapers, lienRowStartsHere, lienRowsOwed, lienSendLeaderName, lienStartHere, lienStartHereWords, lienViewCountWords, lienViewRowKeys } from './lienNextUpViews'
 
 // Every job, GC, day and amount here is made up. Today is 2026-11-30.
 const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
@@ -281,5 +281,34 @@ describe('Start here, above either view (v2.9343, punch list #460, call 2)', () 
     expect(lienStartHereWords(1, 2)).toBe('1 is due today. 2 are past the last day.')
     for (const [t, p] of [[1, 0], [3, 0], [0, 1], [0, 4], [2, 1], [1, 2]] as const) expect(plainWordsFailures(lienStartHereWords(t, p))).toEqual([])
     expect(plainWordsFailures(`${LIEN_START_HERE_WORDS}.`)).toEqual([])
+  })
+})
+
+describe('a job’s open amount is counted once (card #479, the owner’s pick: once a job)', () => {
+  // Two filed liens on one job, both owing their copies: the desk folds them into one stack whose jobs name the job twice.
+  const stack = row({ key: 'fold:affidavit:filed:record_service', kind: 'affidavit', jobId: null, title: '2 filed liens owe their copies', action: 'record_service', serveStage: 'print', button: 'Print the copies to mail', jobs: [{ jobId: 'j6', title: '706 · Alder Court', dueOn: '2026-12-15' }, { jobId: 'j6', title: '706 · Alder Court', dueOn: '2026-12-20' }] })
+
+  it('a stack of two liens on one job owes the job once, on its row and on the head over it', () => {
+    expect(lienRowsOwed([stack], amount)).toBe(9870)
+    const [print] = groupLienNextUpByAct([stack], { amount })
+    // Two papers still, one debt.
+    expect([print!.key, print!.papers, print!.total]).toEqual(['print', 2, 9870])
+    expect(lienStartHere([{ ...stack, dueOn: '2026-11-30', daysLeft: 0 }], { amount }).start!.total).toBe(9870)
+  })
+
+  it('two rows of one job under one head are one debt, and a job under two heads is whole under each', () => {
+    const notice = row({ key: 'notice:j2', jobId: 'j2', action: 'draft' })
+    const lien = row({ key: 'affidavit:j2', kind: 'affidavit', jobId: 'j2', action: 'draft' })
+    expect(groupLienNextUpByAct([notice, lien], { amount }).map((s) => [s.key, s.rows.length, s.total])).toEqual([['send', 2, 4200]])
+    const ask = row({ key: 'affidavit:j2', kind: 'affidavit', jobId: 'j2', action: 'fix_property', button: 'Fix the property' })
+    expect(groupLienNextUpByAct([notice, ask], { amount }).map((s) => [s.key, s.total])).toEqual([['send', 4200], ['answer', 4200]])
+    // A job in a stack and in a row of its own is still one debt.
+    expect(lienRowsOwed([stack, row({ key: 'affidavit:j6', kind: 'affidavit', jobId: 'j6' })], amount)).toBe(9870)
+  })
+
+  it('a row with no job adds what the desk gives for it, and nothing owed or no amounts reads as none', () => {
+    expect(lienRowsOwed([row({ key: 'run:gc1', jobId: null }), row({})], (r) => (r.jobId ? 2850 : 100))).toBe(2950)
+    expect(lienRowsOwed([row({})], () => null)).toBeNull()
+    expect(lienRowsOwed([row({})], undefined)).toBeNull()
   })
 })

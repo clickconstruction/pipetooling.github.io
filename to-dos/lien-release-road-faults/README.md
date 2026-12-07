@@ -247,7 +247,7 @@ The owner answered questions 1 to 4 on 2026-12-07: build the picks. Question 5 h
 
 1. **Void the release anyway on a recorded release.** Left as it is: the warning with its two presses is the second ask.
 2. **Next on the path with copies owed and no payment.** Built in v2.9429 (#10959): the copies and their day come first, and the payment follows once they are served.
-3. **A job's open amount, once a job.** Built in v2.9430 (#10960) for To do's totals and in v2.9431 for the line under a place's name on Payoffs.
+3. **A job's open amount, once a job.** Built in v2.9431 for the line under a place's name on Payoffs, and in v2.9435 for To do: a stack's row and the head over it. v2.9430 (#10960) changed the list by bin, which the desk no longer draws, so To do read the same after it (found by `mend` of run 25 in the code, before any look).
 4. **A lien on a job with no bill.** Left as it is: widening the read needs a migration.
 5. **A saved release held because the job owes again.** The owner's answer: *Read the hold*. Built as v2.9423 (finding 985).
 

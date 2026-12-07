@@ -1184,6 +1184,22 @@ describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list 
   })
 })
 
+describe('LienDeskNextUp · a job’s open amount once (card #479, the owner’s pick: once a job)', () => {
+  it('a stack of two filed liens on one job reads the job’s open amount once, on its row and on its head', () => {
+    const bin = { key: 'affidavit:filed', label: 'Filed', kind: 'affidavit' as const, order: 12 }
+    const lien = (key: string, dueOn: string) => row({ key, kind: 'affidavit', jobId: 'j6', title: '706 · ZZ Test Alder Court', sub: 'Filed · copies to mail', dueOn, daysLeft: 20, group: 'coming', action: 'record_service', serveStage: 'print', button: 'Print the copies to mail', target: { open: 'affidavits', jobId: 'j6' } })
+    const folds = [{ bin: bin.key, action: 'record_service' as const, title: (n: number) => `${n} filed liens owe their copies`, sub: 'One stack for the mail, then each mail number.', button: 'Print 2 to mail ›', target: { open: 'serve_copies' as const } }]
+    render(<LienDeskNextUp rows={[lien('affidavit:j6', '2026-10-25'), lien('affidavit:j6:second', '2026-10-28')]} loading={false} isMobile={false} byAct onAct={vi.fn()} amountFor={() => 2850} byBin={{ binFor: () => bin, folds }} />)
+    const stack = document.querySelector('[data-lien-next-up-row="fold:affidavit:filed:record_service"]') as HTMLElement
+    // Two liens, one debt: never $5,700.
+    expect(stack.querySelector('[data-lien-next-up-amount]')!.textContent).toBe('$2,850')
+    expect(document.querySelector('[data-lien-next-up-group-total]')!.textContent).toBe('$2,850')
+    // The fold still lists both papers.
+    fireEvent.click(stack.querySelector('[data-lien-next-up-fold]')!)
+    expect(stack.querySelectorAll('[data-lien-next-up-fold-amount]')).toHaveLength(2)
+  })
+})
+
 describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, calls 1 and 10)', () => {
   const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
   const list: LienNextUpRow[] = [

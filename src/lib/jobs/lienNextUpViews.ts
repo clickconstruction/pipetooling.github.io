@@ -151,15 +151,34 @@ function byDay(a: LienNextUpRow, b: LienNextUpRow): number {
   return a.key < b.key ? -1 : a.key > b.key ? 1 : 0
 }
 
-function totalOf(rows: ReadonlyArray<LienNextUpRow>, amount: LienViewOpts['amount']): number | null {
+/**
+ * What the rows' jobs still owe, each job once (card #479's question of run 24, the owner's pick: once a job). A job
+ * with two filed liens owes its money once, so its stack of copies and the head over it read the open amount, never
+ * twice it. A stack counts each of its jobs, and a job that is in a stack and in a row of its own is still counted
+ * once. A row with no job, a GC's run, adds what the desk gives for it. Null when the desk gave no amounts or
+ * nothing is owed.
+ *
+ * One rule for a section's head and for a stack's own row (`LienDeskNextUp`), so the two never disagree.
+ */
+export function lienRowsOwed(rows: ReadonlyArray<LienNextUpRow>, amount: LienViewOpts['amount']): number | null {
   if (!amount) return null
+  const counted = new Set<string>()
+  const once = (jobId: string | null | undefined): boolean => {
+    if (!jobId) return true
+    if (counted.has(jobId)) return false
+    counted.add(jobId)
+    return true
+  }
   let sum = 0
   for (const r of rows) {
-    if (r.jobs?.length) for (const j of r.jobs) sum += amount({ ...r, jobId: j.jobId, key: `${r.kind}:${j.jobId}`, jobs: undefined }) ?? 0
-    else sum += amount(r) ?? 0
+    if (r.jobs?.length) {
+      for (const j of r.jobs) if (once(j.jobId)) sum += amount({ ...r, jobId: j.jobId, key: `${r.kind}:${j.jobId}`, jobs: undefined }) ?? 0
+    } else if (once(r.jobId)) sum += amount(r) ?? 0
   }
   return sum > 0 ? sum : null
 }
+
+const totalOf = lienRowsOwed
 
 function section<K extends string>(key: K, words: { label: string; sub: string }, rows: LienNextUpRow[], waiting: LienNextUpRow[], amount: LienViewOpts['amount']): LienViewSection<K> {
   const all = [...rows, ...waiting]

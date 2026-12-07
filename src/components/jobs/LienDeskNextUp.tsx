@@ -2,7 +2,7 @@ import { Fragment, useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { groupLienNextUp, lienNextUpNowHead, type LienNextUpGrouped, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
 import { foldLienRows, groupLienNextUpByBin, isLienFoldRow, lienGroupPaper, type LienBinFoldRule, type LienBinGroup, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
-import { groupLienNextUpByAct, groupLienNextUpByDay, lienDayCountWords, lienStartHere, type LienActSection, type LienDaySection } from '../../lib/jobs/lienNextUpViews'
+import { groupLienNextUpByAct, groupLienNextUpByDay, lienDayCountWords, lienRowsOwed, lienStartHere, type LienActSection, type LienDaySection } from '../../lib/jobs/lienNextUpViews'
 import { lienNextUpNowWords } from '../../lib/jobs/lienNextUpNowWords'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
@@ -387,13 +387,13 @@ export default function LienDeskNextUp({
         </button>
         {open ? (
           <div data-lien-next-up-fold-body={r.key} style={{ display: 'grid', gridTemplateColumns: isLienFoldRow(r) ? 'minmax(0, 1fr) auto auto auto' : 'minmax(0, 1fr) auto', gap: '1px 12px', margin: '2px 0 4px', paddingLeft: 10, borderLeft: '2px solid var(--border)', fontSize: '0.8rem' }}>
-            {r.jobs.map((j) => {
+            {r.jobs.map((j, at) => {
               // A folded row's jobs each say what a row of their own said (v2.7456): where the notice stands, the day, and what is owed.
               const own: LienNextUpRow | null = isLienFoldRow(r) ? { ...r, key: `${r.kind}:${j.jobId}`, jobId: j.jobId, title: j.title, jobs: undefined } : null
               const note = own ? noticeFor?.(own) ?? null : null
               const owed = own ? amountFor?.(own) ?? null : null
               return (
-                <div key={j.jobId} style={{ display: 'contents' }}>
+                <div key={`${j.jobId}:${at}`} style={{ display: 'contents' }}>
                   {title({ ...r, jobId: j.jobId, title: j.title }, { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' })}
                   {own ? <span data-lien-next-up-fold-note style={{ color: note?.tone === 'warn' ? 'var(--text-amber-800)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>{note?.words ?? ''}</span> : null}
                   <span style={{ color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{j.dueOn ? formatYmdMonthDay(j.dueOn) : ''}</span>
@@ -649,8 +649,8 @@ export default function LienDeskNextUp({
               const folded = isLienFoldRow(r)
               const underBin = Boolean(g.bin)
               const line = lienRowLine(r, { stage: folded ? g.label : stageFor?.(r) ?? null, notice: noticeFor?.(r) ?? null, sentence: Boolean(g.act || g.day) })
-              const foldOwed = folded ? (r.jobs ?? []).reduce((sum, j) => sum + (amountFor?.({ ...r, jobId: j.jobId }) ?? 0), 0) : 0
-              const amount = folded ? (foldOwed > 0 ? foldOwed : null) : amountFor?.(r) ?? null
+              // A stack's jobs each once (card #479): two filed liens on one job owe its open amount once.
+              const amount = folded ? lienRowsOwed([r], amountFor) : amountFor?.(r) ?? null
               const windowDoor = lienRowWindowDoor(r)
               return (
                 <div
