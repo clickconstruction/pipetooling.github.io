@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EmptyStateWords } from './emptyWords'
 import { plainWordsFailures } from './plainWords'
-import { CALENDAR_UPCOMING_EMPTY, SCHEDULE_HUB_PATH, calendarMyDayEmptyWords } from './calendarEmptyWords'
+import { CALENDAR_DAY_EMPTY, CALENDAR_UPCOMING_EMPTY, SCHEDULE_HUB_PATH, calendarMyDayEmptyWords } from './calendarEmptyWords'
 
 const read = (w: EmptyStateWords) => [w.main, w.next?.label, w.tail].filter(Boolean).join(' ')
 
@@ -13,7 +13,7 @@ describe('calendarEmptyWords', () => {
   })
 
   it('every sentence reads in plain words', () => {
-    for (const w of [calendarMyDayEmptyWords(true), calendarMyDayEmptyWords(false), CALENDAR_UPCOMING_EMPTY]) {
+    for (const w of [calendarMyDayEmptyWords(true), calendarMyDayEmptyWords(false), CALENDAR_UPCOMING_EMPTY, CALENDAR_DAY_EMPTY]) {
       expect(plainWordsFailures(read(w)), read(w)).toEqual([])
     }
   })
