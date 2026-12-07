@@ -109,6 +109,8 @@ A session on the office job says {{chip:gray|Bids · 9}} where the job was. Hove
 
 The small window a pending chip opens on the grid shows the day's bids too. A session on the office job says {{chip:gray|Bids · 2}} beside the job's name. The labels sit under that line. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid. Everything else in the window works as before.
 
+The week grid shows a day's bids as well. A day with a kept list has a thin strip of colour along the bottom of its cell. Each block is one bid. Hover over the strip, or press it, to read {{chip:gray|Bids · 3}}. On a phone, press the day and read the count on its sheet. Under the week's total, a grey line like **4 bids** counts the different bids of the week. A day whose list was not kept has no strip.
+
 The sizes are rough, so never bill by them. The office and people with payroll access see the labels. A crew lead sees the hours without them.
 
 ## Everywhere else you can approve

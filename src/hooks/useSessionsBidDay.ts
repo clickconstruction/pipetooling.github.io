@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
 import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
 import { bidDayJobWords, bidDaySeenFromDb, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
+import { buildBidDayStrip, type BidDayStrip } from '../lib/clock/bidDayStrip'
 import { fetchBidLabelNames, fetchKeptBidDays, type BidDayBidNameRow, type BidDayKeptDbRow } from '../lib/clock/bidDayLabelsIo'
 import { formatBidLedgerNumberLabel, formatBidLedgerShortLine, resolveBidLedgerPrefix, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
@@ -27,14 +28,27 @@ type Loaded = { key: string; rows: BidDayKeptDbRow[]; names: BidDayBidNameRow[];
 
 const dayKey = (userId: string, workDate: string) => `${userId}|${workDate}`
 
+/** What the read answers: a session's labels, and a day's strip for the week grid of People → Hours. */
+export type SessionsBidDays = {
+  ofSession: (sessionId: string) => SessionBidDay | undefined
+  /** The strip of a person's day (punch list #488). Undefined for a day that kept no list, or drew no label. */
+  ofDay: (userId: string, workDate: string) => BidDayStrip | undefined
+}
+
+/** The labels alone, for a screen that draws sessions and no grid. One read, the one `useSessionsBidDays` makes. */
+export function useSessionsBidDay(sessions: readonly BidDaySession[], prefixMap: LedgerPrefixMap): (sessionId: string) => SessionBidDay | undefined {
+  return useSessionsBidDays(sessions, prefixMap).ofSession
+}
+
 /**
  * The bids of a day as labels, for the sessions on screen (punch list #469). Hand it every session the page shows,
  * all sections together: a person's whole day is needed to say which bid fell in which session. It makes one read of
  * the kept rows for those people and days, then one for the bids' names when any row came back, with the office
  * job's id so a session on it can say Bids in the job's place. A read that fails answers nothing, and every row draws
- * its note as it always has.
+ * its note as it always has. The same rows answer a day's strip, for a day that drew a label on one of its sessions:
+ * so a cell of the week grid and the day's sessions never disagree on whether the day has bids.
  */
-export function useSessionsBidDay(sessions: readonly BidDaySession[], prefixMap: LedgerPrefixMap): (sessionId: string) => SessionBidDay | undefined {
+export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap: LedgerPrefixMap): SessionsBidDays {
   const span = useMemo(() => {
     const users = [...new Set(sessions.map((s) => s.user_id).filter(Boolean))].sort()
     const days = sessions.map((s) => s.work_date).filter(Boolean).sort()
@@ -76,9 +90,10 @@ export function useSessionsBidDay(sessions: readonly BidDaySession[], prefixMap:
     }
   }, [span])
 
-  const bySession = useMemo(() => {
+  const read = useMemo(() => {
     const out = new Map<string, SessionBidDay>()
-    if (!loaded || loaded.key !== span.key || loaded.rows.length === 0) return out
+    const strips = new Map<string, BidDayStrip>()
+    if (!loaded || loaded.key !== span.key || loaded.rows.length === 0) return { bySession: out, byDay: strips }
     const nameRow = new Map(loaded.names.map((b) => [b.id, b]))
     const nameOf = (bidId: string) => {
       const b = nameRow.get(bidId)
@@ -125,6 +140,8 @@ export function useSessionsBidDay(sessions: readonly BidDaySession[], prefixMap:
         nowMs,
         nameOf,
       })
+      const strip = labels.size > 0 ? buildBidDayStrip(rows) : null
+      if (strip) strips.set(key, strip)
       const listNames = rows.map((r) => {
         const b = nameRow.get(r.bidId)
         return b ? formatBidLedgerShortLine(prefixMap, b.service_type_id, b.bid_number, b.project_name) : ''
@@ -138,8 +155,14 @@ export function useSessionsBidDay(sessions: readonly BidDaySession[], prefixMap:
         })
       }
     }
-    return out
+    return { bySession: out, byDay: strips }
   }, [loaded, span.key, sessions, prefixMap])
 
-  return useMemo(() => (sessionId: string) => bySession.get(sessionId), [bySession])
+  return useMemo(
+    () => ({
+      ofSession: (sessionId: string) => read.bySession.get(sessionId),
+      ofDay: (userId: string, workDate: string) => read.byDay.get(dayKey(userId, workDate)),
+    }),
+    [read],
+  )
 }
