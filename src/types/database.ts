@@ -49922,7 +49922,9 @@ export type Database = {
         Args: { p_lang: string; p_user_id: string }
         Returns: string
       }
+      box_hidden_kind: { Args: { p_container_id: string }; Returns: string }
       box_name_words: { Args: { p_label: string }; Returns: string }
+      box_reach: { Args: { p_container_id: string }; Returns: string }
       box_sticker_caller_name: {
         Args: Record<PropertyKey, never>
         Returns: string
