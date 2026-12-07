@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, type FormBox, type FormSchema } from './formSchema'
 import type { DetailBox } from './formDetails'
 import { ROSTER_FILLS_WORDS, askCovers, askLines, askValues, formAsksAbout, formHasAsk } from './formAsk'
-import { askFormOfSend, personRecordFacts } from './formAskDoors'
+import { askFormOfSend, personRecordFacts, siteAskFacts } from './formAskDoors'
 import { placeKind } from './formKinds'
 
 const BOOK = [
@@ -46,6 +46,34 @@ describe('what the roster says of a person', () => {
     expect(personRecordFacts({ phone: ' 512-555-0142 ', email: 'ray@example.com' })).toEqual({ partyName: null, partyAddress: null, partyPhone: '512-555-0142', partyEmail: 'ray@example.com' })
     expect(personRecordFacts({ phone: '', email: null })).toEqual({ partyName: null, partyAddress: null, partyPhone: null, partyEmail: null })
     expect(personRecordFacts(null)).toEqual({ partyName: null, partyAddress: null, partyPhone: null, partyEmail: null })
+  })
+})
+
+describe('a sub kept with a trade company', () => {
+  const company = { name: 'Solis Mechanical LLC', address: '12 Mill Lane, Cedar Bend, TX 70012', phone: '512-555-0100', email: 'office@solis.example' }
+
+  it('signs for it: its name and address are known, and its phone and email stand in where the person has none', () => {
+    expect(personRecordFacts({ phone: '512-555-0142', email: null }, company)).toEqual({ partyName: 'Solis Mechanical LLC', partyAddress: '12 Mill Lane, Cedar Bend, TX 70012', partyPhone: '512-555-0142', partyEmail: 'office@solis.example' })
+    expect(personRecordFacts(null, company).partyPhone).toBe('512-555-0100')
+  })
+})
+
+describe('what a site’s ask knows of a company', () => {
+  const record = { partyName: 'Tallgrass Supply Co.', partyAddress: '410 Quarry Road, Cedar Bend, TX 70012', partyPhone: '5125550100', partyEmail: null }
+
+  it('is the company’s record and who signs for it, with no title and nothing of the site', () => {
+    expect(siteAskFacts({ name: 'Tallgrass Supply', signer: { name: 'Lena Park', email: 'lena@tallgrass.example' } }, record)).toEqual({
+      ...record,
+      signerName: 'Lena Park',
+      signerTitle: null,
+      signerEmail: 'lena@tallgrass.example',
+      signingFor: 'Tallgrass Supply',
+    })
+  })
+
+  it('a record that did not read leaves the company’s name, and a sub listed under their own name signs for no business', () => {
+    expect(siteAskFacts({ name: 'Tallgrass Supply', signer: { name: 'Lena Park', email: '' } }, null)).toMatchObject({ partyName: 'Tallgrass Supply', partyAddress: null, signerEmail: null })
+    expect(siteAskFacts({ name: 'Ray Solis', signer: { name: 'ray solis', email: 'ray@example.com' } }, null).signingFor).toBeNull()
   })
 })
 

@@ -272,6 +272,8 @@ A site's secrecy asks our own people. A supply house, a sub or a GC on the site 
 
 Each company gets its own email with its own link. The paper is one marked **Secrecy agreement** in the Contract library, and it names the site.
 
+The paper may be a form the signer fills in. Each company's form then opens with what we know of it. That is its name, its address, its phone and who signs for it. The signer can change each one. Nothing is filled in from the site.
+
 With no paper marked **Secrecy agreement**, the window says so and asks nobody. Press **Open the Contract library** in that line to tick one. Then come back and press the door again.
 
 A row can say more.

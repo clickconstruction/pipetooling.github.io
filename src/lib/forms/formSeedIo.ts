@@ -9,7 +9,7 @@ import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { FormSchema, FormValues } from './formSchema'
 import type { PartyFacts } from './formDetails'
-import { personRecordFacts } from './formAskDoors'
+import { personRecordFacts, type PersonCompanyFacts } from './formAskDoors'
 
 /** A form's boxes, or null when the Book entry's form is gone. */
 export async function readFormSchema(formTemplateId: string): Promise<FormSchema | null> {
@@ -38,10 +38,25 @@ export async function readPartyRecordFacts(business: { table: 'customers' | 'sup
   return { partyName: r?.name ?? null, partyAddress: r?.address ?? null, partyPhone: r?.phone ?? null, partyEmail: null }
 }
 
-/** What the roster says of one person: their phone and their email. A read that finds no row answers nothing known. */
+/**
+ * What the roster says of one person: their phone and their email, and for a sub kept with a trade company, that
+ * company's name, address, phone and email. A person with no row answers nothing known. A company that does not read
+ * is left out, and the person's own facts still answer.
+ */
 export async function readPersonRecordFacts(personId: string): Promise<PartyRecordFacts> {
   const row = await withSupabaseRetry(async () => supabase.from('people').select('phone, email').eq('id', personId).maybeSingle(), 'read the person')
-  return personRecordFacts(row as { phone?: string | null; email?: string | null } | null)
+  let company: PersonCompanyFacts | null = null
+  try {
+    const link = await supabase.from('person_trade_companies').select('company_id').eq('person_id', personId).limit(1).maybeSingle()
+    const companyId = (link.data as { company_id?: string | null } | null)?.company_id
+    if (!link.error && companyId) {
+      const found = await supabase.from('gc_companies').select('name, address, phone, email').eq('id', companyId).maybeSingle()
+      if (!found.error) company = found.data as PersonCompanyFacts | null
+    }
+  } catch {
+    /* the person's own facts still answer */
+  }
+  return personRecordFacts(row as { phone?: string | null; email?: string | null } | null, company)
 }
 
 /**
