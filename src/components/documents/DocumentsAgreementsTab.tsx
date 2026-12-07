@@ -1,5 +1,6 @@
 import { Fragment, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useReloadDraft } from '../../hooks/useReloadDraft'
 import { useAuth } from '../../hooks/useAuth'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { useToastContext } from '../../contexts/ToastContext'
@@ -32,6 +33,9 @@ import {
   agreementStateChips,
   agreementTag,
   agreementsEmptyWords,
+  agreementsKeptSite,
+  AGREEMENTS_SITE_KEPT_KEY,
+  type AgreementsSitePick,
   agreementsNarrowed,
   agreementsPickFromSearch,
   agreementsReader,
@@ -302,7 +306,15 @@ export function DocumentsAgreementsTab({
     )
   }
   /** One site's papers alone (punch list #439): the picked address, and its keys with every spelling answered Same place. */
-  const [site, setSite] = useState<{ address: string; keys: string[]; development: { id: string; name: string } | null } | null>(null)
+  // The pick is kept in the tab for a page opened again, as the red line's Retry opens it (card #439). Leaving the
+  // tab inside the app drops it, as before. The Search tab finds by words alone and keeps none.
+  const siteKept = useReloadDraft<AgreementsSitePick>(embedded ? null : AGREEMENTS_SITE_KEPT_KEY)
+  const [site, setSite] = useState<AgreementsSitePick | null>(() => agreementsKeptSite(siteKept.read()))
+  useEffect(() => {
+    if (site) siteKept.write(site)
+    else siteKept.clear()
+  }, [site, siteKept])
+  useEffect(() => () => siteKept.clear(), [siteKept])
   const [sitePicking, setSitePicking] = useState(false)
   const [siteBusy, setSiteBusy] = useState(false)
   const [rows, setRows] = useState<AgreementRow[] | null>(null)

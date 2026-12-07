@@ -304,6 +304,28 @@ export type AgreementsSiteAsk = {
 
 /** The most keys one ask carries, so a long chain of answers stays one request. */
 export const AGREEMENTS_SITE_KEYS_MAX = 40
+
+/** A site picked in **Find by site…**, as the tab holds it. */
+export type AgreementsSitePick = { address: string; keys: string[]; development: { id: string; name: string } | null }
+
+/** Where the tab keeps the picked site, in the tab's own storage. */
+export const AGREEMENTS_SITE_KEPT_KEY = 'pipetooling-draft:agreements-site:pick'
+
+/**
+ * The picked site as the tab keeps it for a page opened again (card #439's question of run 24): the red line's
+ * **Retry** opens the page again, and the pick once went with it. It is kept in the tab alone, never in the page's
+ * address, since a site's address may be under a secrecy paper and an address in a link travels. Anything that is not
+ * a whole pick reads as none.
+ */
+export function agreementsKeptSite(raw: unknown): AgreementsSitePick | null {
+  if (!raw || typeof raw !== 'object') return null
+  const o = raw as { address?: unknown; keys?: unknown; development?: unknown }
+  if (typeof o.address !== 'string' || !o.address.trim()) return null
+  if (!Array.isArray(o.keys) || o.keys.length === 0 || !o.keys.every((k) => typeof k === 'string' && k !== '')) return null
+  const d = o.development as { id?: unknown; name?: unknown } | null | undefined
+  const development = d && typeof d === 'object' && typeof d.id === 'string' && typeof d.name === 'string' ? { id: d.id, name: d.name } : null
+  return { address: o.address, keys: (o.keys as string[]).slice(0, AGREEMENTS_SITE_KEYS_MAX), development }
+}
 /** The most jobs one ask carries. */
 export const AGREEMENTS_SITE_JOBS_MAX = 60
 

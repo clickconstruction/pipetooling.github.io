@@ -8,7 +8,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
-import type { AgreementRow, AgreementsQuery } from '../../lib/documents/agreementsLedger'
+import { AGREEMENTS_SITE_KEPT_KEY, type AgreementRow, type AgreementsQuery } from '../../lib/documents/agreementsLedger'
+import { readDraft, writeDraft } from '../../lib/reloadDraft'
 import { DocumentsAgreementsTab } from './DocumentsAgreementsTab'
 
 const QUARRY = '118 Old Quarry Trl, Sampleton, TX'
@@ -276,3 +277,25 @@ describe('Documents → Agreements · the site', () => {
     expect(screen.queryByRole('button', { name: 'Find by site…' })).toBeNull()
   })
 })
+
+describe('Documents → Agreements · the site lives through a page opened again (card #439)', () => {
+  it('a page opened again lands on the site that was picked, and asks for it alone', async () => {
+    writeDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, { address: QUARRY, keys: [KEY_QUARRY], development: null }, Date.now())
+    renderWithProviders(<DocumentsAgreementsTab />)
+    await waitFor(() => expect(io.asks).toEqual([KEY_QUARRY]))
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the site`)
+  })
+
+  it('keeps a pick while the tab stands, drops it on Clear the site, and drops it when the tab is left', async () => {
+    const first = renderWithProviders(<DocumentsAgreementsTab />)
+    await waitFor(() => expect(io.asks).toEqual(['every']))
+    expect(readDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, Date.now())).toBeNull()
+    await pickQuarry()
+    await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
+    expect(readDraft<{ address: string }>(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, Date.now())?.address).toBe(QUARRY)
+    first.unmount()
+    // Leaving the tab inside the app drops the pick, as it always did.
+    expect(readDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, Date.now())).toBeNull()
+  })
+})
+
