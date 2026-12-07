@@ -161,6 +161,36 @@ Each passed permit says *Passed on the skim: likely not a fit*, with the rule th
 
 A teammate still sees each passed permit on a [second look](#take-a-second-look-at-what-someone-else-passed).
 
+### Read what the robot found
+
+A robot reads the best permits each morning, before you open them. It reads every permit in {{chip:green|We want it}} first. Then it reads {{chip:yellow|Acceptable}}. It never reads {{chip:gray|Likely not a fit}}.
+
+A card the robot read has a {{chip:purple|Read by a robot}} chip beside its band. The chip says the time it was read. An older note says the day.
+
+One line under **Watch for** starts with *The robot's read*. It is the short form of what was found.
+
+Lower on the card, **The robot's read** lists each fact. Small grey words after a fact say where it came from.
+
+:::example The robot's read on a card
+**The builder** 14 permits in the last year, in 3 cities. *the cities' permit feeds*
+
+**Who plumbs for them** 3 plumbers on their last 9 jobs. They shop around. *plumbing permits on their own permit numbers*
+
+**Us and them** 4 bids in two years, 1 won. *our bids*
+
+**Could not find** Who to ask for, and an office phone.
+:::
+
+**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record, once someone has opened the lot at the county.
+
+**Could not find** is the last line. It names what the robot looked for and the app does not hold.
+
+The robot reads only what the app already holds. It asks no page outside the app. It sends nothing to anyone.
+
+A line under the three bands says how many permits the robot read. It counts every city, so its numbers can be larger than the presses over it. It also says how many wait for the next run.
+
+The note does not answer the permit. You still press **Investigate** or **Pass**.
+
 ## Work the ones you are investigating
 
 A strip under the filters counts where every permit is. **Skim** waits on an answer. **Investigating** waits on a closer look. **Pursuing** has a lead. **Closed** is done. The number on **Skim** is how many cards are left. It drops as you answer.
