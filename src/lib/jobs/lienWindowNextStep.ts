@@ -127,6 +127,8 @@ export function lienWindowNextStep(next: LienTimelineNext, waitingOn: LienTimeli
  * closed the window and landed them on the Dashboard with no word. They are told who does the step instead.
  */
 export const LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES = 'The office does this step on the Lien desk.'
+/** The same step on a ZZ test job the desk leaves out (finding 1002): the office reads why the band has no press. */
+export const LIEN_WINDOW_DESK_HIDES_TEST_JOBS = 'This step is worked on the Lien desk. The desk leaves test jobs out.'
 
 export function lienWindowNextPress(step: Pick<LienWindowNextStep, 'button'> | null, mayOpenDesk: boolean): 'press' | 'office' | 'none' {
   const door = step?.button?.door

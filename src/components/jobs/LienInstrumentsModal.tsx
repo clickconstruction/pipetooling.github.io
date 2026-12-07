@@ -61,7 +61,7 @@ import LienTimelineStrip from './LienTimelineStrip'
 import { LienLastWorkDayLine } from './LienLastWorkDayLine'
 import { isLienOffice } from '../../lib/jobs/lienDesk'
 import { isStagesOfficeRole } from '../../lib/jobs/stagesRoleGates'
-import { LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextPress, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
+import { LIEN_WINDOW_DESK_HIDES_TEST_JOBS, LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextPress, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
 import { lienApproverFor } from '../../lib/jobs/lienApprovalWait'
 import { LIEN_LAST_WORK_COLUMNS, lienLastWorkFactsOf, type LienLastWorkFacts } from '../../lib/jobs/lienLastWorkJobs'
 import LienWindowFoldedSteps from './LienWindowFoldedSteps'
@@ -224,7 +224,12 @@ export default function LienInstrumentsModal({
   const { role: authRole, user: authUser } = useAuth()
   // Finding 1003: the Lien desk lets in the office's roles alone and sends anyone else to the Dashboard. A window
   // read by another role (a primary on their own job) keeps every desk door shut, whatever its host hands it.
-  const onOpenLienDesk = isStagesOfficeRole(authRole) ? onOpenLienDeskFromHost : undefined
+  // Finding 1002: the desk leaves a ZZ test job out for everyone but a dev who switched them on, and the database's
+  // answer does not know that switch. Such a job draws no desk door here, on the band or on a tab: the press closed
+  // the window and landed on a desk that does not hold the job.
+  const zzTestJobsHidden = useZzTestJobsHidden(authRole)
+  const deskHidesJob = zzTestJobsHidden && job != null && isZzTestJob(job)
+  const onOpenLienDesk = isStagesOfficeRole(authRole) && !deskHidesJob ? onOpenLienDeskFromHost : undefined
   const { showToast } = useToastContext()
   const [activeTab, setActiveTab] = useState<'demand' | 'notice' | 'retainage' | 'affidavit' | 'release_record'>('demand')
   const [filings, setFilings] = useState<JobLienFilingRow[]>([])
@@ -596,10 +601,7 @@ export default function LienInstrumentsModal({
   // asks `list_lien_retainage_windows`), read as far ahead as the desk reads. Opened from the desk's own row the window
   // knows already. No answer, a failed read and a person outside the office all mean no desk door.
   const retainageFromDeskRow = deskRetainagePile != null
-  // Finding 1002: the desk leaves a ZZ test job out for everyone but a dev who switched them on, and the database's
-  // answer below does not know that switch. Such a job draws no desk door here.
-  const zzTestJobsHidden = useZzTestJobsHidden(authRole)
-  const retainageDeskHidesJob = zzTestJobsHidden && job != null && isZzTestJob(job)
+  const retainageDeskHidesJob = deskHidesJob
   const standingJobId = open && job && !retainageFromDeskRow && Boolean(onOpenLienDesk) && isLienOffice(authRole) ? job.id : null
   const [retainageStandingRow, setRetainageStandingRow] = useState<{ jobId: string; on_desk: boolean | null; why_off: string | null } | null>(null)
   useEffect(() => {
@@ -1361,6 +1363,10 @@ export default function LienInstrumentsModal({
     nextPress === 'office' && !isStagesOfficeRole(authRole) ? (
       <span data-lien-window-next-step-office style={{ flexShrink: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
         {LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES}
+      </span>
+    ) : nextPress === 'office' && deskHidesJob ? (
+      <span data-lien-window-next-step-test-job style={{ flexShrink: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+        {LIEN_WINDOW_DESK_HIDES_TEST_JOBS}
       </span>
     ) : nextStep?.button && nextDoor && nextPress === 'press' ? (
       <button

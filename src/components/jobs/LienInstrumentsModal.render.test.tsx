@@ -224,9 +224,10 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
       const onOpenLienDesk = vi.fn()
       // An assistant never sees ZZ test jobs on the desk, so the desk would send them straight back to this window.
       renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ ...(ENDED as object), job_name: 'ZZ TEST walker retainage' })} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={vi.fn()} />)
-      // The database's yes has landed, and still no door.
-      await waitFor(() => expect(asked).toHaveLength(1))
+      // No desk door of the window is live on such a job (v2.9466), so the database is not even asked where it stands.
       await settle()
+      await waitFor(() => expect(document.querySelector('[data-lien-retainage-tab]')).not.toBeNull())
+      expect(asked).toHaveLength(0)
       expect(document.querySelector('[data-lien-retainage-door="desk"]')).toBeNull()
       expect(onOpenLienDesk).not.toHaveBeenCalled()
       restore()
