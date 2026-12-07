@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from './changeOrder'
+import { summarizeChangeOrderContract } from './changeOrderContract'
 
 function form(p: Partial<ChangeOrderFormData> = {}): ChangeOrderFormData {
   return {
@@ -76,5 +77,38 @@ describe('cost lines in the document', () => {
   it('with no priced line the typed text stands alone, as before', () => {
     const text = buildChangeOrderText('n', 'a', 'p', 'pa', form({ impactOnCost: '+$1,200', costLines: [] }))
     expect(text).toContain('Impact on Cost (Contract Sum Adjustment)\n+$1,200')
+  })
+})
+
+describe('the contract summary in the document', () => {
+  const contract = summarizeChangeOrderContract({
+    bid: { agreed_value: 50000 },
+    prior: [{ status: 'customer_accepted', total_cents: 245000 }],
+    thisCents: 120000,
+  })
+
+  it('prints the four lines after the cost, the revised price last', () => {
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', form(), { contract })
+    expect(text).toContain(
+      'Contract Summary\nOriginal contract price: $50,000.00\nEarlier signed change orders (1): $2,450.00\nThis change order: $1,200.00\nRevised contract price: $53,650.00',
+    )
+    expect(text.indexOf('Contract Summary')).toBeGreaterThan(text.indexOf('Impact on Cost'))
+    expect(text.indexOf('Contract Summary')).toBeLessThan(text.indexOf('Impact on Schedule'))
+    const html = buildChangeOrderHtml('n', 'a', 'p', 'pa', form(), { contract })
+    expect(html).toContain('<strong>Contract Summary</strong>')
+    expect(html).toContain('<strong>Revised contract price</strong>')
+    expect(html).toContain('<strong>$53,650.00</strong>')
+  })
+
+  it('a bid with no price prints no summary, and a document with none asked for reads as before', () => {
+    const none = summarizeChangeOrderContract({ bid: {}, prior: [], thisCents: 120000 })
+    expect(buildChangeOrderText('n', 'a', 'p', 'pa', form(), { contract: none })).not.toContain('Contract Summary')
+    expect(buildChangeOrderText('n', 'a', 'p', 'pa', form())).toBe(buildChangeOrderText('n', 'a', 'p', 'pa', form(), {}))
+  })
+
+  it('a change with no figure yet leaves its line and the revised price as dashes', () => {
+    const open = summarizeChangeOrderContract({ bid: { bid_value: 50000 }, prior: [], thisCents: null })
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', form(), { contract: open })
+    expect(text).toContain('This change order: —\nRevised contract price: —')
   })
 })

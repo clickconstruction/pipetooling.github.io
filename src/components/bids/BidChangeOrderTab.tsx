@@ -1,6 +1,6 @@
 import { bidNumberMatchesQuery } from '../../lib/ledgerDisplayPrefixes'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../hooks/useAuth'
@@ -11,9 +11,12 @@ import type { User } from '@supabase/supabase-js'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { bidDisplayName, formatDateYYMMDD } from '../../lib/bids/bidFormatting'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from '../../lib/bidDocuments/changeOrder'
-import { buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
+import { buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formNetChangeCents, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
 import { costLinesNetCents, formatCostLineQuantity, pricedCostLines } from '../../lib/bidDocuments/changeOrderLines'
+import { summarizeChangeOrderContract, type PriorChangeOrderRow } from '../../lib/bidDocuments/changeOrderContract'
+import { loadPriorChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
 import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
+import { BidChangeOrderContractSummary } from './BidChangeOrderContractSummary'
 import { recordNavClick } from '../../lib/navClickTelemetry'
 import { addressLines } from '../../lib/bidDocuments/htmlDoc'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
@@ -77,7 +80,13 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         showToast('Could not determine the account owner for this change order.', 'error')
         return
       }
-      const draft = buildBridgedChangeOrderDraft({ form, netChangeCents })
+      const prior = priorChangeOrders?.bidId === bid.id ? priorChangeOrders : null
+      const draft = buildBridgedChangeOrderDraft({
+        form,
+        netChangeCents,
+        // An unread list of earlier change orders gives no summary: a wrong revised price is worse than none.
+        contract: prior && prior.failure === null ? summarizeChangeOrderContract({ bid, prior: prior.rows, thisCents: netChangeCents }) : null,
+      })
       const { data, error } = await supabase
         .from('estimates')
         .insert({
@@ -115,6 +124,28 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
   }
   const [changeOrderFormByBid, setChangeOrderFormByBid] = useState<Record<string, ChangeOrderFormData>>({})
   const [changeOrderCopySuccess, setChangeOrderCopySuccess] = useState(false)
+
+  /**
+   * The change orders already written on the selected bid, read once a bid is picked: the contract
+   * summary adds the signed ones up, and their count gives this change order its number.
+   */
+  const [priorChangeOrders, setPriorChangeOrders] = useState<{ bidId: string; rows: PriorChangeOrderRow[]; failure: string | null } | null>(null)
+  const [priorReadTick, setPriorReadTick] = useState(0)
+  const selectedBidId = selectedBid?.id ?? null
+  useEffect(() => {
+    if (!selectedBidId) return
+    let live = true
+    loadPriorChangeOrders(selectedBidId)
+      .then((rows) => {
+        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows, failure: null })
+      })
+      .catch((e: unknown) => {
+        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows: [], failure: formatErrorMessage(e, 'The read did not finish.') })
+      })
+    return () => {
+      live = false
+    }
+  }, [selectedBidId, priorReadTick])
 
   return (
     <div>
@@ -192,8 +223,13 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         const bidSubmittedDateFromBid = bid.bid_date_sent ? (bid.bid_date_sent as string).slice(0, 10) : ''
         const submittedToFromBid = (bid as { submitted_to?: string | null }).submitted_to ?? ''
         const formWithBidData = { ...form, bidSubmittedDate: bidSubmittedDateFromBid, companyName: 'Click Plumbing and Electrical', submittedTo: submittedToFromBid }
-        const combinedHtml = buildChangeOrderHtml(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData)
-        const combinedText = buildChangeOrderText(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData)
+        const prior = priorChangeOrders?.bidId === bid.id ? priorChangeOrders : null
+        const priorRead = prior !== null && prior.failure === null
+        const contractSummary = summarizeChangeOrderContract({ bid, prior: prior?.rows ?? [], thisCents: formNetChangeCents(form) })
+        // The document prints the summary only once the earlier change orders are read.
+        const docInfo = { contract: priorRead ? contractSummary : null }
+        const combinedHtml = buildChangeOrderHtml(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData, docInfo)
+        const combinedText = buildChangeOrderText(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData, docInfo)
         const copyToClipboard = () => {
           void copyRichHtmlToClipboard(combinedHtml, combinedText).then(() => {
             setChangeOrderCopySuccess(true)
@@ -330,6 +366,16 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                     </div>
                   )
                 })()}
+                <BidChangeOrderContractSummary
+                  summary={contractSummary}
+                  loading={prior === null}
+                  failure={prior?.failure ?? null}
+                  onRetry={() => {
+                    setPriorChangeOrders(null)
+                    setPriorReadTick((t) => t + 1)
+                  }}
+                  onEditBid={() => onEditBid(bid)}
+                />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistCostBreakdown ?? false} onChange={(e) => updateChangeOrderForm({ checklistCostBreakdown: e.target.checked })} style={{ marginTop: 2 }} /><span>Breakdown of costs (labor, materials, equipment, subcontractors, overhead, profit, taxes, insurance, bonds, etc.)</span></label>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistNetChange ?? false} onChange={(e) => updateChangeOrderForm({ checklistNetChange: e.target.checked })} style={{ marginTop: 2 }} /><span>Net change amount (increase, decrease, or no change)</span></label>
@@ -349,7 +395,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Combined document (copy to send)</label>
               {/* eslint-disable-next-line react/no-danger -- app-generated document HTML; user-entered fields are escaped by the tested changeOrder builder */}
-              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${JSON.stringify(form.costLines ?? [])}-${form.impactOnSchedule}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
+              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${JSON.stringify(form.costLines ?? [])}-${form.impactOnSchedule}-${priorRead ? prior.rows.length : 'unread'}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
               {/* v2.2911 (J16-F1): each action says whether it leaves a record — two make paper, one makes a change order. */}
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>

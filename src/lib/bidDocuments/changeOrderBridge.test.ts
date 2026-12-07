@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { summarizeChangeOrderContract } from './changeOrderContract'
 import {
   BRIDGED_NET_CHANGE_LINE_LABEL,
   bridgedCostImpactText,
   buildBridgedChangeOrderDraft,
   describeCostImpactReadout,
+  contractSummaryNote,
   describeCostLinesReadout,
+  formNetChangeCents,
   formatSignedDollars,
   parseCostImpact,
   sanitizeSignedMoneyTyping,
@@ -174,5 +177,35 @@ describe('cost lines on the form — the lines are the draft', () => {
     expect(readout?.sentence).toContain('2 lines')
     expect(readout?.sentence).toContain('1 line has no price yet')
     expect(describeCostLinesReadout([])).toBeNull()
+  })
+})
+
+describe('the contract summary rides to the draft', () => {
+  const form = {
+    detailedDescriptionOfChange: 'Add a hose bib.',
+    reasonForChange: 'Owner asked.',
+    impactOnSchedule: '',
+    impactOnCost: 'Net $1,200.00',
+    responseRequestDate: '2026-01-08',
+    submittedTo: '',
+  }
+  const contract = summarizeChangeOrderContract({ bid: { agreed_value: 50000 }, prior: [], thisCents: null })
+
+  it('the note carries the summary with the net the draft was made with', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 120000, contract })
+    expect(draft.internal_notes).toContain(
+      'Contract when drafted: original contract price $50,000.00; earlier signed change orders (0) $0.00; this change order $1,200.00; revised contract price $51,200.00.',
+    )
+  })
+
+  it('no summary, or a bid with no price, adds nothing to the note', () => {
+    expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 120000 }).internal_notes).not.toContain('Contract when drafted')
+    expect(contractSummaryNote(summarizeChangeOrderContract({ bid: {}, prior: [], thisCents: 1 }))).toBe('')
+  })
+
+  it('the form net is the lines when any is priced, else the one typed figure, else nothing', () => {
+    expect(formNetChangeCents({ impactOnCost: 'Net $1,200.00', costLines: [{ id: '1', item: 'Valve', quantity: '2', unitPrice: '50' }] })).toBe(10000)
+    expect(formNetChangeCents({ impactOnCost: 'Net $1,200.00' })).toBe(120000)
+    expect(formNetChangeCents({ impactOnCost: '' })).toBeNull()
   })
 })

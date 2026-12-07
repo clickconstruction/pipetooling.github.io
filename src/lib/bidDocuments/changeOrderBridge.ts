@@ -1,5 +1,6 @@
 import type { ChangeOrderFormData } from './changeOrder'
 import { costLinesToEstimateLines, pricedCostLines, unfinishedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
+import { contractSummaryRows, withThisChange, type ChangeOrderContractSummary } from './changeOrderContract'
 
 /**
  * Bids → Estimates change-order bridge (CO train v2.1835), made to write after
@@ -98,6 +99,25 @@ export function describeCostLinesReadout(lines: ReadonlyArray<ChangeOrderCostLin
   }
 }
 
+/**
+ * The net change the form holds right now, before any confirm sheet: the sum of the priced lines,
+ * else the one figure the typed text reads as, else null. The contract summary reads it.
+ */
+export function formNetChangeCents(form: { impactOnCost: string; costLines?: ChangeOrderCostLine[] }): number | null {
+  const priced = pricedCostLines(form.costLines ?? [])
+  if (priced.length > 0) return priced.reduce((sum, l) => sum + l.amountCents, 0)
+  return parseCostImpact(form.impactOnCost)
+}
+
+export const BRIDGED_CONTRACT_NOTE_PREFIX = 'Contract when drafted: '
+
+/** The contract summary as one line of the draft's internal note, or '' when the bid holds no price. */
+export function contractSummaryNote(summary: ChangeOrderContractSummary | null | undefined): string {
+  if (!summary || summary.originalCents === null) return ''
+  const parts = contractSummaryRows(summary).map((r) => `${r.label.toLowerCase()} ${r.cents === null ? '—' : formatSignedDollars(r.cents)}`)
+  return `${BRIDGED_CONTRACT_NOTE_PREFIX}${parts.join('; ')}.`
+}
+
 export const BRIDGED_COST_NOTE_PREFIX = 'Cost impact (from the Bids form): '
 
 /**
@@ -173,6 +193,8 @@ export function buildBridgedChangeOrderDraft(input: {
   form: Pick<ChangeOrderFormData, 'detailedDescriptionOfChange' | 'reasonForChange' | 'impactOnSchedule' | 'impactOnCost' | 'responseRequestDate' | 'submittedTo'> &
     Partial<Pick<ChangeOrderFormData, 'costLines'>>
   netChangeCents: number
+  /** The bid's contract summary; the draft's own net is set into it before it is noted. */
+  contract?: ChangeOrderContractSummary | null
 }): BridgedChangeOrderDraft {
   const { form } = input
   // Priced lines on the form are the draft's lines, one for one, and its total is their sum;
@@ -184,6 +206,7 @@ export function buildBridgedChangeOrderDraft(input: {
     'Created from Bids → Change Order.',
     costText ? `${BRIDGED_COST_NOTE_PREFIX}${costText}` : '',
     form.submittedTo.trim() ? `Bid submitted to: ${form.submittedTo.trim()}` : '',
+    input.contract ? contractSummaryNote(withThisChange(input.contract, netChangeCents)) : '',
   ]
     .filter(Boolean)
     .join('\n')

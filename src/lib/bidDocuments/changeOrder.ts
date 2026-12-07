@@ -5,6 +5,7 @@
 import { addressLines, escapeHtml } from './htmlDoc'
 import { formatSignedDollars } from './changeOrderBridge'
 import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
+import { contractSummaryRows, type ChangeOrderContractSummary } from './changeOrderContract'
 
 export type ChangeOrderFormData = {
   bidSubmittedDate: string
@@ -30,6 +31,41 @@ export type ChangeOrderFormData = {
   checklistScheduleDuration?: boolean
   checklistRevisedDate?: boolean
   checklistScheduleJustification?: boolean
+}
+
+/** What the document says beyond the form: facts the app works out from the bid. */
+export type ChangeOrderDocInfo = {
+  /** The contract price before and after this change order. Printed when the bid holds a price. */
+  contract?: ChangeOrderContractSummary | null
+}
+
+function contractCents(cents: number | null): string {
+  return cents === null ? '—' : formatSignedDollars(cents)
+}
+
+/** The contract summary as an HTML table, or '' when the bid holds no price to start from. */
+function contractSummaryHtml(doc: ChangeOrderDocInfo | undefined): string {
+  const summary = doc?.contract
+  if (!summary || summary.originalCents === null) return ''
+  const rows = contractSummaryRows(summary)
+    .map((r) => {
+      const top = r.total ? ' border-top: 1px solid #444;' : ''
+      const pad = r.total ? '6px' : '2px'
+      const label = r.total ? '<strong>' + escapeHtml(r.label) + '</strong>' : escapeHtml(r.label)
+      const value = r.total ? '<strong>' + escapeHtml(contractCents(r.cents)) + '</strong>' : escapeHtml(contractCents(r.cents))
+      return '<tr><td style="padding: ' + pad + ' 16px 2px 0;' + top + '">' + label + '</td><td style="padding: ' + pad + ' 0 2px 16px; text-align: right;' + top + '">' + value + '</td></tr>'
+    })
+    .join('')
+  return '<table style="border-collapse: collapse; white-space: normal;">' + rows + '</table>'
+}
+
+/** The contract summary as plain text, one line a row, or '' when the bid holds no price. */
+function contractSummaryText(doc: ChangeOrderDocInfo | undefined): string {
+  const summary = doc?.contract
+  if (!summary || summary.originalCents === null) return ''
+  return contractSummaryRows(summary)
+    .map((r) => `${r.label}: ${contractCents(r.cents)}`)
+    .join('\n')
 }
 
 /** The cost section as HTML: the priced lines in a table with their net, then the typed note; with no lines, the typed text alone. */
@@ -72,9 +108,11 @@ export function buildChangeOrderHtml(
   customerAddress: string,
   projectName: string,
   projectAddress: string,
-  form: ChangeOrderFormData
+  form: ChangeOrderFormData,
+  doc?: ChangeOrderDocInfo
 ): string {
   const br = '<br/>'
+  const contract = contractSummaryHtml(doc)
   const pStyle = 'margin: 0 0 0.5em 0'
   const customerAddr = addressLines(customerAddress).map((l) => escapeHtml(l)).join(br)
   const projectAddr = addressLines(projectAddress).map((l) => escapeHtml(l)).join(br)
@@ -96,6 +134,7 @@ export function buildChangeOrderHtml(
     '<strong>Impact on Cost (Contract Sum Adjustment)</strong>',
     costSectionHtml(form),
     '',
+    ...(contract ? ['<strong>Contract Summary</strong>', contract, ''] : []),
     '<strong>Impact on Schedule (Contract Time Adjustment)</strong>',
     escapeHtml(form.impactOnSchedule || '').replace(/\n/g, br) || '—',
     '',
@@ -109,8 +148,10 @@ export function buildChangeOrderText(
   customerAddress: string,
   projectName: string,
   projectAddress: string,
-  form: ChangeOrderFormData
+  form: ChangeOrderFormData,
+  doc?: ChangeOrderDocInfo
 ): string {
+  const contract = contractSummaryText(doc)
   const lines: string[] = [
     customerName,
     ...addressLines(customerAddress),
@@ -131,6 +172,7 @@ export function buildChangeOrderText(
     'Impact on Cost (Contract Sum Adjustment)',
     costSectionText(form),
     '',
+    ...(contract ? ['Contract Summary', contract, ''] : []),
     'Impact on Schedule (Contract Time Adjustment)',
     form.impactOnSchedule || '—',
     '',
