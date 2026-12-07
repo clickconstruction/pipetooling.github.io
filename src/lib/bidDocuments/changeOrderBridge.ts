@@ -1,6 +1,7 @@
 import type { ChangeOrderFormData } from './changeOrder'
 import { costLinesToEstimateLines, notYetPricedText, pricedCostLines, toBePricedCostLines, unfinishedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
 import { contractSummaryRows, withThisChange, type ChangeOrderContractSummary } from './changeOrderContract'
+import { scheduleSectionText } from './changeOrderSchedule'
 
 /**
  * Bids → Estimates change-order bridge (CO train v2.1835), made to write after
@@ -194,7 +195,7 @@ export type BridgedChangeOrderDraft = {
  */
 export function buildBridgedChangeOrderDraft(input: {
   form: Pick<ChangeOrderFormData, 'detailedDescriptionOfChange' | 'reasonForChange' | 'impactOnSchedule' | 'impactOnCost' | 'responseRequestDate' | 'submittedTo'> &
-    Partial<Pick<ChangeOrderFormData, 'costLines'>>
+    Partial<Pick<ChangeOrderFormData, 'costLines' | 'scheduleDays' | 'revisedCompletionDate'>>
   netChangeCents: number
   /** The bid's contract summary; the draft's own net is set into it before it is noted. */
   contract?: ChangeOrderContractSummary | null
@@ -237,7 +238,8 @@ export function buildBridgedChangeOrderDraft(input: {
     change_order_fields: {
       description_of_change: [form.detailedDescriptionOfChange.trim(), open].filter(Boolean).join('\n\n'),
       reason_for_change: form.reasonForChange.trim(),
-      impact_on_schedule: form.impactOnSchedule.trim(),
+      // The days and the revised date ride as the first lines of the schedule text the customer reads.
+      impact_on_schedule: scheduleSectionText(form),
       response_requested_by: form.responseRequestDate.trim(),
     },
   }

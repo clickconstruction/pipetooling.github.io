@@ -15,6 +15,7 @@ import { buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLi
 import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, toBePricedCostLines, toBePricedItemWords } from '../../lib/bidDocuments/changeOrderLines'
 import { summarizeChangeOrderContract, type PriorChangeOrderRow } from '../../lib/bidDocuments/changeOrderContract'
 import { loadPriorChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
+import { formatLongDate, sanitizeScheduleDaysTyping, scheduleDaysTyped, scheduleDaysWords, scheduleSectionText } from '../../lib/bidDocuments/changeOrderSchedule'
 import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
 import { BidChangeOrderContractSummary } from './BidChangeOrderContractSummary'
 import { recordNavClick } from '../../lib/navClickTelemetry'
@@ -30,6 +31,7 @@ import { bidPickerEmptyWords } from '../../lib/bids/bidPickerEmptyWords'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
 import { localCalendarDayKey } from '../../utils/dateUtils'
 import { MoneyText } from '../Money'
+import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 type BidChangeOrderTabProps = {
   bids: BidWithBuilder[]
@@ -200,6 +202,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             impactOnCost: '',
             costLines: [],
             impactOnSchedule: '',
+            scheduleDays: '',
+            revisedCompletionDate: '',
             checklistDetailedDesc: false,
             checklistExactWork: false,
             checklistReferences: false,
@@ -384,7 +388,43 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Impact on Schedule (Contract Time Adjustment)</label>
-                <textarea value={form.impactOnSchedule} onChange={(e) => updateChangeOrderForm({ impactOnSchedule: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                {(() => {
+                  // The two facts the checklist below asks for, typed once and drawn as values;
+                  // they print as their own lines above the narrative.
+                  const days = scheduleDaysTyped(form.scheduleDays)
+                  const revised = formatLongDate(form.revisedCompletionDate)
+                  const field = { padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit' } as const
+                  return (
+                    <div data-testid="co-schedule-facts" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                        <label htmlFor={`co-days-${bid.id}`} style={{ fontSize: '0.875rem', minWidth: '11rem' }}>Days added or removed</label>
+                        <input
+                          id={`co-days-${bid.id}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={form.scheduleDays ?? ''}
+                          onChange={(e) => updateChangeOrderForm({ scheduleDays: sanitizeScheduleDaysTyping(e.target.value) })}
+                          placeholder="14 or -3"
+                          title="Whole days. A minus takes days off, and 0 says the time does not change."
+                          style={{ ...field, width: '6.5rem', textAlign: 'right' }}
+                        />
+                        {days !== null ? <WorkedOutValue>{scheduleDaysWords(days)}</WorkedOutValue> : null}
+                      </div>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                        <label htmlFor={`co-revised-date-${bid.id}`} style={{ fontSize: '0.875rem', minWidth: '11rem' }}>Revised completion date</label>
+                        <input
+                          id={`co-revised-date-${bid.id}`}
+                          type="date"
+                          value={form.revisedCompletionDate ?? ''}
+                          onChange={(e) => updateChangeOrderForm({ revisedCompletionDate: e.target.value })}
+                          style={{ ...field, maxWidth: 180 }}
+                        />
+                        {revised !== null ? <WorkedOutValue>{revised}</WorkedOutValue> : null}
+                      </div>
+                    </div>
+                  )
+                })()}
+                <textarea aria-label="Notes on schedule" placeholder="Why the time changes" value={form.impactOnSchedule} onChange={(e) => updateChangeOrderForm({ impactOnSchedule: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistScheduleDuration ?? false} onChange={(e) => updateChangeOrderForm({ checklistScheduleDuration: e.target.checked })} style={{ marginTop: 2 }} /><span>Number of additional (or reduced) days</span></label>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistRevisedDate ?? false} onChange={(e) => updateChangeOrderForm({ checklistRevisedDate: e.target.checked })} style={{ marginTop: 2 }} /><span>Revised substantial completion date or milestones</span></label>
@@ -395,7 +435,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Combined document (copy to send)</label>
               {/* eslint-disable-next-line react/no-danger -- app-generated document HTML; user-entered fields are escaped by the tested changeOrder builder */}
-              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${JSON.stringify(form.costLines ?? [])}-${form.impactOnSchedule}-${priorRead ? prior.rows.length : 'unread'}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
+              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${JSON.stringify(form.costLines ?? [])}-${form.impactOnSchedule}-${form.scheduleDays ?? ''}-${form.revisedCompletionDate ?? ''}-${priorRead ? prior.rows.length : 'unread'}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
               {/* v2.2911 (J16-F1): each action says whether it leaves a record — two make paper, one makes a change order. */}
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>
@@ -431,7 +471,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         const rowsShown: Array<[string, string]> = [
           ['Description of change', bridgeSheet.form.detailedDescriptionOfChange.trim() || '—'],
           ['Reason for change', bridgeSheet.form.reasonForChange.trim() || '—'],
-          ['Impact on schedule', bridgeSheet.form.impactOnSchedule.trim() || '—'],
+          ['Impact on schedule', scheduleSectionText(bridgeSheet.form) || '—'],
           ['Response requested by', bridgeSheet.form.responseRequestDate.trim() || '—'],
           ...(itemized.length > 0
             ? ([['Cost lines', itemized.map((l, i) => `${l.item || 'Line ' + (i + 1)}: ${formatCostLineQuantity(l.quantity)} × ${formatSignedDollars(l.unitPriceCents)} = ${formatSignedDollars(l.amountCents)}`).join('\n')]] as Array<[string, string]>)

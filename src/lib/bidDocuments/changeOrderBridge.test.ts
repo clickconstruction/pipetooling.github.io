@@ -206,6 +206,11 @@ describe('the contract summary rides to the draft', () => {
     )
   })
 
+  it('the days and the revised date lead the schedule text the customer reads', () => {
+    const draft = buildBridgedChangeOrderDraft({ form: { ...form, scheduleDays: '-3', revisedCompletionDate: '2027-01-15', impactOnSchedule: 'Crew freed up early.' }, netChangeCents: 0 })
+    expect(draft.change_order_fields.impact_on_schedule).toBe('Change in contract time: 3 days removed\nRevised completion date: January 15, 2027\n\nCrew freed up early.')
+  })
+
   it('no summary, or a bid with no price, adds nothing to the note', () => {
     expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 120000 }).internal_notes).not.toContain('Contract when drafted')
     expect(contractSummaryNote(summarizeChangeOrderContract({ bid: {}, prior: [], thisCents: 1 }))).toBe('')

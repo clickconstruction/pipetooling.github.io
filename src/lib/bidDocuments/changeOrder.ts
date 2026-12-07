@@ -16,6 +16,7 @@ import {
   type ChangeOrderCostLine,
 } from './changeOrderLines'
 import { contractSummaryRows, type ChangeOrderContractSummary } from './changeOrderContract'
+import { scheduleFacts, scheduleSectionText } from './changeOrderSchedule'
 
 export type ChangeOrderFormData = {
   bidSubmittedDate: string
@@ -30,6 +31,10 @@ export type ChangeOrderFormData = {
   /** The cost broken into lines (item, quantity, unit price). When any line is priced, the lines are the cost and `impactOnCost` is a note under them. */
   costLines?: ChangeOrderCostLine[]
   impactOnSchedule: string
+  /** Whole days this change adds (14) or takes off (-3), as typed; blank when not stated. */
+  scheduleDays?: string
+  /** The completion date after this change, as YYYY-MM-DD; blank when not stated. */
+  revisedCompletionDate?: string
   checklistDetailedDesc?: boolean
   checklistExactWork?: boolean
   checklistReferences?: boolean
@@ -76,6 +81,16 @@ function contractSummaryText(doc: ChangeOrderDocInfo | undefined): string {
   return contractSummaryRows(summary)
     .map((r) => `${r.label}: ${contractCents(r.cents)}`)
     .join('\n')
+}
+
+/** The schedule section as HTML: the stated facts a line each, then the narrative. */
+function scheduleSectionHtml(form: ChangeOrderFormData): string {
+  const br = '<br/>'
+  const facts = scheduleFacts(form)
+    .map((f) => escapeHtml(f.label) + ': <strong>' + escapeHtml(f.value) + '</strong>')
+    .join(br)
+  const narrative = escapeHtml(form.impactOnSchedule.trim()).replace(/\n/g, br)
+  return [facts, narrative].filter(Boolean).join(br + br) || '—'
 }
 
 /** The not-yet-priced items as HTML under their heading, or '' when there are none. */
@@ -157,7 +172,7 @@ export function buildChangeOrderHtml(
     '',
     ...(contract ? ['<strong>Contract Summary</strong>', contract, ''] : []),
     '<strong>Impact on Schedule (Contract Time Adjustment)</strong>',
-    escapeHtml(form.impactOnSchedule || '').replace(/\n/g, br) || '—',
+    scheduleSectionHtml(form),
     '',
     'From ' + escapeHtml(form.companyName || '—') + br + escapeHtml(form.contactPerson || '—') + br + escapeHtml(form.phoneEmail || '—'),
   ]
@@ -195,7 +210,7 @@ export function buildChangeOrderText(
     '',
     ...(contract ? ['Contract Summary', contract, ''] : []),
     'Impact on Schedule (Contract Time Adjustment)',
-    form.impactOnSchedule || '—',
+    scheduleSectionText(form) || '—',
     '',
     'From ' + (form.companyName || '—') + '\n' + (form.contactPerson || '—') + '\n' + (form.phoneEmail || '—'),
   ]

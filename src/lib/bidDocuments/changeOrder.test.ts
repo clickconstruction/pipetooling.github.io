@@ -15,6 +15,8 @@ function form(p: Partial<ChangeOrderFormData> = {}): ChangeOrderFormData {
     impactOnCost: p.impactOnCost ?? '+$1,200',
     impactOnSchedule: p.impactOnSchedule ?? '+2 days',
     costLines: p.costLines,
+    scheduleDays: p.scheduleDays,
+    revisedCompletionDate: p.revisedCompletionDate,
   }
 }
 
@@ -130,5 +132,21 @@ describe('items not yet priced in the document', () => {
   it('with nothing priced at all they still print, under the typed note', () => {
     const text = buildChangeOrderText('n', 'a', 'p', 'pa', form({ impactOnCost: 'Pricing to follow.', costLines: [costLines[1]!] }))
     expect(text).toContain('Pricing to follow.\n\nNot yet priced\n- Larger <excavator>')
+  })
+})
+
+describe('days and the revised date in the document', () => {
+  it('print as their own lines above the narrative', () => {
+    const f = form({ scheduleDays: '14', revisedCompletionDate: '2027-01-15', impactOnSchedule: 'Tank delivery sets the dig date.' })
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', f)
+    expect(text).toContain(
+      'Impact on Schedule (Contract Time Adjustment)\nChange in contract time: 14 days added\nRevised completion date: January 15, 2027\n\nTank delivery sets the dig date.',
+    )
+    const html = buildChangeOrderHtml('n', 'a', 'p', 'pa', f)
+    expect(html).toContain('Change in contract time: <strong>14 days added</strong><br/>Revised completion date: <strong>January 15, 2027</strong><br/><br/>Tank delivery sets the dig date.')
+  })
+
+  it('with neither stated the narrative reads as before', () => {
+    expect(buildChangeOrderText('n', 'a', 'p', 'pa', form())).toContain('Impact on Schedule (Contract Time Adjustment)\n+2 days')
   })
 })
