@@ -9,13 +9,17 @@
  *   - *Not out to bid yet* sends a job on the skim or under Investigating to Investigating with a day to
  *     look again. A job we pursue or have closed stays where it is.
  *   - *Did not come up* moves nothing. It is said in the call's own line, so the next caller knows.
+ *
+ * A call with a job *Open to us* also answers the name on Market's call list as Pursuing, the row
+ * Market's own Pursue press writes (the owner's answer of 2026-12-07). Any other call leaves that list alone.
  */
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { countedLabel, pluralNoun } from '../batchWords'
 import { val } from '../valuesInPlace'
 import type { ProfileJob } from './builderProfile'
 import type { BuilderRow } from './permitBuilders'
-import { defaultLookAgainYmd, type PermitLeadRole } from './permitResearch'
+import { lookAgainOn } from './permitCallList'
+import { defaultLookAgainYmd, shortDay, type PermitLeadRole } from './permitResearch'
 
 /** The four answers, in the order the screen draws them. */
 export const CALL_ANSWERS = ['open', 'plumber', 'not_yet', 'not_raised'] as const
@@ -145,8 +149,47 @@ export function callLeadWords(made: boolean, deckWords: string): string {
 /** A job the save could not write, with the reason. */
 export type CallFailure = { jobId: string; reason: string }
 
-/** What a save did: the lead, whether it was made, the jobs written and the jobs that failed. */
-export type CallOutcome = { prospectId: string; made: boolean; written: string[]; failed: CallFailure[] }
+/**
+ * What a save did: the lead, whether it was made, the jobs written and the jobs that failed. `market` is the
+ * job Market's call list was answered about, null when the call marked nothing there, and `marketFailed` is
+ * the reason when that one write was refused.
+ */
+export type CallOutcome = { prospectId: string; made: boolean; written: string[]; failed: CallFailure[]; market: string | null; marketFailed: string | null }
+
+// ---------- Market's call list ----------
+
+/**
+ * The job Market's call list is answered about: the first job of the call that is open to us and stands in
+ * Pursuing after the save, one the save pursued or one we already pursued. Null when no job is open to us,
+ * or when every pursue failed: the list is marked on the press that keeps the answer.
+ */
+export function callMarketJob(steps: readonly CallStep[], failed: readonly CallFailure[]): string | null {
+  const lost = new Set(failed.map((f) => f.jobId))
+  return steps.find((s) => s.answer === 'open' && !lost.has(s.jobId))?.jobId ?? null
+}
+
+/** Whether the answers lit so far would mark the name on Market's call list. */
+export function callMarksMarket(steps: readonly CallStep[]): boolean {
+  return steps.some((s) => s.answer === 'open')
+}
+
+/** Under the save, before it is pressed, while a job is lit *Open to us*. */
+export const CALL_MARKET_SAY = 'A job open to us also takes them off Market’s call list, as Pursuing.'
+
+/** The day Market's list may offer the name again: the day its own Pursue press sets. */
+export function callMarketLookAgainOn(todayYmd: string): string {
+  return lookAgainOn('pursue', todayYmd)
+}
+
+/** After the save: "Market’s call list reads them as Pursuing. It may offer them again after Mar 7, once they apply for a new job." */
+export function callMarketWords(todayYmd: string): string {
+  return `Market’s call list reads them as Pursuing. It may offer them again after ${val('again', shortDay(callMarketLookAgainOn(todayYmd), todayYmd))}, once they apply for a new job.`
+}
+
+/** The one write on Market's list was refused: the call and its answers stand, and the reason is said. */
+export function callMarketFailedWords(reason: string): string {
+  return `Market’s call list could not be marked: ${reason}`
+}
 
 /** "2 answers could not be kept: 12 Tanner Row (the reason) · 4 Mill Street (the reason)." Null when all landed. */
 export function callFailedWords(jobs: readonly ProfileJob[], failed: readonly CallFailure[]): string | null {
@@ -175,12 +218,16 @@ export type CallWriters = {
   close: (jobId: string) => Promise<void>
   /** The job under Investigating, with a day to look again. */
   look: (jobId: string) => Promise<void>
+  /** The name answered Pursuing on Market's call list, about this job and on this lead. */
+  market: (jobId: string, prospectId: string) => Promise<void>
 }
 
 /**
  * One save: the lead, then the call's line, then an answer a job. A lead or a line that fails stops
  * the save before any job is touched, and its reason is thrown. A job that fails is named with its
  * reason and the rest go on. `loggedOn` is the lead of a call already logged: only the jobs are written.
+ * Last, a call with a job open to us answers the name on Market's call list. That write failing undoes
+ * nothing: its reason rides back in `marketFailed`.
  */
 export async function runCall(steps: readonly CallStep[], writers: CallWriters, loggedOn: { prospectId: string } | null = null): Promise<CallOutcome> {
   let prospectId = loggedOn?.prospectId ?? null
@@ -204,5 +251,14 @@ export async function runCall(steps: readonly CallStep[], writers: CallWriters, 
       failed.push({ jobId: step.jobId, reason: formatErrorMessage(e) })
     }
   }
-  return { prospectId, made, written, failed }
+  const market = callMarketJob(steps, failed)
+  let marketFailed: string | null = null
+  if (market != null) {
+    try {
+      await writers.market(market, prospectId)
+    } catch (e) {
+      marketFailed = formatErrorMessage(e)
+    }
+  }
+  return { prospectId, made, written, failed, market: marketFailed == null ? market : null, marketFailed }
 }

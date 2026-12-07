@@ -2,12 +2,15 @@
  * Permits, one call for every job (punch list #465, step 3): the writes behind the call's screen, each
  * through a table the app already writes. The lead is found or made as Pursue finds or makes one
  * (`approachFromPermit`), the call's line is the calling deck's Answered, and an answer on a job is a
- * row of `permit_verdicts` through `recordVerdict`. The order and what a failure does are `runCall`.
+ * row of `permit_verdicts` through `recordVerdict`. A call with a job open to us answers the name on
+ * Market's call list through `recordCallAnswer`, the row Market's own Pursue press writes. The order and
+ * what a failure does are `runCall`.
  */
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { resolveCompanyOwnerUserId } from '../companyOwner'
 import { supabase } from '../supabase'
-import { CALL_VERDICT_REASON, callLookAgainOn, type CallWriters } from './builderCall'
+import { CALL_VERDICT_REASON, callLookAgainOn, callMarketLookAgainOn, type CallWriters } from './builderCall'
+import { recordCallAnswer } from './permitMarketIo'
 import { recordVerdict } from './permitResearchIo'
 import { leadDeck, leadFromPermit, type PermitLeadRole, type ResearchPermitRow } from './permitResearch'
 
@@ -21,6 +24,8 @@ export const CALL_LEAD_NOTE = 'Made from a call about their jobs on the permit l
 export type BuilderCallInput = {
   /** The company's name as its page says it. Every job lands on the lead of this name. */
   name: string
+  /** The company's key, the one Market's call list answers by. */
+  builderKey: string
   role: PermitLeadRole
   userId: string
   todayYmd: string
@@ -99,6 +104,12 @@ export function builderCallWriters(input: BuilderCallInput): CallWriters {
     async look(jobId) {
       const row = permitOf(jobId)
       await recordVerdict({ permitId: row.id, verdict: 'look', reason: CALL_VERDICT_REASON.look, lookAgainOn: callLookAgainOn(todayYmd), prospectId: null, userId, forUserId: row.verdict_for_user ?? userId })
+    },
+
+    async market(jobId, prospectId) {
+      const row = permitOf(jobId)
+      // The row Market's Pursue press appends: the name is off the list as Pursuing, with the job and the lead it is about.
+      await recordCallAnswer({ builderKey: input.builderKey, answer: 'pursue', reason: CALL_VERDICT_REASON.pursue, lookAgainOn: callMarketLookAgainOn(todayYmd), city: row.city, prospectId, permitId: row.id })
     },
   }
 }
