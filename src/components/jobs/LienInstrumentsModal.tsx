@@ -64,6 +64,8 @@ import { isStagesOfficeRole } from '../../lib/jobs/stagesRoleGates'
 import { LIEN_WINDOW_DESK_HIDES_TEST_JOBS, LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, LIEN_WINDOW_FILINGS_UNREAD, LIEN_WINDOW_TAB_LABEL, lienWindowNextPress, lienWindowNextStep } from '../../lib/jobs/lienWindowNextStep'
 import { lienApproverFor } from '../../lib/jobs/lienApprovalWait'
 import { LIEN_LAST_WORK_COLUMNS, lienLastWorkFactsOf, type LienLastWorkFacts } from '../../lib/jobs/lienLastWorkJobs'
+import { lienLastWorkDay } from '../../lib/jobs/lienLastWorkDay'
+import { lienLastWorkLineStands } from '../../lib/jobs/lienLastWorkDoor'
 import LienWindowFoldedSteps from './LienWindowFoldedSteps'
 import DemandRecordSendSheet from './DemandRecordSendSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -1472,17 +1474,19 @@ export default function LienInstrumentsModal({
               Reading the job’s property record…
             </div>
           ) : null}
-          {lastWorkOpen && lastWorkJob && property ? (
+          {lastWorkJob && property && lienLastWorkLineStands({ opened: lastWorkOpen, canEdit: canSetLastWork, source: lienLastWorkDay(lastWorkJob).source }) ? (
             // The By paper line, with the window that shows what moves (v2.4717) open over it, the day to pick inside (punch list #399): nothing is written before its Set the day.
+            // A day set by hand keeps the line drawn with no window over it (finding 1009): the day is pressed here to take it off.
             <div data-lien-window-last-work style={{ marginTop: '0.5rem' }}>
               <LienLastWorkDayLine
+                key={lastWorkOpen ? 'opened' : 'standing'}
                 jobId={lastWorkJob.id}
                 job={lastWorkJob}
                 todayYmd={todayYmdLocal()}
                 canEdit={canSetLastWork}
                 userId={authUser?.id ?? null}
                 onSaved={() => void reReadLastWork()}
-                startEditing
+                startEditing={lastWorkOpen}
                 onCancel={() => setLastWorkOpen(false)}
                 jobLabel={`${jobNumber} · ${(lastWorkJob.job_name ?? '').trim()}`}
                 clockMonths={(windowWorkMonths?.[lastWorkJob.id]?.months ?? []).map((m) => m.key)}

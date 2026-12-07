@@ -548,6 +548,20 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
     expect((within(win).getByLabelText('Why the last day is set by hand') as HTMLInputElement).value).toBe('The crew’s last trip')
   })
 
+  it('a day set by hand keeps its line in the window, with the press that takes it off and no window over it (finding 1009)', async () => {
+    renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ created_at: '2026-02-03T15:00:00Z', last_work_date: null, lien_last_work_on: '2026-08-11', lien_last_work_note: 'The crew’s last trip' })} />)
+    await waitFor(() => expect(document.querySelector('[data-lien-timeline-step="last_work"]')).toBeTruthy())
+    await settle()
+    // Reopened, with no press yet: the line stands, so *press the day* has a day to press.
+    const line = document.querySelector('[data-lien-window-last-work]') as HTMLElement
+    expect(line).toBeTruthy()
+    expect(within(line).getByTestId('lien-last-work').getAttribute('data-source')).toBe('hand')
+    expect(screen.queryByTestId('lien-last-work-confirm')).toBeNull()
+    // The strip's own press still opens the window that changes the day.
+    fireEvent.click(document.querySelector('[data-lien-timeline-last-work-door]') as HTMLButtonElement)
+    expect(await screen.findByTestId('lien-last-work-confirm')).toBeTruthy()
+  })
+
   it('names the next step above the papers, with its door, and links to Release of Lien (punch list #82)', async () => {
     const onOpenLienDesk = vi.fn()
     const onOpenRelease = vi.fn()
