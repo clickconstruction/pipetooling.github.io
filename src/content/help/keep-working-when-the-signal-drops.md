@@ -27,6 +27,8 @@ When you press one with no signal, the window closes as it always does. A small 
 
 With no signal the clock may not load your day. A red line under it then reads *No connection, so the clock could not load today's time.* Nothing you pressed is lost. The clock loads your day again by itself when the signal is back.
 
+A line under the clock says where your last clock press stands. It reads *waiting to send* in amber, then *sent ✓* in green. The green line leaves once you are off the clock. It also leaves once a later clock press has gone through.
+
 ## What needs a signal
 
 Some presses never wait on the phone. They fail as they do today, and you press them again when the signal is back.

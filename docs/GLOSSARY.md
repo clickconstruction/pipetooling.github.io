@@ -6639,6 +6639,7 @@ Kernel [`src/lib/offline/outbox.ts`](../src/lib/offline/outbox.ts);
 the store `outboxState.ts` over IndexedDB;
 the replay `useOutboxReplay`;
 drawn by [`AppHealthStrip`](../src/components/AppHealthStrip.tsx), `OutboxDoor` and `ClockPressLine`.
+Since **v2.9489** `ClockPressLine`'s green *sent ✓* line leaves once the clock has moved on from its press: the person is off the clock, or a later clock in or clock out has gone through (`clockMovedOn`, punch list #473's call W5).
 The clock lays the presses still on the phone over every read (`pendingSession.ts`, v2.6198): a kept clock-out reads as clocked out and carries the session's own job and bid unless the person picked another or pressed Clear (`lib/clock/clockOutJob.ts`, v2.6323), a Dashboard opened with no signal keeps a kept clock-in's timer and Clock out, a kept press sets off no read, and a read that never reached the server draws in read words (*No connection, so the clock could not load today's time.*) on `OfflineRetryPanel` and reads again on the browser's online event.
 Guide *keep working when the signal drops* (v2.6101, PR 5;
 *know what to do when the app is slow*'s No signal section points at it).
