@@ -118,6 +118,9 @@ export const PERSON_KEY_MIN = 3
  */
 export function peopleOf(lines: readonly ContactLine[], builders: readonly BuilderRow[], shares: ReadonlyMap<string, Pick<BuilderShare, 'ours'>>): PersonRow[] {
   const byKey = new Map(builders.map((b) => [b.key, b]))
+  // A name a person folded into a company (punch list #465, step 6) is that company here too: its lines count under the company's row.
+  const companyOf = new Map<string, string>()
+  for (const b of builders) for (const k of b.keys ?? []) companyOf.set(k, b.key)
   let allPermits = 0
   let allDollars = 0
   for (const l of lines) {
@@ -138,9 +141,10 @@ export function peopleOf(lines: readonly ContactLine[], builders: readonly Build
     people.set(key, p)
     p.spellings.set(person, (p.spellings.get(person) ?? 0) + l.permits)
     for (const c of l.cities) p.cities.add(c)
-    const row = byKey.get(l.key)
-    const at = p.companies.get(l.key) ?? { key: l.key, name: row ? builderName(row) : company, permits: 0, open: 0, lastPermitOn: null, declared: null, ours: shares.get(l.key)?.ours ?? false, bids: row?.bids ?? 0, won: row?.won ?? 0 }
-    p.companies.set(l.key, at)
+    const companyKey = companyOf.get(l.key) ?? l.key
+    const row = byKey.get(companyKey)
+    const at = p.companies.get(companyKey) ?? { key: companyKey, name: row ? builderName(row) : company, permits: 0, open: 0, lastPermitOn: null, declared: null, ours: shares.get(companyKey)?.ours ?? false, bids: row?.bids ?? 0, won: row?.won ?? 0 }
+    p.companies.set(companyKey, at)
     at.permits += l.permits
     at.open += l.open
     at.lastPermitOn = newer(at.lastPermitOn, l.last_permit_on)

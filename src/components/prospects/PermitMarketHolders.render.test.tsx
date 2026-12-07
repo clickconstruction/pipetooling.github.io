@@ -16,6 +16,9 @@ import { RESEARCH_CITIES } from '../../lib/research/permitResearch'
  */
 const research = vi.hoisted(() => ({ loadBuildersOf: vi.fn() }))
 vi.mock('../../lib/research/permitResearchIo', () => research)
+// The names a person folded together (punch list #465, step 6). None unless a case says so.
+const namesIo = vi.hoisted(() => ({ loadBuilderNameAnswers: vi.fn(), recordBuilderNameAnswers: vi.fn() }))
+vi.mock('../../lib/research/builderNamesIo', () => namesIo)
 import { WhoHoldsByCompany } from './PermitMarketHolders'
 
 const TODAY = '2026-12-04'
@@ -32,6 +35,7 @@ const holders = () => [...document.querySelectorAll('[data-market-holder]')].map
 beforeEach(() => {
   research.loadBuildersOf.mockReset().mockResolvedValue(ROWS)
   onOpenBuilder.mockReset()
+  namesIo.loadBuilderNameAnswers.mockReset().mockResolvedValue(null)
 })
 afterEach(cleanup)
 
@@ -53,6 +57,14 @@ describe('Who holds the work, by company', () => {
   it('draws a name someone tied to a customer as ours', async () => {
     draw({ tied: true })
     await waitFor(() => expect(holders()).toEqual(['halden:yes', 'sable:yes', 'juniper:no']))
+  })
+
+  it('holds two names a person said are one company as one, under the name with the most permits', async () => {
+    namesIo.loadBuilderNameAnswers.mockResolvedValue([{ id: 'n1', builder_key: 'juniper', other_key: 'sable', answer: 'same', name: 'Juniper Ridge Partners', other_name: 'Sable Creek Construction', answered_by: 'u2', answered_at: '2026-12-01T18:00:00Z' }])
+    draw()
+    await waitFor(() => expect(holders()).toEqual(['halden:yes', 'sable:no']))
+    // 300,000 and 200,000 of the 1,000,000 declared, and 20 and 10 of the 50 permits.
+    expect(screen.getByRole('img', { name: 'Sable Creek Construction: 50.0% of the dollars declared, 60.0% of the permits, not ours yet' })).toBeTruthy()
   })
 
   it('hands a pressed name to Market', async () => {

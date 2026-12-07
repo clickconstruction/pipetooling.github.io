@@ -22,6 +22,8 @@ vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 vi.mock('../../lib/research/permitResearchIo', () => research)
 vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 vi.mock('../../lib/research/builderAnswersIo', () => answersIo)
+// The names a person folded together (punch list #465, step 6). The table is absent here.
+vi.mock('../../lib/research/builderNamesIo', () => ({ loadBuilderNameAnswers: vi.fn(async () => null), recordBuilderNameAnswers: vi.fn() }))
 
 import { PermitMarket } from './PermitMarket'
 
