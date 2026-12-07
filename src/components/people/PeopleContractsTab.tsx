@@ -48,6 +48,8 @@ import {
 } from '../../lib/contractsQuickSend'
 import { quickSendWordingAskFor } from '../../lib/contractsSendWording'
 import { changeableSendSource, planWithWordsForThisSend } from '../../lib/contracts/wordsForThisSend'
+import { askFormOfSend } from '../../lib/forms/formAskDoors'
+import { usePaperAsk } from '../documents/usePaperAsk'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
 import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
@@ -296,6 +298,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     plan: QuickSendPlan
     /** The copy the pick lands on is already out: its words are not changed here. */
     again?: boolean
+    /** The form this send fills in ahead (punch list #452), decided at the pick so a row written under the window does not change it. */
+    askForm?: string | null
     /** The words kept for this send alone (the contract editor's change 6), or null while the library's go. */
     wordsForSend?: string | null
     /** The pick became a row: the words are on the copy, and the box that changes them is dead. */
@@ -830,7 +834,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     }
     setQuickSendDocumentName(null)
     setContractSendDocId(plan.kind === 'insert' ? null : plan.docId)
-    setContractSendQuickSend({ personName, documentName, plan, again: existing?.status === 'sent' })
+    const again = existing?.status === 'sent'
+    setContractSendQuickSend({ personName, documentName, plan, again, askForm: askFormOfSend({ again, plan, row: existing, book: contractTemplateDocuments }) })
     setContractSendModalOpen(true)
   }
 
@@ -1343,6 +1348,21 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     if (contractSendQuickSend) return { personName: contractSendQuickSend.personName, documentName: contractSendQuickSend.documentName }
     return null
   }, [contractSendDocId, contractSendQuickSend, personContractDocuments])
+
+  // What a form asks a roster person, and what is filled in ahead (punch list #452): on the paper's first send. A pick
+  // carries the form it decided; a saved copy that has never gone out is read from its own row.
+  const contractSendAsk = usePaperAsk({
+    formTemplateId: !contractSendModalOpen
+      ? null
+      : contractSendQuickSend
+        ? contractSendQuickSend.askForm ?? null
+        : contractSendDocId
+          ? askFormOfSend({ again: false, plan: null, row: personContractDocuments.find((d) => d.id === contractSendDocId) ?? null, book: contractTemplateDocuments })
+          : null,
+    business: null,
+    party: null,
+    person: { id: contractSendTarget ? onePersonIdForName(contractSendTarget.personName, people) : null },
+  })
 
   function getContractDocumentUpsertPayload():
     | { error: string }
@@ -3554,6 +3574,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           // Words kept for this send go onto the copy in the library's place: a new row is written with them, and a
           // copy that would be reused is filled with them. Once the row is written they are on it.
           quickSendPlan={contractSendQuickSend ? (quickSendWordsSource && !contractSendQuickSend.kept ? planWithWordsForThisSend(contractSendQuickSend.plan, quickSendWordsSource, contractSendQuickSend.wordsForSend ?? null) : contractSendQuickSend.plan) : null}
+          askSlot={contractSendAsk.askSlot}
+          seedRow={contractSendAsk.seedRow}
           wordsSlot={
             contractSendQuickSend && quickSendWordsSource ? (
               <PaperWordsForThisSend

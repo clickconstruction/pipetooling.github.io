@@ -28,6 +28,7 @@ import { PaperSiteLine } from './PaperSiteLine'
 import { SiteSecrecy } from '../jobs/SiteSecrecy'
 import { paperSecrecySite } from '../../lib/addresses/siteSecrecy'
 import { usePaperAsk } from './usePaperAsk'
+import { askFormOfSend } from '../../lib/forms/formAskDoors'
 import { paperSiteColumns, paperSiteSentence, personSitePlan, rowsForSite, signedForSiteWords, siteItself, sitePrintBox, sitePrintsAtSend, type PaperSite, type SitePrintReady } from '../../lib/addresses/paperSite'
 import type { PlaceAnswer } from '../../lib/addresses/lookAlikes'
 import { readAnswers } from '../../hooks/useAddressLookAlikes'
@@ -122,10 +123,15 @@ export function AgreementsSendPaper({
   const [step, setStep] = useState<Step | null>(null)
   // What a form asks an outside party, and what is filled in ahead (punch list #452): only on a party's first send.
   const askStep = step?.at === 'send-party' && !step.again ? step : null
+  // A roster person's own paper is asked the same way, on its first send: the roster's phone and email are what is known.
+  const askPerson = step?.at === 'send' ? step : null
+  const askPersonForm =
+    askPerson && data ? askFormOfSend({ again: askPerson.again, plan: askPerson.plan, row: askPerson.docId ? data.personDocuments.find((d) => d.id === askPerson.docId) ?? null : null, book: data.book }) : null
   const ask = usePaperAsk({
-    formTemplateId: askStep ? data?.book.find((d) => d.document_name === askStep.documentName)?.form_template_id ?? null : null,
+    formTemplateId: askStep ? data?.book.find((d) => d.document_name === askStep.documentName)?.form_template_id ?? null : askPersonForm,
     business: askStep?.pick.kind === 'record' ? askStep.pick.business : null,
     party: askStep?.party ?? null,
+    person: askPerson ? { id: askPerson.facts.personId } : null,
   })
   const [busy, setBusy] = useState<null | 'open' | 'pick'>(null)
   const [typed, setTyped] = useState('')
@@ -676,6 +682,8 @@ export function AgreementsSendPaper({
             target={step.facts.target}
             docId={step.docId}
             quickSendPlan={sendSource ? planWithWordsForThisSend(step.plan, sendSource, step.wordsForSend ?? null) : step.plan}
+            askSlot={ask.askSlot}
+            seedRow={ask.seedRow}
             wordsSlot={wordsSlot}
             // The copy this send would reuse holds older words than the library: the window asks which words go. Words
             // kept for this send answer that already, so nothing is asked.
