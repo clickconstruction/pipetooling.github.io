@@ -6130,7 +6130,7 @@ Punch list #468, step 2 (v2.9488, `src/lib/bids/robotWay.ts`): the choice of thr
 *Beside me* means the estimator sees each step of the robot's work by checking it.
 *Blind* means the robot bids alone to the end, as every bid did before the choice.
 *Leave this one to me* is the opt-out of v2.3142.
-Two columns hold it: `bids.robot_way` (`beside` or `blind`, and every older bid reads `blind`) and `bids.robot_opt_out`.
+Two columns hold it: `bids.robot_way` (v2.9487, `20261207190819`, `beside` or `blind`, and every older bid reads `blind`) and `bids.robot_opt_out`.
 The way is kept under an opt-out, so *Let the robot back in* returns the bid to the way it had.
 `RobotWayChoice` draws the three presses on the bid's form, where the tick *Don't let robots shadow this bid* is, and on the robot's status sheet, where *Leave this one to me* is.
 Who is offered it is one `app_settings` row, `robots_beside_v1`, a dev's to set on the Console's **Beside me** card (`RobotsBesideCard`, `robotsBesideStore.ts`): a switch a person, on for everyone until listed off, and *Live bids too*, off as it ships.
