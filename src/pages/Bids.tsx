@@ -1200,6 +1200,7 @@ export default function Bids() {
     saveBid,
     saveBidAndOpenCounts,
     deleteBid,
+    besideOffered,
   } = useBidEditController({
     bidWindow,
     bidForm,
@@ -2771,6 +2772,7 @@ export default function Bids() {
             getGcBuilderPhone={getGcBuilderPhone}
             getGcBuilderEmail={getGcBuilderEmail}
             saveBidAndOpenCounts={saveBidAndOpenCounts}
+            besideOffered={besideOffered}
             savingBid={savingBid}
             autosave={
               editingBid

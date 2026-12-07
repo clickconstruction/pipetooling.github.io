@@ -106,3 +106,38 @@ describe('RobotStatusSheet with progress', () => {
     expect(screen.getByTestId('robot-status-subtitle').textContent).toMatch(/^Sealed/)
   })
 })
+
+describe('RobotStatusSheet with the choice of three (punch list #468, step 2)', () => {
+  const sheet = (over: { way?: { choices: readonly ('beside' | 'blind' | 'left')[]; current: 'beside' | 'blind' | 'left' } | null; onLeave?: () => void; onPick?: (b: unknown, w: string) => void }) => (
+    <RobotStatusSheet input={input} twin={null} progress={buildRobotProgress(row(), NOW)} onClose={() => {}} onOpenRobotBoard={() => {}} onCompare={() => {}} onToggleRequest={() => {}} onOpenQuestions={() => {}} onLeaveToMe={over.onLeave ?? (() => {})} way={over.way} onPickWay={over.onPick} />
+  )
+
+  it('reads as it did where Beside me is not offered', async () => {
+    renderWithProviders(sheet({ way: null, onPick: () => {} }))
+    await settle()
+    expect(screen.queryByTestId('robot-status-way')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Leave this one to me' })).toBeTruthy()
+  })
+
+  it('says the way in one line where Leave this one to me was, and Change opens the three', async () => {
+    const onLeave = vi.fn()
+    const onPick = vi.fn()
+    renderWithProviders(sheet({ way: { choices: ['beside', 'blind', 'left'], current: 'beside' }, onLeave, onPick }))
+    await settle()
+    const line = screen.getByTestId('robot-status-way')
+    expect(line.textContent).toContain('Robots on this bid')
+    expect(line.textContent).toContain('Beside me')
+    expect(line.textContent).toContain('A bid you check is left out of the blind score.')
+    expect(screen.queryByTestId('robot-way-choice')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    const presses = screen.getByTestId('robot-way-choice').querySelectorAll('button')
+    expect([...presses].map((b) => b.getAttribute('data-way'))).toEqual(['beside', 'blind', 'left'])
+    expect(presses[0]!.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(presses[1]!)
+    expect(onPick).toHaveBeenCalledWith(bid, 'blind')
+    fireEvent.click(presses[2]!)
+    expect(onLeave).toHaveBeenCalledWith(bid)
+    fireEvent.click(presses[0]!)
+    expect(onPick).toHaveBeenCalledTimes(1)
+  })
+})

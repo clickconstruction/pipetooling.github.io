@@ -6098,7 +6098,7 @@ Since v2.5732 (punch list #142) it sits inside a **ring** of seven segments, one
 the tooltip is the kernel's sentence and the status sheet draws the same steps as a bar with *Read the run* and *Leave this one to me*.
 On a live bid it says one of two things: **the robot is on it** — outline = queued for the next batch, solid = working (a shadow run is open or a twin pairing exists), 🔒 = sealed (`twin_shadow_runs.status = locked`), green ✓ = scored after send (the tooltip carries the delta) — or, in amber with a `?` / question count, **the robot needs something**: no plans link, plans the probe couldn't read (`plans_robot_readable = false`), or an open estimator-audience `twin_questions` row about the bid.
 Muted = a non-plumbing division.
-A bid left to a person (the form's opt-out tick, or *Leave this one to me*) wears the **left-to-you mark** instead — a dashed ring with *you* in it (`RobotLeftMark`, `src/lib/bids/robotLeftToYou.ts`, v2.5751) whose sheet's one button, *Let the robot back in*, clears `robot_opt_out` so the next round may claim the bid.
+A bid left to a person (the form's opt-out tick, *Leave this one to me*, or that press of the choice of three, see *Beside me*) wears the **left-to-you mark** instead — a dashed ring with *you* in it (`RobotLeftMark`, `src/lib/bids/robotLeftToYou.ts`, v2.5751) whose sheet's one button, *Let the robot back in*, clears `robot_opt_out` so the next round may claim the bid.
 A sent, undecided bid wears the ring too while a robot is live on it (a heartbeat within ten minutes;
 `ringProgressFor`, v2.5751), and its comparison modal says where the robot is and carries *Read the run* into the status sheet.
 Decided bids wear the **reference grade** letter instead.
@@ -6122,6 +6122,17 @@ Everything a person does to *run* the robots;
 what they do to *administer* them — mint, keys, rungs, endpoints, the calibration standard — stays on Settings → System → Digital twins.
 Estimators never see the pill.
 Since v2.5733 (punch list #142) the first card is **Rounds**: one row per robot key — Alive, Quiet or Asleep from the key's last call, *Checked in … ago*, what it has in hand, the last five things it finished — and **Stop the rounds** / **Start again** (`robot_agents()`, `robot_rounds_stop()`, `src/lib/bids/robotAgents.ts`).
+
+### Beside me (a bid's way with the robots)
+Punch list #468, step 2 (v2.9488, `src/lib/bids/robotWay.ts`): the choice of three a bid carries, *Beside me*, *Blind* and *Leave this one to me*.
+*Beside me* means the estimator sees each step of the robot's work by checking it.
+*Blind* means the robot bids alone to the end, as every bid did before the choice.
+*Leave this one to me* is the opt-out of v2.3142.
+Two columns hold it: `bids.robot_way` (`beside` or `blind`, and every older bid reads `blind`) and `bids.robot_opt_out`.
+The way is kept under an opt-out, so *Let the robot back in* returns the bid to the way it had.
+`RobotWayChoice` draws the three presses on the bid's form, where the tick *Don't let robots shadow this bid* is, and on the robot's status sheet, where *Leave this one to me* is.
+Who is offered it is one `app_settings` row, `robots_beside_v1`, a dev's to set on the Console's **Beside me** card (`RobotsBesideCard`, `robotsBesideStore.ts`): a switch a person, on for everyone until listed off, and *Live bids too*, off as it ships.
+While live bids are off only a ZZ bid can be *Beside me*, and every other bid's form and sheet read as they did.
 
 ### ZZ convention
 Twin-created records prefix their names with `ZZ` (`ZZ Twin …`, `ZZ Shadow …`) so they sort last and read as robot residue at a glance;

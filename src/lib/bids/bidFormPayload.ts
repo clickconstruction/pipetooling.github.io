@@ -1,4 +1,5 @@
 import { scheduleColumns, scheduleDraftProblem } from './bidSchedule'
+import { settledRobotWay, startingRobotWay, type RobotWayColumn } from './robotWay'
 import type { BidEditFormValues } from './useBidEditForm'
 import type { BidLossCategoryKey } from '../bidLossCategories'
 import { serializeItbLinks } from '../itbLinks'
@@ -21,6 +22,8 @@ export type BidSavePayloadArgs = {
   editing: boolean
   /** dev / master / assistant-like may edit the bid number on a saved bid. */
   canEditBidNumber: boolean
+  /** Punch list #468: this person may set this bid *Beside me* (`besideOffered`). Absent, no bid is saved as one. */
+  besideOffered?: boolean
 }
 
 /** The columns the form writes (a typed subset of `bids` Insert / Update). */
@@ -67,6 +70,8 @@ export type BidSavePayload = {
   distance_from_office: string | null
   /** "Don't let robots shadow this bid" (v2.3142). */
   robot_opt_out: boolean
+  /** The way a robot bids on it (punch list #468). On every save of a saved bid; on a new one only when it is *Beside me*. */
+  robot_way?: RobotWayColumn
   /** Present only when creating: saved bids derive it from contact entries. */
   last_contact?: string | null
   notes: string | null
@@ -77,7 +82,9 @@ function numberOrNull(raw: string): number | null {
   return raw !== '' && !isNaN(Number(raw)) ? Number(raw) : null
 }
 
-export function buildBidSavePayload({ values: v, bidDateSent, editing, canEditBidNumber }: BidSavePayloadArgs): BidSavePayload {
+export function buildBidSavePayload({ values: v, bidDateSent, editing, canEditBidNumber, besideOffered = false }: BidSavePayloadArgs): BidSavePayload {
+  // A new bid nobody pressed starts on what is offered, and *Beside me* is saved only where it is offered.
+  const robotWay = settledRobotWay(v.robotWay || startingRobotWay(besideOffered), besideOffered)
   const outcome = v.outcome === 'won' || v.outcome === 'lost' || v.outcome === 'started_or_complete' ? v.outcome : null
   return {
     drive_link: v.driveLink.trim() || null,
@@ -117,6 +124,8 @@ export function buildBidSavePayload({ values: v, bidDateSent, editing, canEditBi
     distance_from_office: v.distanceFromOffice.trim() || null,
     // v2.3142: "Don't let robots shadow this bid" — the one opt-out; default is on.
     robot_opt_out: v.robotOptOut,
+    // Punch list #468: a new *Blind* bid sends no way at all, since *Blind* is the column's own default.
+    ...(editing || robotWay === 'beside' ? { robot_way: robotWay } : {}),
     // Per-GC Phase 1 cleanup: last_contact is trigger-derived from method entries on saved
     // bids (Edit Bid's field is a read-only display + Log contact) — only a NEW bid seeds it.
     ...(editing ? {} : { last_contact: fromDatetimeLocal(v.lastContact) }),

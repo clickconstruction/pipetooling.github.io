@@ -32,6 +32,8 @@ export interface ReadinessLineInputs {
   serviceTypeName: string
   serviceTypeId: string
   robotOptOut: boolean
+  /** Punch list #468: the form draws the choice of three under the line, so the way back is a press and not a tick. */
+  choiceOfThree?: boolean
   probe: PlansProbeState
   /** True while the form is computing distance from the address. */
   distanceBusy?: boolean
@@ -71,7 +73,9 @@ export function buildReadinessLine(i: ReadinessLineInputs): ReadinessLine {
     return {
       tone: 'off',
       title: 'Robots will leave this bid alone',
-      detail: 'It stays off the shadow queue and out of the coverage count. Untick to put it back.',
+      detail: i.choiceOfThree
+        ? 'It stays off the shadow queue and out of the coverage count. Press Beside me or Blind to put it back.'
+        : 'It stays off the shadow queue and out of the coverage count. Untick to put it back.',
       gaps: [],
     }
   }

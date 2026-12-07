@@ -39,6 +39,9 @@ import type { BidWindowState } from './useBidWindowState'
 import type { useBidEditForm } from '../lib/bids/useBidEditForm'
 import type { UserRole } from './useAuth'
 import type { User } from '@supabase/supabase-js'
+import { besideOffered as besideOfferedFor } from '../lib/bids/robotWay'
+import { useRobotsBeside } from './useRobotsBeside'
+import { useIsDigitalTwin } from './useIsDigitalTwin'
 
 type Customer = Database['public']['Tables']['customers']['Row']
 
@@ -255,13 +258,19 @@ export function useBidEditController(input: {
     }
   }
 
+  // Punch list #468, step 2: whether this person may set the bid in the form Beside me. One answer for the
+  // form's choice of three and for the save, from the name as it is typed.
+  const { settings: robotsBeside } = useRobotsBeside()
+  const isDigitalTwin = useIsDigitalTwin()
+  const besideOffered = besideOfferedFor({ settings: robotsBeside, userId: authUser?.id, projectName: bidForm.values.projectName, isDigitalTwin })
+
   function canEditBidNumber(): boolean {
     return myRole === 'dev' || myRole === 'master_technician' || isAssistantLike(myRole)
   }
 
   /** The `bids` row from the form — one builder for Create bid, Create and open counts, and the Edit tab's autosave. */
   function buildBidPayload(): BidSavePayload {
-    return buildBidSavePayload({ values: bidForm.values, bidDateSent, editing: !!editingBid, canEditBidNumber: canEditBidNumber() })
+    return buildBidSavePayload({ values: bidForm.values, bidDateSent, editing: !!editingBid, canEditBidNumber: canEditBidNumber(), besideOffered })
   }
 
   /**
@@ -615,6 +624,7 @@ export function useBidEditController(input: {
     saveBid,
     saveBidAndOpenCounts,
     deleteBid,
+    besideOffered,
   }
 }
 

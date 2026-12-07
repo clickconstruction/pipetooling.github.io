@@ -35,6 +35,10 @@ import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/up
 import { useRobotProgress } from './useRobotProgress'
 import { progressBidIds as progressBidIdsFor, type RobotProgress, type RobotProgressRow } from '../lib/bids/robotProgress'
 import { LET_ROBOT_BACK_IN_TOAST } from '../lib/bids/robotLeftToYou'
+import { besideOffered, robotWayChoiceShown, robotWayChoices, robotWayColumnOf, robotWayOf, robotWayToast, type RobotWay, type RobotWayColumn } from '../lib/bids/robotWay'
+import { useRobotsBeside } from './useRobotsBeside'
+import { useIsDigitalTwin } from './useIsDigitalTwin'
+import { formatErrorMessage } from '../utils/errorHandling'
 
 export function useBidRobotLayer(input: {
   authUserId: string | null | undefined
@@ -245,6 +249,34 @@ export function useBidRobotLayer(input: {
     showToast(LET_ROBOT_BACK_IN_TOAST, 'success')
     reloadRobotProgress()
   }, [reloadRobotProgress, setBids, showToast])
+  // Punch list #468, step 2: the choice of three on the robot's sheet. Who is offered Beside me is one shared
+  // settings row, read once a page load; a press on Beside me or Blind writes the bid's way and nothing else.
+  const { settings: robotsBeside } = useRobotsBeside(!!authUserId)
+  const isDigitalTwin = useIsDigitalTwin()
+  const robotWayChoiceFor = useCallback(
+    (bid: BidWithBuilder): { choices: RobotWay[]; current: RobotWay } | null => {
+      const row = bid as { robot_opt_out?: boolean | null; robot_way?: string | null; project_name?: string | null }
+      const offered = besideOffered({ settings: robotsBeside, userId: authUserId, projectName: row.project_name, isDigitalTwin })
+      if (!robotWayChoiceShown(offered, row)) return null
+      const current = robotWayOf(row)
+      return { choices: robotWayChoices(offered, current, robotWayColumnOf(row)), current }
+    },
+    [robotsBeside, authUserId, isDigitalTwin],
+  )
+  const setRobotWay = useCallback(async (bid: BidWithBuilder, way: RobotWayColumn) => {
+    const before = robotWayColumnOf(bid as { robot_way?: string | null })
+    if (before === way) return
+    const withWay = (b: BidWithBuilder, w: RobotWayColumn): BidWithBuilder => ({ ...b, robot_way: w }) as BidWithBuilder
+    setBids((prev) => prev.map((b) => (b.id === bid.id ? withWay(b, way) : b)))
+    // bids.robot_way lands with its own migration; the generated types follow the push.
+    const { data: updRows, error: updErr } = await supabase.from('bids').update({ robot_way: way } as never).eq('id', bid.id).select('id')
+    if (updErr || bidUpdateRefused(updRows)) {
+      setBids((prev) => prev.map((b) => (b.id === bid.id ? withWay(b, before) : b)))
+      showToast(updErr ? `Couldn't change how the robot bids this one: ${formatErrorMessage(updErr)}` : BID_UPDATE_NOT_APPLIED_MESSAGE, 'error')
+      return
+    }
+    showToast(robotWayToast(way), 'success')
+  }, [setBids, showToast])
   const [robotComparePair, setRobotComparePair] = useState<{ source: BidWithBuilder; twin: BidWithBuilder } | null>(null)
 
   // v2.3222: the robot's envelope, opened at send. The trigger scored the shadow the instant
@@ -393,6 +425,8 @@ export function useBidRobotLayer(input: {
     reloadRobotProgress,
     leaveToMe,
     letRobotBackIn,
+    robotWayChoiceFor,
+    setRobotWay,
   }
 }
 
