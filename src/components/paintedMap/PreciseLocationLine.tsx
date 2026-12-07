@@ -9,6 +9,7 @@
  */
 import type { CSSProperties } from 'react'
 import { usePhoneKind } from '../../hooks/usePreciseLocation'
+import { allowLocationAlreadyWords, allowLocationSteps } from '../../lib/paintedMap/allowLocation'
 import { PRECISE_ALREADY_ON_WORDS, PRECISE_STEPS_FOLD_WORDS, preciseSteps, preciseWords, roughCompareWords, type PhoneKind } from '../../lib/paintedMap/preciseLocation'
 
 const amberBox: CSSProperties = { margin: 0, fontSize: '0.875rem', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', border: '1px solid var(--border-amber)', borderRadius: 8, padding: '0.55rem 0.7rem' }
@@ -54,6 +55,25 @@ export function PreciseSteps({ kind, fold = false }: { kind: PhoneKind; /** Keep
       <summary data-precise-steps-press style={{ cursor: 'pointer', textDecoration: 'underline', textUnderlineOffset: 2, minHeight: 44, lineHeight: '44px' }}>{PRECISE_STEPS_FOLD_WORDS}</summary>
       {body}
     </details>
+  )
+}
+
+/**
+ * The steps that turn location on for this app, after a press was refused (`allowLocation.ts`). Drawn inside the
+ * sentence's own box, under the words that lead to them. Numbered for a phone, as the steps to the switch are.
+ */
+export function AllowLocationSteps() {
+  const kind = usePhoneKind()
+  const List = kind === 'other' ? 'ul' : 'ol'
+  return (
+    <>
+      <List data-allow-location-steps={kind} style={{ margin: '0.45rem 0 0', paddingLeft: '1.25rem', display: 'grid', gap: '0.2rem' }}>
+        {allowLocationSteps(kind).map((s) => (
+          <li key={s}>{s}</li>
+        ))}
+      </List>
+      <p data-allow-location-already style={{ margin: '0.45rem 0 0', fontSize: '0.8125rem' }}>{allowLocationAlreadyWords(kind)}</p>
+    </>
   )
 }
 
