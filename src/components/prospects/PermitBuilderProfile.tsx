@@ -7,11 +7,8 @@ import { lastCallLine, type BuilderCalls } from '../../lib/research/builderLastC
 import { loadBuilderCalls } from '../../lib/research/builderLastCallIo'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import {
-  FILED_UNDER_MISSING,
   TIE_WORDS,
-  filedOnWords,
   filedUnder,
-  filedUnderWords,
   filerWords,
   filers,
   filesAs,
@@ -29,10 +26,12 @@ import type { BuilderShare } from '../../lib/research/builderShare'
 import { BUILDER_KIND_WORDS, builderName, isBuilderKind, type BuilderRow } from '../../lib/research/permitBuilders'
 import { googleAskForCompany } from '../../lib/research/permitPublic'
 import type { ResearchPermitRow } from '../../lib/research/permitResearch'
+import { EMPTY_NAMES_BOOK, keysOfRow, type NamesBook } from '../../lib/research/builderNames'
 import { loadBuilderStanding } from '../../lib/research/permitResearchIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { BuilderCallCard } from './BuilderCallCard'
+import { BuilderNamesBox } from './BuilderNamesBox'
 import { MarkPill, OursPill, StandingChip } from './BuilderPills'
 import { GoogleSearchPress } from './GoogleSearchPress'
 import { PermitAskFor } from './PermitAskFor'
@@ -43,6 +42,8 @@ import { FilerAlsoFiles } from './FilerAlsoFiles'
  * with an address of its own. The name with its chips and the other spellings it files under, four numbers,
  * the jobs it has open now with where each stands with us, who to ask for, who it uses and us and them.
  * Us and them says whether we ever called them, from the calls logged on a lead of this name (`builderLastCall.ts`).
+ * Filed under lists every spelling the page folded, and the names a person folded in (`BuilderNamesBox`): the page
+ * reads the jobs of every one of them.
  *
  * It opens from a name on Builders, over every city the name files in. Its mark, its kind and its ties to a
  * customer are still set on the builder's sheet, which the page opens. The rules are `builderProfile.ts`.
@@ -65,6 +66,8 @@ export function PermitBuilderProfile({
   onBack,
   onOpenSheet,
   onCalled,
+  rows,
+  names,
 }: {
   row: BuilderRow
   share: BuilderShare
@@ -82,6 +85,10 @@ export function PermitBuilderProfile({
   onOpenSheet: () => void
   /** A call was saved: the lists behind the page read again. */
   onCalled?: () => void
+  /** The Builders list as read, one row a company: where a name the page missed is looked for. */
+  rows?: readonly BuilderRow[]
+  /** The names a person folded together (punch list #465, step 6). Left out, the box lists spellings alone. */
+  names?: { book: NamesBook; ready: boolean; reload: () => void }
 }) {
   const name = builderName(row)
   const citiesKey = (row.cities && row.cities.length > 0 ? row.cities : [city]).join('|')
@@ -92,7 +99,9 @@ export function PermitBuilderProfile({
   /** The call's screen is open (punch list #465, step 3). */
   const [calling, setCalling] = useState(false)
 
-  const read = useCallback(() => loadBuilderStanding(cities, row.key, todayYmd), [cities, row.key, todayYmd])
+  // A company a person folded from several names reads the jobs of every one of them.
+  const keysKey = keysOfRow(row).join('|')
+  const read = useCallback(() => loadBuilderStanding(cities, keysKey.includes('|') ? keysKey.split('|') : keysKey, todayYmd), [cities, keysKey, todayYmd])
   useEffect(() => {
     let live = true
     setError(null)
@@ -128,7 +137,6 @@ export function PermitBuilderProfile({
   const people = useMemo(() => filers(permits ?? []), [permits])
   // Every spelling the page folded, with its count (punch list #465, step 6). Drawn from two spellings up.
   const folded = useMemo(() => filedUnder(row, permits ?? []), [row, permits])
-  const foldedWords = filedUnderWords(folded)
   // The open permits Builders counts that are not jobs here: said on the tile and over the list (finding 895).
   const notListed = openElsewhere(row, jobs.length)
   const tiles = useMemo(() => profileTiles(row, share, jobs.length, used, notListed), [row, share, jobs.length, used, notListed])
@@ -289,29 +297,15 @@ export function PermitBuilderProfile({
                 </div>
               </section>
 
-              {foldedWords && (
-                <section aria-label="Filed under" style={card}>
-                  <h3 style={heading}>Filed under</h3>
-                  <div style={{ ...muted, marginBottom: 6 }}>
-                    <ValueSentence text={foldedWords} />
-                  </div>
-                  <div style={{ fontSize: '0.8125rem' }}>
-                    {folded.map((f) => (
-                      <div key={f.name} data-profile-filed-under={f.name} style={{ display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'baseline', padding: '5px 0', borderTop: '1px solid var(--border)' }}>
-                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-                          {f.name}
-                          {f.own && <span style={muted}> · this page’s name</span>}
-                        </span>
-                        {/* The counts sit in a column at the right, so the eye can run down them. */}
-                        <span style={{ whiteSpace: 'nowrap' }}>
-                          <ValueSentence text={filedOnWords(f.permits)} />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ ...muted, marginTop: 6 }}>{FILED_UNDER_MISSING}</div>
-                </section>
-              )}
+              <BuilderNamesBox
+                row={row}
+                rows={rows ?? []}
+                spellings={folded}
+                names={names ?? { book: EMPTY_NAMES_BOOK, ready: false, reload: () => undefined }}
+                people={ground?.people ?? null}
+                todayYmd={todayYmd}
+                isMobile={isMobile}
+              />
             </div>
           </div>
 

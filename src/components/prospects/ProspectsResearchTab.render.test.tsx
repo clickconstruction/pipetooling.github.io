@@ -53,6 +53,8 @@ vi.mock('../../lib/research/researchNoteIo', () => noteIo)
 vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
 // A company's page reads whether we ever called it (punch list #465). Here it reads no lead.
 vi.mock('../../lib/research/builderLastCallIo', () => ({ loadBuilderCalls: vi.fn(async () => ({ leads: 0, calls: 0, last: null })) }))
+// The names a person folded together (punch list #465, step 6). The table is absent here.
+vi.mock('../../lib/research/builderNamesIo', () => ({ loadBuilderNameAnswers: vi.fn(async () => null), recordBuilderNameAnswers: vi.fn() }))
 const streetView = vi.hoisted(() => ({
   fetchStreetViewMetaWithMonth: vi.fn(),
   fetchStreetViewImageBlob: vi.fn(),

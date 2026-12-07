@@ -252,14 +252,16 @@ export async function loadPermitsOfBuilder(city: string | readonly string[], bui
  * the rule every list here uses. The read works a city's permits out before it keeps the name's, so it is
  * asked only of the cities the name files in.
  */
-export async function loadBuilderStanding(cities: readonly string[], builderKey: string, todayYmd: string): Promise<ResearchPermitRow[]> {
+export async function loadBuilderStanding(cities: readonly string[], builderKey: string | readonly string[], todayYmd: string): Promise<ResearchPermitRow[]> {
+  // A company a person folded from several names is read by every one of its keys (punch list #465, step 6).
+  const keys = typeof builderKey === 'string' ? [builderKey] : [...builderKey]
   const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
   const doing = "read this builder's jobs"
-  type Narrowed = PromiseLike<SupabaseClientResult<ResearchPermitRow[]>> & { range(from: number, to: number): Narrowed; eq(column: string, value: string): Narrowed }
+  type Narrowed = PromiseLike<SupabaseClientResult<ResearchPermitRow[]>> & { range(from: number, to: number): Narrowed; in(column: string, values: readonly string[]): Narrowed }
   try {
     const lists = await Promise.all(
       cities.map((city) =>
-        fetchAllRows<ResearchPermitRow>((from, to) => (supabase.rpc('research_permits_v4' as never, { p_city: city, p_since: since, p_residential: false } as never) as unknown as Narrowed).eq('builder_key', builderKey).range(from, to), doing),
+        fetchAllRows<ResearchPermitRow>((from, to) => (supabase.rpc('research_permits_v4' as never, { p_city: city, p_since: since, p_residential: false } as never) as unknown as Narrowed).in('builder_key', keys).range(from, to), doing),
       ),
     )
     return lists.flat()
