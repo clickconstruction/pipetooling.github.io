@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import { emptyFormSchema, type FormBox, type FormSchema } from './formSchema'
 import type { DetailBox } from './formDetails'
-import { ROSTER_FILLS_WORDS, askCovers, askLines, askValues, formAsksAbout, formHasAsk } from './formAsk'
-import { askFormOfSend, personRecordFacts, siteAskFacts } from './formAskDoors'
+import { ROSTER_EMPTY_WORDS, ROSTER_FILLS_WORDS, askCovers, askLines, askValues, formAsksAbout, formHasAsk } from './formAsk'
+import { askFormOfSend, personRecordFacts, rosterHoldsOf, siteAskFacts } from './formAskDoors'
 import { placeKind } from './formKinds'
 
 const BOOK = [
@@ -119,6 +119,21 @@ describe('a roster person’s door', () => {
       expect(line.ahead).toBeNull()
       expect(line.words).toBe(ROSTER_FILLS_WORDS)
     }
+  })
+
+  it('says so when the person’s own row holds nothing for a box the roster would fill (finding 997)', () => {
+    // The signing page fills from the person's row alone: a company's phone does not count, and a name always does.
+    expect(rosterHoldsOf({ phone: ' ', email: 'ray@example.com' })).toEqual({ person_name: true, person_phone: false, person_email: true })
+    expect(rosterHoldsOf(null)).toEqual({ person_name: true, person_phone: false, person_email: false })
+    const lacks = { roster: true, holds: rosterHoldsOf({ phone: '', email: 'ray@example.com' }) }
+    const words = (key: string) => askLines(subForm(), {}, lacks).find((l) => l.key === key)!
+    expect(words('phone').words).toBe(ROSTER_EMPTY_WORDS)
+    expect(words('email').words).toBe(ROSTER_FILLS_WORDS)
+    expect(words('signer_name').words).toBe(ROSTER_FILLS_WORDS)
+    // The line is still the roster's box: the office types nothing on it, and nothing is written for it.
+    expect(words('phone').canFill).toBe(false)
+    expect(askCovers(subForm(), lacks)).toEqual(['legal_name', 'title', 'address'])
+    expect(askValues(subForm(), facts, { phone: '5125550199' }, lacks)).toEqual({ title: 'Owner' })
   })
 
   it('fills a phone and an email from the roster where the form’s builder turned the roster’s own fill off', () => {

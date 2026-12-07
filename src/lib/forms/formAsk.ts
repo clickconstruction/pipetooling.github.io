@@ -27,11 +27,23 @@ export type AskLine = {
  * How a door reads a form. `roster` is a roster person's own paper: the signing page fills a box set to the roster's
  * name, email or phone when it opens, so that box is the roster's and never the office's to fill here.
  */
-export type AskDoor = { roster?: boolean }
+export type AskDoor = { roster?: boolean; holds?: RosterHolds }
+
+/**
+ * What the person's own roster row holds, by the box's fill (`person_name`, `person_email`, `person_phone`), once it
+ * is read (finding 997). The signing page fills from that row alone. A fill with no word here is not known yet, and
+ * reads as held.
+ */
+export type RosterHolds = Readonly<Partial<Record<string, boolean>>>
 
 /** Whether the roster fills this box when the page opens, at a door that sends to a roster person. */
 function rosterFills(box: FormBox, door: AskDoor): boolean {
   return door.roster === true && Boolean(box.prefill)
+}
+
+/** A box the roster would fill, for a person whose row is read and holds nothing for it: the page opens it empty. */
+function rosterLacks(box: FormBox, door: AskDoor): boolean {
+  return rosterFills(box, door) && door.holds?.[String(box.prefill)] === false
 }
 
 /** Whether the office may fill a box in ahead by hand: a text box of the signer's whose answer we may keep. */
@@ -73,8 +85,11 @@ export function askCovers(schema: FormSchema, door: AskDoor = {}): string[] {
 
 /** What a line says of a box the roster fills. */
 export const ROSTER_FILLS_WORDS = 'The roster fills it in when they open it.'
+/** What a line says of a box the roster would fill, when the person's row holds nothing for it. */
+export const ROSTER_EMPTY_WORDS = 'Nothing on the roster. They type it.'
 
 function emptyWords(box: FormBox, door: AskDoor = {}): string {
+  if (rosterLacks(box, door)) return ROSTER_EMPTY_WORDS
   if (rosterFills(box, door)) return ROSTER_FILLS_WORDS
   if (box.type === 'signature') return 'They type or draw it.'
   if (box.type === 'checkbox') return 'They tick it.'

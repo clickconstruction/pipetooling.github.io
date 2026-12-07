@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SendWindowSigner } from '../contracts/ContractSendWindow'
 import { PaperAskList } from '../contracts/PaperAskList'
-import { askCovers, askLines, askValues, formAsksAbout, formHasAsk, type AskDoor } from '../../lib/forms/formAsk'
-import { readFormSchema, readPartyRecordFacts, readPersonRecordFacts, writeSeedValues, type PartyRecordFacts } from '../../lib/forms/formSeedIo'
+import { askCovers, askLines, askValues, formAsksAbout, formHasAsk, type AskDoor, type RosterHolds } from '../../lib/forms/formAsk'
+import { readFormSchema, readPartyRecordFacts, readPersonRecordFacts, writeSeedValues, type PartyRecordFacts, type PersonRecordFacts } from '../../lib/forms/formSeedIo'
 import type { FormSchema } from '../../lib/forms/formSchema'
 import type { PartyFacts } from '../../lib/forms/formDetails'
 import { partySigningFor, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -40,6 +40,8 @@ export function usePaperAsk(input: {
   const businessId = input.business?.id ?? null
   const [schema, setSchema] = useState<FormSchema | null>(null)
   const [record, setRecord] = useState<PartyRecordFacts>(NOTHING_KNOWN)
+  /** What the person's own roster row holds, once read (finding 997). Until then a roster line says the roster fills it. */
+  const [holds, setHolds] = useState<RosterHolds | undefined>(undefined)
   /** What the office typed on a line, by box. An emptied line is kept as '', so what we know does not come back. */
   const [typed, setTyped] = useState<Record<string, string>>({})
 
@@ -60,12 +62,17 @@ export function usePaperAsk(input: {
 
   useEffect(() => {
     setRecord(NOTHING_KNOWN)
+    setHolds(undefined)
     if (!formTemplateId) return
     if (!personId && (!businessTable || !businessId)) return
     let cancelled = false
-    const read = personId ? readPersonRecordFacts(personId) : readPartyRecordFacts({ table: businessTable!, id: businessId! })
+    const read: Promise<PersonRecordFacts> = personId ? readPersonRecordFacts(personId) : readPartyRecordFacts({ table: businessTable!, id: businessId! })
     read.then(
-      (r) => !cancelled && setRecord(r),
+      ({ rosterHolds, ...facts }) => {
+        if (cancelled) return
+        setRecord(facts)
+        setHolds(rosterHolds)
+      },
       () => !cancelled && setRecord(NOTHING_KNOWN),
     )
     return () => {
@@ -87,12 +94,12 @@ export function usePaperAsk(input: {
 
   return useMemo<PaperAsk>(() => {
     if (!schema) return {}
-    const door: AskDoor = roster ? { roster: true } : {}
+    const door: AskDoor = roster ? { roster: true, ...(holds ? { holds } : {}) } : {}
     return {
       askSlot: (signer) => <PaperAskList lines={askLines(schema, askValues(schema, factsFor(signer), typed, door), door)} onType={(key, value) => setTyped((t) => ({ ...t, [key]: value }))} />,
       seedRow: async (docId, signer) => {
         await writeSeedValues(docId, askValues(schema, factsFor(signer), typed, door), askCovers(schema, door))
       },
     }
-  }, [schema, factsFor, typed, roster])
+  }, [schema, factsFor, typed, roster, holds])
 }

@@ -18,6 +18,8 @@ const io = vi.hoisted(() => ({
   schema: null as unknown,
   peopleRead: [] as string[],
   seeds: [] as Array<{ docId: string; values: Record<string, string | boolean>; covers: string[] }>,
+  /** What the person's own roster row holds, when the read says. Null is a read that does not say. */
+  holds: null as null | Record<string, boolean>,
 }))
 vi.mock('../../lib/documents/paperPartyIo', () => ({ readContactForAddress: async () => null }))
 vi.mock('../../lib/contracts/personPaperSendIo', () => ({
@@ -39,7 +41,7 @@ vi.mock('../../lib/forms/formSeedIo', () => ({
   },
   readPersonRecordFacts: async (id: string) => {
     io.peopleRead.push(id)
-    return { partyName: null, partyAddress: null, partyPhone: '5125550142', partyEmail: 'ray@example.com' }
+    return { partyName: null, partyAddress: null, partyPhone: '5125550142', partyEmail: 'ray@example.com', ...(io.holds ? { rosterHolds: io.holds } : {}) }
   },
   writeSeedValues: async (docId: string, values: FormValues, covers: string[]) => {
     io.order.push(`fill ${docId}`)
@@ -88,6 +90,7 @@ describe('a roster person’s paper · what a form will ask', () => {
     io.order = []
     io.peopleRead = []
     io.seeds = []
+    io.holds = null
     io.schema = subForm()
   })
   afterEach(cleanup)
@@ -105,6 +108,19 @@ describe('a roster person’s paper · what a form will ask', () => {
     expect(line('legal_name').textContent).toContain('Fill it in')
     fireEvent.change(screen.getByLabelText(/^Title/), { target: { value: 'Owner' } })
     expect(line('title').textContent).toContain('Owner')
+  })
+
+  it('a roster line says so when the person’s row holds no phone, and the send writes as before (finding 997)', async () => {
+    io.holds = { person_name: true, person_phone: false, person_email: true }
+    const onSent = vi.fn()
+    renderWithProviders(<Window onSent={onSent} />)
+    await screen.findByTestId('paper-ask')
+    await waitFor(() => expect(line('phone').textContent).toContain('Nothing on the roster. They type it.'))
+    expect(line('phone').textContent).not.toContain('Fill it in')
+    expect(line('signer_name').textContent).toContain('The roster fills it in when they open it.')
+    fireEvent.click(screen.getByRole('button', { name: 'Send email' }))
+    await waitFor(() => expect(onSent).toHaveBeenCalled())
+    expect(io.seeds[0]?.covers).toEqual(['legal_name', 'title', 'address'])
   })
 
   it('writes what is filled in ahead after the row is made and before the email goes', async () => {
