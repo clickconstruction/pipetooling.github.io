@@ -1,14 +1,12 @@
 /**
- * The Lien desk's first view on a phone, as one list by the day each row is due (punch list #352, PR 3).
+ * The Lien desk's list as a phone's groups (punch list #352, PR 3; the sections since punch list #460, step E).
  *
- * A computer reads the rows in the groups `groupLienNextUp` makes: whose move it is first, then *Needs you now*
- * and *Coming up* by a seven-day line. On a phone a person asks a plainer question: what is due, by when, and for
- * how much. So there the two day-driven groups are pooled and split by the day itself, each head saying the day,
- * how long is left and the money its jobs hold. The groups that say whose move it is (only you can sign, only you
- * can approve, waiting on the leader, the reminders) keep their place and their words: who must act is not a date.
+ * A phone reads the same sections a computer reads: by what you do on To do (`lienPhoneActGroups`), by the day on Date
+ * (`lienPhoneDayGroups`), with *Start here* above either (`lienPhoneStartGroup`). Each head says its soonest day and
+ * the money its jobs hold, each job once.
  *
- * Since v2.9120 (punch list #460, step E) the desk asks for the list by what you do on a phone too
- * (`lienPhoneActGroups`), the sections a computer reads. The grouping by the day stays for a list drawn without it.
+ * Until the clean-up of punch list #460 a list drawn without the sections was pooled by the day each row was due
+ * (`lienPhoneGroups`, v2.7222). The desk asked for the sections at every width from v2.9120, so nothing drew it.
  *
  * Pure. It regroups rows the desk already built; it reads nothing and counts no money of its own beyond the sum.
  */
@@ -20,18 +18,16 @@ import { lienStepTiles, type LienStepAt, type LienStepLadder } from './lienNextU
 export type LienPhoneTone = 'red' | 'amber' | 'quiet'
 
 export type LienPhoneGroup = {
-  /** Unique on the list: the group's own name, or `day:2026-11-16`. */
+  /** Unique on the list: `start`, `act:print`, `date:today`. */
   key: string
-  /** The desk's group the rows came from; `day` for a day the phone made. */
-  group: LienNextUpGroup | 'day'
+  /** The desk's group the section stands for, for the head's colour and the reminder's press. */
+  group: LienNextUpGroup
   label: string
-  /** How long is left to the group's day, for a day group; null for a group that is not a day. */
-  left: string | null
   tone: LienPhoneTone
   rows: LienNextUpRow[]
   /** The open money on the group's jobs, each job once; null when no row's amount is known. */
   amount: number | null
-  /** A section of the list by what you do (`lienPhoneActGroups`): which act, or `start` for *Start here* above it (`lienPhoneStartGroup`). Absent on a group by the day. */
+  /** A section of the list by what you do (`lienPhoneActGroups`): which act, or `start` for *Start here* above it (`lienPhoneStartGroup`). Absent on a section by the day. */
   act?: LienActSection | 'start'
   /** A section of the list by the day, as Date shows it (`lienPhoneDayGroups`): which day. Absent on every other group. */
   day?: LienDaySection
@@ -39,18 +35,6 @@ export type LienPhoneGroup = {
   sub?: string
   /** A section's soonest last day, as the head says it: *first day Dec 15*, *first day today*, *first day was Nov 15*. */
   firstDay?: string | null
-}
-
-type Grouped = { group: LienNextUpGroup; label: string; rows: ReadonlyArray<LienNextUpRow> }
-
-/** The day-driven groups, in the two pools a phone draws as days: what needs a person now (at risk or on track), and what is coming. */
-const POOLS: ReadonlyArray<ReadonlySet<LienNextUpGroup>> = [new Set<LienNextUpGroup>(['risk', 'now']), new Set<LienNextUpGroup>(['coming'])]
-
-/** *3 days*, *today*, *2 days late*. */
-export function lienPhoneLeftWords(daysLeft: number): string {
-  if (daysLeft < 0) return `${-daysLeft} ${daysLeft === -1 ? 'day' : 'days'} late`
-  if (daysLeft === 0) return 'today'
-  return `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`
 }
 
 /** Red inside three days or late, amber inside a week: the desk's own lines for a deadline. */
@@ -73,60 +57,6 @@ function sumOnce(rows: ReadonlyArray<LienNextUpRow>, amountFor: (row: LienNextUp
   return total
 }
 
-/** The one group for the rows that have no day of their own. */
-const NO_DAY_KEY = 'day:none'
-
-function dayGroups(rows: ReadonlyArray<LienNextUpRow>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup[] {
-  const byDay = new Map<string, LienNextUpRow[]>()
-  for (const r of rows) {
-    const day = r.dueOn ?? ''
-    const list = byDay.get(day)
-    if (list) list.push(r)
-    else byDay.set(day, [r])
-  }
-  // Soonest first; the rows with no day of their own last. Inside a day the desk's own order stands.
-  const days = [...byDay.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a < b ? -1 : a > b ? 1 : 0))
-  return days.map((day) => {
-    const list = byDay.get(day)!
-    if (day === '') return { key: NO_DAY_KEY, group: 'day' as const, label: 'No day set', left: null, tone: 'quiet' as const, rows: list, amount: sumOnce(list, amountFor) }
-    const daysLeft = list.find((r) => r.daysLeft != null)?.daysLeft ?? null
-    const words = lienMonthDayWords(day)
-    const label = daysLeft == null ? `Due ${words}` : daysLeft < 0 ? `Was due ${words}` : `Due ${words}`
-    return { key: `day:${day}`, group: 'day' as const, label, left: daysLeft == null ? null : lienPhoneLeftWords(daysLeft), tone: lienPhoneTone(daysLeft), rows: list, amount: sumOnce(list, amountFor) }
-  })
-}
-
-/**
- * The desk's groups as a phone draws them. The day-driven groups become days, each pool at the place the first of
- * its groups stood; every other group passes through with its label.
- *
- * Since v2.7371 (punch list #362, step 2) the days come in two pools. The rows that need a person now, at risk
- * and on track, are one run of days with the rows at risk first inside each day; the approvals the office waits
- * on follow them; the days coming up stand after, where *Coming up* stood. Before, every day stood together and
- * the waiting rows closed the list.
- *
- * The rows with no day of their own are one group, the list's last (the owner's go of 2026-11-23). Each pool ended
- * with its own, so a list with such a row in both pools said *No day set* twice, once in the middle of the days and
- * once at the end, under one key.
- */
-export function lienPhoneGroups(groups: ReadonlyArray<Grouped>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup[] {
-  const out: LienPhoneGroup[] = []
-  const drawn = new Set<number>()
-  for (const g of groups) {
-    const pool = POOLS.findIndex((p) => p.has(g.group))
-    if (pool >= 0) {
-      if (!drawn.has(pool)) out.push(...dayGroups(groups.filter((x) => POOLS[pool]!.has(x.group)).flatMap((x) => x.rows), amountFor))
-      drawn.add(pool)
-      continue
-    }
-    out.push({ key: g.group, group: g.group, label: g.label, left: null, tone: 'quiet', rows: [...g.rows], amount: sumOnce(g.rows, amountFor) })
-  }
-  const noDay = out.filter((g) => g.key === NO_DAY_KEY)
-  if (noDay.length === 0) return out
-  const rows = noDay.flatMap((g) => g.rows)
-  return [...out.filter((g) => g.key !== NO_DAY_KEY), { ...noDay[0]!, rows, amount: sumOnce(rows, amountFor) }]
-}
-
 /** The desk's group a section by act stands for, for the head's colour and the reminder's press. */
 const ACT_GROUP: Record<LienActSection, LienNextUpGroup> = { yours: 'mine', print: 'now', record: 'now', send: 'now', answer: 'now', close: 'now', follow: 'reminders', waiting: 'waiting' }
 
@@ -147,7 +77,7 @@ export function lienPhoneFirstDayWords(firstDay: string | null, rows: ReadonlyAr
 export function lienPhoneActGroups(sections: ReadonlyArray<LienViewSection<LienActSection>>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup[] {
   return sections.map((s) => {
     const soonest = s.rows.find((r) => r.dueOn === s.firstDay && r.daysLeft != null)?.daysLeft ?? null
-    return { key: `act:${s.key}`, group: ACT_GROUP[s.key], label: s.label, left: null, tone: lienPhoneTone(soonest), rows: [...s.rows], amount: sumOnce(s.rows, amountFor), act: s.key, sub: s.sub, firstDay: lienPhoneFirstDayWords(s.firstDay, s.rows) }
+    return { key: `act:${s.key}`, group: ACT_GROUP[s.key], label: s.label, tone: lienPhoneTone(soonest), rows: [...s.rows], amount: sumOnce(s.rows, amountFor), act: s.key, sub: s.sub, firstDay: lienPhoneFirstDayWords(s.firstDay, s.rows) }
   })
 }
 
@@ -157,7 +87,7 @@ export function lienPhoneActGroups(sections: ReadonlyArray<LienViewSection<LienA
  * day, as under any section.
  */
 export function lienPhoneStartGroup(start: LienViewSection<'start'>, amountFor: (row: LienNextUpRow) => number | null): LienPhoneGroup {
-  return { key: 'start', group: 'now', label: start.label, left: null, tone: 'red', rows: [...start.rows], amount: sumOnce(start.rows, amountFor), act: 'start', sub: start.sub, firstDay: lienPhoneFirstDayWords(start.firstDay, start.rows) }
+  return { key: 'start', group: 'now', label: start.label, tone: 'red', rows: [...start.rows], amount: sumOnce(start.rows, amountFor), act: 'start', sub: start.sub, firstDay: lienPhoneFirstDayWords(start.firstDay, start.rows) }
 }
 
 type Owed = { jobId: string; openBalance: number }
@@ -201,6 +131,6 @@ export function lienPhoneDayGroups(sections: ReadonlyArray<LienViewSection<LienD
   return sections.map((s) => {
     const rows = [...s.rows, ...s.waiting]
     const soonest = rows.find((r) => r.dueOn === s.firstDay && r.daysLeft != null)?.daysLeft ?? null
-    return { key: `date:${s.key}`, group: 'now', label: s.label, left: null, tone: lienPhoneTone(soonest), rows, amount: sumOnce(rows, amountFor), day: s.key, sub: s.sub, firstDay: s.key === 'today' || s.key === 'next' ? null : lienPhoneFirstDayWords(s.firstDay, rows) }
+    return { key: `date:${s.key}`, group: 'now', label: s.label, tone: lienPhoneTone(soonest), rows, amount: sumOnce(rows, amountFor), day: s.key, sub: s.sub, firstDay: s.key === 'today' || s.key === 'next' ? null : lienPhoneFirstDayWords(s.firstDay, rows) }
   })
 }

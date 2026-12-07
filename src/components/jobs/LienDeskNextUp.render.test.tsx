@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 /**
- * The Lien desk's Next up list (punch list #82, PR 2): the two groups, a row's tag, words, day
- * and button, a row with no move for this viewer, the empty line, and the cards on a phone.
+ * The Lien desk's Next up list (punch list #82, PR 2): the sections by what you do and by the day
+ * (punch list #460), Start here above them, a row's tag, words, day and button, a row with no move
+ * for this viewer, the empty line, and the two columns on a phone.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
@@ -19,7 +20,7 @@ const row = (over: Partial<LienNextUpRow>): LienNextUpRow => ({
 })
 
 describe('LienDeskNextUp', () => {
-  it('draws Needs you now and Coming up, each row with its tag, words, day and one button', () => {
+  it('draws a section an act, each row with its tag, words, day and one button', () => {
     const onAct = vi.fn()
     const rows = [
       row({}),
@@ -27,19 +28,20 @@ describe('LienDeskNextUp', () => {
       row({ key: 'affidavit:j2', kind: 'affidavit', jobId: 'j2', title: '977 · Stonewick', sub: 'Affidavit approved · ready to file', dueOn: '2026-11-16', daysLeft: 42, severity: 'quiet', group: 'coming', action: 'file_affidavit', button: 'File the affidavit', target: { open: 'affidavits', jobId: 'j2' } }),
     ]
     render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={onAct} />)
-    const now = screen.getByRole('region', { name: 'Needs you now' })
-    expect(now.textContent).toContain('Needs you now · 2')
-    expect(screen.getByRole('region', { name: 'Coming up' }).textContent).toContain('Coming up · 1')
+    const print = screen.getByRole('region', { name: 'Print and mail' })
+    expect(print.textContent).toContain('Print and mail · 2 papers')
+    const send = screen.getByRole('region', { name: 'Send to the leader for approval' })
+    expect(send.textContent).toContain('Send to the leader for approval · 1 paper')
     const first = document.querySelector('[data-lien-next-up-row="notice:j1"]') as HTMLElement
     expect(first.textContent).toContain('Monthly notice')
     expect(first.textContent).toContain('650 · AXO Schertz')
-    // The day both rows share is on the head (v2.7372), so no row says it again.
-    expect(now.querySelector('[data-lien-next-up-head-day]')!.textContent).toBe('due Fri Oct 9 · 4 days left')
+    // The day every row under a head shares is on the head (v2.7372), so no row says it again.
+    expect(send.querySelector('[data-lien-next-up-head-day]')!.textContent).toBe('due Fri Oct 9 · 4 days left')
     expect(first.textContent).not.toContain('Oct 9')
     fireEvent.click(within(first).getByRole('button', { name: 'Open the notice' }))
     expect(onAct).toHaveBeenCalledTimes(1)
     expect(onAct.mock.calls[0]![0].key).toBe('notice:j1')
-    fireEvent.click(within(now).getByRole('button', { name: 'Print and mail 2' }))
+    fireEvent.click(within(print).getByRole('button', { name: 'Print and mail 2' }))
     expect(onAct.mock.calls[1]![0].target).toEqual({ open: 'run', gcId: 'gc1' })
   })
 
@@ -69,9 +71,9 @@ describe('LienDeskNextUp', () => {
       row({ key: 'notice:j4', jobId: 'j4', title: '704 · Birch Street', action: 'approve', button: null, sub: 'Waiting on the leader' }),
       row({ key: 'run:printed', jobId: null, gcId: null, title: '6 notices printed', sub: 'Printed, not mailed', action: 'record_mailing', button: 'Enter mail numbers', target: { open: 'run', gcId: null }, secondary: { words: 'Take back…', target: { open: 'run', gcId: null, takeBack: true } }, jobs: [{ jobId: 'j5', title: '705 · Cedar Hollow', dueOn: '2026-10-09' }, { jobId: 'j6', title: '706 · Dogwood Lofts', dueOn: '2026-10-09' }] }),
     ]
-    render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={onAct} waitingOn="Sam" remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress: () => {} }} trackPress={{ button: 'Print 2 for notarization ›', onPress: () => {} }} />)
-    const presses = [...document.querySelectorAll('[data-lien-next-up-act], [data-lien-next-up-remind], [data-lien-next-up-track-press]')] as HTMLButtonElement[]
-    // Five rows' presses and the heads' own: the reminder on the waiting head, the batch door on the rows on track.
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={onAct} waitingOn="Sam" remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress: () => {} }} />)
+    const presses = [...document.querySelectorAll('[data-lien-next-up-act], [data-lien-next-up-remind]')] as HTMLButtonElement[]
+    // Five rows' presses and the head's own: the reminder on the waiting head.
     expect(presses.length).toBeGreaterThanOrEqual(6)
     expect(presses.some((b) => b.hasAttribute('data-lien-next-up-remind'))).toBe(true)
     for (const b of presses) {
@@ -184,7 +186,7 @@ describe('LienDeskNextUp', () => {
     expect(document.querySelector('[data-lien-next-up-step-words]')).toBeNull()
   })
 
-  it('a phone groups the rows by the day they are due, each head with how long is left and the money, and a row says what its job owes (punch list #352, PR 3)', () => {
+  it('a row says what its job owes, on a phone and on a computer, and a job with nothing known draws no amount (punch list #352, PR 3)', () => {
     const rows = [
       row({ key: 'notice:a', jobId: 'a', title: '412 · Oak Hollow', dueOn: '2026-11-16', daysLeft: 3 }),
       row({ key: 'notice:b', jobId: 'b', title: '437 · Larkspur lot 9', dueOn: '2026-11-16', daysLeft: 3 }),
@@ -192,20 +194,14 @@ describe('LienDeskNextUp', () => {
     ]
     const owed: Record<string, number> = { a: 8400, b: 6125 }
     render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={() => {}} amountFor={(r) => (r.jobId ? owed[r.jobId] ?? null : null)} />)
-    const heads = Array.from(document.querySelectorAll('[data-lien-phone-group] h3')).map((h) => h.textContent)
-    expect(heads).toEqual(['Due Mon Nov 16 · 23 days$14,525', 'Due Tue Dec 15 · 132 days'])
-    expect(Array.from(document.querySelectorAll('[data-lien-phone-group]')).map((el) => el.getAttribute('data-lien-phone-group'))).toEqual(['day:2026-11-16', 'day:2026-12-15'])
     const first = document.querySelector('[data-lien-next-up-row="notice:a"]') as HTMLElement
     expect(first.getAttribute('data-layout')).toBe('columns')
     expect(first.querySelector('[data-lien-next-up-amount]')!.textContent).toBe('$8,400')
-    // The day is on the head, so the row does not say it again.
-    expect(first.querySelector('[data-lien-next-up-sub]')!.textContent).not.toMatch(/Nov 16|days left/)
     // A job with nothing known draws no amount.
     expect(document.querySelector('[data-lien-next-up-row="notice:c"] [data-lien-next-up-amount]')).toBeNull()
     cleanup()
-    // A computer keeps the desk's own groups; since v2.7372 its row carries the money too, and a job with nothing known draws none.
+    // Since v2.7372 a computer's row carries the money too, and a job with nothing known draws none.
     render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} amountFor={(r) => (r.jobId ? owed[r.jobId] ?? null : null)} />)
-    expect(Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)).toEqual(['Needs you now · 2', 'Coming up · 1'])
     expect(Array.from(document.querySelectorAll('[data-lien-next-up-amount]')).map((el) => el.textContent)).toEqual(['$8,400', '$6,125'])
     expect(document.querySelector('[data-lien-next-up-row="notice:c"] [data-lien-next-up-amount]')).toBeNull()
     expect(document.querySelector('[data-lien-phone-group]')).toBeNull()
@@ -335,9 +331,9 @@ describe('LienDeskNextUp · the steps (v2.4631)', () => {
     expect(document.querySelectorAll('[data-testid^="lien-step-rail-"]')).toHaveLength(0)
     expect(screen.queryByTestId('lien-step-brief')).toBeNull()
     expect(screen.getAllByTestId('lien-step-mark')).toHaveLength(4)
-    // The list is the day groups and nothing else sorts it.
+    // The list is the sections and nothing else sorts it.
     const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
-    expect(titles).toEqual(['Only you can approve · 1', 'Needs you now · 3'])
+    expect(titles).toEqual(['Approve and sign · 1 paper', 'Send to the leader for approval · 1 paper', 'Answer what the app found · 2 papers'])
     cleanup()
     // A phone has no folded Steps of each paper row either.
     render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={() => {}} />)
@@ -482,92 +478,48 @@ describe('LienDeskNextUp · the printed run (punch list #101)', () => {
   })
 })
 
-describe('LienDeskNextUp · only you can approve, first (punch list #101 PR 3)', () => {
-  it('the leader’s approvals lead under their own title; the office’s stand under the leader’s name, above the rows on track (v2.7371; last until then)', () => {
-    const approve = row({ key: 'notice:j2', jobId: 'j2', title: '744 · Pecan St', action: 'approve', button: 'Approve', sub: 'Waiting on your approval', dueOn: '2026-11-15', daysLeft: 41, severity: 'quiet', group: 'coming' })
-    render(<LienDeskNextUp rows={[row({}), approve]} loading={false} isMobile={false} onAct={() => {}} />)
-    const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
-    expect(titles).toEqual(['Only you can approve · 1', 'Needs you now · 1'])
-    cleanup()
-    render(<LienDeskNextUp rows={[row({}), { ...approve, button: null, sub: 'Waiting on Sam' }]} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" />)
-    // One head over the parts, then each part's own: the approvals that wait, then what is on track.
-    expect((document.querySelector('[data-lien-next-up-now-head]') as HTMLElement).textContent).toBe('Needs you now · 1and 1 waiting on Sam to approve')
-    expect(Array.from(document.querySelectorAll('[data-lien-next-up-group]')).map((g) => [g.getAttribute('data-lien-next-up-group'), g.getAttribute('data-part'), g.querySelector('h4')?.textContent])).toEqual([
-      ['waiting', 'yes', 'Waiting on Sam to approve · 1'],
-      ['now', 'yes', 'On track · 1'],
-    ])
-  })
-})
-
-describe('LienDeskNextUp · Needs you now in three parts (v2.7371, punch list #362 step 2)', () => {
+describe('LienDeskNextUp · the press that reminds the leader (v2.7371, punch list #362 step 2)', () => {
   const owner = row({ key: 'notice:j1', jobId: 'j1', title: '372 · ZZ Cedar Row', sub: 'Needs the owner of record', action: 'find_owner', button: 'Find the owner' })
   const facts = row({ key: 'affidavit:j9', kind: 'affidavit', jobId: 'j9', title: '1077 · ZZ Locks', sub: 'Affidavit · the property record is not complete', action: 'fix_property', button: 'Fix the property' })
   const waits = row({ key: 'notice:j2', jobId: 'j2', title: '891 · ZZ Builders', action: 'approve', button: null, sub: 'Waiting on Sam · since Oct 7' })
   const small = row({ key: 'affidavit:j3', kind: 'affidavit', jobId: 'j3', title: '1052 · ZZ Sample Rd', sub: 'Affidavit approved · ready to file', action: 'file_affidavit', button: 'File the affidavit' })
   const big = row({ key: 'affidavit:j4', kind: 'affidavit', jobId: 'j4', title: '1024 · ZZ Marlow', sub: 'Affidavit approved · ready to file', action: 'file_affidavit', button: 'File the affidavit' })
   const later = row({ key: 'notice:j5', jobId: 'j5', title: '1123 · ZZ Lake Dr', dueOn: '2026-11-16', daysLeft: 42, severity: 'quiet', group: 'coming' })
-  const risk = (r: LienNextUpRow) => ({ 'notice:j1': 4, 'affidavit:j9': 3 })[r.key] ?? null
-  const amountFor = (r: LienNextUpRow) => ({ j3: 610, j4: 9400 })[r.jobId ?? ''] ?? null
   const rows = [small, owner, waits, big, facts, later]
-  const riskLabel = (n: number) => `Will not make tomorrow as ${n === 1 ? 'it stands' : 'they stand'}`
-  const parts = () => Array.from(document.querySelectorAll('[data-lien-next-up-group]')).map((g) => [g.getAttribute('data-lien-next-up-group'), (g.querySelector('h4, h3') as HTMLElement).textContent, Array.from(g.querySelectorAll('[data-lien-next-up-row]')).map((r) => r.getAttribute('data-lien-next-up-row'))])
-
-  it('first what will not make its day, the longest road first; then waiting on the leader; then on track, largest first; Coming up follows', () => {
-    render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" risk={risk} riskLabel={riskLabel} amountFor={amountFor} />)
-    expect((document.querySelector('[data-lien-next-up-now-head]') as HTMLElement).textContent).toBe('Needs you now · 4and 1 waiting on Sam to approve')
-    expect(parts()).toEqual([
-      ['risk', 'Will not make tomorrow as they stand · 2', ['notice:j1', 'affidavit:j9']],
-      ['waiting', 'Waiting on Sam to approve · 1', ['notice:j2']],
-      ['now', 'On track · 2', ['affidavit:j4', 'affidavit:j3']],
-      ['coming', 'Coming up · 1', ['notice:j5']],
-    ])
-    // The head stands once, before the first part.
-    expect(document.querySelectorAll('[data-lien-next-up-now-head]')).toHaveLength(1)
-    expect(document.querySelector('[data-lien-next-up-group="coming"]')!.getAttribute('data-part')).toBeNull()
-  })
 
   it('the waiting head carries one press that reminds the leader; dead it reads why and does nothing; busy it says so', () => {
     const onPress = vi.fn()
-    const view = render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" risk={risk} remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress }} />)
+    const view = render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress }} />)
     const press = () => document.querySelector('[data-lien-next-up-remind]') as HTMLButtonElement
     expect(press().textContent).toBe('Remind Sam of 1 paper')
     // It sits on the waiting head and nowhere else, and the head keeps its own words.
     expect(document.querySelectorAll('[data-lien-next-up-remind]')).toHaveLength(1)
     expect(document.querySelector('[data-lien-next-up-group="waiting"]')!.contains(press())).toBe(true)
-    expect((document.querySelector('[data-lien-next-up-group="waiting"] h4') as HTMLElement).textContent).toBe('Waiting on Sam to approve · 1')
+    expect((document.querySelector('[data-lien-next-up-group="waiting"] h3') as HTMLElement).textContent).toBe('Waiting on someone else · 1 paper')
     fireEvent.click(press())
     expect(onPress).toHaveBeenCalledTimes(1)
-    view.rerender(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" risk={risk} remind={{ button: 'Reminded at 2:14 PM', dead: true, onPress }} />)
+    view.rerender(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" remind={{ button: 'Reminded at 2:14 PM', dead: true, onPress }} />)
     expect(press().textContent).toBe('Reminded at 2:14 PM')
     expect(press().disabled).toBe(true)
     fireEvent.click(press())
     expect(onPress).toHaveBeenCalledTimes(1)
-    view.rerender(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" risk={risk} remind={{ button: 'Remind Sam of 1 paper', dead: false, busy: true, onPress }} />)
+    view.rerender(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" remind={{ button: 'Remind Sam of 1 paper', dead: false, busy: true, onPress }} />)
     expect(press().textContent).toBe('Reminding…')
     expect(press().disabled).toBe(true)
   })
 
-  it('with no press handed in the waiting head is words alone, and a desk with nothing at risk or waiting keeps its one head', () => {
-    const view = render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" risk={risk} />)
+  it('with no press handed in the waiting head is words alone', () => {
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} waitingOn="Sam" />)
+    expect((document.querySelector('[data-lien-next-up-group="waiting"] h3') as HTMLElement).textContent).toBe('Waiting on someone else · 1 paper')
     expect(document.querySelector('[data-lien-next-up-remind]')).toBeNull()
-    view.unmount()
-    render(<LienDeskNextUp rows={[small, big, later]} loading={false} isMobile={false} onAct={() => {}} risk={() => null} />)
-    expect(document.querySelector('[data-lien-next-up-now-head]')).toBeNull()
-    expect(Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)).toEqual(['Needs you now · 2', 'Coming up · 1'])
   })
 
-  it('on a phone the rows at risk lead their day, the waiting rows follow the days that need a person, and the press sits under their head a thumb tall', () => {
+  it('on a phone the press sits under the waiting head, a thumb tall', () => {
     const onPress = vi.fn()
-    render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={() => {}} waitingOn="Sam" risk={risk} amountFor={amountFor} remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress }} />)
-    const groups = Array.from(document.querySelectorAll('[data-lien-phone-group]')).map((g) => [g.getAttribute('data-lien-phone-group'), Array.from(g.querySelectorAll('[data-lien-next-up-row]')).map((r) => r.getAttribute('data-lien-next-up-row'))])
-    expect(groups).toEqual([
-      ['day:2026-10-09', ['notice:j1', 'affidavit:j9', 'affidavit:j4', 'affidavit:j3']],
-      ['waiting', ['notice:j2']],
-      ['day:2026-11-16', ['notice:j5']],
-    ])
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={() => {}} waitingOn="Sam" remind={{ button: 'Remind Sam of 1 paper', dead: false, onPress }} />)
     const press = document.querySelector('[data-lien-next-up-remind]') as HTMLButtonElement
     expect(press.style.minHeight).toBe('40px')
-    expect(document.querySelector('[data-lien-phone-group="waiting"]')!.contains(press)).toBe(true)
+    expect(document.querySelector('[data-lien-phone-group="act:waiting"]')!.contains(press)).toBe(true)
     fireEvent.click(press)
     expect(onPress).toHaveBeenCalledTimes(1)
   })
@@ -594,12 +546,12 @@ describe('LienDeskNextUp · the REMINDERS strip (punch list #262)', () => {
     row({ key: 'courtesy:j5', jobId: 'j5', title: '752 · Pecan Grove', action: 'courtesy', button: 'Send a courtesy notice', sub: 'day 29 · nothing since the packet', dueOn: null, daysLeft: null, severity: 'red', target: { open: 'notices', jobId: 'j5', pile: 'sent' }, reminder: reminders.rows[1] }),
   ]
   // The violet rail, its brief, the timeline and the no-row list left with v2.7332 (the Board); the rows keep their heading and their dots.
-  it('the courtesy rows read under Reminders, not Needs you now, and their dots read on the REMINDERS ladder', () => {
+  it('the courtesy rows read under Follow up and release, apart from the dated work, and their dots read on the REMINDERS ladder', () => {
     render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={() => {}} viewerIsLeader />)
     expect(document.querySelectorAll('[data-testid^="lien-step-rail-"]')).toHaveLength(0)
     const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
-    expect(titles).toEqual(['Needs you now · 1', 'Reminders · 2'])
-    const group = screen.getByRole('region', { name: 'Reminders' })
+    expect(titles).toEqual(['Answer what the app found · 1 paper', 'Follow up and release · 2 papers'])
+    const group = screen.getByRole('region', { name: 'Follow up and release' })
     expect(within(group).getAllByRole('button', { name: 'Send a courtesy notice' })).toHaveLength(2)
     const mark = within(document.querySelector('[data-lien-next-up-row="courtesy:j1"]') as HTMLElement).getByTestId('lien-step-mark')
     expect(mark.textContent).toBe('1/4')
@@ -609,7 +561,7 @@ describe('LienDeskNextUp · the REMINDERS strip (punch list #262)', () => {
     const promiseRow = row({ key: 'promise:j7', jobId: 'j7', title: '741 · Ridgeway', action: 'promise', button: 'Record what they promised', sub: paying.words, dueOn: null, daysLeft: null, severity: 'amber', target: { open: 'notices', jobId: 'j7', pile: 'sent' }, reminder: paying })
     const onAct = vi.fn()
     render(<LienDeskNextUp rows={[...rows, promiseRow]} loading={false} isMobile={false} onAct={onAct} />)
-    const group = screen.getByRole('region', { name: 'Reminders' })
+    const group = screen.getByRole('region', { name: 'Follow up and release' })
     fireEvent.click(within(group).getByRole('button', { name: 'Record what they promised' }))
     expect(onAct.mock.calls[0]![0]).toMatchObject({ action: 'promise', jobId: 'j7' })
     expect(within(document.querySelector('[data-lien-next-up-row="promise:j7"]') as HTMLElement).getByTestId('lien-step-mark').textContent).toBe('2/4')
@@ -660,7 +612,7 @@ describe('LienDeskNextUp · a computer’s row in two lines (v2.7372, punch list
   const draw = () => render(<LienDeskNextUp rows={[ready, facts, send, late, retainage]} loading={false} isMobile={false} onAct={() => {}} stageFor={stageFor} noticeFor={noticeFor} amountFor={amountFor} />)
 
   it('under the job: the Board’s bin, the one thing to know, and where an affidavit’s notice stands; the row carries what it owes', () => {
-    // Every row shares Oct 9, so the head carries the day and the lines are the words alone.
+    // Every row is due Oct 9, so each head carries the day and the lines are the words alone.
     render(<LienDeskNextUp rows={[ready, facts, send, retainage]} loading={false} isMobile={false} onAct={() => {}} stageFor={stageFor} noticeFor={noticeFor} amountFor={amountFor} />)
     expect(document.querySelector('[data-lien-next-up-row="affidavit:j3"]')!.getAttribute('data-layout')).toBe('two-line')
     // The stage says it all for a ready affidavit; its notice rides beside it.
@@ -670,7 +622,8 @@ describe('LienDeskNextUp · a computer’s row in two lines (v2.7372, punch list
     expect(lineOf('affidavit:j9').textContent).toBe('Needs the property facts · Nobody has answered whether this home is a homestead.No notice needed · contracted with the owner')
     expect(within(document.querySelector('[data-lien-next-up-row="affidavit:j9"]') as HTMLElement).getByRole('button', { name: 'Answer the homestead question' })).toBeTruthy()
     expect(lineOf('notice:j1').textContent).toBe('To send for Master approval · September 2026')
-    expect(Array.from(document.querySelectorAll('[data-lien-next-up-amount]')).map((el) => el.textContent)).toEqual(['$610', '$240', '$2,900'])
+    // In the sections' order: the affidavit to print, the notice to send, the paper stopped on a question.
+    expect(Array.from(document.querySelectorAll('[data-lien-next-up-amount]')).map((el) => el.textContent)).toEqual(['$610', '$2,900', '$240'])
   })
 
   it('the bin’s name is the door to the card the dots opened; a row with no bin keeps its dots and its words', () => {
@@ -690,28 +643,19 @@ describe('LienDeskNextUp · a computer’s row in two lines (v2.7372, punch list
   })
 
   it('the head carries the day only when every row under it shares it; then a row says its day only when it is another', () => {
-    // Four rows due Oct 9 and one four days late: two days, so the head carries none and each row says its own.
-    const view = draw()
-    expect(document.querySelector('[data-lien-next-up-head-day]')).toBeNull()
-    expect(lineOf('notice:j4').querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 1 · 4 days late')
-    expect(lineOf('affidavit:j3').querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 9 · 4 days left')
+    // Two notices to send on two days: their head carries none and each row says its own.
+    const next = row({ key: 'notice:j6', jobId: 'j6', title: '1125 · ZZ Elm Park', sub: 'Notice to send', detail: 'September 2026', dueOn: '2026-10-12', daysLeft: 7 })
+    const view = render(<LienDeskNextUp rows={[send, next, late]} loading={false} isMobile={false} onAct={() => {}} stageFor={stageFor} noticeFor={noticeFor} amountFor={amountFor} />)
+    expect(document.querySelector('[data-lien-next-up-section="send"] [data-lien-next-up-head-day]')).toBeNull()
+    expect(lineOf('notice:j1').querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 9 · 4 days left')
+    expect(lineOf('notice:j6').querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 12 · 7 days left')
+    // The notice four days late stands alone under Start here: its head carries the day, so the row does not say it.
+    expect(document.querySelector('[data-lien-next-up-section="start"] [data-lien-next-up-head-day]')!.textContent).toBe('due Thu Oct 1 · 4 days late')
+    expect(lineOf('notice:j4').querySelector('[data-lien-next-up-due]')).toBeNull()
     view.unmount()
     render(<LienDeskNextUp rows={[ready, facts, send]} loading={false} isMobile={false} onAct={() => {}} stageFor={stageFor} />)
     expect(document.querySelector('[data-lien-next-up-head-day]')!.textContent).toBe('due Fri Oct 9 · 4 days left')
     expect(document.querySelector('[data-lien-next-up-due]')).toBeNull()
-  })
-
-  it('one press on the head over the rows on track is the door to the batch print; absent, the head has none', () => {
-    const onPress = vi.fn()
-    const view = render(<LienDeskNextUp rows={[ready, send]} loading={false} isMobile={false} onAct={() => {}} trackPress={{ button: 'Print 12 for notarization ›', onPress }} />)
-    const press = document.querySelector('[data-lien-next-up-track-press]') as HTMLButtonElement
-    expect(press.textContent).toBe('Print 12 for notarization ›')
-    expect(document.querySelector('[data-lien-next-up-group="now"]')!.contains(press)).toBe(true)
-    fireEvent.click(press)
-    expect(onPress).toHaveBeenCalledTimes(1)
-    view.unmount()
-    render(<LienDeskNextUp rows={[ready, send]} loading={false} isMobile={false} onAct={() => {}} />)
-    expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
   })
 
   it('a phone’s row is not the computer’s two lines: its own columns, its dots, no bin name', () => {
@@ -723,7 +667,7 @@ describe('LienDeskNextUp · a computer’s row in two lines (v2.7372, punch list
   })
 })
 
-describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punch list #362 step 4)', () => {
+describe('LienDeskNextUp · the list by what you do, with the desk’s folds (punch list #362 step 4, punch list #460)', () => {
   const BINS = {
     'notice:to_send': { key: 'notice:to_send', label: 'To send for Master approval', kind: 'notice' as const, order: 1 },
     'notice:awaiting': { key: 'notice:awaiting', label: 'Awaiting Master approval', kind: 'notice' as const, order: 2 },
@@ -744,33 +688,17 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
   const amountFor = (r: Pick<LienNextUpRow, 'jobId'>) => ({ j1: 900, j2: 1200, j3: 9400, j4: 6100, j5: 5200, j6: 700 })[r.jobId ?? ''] ?? null
   const draw = (over: Partial<Parameters<typeof LienDeskNextUp>[0]> = {}) => render(<LienDeskNextUp rows={rows} loading={false} isMobile={false} onAct={vi.fn()} waitingOn="Malachi" amountFor={amountFor} stageFor={(r) => binFor(r)?.label ?? null} byBin={{ binFor, folds }} {...over} />)
 
-  it('one group a bin in the Board’s order, each head with its papers and what they owe, under one head for what needs you now', () => {
-    draw()
-    // The head names its unit and says where the rest are (the owner's pick of 2026-11-18): five papers now, one under Later.
-    expect(document.querySelector('[data-lien-next-up-now-head]')!.textContent).toBe('Needs you now · 5 papers1 more under Later')
-    expect(document.querySelector('[data-lien-next-up-now-later]')!.textContent).toBe('1 more under Later')
-    expect(document.querySelector('[data-lien-next-up-now-total]')!.textContent).toBe('$22,800')
-    const heads = Array.from(document.querySelectorAll('[data-lien-next-up-part-head]')).map((h) => h.textContent)
-    expect(heads).toEqual(['To send for Master approval · 1 notice', 'Awaiting Master approval · 1 notice · waiting on Malachi', 'Ready to file · 3 affidavits'])
-    expect(Array.from(document.querySelectorAll('[data-lien-next-up-bin]')).map((el) => el.getAttribute('data-lien-next-up-bin'))).toEqual(['notice:to_send', 'notice:awaiting', 'affidavit:ready'])
-    expect(document.querySelector('[data-lien-next-up-bin="affidavit:ready"] [data-lien-next-up-group-total]')!.textContent).toBe('$20,700')
-    // Under its bin's own head a row says the one thing to know, not the bin again, and not the day the head carries.
-    const waitingRow = document.querySelector('[data-lien-next-up-row="notice:j2"]') as HTMLElement
-    expect(waitingRow.querySelector('[data-lien-next-up-stage]')).toBeNull()
-    expect(waitingRow.querySelector('[data-lien-next-up-line]')!.textContent).toBe('Sent for approval Oct 5')
-    expect(document.querySelector('[data-lien-next-up-row="notice:j1"] [data-lien-next-up-line]')!.textContent).toBe('Notice to send')
-  })
-
   it('the three ready affidavits are one row with one press, their jobs behind a fold with what each owes', () => {
     const onAct = vi.fn()
     draw({ onAct })
-    const bin = document.querySelector('[data-lien-next-up-bin="affidavit:ready"]') as HTMLElement
-    expect(bin.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1)
-    const fold = bin.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]') as HTMLElement
+    const print = document.querySelector('[data-lien-next-up-section="print"]') as HTMLElement
+    expect(print.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1)
+    const fold = print.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"]') as HTMLElement
     expect(fold.querySelector('[data-lien-next-up-paper]')!.textContent).toBe('Lien affidavit')
     expect(fold.textContent).toContain('3 affidavits approved and ready to file')
     expect(fold.querySelector('[data-lien-next-up-amount]')!.textContent).toBe('$20,700')
-    expect(fold.querySelector('[data-lien-next-up-run-sub]')!.textContent).toBe('One stack for the notary, then the county clerk.')
+    // The stack says why it is here in its own sentence, in place of the rule's line (v2.9134).
+    expect(fold.querySelector('[data-lien-next-up-why]')!.textContent).toBe('3 affidavits are approved and ready to file as one stack. The first lien day among them is Oct 9.')
     expect(fold.querySelector('[data-lien-next-up-fold-body]')).toBeNull()
     fireEvent.click(within(fold).getByRole('button', { name: /The 3 jobs/ }))
     const body = fold.querySelector('[data-lien-next-up-fold-body]') as HTMLElement
@@ -784,7 +712,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
     const said = rows.map((r) => (r.key === 'notice:j1' ? { ...r, why } : r))
     const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
-    const desk = draw({ byAct: true, rows: said })
+    draw({ rows: said })
     // The sentence, with its value drawn apart from its words. The stage's word and the one fact are gone from the line.
     const sentence = rowOf('notice:j1').querySelector('[data-lien-next-up-why]') as HTMLElement
     expect(sentence.textContent).toBe('The notice for September 2026 is drafted. Send it for approval.')
@@ -807,17 +735,13 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(fold.querySelector('[data-lien-next-up-line] [data-lien-next-up-why]')!.textContent).toMatch(/^3 affidavits /)
     expect(fold.querySelector('[data-lien-next-up-run-sub]')).toBeNull()
     expect(fold.querySelector('[data-lien-next-up-stage]')).toBeNull()
-    desk.unmount()
-    // A list by the Board's bins keeps the stage's word and the one fact.
-    draw({ rows: said })
-    expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
   it('a phone’s row says the same sentence in its words column, the day in front, and keeps its two columns and one press (v2.9137, punch list #460)', () => {
     const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
     const said = rows.map((r) => (r.key === 'notice:j1' ? { ...r, why } : r))
     const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
-    const phone = draw({ byAct: true, isMobile: true, rows: said })
+    draw({ isMobile: true, rows: said })
     const row = rowOf('notice:j1')
     expect(row.getAttribute('data-layout')).toBe('columns')
     const sub = row.querySelector('[data-lien-next-up-sub]') as HTMLElement
@@ -833,21 +757,17 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     const plain = rowOf('notice:j6').querySelector('[data-lien-next-up-sub]') as HTMLElement
     expect(plain.querySelector('[data-lien-next-up-why]')).toBeNull()
     expect(plain.textContent).toContain(said.find((r) => r.key === 'notice:j6')!.sub)
-    phone.unmount()
-    // A phone's list by the day, drawn without the sections, reads as it did.
-    draw({ isMobile: true, rows: said })
-    expect(document.querySelector('[data-lien-next-up-why]')).toBeNull()
   })
 
   it('a phone’s row that says its sentence leaves the step’s words off, where the chip cut them to two letters (finding 892)', () => {
     const waits = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Test Elm Court', action: 'approve', button: null })
     const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
     // With no sentence the row says whose step it is beside the chip, as it did.
-    const plain = render(<LienDeskNextUp rows={[waits]} loading={false} isMobile byAct onAct={vi.fn()} />)
+    const plain = render(<LienDeskNextUp rows={[waits]} loading={false} isMobile onAct={vi.fn()} />)
     expect(rowOf('notice:j8').querySelector('[data-lien-next-up-step-words]')!.textContent).toBe('Approve · leader')
     plain.unmount()
     // With one, the sentence says it and the last line holds the chip and the money alone.
-    render(<LienDeskNextUp rows={[{ ...waits, why: 'The notice waits on the leader to approve it.' }]} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 2850} />)
+    render(<LienDeskNextUp rows={[{ ...waits, why: 'The notice waits on the leader to approve it.' }]} loading={false} isMobile onAct={vi.fn()} amountFor={() => 2850} />)
     const said = rowOf('notice:j8')
     expect(said.querySelector('[data-lien-next-up-why]')!.textContent).toBe('The notice waits on the leader to approve it.')
     expect(said.querySelector('[data-lien-next-up-step-words]')).toBeNull()
@@ -858,7 +778,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     const onAct = vi.fn()
     const onOpenLienWindow = vi.fn()
     const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', dueOn: null, daysLeft: null, action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
-    const desk = draw({ byAct: true, rows: [...rows, retainage], onAct, onOpenLienWindow })
+    const desk = draw({ rows: [...rows, retainage], onAct, onOpenLienWindow })
     const doorOf = (key: string) => document.querySelector(`[data-lien-next-up-window="${key}"]`) as HTMLButtonElement | null
     // Each row of one job has it, inside its second line, and a row that waits on someone else has it too.
     expect([...document.querySelectorAll('[data-lien-next-up-window]')].map((el) => el.getAttribute('data-lien-next-up-window')).sort()).toEqual(['notice:j1', 'notice:j2', 'notice:j6', 'retainage:j7'])
@@ -877,11 +797,11 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     expect(document.querySelector('[data-lien-next-up-row="fold:affidavit:ready:file_affidavit"] [data-lien-next-up-window]')).toBeNull()
     desk.unmount()
     // A phone's row keeps its two columns: its door is on the job's own screen.
-    const phone = draw({ byAct: true, isMobile: true, onOpenLienWindow })
+    const phone = draw({ isMobile: true, onOpenLienWindow })
     expect(document.querySelector('[data-lien-next-up-window]')).toBeNull()
     phone.unmount()
     // A list handed no opener draws none.
-    draw({ byAct: true })
+    draw()
     expect(document.querySelector('[data-lien-next-up-window]')).toBeNull()
   })
 
@@ -891,7 +811,7 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
     const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', dueOn: null, daysLeft: null, action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
     const reminder = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Dogwood', sub: 'Sent · day 10', dueOn: null, daysLeft: null, action: 'courtesy', button: 'Send the courtesy notice' })
     const closed = row({ key: 'notice:j9', jobId: 'j9', title: '1170 · ZZ Birch', sub: 'A window closed with nothing recorded', dueOn: null, daysLeft: null, action: 'note_missed', button: 'Note it' })
-    draw({ byAct: true, rows: [...rows, retainage, reminder, closed], onAct, remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress }, trackPress: { button: 'Print 3 for notarization ›', onPress: vi.fn() } })
+    draw({ rows: [...rows, retainage, reminder, closed], onAct, remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress } })
     const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
     expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), (s.querySelector('h3') as HTMLElement).textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent])).toEqual([
       // One row that stands for three papers (finding 739): the head counts the row, as the tab does.
@@ -902,22 +822,17 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
       ['follow', 'Follow up and release · 1 paper', 'A notice mailed and still unpaid, or a paid lien whose release is owed.'],
       ['waiting', 'Waiting on someone else · 1 paper', 'Nothing for you to do. Here so nothing is out of sight.'],
     ])
-    // No group is a bin, nothing waits under Later, and the head over the bins is gone.
-    expect(document.querySelector('[data-lien-next-up-bin]')).toBeNull()
-    expect(document.querySelector('[data-lien-next-up-later]')).toBeNull()
-    expect(document.querySelector('[data-lien-next-up-now-head]')).toBeNull()
-    // Three affidavits ready to file are still one row with one press, under Print and mail, and the batch door is the row's alone.
+    // Three affidavits ready to file are one row with one press, under Print and mail.
     const print = sections[0]!
     expect(print.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(1)
     expect(print.textContent).toContain('3 affidavits approved and ready to file')
     expect(print.querySelector('[data-lien-next-up-group-total]')!.textContent).toBe('$20,700')
-    expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
     fireEvent.click(within(print).getByRole('button', { name: 'Print 3 for notarization ›' }))
     expect(onAct.mock.calls[0]![0].target).toEqual({ open: 'affidavit_pile', pile: 'ready' })
     // A row says the stage it stands in, since its section is an act: the Board's own word for the bin.
     const send = sections[1]!
     expect(send.querySelector('[data-lien-next-up-row="notice:j1"] [data-lien-next-up-stage]')!.textContent).toBe('To send for Master approval')
-    // A section of one paper says it, as a bin's head did; a section of several papers leaves it to the rows.
+    // A section of one paper says it; a section of several papers leaves it to the rows.
     expect(send.querySelector('[data-lien-next-up-head-paper]')!.textContent).toBe('Monthly notices')
     expect(sections[2]!.querySelector('[data-lien-next-up-head-paper]')!.textContent).toBe('Retainage')
     // What waits on the leader is the last section, with the one press that reminds him.
@@ -933,18 +848,18 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
   it('the section to send for approval names the leader its own rows go to (v2.9130, finding 740)', () => {
     const head = () => document.querySelector('[data-lien-next-up-section="send"] h3')!.textContent
     // A login that can approve every paper has none waiting on anyone, so the waiting rows name nobody. The head still does.
-    const named = draw({ byAct: true, waitingOn: null, sendTo: 'Sam' })
+    const named = draw({ waitingOn: null, sendTo: 'Sam' })
     expect(head()).toBe('Send to Sam for approval · 2 papers')
     expect(document.querySelector('[data-lien-next-up-section="send"] [data-lien-next-up-section-sub]')!.textContent).toBe('Drafted and not yet seen by Sam.')
     named.unmount()
     // Rows that go to two leaders name none, whoever the waiting rows share.
-    draw({ byAct: true, sendTo: null })
+    draw({ sendTo: null })
     expect(head()).toBe('Send to the leader for approval · 2 papers')
   })
 
-  it('a phone reads the same sections in its two columns (punch list #460, step E), and without the word a list keeps its days or its bins', () => {
+  it('a phone reads the same sections in its two columns (punch list #460, step E)', () => {
     const remind = { button: 'Remind Malachi of 1 paper', dead: false, onPress: vi.fn() }
-    const phone = draw({ byAct: true, isMobile: true, remind })
+    draw({ isMobile: true, remind })
     const sections = [...document.querySelectorAll('[data-lien-next-up-section]')] as HTMLElement[]
     // A phone has no folds, so the three affidavits are three rows. Each head says its name and its rows, its soonest day and the money. One line under it says what it holds.
     expect(sections.map((s) => [s.getAttribute('data-lien-next-up-section'), s.querySelector('h3')!.textContent, s.querySelector('[data-lien-next-up-section-sub]')!.textContent, [...s.querySelectorAll('[data-lien-next-up-row]')].map((r) => r.getAttribute('data-lien-next-up-row'))])).toEqual([
@@ -952,94 +867,46 @@ describe('LienDeskNextUp · a computer’s list follows the Board (v2.7456, punc
       ['send', 'Send to Malachi for approval · 2first day Fri Oct 9$1,600', 'Drafted and not yet seen by Malachi.', ['notice:j1', 'notice:j6']],
       ['waiting', 'Waiting on someone else · 1first day Fri Oct 9$1,200', 'Nothing for you to do. Here so nothing is out of sight.', ['notice:j2']],
     ])
-    // No head is a day any more, so every row says its own.
-    expect(document.querySelector('[data-lien-phone-group^="day:"]')).toBeNull()
+    // No head says one day for all its rows, so every row says its own.
     expect(document.querySelector('[data-lien-next-up-row="notice:j1"] [data-lien-next-up-sub]')!.textContent).toContain('Oct 9')
     // The rows keep the phone's two columns, and the reminder's press is under Waiting on someone else.
     expect(document.querySelector('[data-lien-next-up-row="affidavit:j3"]')!.getAttribute('data-layout')).toBe('columns')
     expect(sections[2]!.querySelector('[data-lien-next-up-remind]')!.textContent).toBe('Remind Malachi of 1 paper')
     expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(6)
-    phone.unmount()
-    // Without the word a phone keeps its list by the day.
-    const days = draw({ isMobile: true })
-    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
-    expect(document.querySelector('[data-lien-phone-group^="day:"]')).toBeTruthy()
-    days.unmount()
-    draw()
-    expect(document.querySelector('[data-lien-next-up-section]')).toBeNull()
-    expect(document.querySelector('[data-lien-next-up-bin="affidavit:ready"]')).toBeTruthy()
   })
 
   it('every head is one size with no capitals, and says the paper its rows are of (punch list #460, step B)', () => {
     const retainage = row({ key: 'retainage:j7', kind: 'retainage', jobId: 'j7', title: '1150 · ZZ Fir Ridge', sub: 'Retainage not on the job', action: 'record_retainage', button: 'Record the retainage', target: { open: 'retainage_unrecorded', jobId: 'j7' } })
     const reminder = row({ key: 'notice:j8', jobId: 'j8', title: '1160 · ZZ Dogwood', sub: 'Sent · day 10', action: 'courtesy', button: 'Send the courtesy notice' })
-    draw({ rows: [...rows, retainage, reminder] })
-    const paperOf = (sel: string) => document.querySelector(`${sel} [data-lien-next-up-head-paper]`)
-    // A bin's name is shared by two papers: the head says which one this is.
-    expect(paperOf('[data-lien-next-up-bin="notice:to_send"]')!.textContent).toBe('Monthly notices')
-    expect(paperOf('[data-lien-next-up-bin="notice:awaiting"]')!.textContent).toBe('Monthly notices')
-    expect(paperOf('[data-lien-next-up-bin="affidavit:ready"]')!.textContent).toBe('Lien affidavits')
-    expect(paperOf('[data-lien-next-up-bin="affidavit:ready"]')!.getAttribute('data-lien-next-up-head-paper')).toBe('affidavit')
-    // A group that names no paper: the rows with no bin, and the reminders.
-    const other = [...document.querySelectorAll('[data-lien-next-up-group]')].find((g) => g.textContent!.includes('Other lien papers')) as HTMLElement
-    expect(other.querySelector('[data-lien-next-up-head-paper]')!.textContent).toBe('Retainage')
-    expect(paperOf('[data-lien-next-up-group="reminders"]')!.textContent).toBe('Monthly notices')
-    // Later holds papers of more than one kind in this list's order of bins: its line already says which.
-    expect(paperOf('[data-lien-next-up-group="coming"]')).toBeNull()
-    // One type for every head: the over-head, each bin's and the groups that are not bins.
-    const heads = [...document.querySelectorAll('[data-lien-next-up-now-head], [data-lien-next-up-part-head], [data-lien-next-up-group-head]')] as HTMLElement[]
-    expect(heads.length).toBeGreaterThanOrEqual(6)
+    const affidavit = row({ key: 'affidavit:j9', kind: 'affidavit', jobId: 'j9', title: '1170 · ZZ Birch', sub: 'Affidavit to send', action: 'draft', button: 'Open the affidavit', target: { open: 'affidavits', jobId: 'j9' } })
+    draw({ rows: [...rows, retainage, reminder, affidavit] })
+    const paperOf = (section: string) => document.querySelector(`[data-lien-next-up-section="${section}"] [data-lien-next-up-head-paper]`)
+    // A section's name is shared by more than one paper: the head says which one this is.
+    expect(paperOf('print')!.textContent).toBe('Lien affidavits')
+    expect(paperOf('print')!.getAttribute('data-lien-next-up-head-paper')).toBe('affidavit')
+    expect(paperOf('answer')!.textContent).toBe('Retainage')
+    expect(paperOf('follow')!.textContent).toBe('Monthly notices')
+    expect(paperOf('waiting')!.textContent).toBe('Monthly notices')
+    // To send holds papers of more than one kind: each row says its own.
+    expect(paperOf('send')).toBeNull()
+    // One type for every head.
+    const heads = [...document.querySelectorAll('[data-lien-next-up-group-head]')] as HTMLElement[]
+    expect(heads).toHaveLength(5)
     for (const h of heads) expect([h.textContent, h.style.fontSize, h.style.fontWeight, h.style.textTransform, h.style.letterSpacing]).toEqual([h.textContent, '0.8125rem', '700', '', ''])
     // The head's own words are as they were.
-    expect((document.querySelector('[data-lien-next-up-bin="notice:awaiting"] h4') as HTMLElement).textContent).toBe('Awaiting Master approval · 1 notice · waiting on Malachi')
+    expect((document.querySelector('[data-lien-next-up-section="waiting"] h3') as HTMLElement).textContent).toBe('Waiting on someone else · 1 paper')
   })
 
-  it('the reminder press sits on the bin whose papers wait on the leader, and the print door is the fold’s, not a head’s', () => {
-    const onPress = vi.fn()
-    draw({ remind: { button: 'Remind Malachi of 1 paper', dead: false, onPress }, trackPress: { button: 'Print 3 for notarization ›', onPress: vi.fn() } })
-    const waiting = document.querySelector('[data-lien-next-up-bin="notice:awaiting"]') as HTMLElement
-    fireEvent.click(within(waiting).getByRole('button', { name: 'Remind Malachi of 1 paper' }))
-    expect(onPress).toHaveBeenCalledTimes(1)
-    expect(document.querySelectorAll('[data-lien-next-up-remind]')).toHaveLength(1)
-    expect(document.querySelector('[data-lien-next-up-track-press]')).toBeNull()
-  })
-
-  it('everything due later waits under one line, folded; a press, a find or a pressed bin opens it', () => {
-    const view = draw()
-    const later = screen.getByRole('region', { name: 'Later' })
-    expect(later.textContent).toContain('Later · 1 paper')
-    expect(later.querySelector('[data-lien-next-up-later]')!.textContent).toContain('To send for Master approval, notices 1')
-    expect(later.querySelector('[data-lien-next-up-row]')).toBeNull()
-    fireEvent.click(within(later).getByRole('button', { name: '▸ Show the 1' }))
-    expect(later.querySelector('[data-lien-next-up-row="notice:j6"]')).toBeTruthy()
-    // Later holds rows of many bins, so each keeps its bin's name.
-    expect(later.querySelector('[data-lien-next-up-row="notice:j6"] [data-lien-next-up-stage]')!.textContent).toBe('To send for Master approval')
-    fireEvent.click(within(later).getByRole('button', { name: '▾ Hide them' }))
-    expect(later.querySelector('[data-lien-next-up-row]')).toBeNull()
-    view.unmount()
-    draw({ byBin: { binFor, folds, narrowed: true } })
-    expect(screen.getByRole('region', { name: 'Later' }).querySelector('[data-lien-next-up-row="notice:j6"]')).toBeTruthy()
-    expect(document.querySelector('[data-lien-next-up-later-press]')).toBeNull()
-  })
-
-  it('a row with nothing else to say keeps its bin’s name under the bin’s head, since the name opens its card', () => {
+  it('a row with nothing else to say keeps its stage’s name, since the name opens its card', () => {
     render(<LienDeskNextUp rows={[ready('j3', '1024 · ZZ Marlow, main house')]} loading={false} isMobile={false} onAct={vi.fn()} stageFor={(r) => binFor(r)?.label ?? null} byBin={{ binFor }} />)
     expect(document.querySelector('[data-lien-next-up-row="affidavit:j3"] [data-lien-next-up-stage]')!.textContent).toBe('Ready to file')
   })
 
-  it('with nothing due now, Later is open: the list is never one folded line', () => {
-    render(<LienDeskNextUp rows={[rows[5]!]} loading={false} isMobile={false} onAct={vi.fn()} byBin={{ binFor }} />)
-    expect(document.querySelector('[data-lien-next-up-now-head]')).toBeNull()
-    expect(document.querySelector('[data-lien-next-up-row="notice:j6"]')).toBeTruthy()
-  })
-
-  it('a phone keeps its list by the day, and a desk that hands over no bins keeps the list as it was', () => {
+  it('a phone folds nothing, and a desk that hands over no bins folds nothing', () => {
     const phone = draw({ isMobile: true })
-    expect(document.querySelector('[data-lien-next-up-bin]')).toBeNull()
     expect(document.querySelectorAll('[data-lien-next-up-row^="affidavit:"]')).toHaveLength(3)
     phone.unmount()
     draw({ byBin: null })
-    expect(document.querySelector('[data-lien-next-up-bin]')).toBeNull()
     expect(document.querySelector('[data-lien-next-up-row^="fold:"]')).toBeNull()
   })
 })
@@ -1098,7 +965,7 @@ describe('LienDeskNextUp · the chip says the paper in plain words (v2.9335, pun
   it('a phone’s row that says its sentence leaves its dots off, so the chip and the money share a line', () => {
     const why = `The notice for ${val('months', 'September 2026')} is drafted. Send it for approval.`
     const rows = [row({ why }), row({ key: 'notice:j9', jobId: 'j9', title: '709 · ZZ Test Hazel Yard' })]
-    render(<LienDeskNextUp rows={rows} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 2850} />)
+    render(<LienDeskNextUp rows={rows} loading={false} isMobile onAct={vi.fn()} amountFor={() => 2850} />)
     const said = document.querySelector('[data-lien-next-up-row="notice:j1"]') as HTMLElement
     const meta = said.querySelector('[data-lien-next-up-meta]') as HTMLElement
     expect(within(meta).queryByTestId('lien-step-mark')).toBeNull()
@@ -1127,7 +994,7 @@ describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list 
 
   it('a computer: the band leads, ringed, with today’s row first, and no lifted row is drawn again below', () => {
     const onAct = vi.fn()
-    render(<LienDeskNextUp rows={[later, passed, theirs, today]} loading={false} isMobile={false} byAct onAct={onAct} amountFor={(r) => (r.jobId === 'j6' ? 9870 : r.jobId === 'j7' ? 1310 : 500)} />)
+    render(<LienDeskNextUp rows={[later, passed, theirs, today]} loading={false} isMobile={false} onAct={onAct} amountFor={(r) => (r.jobId === 'j6' ? 9870 : r.jobId === 'j7' ? 1310 : 500)} />)
     expect(sectionsOf()).toEqual(['start', 'send', 'waiting'])
     const band = document.querySelector('[data-lien-next-up-section="start"]') as HTMLElement
     expect(band.getAttribute('aria-label')).toBe('Start here')
@@ -1148,7 +1015,7 @@ describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list 
   })
 
   it('a phone: the band is the first group, with the same rows and its one line', () => {
-    render(<LienDeskNextUp rows={[later, passed, theirs, today]} loading={false} isMobile byAct onAct={vi.fn()} amountFor={() => 500} />)
+    render(<LienDeskNextUp rows={[later, passed, theirs, today]} loading={false} isMobile onAct={vi.fn()} amountFor={() => 500} />)
     expect(sectionsOf()).toEqual(['start', 'send', 'waiting'])
     const band = document.querySelector('[data-lien-phone-group="start"]') as HTMLElement
     expect(band.querySelector('h3')!.textContent).toContain('Start here · 2')
@@ -1159,12 +1026,9 @@ describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list 
     expect(document.querySelectorAll('[data-lien-next-up-row]')).toHaveLength(4)
   })
 
-  it('no band when no row this login can move is due today or past its day, and none on a list drawn without the sections', () => {
-    const calm = render(<LienDeskNextUp rows={[later, theirs]} loading={false} isMobile={false} byAct onAct={vi.fn()} />)
+  it('no band when no row this login can move is due today or past its day', () => {
+    render(<LienDeskNextUp rows={[later, theirs]} loading={false} isMobile={false} onAct={vi.fn()} />)
     expect(sectionsOf()).toEqual(['send', 'waiting'])
-    calm.unmount()
-    render(<LienDeskNextUp rows={[later, passed, today]} loading={false} isMobile={false} onAct={vi.fn()} />)
-    expect(document.querySelector('[data-lien-next-up-section="start"]')).toBeNull()
   })
 
   it('lifts a stack as one row: three affidavits ready to file, the first lien day among them today', () => {
@@ -1172,7 +1036,7 @@ describe('LienDeskNextUp · Start here, above the sections (v2.9343, punch list 
     const aff = (id: string, dueOn: string, daysLeft: number) => row({ key: `affidavit:${id}`, kind: 'affidavit', jobId: id, title: `7${id} · ZZ Test ${id}`, sub: 'Approved · ready to file', dueOn, daysLeft, action: 'file_affidavit', button: 'File the affidavit', target: { open: 'affidavits', jobId: id } })
     const three = [aff('a', '2026-10-20', 15), aff('b', '2026-10-05', 0), aff('c', '2026-10-20', 15)]
     const folds = [{ bin: bin.key, action: 'file_affidavit' as const, title: (n: number) => `${n} affidavits approved and ready to file`, sub: 'One stack for the notary, then the county clerk.', button: 'Print 3 for notarization ›', target: { open: 'affidavit_pile' as const, pile: 'ready' as const } }]
-    render(<LienDeskNextUp rows={[later, ...three]} loading={false} isMobile={false} byAct onAct={vi.fn()} byBin={{ binFor: (r) => (r.kind === 'affidavit' ? bin : null), folds }} />)
+    render(<LienDeskNextUp rows={[later, ...three]} loading={false} isMobile={false} onAct={vi.fn()} byBin={{ binFor: (r) => (r.kind === 'affidavit' ? bin : null), folds }} />)
     const band = document.querySelector('[data-lien-next-up-section="start"]') as HTMLElement
     // The stack is one act, and its first day is today: the whole of it is where to start.
     expect(band.querySelector('h3')!.textContent).toBe('Start here · 1 stack')
@@ -1189,7 +1053,7 @@ describe('LienDeskNextUp · a job’s open amount once (card #479, the owner’s
     const bin = { key: 'affidavit:filed', label: 'Filed', kind: 'affidavit' as const, order: 12 }
     const lien = (key: string, dueOn: string) => row({ key, kind: 'affidavit', jobId: 'j6', title: '706 · ZZ Test Alder Court', sub: 'Filed · copies to mail', dueOn, daysLeft: 20, group: 'coming', action: 'record_service', serveStage: 'print', button: 'Print the copies to mail', target: { open: 'affidavits', jobId: 'j6' } })
     const folds = [{ bin: bin.key, action: 'record_service' as const, title: (n: number) => `${n} filed liens owe their copies`, sub: 'One stack for the mail, then each mail number.', button: 'Print 2 to mail ›', target: { open: 'serve_copies' as const } }]
-    render(<LienDeskNextUp rows={[lien('affidavit:j6', '2026-10-25'), lien('affidavit:j6:second', '2026-10-28')]} loading={false} isMobile={false} byAct onAct={vi.fn()} amountFor={() => 2850} byBin={{ binFor: () => bin, folds }} />)
+    render(<LienDeskNextUp rows={[lien('affidavit:j6', '2026-10-25'), lien('affidavit:j6:second', '2026-10-28')]} loading={false} isMobile={false} onAct={vi.fn()} amountFor={() => 2850} byBin={{ binFor: () => bin, folds }} />)
     const stack = document.querySelector('[data-lien-next-up-row="fold:affidavit:filed:record_service"]') as HTMLElement
     // Two liens, one debt: never $5,700.
     expect(stack.querySelector('[data-lien-next-up-amount]')!.textContent).toBe('$2,850')
@@ -1272,11 +1136,6 @@ describe('LienDeskNextUp · the same rows by the day (v2.9337, punch list #460, 
     expect(onAct.mock.calls[1]![0].key).toBe('release:r1')
   })
 
-  it('by the day wins over by what you do, so Date never draws To do’s sections', () => {
-    render(<LienDeskNextUp rows={list} loading={false} isMobile={false} byAct byDate onAct={vi.fn()} />)
-    expect(sections()).toEqual(['start', 'today', 'next', 'none'])
-  })
-
   it('a phone reads the band, then the same days in its two columns, each row with its sentence and no dots', () => {
     render(<LienDeskNextUp rows={list} loading={false} isMobile byDate onAct={vi.fn()} amountFor={() => 1200} />)
     expect([...document.querySelectorAll('[data-lien-phone-group]')].map((s) => s.getAttribute('data-lien-phone-group'))).toEqual(['start', 'date:today', 'date:next', 'date:none'])
@@ -1304,7 +1163,7 @@ describe('LienDeskNextUp · no dots on a computer’s row that says its sentence
   const rowOf = (key: string) => document.querySelector(`[data-lien-next-up-row="${key}"]`) as HTMLElement
 
   it('a row with no bin reads its sentence then Steps, which opens the card its dots opened', () => {
-    render(<LienDeskNextUp rows={[said, plain]} loading={false} isMobile={false} byAct onAct={vi.fn()} />)
+    render(<LienDeskNextUp rows={[said, plain]} loading={false} isMobile={false} onAct={vi.fn()} />)
     const drawn = rowOf('retainage:j5')
     expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
     const sentence = drawn.querySelector('[data-lien-next-up-why]') as HTMLElement
@@ -1323,7 +1182,7 @@ describe('LienDeskNextUp · no dots on a computer’s row that says its sentence
 
   it('a stack of printed notices reads Steps too, and a fold of papers still has none', () => {
     const run = row({ key: 'run:printed', jobId: null, gcId: null, title: '6 notices printed', sub: 'Printed, not mailed', action: 'record_mailing', button: 'Enter 6 mail numbers', target: { open: 'run', gcId: null }, why: `${val('count', '6 notices')} are printed and no mail number is on record.`, jobs: [{ jobId: 'j8', title: '9008 · ZZ Test Garnet Lane', dueOn: '2026-10-09' }, { jobId: 'j9', title: '9009 · ZZ Test Hazel Yard', dueOn: '2026-10-09' }] })
-    render(<LienDeskNextUp rows={[run]} loading={false} isMobile={false} byAct onAct={vi.fn()} />)
+    render(<LienDeskNextUp rows={[run]} loading={false} isMobile={false} onAct={vi.fn()} />)
     const drawn = rowOf('run:printed')
     expect(within(drawn).queryByTestId('lien-step-mark')).toBeNull()
     expect(drawn.querySelector('[data-lien-next-up-stage]')!.textContent).toBe('Steps')
