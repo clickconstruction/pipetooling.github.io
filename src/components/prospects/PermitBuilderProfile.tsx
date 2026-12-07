@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { useBuilderAskFor } from '../../hooks/useBuilderAskFor'
 import { byWordWords } from '../../lib/research/builderAnswers'
 import { callPressLabel } from '../../lib/research/builderCall'
+import { lastCallLine, type BuilderCalls } from '../../lib/research/builderLastCall'
+import { loadBuilderCalls } from '../../lib/research/builderLastCallIo'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import {
   TIE_WORDS,
@@ -36,6 +38,7 @@ import { FilerAlsoFiles } from './FilerAlsoFiles'
  * A company's profile (punch list #465, step 2): everything the Permits tab holds about one name, on one page
  * with an address of its own. The name with its chips and the other spellings it files under, four numbers,
  * the jobs it has open now with where each stands with us, who to ask for, who it uses and us and them.
+ * Us and them says whether we ever called them, from the calls logged on a lead of this name (`builderLastCall.ts`).
  *
  * It opens from a name on Builders, over every city the name files in. Its mark, its kind and its ties to a
  * customer are still set on the builder's sheet, which the page opens. The rules are `builderProfile.ts`.
@@ -98,6 +101,21 @@ export function PermitBuilderProfile({
   }, [read, tries, readAgain])
 
   const { askFor, checkingId, checkFact } = useBuilderAskFor(row.key, name, undefined, readAgain)
+
+  // Whether we ever called them, from the leads of this name. Undefined until read, null for a reader who may not read leads.
+  const [calls, setCalls] = useState<BuilderCalls | null | undefined>(undefined)
+  const [callsError, setCallsError] = useState<string | null>(null)
+  useEffect(() => {
+    let live = true
+    setCallsError(null)
+    loadBuilderCalls(name)
+      .then((read) => live && setCalls(read))
+      // A read after a saved call that fails keeps the line the page already drew.
+      .catch((e) => live && setCallsError(formatErrorMessage(e)))
+    return () => {
+      live = false
+    }
+  }, [name, tries, readAgain])
 
   const jobs = useMemo(() => (permits ? openJobs(permits, todayYmd) : []), [permits, todayYmd])
   // The row is Builders' own count, which reads history too: the plumbing permits the page does not hold come from it (finding 895).
@@ -249,6 +267,14 @@ export function PermitBuilderProfile({
                       ))}
                       {byWord ? '.' : ' by a person’s word.'}
                     </div>
+                  )}
+                  {/* *Never called*, or the last call logged on a lead of this name (punch list #465, step 3's leftover). */}
+                  {calls ? (
+                    <div data-profile-last-call="">
+                      <ValueSentence text={lastCallLine(calls, todayYmd, calls.last?.created_by ? (ground?.people.get(calls.last.created_by) ?? null) : null)} />
+                    </div>
+                  ) : (
+                    callsError && <div style={muted}>Their calls could not be read: {callsError}</div>
                   )}
                   <div>
                     <ValueSentence text={markLine(row)} />

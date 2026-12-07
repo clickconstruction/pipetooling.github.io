@@ -14,9 +14,11 @@ import type { ResearchPermitRow } from '../../lib/research/permitResearch'
 const research = vi.hoisted(() => ({ loadBuilderStanding: vi.fn() }))
 const marketIo = vi.hoisted(() => ({ loadBuilderLookupOf: vi.fn(), recordLookupCheck: vi.fn() }))
 const callIo = vi.hoisted(() => ({ builderCallWriters: vi.fn() }))
+const lastCallIo = vi.hoisted(() => ({ loadBuilderCalls: vi.fn() }))
 vi.mock('../../lib/research/permitResearchIo', () => research)
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 vi.mock('../../lib/research/builderCallIo', () => callIo)
+vi.mock('../../lib/research/builderLastCallIo', () => lastCallIo)
 
 import { PermitBuilderProfile } from './PermitBuilderProfile'
 
@@ -60,6 +62,7 @@ beforeEach(() => {
   marketIo.recordLookupCheck.mockReset().mockResolvedValue(undefined)
   writers = fakes()
   callIo.builderCallWriters.mockReset().mockImplementation(() => writers)
+  lastCallIo.loadBuilderCalls.mockReset().mockResolvedValue({ leads: 0, calls: 0, last: null })
   onCalled.mockReset()
 })
 afterEach(() => cleanup())
@@ -185,5 +188,47 @@ describe('One call, every job (punch list #465, step 3)', () => {
     research.loadBuilderStanding.mockResolvedValue([JOBS[0]!])
     draw(true)
     expect(await screen.findByRole('button', { name: 'Call about their job' })).toBeTruthy()
+  })
+})
+
+describe('Us and them says whether we ever called (punch list #465, step 3’s leftover)', () => {
+  const lastCall = () => document.querySelector('[data-profile-last-call]')?.textContent ?? null
+
+  it('says Never called for a company with no lead, read by the name on the page', async () => {
+    draw()
+    await waitFor(() => expect(lastCall()).toBe('Never called.'))
+    expect(lastCallIo.loadBuilderCalls).toHaveBeenCalledWith('Sable Creek Construction')
+  })
+
+  it('says the last call and how many were logged', async () => {
+    lastCallIo.loadBuilderCalls.mockResolvedValue({ leads: 1, calls: 2, last: { interaction_type: 'answered', created_at: '2026-11-04T16:20:00Z', created_by: 'u9' } })
+    draw()
+    await waitFor(() => expect(lastCall()).toBe('Last called Nov 4: they answered. 2 calls logged.'))
+  })
+
+  it('draws no line for a reader who may not read leads', async () => {
+    lastCallIo.loadBuilderCalls.mockResolvedValue(null)
+    draw()
+    await waitFor(() => expect(document.querySelector('[data-profile-tile="open"]')).not.toBeNull())
+    await waitFor(() => expect(lastCallIo.loadBuilderCalls).toHaveBeenCalled())
+    expect(lastCall()).toBeNull()
+    expect(screen.queryByText(/Never called/)).toBeNull()
+  })
+
+  it('says why when the calls cannot be read, and never says Never called', async () => {
+    lastCallIo.loadBuilderCalls.mockRejectedValue(new Error('Could not read their leads: no signal'))
+    draw()
+    expect(await screen.findByText(/Their calls could not be read: Could not read their leads: no signal/)).toBeTruthy()
+    expect(lastCall()).toBeNull()
+  })
+
+  it('reads the calls again after a call is saved on the page', async () => {
+    draw()
+    const card = await openCall()
+    await waitFor(() => expect(lastCallIo.loadBuilderCalls).toHaveBeenCalledTimes(1))
+    lastCallIo.loadBuilderCalls.mockResolvedValue({ leads: 1, calls: 1, last: { interaction_type: 'answered', created_at: '2026-11-11T16:20:00Z', created_by: 'u1' } })
+    fireEvent.click(answers(card, 'skim').getByRole('button', { name: 'Open to us' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Save the call and 1 answer' }))
+    await waitFor(() => expect(lastCall()).toBe('Last called Nov 11: they answered.'))
   })
 })

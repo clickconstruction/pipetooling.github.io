@@ -196,6 +196,7 @@
     "../supabase/functions/_shared/jobMaterialsCostLines.ts",
     "../supabase/functions/_shared/jobProfitSummary.ts",
     "../supabase/functions/_shared/jobSubLaborInputs.ts",
+    "../supabase/functions/_shared/jobTeam.ts",
     "../supabase/functions/_shared/jobWatchersCore.ts",
     "../supabase/functions/_shared/keptPlans.ts",
     "../supabase/functions/_shared/laborJobPersonMatch.ts",
