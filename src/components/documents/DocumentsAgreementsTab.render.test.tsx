@@ -50,7 +50,7 @@ const io = vi.hoisted(() => ({
   /** Who is signed in. The office's assistant unless a test says otherwise. */
   role: 'assistant' as string,
   takeBacks: [] as string[],
-  /** How many times *Documents you uploaded* was read. */
+  /** How many times *Uploaded documents* was read. */
   uploadReads: 0,
   takeBackOutcome: { kind: 'taken' } as { kind: string },
   takeBackFail: null as null | Error,
@@ -704,7 +704,7 @@ describe('DocumentsAgreementsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Take back the paper' }))
     expect(await screen.findByText('Mutual secrecy agreement was taken back from Tallgrass Supply Co. Its signing link no longer works.')).toBeTruthy()
     expect(io.takeBacks).toEqual(['p1'])
-    // Documents you uploaded counts the papers out on each document, so it reads again too (finding 984).
+    // Uploaded documents counts the papers out on each document, so it reads again too (finding 984).
     await waitFor(() => expect(io.uploadReads).toBe(uploadReadsBefore + 1))
     await waitFor(() => expect(io.asks.length).toBe(before + 1))
   })
@@ -844,7 +844,7 @@ describe('DocumentsAgreementsTab', () => {
     io.role = 'assistant'
     io.uploaded = [{ id: 'f1', name: 'Site access agreement', status: 'draft', doc_type: 'agreement', page_count: 1, created_at: '2026-11-28T18:00:00Z', schema: { version: 1, pages: [{ width: 612, height: 792 }], boxes: [], groups: [], oneOfs: [], upload: { file: 'a.pdf', kind: 'pdf' } } }]
     const second = renderWithProviders(<DocumentsAgreementsTab />)
-    expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'Uploaded documents' })).toBeTruthy()
     second.unmount()
     io.role = 'estimator'
     const third = renderWithProviders(<DocumentsAgreementsTab />)

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Documents → Agreements, Documents you uploaded (punch list #453): the list draws nothing while it holds nothing; a
+ * Documents → Agreements, Uploaded documents (punch list #453): the list draws nothing while it holds nothing; a
  * draft says what holds it and its Send to… is dead; a document ready to go is kept as a paper on the way to Send a
  * paper; a kept one hands its name straight on; a draft nobody was sent is deleted after a confirm that names the act;
  * a read that fails says why with Retry. Every name here is made up.
@@ -100,8 +100,8 @@ describe('UploadedDocumentsList', () => {
 
   it('lists each document newest first with its facts and where it stands, open while one still needs the office', async () => {
     draw()
-    const list = await screen.findByRole('region', { name: 'Documents you uploaded' })
-    expect(within(list).getByRole('button', { name: /Documents you uploaded/ }).getAttribute('aria-expanded')).toBe('true')
+    const list = await screen.findByRole('region', { name: 'Uploaded documents' })
+    expect(within(list).getByRole('button', { name: /Uploaded documents/ }).getAttribute('aria-expanded')).toBe('true')
     expect([...list.querySelectorAll('[data-uploaded]')].map((li) => li.getAttribute('data-uploaded'))).toEqual(['ready', 'draft', 'kept'])
     expect(line('ready').getByText('Ready to send')).toBeTruthy()
     expect(document.querySelector('[data-uploaded="ready"]')?.textContent).toContain('1 page, 2 places to fill in, uploaded Nov 28')
@@ -113,7 +113,7 @@ describe('UploadedDocumentsList', () => {
 
   it('a draft with nothing marked says what holds it, and its Send to… is dead', async () => {
     draw()
-    await screen.findByRole('region', { name: 'Documents you uploaded' })
+    await screen.findByRole('region', { name: 'Uploaded documents' })
     expect(document.querySelector('[data-uploaded="draft"] [data-hold]')?.textContent).toBe('You have marked no place. There is nothing for them to fill in.')
     expect((line('draft').getByRole('button', { name: 'Send to…' }) as HTMLButtonElement).disabled).toBe(true)
     expect((line('ready').getByRole('button', { name: 'Send to…' }) as HTMLButtonElement).disabled).toBe(false)
@@ -121,14 +121,14 @@ describe('UploadedDocumentsList', () => {
 
   it('Open hands the document to the window', async () => {
     draw()
-    await screen.findByRole('region', { name: 'Documents you uploaded' })
+    await screen.findByRole('region', { name: 'Uploaded documents' })
     fireEvent.click(line('draft').getByRole('button', { name: 'Open' }))
     expect(seen.opened).toEqual(['draft'])
   })
 
   it('Send to… on a kept document starts Send a paper on its name, and keeps nothing again', async () => {
     draw()
-    await screen.findByRole('region', { name: 'Documents you uploaded' })
+    await screen.findByRole('region', { name: 'Uploaded documents' })
     fireEvent.click(line('kept').getByRole('button', { name: 'Send to…' }))
     expect(seen.sent).toEqual(['Vendor information sheet'])
     expect(io.keeps).toEqual([])
@@ -136,7 +136,7 @@ describe('UploadedDocumentsList', () => {
 
   it('Send to… on a draft that passes keeps it as a paper first, then starts Send a paper, and reads again', async () => {
     draw()
-    await screen.findByRole('region', { name: 'Documents you uploaded' })
+    await screen.findByRole('region', { name: 'Uploaded documents' })
     fireEvent.click(line('ready').getByRole('button', { name: 'Send to…' }))
     await waitFor(() => expect(seen.sent).toEqual(['Site access agreement']))
     expect(io.keeps).toEqual(['ready'])
@@ -147,7 +147,7 @@ describe('UploadedDocumentsList', () => {
   it('a keep that fails says its reason and sends nothing', async () => {
     io.keepFail = { message: 'new row violates row-level security policy' }
     draw()
-    await screen.findByRole('region', { name: 'Documents you uploaded' })
+    await screen.findByRole('region', { name: 'Uploaded documents' })
     fireEvent.click(line('ready').getByRole('button', { name: 'Send to…' }))
     expect(await screen.findByText(/row-level security/)).toBeTruthy()
     expect(seen.sent).toEqual([])
@@ -155,7 +155,7 @@ describe('UploadedDocumentsList', () => {
 
   it('only a draft nobody was sent carries Delete…, which asks first and names the act', async () => {
     draw()
-    await screen.findByRole('region', { name: 'Documents you uploaded' })
+    await screen.findByRole('region', { name: 'Uploaded documents' })
     expect(line('kept').queryByRole('button', { name: 'Delete…' })).toBeNull()
     fireEvent.click(line('draft').getByRole('button', { name: 'Delete…' }))
     expect(await screen.findByText('Delete Crane day sign-off?')).toBeTruthy()
@@ -169,8 +169,8 @@ describe('UploadedDocumentsList', () => {
   it('folds shut and open on its head, and stays shut by itself once every document is out', async () => {
     io.rows = [(io.rows as Row[])[2]!]
     draw()
-    const list = await screen.findByRole('region', { name: 'Documents you uploaded' })
-    const head = within(list).getByRole('button', { name: /Documents you uploaded/ })
+    const list = await screen.findByRole('region', { name: 'Uploaded documents' })
+    const head = within(list).getByRole('button', { name: /Uploaded documents/ })
     expect(head.getAttribute('aria-expanded')).toBe('false')
     expect(list.querySelector('[data-uploaded]')).toBeNull()
     fireEvent.click(head)
@@ -184,7 +184,7 @@ describe('UploadedDocumentsList', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('permission denied')
     io.fail = null
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(await screen.findByRole('region', { name: 'Documents you uploaded' })).toBeTruthy()
+    expect(await screen.findByRole('region', { name: 'Uploaded documents' })).toBeTruthy()
   })
 
   it('reads again when the tab says a document changed', async () => {

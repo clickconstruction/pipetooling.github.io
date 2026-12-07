@@ -433,7 +433,7 @@ export function DocumentsAgreementsTab({
   }, [rows])
 
   const retry = useCallback(() => setTries((n) => n + 1), [])
-  // A paper made by the send press, or one taken back: the list reads again, and so does *Documents you uploaded*, whose line counts the
+  // A paper made by the send press, or one taken back: the list reads again, and so does *Uploaded documents*, whose line counts the
   // papers out on each document (finding 981).
   const paperSent = useCallback(() => {
     setTries((n) => n + 1)
@@ -603,7 +603,7 @@ export function DocumentsAgreementsTab({
       const outcome = takeBackHolder(row.kind) === 'company' ? await takeBackCompanyPaper(row.source_id) : await takeBackPartyPaper(row.source_id)
       const told = takeBackOutcomeWords(outcome, row, verdict.sent)
       showToast(told.words, told.tone)
-      // *Documents you uploaded* counts the papers out on each document, so it reads again too (finding 984).
+      // *Uploaded documents* counts the papers out on each document, so it reads again too (finding 984).
       paperSent()
     } catch (e) {
       showToast(formatErrorMessage(e, 'The paper was not taken back.'), 'error')

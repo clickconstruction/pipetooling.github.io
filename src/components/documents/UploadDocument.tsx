@@ -213,7 +213,7 @@ export function UploadDocument({
 
   function leave(row: FormTemplateRow) {
     setKept(null)
-    showToast(`${row.name} is kept. Open it again from Documents you uploaded.`, 'success')
+    showToast(`${row.name} is kept. Open it again from Uploaded documents.`, 'success')
     onChanged?.()
   }
 
