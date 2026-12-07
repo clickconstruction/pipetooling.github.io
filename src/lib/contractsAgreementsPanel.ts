@@ -1,5 +1,6 @@
 import { countedLabel } from './batchWords'
 import { formatAppliedVersionPlainDate, isoToPlainDateInAppTz } from './personContractAppliedDate'
+import { isHandedOut } from './contracts/packetHandOut'
 
 /**
  * Document-centric aggregation for the Contracts Agreements panel (v2.1407):
@@ -74,17 +75,25 @@ export function agreementComplianceState(row: PersonDocInput | null): AgreementC
 
 export function buildAgreementSummaries(input: {
   templates: ReadonlyArray<{ id: string; name: string }>
-  templateDocuments: ReadonlyArray<{ template_id: string; document_name: string }>
+  /** `tags` is where the template shelf's tag lives: a template is not handed out with its packet (punch list #459). */
+  templateDocuments: ReadonlyArray<{ template_id: string; document_name: string; tags?: ReadonlyArray<string> | null }>
   assignments: ReadonlyArray<{ person_name: string; template_id: string }>
   personDocuments: ReadonlyArray<PersonDocInput>
 }): AgreementSummary[] {
   const templateNameById = new Map(input.templates.map((t) => [t.id, t.name]))
 
   const templatesByDoc = new Map<string, Set<string>>()
+  // The packets that hand the paper to the people who have them. A template keeps its card and its packets' names,
+  // and nobody is assigned it by a packet: only someone who holds a copy of their own is on its card.
+  const handingByDoc = new Map<string, Set<string>>()
   for (const td of input.templateDocuments) {
     const set = templatesByDoc.get(td.document_name) ?? new Set<string>()
     set.add(td.template_id)
     templatesByDoc.set(td.document_name, set)
+    if (!isHandedOut(td)) continue
+    const handing = handingByDoc.get(td.document_name) ?? new Set<string>()
+    handing.add(td.template_id)
+    handingByDoc.set(td.document_name, handing)
   }
 
   const assigneesByTemplate = new Map<string, Set<string>>()
@@ -109,7 +118,7 @@ export function buildAgreementSummaries(input: {
   for (const documentName of docNames) {
     const templateIds = [...(templatesByDoc.get(documentName) ?? [])]
     const assigned = new Set<string>()
-    for (const tid of templateIds) {
+    for (const tid of handingByDoc.get(documentName) ?? []) {
       for (const person of assigneesByTemplate.get(tid) ?? []) assigned.add(person)
     }
     const byPerson = personDocsByDoc.get(documentName) ?? new Map<string, PersonDocInput[]>()

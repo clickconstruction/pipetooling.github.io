@@ -43,8 +43,11 @@ export function packetStats(input: {
 }
 
 export type PacketSaveConsequence = {
-  /** Doc name → assigned people who have NO copy of it yet (an unsent copy will be created). */
-  addedDocs: { documentName: string; peopleNeedingCopy: number }[]
+  /**
+   * Doc name → assigned people who have NO copy of it yet (an unsent copy will be created). `keptBack` marks a
+   * template (punch list #459): it joins the packet and nobody is handed a copy, so its count is 0.
+   */
+  addedDocs: { documentName: string; peopleNeedingCopy: number; keptBack: boolean }[]
   removedDocs: string[]
   assigneeCount: number
 }
@@ -61,6 +64,8 @@ export function packetSaveConsequence(input: {
   currentDocNames: readonly string[]
   assignments: readonly PacketAssignment[]
   personDocuments: readonly PacketPersonDocument[]
+  /** The names kept on the template shelf (`keptBackNames`). Left out, every paper is handed out. */
+  keptBackNames?: readonly string[]
 }): PacketSaveConsequence {
   const current = new Set(input.currentDocNames)
   const checked = new Set(input.checkedDocNames)
@@ -75,14 +80,19 @@ export function packetSaveConsequence(input: {
     set.add(pd.document_name)
     docNamesByPerson.set(pd.person_name, set)
   }
-  const addedDocs: { documentName: string; peopleNeedingCopy: number }[] = []
+  const keptBack = new Set(input.keptBackNames ?? [])
+  const addedDocs: PacketSaveConsequence['addedDocs'] = []
   for (const documentName of input.checkedDocNames) {
     if (current.has(documentName)) continue
+    if (keptBack.has(documentName)) {
+      addedDocs.push({ documentName, peopleNeedingCopy: 0, keptBack: true })
+      continue
+    }
     let needing = 0
     for (const person of assignees) {
       if (!docNamesByPerson.get(person)?.has(documentName)) needing++
     }
-    addedDocs.push({ documentName, peopleNeedingCopy: needing })
+    addedDocs.push({ documentName, peopleNeedingCopy: needing, keptBack: false })
   }
   const removedDocs = input.currentDocNames.filter((n) => !checked.has(n))
   return { addedDocs, removedDocs, assigneeCount: assignees.size }

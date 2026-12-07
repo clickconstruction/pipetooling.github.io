@@ -7,6 +7,7 @@ import { useConfirmDialog } from '../../../contexts/ConfirmDialogContext'
 import type { PersonDeskViewer } from '../../../lib/people/personDeskGates'
 import { buildPaperworkLines, summarizePaperwork, type PaperworkDocInput, type PaperworkState } from '../../../lib/people/paperworkRollup'
 import { materializePacketForPerson, type PacketPersonDoc, type PacketTemplateDoc } from '../../../lib/people/materializePacket'
+import { assignAskWords, assignedWords, packetHandOut } from '../../../lib/contracts/packetHandOut'
 import { denverCalendarDayKey } from '../../../utils/dateUtils'
 import { BTN, BTN_BLUE, BTN_QUIET, Chip, DeskEmpty, DeskRow, DeskSection, LockTag, deskBtn, DESK_LINK_PRESS, DESK_PICK_FITS } from '../personDeskShared'
 import { SubDocumentAddForm } from '../../people/SubDocumentAddForm'
@@ -50,7 +51,7 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
           .select('id, person_name, person_id, document_name, status, signed_at, sent_at, expires_at, dashboard_prompt_after_clock_in, contract_lineage_id, lineage_version, signing_body_html, doc_type, form_template_id, office_completed_at')
           .or(orParts.join(',')),
         supabase.from('contract_templates').select('id, name').order('sequence_order'),
-        supabase.from('contract_template_documents').select('id, template_id, document_name, book_body_html, book_body_format, canonical_document_url'),
+        supabase.from('contract_template_documents').select('id, template_id, document_name, book_body_html, book_body_format, canonical_document_url, tags'),
         payName ? supabase.from('person_contract_assignments').select('template_id').eq('person_name', payName) : Promise.resolve({ data: [] }),
       ])
       if (cancelled) return
@@ -81,13 +82,15 @@ export function PersonDeskPaperworkSection({ payName, personId, viewer, changeKe
   async function assignPacket() {
     if (!payName || !pick) return
     const name = templates.find((t) => t.id === pick)?.name ?? 'packet'
-    const ok = await confirmDialog({ message: `Assign the ${name} packet to ${payName}? Its documents appear as unsent until you send them.`, confirmLabel: 'Assign' })
+    // A template the packet holds stays in the library (punch list #459): the ask says what the person gets.
+    const piles = packetHandOut(templateDocs, pick)
+    const ok = await confirmDialog({ message: assignAskWords(name, payName, { handed: piles.handed.length, kept: piles.kept.length }), confirmLabel: 'Assign' })
     if (!ok) return
     setBusy('assign')
     try {
       const personDocs: PacketPersonDoc[] = (docs ?? []).filter((d): d is DocRow & { person_name: string } => Boolean(d.person_name)).map((d) => ({ id: d.id, person_name: d.person_name, document_name: d.document_name, signing_body_html: d.signing_body_html, lineage_version: d.lineage_version ?? 1 }))
-      await materializePacketForPerson({ personName: payName, templateId: pick, templateDocs, personDocs })
-      showToast(`${name} assigned — send each document from Contracts`, 'success')
+      const did = await materializePacketForPerson({ personName: payName, templateId: pick, templateDocs, personDocs })
+      showToast(assignedWords(name, did), 'success')
       setPick('')
       onChanged()
     } catch (e) {
