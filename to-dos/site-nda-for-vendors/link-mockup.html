@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A link to a site's papers: mock-up (card #439)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9ecf2;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#111827;line-height:1.45}
+main{padding:24px;display:flex;flex-direction:column;gap:22px;max-width:1240px;margin:0 auto}
+h1{margin:0;font-size:26px}
+h2{margin:18px 0 0;font-size:21px}
+h3{margin:0 0 8px;font-size:15px;color:#374151}
+p{margin:0}
+.lead{font-size:15px;color:#374151;max-width:78ch}
+.note{background:#fff7e0;border:1px solid #f1d38a;border-radius:8px;padding:10px 12px;font-size:14px;max-width:78ch}
+.note.blue{background:#e8f0ff;border-color:#9db7f5}
+.row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0;max-width:100%}
+.board{overflow-x:auto;max-width:100%}
+.cap{font-size:13px;color:#4b5563;max-width:70ch}
+.cap b{color:#111827}
+.cap code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#e3e8f0;border-radius:4px;padding:1px 4px}
+
+/* the app, drawn */
+.app{background:#fff;border:1px solid #cfd6e2;border-radius:10px;overflow:hidden;font-size:14px;color:#111827}
+.app.desk{width:940px}
+.app.phone{width:375px}
+.addr{display:flex;align-items:center;gap:8px;background:#f1f3f7;border-bottom:1px solid #dde2ea;padding:7px 10px;font:12px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:#374151}
+.addr .lock{width:10px;height:10px;border-radius:2px;background:#9aa3b2;flex:none}
+.addr .u{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.addr mark,.url mark{background:#dbeafe;color:#1e3a8a;border-radius:3px;padding:0 2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #e3e8f0}
+.top .t{font-weight:700;font-size:16px}
+.who{font-size:12px;color:#4b5563;background:#eef1f6;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tabs{display:flex;gap:16px;padding:0 14px;border-bottom:1px solid #e3e8f0;font-size:13px;color:#4b5563;overflow:hidden}
+.tabs span{padding:8px 0;white-space:nowrap}
+.tabs .on{color:#111827;font-weight:700;border-bottom:2px solid #2563eb}
+.pills{display:flex;gap:6px;padding:8px 14px 0}
+.body{padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search{flex:1;min-width:140px;border:1px solid #cfd6e2;border-radius:6px;padding:7px 10px;color:#6b7280;font-size:13px}
+.ico{width:34px;height:34px;border:1px solid #cfd6e2;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;color:#374151;font-size:12px;font-weight:700;flex:none}
+.ico.on{border-color:#2563eb;color:#1d4ed8;background:#eff6ff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #cfd6e2;border-radius:999px;padding:3px 10px;font-size:12px;color:#374151;white-space:nowrap}
+.chip.on{background:#111827;color:#fff;border-color:#111827}
+.site{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;font-size:13px;color:#4b5563}
+.site b{color:#111827}
+.press{color:#1d4ed8;text-decoration:underline;font-weight:600;white-space:nowrap}
+.press.new{outline:2px solid #f59e0b;outline-offset:3px;border-radius:3px}
+.phone .press{display:inline-flex;align-items:center;min-height:44px}
+.said{font-size:13px;color:#166534;background:#e7f7ec;border:1px solid #9fd5b0;border-radius:6px;padding:7px 10px}
+.amber{font-size:13px;color:#7c4a03;background:#fff7e0;border:1px solid #f1d38a;border-radius:6px;padding:7px 10px}
+.list{border:1px solid #e3e8f0;border-radius:8px;overflow:hidden}
+.li{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 92px 74px;gap:10px;padding:8px 10px;border-top:1px solid #eef1f6;font-size:13px;align-items:center}
+.li:first-child{border-top:0;background:#f8fafc;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#5b6474}
+.phone .li{grid-template-columns:minmax(0,1fr) 84px}
+.phone .li .x{display:none}
+.st{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;justify-self:start;white-space:nowrap}
+.st.s{background:#dcfce7;color:#166534}
+.st.w{background:#fef3c7;color:#92400e}
+.tag{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;background:#fde8e8;color:#9b1c1c;white-space:nowrap}
+.count{font-size:12px;color:#6b7280}
+.center{padding:34px 22px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;max-width:520px}
+.center h4{margin:0;font-size:17px}
+.center p{font-size:14px;color:#374151}
+.btn{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:6px;background:#2563eb;color:#fff;font-weight:600;font-size:14px}
+.btn.grey{background:#fff;color:#111827;border:1px solid #cfd6e2}
+.field{border:1px solid #cfd6e2;border-radius:6px;padding:9px 10px;color:#9aa3b2;font-size:14px;width:100%}
+.skel{height:10px;border-radius:5px;background:#e5e9f0}
+
+/* the link, taken apart */
+.url{font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;background:#fff;border:1px solid #cfd6e2;border-radius:8px;padding:12px 14px;word-break:break-all}
+.parts{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:6px 16px;font-size:14px;max-width:78ch}
+.parts code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef1f6;border-radius:4px;padding:1px 5px}
+.bubble{background:#fff;border:1px solid #cfd6e2;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;max-width:420px}
+.bubble .l{color:#1d4ed8;text-decoration:underline;word-break:break-all}
+.never{display:flex;gap:6px;flex-wrap:wrap}
+.never span{font-size:12px;font-weight:700;background:#fde8e8;color:#9b1c1c;border-radius:999px;padding:3px 10px;text-decoration:line-through}
+
+/* the calls */
+table{border-collapse:collapse;width:100%;background:#fff;border:1px solid #cfd6e2;border-radius:8px;overflow:hidden;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:9px 12px;border-top:1px solid #e3e8f0}
+th{border-top:0;background:#f8fafc;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#5b6474}
+td.n{width:28px;font-weight:700;color:#5b6474}
+td .pick{display:inline-block;font-size:11px;font-weight:700;background:#dcfce7;color:#166534;border-radius:999px;padding:1px 8px;margin-right:6px}
+.tw{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+
+<h1>A link to a site’s papers: the mock-up</h1>
+<p class="lead">Card #439, <i>Left to do</i> 1. Asked on 2026-12-07 in the owner’s words: “Mock up the link”. A picked site on Documents → Signatures → Agreements, <b>Find by site…</b>, has no link someone can send today. The pick is kept in the browser tab alone, because a site’s address can be under a secrecy paper and an address in a link travels. This draws a link that carries the site’s id and never its address, and opens only for a signed-in person who may already read that site.</p>
+<p class="note"><b>Nothing here is built.</b> Every name, address, company and id on this page is made up. The app’s own address is drawn as <code>app.example.com</code>. Each call the drawing leaves open is in the table at the end, with a pick.</p>
+
+<h2>1 · Where the press sits, and what it is called</h2>
+<p class="lead">On the site’s own line over the list, beside <b>Clear the site</b>. It is called <b>Copy a link</b>. It shows only while a site is picked, to everyone who has the tab. The amber ring marks what is new.</p>
+
+<div class="row">
+  <div class="col">
+    <h3>1a · A site is picked, at a desk</h3>
+    <div class="board"><div class="app desk">
+      <div class="addr"><span class="lock"></span><span class="u">app.example.com/documents?tab=agreements</span></div>
+      <div class="top"><span class="t">Documents</span><span class="who">Pat Lee · office</span></div>
+      <div class="tabs"><span>Records</span><span class="on">Signatures</span><span>Photos &amp; maps</span><span>Company</span></div>
+      <div class="pills"><span class="chip on">Agreements</span><span class="chip">Sent copies</span></div>
+      <div class="body">
+        <div class="bar"><span class="search">Search agreements…</span><span class="ico on" title="Find by site…">site</span><span class="ico" title="Find by address…">addr</span><span class="ico">+</span></div>
+        <div class="chips"><span class="chip on">All</span><span class="chip">Jobs</span><span class="chip">People</span><span class="chip">Outside companies</span><span class="chip">Orders</span></div>
+        <p class="site"><span>Papers for the site at <b>118 Old Quarry Trl, Sampleton, TX</b>, and for its development <b>Old Quarry Ranch</b>.</span><span class="press">Clear the site</span><span class="press new">Copy a link</span></p>
+        <div class="list">
+          <div class="li"><span>Paper</span><span>With</span><span>State</span><span>Date</span></div>
+          <div class="li"><span>Site agreement</span><span>Sample Supply House</span><span class="st s">Signed</span><span>Dec 2</span></div>
+          <div class="li"><span>Site agreement</span><span>Northgate Pipe and Valve</span><span class="st w">Waiting</span><span>Dec 4</span></div>
+          <div class="li"><span>Subcontract</span><span>Lee Mechanical</span><span class="st s">Signed</span><span>Nov 20</span></div>
+        </div>
+        <span class="count">3 papers</span>
+      </div>
+    </div></div>
+  </div>
+  <div class="col">
+    <h3>1b · The same, on a phone</h3>
+    <div class="board"><div class="app phone">
+      <div class="top"><span class="t">Documents</span><span class="who">Pat Lee</span></div>
+      <div class="body">
+        <p class="site"><span>Papers for the site at <b>118 Old Quarry Trl, Sampleton, TX</b>, and for its development <b>Old Quarry Ranch</b>.</span><span class="press">Clear the site</span><span class="press new">Copy a link</span></p>
+        <div class="list">
+          <div class="li"><span>Paper</span><span>State</span></div>
+          <div class="li"><span>Site agreement<br><span class="count">Sample Supply House</span></span><span class="st s">Signed</span></div>
+          <div class="li"><span>Site agreement<br><span class="count">Northgate Pipe and Valve</span></span><span class="st w">Waiting</span></div>
+        </div>
+      </div>
+    </div></div>
+    <p class="cap">Both presses are 44 px tall on a phone and wrap under the line.</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col">
+    <h3>1c · After the press</h3>
+    <div class="board"><div class="app desk">
+      <div class="body">
+        <p class="site"><span>Papers for the site at <b>118 Old Quarry Trl, Sampleton, TX</b>, and for its development <b>Old Quarry Ranch</b>.</span><span class="press">Clear the site</span><span class="press">Copy a link</span></p>
+        <p class="said"><b>Link copied.</b> It holds no address and no name. It opens only for someone signed in who may read this site.</p>
+      </div>
+    </div></div>
+    <p class="cap">The words stay until the site is cleared or another press is made. If the browser refuses the clipboard, the line shows the link itself in a box to select, with the same two sentences.</p>
+  </div>
+</div>
+
+<h2>2 · What the link itself reads like</h2>
+<div class="col">
+  <p class="url">https://app.example.com/documents?tab=agreements&amp;site=<mark>k7q2m9x4t3hd</mark></p>
+  <div class="parts">
+    <span><code>/documents?tab=agreements</code></span><span>The page and the tab. Every Agreements link already starts so.</span>
+    <span><code>site=k7q2m9x4t3hd</code></span><span>The site’s id: twelve letters and digits made by chance. It is not made from the address, so nothing can be worked back out of it.</span>
+  </div>
+  <p class="lead">What the link never carries, in its address or in the page’s title:</p>
+  <div class="never"><span>the address</span><span>the cleaned address key</span><span>the development’s name</span><span>the code name</span><span>a company’s name</span><span>a job number</span></div>
+  <div class="row">
+    <div class="col">
+      <h3>2a · Pasted into a message</h3>
+      <div class="bubble">The papers for the site we spoke about:<br><span class="l">https://app.example.com/documents?tab=agreements&amp;site=k7q2m9x4t3hd</span></div>
+      <p class="cap">A message app that draws a preview shows the app’s own name and picture, as for any page of the app. No preview is made for a site.</p>
+    </div>
+    <div class="col">
+      <h3>2b · In the browser’s history</h3>
+      <div class="board"><div class="app" style="width:420px"><div class="body">
+        <span><b>Documents</b></span>
+        <span class="count" style="font-family:ui-monospace,Menlo,monospace;word-break:break-all">app.example.com/documents?tab=agreements&amp;site=k7q2m9x4t3hd</span>
+      </div></div></div>
+      <p class="cap">The history holds the id and the page’s plain title. A person who reads the history learns nothing of the site.</p>
+    </div>
+  </div>
+</div>
+
+<h2>3 · What each reader sees</h2>
+
+<div class="row">
+  <div class="col">
+    <h3>3a · Signed in, and may read the site</h3>
+    <div class="board"><div class="app desk">
+      <div class="addr"><span class="lock"></span><span class="u">app.example.com/documents?tab=agreements&amp;site=<mark>k7q2m9x4t3hd</mark></span></div>
+      <div class="top"><span class="t">Documents</span><span class="who">Rae Kim · estimator</span></div>
+      <div class="tabs"><span>Records</span><span class="on">Signatures</span><span>Photos &amp; maps</span></div>
+      <div class="pills"><span class="chip on">Agreements</span></div>
+      <div class="body">
+        <div class="chips"><span class="chip on">All</span><span class="chip">Outside companies</span><span class="chip">Orders</span></div>
+        <p class="site"><span>Papers for the site at <b>118 Old Quarry Trl, Sampleton, TX</b>, and for its development <b>Old Quarry Ranch</b>.</span><span class="press">Clear the site</span><span class="press">Copy a link</span></p>
+        <div class="list">
+          <div class="li"><span>Paper</span><span>With</span><span>State</span><span>Date</span></div>
+          <div class="li"><span>Site agreement</span><span>Sample Supply House</span><span class="st s">Signed</span><span>Dec 2</span></div>
+          <div class="li"><span>Site agreement</span><span>Northgate Pipe and Valve</span><span class="st w">Waiting</span><span>Dec 4</span></div>
+        </div>
+        <span class="count">2 papers</span>
+      </div>
+    </div></div>
+    <p class="cap">The tab opens with the site picked, as if the reader had pressed <b>Find by site…</b> and picked it. The reader’s own role decides the rows, as it does today: this estimator reads two of the three. The id stays in the page’s address while the site stands, and <b>Clear the site</b> takes it off. The address shows on the screen only, to a person who may read it.</p>
+  </div>
+</div>
+
+<div class="row">
+  <div class="col">
+    <h3>3b · Signed in, and may not</h3>
+    <div class="board"><div class="app" style="width:460px">
+      <div class="addr"><span class="lock"></span><span class="u">app.example.com/documents?tab=agreements&amp;site=<mark>k7q2m9x4t3hd</mark></span></div>
+      <div class="top"><span class="t">PipeTooling</span><span class="who">Sam Ortiz · crew</span></div>
+      <div class="center">
+        <h4>This link is not for your login</h4>
+        <p>It opens a list of papers that your login may not read. Nothing was opened.</p>
+        <p>Ask the office if you need it.</p>
+        <span class="btn grey">Go to my day</span>
+      </div>
+    </div></div>
+    <p class="cap">No address, no name, no count, and no word that the link is to a site. The words are the same for every id, real or not, so a person who may not read learns nothing by trying ids. Today a role without the tab that opens an Agreements link is shown Estimates with no word. A link with <code>site=</code> says this instead.</p>
+  </div>
+  <div class="col">
+    <h3>3c · Not signed in</h3>
+    <div class="board"><div class="app" style="width:380px">
+      <div class="addr"><span class="lock"></span><span class="u">app.example.com/sign-in</span></div>
+      <div class="center">
+        <h4>Sign in</h4>
+        <p>Sign in to open this link.</p>
+        <span class="field">Email</span>
+        <span class="field">Password</span>
+        <span class="btn">Sign in</span>
+      </div>
+    </div></div>
+    <p class="cap">The sign-in page, with one plain line. It says nothing of where the link goes. The sign-in already carries a person on to the page they asked for, so after signing in the reader lands on 3a or 3b by their own login. An outside company has no login, so the link never opens for one.</p>
+  </div>
+  <div class="col">
+    <h3>3d · May read sites, and the id names none</h3>
+    <div class="board"><div class="app" style="width:380px">
+      <div class="top"><span class="t">Documents</span><span class="who">Pat Lee · office</span></div>
+      <div class="body">
+        <p class="amber"><b>This link names no site.</b> It may have been cut short in the message. Ask whoever sent it to copy it again.</p>
+        <div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div><div class="skel" style="width:70%"></div>
+        <span class="count">The list under it is every site’s, as the tab opens with no pick.</span>
+      </div>
+    </div></div>
+    <p class="cap">Only a reader who has the tab is told the id is wrong.</p>
+  </div>
+</div>
+
+<h2>4 · A site under a secrecy paper</h2>
+<p class="lead">Old Quarry Ranch has <b>Secrecy on this site</b> turned on. The link is the same shape and carries the same nothing. Three things change on the screen.</p>
+<div class="row">
+  <div class="col">
+    <h3>4a · Copying the link</h3>
+    <div class="board"><div class="app" style="width:560px"><div class="body">
+      <p class="site"><span>Papers for the site at <b>118 Old Quarry Trl, Sampleton, TX</b>, and for its development <b>Old Quarry Ranch</b>.</span><span class="tag">Secrecy on this site</span><span class="press">Clear the site</span><span class="press">Copy a link</span></p>
+      <p class="amber"><b>Link copied.</b> This site is under a secrecy paper. The link holds no address and no name. It opens only for someone signed in who has signed this site’s paper. Send nothing else about the site with it.</p>
+    </div></div></div>
+    <p class="cap">The line is amber here, and its last sentence is the reminder: the link is safe, the words typed around it may not be.</p>
+  </div>
+  <div class="col">
+    <h3>4b · A reader who has signed the site’s paper</h3>
+    <div class="board"><div class="app" style="width:560px"><div class="body">
+      <p class="site"><span>Papers for the site at <b>118 Old Quarry Trl, Sampleton, TX</b>, and for its development <b>Old Quarry Ranch</b>.</span><span class="tag">Secrecy on this site</span><span class="press">Clear the site</span><span class="press">Copy a link</span></p>
+      <div class="list">
+        <div class="li"><span>Paper</span><span>With</span><span>State</span><span>Date</span></div>
+        <div class="li"><span>Site agreement</span><span>Sample Supply House</span><span class="st s">Signed</span><span>Dec 2</span></div>
+      </div>
+    </div></div></div>
+    <p class="cap">It opens as 3a does, with the chip on the line.</p>
+  </div>
+</div>
+<div class="row">
+  <div class="col">
+    <h3>4c · A reader who has the tab and still owes the site’s paper</h3>
+    <div class="board"><div class="app" style="width:460px">
+      <div class="addr"><span class="lock"></span><span class="u">app.example.com/documents?tab=agreements&amp;site=<mark>k7q2m9x4t3hd</mark></span></div>
+      <div class="top"><span class="t">Documents</span><span class="who">Rae Kim · estimator</span></div>
+      <div class="center">
+        <h4>This link waits on a paper of yours</h4>
+        <p>It opens a list that asks for a signed paper first. Your paper is ready to read and sign.</p>
+        <p>The link opens once you have signed.</p>
+        <span class="btn">Open my paper</span>
+      </div>
+    </div></div>
+    <p class="cap">No address and no name before the signature. <b>Open my paper</b> is the reader’s own paper, the one the job’s prompt already asks of them. This hold is on the screen, as the job’s own prompt is. The database’s rules are not changed by it.</p>
+  </div>
+  <div class="col">
+    <h3>4d · A reader who may not read sites at all</h3>
+    <p class="cap" style="max-width:44ch">Exactly 3b, word for word. A secret site is not told apart from any other id, so the refusal itself says nothing.</p>
+  </div>
+</div>
+
+<h2>5 · The calls this leaves open, each with a pick</h2>
+<div class="tw"><table>
+<tr><th></th><th>The call</th><th>The pick</th><th>The other way</th></tr>
+<tr><td class="n">1</td><td><b>What the id is.</b> A site today is an address under its cleaned key, or a development. An address has no id of its own.</td><td><span class="pick">Pick</span>An id made by chance for the site at the first <b>Copy a link</b>, kept in one small new table. One migration. A development and a lone address get the same shape of id.</td><td>A job’s id at the site. No migration. A site with no job gets no link, and the link dies when its job is combined into another.</td></tr>
+<tr><td class="n">2</td><td><b>Who it opens for.</b></td><td><span class="pick">Pick</span>Exactly the people who can reach the same list by <b>Find by site…</b> today: the four office roles and the estimator. Each reads the rows their own role reads. The link gives no one anything new.</td><td>The office alone, so an estimator is refused as in 3b.</td></tr>
+<tr><td class="n">3</td><td><b>A secret site, and a reader who owes its paper.</b> Today that reader can still pick the site by its address in <b>Find by site…</b>.</td><td><span class="pick">Pick</span>Held as in 4c until they sign, shown nothing of the site. The link is the one door a person can be sent to cold, so it is the stricter one.</td><td>It opens as <b>Find by site…</b> does today, and the job’s prompt stays the only hold.</td></tr>
+<tr><td class="n">4</td><td><b>What a refusal gives away.</b></td><td><span class="pick">Pick</span>A reader without the tab reads the same words for every id (3b). A reader with the tab is told when an id names no site (3d).</td><td>One set of words for everyone, so the office is not told a link was cut short.</td></tr>
+<tr><td class="n">5</td><td><b>Does the id stay in the page’s address</b> once the link is open?</td><td><span class="pick">Pick</span>Yes. It is not an address, so it can travel, and the page’s Retry and a bookmark then both land on the site. A site picked by hand stays in the tab’s own storage as built in v2.9428.</td><td>Taken off at once and kept in the tab’s storage, so the address bar never shows it.</td></tr>
+<tr><td class="n">6</td><td><b>How long a link lasts.</b></td><td><span class="pick">Pick</span>As long as the site. It gives nothing by itself, so it has nothing to expire. Two spellings answered <b>Same place</b> open the same site.</td><td>Thirty days, then the words of 3d.</td></tr>
+<tr><td class="n">7</td><td><b>Is anything kept on record?</b></td><td><span class="pick">Pick</span>Who first made the site’s link and when, on the id’s own row. Opens are not kept.</td><td>Every open of a secret site’s link is kept and shown on the site’s proof. More to build, and a second table.</td></tr>
+<tr><td class="n">8</td><td><b>The name, and the other doors.</b></td><td><span class="pick">Pick</span><b>Copy a link</b>, on Agreements alone at first. The app sends nothing: the person pastes the link where they like.</td><td>The same press under <b>Papers for this site</b> on a development’s page and a job’s Documents tab, in a later piece.</td></tr>
+<tr><td class="n">9</td><td><b>Not signed in.</b></td><td><span class="pick">Pick</span>The sign-in page with one plain line, then on to the link (3c). The carrying on is built today. The line is new.</td><td>The sign-in page as it is, with no line, and the reader opens the link a second time.</td></tr>
+</table></div>
+
+<p class="note blue"><b>If it is built.</b> One small migration for the id’s table and the read that answers a site to a reader who may have it. One kernel for the link’s words and its reading. The press and its line on the tab. Three screens for the readers who are held. A guide, a release note and a look on the live site with a ZZ Test development. About two PRs. None of it starts before a word by name.</p>
+
+</main>
+</body>
+</html>
