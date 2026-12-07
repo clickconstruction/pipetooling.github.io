@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienNextUpRow } from './lienNextUp'
-import { isLienFoldRow, lienBinFolds, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
+import { isLienFoldRow, lienBinFolds, lienFoldPressWords, type LienBinFoldRule, type LienRowBin, foldLienRows, lienGroupPaper } from './lienNextUpByBin'
 import { plainSentence } from '../valuesInPlace'
 
 /** The Board's bins, in its order: the notices' column, then the affidavits'. */
@@ -90,6 +90,14 @@ describe('lienBinFolds — the folds the desk has a press for', () => {
   it('gives none to a viewer who is not the lien office, and none for a press that would take fewer than two', () => {
     expect(lienBinFolds({ office: false, printReady: 10, printButton: 'x', sendReady: 3 })).toEqual([])
     expect(lienBinFolds({ office: true, printReady: 1, printButton: 'x', sendReady: 1 })).toEqual([])
+  })
+})
+
+describe('the press that opens a stack’s list (finding 1005)', () => {
+  it('counts jobs where each paper has its own, and papers on jobs where two share one', () => {
+    expect(lienFoldPressWords([{ jobId: 'a' }, { jobId: 'b' }, { jobId: 'c' }])).toBe('The 3 jobs')
+    expect(lienFoldPressWords([{ jobId: 'a' }, { jobId: 'a' }])).toBe('The 2 papers on 1 job')
+    expect(lienFoldPressWords([{ jobId: 'a' }, { jobId: 'a' }, { jobId: 'b' }])).toBe('The 3 papers on 2 jobs')
   })
 })
 

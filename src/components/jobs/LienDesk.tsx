@@ -866,7 +866,7 @@ export default function LienDesk({
         ? Object.values(data.filingsByJob)
             .flat()
             .filter((f) => f.kind === 'affidavit' && f.filed_at && !f.served_at && !f.voided_at && f.serve_due)
-            .map((f) => ({ jobId: f.job_id, serveDue: f.serve_due as string, stage: lienServeStage(f, servePrinted) }))
+            .map((f) => ({ jobId: f.job_id, serveDue: f.serve_due as string, stage: lienServeStage(f, servePrinted), instrument: f.recording_number }))
         : [],
     [data, servePrinted],
   )

@@ -1058,7 +1058,8 @@ describe('LienDeskNextUp · a job’s open amount once (card #479, the owner’s
     // Two liens, one debt: never $5,700.
     expect(stack.querySelector('[data-lien-next-up-amount]')!.textContent).toBe('$2,850')
     expect(document.querySelector('[data-lien-next-up-group-total]')!.textContent).toBe('$2,850')
-    // The fold still lists both papers.
+    // The fold still lists both papers, and its press counts them as papers on one job (finding 1005).
+    expect(stack.querySelector('[data-lien-next-up-fold]')!.textContent).toBe('▸ The 2 papers on 1 job')
     fireEvent.click(stack.querySelector('[data-lien-next-up-fold]')!)
     expect(stack.querySelectorAll('[data-lien-next-up-fold-amount]')).toHaveLength(2)
   })

@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { type LienNextUpGroup, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
-import { foldLienRows, isLienFoldRow, lienGroupPaper, type LienBinFoldRule, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
+import { foldLienRows, isLienFoldRow, lienFoldPressWords, lienGroupPaper, type LienBinFoldRule, type LienRowBin } from '../../lib/jobs/lienNextUpByBin'
 import { groupLienNextUpByAct, groupLienNextUpByDay, lienDayCountWords, lienRowsOwed, lienStartHere, type LienActSection, type LienDaySection } from '../../lib/jobs/lienNextUpViews'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { lienHeadDay, lienRowLine, type LienHeadDay, type LienRowTag } from '../../lib/jobs/lienRowWords'
@@ -354,7 +354,7 @@ export default function LienDeskNextUp({
           onClick={() => setFolds((prev) => { const next = new Set(prev); if (next.has(r.key)) next.delete(r.key); else next.add(r.key); return next })}
           style={{ border: 'none', background: 'none', padding: '2px 0', font: 'inherit', fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-link)', cursor: 'pointer', ...(isMobile ? { minHeight: 40, fontSize: '0.875rem' } : null) }}
         >
-          {open ? '▾' : '▸'} The {r.jobs.length} jobs
+          {open ? '▾' : '▸'} {lienFoldPressWords(r.jobs)}
         </button>
         {open ? (
           <div data-lien-next-up-fold-body={r.key} style={{ display: 'grid', gridTemplateColumns: isLienFoldRow(r) ? 'minmax(0, 1fr) auto auto auto' : 'minmax(0, 1fr) auto', gap: '1px 12px', margin: '2px 0 4px', paddingLeft: 10, borderLeft: '2px solid var(--border)', fontSize: '0.8rem' }}>

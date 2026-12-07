@@ -70,6 +70,18 @@ export function lienBinFolds(f: { office: boolean; printReady: number; printButt
   return rules
 }
 
+/**
+ * The press that opens a stack's list (finding 1005). A stack lists a line for each paper. Where every paper is on a
+ * job of its own the press reads *The 3 jobs*, as it always did. Two liens on one job are two papers and one job, so
+ * the press then counts both: *The 2 papers on 1 job*.
+ */
+export function lienFoldPressWords(jobs: ReadonlyArray<{ jobId: string }>): string {
+  const papers = jobs.length
+  const distinct = new Set(jobs.map((j) => j.jobId)).size
+  if (distinct === papers) return `The ${papers} jobs`
+  return `The ${papers} papers on ${distinct === 1 ? '1 job' : `${distinct} jobs`}`
+}
+
 const SEVERITY_RANK: Record<LienDeskSeverity, number> = { red: 0, amber: 1, quiet: 2 }
 
 /** Fold every row a rule takes into one, where two or more share it; the folded row stands where the first of them stood. */
