@@ -90,7 +90,7 @@ Lien desk lane's note of run 17 and are not on this card.
   It holds what opens the three presses, the wait on a check, the override and its prompt. It
   also holds 810's mend: a job with no payment stops reading paid. Nothing of it is built. The
   owner said *Yes, build it* on the override prompt's mock-up on 2026-12-02.
-- **Card #472**, [*Lien desk Board: the flow after a lien is filed*](../lien-desk-board-flow-after-filing/README.md).
+- **Card #472**, *Lien desk Board: the flow after a lien is filed*, retired on 2026-12-07 (its folder is in git history).
   Its step 6 is the two To do rows of 824 and 826. Its steps 7 and 8 are the lapsed lien's answer
   and the counsel row.
 
