@@ -202,3 +202,26 @@ describe('the folds on a list that is not grouped by bin (punch list #460, step 
     expect(foldLienRows([rows[0]!], binFor, [rule]).map((x) => x.key)).toEqual(['affidavit:a'])
   })
 })
+
+describe('a job’s open amount is counted once (card #479, run 24)', () => {
+  it('counts a job with two papers once in its group and once in Needs you now', () => {
+    const rows = [
+      row('affidavit:3', { bin: 'affidavit:ready', action: 'file_affidavit' }),
+      row('affidavit:3:second', { bin: 'affidavit:ready', action: 'file_affidavit' }),
+      row('affidavit:4', { bin: 'affidavit:ready', action: 'file_affidavit' }),
+    ]
+    const g = groupLienNextUpByBin(rows, { binFor, amount })
+    const ready = g.groups.find((x) => x.key === 'affidavit:ready')!
+    // Three papers, two jobs: 300 and 400, never 300 twice.
+    expect([ready.papers, ready.total]).toEqual([3, 700])
+    expect(g.now).toEqual({ label: 'Needs you now', papers: 3, total: 700 })
+  })
+
+  it('counts a job once across two groups in Needs you now, and whole in each group', () => {
+    const rows = [row('notice:2', { bin: 'notice:to_send' }), row('affidavit:2', { bin: 'affidavit:ready', action: 'file_affidavit' })]
+    const g = groupLienNextUpByBin(rows, { binFor, amount })
+    expect(g.groups.map((x) => x.total)).toEqual([200, 200])
+    expect(g.now).toEqual({ label: 'Needs you now', papers: 2, total: 200 })
+  })
+})
+

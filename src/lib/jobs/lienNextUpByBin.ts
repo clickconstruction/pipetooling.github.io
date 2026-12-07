@@ -108,10 +108,20 @@ const papersOf = (r: LienNextUpRow): number => (r.jobs?.length ? r.jobs.length :
 
 function totalOf(rows: ReadonlyArray<LienNextUpRow>, amount: LienByBinOpts['amount']): number | null {
   if (!amount) return null
+  // A job's open amount is counted once, however many of its papers are in the rows: a job with two filed liens
+  // owes its money once (card #479's question of run 24).
+  const counted = new Set<string>()
+  const once = (jobId: string | null | undefined): boolean => {
+    if (!jobId) return true
+    if (counted.has(jobId)) return false
+    counted.add(jobId)
+    return true
+  }
   let sum = 0
   for (const r of rows) {
-    if (r.jobs?.length) for (const j of r.jobs) sum += amount({ ...r, jobId: j.jobId, key: `${r.kind}:${j.jobId}`, jobs: undefined }) ?? 0
-    else sum += amount(r) ?? 0
+    if (r.jobs?.length) {
+      for (const j of r.jobs) if (once(j.jobId)) sum += amount({ ...r, jobId: j.jobId, key: `${r.kind}:${j.jobId}`, jobs: undefined }) ?? 0
+    } else if (once(r.jobId)) sum += amount(r) ?? 0
   }
   return sum > 0 ? sum : null
 }
