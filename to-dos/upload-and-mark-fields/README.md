@@ -287,20 +287,13 @@ Nothing of the walk is left for a walker. The card is not retired here: finding 
 - Finding 984's mend passes on the live build at 22:42 UTC: after **Take back the paper** the line read *Signed by 1* alone with no reload.
 - By the walker's reads that was the card's last look: the seven steps, 981 and 984 have all passed. The card stays open only for the two questions below.
 
-## Questions for the person (run 24)
+## Run 24's questions, answered
 
-**1. Should ‹ Close on the editor ask before it drops unsaved marks?**
+The owner answered on 2026-12-07: build the picks.
 
-With places marked and not saved, **‹ Close** closes without a word and the list then reads *0 places*. Seen by `walking-2`.
+1. **‹ Close asks before it drops unsaved marks.** Built in v2.9427 (#10957): **Keep marking** or **Close and lose the marks**.
+2. **The list is the office's, and its heading says so.** Built in v2.9425 (#10955): the heading reads *Uploaded documents*.
 
-- **Ask first: Keep marking, or Close and lose the marks.** *The pick.* Marking a page is a few minutes' work, and nothing says it is gone.
-- Leave it, if **Check it** and **Keep it** are meant as the only way the marks are kept.
-
-**2. Whose documents does *Documents you uploaded* list?**
-
-The list is headed *Documents you uploaded*, and the sample Assistant's list held the dev's document too.
-
-- **Rename it to say it is the office's list, such as *Uploaded documents*.** *The pick.* One shared list is what the office needs, and the heading should say so.
-- Keep the heading and list only the reader's own.
+Both owe one look on the live build. With those two looks the card can be retired: its last walk passed on 2026-12-06.
 
 **Seen and left.** The upload window's name field has a placeholder and no label tied to it. The page jumps 49 px down while a kind is armed and back when it is placed.

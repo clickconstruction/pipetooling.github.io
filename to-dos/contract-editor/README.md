@@ -269,7 +269,7 @@ Each is the person's, with a pick. On 2026-11-30 the person said to build all of
 - **Step 1:** on a ZZ Test paper with two saved versions and a signed copy of the first, the paper's page says how many signed each version, **Who signed** names them, and the top note counts the earlier signers.
 - **Steps 2 and 3:** **Add Contract** opens with the words above the facts on plain text. Two typed lines read as two lines in the signer's view.
 - **Step 4:** change one word of a ZZ Test paper. Before the save, the window marks that word and counts who signed the old words.
-- **Step 5:** type, press Escape, open the paper: the words are back. With the signal stubbed off, **Save** keeps the words and says why. Save the same paper in a second tab, then in the first: the first is held and shown both.
+- **Step 5:** type, press Escape, and the app asks **Close without saving?** with what the body was and is now. **Keep editing** stays with the typed words. **Close without saving** drops them, and the paper opens again with its saved words. With the signal stubbed off, **Save** keeps the words and says why. Save the same paper in a second tab, then in the first: the first is held and shown both.
 - **Step 6:** tick the template tick on a ZZ Test paper. Its row loses **Send to…**, and **Start from** offers it.
 
 ## Where it stands
@@ -288,8 +288,9 @@ opens and after **Cancel**) and 656 (the delete confirm's cursor) are mended in 
 not: **Cancel** on **Send again** is the send window's, not this form's. 703 and 704 (on a phone, **Add
 Contract** opening under its **Packet** menu, and the box for the words a screen tall) are mended in v2.9083.
 
-## Questions for the person (run 24)
+## Run 24's questions, answered
 
-1. **Step 5's Escape road.** The step says *type, press Escape, open the paper: the words are back*. Seen on the live build (client v2.9415) on a ZZ Test paper, 2026-12-06: after typing, the form said *Your words are kept on this computer*. Escape asked **Close without saving?** with the body's was and now. **Close without saving** dropped the copy kept on the computer, and **Edit** then opened the paper with its saved words. Nothing was saved to the paper. Options: (a) right as it stands, and the step is reworded to say the saved words are back after the person chose to drop the typed ones, **the pick**; (b) the typed words are kept through that press and offered on the next open.
-2. **Close without saving shuts the whole Contract library window.** The editor alone could close and leave the library open. Options: (a) leave it, **the pick**; (b) close the editor alone.
+The owner answered on 2026-12-07: build the picks.
 
+1. **Step 5's Escape road.** The app is right as it stands, and the step above now says what it does.
+2. **Close without saving shuts the whole Contract library window.** Left as it is.

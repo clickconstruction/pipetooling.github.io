@@ -270,23 +270,14 @@ and the held state at every other send (piece 6).
 - v2.8640's question at phone width is named and not made: it leaves a map-cache row with no press to clear it.
 - These are the phone looks that could be made. They are not known to be the card's last looks.
 
-## Questions for the person (run 24)
+## Run 24's questions, answered
 
-**1. Should a site pick in Agreements live through the page's Retry?**
+The owner answered on 2026-12-07: build the picks.
 
-With the signal lost, the red line at the top of every screen says *Could not reach the app.* and its **Retry** opens the page again. On Agreements that drops the site picked in **Find by site**, because the pick is kept in the page and not in its address. The list comes back as every site's.
+1. **A site pick lives through the page's Retry.** Built in v2.9428 (#10958). The pick is kept in the browser tab's own storage and not in the page's address: a site's address can be under a secrecy paper, and an address in a link travels. A site's papers as a link someone can send is not built, and stays a question for the owner.
+2. **A site with no paper says so.** Built in v2.9426 (#10956): *No paper is on file for this site.* with **Clear the site**.
 
-- **Keep the pick in the page's address, so a page opened again lands on the same site.** *The pick.* It also makes a site's papers a link someone can send. It is a small build, and it changes what the address of the page means, so it was not built unasked.
-- Leave it. A lost signal is rare, and picking the site again is two presses.
-
-Seen in a headless browser with the read dropped, on the look branch of run 24. No picture kept in the repo.
-
-**2. What should Agreements say for a site with no paper?**
-
-With a site picked in **Find by site…** and no paper on it, the list read *No agreements match the filters* with **Clear the filters**, though no filter was set by hand. Seen by `walking-2` on the live build at v2.9413.
-
-- **Name the site: no paper is on file for this site, with Clear the site.** *The pick.* The press that undoes the pick is **Clear the site**, and the words should point at it.
-- Leave it, if a site pick counts as a filter.
+Both owe one look on the live build.
 
 **Run 24's live looks on piece 3 (2026-12-06).** Finding 972's mend (v2.9403) passed on the live build with every read held, and with a second site picked over a first: none of the first site's rows drew. Finding 978, a lost signal on the list drawing a save's words with no Retry, is mended as v2.9414 and was waiting to merge when this was written. Two things seen and left: while a second site's place is read the line still names the first site over *Loading…*, with no rows drawn. And on the iPhone Simulator the sheet's last row, **Find by site…**, sits 12 px above the screen's edge, where Safari's own strip takes the tap; in a browser at phone width it opens at one press. Room under the sheet's last row would make it safer.
 

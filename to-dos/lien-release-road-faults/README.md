@@ -241,44 +241,14 @@ Walked by `walking-3` on a ZZ Test job of its own with two filed liens, on the l
 - Finding 985: a payment was recorded, a release was saved on one lien, and the payment was taken off. The lien's own tab held the release, as v2.9222 built it. Payoffs still said to sign it and record it, the place's line counted the lien as paid, and the Board kept its chip in **Paid awaiting release**.
 - The person answered it on 2026-12-07 (UTC), question 5 below. Mended as v2.9423, on main and live: Payoffs, the place’s line, the Board’s chip and the day’s run read one rule with the tab. Read on prod first: no lien on file moved. Its look needs a payment recorded and taken off, so it is owed on the person’s own line.
 
-## Questions for the person (run 24)
+## Run 24's questions, answered
 
-**1. Should *Void the release anyway* on a recorded release ask once more?**
+The owner answered questions 1 to 4 on 2026-12-07: build the picks. Question 5 had its own answer the same day.
 
-On a recorded release the first press draws the warning: *The county recorded this release … Ask counsel first*, with **Keep the release** and **Void the release anyway**. **Void the release anyway** then voids at once. An unrecorded release asks with **Confirm void**.
+1. **Void the release anyway on a recorded release.** Left as it is: the warning with its two presses is the second ask.
+2. **Next on the path with copies owed and no payment.** Built in v2.9429 (#10959): the copies and their day come first, and the payment follows once they are served.
+3. **A job's open amount, once a job.** Built in v2.9430 (#10960) for To do's totals and in v2.9431 for the line under a place's name on Payoffs.
+4. **A lien on a job with no bill.** Left as it is: widening the read needs a migration.
+5. **A saved release held because the job owes again.** The owner's answer: *Read the hold*. Built as v2.9423 (finding 985).
 
-- **Leave it.** *The pick.* The warning with its two presses is the second ask, and it says more than **Confirm void** does.
-- Add **Confirm void** after **Void the release anyway**, so both kinds end on the same press.
-
-**2. What should *Next on the path* say on a filed lien with copies owed and no payment?**
-
-On a job with a filed lien, its copies owed in 5 days and no payment recorded, *Next on the path* read *No payment is recorded on this job. Record the payment first.* The copies have a day on them, and the payment has none.
-
-- **The copies come first: the line names them and their day, and the payment follows once they are served.** *The pick.* A dated duty should not sit behind an undated one.
-- Leave it, if the line is meant to speak only for the release.
-
-Neither was seen in the code by the build lane, so neither is called a fault here. No picture: the rows were a ZZ Test job's and are deleted.
-
-**3. Should To do count a job's open amount once a job, or once a lien?**
-
-On a job with two filed liens and $100 open, To do's stack for the copies read $200: the job's open amount counted once for each lien. Seen by `walking-2` on its ZZ Test job.
-
-- **Once a job.** *The pick.* The stack's figure is money still owed, and the job owes it once.
-- Once a lien, if the figure is meant as the sum of the claims.
-
-The same count stands on Payoffs' line for a place: a job with two liens there adds its open amount once for each lien. Read in the code while finding 985 was mended, and left as it is until this is answered.
-
-**A note on question 2.** On the same job with a bill on it, *Next on the path* read *Serve the filed affidavit — by Dec 11*. It read Payoffs' hold, *No payment is recorded on this job*, only while the job had nothing open. So the line already puts the copies first on a job that owes money.
-
-**4. Should a lien on a job with no bill show its copies owed on the desk?**
-
-After v2.9413 the desk reads every billed, unpaid job with a filed lien. A lien recorded on a job with no bill, or with nothing open, is still left off: the Board counts nothing for its copies, and only the job's own Lien window says *Serve the filed affidavit*. Seen by `walking-2` on its ZZ Test job before a bill was made.
-
-- **Leave it.** *The pick.* A lien is filed for money a bill asks for, so the case is a test's and not the office's. Widening the read needs a migration.
-- Read every job with a live filed lien, paid or not, so the copies' day is never off the desk.
-
-**5. Where does a lien sit when its saved release is held because the job owes again? Answered 2026-12-07 (UTC).**
-
-The person's answer: *Read the hold*. Payoffs, the place's line and the Board's chip all follow the tab's hold, and the lien is not counted as paid until a payment is back.
-
-Built as v2.9423 (finding 985). Nothing is left to ask on it.
+Questions 2 and 3 owe one look each on the live build.

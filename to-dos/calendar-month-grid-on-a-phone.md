@@ -43,7 +43,7 @@ Picture: `/Users/Shared/pipetooling-handoff/review-run23/simulator/f953-again-ca
 - Keep the chips and mend only the cut: take the gap out so the status fits, or let the status end in dots. Small. The chip still reads *Bid d…*, and nobody could prove on a real phone that the bracket then fits.
 - Leave it. **Upcoming** under the grid reads whole.
 
-Nothing is built until this is answered.
+**Answered by the owner on 2026-12-07: the pick, a count and a coloured dot for each kind with the day listed under the grid.** Not built. It wants a mock-up first and is about a day's work, so it is left for a later run.
 
 ## How to verify
 

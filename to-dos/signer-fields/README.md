@@ -357,7 +357,7 @@ The recipes below were written before the build, for the design as drawn.
    list and change one value in place. Sign at a desk by pressing a blank out of order. Read the
    signed copy: the sentence reads whole with the answer in it.
 3. **The offer (after PR 10).** On that signed record, read **Their details and our records**: one
-   *new*, one *differs*, one *same*. Press **Add 1 new detail** and read the supply house's record.
+   *new*, one *differs*, one *same*. Press **Add 1 detail** and read the supply house's record.
    Press **Keep ours** on the one that differs and read that nothing changed.
 4. **Not on a list.** Send the same paper to a typed address the app does not know. Sign. The card
    offers **Add to a list**, and the new record has the address they typed.
@@ -378,11 +378,13 @@ Finding 982 came out of the walk: deleting a form made its signed paper's record
 The mend passes on the live build, 22:41 to 22:45 UTC. The record of the paper whose form was deleted reads **Open signed PDF** and the new words, and the PDF that opens holds all five answers. The Delete form window read *1 signed paper was made from it* on one ZZ Test form and *2 signed papers were made from it* on another.
 The walker did not read whether this card's older numbered looks were all made in earlier runs, so this is not called the card's last look.
 
-## Questions for the person (run 24)
+## Run 24's questions, answered
 
-1. **A deleted form's answers.** After v2.9417 the record of a paper whose form is gone lists no answer, because the form's layout is what keeps a hidden number off the screen. Options: (a) leave it, the PDF holds them, **the pick**; (b) keep a copy of the layout on each paper at signing, which needs a migration.
-2. **May a form with signed papers be deleted at all.** v2.9417 lets it go and the window counts the signed papers first. Options: (a) as now, the count and the delete, **the pick**; (b) the press goes dead with its reason, as it does for a form a job requires.
-3. **The press reads *Add 1 detail*.** The design above says *Add 1 new detail*. Options: (a) keep the live words and amend the design, **the pick**; (b) change the press.
-4. **After the press no line names what was added.** The row turns *same* and the press gives way to *Nothing new to add*. Options: (a) leave it, **the pick**; (b) a line that names the detail and where it went.
-5. **A bad email still counts as filled.** With an email that has no @ the signing page reads *5 of 5 filled* and **Check your answers** shows it plain until **Sign and submit** holds it. Options: (a) leave it, the press holds it with its reason, **the pick**; (b) count a wrong shape as not filled.
-6. **The Delete form window named a library document that had been deleted.** On a form made from an upload the window said its Contract library document stays but stops being a form, after that library entry was deleted earlier the same sitting. It is not known whether the upload itself counts as that document or the window read an old list. Options: (a) read it once and mend the sentence if the list was old, **the pick**; (b) leave it.
+The owner answered on 2026-12-07: build the picks.
+
+1. **A deleted form's answers.** Left as it is: the record lists none and the PDF holds them.
+2. **A form with signed papers may be deleted.** Left as it is: the window counts the signed papers first.
+3. **The press reads *Add 1 detail*.** The live words stand, and the step in *How to verify* now says them.
+4. **No line names what was added.** Left as it is.
+5. **A bad email counts as filled until the press.** Left as it is: **Sign and submit** holds it with its reason.
+6. **The Delete form window named a library document thought deleted.** Read on 2026-12-07 and it is not a fault. The library entry of that name was made again at 21:57 UTC on 2026-12-06, when the uploaded document was sent, so the window named a document that was there.
