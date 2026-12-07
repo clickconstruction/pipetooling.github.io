@@ -23,6 +23,11 @@ interface InviteUserRequest {
   read_only?: boolean
   /** v2.3701 Hire: the employment start date (YYYY-MM-DD) written on the roster row the invite creates. */
   start_date?: string
+  /**
+   * Finding 988 (v2.9424): `false` makes the login and its link and sends no mail. The link comes back in the
+   * answer as `invite_link`, for the dev who pressed to hand over. Absent or `true` mails the link as before.
+   */
+  send_email?: boolean
 }
 
 const VALID_ROLES = ['dev', 'master_technician', 'assistant', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent', 'controller']
@@ -149,7 +154,11 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { email, role, name, redirectTo, service_type_ids, read_only, start_date }: InviteUserRequest = await req.json()
+    const { email, role, name, redirectTo, service_type_ids, read_only, start_date, send_email }: InviteUserRequest = await req.json()
+    if (send_email !== undefined && typeof send_email !== 'boolean') {
+      return jsonResponse({ error: 'send_email must be true or false' }, 400)
+    }
+    const linkOnly = send_email === false
     if (start_date !== undefined && (typeof start_date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(start_date))) {
       return jsonResponse({ error: 'start_date must be YYYY-MM-DD' }, 400)
     }
@@ -319,6 +328,24 @@ serve(async (req) => {
 
     // Load the editable invitation template (Settings → Templates); fall back to the
     // same defaults Settings seeds when the row has never been saved.
+    // Finding 988 (v2.9424): the dev asked for the link and no mail. The login stands, nothing is sent, and the link
+    // goes back to the dev alone. It is never logged.
+    if (linkOnly) {
+      return jsonResponse(
+        {
+          success: true,
+          message: `Login made for ${normalizedEmail}. No email was sent.`,
+          sent: false,
+          invite_link: actionLink,
+          read_only: startInTraining,
+          user_id: invitedUserId,
+          person_id: roster.personId,
+          roster_row: roster.linked,
+        },
+        200,
+      )
+    }
+
     const { data: template } = await adminClient
       .from('email_templates')
       .select('subject, body')

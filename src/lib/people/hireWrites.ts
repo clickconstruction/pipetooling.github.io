@@ -34,9 +34,10 @@ export type HireInput = {
   /**
    * PR D2 (Account on the desk): how the login is made. `email` (the default) emails them a
    * link (`invite-user`); `password` makes it now with a password the office hands over
-   * (`create-user`), what the retired Active Accounts window called Manually add user.
+   * (`create-user`), what the retired Active Accounts window called Manually add user. `link` (finding 988,
+   * v2.9424) makes the login through `invite-user` with no mail sent and shows the link to the dev who pressed.
    */
-  signInBy?: 'email' | 'password'
+  signInBy?: 'email' | 'password' | 'link'
   password?: string
   passwordAgain?: string
   startInTraining: boolean
@@ -84,6 +85,7 @@ export function hirePlan(input: HireInput, caps: HireCaps): { steps: HireStep[];
   const steps: HireStep[] = []
   const kindLabel = KIND_LABELS[input.kind]
   if (input.invite && input.signInBy === 'password') steps.push({ id: 'account', label: 'Login', detail: `${email || 'their email'} as ${kindLabel}, with the password you set — the login and the roster row, linked` })
+  else if (input.invite && input.signInBy === 'link') steps.push({ id: 'account', label: 'Login', detail: `${email || 'their email'} as ${kindLabel}, by a link you copy. No email goes out. The login and the roster row, linked` })
   else if (input.invite) steps.push({ id: 'account', label: 'Invite', detail: `${email || 'their email'} as ${kindLabel} — the login and the roster row, linked` })
   else steps.push({ id: 'roster', label: 'Person', detail: `${name || 'the person'} as ${kindLabel}, starting ${input.startDate} — on the roster with no login; Attach a login at the end, or from their desk` })
   if (paid && caps.canAccessPay) {
@@ -139,19 +141,47 @@ async function fnErrorMessage(e: unknown): Promise<string> {
   return formatErrorMessage(e, 'That did not save')
 }
 
-/** `invite-user`: the login, the emailed link, and (v2.3701) the linked roster row. */
+/** The body `invite-user` is sent. `linkOnly` adds `send_email: false`, and a mailed invite's body stays as it was. */
+export function inviteHireBody(args: { email: string; kind: PersonKind; name: string; startInTraining: boolean; startDate: string; redirectTo: string; linkOnly?: boolean }): Record<string, unknown> {
+  return {
+    email: args.email.trim().toLowerCase(),
+    role: KIND_TO_USER_ROLE[args.kind],
+    name: args.name.trim(),
+    read_only: args.startInTraining,
+    start_date: args.startDate,
+    redirectTo: args.redirectTo,
+    ...(args.linkOnly ? { send_email: false } : {}),
+  }
+}
+
+/** The Hire form's words for a login made by a link with no email (finding 988, v2.9424). */
+export const HIRE_LINK_WORDS = {
+  choice: 'Make a link, send no email',
+  hint: 'No email goes out. The link shows here once the login is made.',
+  title: 'The invite link',
+  copy: 'Copy the link',
+  copied: 'Copied',
+  copyFailed: 'The copy did not work. Select the link and copy it by hand.',
+  after: (name: string): string => `No email went. Give this link to ${name.trim() || 'them'}. They choose a password from it.`,
+} as const
+
+/** What the Hire form says when a link was asked for and the function answered without one (a function deployed before v2.9424 mails it instead). */
+export const INVITE_LINK_MISSING = 'The login was made, but no link came back. The invite went by email instead.'
+
+/**
+ * `invite-user`: the login, the emailed link, and (v2.3701) the linked roster row. With `linkOnly` (finding 988,
+ * v2.9424) no mail goes out and the answer carries the link, `inviteLink`, for the dev to hand over.
+ */
 export async function inviteHire(
   supabase: Client,
-  args: { email: string; kind: PersonKind; name: string; startInTraining: boolean; startDate: string; redirectTo: string },
-): Promise<{ userId: string | null; personId: string | null }> {
+  args: { email: string; kind: PersonKind; name: string; startInTraining: boolean; startDate: string; redirectTo: string; linkOnly?: boolean },
+): Promise<{ userId: string | null; personId: string | null; inviteLink: string | null }> {
   try {
-    const { data, error } = await supabase.functions.invoke('invite-user', {
-      body: { email: args.email.trim().toLowerCase(), role: KIND_TO_USER_ROLE[args.kind], name: args.name.trim(), read_only: args.startInTraining, start_date: args.startDate, redirectTo: args.redirectTo },
-    })
+    const { data, error } = await supabase.functions.invoke('invite-user', { body: inviteHireBody(args) })
     if (error) throw error
-    const body = data as { error?: string; user_id?: string; person_id?: string | null } | null
+    const body = data as { error?: string; user_id?: string; person_id?: string | null; invite_link?: string | null } | null
     if (body?.error) throw new Error(body.error)
-    return { userId: body?.user_id ?? null, personId: body?.person_id ?? null }
+    return { userId: body?.user_id ?? null, personId: body?.person_id ?? null, inviteLink: typeof body?.invite_link === 'string' && body.invite_link ? body.invite_link : null }
   } catch (e) {
     throw new Error(await fnErrorMessage(e))
   }

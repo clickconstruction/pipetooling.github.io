@@ -2414,7 +2414,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   the `users.read_only` column was always role-agnostic).
   **Nobody can flag their own account** — a read-only user cannot clear the flag themselves, so self-flagging was an unrecoverable lockout.
 - **At the invite moment** (v2.2872;
-  since v2.4348 both ways are **+ Hire**: *Email them a link* and *Set a password now*): the form carries a **Start in training mode (read-only)** checkbox;
+  since v2.4348 both ways are **+ Hire**: *Email them a link* and *Set a password now*, and since v2.9424 a dev's third choice there, *Make a link, send no email*, which makes the login through `invite-user` with `send_email: false` and shows the link to the dev who pressed): the form carries a **Start in training mode (read-only)** checkbox;
   `invite-user` / `create-user` accept `read_only?: boolean` and write it on the `public.users` upsert, so the account is flagged before its first sign-in.
   Service-role writes pass `users_guard_privileged_columns` (`auth.uid()` IS NULL) — no migration.
   The same PR removed the dialogs' `master_technician` default (role is an explicit choice;

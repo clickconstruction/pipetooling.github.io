@@ -508,7 +508,7 @@ const response = await supabase.functions.invoke('create-user', {
 
 ### invite-user
 
-**Purpose**: Create a user and email them an invite link to set their own password (dev-only). The email is sent through **Resend** using the editable Settings **invitation** email template (`email_templates` where `template_type = 'invitation'`, `{{name}}` / `{{role}}` / `{{link}}` placeholders); if the template row was never saved, the function falls back to the same defaults Settings seeds.
+**Purpose**: Create a user and email them an invite link to set their own password (dev-only), or since v2.9424 make the login and hand the link back to the dev with no mail sent (`send_email: false`). The email is sent through **Resend** using the editable Settings **invitation** email template (`email_templates` where `template_type = 'invitation'`, `{{name}}` / `{{role}}` / `{{link}}` placeholders); if the template row was never saved, the function falls back to the same defaults Settings seeds.
 
 **Endpoint**: `POST /functions/v1/invite-user`
 
@@ -516,7 +516,7 @@ const response = await supabase.functions.invoke('create-user', {
 
 **Required Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`
 
-**Called from**: People → Users → **+ Hire** → *Email them a link* (`inviteHire` in [`src/lib/people/hireWrites.ts`](../src/lib/people/hireWrites.ts); the retired Active Accounts window's *Invite via email* until v2.4348) and People → Users → invite roster entry ([`People.tsx`](../src/pages/People.tsx) `inviteAsUser`, role derived from the roster kind).
+**Called from**: People → Users → **+ Hire** → *Email them a link* and *Make a link, send no email* (`inviteHire` in [`src/lib/people/hireWrites.ts`](../src/lib/people/hireWrites.ts); the retired Active Accounts window's *Invite via email* until v2.4348) and People → Users → invite roster entry ([`People.tsx`](../src/pages/People.tsx) `inviteAsUser`, role derived from the roster kind).
 
 #### Request Parameters
 
@@ -532,6 +532,9 @@ interface InviteUserRequest {
                             // defaults to APP_ORIGIN (else https://pipetooling.com) + /accept-invite
   service_type_ids?: string[] // Optional restriction for estimator/subcontractor/helpers/superintendent
   start_date?: string       // v2.3701 Hire: YYYY-MM-DD, written on the roster row the invite creates (else 400)
+  send_email?: boolean      // v2.9424 (finding 988): false makes the login and its link and sends no mail; the
+                            // answer carries invite_link. Absent or true mails the link. A non-boolean → 400
+                            // "send_email must be true or false"
 }
 ```
 
@@ -543,7 +546,7 @@ interface InviteUserRequest {
 2. Duplicate check on `public.users.email`. A **pending invite** (auth user with `email_confirmed_at` and `last_sign_in_at` both null) is deleted and replaced — re-inviting the same address issues a fresh link ("resend invite"); since v2.6530 the users row stays (its roster record's key is `ON DELETE RESTRICT`, and the row is the person): the auth account is deleted, which detaches the row (`on_auth_user_deleted`, v2.6511), a new one is created on the same id unconfirmed (GoTrue's admin create takes `id`; `handle_new_user` re-attaches), and the invite link is minted as before. A users row with **no login** behind it (`login_attached_at` null, v2.6518) → 400 *… is on the roster with no login. Attach a login from their desk instead*, so the person is never made twice. Anyone else → 400 `User with this email already exists`.
 3. `auth.admin.generateLink({ type: 'invite' })` creates the auth user and returns the action link **without** sending Supabase SMTP mail. The `handle_new_user` trigger reads `invited_role` from user metadata; the function also upserts `public.users` explicitly with role, name, service-type restriction, and `read_only` (training mode from the first minute — v2.2872; service-role writes pass `users_guard_privileged_columns`). **Born linked (v2.3701)**: then [`_shared/rosterRow.ts`](../supabase/functions/_shared/rosterRow.ts) `ensureLinkedRosterRow` finds, links or creates the `people` row (owner = the inviting dev, kind from the role, `start_date` when given; fail-soft; skipped for `*.pipetooling.local` fixtures and devs) — the success response carries `user_id`, `person_id` and `roster_row` (`existing | by_email | by_name | created | skipped`).
 4. Renders the invitation template — `{{role}}` is filled from the shared human labeler [`_shared/roleLabels.ts`](../supabase/functions/_shared/roleLabels.ts) (`humanRoleLabel`: "Helper", "Master", "Subcontractor" …, the twin of `src/lib/roleLabels.ts`; `src/lib/roleLabels.test.ts` fails when they drift), never the raw enum ("Master_technician") —  and sends via the shared [`sendEmailViaResend`](../supabase/functions/_shared/resendSendEmail.ts) helper (from the `EMAIL_FROM` sender (secret; default `PipeTooling <team@noreply.pipetooling.com>`)).
-5. **If the Resend send fails, the auth user is deleted** and a 500 is returned. That delete only detaches the row (`on_auth_user_deleted`, v2.6511), so since v2.9420 (finding 987) the function takes back the person this call made: `takeBackFailedInvite` calls `delete_fresh_person` on the caller's own client, as the dev who pressed, which deletes the users row and its `people` record only when nothing points at them. The answer then says nothing was created, and a second invite of the address starts clean. A person who was there before the call (a re-invite, or a roster record step 3 only linked) is not taken back, and neither is one the take-back holds: the answer says they are on the roster with no login, and the way on is *Attach a login* from their desk, since a second invite meets step 2's no-login refusal. A failed `users` upsert in step 3 is taken back the same way. The action link is never returned in the response.
+5. **If the Resend send fails, the auth user is deleted** and a 500 is returned. That delete only detaches the row (`on_auth_user_deleted`, v2.6511), so since v2.9420 (finding 987) the function takes back the person this call made: `takeBackFailedInvite` calls `delete_fresh_person` on the caller's own client, as the dev who pressed, which deletes the users row and its `people` record only when nothing points at them. The answer then says nothing was created, and a second invite of the address starts clean. A person who was there before the call (a re-invite, or a roster record step 3 only linked) is not taken back, and neither is one the take-back holds: the answer says they are on the roster with no login, and the way on is *Attach a login* from their desk, since a second invite meets step 2's no-login refusal. A failed `users` upsert in step 3 is taken back the same way. The action link is returned in the response only when the dev asked for it with `send_email: false` (v2.9424, finding 988): the function then stops after the roster row, renders no template, calls no mail service, and answers `{ success, sent: false, invite_link, user_id, person_id, roster_row, read_only }`; the link is never logged and the Hire form holds it in its own window alone, with **Copy the link**.
 
 #### Accepting the invite
 
@@ -554,6 +557,8 @@ The emailed link verifies through Supabase Auth and redirects to **`/accept-invi
 ```json
 { "success": true, "message": "Invite sent to newuser@example.com", "read_only": false }
 ```
+
+With `send_email: false` the message reads `Login made for newuser@example.com. No email was sent.` and the answer adds `"sent": false` and `"invite_link"`.
 
 **Gateway JWT**: `verify_jwt = false` in [`supabase/config.toml`](../supabase/config.toml) (function validates the JWT itself).
 

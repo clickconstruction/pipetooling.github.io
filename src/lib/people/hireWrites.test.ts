@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hirePlan, type HireInput } from './hireWrites'
+import { HIRE_LINK_WORDS, hirePlan, inviteHireBody, type HireInput } from './hireWrites'
 
 const base: HireInput = {
   name: 'Ana Ruiz',
@@ -81,5 +81,31 @@ describe('hirePlan — a password set now (PR D2)', () => {
   it('an email link stays the default and asks for no password', () => {
     expect(hirePlan(base, devCaps).steps[0]).toMatchObject({ id: 'account', label: 'Invite' })
     expect(hirePlan({ ...base, signInBy: 'email', password: '' }, devCaps).problems).toEqual([])
+  })
+})
+
+describe('hirePlan and the invite body, a link with no email (finding 988)', () => {
+  it('the login step says a link is copied and no email goes out, and asks for no password', () => {
+    const plan = hirePlan({ ...base, signInBy: 'link' }, devCaps)
+    expect(plan.problems).toEqual([])
+    expect(plan.steps[0]).toMatchObject({ id: 'account', label: 'Login' })
+    expect(plan.steps[0]!.detail).toBe('ana@example.com as Helper, by a link you copy. No email goes out. The login and the roster row, linked')
+  })
+
+  it('still needs an email, since the login is made on it', () => {
+    expect(hirePlan({ ...base, email: '', signInBy: 'link' }, devCaps).problems).toContain('An email is required to send an invite.')
+  })
+
+  it('the body carries send_email false for a link, and a mailed invite keeps the body it always had', () => {
+    const args = { email: ' Ana@Example.com ', kind: 'helper' as const, name: ' Ana Ruiz ', startInTraining: false, startDate: '2026-09-22', redirectTo: 'https://clicktooling.com/accept-invite' }
+    const mailed = inviteHireBody(args)
+    expect(mailed).toEqual({ email: 'ana@example.com', role: 'helpers', name: 'Ana Ruiz', read_only: false, start_date: '2026-09-22', redirectTo: 'https://clicktooling.com/accept-invite' })
+    expect('send_email' in mailed).toBe(false)
+    expect(inviteHireBody({ ...args, linkOnly: true })).toEqual({ ...mailed, send_email: false })
+  })
+
+  it('the words under the link name the person', () => {
+    expect(HIRE_LINK_WORDS.after(' Ana Ruiz ')).toBe('No email went. Give this link to Ana Ruiz. They choose a password from it.')
+    expect(HIRE_LINK_WORDS.after('')).toBe('No email went. Give this link to them. They choose a password from it.')
   })
 })

@@ -2,10 +2,10 @@
 title: invite someone to sign in
 category: Getting Started
 roles: dev
-keywords: invite, invite as user, preview the invite, what the invite email says, subject line, change the address, restore and invite, invite via email, new user, new hire, add user, manually add user, set a password, create login, role, choose a role, training mode, read only, accounts, attach a login, attach with a password, no email, no login, remove a login, take a login away
+keywords: invite, invite as user, preview the invite, what the invite email says, subject line, change the address, restore and invite, invite via email, new user, new hire, add user, manually add user, set a password, make a link, send no email, copy the link, create login, role, choose a role, training mode, read only, accounts, attach a login, attach with a password, no email, no login, remove a login, take a login away
 order: 41
 ---
-You invite a new hire by email and they choose their own password. Or you set a password now and hand it over.
+You invite a new hire by email and they choose their own password. Or you set a password now and hand it over. Or you make the link and send no email.
 
 Both start at People → Users → {{button:blue|+ Hire}}. See *hire someone*. One form makes the login, the roster row, pay and the workday in one go.
 
@@ -26,6 +26,17 @@ The email says who they are joining as in plain words: *"You've been invited to 
 ## Set a password now
 
 Use this when someone will not click an email link. On the same form, pick **Set a password now** under *How they sign in*. Type the password in **Password** and again in **Type it again**. No email goes out. You give them the password in person or by phone.
+
+## Make a link, send no email
+
+Use this when the email would not reach them, or when you want to hand the link over yourself.
+
+1. On the same form, pick **Make a link, send no email** under *How they sign in*.
+2. Press **Hire** at the foot of the form.
+3. The form shows **The invite link**. Press {{button:gray|Copy the link}}.
+4. Give the link to the person. They choose a password from it.
+
+No email goes out. The login is made at once, so **View as…** lists the person straight away. The link shows in this form alone. Copy it before you close the form.
 
 ## Training mode from the first minute
 
