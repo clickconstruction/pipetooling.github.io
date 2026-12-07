@@ -6426,6 +6426,22 @@ describe('LienDesk · serve the filed liens together (punch list #366)', () => {
   }
   const serveRows = () => screen.getAllByRole('button', { name: 'Print the copies to mail' })
 
+  it('a lien past its suit day is not asked for its mailing: To do and the copies’ door leave it out (finding 1008)', async () => {
+    const lapsed = { affidavitId: 'f-j651', jobId: 'j651', jobNumber: '651', bin: 'lapsed', suitYmd: '2026-09-20', daysLeft: -30, tone: 'quiet', note: '' } as unknown as LienFlow['lapsed'][number]
+    const liens: LienFlow = { inPlace: [], paid: [], released: [], lapsed: [lapsed], releasedOlder: 0, inPlaceFoot: '', releasedFoot: '', toRelease: 0 }
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={desk(['j650', 'j651'])} initialKind="next" liens={liens} />)
+    await settle()
+    // One lien still owes its copies, so its own row stands and nothing is folded for two.
+    expect(serveRows().length).toBeGreaterThan(0)
+    expect(screen.queryByText('2 filed liens owe their copies')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Print 2 liens’ copies ›' })).toBeNull()
+    // With no flow read yet, both are asked for, as before.
+    cleanup()
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={desk(['j650', 'j651'])} initialKind="next" />)
+    await settle()
+    expect(screen.getByText('2 filed liens owe their copies')).toBeTruthy()
+  })
+
   it('two filed liens: the list folds them into one row whose press opens one window that prints both and takes their mail numbers', async () => {
     const onOpenLienInstruments = vi.fn()
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={desk(['j650', 'j651'])} initialKind="next" onOpenLienInstruments={onOpenLienInstruments} />)
