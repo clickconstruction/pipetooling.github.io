@@ -8075,6 +8075,9 @@ With no mode on, or in Task Mode, there is no Inbox tab to lead to, so the card 
 Under the tick the card opens on **Walk the list** for every role with no saved choice (`needsYouInitialMode`), with **Cards** one chip away, and a saved choice still wins.
 Under the tick the door says the viewer's own count and first line (`needsYouDoorLine`): the number in the card's pill and the line Walk the list opens on.
 With the tick off the door counts every line and the card opens as it did.
+Since v2.9494 a swipe across the one card of **Walk the list** looks at the next card or the one before and writes nothing ([`NeedsYouSwipeDeck`](../src/components/dashboard/NeedsYouSwipeDeck.tsx) over the kernels [`cardSwipe.ts`](../src/lib/cardSwipe.ts) and [`needsYouDeck.ts`](../src/lib/dashboard/needsYouDeck.ts)).
+The dashes and the count follow the card in view, a dash is a press that brings its card, and at a desk two chevrons and the arrow keys make the same move.
+**Skip for now** still sets a card aside for the round, and from a card the viewer swiped to it lands on the next card not yet skipped.
 
 ### Amber / red age (age state)
 The app's one convention for **how long a waiting item has waited** (v2.2895, journey-map #40).
