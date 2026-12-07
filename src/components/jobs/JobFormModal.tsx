@@ -139,6 +139,7 @@ import { JobFormLaborCostPanel } from './JobFormLaborCostPanel'
 import { JobSubsOwedBlock } from './JobSubsOwedBlock'
 import { JobFormFixturesSection } from './JobFormFixturesSection'
 import { JobFormPeoplePicker } from './JobFormPeoplePicker'
+import { JOB_TEAM_PICKER_ROLES } from '../../lib/jobs/jobTeam'
 import { JobFormAccountManSection } from './JobFormAccountManSection'
 import { JobFormDeleteMigrateModals } from './JobFormDeleteMigrateModals'
 import { jobDeletedWords } from '../../lib/jobs/jobDeleteWords'
@@ -1815,7 +1816,7 @@ export default function JobFormModal({
           if (!authUser?.id) return
           // Tier-2 #19: shared active-people query — no archived or twin accounts in the job form's team list.
           const { data: usersRes } = await fetchActiveUsers<UserRow>('id, name, email, role', {
-            roles: ['assistant', 'master_technician', 'subcontractor', 'helpers', 'estimator', 'primary', 'superintendent', 'controller'],
+            roles: JOB_TEAM_PICKER_ROLES,
           })
           let usersList = usersRes
           if (meRole === 'dev') {

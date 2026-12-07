@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-12-05
+last_updated: 2026-12-07
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -253,8 +253,9 @@ A new policy on their tables that calls another helper grants it to them too.
 
 `dev-mcp` (v2.3640, [`docs/dev-mcp/README.md`](./dev-mcp/README.md)) adds **no role and no policy on business tables**: a key in `dev_mcp_credentials` resolves to a `users` row that must be an active `dev`, the function mints that person's own session, and every read is a GET against the app's API under that session — RLS and `auth.uid()` checks decide what comes back, and PostgREST's read-only GET transaction refuses writes.
 Since v2.8432 `check_query_plan` reads the plan of a fixed statement through `dev_query_plan` over that GET door: `SECURITY INVOKER`, so the plan is the dev's own under RLS, open to a dev alone (`is_dev()`), with no SQL taken from the caller, no new role and no new policy.
-The one write path (v2.3722) is one hundred and fifty-six verbs, fifty-eight of them POSTing one of twenty-five named RPCs as the dev, twenty-four of them dev-gated and one the app's own `trip_save` (one hundred and fifty-six since v2.8257, one hundred and fifty-four since v2.8052, whose statement pair calls the `sub-statement` function as the dev, which reads under the papers window's own RLS and registers through `mint_sub_paper`'s office gate, with no new role and no new policy;
+The one write path (v2.3722) is one hundred and fifty-eight verbs, fifty-eight of them POSTing one of twenty-five named RPCs as the dev, twenty-four of them dev-gated and one the app's own `trip_save` (one hundred and fifty-eight since v2.9444, one hundred and fifty-six since v2.8257, one hundred and fifty-four since v2.8052, whose statement pair calls the `sub-statement` function as the dev, which reads under the papers window's own RLS and registers through `mint_sub_paper`'s office gate, with no new role and no new policy;
 Since v2.8257 `plan_paper_words` → `apply_paper_words` load a paper's words as a draft, with no RPC: a builder's draft or one new Contract Book entry, written as the dev under each table's own RLS, never a publish and never a change to an entry that exists.
+Since v2.9444 `plan_job_team` → `apply_job_team` add people to a job's team and take people off it, with no RPC: the rows of `jobs_ledger_team_members`, written as the dev under the table's own insert and delete policies, the write Edit Job's Team row makes, with no new role and no new policy.
 one hundred and fifty-two since v2.8000, whose standing pair POSTs `dev_engagement_write`, the one door of `person_engagements`, which takes a dev alone and is the door Standing… on People → HR writes through, with no new role and no new policy;
 one hundred and fifty since v2.7987, whose `drop_kept_plan` POSTs `dev_kept_plan_decide` and whose kept plans POST `dev_kept_plan_keep`, the two doors of `dev_seat_kept_plans`, each taking a dev alone, with no new role and no new policy;
 one hundred and forty-nine since v2.7976, whose case pair POSTs `dev_case_write`, the door the Case view on People → HR writes a case's items and log through, which takes a dev alone, with no new role and no new policy;

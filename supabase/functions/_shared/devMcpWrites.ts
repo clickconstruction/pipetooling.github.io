@@ -65,6 +65,7 @@ import { isTaskVerb, taskInput } from './devMcpTasks.ts'
 import { isTaskPlaceVerb, taskPlaceInput } from './devMcpTaskPlace.ts'
 import { isTaskPhotoVerb, taskPhotoInput } from './devMcpTaskPhoto.ts'
 import { isTaskCloseVerb, taskCloseInput } from './devMcpTaskClose.ts'
+import { isJobTeamVerb, jobTeamInput } from './devMcpJobTeam.ts'
 import { isTripVerb, tripInput } from './devMcpTrips.ts'
 import { hasSmallEdits, sectionOpsForRpc } from './devMcpDocEdits.ts'
 import { isJobPaymentVerb, jobPaymentInput } from './devMcpJobPayment.ts'
@@ -463,6 +464,12 @@ export const WRITE_VERBS = {
   // not a wrapper's; the apply POSTs the function. Whoever gave the task is told, as the press tells them.
   plan_task_close: { rpc: null, step: 'plan' },
   apply_task_close: { rpc: null, step: 'apply' },
+  // v2.9444 / 0.141.0: a job's team — people added and taken off as the Edit Job form's Team row writes them: the rows
+  // of jobs_ledger_team_members, inserted and deleted one at a time as the dev under RLS, by the form's own diff
+  // (_shared/jobTeam.ts); rpc is null, the dry run the server's read of the job, its team, each account named and what
+  // the papers gate reads of each person added (devMcpJobTeam.ts). It sends nothing, as the form sends nothing.
+  plan_job_team: { rpc: null, step: 'plan' },
+  apply_job_team: { rpc: null, step: 'apply' },
   // v2.7687 / 0.99.0: the mail number of each envelope of a lien notice already on record, as the desk's add the
   // number › writes it — `sends` on the filing's own row through withTracking, and a number already there replaced or
   // taken off; rpc is null, the dry run the server's read of the job and its notices (devMcpNoticeNumbers.ts). One or
@@ -741,6 +748,12 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
     const built = submittalInput(verb, input)
     if (!built.ok) return built
     return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
+  }
+  if (isJobTeamVerb(verb)) {
+    // v2.9444: the shape check is devMcpJobTeam's; the dry run is the server's read of the job, its team and the accounts named.
+    const built = jobTeamInput(verb, input)
+    if (!built.ok) return built
+    return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash: built.planHash }
   }
   if (isTaskCloseVerb(verb)) {
     // v2.7823: the shape check is devMcpTaskClose's; the dry run is the server's read of the task and its day rows.
@@ -1765,9 +1778,11 @@ export function planReply(verb: WriteVerb, reply: unknown, hash: string): Json {
  * read before.
  * A task closed as no longer applying (v2.7823) is refused a second time by its day row, which is already done; the
  * log would only turn away a task closed, reopened in the app and closed again for the same reason.
+ * A job's team (v2.9444) commits to the team's rows as read, so an apply that landed moves the hash and its own plan
+ * is refused; the log would only turn away a person added, taken off in the app and added again.
  */
 export function stateGuarded(verb: string): boolean {
-  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip'
+  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip' || verb === 'apply_job_team'
 }
 
 /**
