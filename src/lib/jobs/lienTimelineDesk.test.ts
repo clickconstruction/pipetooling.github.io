@@ -81,6 +81,14 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     expect(released.steps.find((s) => s.kind === 'suit')?.state).not.toBe('done')
     expect(released.next).toMatchObject({ kind: 'release', words: 'The release was made Dec 1. Sign it before a notary. Then record it at the county.', act: { kind: 'release', label: 'Record the county’s stamp ›' } })
     expect(released.waitingOn).toEqual({ who: 'ours', words: 'the release to be recorded at the county' })
+    // Money open again under a saved release holds it (finding 1006): the stop and the wait line stop asking for the county.
+    const held = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, release], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
+    expect(held.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', words: 'saved Dec 1 · held' })
+    expect(held.next).toMatchObject({ words: 'The release was made Dec 1. It is held. Do not sign it or record it yet.', act: { kind: 'release', label: 'Open the release of record ›' } })
+    expect(held.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    // Let go with money open on a reason: not held.
+    const letGo = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, { ...release, fields: { releasedUnpaidReason: 'Settled.' } }], job, isSub: true, propertyKind: 'non_residential', openBalance: 100, todayYmd: '2026-12-10' })
+    expect(letGo.steps.find((s) => s.kind === 'release')?.words).toBe('saved Dec 1 · record it at the county')
     // The county's day releases it.
     const recorded = buildLienTimelineFromWindow({ workMonths: wm, filings: [notice, affidavit, { ...release, filed_at: '2026-12-04' }], job, isSub: true, propertyKind: 'non_residential', openBalance: 0, todayYmd: '2026-12-10' })
     expect(recorded.steps.find((s) => s.kind === 'release')?.dateWords).toBe('released Dec 4')

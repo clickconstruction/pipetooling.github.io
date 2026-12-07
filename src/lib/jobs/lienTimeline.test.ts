@@ -280,6 +280,23 @@ describe('buildLienTimeline — the tail after filing', () => {
     // The county's day wins over the saved day.
     expect(buildLienTimeline({ ...filed, paid: true, releasedAt: '2026-09-01', releaseSavedAt: '2026-08-28' }).next.words).toBe('Released Sep 1 — the clock stopped.')
   })
+  it('a saved release that is held says the hold on the stop, the wait line and the press (finding 1006)', () => {
+    const base = { ...filed, paid: false, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    const held = buildLienTimeline({ ...base, releaseHeld: true })
+    // The tab's and Payoffs' own words: nothing on the path says to sign it or record it.
+    expect(held.next).toMatchObject({ kind: 'release', tone: 'amber', words: 'The release was made Aug 28. It is held. Do not sign it or record it yet.', aside: 'Money is open on this job’s bills again. Record the payment first.' })
+    expect(held.next.act).toEqual({ kind: 'release', label: 'Open the release of record ›' })
+    expect(held.steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', dateWords: 'when the payment is recorded', words: 'saved Aug 28 · held', daysLeft: null })
+    expect(held.waitingOn).toEqual({ who: 'ours', words: 'the payment to be recorded' })
+    expect(JSON.stringify(held)).not.toContain('record it at the county')
+    expect(JSON.stringify(held)).not.toContain('to be recorded at the county')
+    // Let go with money open on a reason: not held, so the county's day is still what the path owes.
+    const letGo = buildLienTimeline(base)
+    expect(letGo.steps.find((s) => s.kind === 'release')?.words).toBe('saved Aug 28 · record it at the county')
+    expect(letGo.next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
+    // The county's day wins over a hold: a recorded release is never held.
+    expect(buildLienTimeline({ ...base, releaseHeld: true, releasedAt: '2026-09-01' }).next.words).toBe('Released Sep 1 — the clock stopped.')
+  })
   it('the § 53.101 hold dates from the original contract’s completion once known', () => {
     const t = buildLienTimeline({ ...filed, originalContractCompletedOn: '2026-08-31', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     const hold = t.steps.find((s) => s.kind === 'hold')!

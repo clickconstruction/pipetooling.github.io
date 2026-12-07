@@ -16,6 +16,7 @@ import type { JobWorkMonths } from './forecastWorkMonths'
 import { noticeDeadlineForMonth } from './lienDeadlines'
 import type { LienApprover } from './lienApprovalWait'
 import { earliestSendDay } from './lienSentAt'
+import { releaseHeldShort } from './lienPayoff'
 import { jobReleaseStanding } from './lienReleaseStanding'
 
 /**
@@ -307,6 +308,7 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
     originalContractCompletedOn: src.originalContractCompletedOn ?? null,
     releasedAt: releaseStanding.recordedYmd || null,
     releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
+    releaseHeld: releaseStanding.state === 'saved' && releaseHeldShort(src.openBalance, releaseStanding.release?.fields),
     paid: src.openBalance <= 0,
     // The same two facts the Lien window's head reads, so the desk's path and the tab cannot disagree (finding 818).
     releaseWaits: src.releaseHold?.waits ?? null,
@@ -466,6 +468,7 @@ export function buildLienTimelineFromWindow(src: {
     originalContractCompletedOn: null,
     releasedAt: releaseStanding.recordedYmd || null,
     releaseSavedAt: releaseStanding.state === 'saved' ? releaseStanding.savedYmd : null,
+    releaseHeld: releaseStanding.state === 'saved' && releaseHeldShort(src.openBalance, releaseStanding.release?.fields),
     paid: src.openBalance <= 0,
     releaseWaits: src.releaseWaits ?? null,
     releaseNoPayment: src.releaseNoPayment ?? false,
