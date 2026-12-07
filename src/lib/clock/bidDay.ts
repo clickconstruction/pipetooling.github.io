@@ -500,6 +500,27 @@ export function bidDayEmptyWords(input: { opened: number; board: number; noteBel
   return 'A bid you change on the Bids page today shows here.'
 }
 
+/**
+ * Whether the press that keeps the list has anything to keep (finding 1023): a bid on the list, kept or not, or an
+ * opened bid the person took off. Before, the press read the upper shelf alone, so taking off every opened bid that
+ * had been kept left it dead and the take-off could not be kept. An opened bid nobody said anything of is not a list.
+ */
+export function bidDayHasListToKeep(list: Pick<BidDayList, 'worked' | 'opened'>): boolean {
+  return list.worked.length > 0 || list.opened.some((r) => r.takenOff === true)
+}
+
+/** The keep press's words: 'Keep my list · 2 bids', and 'Keep my list · no bids' when the list it keeps holds none. */
+export function bidDayKeepLabel(verb: string, list: Pick<BidDayList, 'worked' | 'opened' | 'keptCount'>): string {
+  if (list.keptCount > 0 || !bidDayHasListToKeep(list)) return bidDayPressLabel(verb, list.keptCount)
+  return `${verb} · no bids`
+}
+
+/** What the toast says once the list is kept: its count, or that no bid is on it. */
+export function bidDayKeptWords(kept: number): string {
+  if (!(kept > 0)) return 'Your list for today is kept: no bid is on it.'
+  return kept === 1 ? 'Your list for today is kept: 1 bid.' : `Your list for today is kept: ${kept} bids.`
+}
+
 /** The press says what it keeps: 'Complete clock out · 4 bids'. With no bid it is the verb alone. */
 export function bidDayPressLabel(verb: string, kept: number): string {
   if (!(kept > 0)) return verb

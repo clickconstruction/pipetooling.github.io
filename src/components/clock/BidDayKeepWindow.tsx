@@ -12,6 +12,7 @@ import ClockOutBidDay from './ClockOutBidDay'
 import type { BidDayPick, ClockOutBidDay as BidDay } from '../../hooks/useClockOutBidDay'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { bidDayHasListToKeep } from '../../lib/clock/bidDay'
 import { saveMyBidDay } from '../../lib/clock/bidDayIo'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -63,7 +64,8 @@ export function BidDayKeepWindow({ words, bidDay, boardPicks, inPlaceOfList = nu
   const { showToast } = useToastContext()
   const [saving, setSaving] = useState(false)
   const hasList = !inPlaceOfList
-  const canKeep = hasList && bidDay.list.worked.length > 0 && !saving
+  // A list with every bid taken off is still a list to keep (finding 1023).
+  const canKeep = hasList && bidDayHasListToKeep(bidDay.list) && !saving
 
   // The cursor goes into the window, and back to the press that opened it.
   const windowRef = useRef<HTMLDivElement | null>(null)
