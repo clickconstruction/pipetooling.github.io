@@ -1,8 +1,8 @@
-# 20261207194700_robot_fixtures_seal.sql (2026-12-07, v2.9500)
+# 20261207200200_robot_fixtures_seal.sql (2026-12-07, v2.9500)
 
 The read rule on the robot's fixtures (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 2, the call the card names *the fixtures in the table*). The robot writes the fixtures it found onto the estimator's own bid, with its unit prices and their total. The Counts tab opened them only at the robot's seal, or by her check. The tables did not hold that rule: whoever may price the bid read both tables from the API while the robot was still working.
 
-**Not applied yet.** It owes one push after its merge, `bash scripts/db-push.sh`, after `20261207192118_robot_fixtures_check.sql`, whose `check_opened_at` it reads. It is armed only when the walker can look right after the push. This line is amended to *Applied* with the ledger's count when the push is read back.
+**Not applied yet.** It owes one push after its merge, `bash scripts/db-push.sh`, after `20261207200100_robot_fixtures_check.sql`, whose `check_opened_at` it reads. It is armed only when the walker can look right after the push. This line is amended to *Applied* with the ledger's count when the push is read back.
 
 ## What it changes
 

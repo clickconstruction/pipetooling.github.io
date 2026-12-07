@@ -12,7 +12,7 @@ SET lock_timeout = '3s';
 -- The rule here is the page's own, held by the tables. A read on a person's bid is closed to a signed-in caller
 -- until one of these is true:
 --   - the bid is sent (bids.bid_date_sent);
---   - she opened her check of it (bid_fixture_pulls.check_opened_at, 20261207192118);
+--   - she opened her check of it (bid_fixture_pulls.check_opened_at, 20261207200100);
 --   - the robot's run is sealed (twin_shadow_runs.locked_at): the run that wrote the read, a run on the read's shell,
 --     or the bid's newest run, which is the one the page reads its seal from;
 --   - a row of it is already in her count or set aside, so nothing she has used is ever taken from her.
