@@ -6,7 +6,7 @@
  *
  * The check shows a row's name, the robot's count and the sheets it is on, and nothing else of the row: its price
  * and the plan text that backs it open with the window, once the read is checked. An answer never writes the
- * robot's row (`20261207192118_robot_fixtures_check.sql`), so the score of the step is of the read as it stood.
+ * robot's row (`20261207200100_robot_fixtures_check.sql`), so the score of the step is of the read as it stood.
  *
  * Pure module: no React, no Supabase. Every sentence a first-timer reads is held to `plainWordsFailures`, and each
  * value in a sentence is marked with `val`, so the screen draws it apart from the words.

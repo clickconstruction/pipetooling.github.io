@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { CHECK_ROW_COLUMNS, type CheckAnswer, type CheckPull, type CheckRow, type MissedRow } from '../lib/bids/robotFixturesCheck'
 import { formatErrorMessage } from '../utils/errorHandling'
 
-// The answer columns, bid_fixture_missed_rows, the read under the check and the four doors land with 20261207192118_robot_fixtures_check
+// The answer columns, bid_fixture_missed_rows, the read under the check and the four doors land with 20261207200100_robot_fixtures_check
 // (v2.9491); the generated types follow the push, and the names are read at run time until then.
 const db = supabase as unknown as SupabaseClient
 
