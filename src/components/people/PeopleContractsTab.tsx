@@ -54,6 +54,7 @@ import { askFormOfSend } from '../../lib/forms/formAskDoors'
 import { usePaperAsk } from '../documents/usePaperAsk'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
+import { unassignPlan, unassignedWords } from '../../lib/contracts/personPaperUnassign'
 import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
 import { paperSignedDay } from '../../lib/contracts/paperSignedDay'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
@@ -106,26 +107,6 @@ function ContractStatusChip({ status, label, title }: { status: string; label: s
 
 /** The statuses a Delete on People → Contracts takes: never a signed paper (`personPaperDelete.ts`, the owner's pick 6). */
 const isDeletablePersonContractStatus = personPaperDeletable
-
-/** True when the row has URL, signing content, note, or signature date — do not delete as an empty placeholder (Manage templates + unassign). */
-function personContractDocumentHasStaffData(
-  pcd: {
-    url: string | null
-    signed_at: string | null
-    note: string | null
-    signing_body_html: string | null
-    canonical_document_url: string | null
-  } | null | undefined,
-): boolean {
-  if (!pcd) return false
-  return !!(
-    pcd.url?.trim() ||
-    pcd.signed_at ||
-    pcd.note?.trim() ||
-    pcd.signing_body_html?.trim() ||
-    pcd.canonical_document_url?.trim()
-  )
-}
 
 type Person = { id: string; master_user_id: string; kind: string; name: string; email: string | null; phone: string | null; notes: string | null }
 type UserRow = { id: string; email: string | null; name: string; role: string; notes: string | null; phone: string | null }
@@ -1740,21 +1721,18 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           'clear applied contract template pin on unassign',
         )
       }
-      const templateDocNames = contractTemplateDocuments.filter((d) => d.template_id === templateId)
-      for (const td of templateDocNames) {
-        const pcds = personContractDocuments.filter(
-          (d) => d.person_name === personName && d.document_name === td.document_name,
+      // Finding 1000: only a copy nobody used is cleared. A form that is out for signature holds no words, file or
+      // note until it is signed, and the old test deleted it. The delete asks the database the same thing again, so
+      // a paper sent since this list was read stays too.
+      const packetNames = new Set(contractTemplateDocuments.filter((d) => d.template_id === templateId).map((d) => d.document_name))
+      const plan = unassignPlan(personContractDocuments.filter((d) => d.person_name === personName && packetNames.has(d.document_name)))
+      for (const id of plan.remove) {
+        await withSupabaseRetry(
+          () => supabase.from('person_contract_documents').delete().eq('id', id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null),
+          'remove empty person contract document after unassign',
         )
-        for (const pcd of pcds) {
-          if (!personContractDocumentHasStaffData(pcd)) {
-            await withSupabaseRetry(
-              () => supabase.from('person_contract_documents').delete().eq('id', pcd.id),
-              'remove empty person contract document after unassign',
-            )
-          }
-        }
       }
-      showToast('Packet unassigned.', 'success')
+      showToast(unassignedWords(plan.keptOut), 'success')
       await loadContracts()
     } catch (e) {
       setContractsError(formatErrorMessage(e, 'Failed to unassign packet'))
