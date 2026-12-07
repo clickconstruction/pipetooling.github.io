@@ -219,6 +219,19 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
       restore()
     })
 
+    it('a ZZ test job the desk leaves out for this viewer gets no desk door, though the database says the desk lists it (finding 1002)', async () => {
+      const { asked, restore } = await answerStanding([{ job_id: 'job-4102', on_desk: true, why_off: null }])
+      const onOpenLienDesk = vi.fn()
+      // An assistant never sees ZZ test jobs on the desk, so the desk would send them straight back to this window.
+      renderWithProviders(<LienInstrumentsModal {...baseProps} job={job({ ...(ENDED as object), job_name: 'ZZ TEST walker retainage' })} initialTab="retainage" onOpenLienDesk={onOpenLienDesk} onOpenEditJob={vi.fn()} />)
+      // The database's yes has landed, and still no door.
+      await waitFor(() => expect(asked).toHaveLength(1))
+      await settle()
+      expect(document.querySelector('[data-lien-retainage-door="desk"]')).toBeNull()
+      expect(onOpenLienDesk).not.toHaveBeenCalled()
+      restore()
+    })
+
     it('a job the desk does not list gets no desk door: with no retainage held the office sets it in Edit Job', async () => {
       const { restore } = await answerStanding([{ job_id: 'job-4102', on_desk: false, why_off: 'no_retainage' }])
       const onOpenLienDesk = vi.fn()

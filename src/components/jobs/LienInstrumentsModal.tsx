@@ -67,6 +67,8 @@ import LienWindowFoldedSteps from './LienWindowFoldedSteps'
 import DemandRecordSendSheet from './DemandRecordSendSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
+import { isZzTestJob } from '../../lib/jobs/zzTestJobSweep'
+import { useZzTestJobsHidden } from '../../lib/jobs/zzTestJobSwitch'
 import { LIEN_RETAINAGE_TAB_LABEL, LIEN_RETAINAGE_TAB_LANDING, buildLienRetainageTab, retainageContractFacts, retainageDeskStanding, retainageGoesTo, type LienRetainageTabDoorKey } from '../../lib/jobs/lienRetainageTab'
 import { LIEN_DESK_STARTED_READ_DAYS } from '../../lib/jobs/lienDeskStarted'
 import type { LienRetainagePile } from '../../lib/jobs/lienDeskRetainage'
@@ -590,6 +592,10 @@ export default function LienInstrumentsModal({
   // asks `list_lien_retainage_windows`), read as far ahead as the desk reads. Opened from the desk's own row the window
   // knows already. No answer, a failed read and a person outside the office all mean no desk door.
   const retainageFromDeskRow = deskRetainagePile != null
+  // Finding 1002: the desk leaves a ZZ test job out for everyone but a dev who switched them on, and the database's
+  // answer below does not know that switch. Such a job draws no desk door here.
+  const zzTestJobsHidden = useZzTestJobsHidden(authRole)
+  const retainageDeskHidesJob = zzTestJobsHidden && job != null && isZzTestJob(job)
   const standingJobId = open && job && !retainageFromDeskRow && Boolean(onOpenLienDesk) && isLienOffice(authRole) ? job.id : null
   const [retainageStandingRow, setRetainageStandingRow] = useState<{ jobId: string; on_desk: boolean | null; why_off: string | null } | null>(null)
   useEffect(() => {
@@ -1382,7 +1388,7 @@ export default function LienInstrumentsModal({
     // The job as this window read it, so a GC added a moment ago in Edit Job counts (finding 874's rule).
     hasGc: Boolean(effJob?.gc_customer_id),
     canOpenDesk: Boolean(onOpenLienDesk),
-    ...retainageDeskStanding(retainageFromDeskRow, job && retainageStandingRow?.jobId === job.id ? retainageStandingRow : null),
+    ...retainageDeskStanding(retainageFromDeskRow, job && retainageStandingRow?.jobId === job.id ? retainageStandingRow : null, retainageDeskHidesJob),
     fromDeskRow: retainageFromDeskRow,
     canEditJob: Boolean(onOpenEditJob) && isLienOffice(authRole),
   })
