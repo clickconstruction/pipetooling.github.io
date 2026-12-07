@@ -164,6 +164,12 @@ describe('lienPayoffStep', () => {
     expect(step({ releases: [rel({ filed_at: '2026-12-03' })], open: 300 }).step).toBe('done')
   })
 
+  it('counts a job’s open amount once on the place’s line, however many liens it has there (card #479, run 24)', () => {
+    const row = (id: string, jobId: string, open: number) => ({ affidavitId: id, jobId, open, step: { step: 'money', noPayment: false } }) as unknown as LienPayoffRow
+    // Two liens on one job that owes 100, and one lien on a job that owes 50: 150, never 250.
+    expect(plainSentence(lienPayoffPlaceHeadline([row('a', 'j1', 100), row('b', 'j1', 100), row('c', 'j2', 50)]))).toBe('3 liens on record here. $150.00 pays them off.')
+  })
+
   it('says a held release on the place’s line and counts its lien with the money (finding 985)', () => {
     const row = (id: string, s: Partial<LienPayoffRow['step']>, open: number) => ({ affidavitId: id, jobId: id, open, step: { step: 'money', noPayment: false, ...s } }) as unknown as LienPayoffRow
     const line = lienPayoffPlaceHeadline([row('a', {}, 100), row('b', { savedHeld: true }, 100)])
