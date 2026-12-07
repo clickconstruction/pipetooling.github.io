@@ -2,7 +2,7 @@
 name: "Fields a signer fills in: a paper's builder places them, and an outside signer's details land on the paper and are offered to our records"
 number: 452
 group: close
-status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · the other doors built 2026-12-07 as v2.9439 (a roster person's own form) and v2.9443 (a site's ask), and the match for someone on no list the same day as v2.9441 · not yet walked on the live site
+status: asked 2026-11-29 · read in the code the same day, in run 10 · designed and drawn the same day as a working mock-up · the owner's word the same day, on seeing it, *pretty good in concept* and *you should build it All, and let me know when it is live* · the picks stand as the defaults he built on · built the same night as six PRs · on main the same morning: v2.8868 as #10261 at 07:37 UTC, and v2.8885, v2.8887, v2.8890, v2.8892 and v2.8895 together inside #10282 at 10:38 UTC · its one migration, 20261129061600, pushed by the database lane at 10:40 UTC and read back · the other doors built 2026-12-07 as v2.9439 (a roster person's own form) and v2.9443 (a site's ask), and the match for someone on no list the same day as v2.9441 · the four steps at the head of *How to verify* walked on the live site 2026-12-06 in run 24, all a pass · v2.9439 and v2.9441 seen on the live site 2026-12-07 by the walker of run 26, both a pass, and the four faults those looks met mended and passed the same day (v2.9455, v2.9456, v2.9457, v2.9458) · v2.9443's look not made, since the only ZZ Test development's ask window lists real supply houses
 summary: >
   The owner likes how a document tool he uses lets the builder of a contract place its signature
   fields, and wants ours to work that way and go further: the builder also places fields the
@@ -13,7 +13,7 @@ summary: >
   is one field layer for both: the same kinds, the same settings and the same walk for the signer,
   set in the sentences of a worded paper and drawn at a spot on a PDF. What the signer writes lands
   on the signed copy and is offered to our records, never saved over them.
-next: One sitting on ZZ Test rows: the four steps at the head of *How to verify*, and the looks of v2.9439, v2.9441 and v2.9443. Then what is left under *Where it stands*.
+next: The look of v2.9443, a site's ask. It waits on the person's answer to where it may be tried, since the only ZZ Test development's ask window lists real supply houses. Two picks of the mends wait on the person's word as well. All three are under *Run 26's looks*. Then what is left under *Where it stands*. The four steps at the head of *How to verify* passed on 2026-12-06, and the looks of v2.9439 and v2.9441 on 2026-12-07.
 size: L, built; left: the live walk
 blocker: None. An attorney's read of the paper's words comes before a real paper is sent, as for any paper.
 opinion: build — most of the engine exists in the Form Studio and the signing page, and the part the owner asked for, an outside signer's own details, is small on top of it
@@ -388,3 +388,18 @@ The owner answered on 2026-12-07: build the picks.
 4. **No line names what was added.** Left as it is.
 5. **A bad email counts as filled until the press.** Left as it is: **Sign and submit** holds it with its reason.
 6. **The Delete form window named a library document thought deleted.** Read on 2026-12-07 and it is not a fault. The library entry of that name was made again at 21:57 UTC on 2026-12-06, when the uploaded document was sent, so the window named a document that was there.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, on ZZ Test rows. The mail service refuses an `example.com` address now, so each send made its paper and its link and no email.
+
+- **v2.9439, a roster person's own form: a pass.** The send window drew **What they will be asked**, **Fill it in** took a typed legal name, and the link opened with what was filled.
+- **v2.9441, the match for someone on no list: a pass.** The signed record's card named the ZZ Test rep, and nothing was tied until the press.
+- **v2.9443, a site's ask: not made.** On the only ZZ Test development the ask window lists real supply houses, two of them ticked with a rep's own address, and no ZZ Test company. One press there would email real reps a secrecy paper. Nothing was ticked and nothing was sent.
+- **Four faults the looks met, each mended and passed the same day.** A desk never said *We filled this in* on a plain line (finding 996, v2.9458). The phone line said the roster fills it when the roster holds no phone (finding 997, v2.9457). The Form Studio's Republish window opened on the wrong audience (finding 998, v2.9455). The line on Agreements kept *Not on a list* after the tie (finding 999, v2.9456).
+
+**Asked of the person, not answered yet.**
+
+1. Where may a site's ask be tried? The walker's pick: it makes a second ZZ Test development whose only company is the ZZ Test supply house, and three ZZ Test rows stay.
+2. A form signed at a desk now says *We filled this in* under each such line in **Check your answers** (v2.9458). Should the page itself mark the line too? The mend's pick: what is built stands.
+3. A roster line the roster cannot fill now reads *Nothing on the roster. They type it.* (v2.9457). May the office fill it before the send? The mend's pick: what is built stands.

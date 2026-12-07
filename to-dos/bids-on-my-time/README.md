@@ -2,7 +2,7 @@
 name: "Hours and My time: the bids of a day as labels, not as a description"
 number: 469
 group: ready
-status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · his second answer the same day: the times of the kept bids may ride with the kept list · step 2, the labels on People → Hours, is v2.9158 · step 2a, the stretches kept with the list, is v2.9160 with its migration · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165 · step 2b, the bar of the day under a session on People → Hours, is v2.9189 · step 3's second piece, the day's bids in the day editor, is v2.9194 · the person answered six calls on the rest of My time on 2026-12-03 · the Job Mode card's header counting the day's bids, with a press that opens the list, is v2.9282 · the week's office-job row on My time reading as bids is v2.9283 · the person answered six calls on a bid's own page and on Schedule and Dispatch on 2026-12-03, nothing of either built
+status: asked 2026-12-01 by the owner with a picture of People → Hours · the clock-out list and the Hours row read in the code the same day · the card and the mock-up written · step 1, the kernel, is v2.9153 (2026-12-02) · the owner's answer the same day: the day is to look like the bids worked on in place of the office job · his second answer the same day: the times of the kept bids may ride with the kept list · step 2, the labels on People → Hours, is v2.9158 · step 2a, the stretches kept with the list, is v2.9160 with its migration · step 3's first piece, today's bids on My Time with a press that keeps the list, is v2.9165 · step 2b, the bar of the day under a session on People → Hours, is v2.9189 · step 3's second piece, the day's bids in the day editor, is v2.9194 · the person answered six calls on the rest of My time on 2026-12-03 · the Job Mode card's header counting the day's bids, with a press that opens the list, is v2.9282 · the week's office-job row on My time reading as bids is v2.9283 · the person answered six calls on a bid's own page and on Schedule and Dispatch on 2026-12-03, nothing of either built · step 5's chip seen on the live site 2026-12-07 by the walker of run 26, on a ZZ Test bid, a pass · step 6's Schedule look not made that day, since the one press that makes an Office block also puts the person on the real office job's team
 summary: >
   An estimator's day is clocked to the office job, and the bids she worked on are written into that
   session's description. The owner wants the bids labelled on her time instead, in a way that
@@ -13,7 +13,7 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: Make the two looks owed, each with a real sign-in as a ZZ Test person who works on bids: step 5's chip and step 6's Schedule. Every step is merged and both migrations are pushed (2026-12-03). Then the Schedule's Day view as a follow-up. The person answered seven calls on 2026-12-03. My time is done.
+next: Step 6's Schedule look. It waits on the person's answer to whether a ZZ Test person may be put on the office job's day for one look, under *Run 26's looks*. Step 5's chip passed on 2026-12-07. Every step is merged and both migrations are pushed (2026-12-03). Then the Schedule's Day view as a follow-up. The person answered seven calls on 2026-12-03. My time is done.
 size: M as a train of six (S · S · M · S · S · not sized); steps 1, 2, 2a and 2b and the first piece of step 3 are built
 ver: v2.9290
 blocker: Nothing.
@@ -243,7 +243,7 @@ Two things changed from the first plan while building it.
 - **Before that push** a person sees their own days on a bid and the office sees everyone's. **After it** whoever can open the bid sees every person's kept days on it. The client is the same either way.
 - **Chosen in the build, to be read by the owner.** The chip is drawn only when a row came back, as a tab's chip is. What was done is the word People → Hours says for that day: *priced*, *counted*, *opened*, *added*. The day reads *Tue, Dec 1*, with the year once it is another year. A count under the list says the days and the people. A bid adopted into this one does not bring its kept days. A failed read leaves the chip out.
 
-**The look owed for the chip, not made.** The same real sign-in as the looks above.
+**The look owed for the chip: made on 2026-12-07, a pass.** It is under *Run 26's looks*.
 
 1. Keep a list with a ZZ Test bid on it. Open the bid, press **History**, then **On the clock**.
 2. One line reads the person, the day, what was done, and a size only from five minutes up. **All** brings the changes back.
@@ -267,3 +267,12 @@ Two things changed from the first plan while building it.
 - Which job a session is on, how hours are approved, and pay.
 - Bid labor cost, which reads the session's one job as it does today.
 - The trace under the list, `user_bid_activity`, and who may read it.
+
+## Run 26's looks (2026-12-07)
+
+Made by the browser walker of run 26 on the live site, signed in as a ZZ Test estimator of its own, and the person archived after.
+
+- **Step 5's chip (v2.9288): a pass.** On a ZZ Test bid's **History**, the chip **On the clock** drew its line of words on what a line means, then the ZZ Test person, the day and *counted*, and *1 day kept.*
+- **Step 6's Schedule (v2.9289, v2.9290): not made.** The look wants *Bids · N* on the person's Office block. The person had a kept day and no block, and a kept day with no block draws nothing on the Schedule. The one press that makes a block, **+ Add job** on My Schedule, also puts the person on the office job's team, and the office job is a real job. Nothing was pressed.
+- **Asked of the person, not answered yet.** May a ZZ Test person be put on the office job's day for one look, with the block and the team row taken off after? The walker's pick is yes.
+- **Asked of the person too, on the same ground.** A bid read in the Bid Board's own panel sends no beat, so **Your bids today** said the app saw no bid. The same bids opened on **Counts** were seen. The walker's pick is to count a bid whose panel is open on the Bid Board and Followup. Nothing is built.

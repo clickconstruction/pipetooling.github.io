@@ -2,7 +2,7 @@
 name: "State roll: who holds a license near us"
 number: 411
 group: ready
-status: Go 2026-11-21 · Taunya said build it as drawn · step one built and live, v2.8159, v2.8164 and v2.8198 (the tab with its Pulls view) · step two built and live, v2.8202 (the read keeps our own licenses, redeployed and pulled), v2.8233 (the Our own view) and v2.8317 (`check_license` reads a plumbing number) · step three built and merged, v2.8380 (the notes table and Leave off, PR #9511, its migration pushed) and v2.8390 (Everyone and the person's sheet, PR #9529), approved by the owner 2026-11-23, neither walked on the live site · the Our own view not yet walked on the live site
+status: Go 2026-11-21 · Taunya said build it as drawn · step one built and live, v2.8159, v2.8164 and v2.8198 (the tab with its Pulls view) · step two built and live, v2.8202 (the read keeps our own licenses, redeployed and pulled), v2.8233 (the Our own view) and v2.8317 (`check_license` reads a plumbing number) · step three built and merged, v2.8380 (the notes table and Leave off, PR #9511, its migration pushed) and v2.8390 (Everyone and the person's sheet, PR #9529), approved by the owner 2026-11-23 · walked on the live site 2026-12-06 in run 24: walks 1, 5 and 6 and Everyone with the person's sheet passed, and walk 4 as far as a sample account shows · walk 3 passed 2026-12-07 on a ZZ Test estimator the walker of run 26 hired and gave the Hiring and Prospects switches · not made, by the card's own holds: walk 2, and a note or **Leave off** on a row
 summary: >
   Taunya cannot find experienced plumbers, and they must be licensed. The state publishes the roll
   of every licensed plumber as free files, and of every electrician and A/C license on its open
@@ -12,7 +12,7 @@ summary: >
   is no score. The state gives no phone, address or email, so how to reach a person is added by
   the office by hand.
 next: >
-  Walk Everyone and the sheet on the live site. v2.8380 and v2.8390 are both merged, the migration is pushed and the types are regenerated. Walk the Our own view too. Then step four: Call this week.
+  The office's call on **Use the state's date** on the real license cards, which walk 2 waits on. Then step four: Call this week. Everyone, the sheet and the Our own view passed on the live site on 2026-12-06, and walk 3 on 2026-12-07. v2.8380 and v2.8390 are both merged, the migration is pushed and the types are regenerated.
 ask: office · decide · Say whether to press Use the state's date on the real license cards.
 size: L as a train of five (M · M · M · M · S)
 ver: v2.8159 · 8164 · 8198 · 8202 · 8233 · 8317 · 8380 · 8390 · 8769 · 8771 · 8785
@@ -223,3 +223,4 @@ Walked by `walking-2` on the live build at v2.9413.
 - Passed as far as a sample account shows: walk 4. The sample Estimator and Assistant land on the Dashboard with no State roll door.
 - Passed: Everyone with the person's sheet (v2.8390) at 1100 and 375 in light and dark: the search, seven chips 44 tall on a phone, fifty rows a page, the sheet's sections, and Escape shuts it.
 - Not made, by the card's own holds: walk 2 (**Use the state's date** writes on a real person's license), walk 3 (needs a named real account), and a note or **Leave off** on a row.
+- **Walk 3 was made on 2026-12-07, in run 26, and passed.** The walker hired a ZZ Test estimator of its own, and a dev ticked *Hiring board* and *Prospects* on that person's desk. At 1100 and at 375 the strip read **Everyone** and **Pulls** with no **Our own**, the address for Our own drew Everyone, and no row said *One of ours*. The person was archived after. So question 1 above needed no sample account changed.

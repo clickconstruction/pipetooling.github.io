@@ -2,7 +2,7 @@
 name: "A GC's margin report: pick a general contractor, print what we made on their work"
 number: 485
 group: gated
-status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · step 5 is not built
+status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · step 5 is not built · the walker's look at the page passed 2026-12-07 on a ZZ Test company, reads only, at 1280 and at 375
 summary: >
   Two reports were made by hand in one evening, one for each of two general contractors. Each
   puts the bottom line first: our margin on that GC's work, set against the 20% we aim for,
@@ -11,7 +11,7 @@ summary: >
   ask is to make this a press in the app: pick a GC, pick the date jobs count from, print. The
   app already holds most of the figures. It does not hold a job's start date, the crew's wages
   on a job, or the hours on most bids, and those three gaps are this card's calls.
-next: The owner's look at the page, on the company's own **Margin report** press. Then calls 3 and 4, drawn, before step 5.
+next: The owner's look at the page, on the company's own **Margin report** press. Then calls 3 and 4, drawn, before step 5. The walker's look at the page passed on 2026-12-07.
 size: L as a train of five (S · M · M · S · M)
 blocker: Step 5 reads pay, and calls 3 and 4 are the owner's to see drawn first.
 opinion: build, in steps — steps 1 to 3 give the printed report from figures the app already holds, and each gap is its own later step with its own line on the page
