@@ -35181,6 +35181,82 @@ export type Database = {
         }
         Relationships: []
       }
+      permit_research_notes: {
+        Row: {
+          band: string
+          builder_key: string | null
+          could_not_find: NonNullable<Json>
+          facts: NonNullable<Json>
+          line: string
+          permit_id: string
+          read_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          band: string
+          builder_key?: string | null
+          could_not_find?: NonNullable<Json>
+          facts?: NonNullable<Json>
+          line?: string
+          permit_id: string
+          read_at?: string
+        }
+        Update: {
+          band?: string
+          builder_key?: string | null
+          could_not_find?: NonNullable<Json>
+          facts?: NonNullable<Json>
+          line?: string
+          permit_id?: string
+          read_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "permit_research_notes_permit_id_fkey"
+            columns: ["permit_id"]
+            isOneToOne: true
+            referencedRelation: "permits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      permit_research_runs: {
+        Row: {
+          acceptable: number
+          acceptable_read: number
+          error: string | null
+          id: string
+          ms: number
+          not_fit: number
+          ran_at: string
+          want: number
+          want_read: number
+        }
+        ComputedFields: never
+        Insert: {
+          acceptable?: number
+          acceptable_read?: number
+          error?: string | null
+          id?: string
+          ms?: number
+          not_fit?: number
+          ran_at?: string
+          want?: number
+          want_read?: number
+        }
+        Update: {
+          acceptable?: number
+          acceptable_read?: number
+          error?: string | null
+          id?: string
+          ms?: number
+          not_fit?: number
+          ran_at?: string
+          want?: number
+          want_read?: number
+        }
+        Relationships: []
+      }
       permit_sheet_changes: {
         Row: {
           changed_at: string
