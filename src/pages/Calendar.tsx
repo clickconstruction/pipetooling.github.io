@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useJobsLockedInLists } from '../hooks/useJobsClosedToMe'
 import { LOCKED_ROW_NAME } from '../lib/jobs/jobPapers'
 import { LockedJobText } from '../components/jobs/JobPapersGate'
@@ -41,6 +41,8 @@ import { CAN_VIEW_SCHEDULE_DISPATCH_ROLES } from '../lib/scheduleDispatchEditRol
 import { EmptyState } from '../components/EmptyState'
 import { CALENDAR_UPCOMING_EMPTY, calendarMyDayEmptyWords } from '../lib/calendarEmptyWords'
 import { monthNameMinWidth, upcomingRowLayout } from '../lib/calendarPhoneLayout'
+import { monthCellLines, monthCellWordsJoined, type MonthCellCounts } from '../lib/calendarMonthCellWords'
+import { CalendarPhoneCellLines, CalendarPhoneDayHint, CalendarPhoneDayList, type CalendarPhoneDayRow } from '../components/calendar/CalendarPhoneDay'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 
@@ -123,13 +125,15 @@ const CALENDAR_DAY_NUMERAL = 'var(--text-blue-700)'
 /** The neighbouring months' dates: grey, but 4.5:1 on white (v2.5981; #9ca3af read 2.54:1). */
 const CALENDAR_DAY_NUMERAL_OTHER_MONTH = 'var(--text-muted)'
 
-function calendarGridDayAriaLabel(day: Date): string {
+function calendarGridDayAriaLabel(day: Date, phoneWords?: string): string {
   const when = day.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
   })
+  // On a phone a tap lists the day under the grid, and the cell's name says what the cell says (punch list #487).
+  if (phoneWords !== undefined) return `${when}${phoneWords ? `, ${phoneWords}` : ''}, list this day`
   return `${when}, open day details`
 }
 
@@ -264,6 +268,9 @@ export default function Calendar() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedDayForModal, setSelectedDayForModal] = useState<Date | null>(null)
+  /** The day picked in the month grid on a phone, listed under the grid (punch list #487). Null lists today when it is in view. */
+  const [phoneDayKey, setPhoneDayKey] = useState<string | null>(null)
+  const phoneDayListRef = useRef<HTMLDivElement | null>(null)
   /** Personal Time Off modal (v2.1544) — opened from the calendar's time-off chips. */
   const [personalTimeOffOpen, setPersonalTimeOffOpen] = useState(false)
   const [showMyWorkday, setShowMyWorkday] = useState(false)
@@ -995,6 +1002,78 @@ export default function Calendar() {
   const todayKey = formatDateKey(centralNow)
   const isCurrentMonth = currentMonth.getMonth() === centralNow.getMonth() && currentMonth.getFullYear() === centralNow.getFullYear()
 
+  // The month grid on a phone (punch list #487): a cell says a count in words, and a tap lists the day under the grid.
+  const phoneWorkdayOf = (day: Date) => (showMyWorkday && isSalaryLayerEligible ? getWorkdayResolutionForDate(day) : null)
+  const phoneDayCounts = (day: Date): MonthCellCounts => {
+    const dk = formatDateKey(day)
+    const wd = phoneWorkdayOf(day)
+    return {
+      bids: getBidsForDate(day).length,
+      stages: getStepsForDate(day).length,
+      callbacks: getCallbacksForDate(day).length,
+      followups: getBidFollowupsForDate(day).length,
+      timeOff: wd?.kind === 'time_off' ? wd.kindLabel : '',
+      noShow: ncnsByWorkDate.get(dk) != null,
+      planned: (plannedByWorkDate[dk] ?? []).length,
+      workday: wd?.kind === 'scheduled' && wd.blocks.length > 0 && showScheduledSalaryProjectionForYmd(dk, todayKey),
+      recorded: showRecordedTime && (calendarRecordedHasVisibleSummary(recordedByWorkDate[dk]) || (sessionsByWorkDate[dk] ?? []).length > 0),
+    }
+  }
+  /** The day's rows, each whole: what is due, then time off. The rest of the day is read in the day window. */
+  const phoneDayRows = (day: Date): CalendarPhoneDayRow[] => {
+    const dk = formatDateKey(day)
+    const rows: CalendarPhoneDayRow[] = []
+    for (const bid of getBidsForDate(day)) {
+      const status = getBidSubmissionStatus(bid)
+      rows.push({
+        key: `b-${bid.id}`,
+        kind: 'bid',
+        name: bid.project_name,
+        sub: bid.service_type_name ? `Bid due · ${bid.service_type_name}` : 'Bid due',
+        status: { words: status, color: status === 'not sent' ? 'var(--text-red-600)' : 'var(--text-green-700)' },
+        to: `/bids?bidId=${bid.id}&tab=submission-followup`,
+      })
+    }
+    for (const step of getStepsForDate(day)) {
+      const done = step.status === 'completed' || step.status === 'approved'
+      rows.push({
+        key: `s-${step.id}`,
+        kind: 'stage',
+        name: step.name,
+        sub: `Stage · ${step.project_name}`,
+        status: done
+          ? { words: step.status, color: 'var(--text-green-700)' }
+          : step.status === 'rejected'
+            ? { words: 'rejected', color: 'var(--text-red-600)' }
+            : step.status === 'skipped'
+              ? { words: 'skipped', color: 'var(--text-muted)' }
+              : undefined,
+        onPress: () => setPreviewJobModal({ projectId: step.project_id, stepId: step.id, dateKey: dk }),
+      })
+    }
+    for (const cb of getCallbacksForDate(day)) {
+      rows.push({ key: `c-${cb.id}`, kind: 'callback', name: cb.title ?? 'Call back', sub: 'Prospect callback', to: `/prospects?tab=follow-up&prospect_id=${cb.prospect_id}` })
+    }
+    for (const f of getBidFollowupsForDate(day)) {
+      rows.push({ key: `bf-${f.bidId}`, kind: 'followup', name: f.title, sub: 'Bid follow-up', to: '/bids?tab=call-queue' })
+    }
+    const wd = phoneWorkdayOf(day)
+    if (wd?.kind === 'time_off') {
+      rows.push({ key: 'timeoff', kind: 'timeOff', name: wd.kindLabel, sub: wd.note?.trim() || 'Time off', onPress: () => setPersonalTimeOffOpen(true) })
+    }
+    return rows
+  }
+  // The picked day while it is in view, else today while it is.
+  const phoneShownDay = mobileCalendarLayout
+    ? (visibleDays.find((d) => formatDateKey(d) === phoneDayKey) ?? visibleDays.find((d) => formatDateKey(d) === todayKey) ?? null)
+    : null
+  const phoneShownKey = phoneShownDay ? formatDateKey(phoneShownDay) : null
+  const pickPhoneDay = (day: Date) => {
+    setPhoneDayKey(formatDateKey(day))
+    // On a busy month the list sits under the fold: bring it into view, and move nothing when it already is.
+    requestAnimationFrame(() => phoneDayListRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }))
+  }
+
   return (
     <div>
       {authRole && CAN_VIEW_SCHEDULE_DISPATCH_ROLES.has(authRole) ? (
@@ -1095,26 +1174,46 @@ export default function Calendar() {
               const dayBidFollowups = getBidFollowupsForDate(day)
               const isToday = formatDateKey(day) === todayKey && isCurrentMonth
               const isCurrentMonthDay = day.getMonth() === currentMonth.getMonth()
+              // On a phone the cell says a count in words in place of every chip, and a tap lists the day (punch list #487).
+              const phoneLines = mobileCalendarLayout ? monthCellLines(phoneDayCounts(day)) : null
+              const isPhonePicked = phoneLines != null && phoneShownKey === formatDateKey(day)
+              const openDay = () => (phoneLines ? pickPhoneDay(day) : setSelectedDayForModal(day))
               return (
                 <div
                   key={idx}
                   className="calendar-grid-day"
                   role="button"
                   tabIndex={0}
-                  aria-label={calendarGridDayAriaLabel(day)}
-                  onClick={() => setSelectedDayForModal(day)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedDayForModal(day) } }}
-                  style={{
-                    height: 120,
-                    minHeight: 120,
-                    maxHeight: 120,
-                    padding: '0.5rem',
-                    border: isToday ? `2px solid ${CALENDAR_DAY_ACCENT}` : 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    overflow: 'hidden',
-                    cursor: 'pointer',
-                  }}
+                  aria-label={calendarGridDayAriaLabel(day, phoneLines ? monthCellWordsJoined(phoneLines) : undefined)}
+                  aria-pressed={phoneLines ? isPhonePicked : undefined}
+                  onClick={openDay}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDay() } }}
+                  style={
+                    phoneLines
+                      ? {
+                          // A busy day makes its week taller: the words wrap and are never cut.
+                          minHeight: 58,
+                          minWidth: 0,
+                          padding: showWeekends ? '4px 2px' : '4px 3px',
+                          // A ring drawn inside the cell, never a border: a border would take width from the words.
+                          boxShadow: isPhonePicked ? 'inset 0 0 0 2px var(--text-strong)' : isToday ? `inset 0 0 0 2px ${CALENDAR_DAY_ACCENT}` : undefined,
+                          background: isPhonePicked ? 'var(--bg-blue-tint)' : undefined,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          cursor: 'pointer',
+                        }
+                      : {
+                          height: 120,
+                          minHeight: 120,
+                          maxHeight: 120,
+                          padding: '0.5rem',
+                          border: isToday ? `2px solid ${CALENDAR_DAY_ACCENT}` : 'none',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          overflow: 'hidden',
+                          cursor: 'pointer',
+                        }
+                  }
                 >
                   <div
                     style={{
@@ -1127,6 +1226,9 @@ export default function Calendar() {
                   >
                     {day.getDate()}
                   </div>
+                  {phoneLines ? (
+                    <CalendarPhoneCellLines lines={phoneLines} tight={showWeekends} />
+                  ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', overflow: 'auto', flex: 1, minHeight: 0 }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {daySteps.map((step) => (
@@ -1559,10 +1661,26 @@ export default function Calendar() {
                     })()}
                     </div>
                   </div>
+                  )}
                 </div>
               )
             })}
           </div>
+
+          {mobileCalendarLayout ? (
+            <div ref={phoneDayListRef}>
+              {phoneShownDay ? (
+                <CalendarPhoneDayList
+                  dayWords={formatUpcomingDate(formatDateKey(phoneShownDay))}
+                  rows={phoneDayRows(phoneShownDay)}
+                  lines={monthCellLines(phoneDayCounts(phoneShownDay))}
+                  onOpenDay={() => setSelectedDayForModal(phoneShownDay)}
+                />
+              ) : (
+                <CalendarPhoneDayHint />
+              )}
+            </div>
+          ) : null}
 
           {authUser?.id && mobileCalendarLayout ? (
             <div

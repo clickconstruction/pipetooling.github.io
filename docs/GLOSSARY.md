@@ -8237,6 +8237,12 @@ Clear the search ▸*), **waiting** (empty is the good state: *Nothing waiting o
 what it still counts are cells, chips, fields and sub-lists each area left on purpose, and `bareEmptySentences` reads JSX text and direct literal children only, so a string held in a variable or prop is invisible to it);
 a sub-list inside a window may take `main` alone.
 
+### Calendar on a phone (punch list #487)
+At 640 px and under, a day's cell in the Calendar's month grid says a **count in words**, one tinted line a kind (*3 bids due*, *1 stage*), in place of every chip (v2.9446).
+The kinds, their order, their words and their colours are one table, `MONTH_CELL_KINDS` in [`calendarMonthCellWords.ts`](../src/lib/calendarMonthCellWords.ts).
+**The day's list**: the picked day drawn under the grid, a row for each bid, stage, callback, follow-up and time off, with today listed until a day is picked ([`CalendarPhoneDay.tsx`](../src/components/calendar/CalendarPhoneDay.tsx)).
+**Open the day**: the press at the foot of the day's list that opens the day window, which a tap on a day opens on a desk.
+
 ### Report by line (field reports, punch list #130)
 A field report on a job with two or more priced lines asks **How far along is each stage?**
 (*each line?* until v2.6076) instead of *How complete is the job?*
