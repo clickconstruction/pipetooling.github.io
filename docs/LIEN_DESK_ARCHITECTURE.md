@@ -174,6 +174,7 @@ last_updated: 2026-12-07
 > A receipt link that is not a Drive file's (`driveFileIdOfUrl`) is only forgotten, and the clerk's stamped page is left alone.
 
 > **v2.7456 (To do follows the Board, punch list #362 step 4, the owner's pick of 2026-11-16):** [`lienNextUpByBin.ts`](../src/lib/jobs/lienNextUpByBin.ts) `groupLienNextUpByBin` puts the rows `groupLienNextUp` orders into one group a bin (`lienBoardRowBin` in `lienBoard.ts`: the bin's key, name and place), the notices' column first, each head with its papers and what they owe.
+> Since v2.9430 (punch list #479) `totalOf` counts a job's open amount once within one total, by the job's id, so a group's total and the *Needs you now* total do not add it once for each of the job's papers, and the count of papers is unchanged.
 > `lienBinFolds` names the folds the desk has a press for (the ready affidavits under the print door's words, the ones to send under the batch send's), each a row keyed `fold:<bin>:<action>` whose press is `{ open: 'affidavit_pile', pile }`, a new `LienNextUpTarget` that `actOnNextUp` opens as the Affidavits list at that pile.
 > A bin whose papers all wait on the leader names him and carries the reminder press;
 > everything not due inside the week is one group, **Later**, folded while something needs someone now.
@@ -763,7 +764,7 @@ last_updated: 2026-12-07
 
 > **v2.8504 (Payoffs, punch list #435 piece 1):** `LienDeskPage`'s grid has two rows, `auto minmax(0, 1fr)`, and the first holds [`LienPayoffs`](../src/components/jobs/LienPayoffs.tsx), whose wrapper is always drawn so the desk keeps the second row.
 > It draws one line, *Payoffs*, with what waits on a release and **Someone paid ›**, and the window that press opens: every live filed affidavit under its place, each with three step rounds, one sentence and one press.
-> The rule is [`lienPayoff.ts`](../src/lib/jobs/lienPayoff.ts), whose `lienPayoffStep`, `releaseForAffidavit`, `lienPlaceKey`, `lienPayoffPlaces` and `lienPayoffStrip` are held by 52 tests.
+> The rule is [`lienPayoff.ts`](../src/lib/jobs/lienPayoff.ts), whose `lienPayoffStep`, `releaseForAffidavit`, `lienPlaceKey`, `lienPayoffPlaces` and `lienPayoffStrip` are held by 53 tests.
 > The reads are [`lienPayoffIo.ts`](../src/lib/jobs/lienPayoffIo.ts), which start from the filings because the desk's list functions drop a job paid to zero.
 > The presses are the page's: `onOpenBill` is `openEditJob(jobId, 'bill')` and `onOpenRelease` opens the Lien window with `initialTab: 'release_record'`.
 > It reads again whenever the desk's `data` changes, and `?payoffs=1` opens the window at once.
@@ -844,6 +845,7 @@ last_updated: 2026-12-07
 > Since migration `20261203044629` the same function takes `releasedUnpaidReason` from the office on a new row that carries `fields.releaseOverride` whole, and refuses it otherwise.
 > The table reads no bank row and no bill, so the screen is still what knows a check has not cleared or that money is open, and the trigger holds who may write the reason for `why: 'open'` as for `why: 'check'`.
 > `lienPlaceCheck` gives a place the bank's deposit for exactly what its liens' open bills come to (`LienPayoffPlace.bank`), and `payoffCheckBank` makes the check pane's press dead for a check the bank has not cleared.
+> Since v2.9431 (punch list #479) the place's line sums the open amount by job as `lienPlaceCheck` does (`lienPayoffPlaceHeadline`), so a job with two liens at the place is counted once, and the count of liens is unchanged.
 > No migration and no new write.
 > Since v2.9092 a held gate carries `pressWhy`, the sentence the tab draws right under its three dead presses (`data-lien-release-held-why`: *Print, download and save open Dec 2, once the check clears.*, or what else they wait on), and `waitsUntilYmd`, the day a check clears when one is known.
 > `releaseWaitsOnCheck` reads the same gate for the Lien window's head: `LienInstrumentsModal` reads the bank's rows when the bills read paid by a recent check (`useBankChecks`) and hands `buildLienTimelineFromWindow` `releaseWaits`, so `buildLienTimeline` draws the release stop as *paid · waits for the check to clear* on the bank's day, the next step in amber as paid with the release waiting for the check to clear on that day, and *Waiting on the bank* (`LienTimelineMove` gains `bank`), where it read *Paid — file the release of record* and *Waiting on us*.
