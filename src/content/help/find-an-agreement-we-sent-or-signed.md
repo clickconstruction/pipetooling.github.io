@@ -407,6 +407,8 @@ A site with no paper says so. The list reads *No paper is on file for this site*
 
 Two addresses answered **Same place** are one site here too.
 
+The site stays picked when the page is loaded again. It is dropped when you leave the tab.
+
 A paper that names a site always says so on its line. The line reads *for the site at* with the address. A paper sent from a development's page names the development. Its line reads *for the site* with the development's name. A signed paper's record says the same under who signed.
 
 An estimator can find by site as well.
