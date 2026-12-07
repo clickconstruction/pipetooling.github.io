@@ -9,10 +9,13 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
 import { todayYmdInAppTz, ymdAddDays } from '../utils/dateUtils'
 import { parseScoreboardDoc } from '../lib/scoreboard/scoreboardRead'
+import { OUR_SCORE_KEY } from '../lib/scoreboard/scoreboard'
+import { plumberKey } from '../lib/research/permitMarketShape'
+import { monthName, monthOfDay, monthYearWords, monthsBefore } from '../lib/scoreboard/scoreboardMonths'
 
 const { auth, io } = vi.hoisted(() => ({
   auth: { role: 'dev' as string },
-  io: { loadScoreboardDoc: vi.fn(), loadScoreRecordsStarts: vi.fn(), loadOurNames: vi.fn() },
+  io: { loadScoreboardDoc: vi.fn(), loadScoreRecordsStarts: vi.fn(), loadOurNames: vi.fn(), loadScoreMonths: vi.fn(), loadNewestScoreMonth: vi.fn() },
 }))
 
 vi.mock('../hooks/useAuth', async () => {
@@ -26,6 +29,13 @@ vi.mock('../lib/scoreboard/scoreboardIo', () => ({
   loadScoreRecordsStarts: io.loadScoreRecordsStarts,
 }))
 vi.mock('../lib/research/ourNamesIo', () => ({ loadOurNames: io.loadOurNames }))
+// The record the morning pull keeps: the months of the line and last month's places for the page, the newest month for the tab.
+vi.mock('../lib/scoreboard/scoreboardMonthsIo', () => ({
+  NO_SCORE_MONTHS: { rows: [], lastMonthPlaces: {} },
+  loadScoreMonths: io.loadScoreMonths,
+  loadNewestScoreMonth: io.loadNewestScoreMonth,
+  newestScoreMonthKnown: () => undefined,
+}))
 
 installDomShims()
 
@@ -67,6 +77,62 @@ describe('The Scoreboard page (punch list #466, step 2)', () => {
       { city: 'Austin', recordsStartYmd: ymdAddDays(TODAY, -100) },
     ])
     io.loadOurNames.mockReset().mockResolvedValue({ names: ['Alder Creek Plumbing'], companyName: 'Alder Creek Plumbing' })
+    io.loadScoreMonths.mockReset().mockResolvedValue({ rows: [], lastMonthPlaces: {} })
+    io.loadNewestScoreMonth.mockReset().mockResolvedValue(null)
+  })
+
+  it('draws our place by month, how far we moved since last month, and how far each plumber did (step 4)', async () => {
+    const thisMonth = monthOfDay(TODAY)
+    const lastMonth = monthsBefore(thisMonth, 1)
+    io.loadScoreMonths.mockResolvedValue({
+      rows: [
+        { month: monthsBefore(thisMonth, 2), asOf: monthsBefore(thisMonth, 2), place: 6, plumbers: 5 },
+        { month: lastMonth, asOf: lastMonth, place: 5, plumbers: 5 },
+        { month: thisMonth, asOf: thisMonth, place: 4, plumbers: 5 },
+      ],
+      // Last month: Juniper first, Lone Oak second, Marlow third, and Alder Creek, ours, fifth. Nobody held the fifth plumber.
+      lastMonthPlaces: { [plumberKey('Juniper Pipe Co')]: 1, [plumberKey('Lone Oak Plumbing')]: 2, [plumberKey('Marlow Mechanical')]: 3, [OUR_SCORE_KEY]: 5 },
+    })
+    io.loadNewestScoreMonth.mockResolvedValue({ month: thisMonth, asOf: thisMonth, place: 4, plumbers: 5 })
+    await open()
+    expect((await screen.findByTestId('scoreboard-our-place')).textContent).toBe('#4')
+    expect(screen.getByTestId('scoreboard-our-moved').textContent).toBe(`Up 1 place since ${monthName(lastMonth)}.`)
+    // The third tile: the line, where it starts, and the one count it is kept by.
+    expect(screen.getByTestId('scoreboard-month-line').getAttribute('aria-label')).toBe(
+      `Our place by month: ${monthName(monthsBefore(thisMonth, 2))} #6, ${monthName(lastMonth)} #5, ${monthName(thisMonth)} #4`,
+    )
+    expect(screen.getByTestId('scoreboard-month-words').textContent).toBe(`#6 in ${monthYearWords(monthsBefore(thisMonth, 2))}. Up is better.`)
+    expect(screen.getByText('By every plumbing permit, twelve months, all five cities.')).toBeTruthy()
+    // The list's Moved column, between the share and the builder.
+    expect(within(screen.getByTestId('scoreboard-list')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Place', 'Plumber', 'Permits', 'Share', 'Moved', 'Plumbs most for'])
+    fireEvent.click(screen.getByTestId('scoreboard-below'))
+    const moved = () => [...screen.getByTestId('scoreboard-list').querySelectorAll('td[data-moved]')].map((td) => [td.textContent, td.getAttribute('title')])
+    expect(moved()).toEqual([
+      ['▲ 1', 'Up 1'],
+      ['▼ 1', 'Down 1'],
+      ['·', 'No change'],
+      ['▲ 1', 'Up 1'],
+      ['·', 'Not on last month’s list'],
+    ])
+    // Our place rides the page's own tab.
+    expect((await screen.findByTestId('bridge-sister-pill-scoreboard')).textContent).toBe('#4')
+    // Off the count the record is kept by, nothing says how far anybody moved. The third tile stays.
+    fireEvent.click(screen.getByRole('button', { name: '90 days' }))
+    expect(screen.queryByTestId('scoreboard-our-moved')).toBeNull()
+    expect(within(screen.getByTestId('scoreboard-list')).getAllByRole('columnheader').map((h) => h.textContent)).not.toContain('Moved')
+    expect(screen.getByTestId('scoreboard-month-words').textContent).toContain('Up is better.')
+    fireEvent.click(screen.getByRole('button', { name: '12 months' }))
+    expect(screen.getByTestId('scoreboard-our-moved')).toBeTruthy()
+    expect(io.loadScoreMonths).toHaveBeenCalledTimes(1)
+  })
+
+  it('with no month on record says so on the third tile, and draws no Moved column and no value on the tab', async () => {
+    await open()
+    expect((await screen.findByTestId('scoreboard-month-words')).textContent).toBe('No month is on record yet. The first is kept the next morning the permits are read.')
+    expect(screen.queryByTestId('scoreboard-month-line')).toBeNull()
+    expect(screen.getByTestId('scoreboard-our-moved').textContent).toBe(`No place of ours is on record for ${monthName(monthsBefore(monthOfDay(TODAY), 1))}.`)
+    expect(within(screen.getByTestId('scoreboard-list')).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Place', 'Plumber', 'Permits', 'Share', 'Plumbs most for'])
+    expect(screen.queryByTestId('bridge-sister-pill-scoreboard')).toBeNull()
   })
 
   it('opens on every plumbing permit over twelve months: our place, the next place up, and the list from first place down to us', async () => {

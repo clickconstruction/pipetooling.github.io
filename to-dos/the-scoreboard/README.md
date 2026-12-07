@@ -1,8 +1,8 @@
 ---
 name: "The Scoreboard: our permits beside every other plumber's, Austin to San Antonio"
 number: 466
-group: ready
-status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search · step 3's tab built 2026-12-04 (v2.9329), second in the Bridge's row, with no place on it yet · step 4's table and its writer built 2026-12-07 (v2.9434), no screen yet
+group: close
+status: asked 2026-12-01 by the owner · the card and the mock-up written · the owner's answer the same day: every plumbing permit is counted · step 1 built 2026-12-02, the ranking kernel (v2.9235) · calls 2 to 7 answered 2026-12-02, every pick stands · step 2's read built 2026-12-04 (v2.9309), a migration alone · step 2's page built 2026-12-04 (v2.9310), opened by its address and the search · step 3's tab built 2026-12-04 (v2.9329), second in the Bridge's row, with no place on it yet · step 4's table and its writer built 2026-12-07 (v2.9434) · step 4's screen built 2026-12-07 (v2.9440), the third tile, the places moved and the pill on the tab
 summary: >
   The owner wants a fourth tab beside The Bridge, The Console and The Punch list: The Scoreboard.
   It sets our company's permits beside every other company's in the area we work, Austin to San
@@ -12,7 +12,7 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: Step 4's screen. The table and the morning's one row are built (v2.9434). Left: the line on the third tile, the places moved, and the pill on the tab, which reads the newest row.
+next: The looks. All four steps are built (v2.9440). Owed: a look at the third tile, the pill on the tab and the row's count against the page, and a name of ours on Settings → Company, which the owner adds.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held
@@ -138,12 +138,19 @@ Kept current by whoever builds. Read this first.
 - **Step 3, the tab: built** (v2.9329, 2026-12-04). *The Scoreboard* is the second tab of the Bridge's row (`src/lib/bridge/sisterPages.ts`), drawn for whoever may open the page (`canOpenScoreboard` in `src/lib/scoreboard/scoreboardAccess.ts`, the line the page gates itself by). The page draws the row first, and its lit tab is its one heading. On a phone the three tabs read *Bridge*, *Scoreboard*, *Punch list* and end at 273 px of 343.
   - **Our place is not on the tab yet.** The page's read is a year of permits, too much for a tab drawn on three other pages. Step 4's row a month is what the pill reads, so the pill comes with step 4.
   - **For card #463's Console tab:** three tabs leave 70 px of a 375 px phone's row, and *Console* at this type is about 83 px wide. Four tabs do not fit one line as the row is drawn today.
-- **Step 4, our place by month: the table and its writer built** (v2.9434, 2026-12-07). The screen is next: the third tile, the places moved and the pill on the tab.
+- **Step 4, our place by month: the table and its writer built** (v2.9434, 2026-12-07).
   - **The table.** `scoreboard_months`, one row a calendar month: the day of the count, our place, the plumbers, our permits, every counted permit, and every plumber's place by key, for the list's *Moved* column. The owner and a dev read it.
   - **The morning's one row.** `permit-pull` counts the view the page opens on after its feeds are read, and writes it under the month the day is in, over the row held. A finished month keeps its last morning's count.
   - **The pull counts in TypeScript, not the database,** so the tab's place is the page's by one set of rules (`supabase/functions/_shared/scoreboardMonth.ts`, held to the page's count by `scoreboardMonth.test.ts`).
   - **One count is kept, the one the tab carries:** every permit, twelve months, all five cities. The drawing shows a line and a *Moved* count on the commercial side too. No record is kept for that side, so the screen will draw them on the opening count alone.
   - **No month before the table has a row.** The first *places moved* reads in January 2027, against December's row.
+- **Step 4, the screen: built** (v2.9440, 2026-12-07). The third tile, the places moved and the pill on the tab.
+  - **The third tile, *Our place by month*.** One line for the last twelve months, up is better, with the first month on record named under it. A line needs two months that hold a place of ours. Until then the tile says so in words.
+  - **Places moved.** Under *Our place*, one line: *Up 3 places since November.* In the list, a *Moved* column at a desk, off last month's row. Both are drawn only on the count the record is kept by.
+  - **The pill.** The Scoreboard's tab carries our place, *#14*, on the Bridge, the Scoreboard and the Punch list, from the newest row, read once a session. No pill while no counted permit names us, or when the newest row is older than last month.
+  - **Where the screen differs from the drawing.** The drawing has a line and a *Moved* count on the commercial side. One count is kept, so the tile never follows a switch and the places moved step aside off the opening count. The tile's words name the first month on record where the drawing says *a year ago*. The move under our place is words, *Up 3 places*, where the drawing has an arrow.
+  - **The pill arrives after the row's first read,** so on the first sister page of a session the tabs after it move once by the pill's width. Later pages draw it at once. Within a page no press moves the row (finding 905's rule holds with the pill on).
+  - **Asked of the managing session, not built:** fill November's row from the permits held, so the places moved read from day one and not from January 2027.
 - **Finding 894, mended in v2.9366** (2026-12-05). The walker added the drawn shares of every row and got about 86: each row of one to five permits read *0%*. A share too small to say at one decimal now reads *under 0.1%*, the words Builders writes (`pct` in `scoreboard.ts`). **Look, half passed** (2026-12-05, the run's web walker, by address): the 25 rows drawn read no *0%* and the list fits at 375 wide. **Still owed:** *under 0.1%* itself, which sits behind **Show all**, a press.
 - **Our own row waits on the owner.** Settings → Company holds no name a city writes for us, so the page reads *No counted permit names us* (read on prod 2026-12-05). Until a name is added there the first tile stays empty.
 

@@ -1,9 +1,13 @@
-import { Fragment, type CSSProperties } from 'react'
+import { Fragment, useEffect, useState, type CSSProperties } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import type { UserRole } from '../../hooks/useAuth'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { SISTER_TABS_NAME, sisterTabsFor } from '../../lib/bridge/sisterPages'
 import { pageTabStyle } from '../../lib/pageTabStyle'
+import { canOpenScoreboard } from '../../lib/scoreboard/scoreboardAccess'
+import { tabPill, tabPillName, type ScoreMonth } from '../../lib/scoreboard/scoreboardMonths'
+import { loadNewestScoreMonth, newestScoreMonthKnown } from '../../lib/scoreboard/scoreboardMonthsIo'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
 
 /** A phone's side room on a tab, the drawing's: the page tabs' own 1.5rem would not leave room for the tabs still to come. */
 const PHONE_SIDE_PAD = '0.7rem'
@@ -43,6 +47,44 @@ function tabStyle(lit: boolean, phone: boolean): CSSProperties {
   }
 }
 
+/** A tab's words beside its small value. The words hold their own heavy width (`HOLD_WIDTH_CSS`), so the tab is as wide unlit as lit with a value on it too. */
+const withPill: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 6 }
+const pillWords: CSSProperties = { display: 'inline-flex', flexDirection: 'column', alignItems: 'center' }
+
+/** The small value on a tab, our place on The Scoreboard: green on the row, white on the open tab's blue. */
+function pillStyle(lit: boolean): CSSProperties {
+  return {
+    fontSize: '0.72rem',
+    fontWeight: 700,
+    lineHeight: 1.35,
+    borderRadius: 999,
+    padding: '0 6px',
+    fontVariantNumeric: 'tabular-nums',
+    border: `1px solid ${lit ? 'white' : 'var(--text-green-700)'}`,
+    color: lit ? 'white' : 'var(--text-green-700)',
+  }
+}
+
+/**
+ * Our place for The Scoreboard's tab (punch list #466, step 4): the newest row the morning pull kept, read once a
+ * session and only for a login that may open the page. A page drawn later in the session starts with it.
+ */
+function useScoreboardPill(role: UserRole | null | undefined): string | null {
+  const may = canOpenScoreboard(role)
+  const [newest, setNewest] = useState<ScoreMonth | null | undefined>(() => newestScoreMonthKnown())
+  useEffect(() => {
+    if (!may) return
+    let live = true
+    void loadNewestScoreMonth().then((row) => {
+      if (live) setNewest(row)
+    })
+    return () => {
+      live = false
+    }
+  }, [may])
+  return may ? tabPill(newest, todayYmdInAppTz()) : null
+}
+
 /**
  * The Bridge and its sister pages as one row of tabs (punch list #463, step 1), the first thing each of them draws.
  *
@@ -54,15 +96,27 @@ function tabStyle(lit: boolean, phone: boolean): CSSProperties {
 export function BridgeSisterTabs({ role }: { role: UserRole | null | undefined }) {
   const { pathname } = useLocation()
   const phone = useIsMobile()
-  const tabs = sisterTabsFor({ role, pathname, phone })
+  const scoreboardPill = useScoreboardPill(role)
+  const tabs = sisterTabsFor({ role, pathname, phone, scoreboardPill })
   if (tabs.length === 0) return null
   return (
     <nav aria-label={SISTER_TABS_NAME} data-testid="bridge-sister-tabs" style={row}>
       <style>{HOLD_WIDTH_CSS}</style>
       {tabs.map((t) => {
         const link = (
-          <NavLink to={t.path} aria-label={t.name} data-testid={`bridge-sister-tab-${t.key}`} data-sister-tab={t.label} style={tabStyle(t.lit, phone)}>
-            {t.label}
+          <NavLink to={t.path} aria-label={t.pill ? tabPillName(t.name, t.pill) : t.name} data-testid={`bridge-sister-tab-${t.key}`} data-sister-tab={t.label} style={tabStyle(t.lit, phone)}>
+            {t.pill ? (
+              <span style={withPill}>
+                <span data-sister-tab={t.label} style={pillWords}>
+                  {t.label}
+                </span>
+                <span data-testid={`bridge-sister-pill-${t.key}`} style={pillStyle(t.lit)}>
+                  {t.pill}
+                </span>
+              </span>
+            ) : (
+              t.label
+            )}
           </NavLink>
         )
         return t.lit ? (

@@ -69,10 +69,15 @@ describe('sisterTabsFor', () => {
   it('draws every tab for the owner and a dev, with the open one lit', () => {
     for (const role of ['dev', 'master_technician'] as const) {
       expect(sisterTabsFor({ role, pathname: '/bridge', phone: false })).toEqual([
-        { key: 'bridge', label: 'The Bridge', name: 'The Bridge', path: '/bridge', lit: true },
-        { key: 'scoreboard', label: 'The Scoreboard', name: 'The Scoreboard', path: '/scoreboard', lit: false },
-        { key: 'punch-list', label: 'The Punch list', name: 'The Punch list', path: '/punch-list', lit: false },
+        { key: 'bridge', label: 'The Bridge', name: 'The Bridge', path: '/bridge', lit: true, pill: null },
+        { key: 'scoreboard', label: 'The Scoreboard', name: 'The Scoreboard', path: '/scoreboard', lit: false, pill: null },
+        { key: 'punch-list', label: 'The Punch list', name: 'The Punch list', path: '/punch-list', lit: false, pill: null },
       ])
+      // Our place rides The Scoreboard's tab alone, on every sister page (punch list #466, step 4).
+      for (const pathname of ['/bridge', '/scoreboard', '/punch-list']) {
+        expect(sisterTabsFor({ role, pathname, phone: false, scoreboardPill: '#14' }).map((t) => t.pill)).toEqual([null, '#14', null])
+      }
+      expect(sisterTabsFor({ role, pathname: '/bridge', phone: true, scoreboardPill: null }).map((t) => t.pill)).toEqual([null, null, null])
       expect(sisterTabsFor({ role, pathname: '/punch-list', phone: false }).map((t) => t.lit)).toEqual([false, false, true])
       expect(sisterTabsFor({ role, pathname: '/scoreboard', phone: false }).map((t) => t.lit)).toEqual([false, true, false])
     }
