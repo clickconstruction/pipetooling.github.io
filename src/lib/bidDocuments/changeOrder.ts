@@ -3,6 +3,8 @@
  */
 
 import { addressLines, escapeHtml } from './htmlDoc'
+import { formatSignedDollars } from './changeOrderBridge'
+import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
 
 export type ChangeOrderFormData = {
   bidSubmittedDate: string
@@ -14,6 +16,8 @@ export type ChangeOrderFormData = {
   detailedDescriptionOfChange: string
   reasonForChange: string
   impactOnCost: string
+  /** The cost broken into lines (item, quantity, unit price). When any line is priced, the lines are the cost and `impactOnCost` is a note under them. */
+  costLines?: ChangeOrderCostLine[]
   impactOnSchedule: string
   checklistDetailedDesc?: boolean
   checklistExactWork?: boolean
@@ -26,6 +30,41 @@ export type ChangeOrderFormData = {
   checklistScheduleDuration?: boolean
   checklistRevisedDate?: boolean
   checklistScheduleJustification?: boolean
+}
+
+/** The cost section as HTML: the priced lines in a table with their net, then the typed note; with no lines, the typed text alone. */
+function costSectionHtml(form: ChangeOrderFormData): string {
+  const br = '<br/>'
+  const note = escapeHtml(form.impactOnCost || '').replace(/\n/g, br)
+  const lines = pricedCostLines(form.costLines ?? [])
+  if (lines.length === 0) return note || '—'
+  const cell = 'padding: 2px 16px 2px 0;'
+  const right = 'padding: 2px 0 2px 16px; text-align: right;'
+  const head =
+    '<tr><td style="' + cell + '"><strong>Item</strong></td><td style="' + right + '"><strong>Qty</strong></td><td style="' + right + '"><strong>Unit price</strong></td><td style="' + right + '"><strong>Amount</strong></td></tr>'
+  const rows = lines
+    .map(
+      (l, i) =>
+        '<tr><td style="' + cell + '">' + escapeHtml(l.item || 'Line ' + (i + 1)) + '</td><td style="' + right + '">' + escapeHtml(formatCostLineQuantity(l.quantity)) + '</td><td style="' + right + '">' + escapeHtml(formatSignedDollars(l.unitPriceCents)) + '</td><td style="' + right + '">' + escapeHtml(formatSignedDollars(l.amountCents)) + '</td></tr>',
+    )
+    .join('')
+  const net =
+    '<tr><td colspan="3" style="padding: 6px 16px 2px 0; border-top: 1px solid #444;"><strong>Net change to contract</strong></td><td style="padding: 6px 0 2px 16px; border-top: 1px solid #444; text-align: right;"><strong>' +
+    escapeHtml(formatSignedDollars(costLinesNetCents(form.costLines ?? []))) +
+    '</strong></td></tr>'
+  return '<table style="border-collapse: collapse; white-space: normal;">' + head + rows + net + '</table>' + (note ? br + note : '')
+}
+
+/** The cost section as plain text, one line a row. */
+function costSectionText(form: ChangeOrderFormData): string {
+  const lines = pricedCostLines(form.costLines ?? [])
+  if (lines.length === 0) return form.impactOnCost || '—'
+  const rows = lines.map(
+    (l, i) => `${l.item || 'Line ' + (i + 1)}: ${formatCostLineQuantity(l.quantity)} × ${formatSignedDollars(l.unitPriceCents)} = ${formatSignedDollars(l.amountCents)}`,
+  )
+  rows.push(`Net change to contract: ${formatSignedDollars(costLinesNetCents(form.costLines ?? []))}`)
+  if (form.impactOnCost.trim()) rows.push('', form.impactOnCost)
+  return rows.join('\n')
 }
 
 export function buildChangeOrderHtml(
@@ -55,7 +94,7 @@ export function buildChangeOrderHtml(
     escapeHtml(form.reasonForChange || '').replace(/\n/g, br) || '—',
     '',
     '<strong>Impact on Cost (Contract Sum Adjustment)</strong>',
-    escapeHtml(form.impactOnCost || '').replace(/\n/g, br) || '—',
+    costSectionHtml(form),
     '',
     '<strong>Impact on Schedule (Contract Time Adjustment)</strong>',
     escapeHtml(form.impactOnSchedule || '').replace(/\n/g, br) || '—',
@@ -90,7 +129,7 @@ export function buildChangeOrderText(
     form.reasonForChange || '—',
     '',
     'Impact on Cost (Contract Sum Adjustment)',
-    form.impactOnCost || '—',
+    costSectionText(form),
     '',
     'Impact on Schedule (Contract Time Adjustment)',
     form.impactOnSchedule || '—',

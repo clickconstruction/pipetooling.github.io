@@ -13,6 +13,7 @@ function form(p: Partial<ChangeOrderFormData> = {}): ChangeOrderFormData {
     reasonForChange: p.reasonForChange ?? 'Structural beam added after bid.',
     impactOnCost: p.impactOnCost ?? '+$1,200',
     impactOnSchedule: p.impactOnSchedule ?? '+2 days',
+    costLines: p.costLines,
   }
 }
 
@@ -46,5 +47,34 @@ describe('buildChangeOrderText', () => {
     expect(text).toContain('Detailed Description of the Change')
     expect(text).toContain('Reroute the 3in waste line around the new beam.')
     expect(text).not.toContain('<br/>')
+  })
+})
+
+describe('cost lines in the document', () => {
+  const costLines = [
+    { id: '1', item: 'Underground cistern tank', quantity: '2', unitPrice: '15617' },
+    { id: '2', item: 'Credit: vertical tank, deleted', quantity: '', unitPrice: '-10999.99' },
+  ]
+
+  it('the HTML draws a table with the net and keeps the typed text as a note', () => {
+    const html = buildChangeOrderHtml('n', 'a', 'p', 'pa', form({ impactOnCost: 'Pricing holds 14 days.', costLines }))
+    expect(html).toContain('<strong>Unit price</strong>')
+    expect(html).toContain('Underground cistern tank')
+    expect(html).toContain('$31,234.00')
+    expect(html).toContain('−$10,999.99')
+    expect(html).toContain('<strong>Net change to contract</strong>')
+    expect(html).toContain('$20,234.01')
+    expect(html).toContain('Pricing holds 14 days.')
+  })
+
+  it('the text lists a row a line', () => {
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', form({ impactOnCost: '', costLines }))
+    expect(text).toContain('Underground cistern tank: 2 × $15,617.00 = $31,234.00')
+    expect(text).toContain('Net change to contract: $20,234.01')
+  })
+
+  it('with no priced line the typed text stands alone, as before', () => {
+    const text = buildChangeOrderText('n', 'a', 'p', 'pa', form({ impactOnCost: '+$1,200', costLines: [] }))
+    expect(text).toContain('Impact on Cost (Contract Sum Adjustment)\n+$1,200')
   })
 })

@@ -11,7 +11,9 @@ import type { User } from '@supabase/supabase-js'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { bidDisplayName, formatDateYYMMDD } from '../../lib/bids/bidFormatting'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from '../../lib/bidDocuments/changeOrder'
-import { buildBridgedChangeOrderDraft, describeCostImpactReadout, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
+import { buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
+import { costLinesNetCents, formatCostLineQuantity, pricedCostLines } from '../../lib/bidDocuments/changeOrderLines'
+import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
 import { recordNavClick } from '../../lib/navClickTelemetry'
 import { addressLines } from '../../lib/bidDocuments/htmlDoc'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
@@ -60,7 +62,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
 
   const openBridgeSheet = (bid: BidWithBuilder, form: ChangeOrderFormData) => {
     if (!authUser?.id || sendingForSignature) return
-    const parsed = parseCostImpact(form.impactOnCost)
+    // Priced lines are the cost: their sum is the net, and the sheet shows it instead of asking.
+    const parsed = pricedCostLines(form.costLines ?? []).length > 0 ? costLinesNetCents(form.costLines ?? []) : parseCostImpact(form.impactOnCost)
     setBridgeSheet({ bid, form, netChange: parsed === null ? '' : (parsed / 100).toFixed(2) })
   }
 
@@ -164,6 +167,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             detailedDescriptionOfChange: '',
             reasonForChange: '',
             impactOnCost: '',
+            costLines: [],
             impactOnSchedule: '',
             checklistDetailedDesc: false,
             checklistExactWork: false,
@@ -306,11 +310,13 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
               </div>
               <div>
                 <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Impact on Cost (Contract Sum Adjustment)</label>
-                <textarea value={form.impactOnCost} onChange={(e) => updateChangeOrderForm({ impactOnCost: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                <BidChangeOrderCostLines lines={form.costLines ?? []} onChange={(costLines) => updateChangeOrderForm({ costLines })} />
+                <textarea aria-label="Notes on cost" placeholder="Notes on cost, or the whole breakdown as text" value={form.impactOnCost} onChange={(e) => updateChangeOrderForm({ impactOnCost: e.target.value })} rows={4} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 {(() => {
                   // v2.2911 (J16-F2): say what the typed text becomes — the number that
                   // rides to Estimates as the draft's total, not a line buried in a note.
-                  const readout = describeCostImpactReadout(form.impactOnCost)
+                  // Priced lines speak first (their sum is the net); the typed text is read only without them.
+                  const readout = describeCostLinesReadout(form.costLines ?? []) ?? describeCostImpactReadout(form.impactOnCost)
                   if (!readout) return null
                   return (
                     <div
@@ -343,7 +349,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             <div style={{ marginTop: '1.5rem', marginBottom: '1rem' }}>
               <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Combined document (copy to send)</label>
               {/* eslint-disable-next-line react/no-danger -- app-generated document HTML; user-entered fields are escaped by the tested changeOrder builder */}
-              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${form.impactOnSchedule}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
+              <div key={`combined-preview-co-${bid.id}-${bid.bid_date_sent ?? ''}-${(bid as { submitted_to?: string | null }).submitted_to ?? ''}-${form.contactPerson}-${form.phoneEmail}-${form.responseRequestDate}-${form.detailedDescriptionOfChange}-${form.reasonForChange}-${form.impactOnCost}-${JSON.stringify(form.costLines ?? [])}-${form.impactOnSchedule}`} style={{ width: '100%', minHeight: 360, padding: '0.75rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontFamily: 'inherit', fontSize: '0.875rem', boxSizing: 'border-box', whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: combinedHtml }} />
               {/* v2.2911 (J16-F1): each action says whether it leaves a record — two make paper, one makes a change order. */}
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.5rem', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', maxWidth: '13rem' }}>
@@ -372,13 +378,18 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         )
       })()}
       {bridgeSheet ? (() => {
-        const cents = signedMoneyToCents(bridgeSheet.netChange)
+        // Priced lines on the form fix the net: it is their sum, shown and not typed.
+        const itemized = pricedCostLines(bridgeSheet.form.costLines ?? [])
+        const cents = itemized.length > 0 ? costLinesNetCents(bridgeSheet.form.costLines ?? []) : signedMoneyToCents(bridgeSheet.netChange)
         const rowsShown: Array<[string, string]> = [
           ['Description of change', bridgeSheet.form.detailedDescriptionOfChange.trim() || '—'],
           ['Reason for change', bridgeSheet.form.reasonForChange.trim() || '—'],
           ['Impact on schedule', bridgeSheet.form.impactOnSchedule.trim() || '—'],
           ['Response requested by', bridgeSheet.form.responseRequestDate.trim() || '—'],
-          ['Impact on cost (as typed)', bridgeSheet.form.impactOnCost.trim() || '—'],
+          ...(itemized.length > 0
+            ? ([['Cost lines', itemized.map((l, i) => `${l.item || 'Line ' + (i + 1)}: ${formatCostLineQuantity(l.quantity)} × ${formatSignedDollars(l.unitPriceCents)} = ${formatSignedDollars(l.amountCents)}`).join('\n')]] as Array<[string, string]>)
+            : []),
+          [itemized.length > 0 ? 'Notes on cost' : 'Impact on cost (as typed)', bridgeSheet.form.impactOnCost.trim() || '—'],
         ]
         const close = () => {
           if (!sendingForSignature) setBridgeSheet(null)
@@ -407,21 +418,31 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                   </div>
                 ))}
               </dl>
-              <label style={{ display: 'block', marginTop: '1rem', fontSize: '0.8125rem' }}>
-                <span style={{ fontWeight: 600 }}>Net change to contract ($)</span>
-                <span style={{ marginLeft: '0.35rem', color: 'var(--text-muted)' }}>increase positive, credit negative; blank = $0 (schedule-only)</span>
-                <input
-                  type="text"
-                  inputMode="decimal"
-                  autoFocus
-                  value={bridgeSheet.netChange}
-                  onChange={(e) => setBridgeSheet((prev) => (prev ? { ...prev, netChange: sanitizeSignedMoneyTyping(e.target.value) } : prev))}
-                  placeholder="e.g. 2450.00 or -390"
-                  style={{ display: 'block', width: '100%', marginTop: '0.35rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.9375rem', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text-strong)' }}
-                />
-              </label>
+              {itemized.length > 0 ? (
+                <p data-testid="co-sheet-net" style={{ margin: '1rem 0 0', fontSize: '0.8125rem' }}>
+                  <span style={{ fontWeight: 600 }}>Net change to contract</span>{' '}
+                  <strong style={{ fontVariantNumeric: 'tabular-nums', fontSize: '0.9375rem' }}><MoneyText text={formatSignedDollars(cents ?? 0)} /></strong>{' '}
+                  <span style={{ color: 'var(--text-muted)' }}>the sum of the cost lines above</span>
+                </p>
+              ) : (
+                <label style={{ display: 'block', marginTop: '1rem', fontSize: '0.8125rem' }}>
+                  <span style={{ fontWeight: 600 }}>Net change to contract ($)</span>
+                  <span style={{ marginLeft: '0.35rem', color: 'var(--text-muted)' }}>increase positive, credit negative; blank = $0 (schedule-only)</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    autoFocus
+                    value={bridgeSheet.netChange}
+                    onChange={(e) => setBridgeSheet((prev) => (prev ? { ...prev, netChange: sanitizeSignedMoneyTyping(e.target.value) } : prev))}
+                    placeholder="e.g. 2450.00 or -390"
+                    style={{ display: 'block', width: '100%', marginTop: '0.35rem', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.9375rem', boxSizing: 'border-box', background: 'var(--surface)', color: 'var(--text-strong)' }}
+                  />
+                </label>
+              )}
               <p style={{ margin: '0.5rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
-                {cents === null
+                {itemized.length > 0
+                  ? <MoneyText text={`The draft is created with ${itemized.length === 1 ? '1 cost line' : itemized.length + ' cost lines'} that ${itemized.length === 1 ? 'comes' : 'come'} to ${formatSignedDollars(cents ?? 0)}.`} />
+                  : cents === null
                   ? 'Enter a number, or leave it blank for a $0 draft.'
                   : cents === 0
                     ? 'The draft is created at $0 with no cost lines — add them in Estimates if the price changes.'

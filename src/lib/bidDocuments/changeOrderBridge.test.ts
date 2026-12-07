@@ -4,6 +4,7 @@ import {
   bridgedCostImpactText,
   buildBridgedChangeOrderDraft,
   describeCostImpactReadout,
+  describeCostLinesReadout,
   formatSignedDollars,
   parseCostImpact,
   sanitizeSignedMoneyTyping,
@@ -135,5 +136,43 @@ describe('buildBridgedChangeOrderDraft — the money lands where the CO editor r
     expect(d.total_cents).toBe(0)
     expect(d.line_items_snapshot).toEqual([])
     expect(d.internal_notes).toBe('Created from Bids → Change Order.')
+  })
+})
+
+describe('cost lines on the form — the lines are the draft', () => {
+  const form = {
+    detailedDescriptionOfChange: 'Bury the tanks.',
+    reasonForChange: 'Owner asked for them below grade.',
+    impactOnSchedule: '',
+    impactOnCost: 'Supplier pricing holds for 14 days.',
+    responseRequestDate: '2026-01-08',
+    submittedTo: '',
+    costLines: [
+      { id: '1', item: 'Underground cistern tank', quantity: '2', unitPrice: '15617' },
+      { id: '2', item: 'Credit: vertical tank, deleted', quantity: '', unitPrice: '-10999.99' },
+      { id: '3', item: 'Larger excavator', quantity: '', unitPrice: '' },
+    ],
+  }
+
+  it('each priced line is its own draft line and the total is their sum, whatever net was typed', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 1 })
+    expect(draft.line_items_snapshot.map((l) => l.line_item)).toEqual(['Underground cistern tank', 'Credit: vertical tank, deleted'])
+    expect(draft.total_cents).toBe(3123400 - 1099999)
+    expect(draft.internal_notes).toContain('Supplier pricing holds for 14 days.')
+  })
+
+  it('with no priced line the typed net still makes the one line', () => {
+    const draft = buildBridgedChangeOrderDraft({ form: { ...form, costLines: [] }, netChangeCents: 245000 })
+    expect(draft.line_items_snapshot).toHaveLength(1)
+    expect(draft.line_items_snapshot[0]?.line_item).toBe(BRIDGED_NET_CHANGE_LINE_LABEL)
+    expect(draft.total_cents).toBe(245000)
+  })
+
+  it('the readout counts the lines and names the ones left out', () => {
+    const readout = describeCostLinesReadout(form.costLines)
+    expect(readout?.cents).toBe(3123400 - 1099999)
+    expect(readout?.sentence).toContain('2 lines')
+    expect(readout?.sentence).toContain('1 line has no price yet')
+    expect(describeCostLinesReadout([])).toBeNull()
   })
 })

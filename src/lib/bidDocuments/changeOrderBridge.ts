@@ -1,4 +1,5 @@
 import type { ChangeOrderFormData } from './changeOrder'
+import { costLinesToEstimateLines, pricedCostLines, unfinishedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
 
 /**
  * Bids → Estimates change-order bridge (CO train v2.1835), made to write after
@@ -80,6 +81,23 @@ export function describeCostImpactReadout(text: string): { cents: number | null;
   }
 }
 
+/**
+ * The readout under the form's cost lines: the net the lines add up to and what happens to them.
+ * Null while no line carries a readable amount, so the form falls back to the readout of the typed text.
+ */
+export function describeCostLinesReadout(lines: ReadonlyArray<ChangeOrderCostLine>): { cents: number; sentence: string } | null {
+  const priced = pricedCostLines(lines)
+  if (priced.length === 0) return null
+  const cents = priced.reduce((sum, l) => sum + l.amountCents, 0)
+  const count = priced.length === 1 ? '1 line' : `${priced.length} lines`
+  const waiting = unfinishedCostLines(lines).length
+  const held = waiting === 0 ? '' : waiting === 1 ? ' 1 line has no price yet and is left out.' : ` ${waiting} lines have no price yet and are left out.`
+  return {
+    cents,
+    sentence: `Net change from ${count}. Each becomes its own cost line on the draft when you send for signature.${held}`,
+  }
+}
+
 export const BRIDGED_COST_NOTE_PREFIX = 'Cost impact (from the Bids form): '
 
 /**
@@ -152,10 +170,15 @@ export type BridgedChangeOrderDraft = {
  * description and in the internal note, but it is no longer the only home.
  */
 export function buildBridgedChangeOrderDraft(input: {
-  form: Pick<ChangeOrderFormData, 'detailedDescriptionOfChange' | 'reasonForChange' | 'impactOnSchedule' | 'impactOnCost' | 'responseRequestDate' | 'submittedTo'>
+  form: Pick<ChangeOrderFormData, 'detailedDescriptionOfChange' | 'reasonForChange' | 'impactOnSchedule' | 'impactOnCost' | 'responseRequestDate' | 'submittedTo'> &
+    Partial<Pick<ChangeOrderFormData, 'costLines'>>
   netChangeCents: number
 }): BridgedChangeOrderDraft {
-  const { form, netChangeCents } = input
+  const { form } = input
+  // Priced lines on the form are the draft's lines, one for one, and its total is their sum;
+  // the typed net is read only when the form carries no priced line.
+  const itemized = costLinesToEstimateLines(form.costLines ?? [])
+  const netChangeCents = itemized.length > 0 ? itemized.reduce((sum, l) => sum + l.amount_cents, 0) : input.netChangeCents
   const costText = form.impactOnCost.trim()
   const notes = [
     'Created from Bids → Change Order.',
@@ -167,7 +190,9 @@ export function buildBridgedChangeOrderDraft(input: {
   return {
     total_cents: netChangeCents,
     line_items_snapshot:
-      netChangeCents === 0
+      itemized.length > 0
+        ? itemized
+        : netChangeCents === 0
         ? []
         : [
             {
