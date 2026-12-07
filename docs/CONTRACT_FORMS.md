@@ -5,7 +5,7 @@ file: docs/CONTRACT_FORMS.md
 type: Specialist
 purpose: How a Contract Book entry becomes a fillable form (an uploaded PDF plus dev-placed entry boxes), the FormSchema reference, the agent workflow for drafting a form from a PDF, and the out-of-band storage setup.
 audience: Developers, AI Agents
-last_updated: 2026-12-03
+last_updated: 2026-12-07
 key_sections:
   - name: "What a form is"
   - name: "FormSchema reference"
@@ -212,7 +212,7 @@ create policy "Devs manage contract form templates" on storage.objects
 | `src/lib/forms/formRecord.ts`, `PersonContractSignedRecordModal.tsx`, `supabase/functions/open-contract-form-pdf/` | Staff record + gated, logged PDF open (PR 4) |
 | `src/lib/forms/formStudioState.ts`, `src/lib/forms/formTemplateRepo.ts` | Studio kernel + data access (PR 2) |
 | `src/lib/forms/formDetails.ts`, `src/lib/forms/formKinds.ts`, `src/components/contracts/formStudio/FormKindRail.tsx` | What a box is about, the rail's kinds and the rail (v2.8868, punch list #452) |
-| `src/lib/forms/formAsk.ts`, `src/lib/forms/formSeedIo.ts`, `src/components/contracts/PaperAskList.tsx`, `src/components/documents/usePaperAsk.tsx` | What a form will ask, filled in ahead at the send (v2.8887) |
+| `src/lib/forms/formAsk.ts`, `src/lib/forms/formAskDoors.ts`, `src/lib/forms/formSeedIo.ts`, `src/components/contracts/PaperAskList.tsx`, `src/components/documents/usePaperAsk.tsx` | What a form will ask, filled in ahead at the send (v2.8887), and at a roster person's door, where a box with a roster prefill stays the roster's (v2.9439) |
 | `src/lib/forms/formOffer.ts`, `src/lib/forms/formOfferIo.ts`, `src/components/contracts/PaperDetailsOffer.tsx` | A signer's details offered to our records (v2.8890) |
 | `src/lib/forms/paperToForm.ts`, `src/lib/forms/paperToFormIo.ts`, `src/components/contracts/formStudio/FormFromWordsPanel.tsx` | A paper of words drawn into a form (v2.8892) |
 | `src/lib/documents/uploadFile.ts`, `uploadPdf.ts`, `uploadFileIo.ts`, `src/components/documents/UploadDocument.tsx` | A document of the office's own, uploaded from Documents → Agreements (v2.8911, punch list #453) |

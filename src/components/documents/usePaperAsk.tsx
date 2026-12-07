@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { SendWindowSigner } from '../contracts/ContractSendWindow'
 import { PaperAskList } from '../contracts/PaperAskList'
-import { askCovers, askLines, askValues, formHasAsk } from '../../lib/forms/formAsk'
-import { readFormSchema, readPartyRecordFacts, writeSeedValues, type PartyRecordFacts } from '../../lib/forms/formSeedIo'
+import { askCovers, askLines, askValues, formAsksAbout, formHasAsk, type AskDoor } from '../../lib/forms/formAsk'
+import { readFormSchema, readPartyRecordFacts, readPersonRecordFacts, writeSeedValues, type PartyRecordFacts } from '../../lib/forms/formSeedIo'
 import type { FormSchema } from '../../lib/forms/formSchema'
 import type { PartyFacts } from '../../lib/forms/formDetails'
 import { partySigningFor, type SendWindowParty } from '../../lib/documents/paperPartyPick'
@@ -12,6 +12,10 @@ import { partySigningFor, type SendWindowParty } from '../../lib/documents/paper
  * open, this reads the form's boxes and what the party's record says of it, and hands the window two things: the list
  * **What they will be asked**, and the step that writes what is filled in ahead onto the paper's row before the email
  * goes. A paper of words, a copy sent again and a form with nothing to fill hand back nothing, and the window is as it was.
+ *
+ * A roster person's own paper is the second door (`person`): what is known is the roster's phone and email and the
+ * window's own boxes, a box the roster fills when the page opens is left to the roster, and the list is drawn only
+ * for a form that asks the signer about themselves.
  */
 export type PaperAsk = {
   askSlot?: (signer: SendWindowSigner) => ReactNode
@@ -26,8 +30,12 @@ export function usePaperAsk(input: {
   /** The company on file the paper is with. Null for someone on no list. */
   business: { table: 'customers' | 'supply_houses' | 'gc_companies'; id: string } | null
   party: SendWindowParty | null
+  /** A roster person's own paper: the one person the name finds, or an id of null when it finds none or several. */
+  person?: { id: string | null } | null
 }): PaperAsk {
   const { formTemplateId, party } = input
+  const roster = input.person != null
+  const personId = input.person?.id ?? null
   const businessTable = input.business?.table ?? null
   const businessId = input.business?.id ?? null
   const [schema, setSchema] = useState<FormSchema | null>(null)
@@ -42,26 +50,28 @@ export function usePaperAsk(input: {
     let cancelled = false
     // A form that does not read leaves the window as it was: the paper still goes, with nothing filled in ahead.
     readFormSchema(formTemplateId).then(
-      (s) => !cancelled && setSchema(s && formHasAsk(s) ? s : null),
+      (s) => !cancelled && setSchema(s && (roster ? formAsksAbout(s, { roster: true }) : formHasAsk(s)) ? s : null),
       () => !cancelled && setSchema(null),
     )
     return () => {
       cancelled = true
     }
-  }, [formTemplateId])
+  }, [formTemplateId, roster])
 
   useEffect(() => {
     setRecord(NOTHING_KNOWN)
-    if (!formTemplateId || !businessTable || !businessId) return
+    if (!formTemplateId) return
+    if (!personId && (!businessTable || !businessId)) return
     let cancelled = false
-    readPartyRecordFacts({ table: businessTable, id: businessId }).then(
+    const read = personId ? readPersonRecordFacts(personId) : readPartyRecordFacts({ table: businessTable!, id: businessId! })
+    read.then(
       (r) => !cancelled && setRecord(r),
       () => !cancelled && setRecord(NOTHING_KNOWN),
     )
     return () => {
       cancelled = true
     }
-  }, [formTemplateId, businessTable, businessId])
+  }, [formTemplateId, businessTable, businessId, personId])
 
   const factsFor = useCallback(
     (signer: SendWindowSigner): PartyFacts => ({
@@ -77,11 +87,12 @@ export function usePaperAsk(input: {
 
   return useMemo<PaperAsk>(() => {
     if (!schema) return {}
+    const door: AskDoor = roster ? { roster: true } : {}
     return {
-      askSlot: (signer) => <PaperAskList lines={askLines(schema, askValues(schema, factsFor(signer), typed))} onType={(key, value) => setTyped((t) => ({ ...t, [key]: value }))} />,
+      askSlot: (signer) => <PaperAskList lines={askLines(schema, askValues(schema, factsFor(signer), typed, door), door)} onType={(key, value) => setTyped((t) => ({ ...t, [key]: value }))} />,
       seedRow: async (docId, signer) => {
-        await writeSeedValues(docId, askValues(schema, factsFor(signer), typed), askCovers(schema))
+        await writeSeedValues(docId, askValues(schema, factsFor(signer), typed, door), askCovers(schema, door))
       },
     }
-  }, [schema, factsFor, typed])
+  }, [schema, factsFor, typed, roster])
 }

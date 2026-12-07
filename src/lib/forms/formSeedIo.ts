@@ -9,6 +9,7 @@ import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { FormSchema, FormValues } from './formSchema'
 import type { PartyFacts } from './formDetails'
+import { personRecordFacts } from './formAskDoors'
 
 /** A form's boxes, or null when the Book entry's form is gone. */
 export async function readFormSchema(formTemplateId: string): Promise<FormSchema | null> {
@@ -35,6 +36,12 @@ export async function readPartyRecordFacts(business: { table: 'customers' | 'sup
   const row = await withSupabaseRetry(async () => supabase.from('supply_houses').select('name, address, phone').eq('id', business.id).maybeSingle(), 'read the supply house')
   const r = row as { name?: string | null; address?: string | null; phone?: string | null } | null
   return { partyName: r?.name ?? null, partyAddress: r?.address ?? null, partyPhone: r?.phone ?? null, partyEmail: null }
+}
+
+/** What the roster says of one person: their phone and their email. A read that finds no row answers nothing known. */
+export async function readPersonRecordFacts(personId: string): Promise<PartyRecordFacts> {
+  const row = await withSupabaseRetry(async () => supabase.from('people').select('phone, email').eq('id', personId).maybeSingle(), 'read the person')
+  return personRecordFacts(row as { phone?: string | null; email?: string | null } | null)
 }
 
 /**

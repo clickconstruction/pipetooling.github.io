@@ -23,9 +23,20 @@ export type AskLine = {
   canFill: boolean
 }
 
+/**
+ * How a door reads a form. `roster` is a roster person's own paper: the signing page fills a box set to the roster's
+ * name, email or phone when it opens, so that box is the roster's and never the office's to fill here.
+ */
+export type AskDoor = { roster?: boolean }
+
+/** Whether the roster fills this box when the page opens, at a door that sends to a roster person. */
+function rosterFills(box: FormBox, door: AskDoor): boolean {
+  return door.roster === true && Boolean(box.prefill)
+}
+
 /** Whether the office may fill a box in ahead by hand: a text box of the signer's whose answer we may keep. */
-function fillable(box: FormBox): boolean {
-  return box.type === 'text' && !box.sensitive && detailOf(box) !== 'initials'
+function fillable(box: FormBox, door: AskDoor = {}): boolean {
+  return box.type === 'text' && !box.sensitive && detailOf(box) !== 'initials' && !rosterFills(box, door)
 }
 
 /**
@@ -33,12 +44,12 @@ function fillable(box: FormBox): boolean {
  * line wins over that, and a line the office emptied stays empty, so the signer types it. Only boxes the office may
  * fill are ever written.
  */
-export function askValues(schema: FormSchema, facts: PartyFacts, typed: Readonly<Record<string, string>> = {}): FormValues {
+export function askValues(schema: FormSchema, facts: PartyFacts, typed: Readonly<Record<string, string>> = {}, door: AskDoor = {}): FormValues {
   const signer = schemaForParty(schema, 'signer')
   const known = knownDetails(facts)
   const out: FormValues = {}
   for (const b of signer.boxes) {
-    if (!fillable(b)) continue
+    if (!fillable(b, door)) continue
     const own = typed[b.key]
     const detail = detailOf(b)
     const cut = (v: string) => (b.maxLength ? v.slice(0, b.maxLength) : v)
@@ -54,13 +65,17 @@ export function askValues(schema: FormSchema, facts: PartyFacts, typed: Readonly
 }
 
 /** Every line the office may fill: the boxes `askValues` decides. What the send writes sets each of them or empties it. */
-export function askCovers(schema: FormSchema): string[] {
+export function askCovers(schema: FormSchema, door: AskDoor = {}): string[] {
   return schemaForParty(schema, 'signer')
-    .boxes.filter(fillable)
+    .boxes.filter((b) => fillable(b, door))
     .map((b) => b.key)
 }
 
-function emptyWords(box: FormBox): string {
+/** What a line says of a box the roster fills. */
+export const ROSTER_FILLS_WORDS = 'The roster fills it in when they open it.'
+
+function emptyWords(box: FormBox, door: AskDoor = {}): string {
+  if (rosterFills(box, door)) return ROSTER_FILLS_WORDS
   if (box.type === 'signature') return 'They type or draw it.'
   if (box.type === 'checkbox') return 'They tick it.'
   if (box.sensitive) return 'Kept hidden. They type it.'
@@ -69,7 +84,7 @@ function emptyWords(box: FormBox): string {
 }
 
 /** The lines of **What they will be asked**, in asking order. A set of tick boxes and a one-of set are one line each. */
-export function askLines(schema: FormSchema, values: FormValues): AskLine[] {
+export function askLines(schema: FormSchema, values: FormValues, door: AskDoor = {}): AskLine[] {
   const signer = schemaForParty(schema, 'signer')
   const lines: AskLine[] = []
   const seen = new Set<string>()
@@ -90,8 +105,8 @@ export function askLines(schema: FormSchema, values: FormValues): AskLine[] {
     }
     if (b.advanced && !isFilled(values[b.key])) continue
     const v = values[b.key]
-    const canFill = fillable(b)
-    lines.push({ key: b.key, label: b.label || b.key, must: Boolean(b.required) || b.type === 'signature', ahead: canFill && typeof v === 'string' && v.trim() ? v : null, words: emptyWords(b), canFill })
+    const canFill = fillable(b, door)
+    lines.push({ key: b.key, label: b.label || b.key, must: Boolean(b.required) || b.type === 'signature', ahead: canFill && typeof v === 'string' && v.trim() ? v : null, words: emptyWords(b, door), canFill })
   }
   return lines
 }
@@ -112,4 +127,13 @@ export function askFoot(lines: ReadonlyArray<AskLine>): string {
 /** Whether a form has anything worth showing the office before a send: a line it may fill, or a detail it asks for. */
 export function formHasAsk(schema: FormSchema): boolean {
   return askLines(schema, {}).some((l) => l.canFill)
+}
+
+/**
+ * Whether a form asks its signer about themselves on a line the office may fill: a legal name, a company, a title, an
+ * address, a phone, an email. A roster person's door shows the ask for such a form alone, so a tax form or a policy
+ * that only the roster fills opens the send window as it always did.
+ */
+export function formAsksAbout(schema: FormSchema, door: AskDoor = {}): boolean {
+  return schemaForParty(schema, 'signer').boxes.some((b) => detailOf(b) != null && fillable(b, door))
 }
