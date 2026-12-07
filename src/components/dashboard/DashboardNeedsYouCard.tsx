@@ -160,7 +160,6 @@ export function DashboardNeedsYouCard({
   }
 
   const currentIndex = needsYouDeckIndex(walkItems, skippedKeys, view)
-  const current = walkItems[currentIndex] as NeedsYouItem
 
   /** Bring a card into view. A look and nothing more: it writes nothing and marks nothing handled. */
   const bring = (to: number) => {

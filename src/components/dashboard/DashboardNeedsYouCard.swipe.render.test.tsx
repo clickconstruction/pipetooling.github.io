@@ -14,7 +14,7 @@ vi.mock('../../lib/navClickTelemetry', () => ({ recordNavClick: vi.fn() }))
 const phone = { on: true }
 vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => phone.on }))
 
-const item = (key: string, title: string, actionLabel: string): NeedsYouItem => ({ key, severity: 'amber', kicker: 'Checks', title, detail: 'One line of detail.', figure: '4', actionLabel })
+const item = (key: NeedsYouItem['key'], title: string, actionLabel: string): NeedsYouItem => ({ key, severity: 'amber', kicker: 'Checks', title, detail: 'One line of detail.', figure: '4', actionLabel })
 const ITEMS: NeedsYouItem[] = [
   item('ar-deposits', 'Allocate 2 bank deposits', 'Match deposits'),
   item('tally-self', '89 purchases need a job', 'Open tally'),
