@@ -121,5 +121,19 @@ export function lienWindowNextStep(next: LienTimelineNext, waitingOn: LienTimeli
   }
 }
 
+/**
+ * What the band draws beside the step (finding 1003). A step worked on the Lien desk has its press for the roles the
+ * desk lets in. Anyone else who reads the window, a primary on their own job say, was handed the same press, and it
+ * closed the window and landed them on the Dashboard with no word. They are told who does the step instead.
+ */
+export const LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES = 'The office does this step on the Lien desk.'
+
+export function lienWindowNextPress(step: Pick<LienWindowNextStep, 'button'> | null, mayOpenDesk: boolean): 'press' | 'office' | 'none' {
+  const door = step?.button?.door
+  if (!door) return 'none'
+  if (door.to === 'tab') return 'press'
+  return mayOpenDesk ? 'press' : 'office'
+}
+
 /** A reload of the window's lien records that failed (finding 817, v2.9240): the window keeps what it holds and says so. */
 export const LIEN_WINDOW_FILINGS_UNREAD = 'The job’s lien records could not be read again. Close this window and open it again before you save.'

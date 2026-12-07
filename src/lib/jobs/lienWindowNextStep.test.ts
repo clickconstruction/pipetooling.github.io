@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LienTimelineNext } from './lienTimeline'
-import { LIEN_AFFIDAVIT_TAB_HELD_SELECTOR, LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, lienNextStepDaysWords, lienReleaseTabSpot, lienWindowNextStep } from './lienWindowNextStep'
+import { LIEN_AFFIDAVIT_TAB_HELD_SELECTOR, LIEN_AFFIDAVIT_TAB_SPOT_SELECTOR, LIEN_RELEASE_TAB_SPOT_SELECTOR, LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES, lienNextStepDaysWords, lienReleaseTabSpot, lienWindowNextPress, lienWindowNextStep } from './lienWindowNextStep'
 
 const next = (over: Partial<LienTimelineNext>): LienTimelineNext => ({ kind: 'notice', words: 'Send the § 53.056 notice by Oct 15.', aside: '', date: '2026-10-15', daysLeft: 10, tone: 'amber', act: { kind: 'footer', label: 'Send for approval ›' }, ...over })
 
@@ -73,3 +73,21 @@ describe('where the release step’s press lands on the Release of record tab (f
     expect(LIEN_RELEASE_TAB_SPOT_SELECTOR.stamp).toBe('[data-lien-release-stamp]')
   })
 })
+
+describe('what the band draws beside the step (finding 1003)', () => {
+  const desk = { button: { label: 'Open it on the Lien desk', door: { to: 'desk', kind: 'notice' } } } as const
+  const tab = { button: { label: 'Go to the affidavit', door: { to: 'tab', tab: 'affidavit' } } } as const
+
+  it('a desk step has its press for a role the desk lets in, and says it is the office’s for anyone else', () => {
+    expect(lienWindowNextPress(desk, true)).toBe('press')
+    expect(lienWindowNextPress(desk, false)).toBe('office')
+    expect(LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES).toBe('The office does this step on the Lien desk.')
+  })
+
+  it('a step worked in the window keeps its press for everyone, and a step with no press draws nothing', () => {
+    expect(lienWindowNextPress(tab, false)).toBe('press')
+    expect(lienWindowNextPress({ button: null }, true)).toBe('none')
+    expect(lienWindowNextPress(null, false)).toBe('none')
+  })
+})
+
