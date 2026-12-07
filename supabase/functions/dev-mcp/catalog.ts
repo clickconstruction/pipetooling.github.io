@@ -2366,6 +2366,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "people-week-email",
   "permit-lookup",
   "permit-pull",
+  "permit-research",
   "person-paper-pdf",
   "photo-save",
   "plan-fetch",

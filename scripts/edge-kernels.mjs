@@ -68,6 +68,7 @@ export const IMPORTERS = [
   'notify-note-tag',
   'notify-team-lead-clock',
   'paid-job-email',
+  'permit-research',
   'photo-save',
   'quo-send',
   'quo-webhook',
@@ -340,6 +341,13 @@ export const ENTRIES = {
   // Working hours (punch list #429): the dev seat's pay plan reads a person's set week and plans a new one with the
   // row's own kernel, so the lines, the hours and the seven pay numbers on the seat are the sheet's.
   'lib/people/workingHours.ts': { values: [], types: [] },
+  // The research note (punch list #464, step 4): `permit-research` reads every waiting permit into the skim's own
+  // three bands and writes the note of each one a robot reads, with the kernel the browser draws it with.
+  'lib/research/researchNote.ts': { values: [], types: [] },
+  // The sheet of what we want as the office has changed it, folded for the same read.
+  'lib/research/permitSheet.ts': { values: [], types: [] },
+  // What was looked up about a name, folded as Builders folds it, for the note's *Who to call*.
+  'lib/research/builderLookups.ts': { values: [], types: [] },
 }
 
 /** Types the readers name that no entry exports: from the files they live in, erased on the edge. */

@@ -6,10 +6,8 @@
  */
 import { permitCity } from '../../../supabase/functions/_shared/permitCities'
 import { sameStreetAddress } from '../../../supabase/functions/_shared/permitParcels'
-import { haversineMeters, TRAVEL_ROAD_WINDING_FACTOR, type LatLng } from '../jobTravelEstimate'
 import { txCountyCadSearchUrl } from '../txCountyLookup'
 
-const METERS_PER_MILE = 1609.344
 
 /** "Bexar County", or "the county" for a city the list does not hold. */
 export function countyWords(city: string | null | undefined): string {
@@ -98,20 +96,8 @@ export function cityDeedsDoor(city: string | null | undefined): string | null {
   return permitCity(city)?.deeds ?? null
 }
 
-/** A city further from the office than this is one the office travels to on purpose. */
-export const FAR_CITY_MILES = 50
-
-/**
- * Whether the drive counts in a card's score for this city. In a city the office is in, a short
- * drive lifts a card and a long one sinks it. In a city the whole of which is a long drive, every
- * card would read "70 miles away" and sink alike, so the miles stay on the card and off the score.
- */
-export function scoresMiles(city: string | null | undefined, office: LatLng | null): boolean {
-  const c = permitCity(city)
-  if (!c || !office) return true
-  const miles = (haversineMeters(office, c.center) * TRAVEL_ROAD_WINDING_FACTOR) / METERS_PER_MILE
-  return miles <= FAR_CITY_MILES
-}
+// The rule for a city's drive lives in a file of its own, so the edge can read it (punch list #464, step 4).
+export { FAR_CITY_MILES, scoresMiles } from './permitCityMiles'
 
 const LAST_CITY_KEY = 'permits.lastCity'
 

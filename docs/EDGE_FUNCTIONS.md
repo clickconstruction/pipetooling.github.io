@@ -194,6 +194,7 @@ when_to_read:
    - [owner-confirm-nightly](#owner-confirm-nightly)
    - [court-precinct-nightly](#court-precinct-nightly)
    - [permit-pull](#permit-pull)
+   - [permit-research](#permit-research)
    - [license-roll-pull](#license-roll-pull)
    - [permit-lookup](#permit-lookup)
    - [driving-distance](#driving-distance)
@@ -4101,6 +4102,14 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 **The Scoreboard's row of the month** (v2.9434, punch list #466 step 4): after the feeds are read and the keys are set, a run that is no dry run and no read back counts our place among the plumbers of every city and writes it on `scoreboard_months` (migration `20261207061500`) under the month the day is in, over the row held, so a finished month keeps its last morning's count. The count is the one the Scoreboard opens on and its tab carries: every plumbing permit, twelve months back, all five cities, whatever city the run pulled. It reads `scoreboard_permits`, the page's own read, as the service role, and the two `app_settings` rows that hold the names that are us (`permit_our_names_v1`, `physical_invoice_issuer_v1`), and counts in `_shared/scoreboardMonth.ts` (`scoreboardMonthRow`, `ourKeysFromSettings`), which `src/lib/scoreboard/scoreboardMonth.test.ts` holds to the page's own count. The rule for a building's own plumbing permit, `plumbingTypeOf`, has its home in `_shared/plumbingType.ts` since this version, and the browser reads it from there. A count that fails, or that counts no permit at all, writes nothing and never fails the pull. The answer carries `scoreboard: { kept, month, place, plumbers, total, error }`. Deployed ahead of the migration it says the table is missing there and carries on.
 
 **Auth**: `X-Cron-Secret` = `CRON_SECRET` (pg_cron `permit-pull`, 11:30 UTC, migration `20261109070000`), or a signed-in researcher — the function checks `user_can_research_permits()` under the caller's JWT, which is how the ledger's **Pull now** calls it. `verify_jwt = false` in `config.toml`. **Body**: `{ city?: string, since?: 'YYYY-MM-DD', until?: 'YYYY-MM-DD', dry_run?: boolean }`. **Answer**: `{ ok, dryRun, history, city, feeds: [{ source, since, issuedSince?, seen, kept, pages, error, points? }], builderKeys, scoreboard, ms }`. **Deploy**: `supabase functions deploy permit-pull` after the migration is pushed.
+
+### permit-research
+
+**Purpose** (v2.9442, punch list #464, step 4): the research note. Each morning after the pull it reads every permit that waits on the skim in all five cities, deals each city's deck and reads each card's band with the skim's own kernels through the edge copy (`noteDeck`, `noteTargets` in `_shared/gcKernels/lib/research/researchNote.ts`, over `skimDeck`, `permitBand` and the sheet folded by `sheetFromChanges`), and writes a note for every permit in *We want it*, then for every permit in *Acceptable* while the run is inside its first minute. *Likely not a fit* is counted and never read. A note is `researchNote`'s answer: the name's permits of the last year (`research_builders_v2` over every city), the plumbers on its jobs in the profile's own words (`plumbersUsed`), our bids with it (`research_contact_history`), who to ask for (`builder_lookups` folded with `builder_lookup_checks`) and the lot (a kept `permit_lookups` parcel), each with its source, and what it could not find.
+
+**What it touches**: the database and nothing else. No page outside the building is asked, no outside service is paid and nothing is sent. A run is about forty reads, an upsert of `permit_research_notes` on `permit_id`, 200 rows a batch, and one row of `permit_research_runs`, error and all.
+
+**Auth**: `X-Cron-Secret` = `CRON_SECRET` (pg_cron `permit-research`, 11:45 UTC, migration `20261207064514`), or a signed-in researcher: the function checks `user_can_research_permits()` under the caller's JWT. `verify_jwt = false` in `config.toml`. **Body**: `{ dry_run?: boolean }`; a dry run writes nothing and answers three notes in plain words. **Answer**: `{ ok, dryRun, ran_at, want, want_read, acceptable, acceptable_read, not_fit, ms, error, summary, sample? }`. **Switch the timer off**: `SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'permit-research';`. **Deploy**: `supabase functions deploy permit-research` after the migration is pushed.
 
 ### license-roll-pull
 
