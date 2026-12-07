@@ -185,6 +185,14 @@ export const RELEASE_HELD = 'release held'
 const COPY_TO_MAIL = 'copy to mail'
 
 /**
+ * The liens past their suit day, answered or not (finding 1008). The desk's To do and its copies window leave these
+ * out: a lien the Board holds as lapsed is not asked for its mailing. Empty while the flow has not been read.
+ */
+export function lapsedLienIdsOf(flow: Pick<LienFlow, 'lapsed' | 'lapsedAnswered'> | null | undefined): Set<string> {
+  return new Set([...(flow?.lapsed ?? []), ...(flow?.lapsedAnswered ?? [])].map((l) => l.affidavitId))
+}
+
+/**
  * A suit day as the line under *Lien in place* says it (v2.9145, finding 765): with its year whenever that is not this
  * year. The line read *Next suit day Dec 15* for a day a year off, which reads as two weeks off.
  */

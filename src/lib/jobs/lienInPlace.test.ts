@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { suitDeadlineFor } from './lienDeadlines'
-import { LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienChipNote, liensInBinWords, lienFlowOf, lienFlowPresses, lienReleaseHoldOf, paidLienNote, suitDayWords } from './lienInPlace'
+import { lapsedLienIdsOf, LIEN_RELEASED_DOOR_WORDS, LIEN_RELEASED_KEEP_DAYS, LIEN_SUIT_AMBER_DAYS, LIEN_SUIT_RED_DAYS, lienChipNote, liensInBinWords, lienFlowOf, lienFlowPresses, lienReleaseHoldOf, paidLienNote, suitDayWords } from './lienInPlace'
 import type { LienPayoffRow, LienPayoffStep } from './lienPayoff'
 
 // Every job, number and day here is made up. Today is 2026-12-01.
@@ -309,5 +309,15 @@ describe('a paid lien counts the ten days from a written request, and counsel’
     expect((f.owed ?? []).filter((o) => o.owes === 'copy')).toHaveLength(f.copiesToMail)
     // A lien at the county, a release whose copy went out and a lien still owed ask nothing of To do.
     expect((f.owed ?? []).some((o) => ['1127', '1076', '1203'].includes(o.jobId))).toBe(false)
+  })
+})
+
+describe('the liens the desk stops asking a mailing for (finding 1008)', () => {
+  it('names every lien past its suit day, answered or not, and nothing before the flow is read', () => {
+    const lien = (affidavitId: string) => ({ affidavitId }) as never
+    expect([...lapsedLienIdsOf({ lapsed: [lien('a1')], lapsedAnswered: [lien('a2')] })].sort()).toEqual(['a1', 'a2'])
+    expect(lapsedLienIdsOf({ lapsed: [lien('a1')] }).has('a1')).toBe(true)
+    expect(lapsedLienIdsOf(null).size).toBe(0)
+    expect(lapsedLienIdsOf(undefined).size).toBe(0)
   })
 })

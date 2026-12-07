@@ -80,7 +80,7 @@ import LienOfferBox from './LienOfferBox'
 import { lienOfferChipWords, lienOfferDayProblem, lienOfferFromItem, type LienPayOffer } from '../../lib/jobs/lienPayOffer'
 import { setLienDeskItemOffer } from '../../lib/jobs/lienPayOfferIo'
 import { lienRunEntriesFor, lienRunMailEntriesFor, lienNextUpCount, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
-import { lienFlowPresses, type LienFlow } from '../../lib/jobs/lienInPlace'
+import { lapsedLienIdsOf, lienFlowPresses, type LienFlow } from '../../lib/jobs/lienInPlace'
 import { lienBoardChipFor, lienBoardDoorWords, lienBoardLeaderBinPress, lienBoardPickWords, lienBoardRowInPick, type LienBoardBinKey, type LienBoardChip, type LienBoardKind } from '../../lib/jobs/lienBoard'
 import { lienFlowUnderLine } from '../../lib/jobs/lienBoardFlow'
 import { lienBinFolds } from '../../lib/jobs/lienNextUpByBin'
@@ -859,19 +859,22 @@ export default function LienDesk({
   const [servePrintedNow, setServePrintedNow] = useState<string[]>([])
   const servePrintedRead = data?.servePrintedFilingIds
   const servePrinted = useMemo(() => new Set([...(servePrintedRead ?? []), ...servePrintedNow]), [servePrintedRead, servePrintedNow])
+  // A lien past its suit day (finding 1008): the Board holds it at *Suit day passed · lien lapsed*, answered or not, so
+  // To do and the copies window stop asking for its mailing. Its own Lien window still takes the service.
+  const lapsedLienIds = useMemo(() => lapsedLienIdsOf(liens), [liens])
   // Filed affidavits not yet served (§ 53.055): To do's record-service rows.
   const serveDue = useMemo(
     () =>
       data
         ? Object.values(data.filingsByJob)
             .flat()
-            .filter((f) => f.kind === 'affidavit' && f.filed_at && !f.served_at && !f.voided_at && f.serve_due)
+            .filter((f) => f.kind === 'affidavit' && f.filed_at && !f.served_at && !f.voided_at && f.serve_due && !lapsedLienIds.has(f.id))
             .map((f) => ({ jobId: f.job_id, serveDue: f.serve_due as string, stage: lienServeStage(f, servePrinted), instrument: f.recording_number }))
         : [],
-    [data, servePrinted],
+    [data, servePrinted, lapsedLienIds],
   )
   // The same filings with where each envelope goes today, for the window that serves them together (punch list #366). No read of its own.
-  const serveJobs = useMemo(() => (data ? lienServeJobsFromDesk(data) : []), [data])
+  const serveJobs = useMemo(() => (data ? lienServeJobsFromDesk(data).filter((j) => !lapsedLienIds.has(j.filing.id)) : []), [data, lapsedLienIds])
   // The mailed liens that window still shows (v2.7846): its tick saves itself, so a lien ticked on one envelope's number stays until both have a number and a receipt.
   const serveMailedJobs = useMemo(() => (data ? lienServeMailedJobsFromDesk(data, lienServeProofMissing) : []), [data])
   // Every filed lien's document number, for the check on one typed in that window (`lienDocNumber.ts`).

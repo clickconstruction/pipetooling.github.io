@@ -215,6 +215,23 @@ describe('buildLienTimeline — the tail after filing', () => {
     expect(t.steps.find((s) => s.kind === 'suit')?.state).toBe('due')
     expect(t.next.tone).toBe('amber')
   })
+  it('past the suit day the path leads with the lapse, served or not (finding 1008)', () => {
+    // The suit day is Jul 15, 2027. The copies were never recorded as served.
+    const unserved = buildLienTimeline({ ...filed, todayYmd: '2027-07-20' })
+    expect(unserved.steps.find((s) => s.kind === 'suit')?.state).toBe('missed')
+    expect(unserved.next).toMatchObject({ kind: 'suit', tone: 'red', date: '2027-07-15', words: 'The year to sue has run — talk to counsel.', aside: 'Its copies were never recorded as served. The office says what happened to it on the Lien desk, under Suit day passed.' })
+    // No press for a mailing, and nobody is told the copies are what we wait on.
+    expect(unserved.next.act.kind).toBe('none')
+    expect(unserved.waitingOn).toEqual({ who: 'counsel', words: 'the suit — the year has run' })
+    expect(JSON.stringify(unserved.next)).not.toContain('Serve the filed affidavit')
+    // Served: the same lead, with the door's words and no word on the copies.
+    const served = buildLienTimeline({ ...filed, todayYmd: '2027-07-20', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(served.next).toMatchObject({ kind: 'suit', words: 'The year to sue has run — talk to counsel.', aside: 'The office says what happened to it on the Lien desk, under Suit day passed.' })
+    // The day before the suit day runs out, an unserved lien still asks for its copies.
+    expect(buildLienTimeline({ ...filed, todayYmd: '2027-07-15' }).next.kind).toBe('serve')
+    // Paid wins over the lapse: the release is what the path owes.
+    expect(buildLienTimeline({ ...filed, todayYmd: '2027-07-20', paid: true }).next.kind).toBe('release')
+  })
   it('paid by a check the bank has not cleared: the path says the release waits and for whom, and does not say to file it (v2.9092)', () => {
     const served = { ...filed, paid: true, todayYmd: '2026-11-30', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
     const waits = buildLienTimeline({ ...served, releaseWaits: { ymd: '2026-12-02' } })

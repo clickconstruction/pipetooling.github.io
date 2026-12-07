@@ -756,6 +756,10 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
     next = { kind: 'release', words: clears ? `Paid. The release waits for the check to clear ${lienDateWords(clears, todayYmd)}.` : 'Paid. The release waits for the check to clear.', aside: 'A check can still come back until the bank clears it. A leader, a controller or a dev can release it sooner.', date: clears, daysLeft: clears ? days(todayYmd, clears) : null, tone: 'amber' }
   } else if (filedAt && input.paid) {
     next = { kind: 'release', words: 'Paid — file the release of record.', aside: 'The owner is waiting for the paper; promise it the day funds clear.', date: '', daysLeft: 0, tone: 'green' }
+  } else if (filedAt && steps.find((x) => x.kind === 'suit')?.state === 'missed') {
+    // The suit day is past (finding 1008): the path leads with the lapse, served or not, as the Board's closed end
+    // does. It read *Serve the filed affidavit — overdue* on a lien a year past its copies.
+    next = suitRanNext(suitDate, steps.find((x) => x.kind === 'suit')!.daysLeft, !input.affidavit?.servedAt)
   } else if (filedAt && !input.affidavit?.servedAt) {
     const s = steps.find((x) => x.kind === 'serve')!
     next = { kind: 'serve', words: `Serve the filed affidavit — ${s.state === 'missed' ? 'overdue' : `by ${s.dateWords}`}.`, aside: 'A copy to the owner and the GC within five days of filing (§ 53.055).', date: s.date, daysLeft: s.daysLeft, tone: s.state === 'missed' || (s.daysLeft ?? 9) <= 2 ? 'red' : 'amber' }
@@ -789,7 +793,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       const s = steps.find((x) => x.kind === 'suit')!
       const counselBy = suitDate ? ymdAddDays(suitDate, -LIEN_SUIT_COUNSEL_LEAD_DAYS) : ''
       next = s.state === 'missed'
-        ? { kind: 'suit', words: 'The year to sue has run — talk to counsel.', aside: '', date: suitDate, daysLeft: s.daysLeft, tone: 'red' }
+        ? suitRanNext(suitDate, s.daysLeft, false)
         : { kind: 'suit', words: `Nothing due. Paid → file the release. Unpaid by ${lienDateWords(counselBy, todayYmd)} → counsel on the suit.`, aside: `The lien lapses ${lienDateWords(suitDate, todayYmd)} (§ 53.158).`, date: suitDate, daysLeft: s.daysLeft, tone: s.state === 'due' ? 'amber' : 'quiet' }
     } else {
       next = { kind: 'none', words: 'Nothing due yet.', aside: a.date ? `The affidavit window opens later; file by ${a.dateWords}.` : '', date: a.date, daysLeft: a.daysLeft, tone: 'quiet' }
@@ -849,6 +853,14 @@ function demandDebtor(input: LienTimelineInput): LienTimelineMove {
 }
 
 /** Whose move a step is (v2.3877): nobody's once it is done, missed or blocked; a missed demand letter comes back to us. */
+/** The Board's closed end, by the name it draws (`lienBoard.ts`): where the office says what happened to a lapsed lien. */
+const SUIT_RAN_ASIDE = 'The office says what happened to it on the Lien desk, under Suit day passed.'
+
+/** The path of a filed lien past its suit day (finding 1008). A lien whose copies were never served says that too. */
+function suitRanNext(suitDate: string, daysLeft: number | null, unserved: boolean): Omit<LienTimelineNext, 'act'> {
+  return { kind: 'suit', words: 'The year to sue has run — talk to counsel.', aside: unserved ? `Its copies were never recorded as served. ${SUIT_RAN_ASIDE}` : SUIT_RAN_ASIDE, date: suitDate, daysLeft, tone: 'red' }
+}
+
 function moveFor(s: LienTimelineStep, paid: boolean, paidBy: LienTimelineMove): LienTimelineMove | null {
   if (s.state === 'done' || s.state === 'blocked') return null
   if (s.state === 'missed') return s.kind === 'demand' ? 'ours' : null
