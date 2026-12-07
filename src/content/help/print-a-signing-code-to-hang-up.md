@@ -73,6 +73,8 @@ Works through Dec 31, 2026. 3 of 25 papers made. Made by you.
 
 A line that reads {{chip:yellow|Full}} has made every paper it may. End it and make a new one for anyone else.
 
+The list keeps itself current while the page is open. It reads again every half minute. It also reads again when you come back to the page.
+
 ## See every site's codes
 
 1. Open **Documents**, then **Signatures**, then **Agreements**.

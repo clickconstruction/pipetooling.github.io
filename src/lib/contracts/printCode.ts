@@ -36,6 +36,13 @@ import {
 
 export { SIGNING_CODE_PRINT_MAX_DAYS, SIGNING_CODE_PRINT_MAX_PAPERS, SIGNING_CODE_PRINT_PAPERS_START }
 
+/**
+ * How often the list of printed codes reads again while its page is in front, in ms (finding 1015). A walk-up takes a
+ * paper on their own phone, so the list's counts move with nobody pressing here. The Signing code window reads every
+ * four seconds because someone stands at it; a list on a page that stays open reads slowly.
+ */
+export const PRINT_CODES_READ_MS = 30_000
+
 /** How many days out a printed code's end starts, before its maker changes it. */
 export const PRINT_CODE_DAYS_START = 30
 
