@@ -22,7 +22,7 @@ import { pluralNoun } from '../batchWords'
 import { val } from '../valuesInPlace'
 import { shareWords, type BuilderShare } from './builderShare'
 import { CLOSED_WORDS, PLACE_WORDS, builderName, ourBidsWords, passReasonWords, placeOf, type BuilderRow, type ClosedWhy, type PermitPlace } from './permitBuilders'
-import { TIE_MIN_JOBS, plumberKey, plumbersCounted, tieOf, type BuilderTie, type PlumberJobs } from './permitMarketShape'
+import { type ProfilePlumbers } from './plumbersUsed'
 import { reachDay } from './permitReach'
 import { plumbingOnFile, shortMoney, type ResearchPermitRow } from './permitResearch'
 import { filedWords, skimTitle } from './permitSkim'
@@ -165,74 +165,8 @@ export function filerWords(f: ProfileFiler, permits: number): string {
 
 // ---------- who they use ----------
 
-export type ProfilePlumbers = {
-  /** The jobs whose plumbing permit names a plumber. */
-  named: number
-  /** The jobs with a plumbing permit that names nobody the feed can tell from the builder. */
-  unnamed: number
-  /** Each plumber by its jobs, the most first. */
-  list: PlumberJobs[]
-  /** Null under three named jobs: too few to judge. */
-  tie: BuilderTie | null
-  /**
-   * The jobs with a plumbing permit that Builders counts for the name and the page's own permits do not hold
-   * (finding 895). Nothing without the name's row.
-   */
-  elsewhere: number
-  /** The plumber Builders names for the name, and on how many jobs, where the page's own permits name nobody. */
-  listed: PlumberJobs | null
-}
-
-/** What *Who they use* reads of the name's row on Builders: its permits, the open ones, and its plumber. */
-export type ProfilePlumberRow = Pick<BuilderRow, 'permits' | 'open' | 'plumber' | 'plumber_jobs'>
-
-/**
- * `row` is the name's row on Builders. Its permits less its open ones are the jobs with a plumbing permit by the
- * list's count, which reads history too. What the page's own permits do not hold of those is `elsewhere`, so the
- * page never says *no plumbing permit* beside a list that counts one.
- */
-export function plumbersUsed(permits: readonly Pick<ProfilePermit, 'plumber' | 'plumber_permit_on'>[], row?: ProfilePlumberRow): ProfilePlumbers {
-  const names = permits.map((p) => (p.plumber ?? '').trim()).filter((n) => n !== '')
-  const list = plumbersCounted(names)
-  const unnamed = permits.filter((p) => plumbingOnFile(p) && (p.plumber ?? '').trim() === '').length
-  const elsewhere = row ? Math.max(0, row.permits - row.open - names.length - unnamed) : 0
-  const listedName = (row?.plumber ?? '').trim()
-  return {
-    named: names.length,
-    unnamed,
-    list,
-    tie: names.length >= TIE_MIN_JOBS ? tieOf(list[0]?.jobs ?? 0, names.length) : null,
-    elsewhere,
-    listed: names.length === 0 && elsewhere > 0 && listedName !== '' ? { key: plumberKey(listedName), name: listedName, jobs: Math.max(1, row?.plumber_jobs ?? 1) } : null,
-  }
-}
-
-export const TIE_WORDS: Record<BuilderTie, string> = { uses_one: 'One plumber nearly every time.', leans: 'Leans to one plumber.', shops: 'Shops around.' }
-
-/** How many plumbers the sentence names before it counts the rest. */
-export const PLUMBERS_NAMED_MAX = 3
-
-/** "Lone Oak Plumbing on 5 of the 7 jobs that name a plumber. Tri-County Mechanical on 2." The tie's words are the screen's to add. */
-export function plumbersUsedWords(p: ProfilePlumbers): string {
-  if (p.named === 0) {
-    const taken = p.unnamed + p.elsewhere
-    if (p.listed) {
-      const of = Math.max(taken, p.listed.jobs)
-      if (of === 1) return `${val('plumber', p.listed.name)} on the one job with a plumbing permit.`
-      return `${val('plumber', p.listed.name)} on ${val('jobs', String(p.listed.jobs))} of the ${val('taken', String(of))} jobs with a plumbing permit.`
-    }
-    if (taken > 0) return `A plumbing permit is on ${val('unnamed', String(taken))} of their jobs, and none names the plumber.`
-    return 'No plumbing permit on any of their jobs yet.'
-  }
-  const [first, ...rest] = p.list
-  if (p.named === 1) return `${val('plumber', first?.name ?? '')} on the one job that names a plumber.`
-  const out = [`${val('plumber', first?.name ?? '')} on ${val('jobs', String(first?.jobs ?? 0))} of the ${val('named', String(p.named))} jobs that name a plumber.`]
-  for (const next of rest.slice(0, PLUMBERS_NAMED_MAX - 1)) out.push(`${val('plumber', next.name)} on ${val('jobs', String(next.jobs))}.`)
-  const others = rest.slice(PLUMBERS_NAMED_MAX - 1)
-  if (others.length > 0) out.push(`${val('others', String(others.length))} more on ${val('jobs', String(others.reduce((n, o) => n + o.jobs, 0)))}.`)
-  if (p.elsewhere > 0) out.push(`A plumbing permit is on ${val('elsewhere', String(p.elsewhere))} more of their jobs.`)
-  return out.join(' ')
-}
+// Counted in a file of its own, so the morning's research on the edge says the same words (punch list #464, step 4).
+export { PLUMBERS_NAMED_MAX, TIE_WORDS, plumbersUsed, plumbersUsedWords, type ProfilePlumberRow, type ProfilePlumbers } from './plumbersUsed'
 
 // ---------- the four tiles ----------
 
