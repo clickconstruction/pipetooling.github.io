@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { supabase } from '../../lib/supabase'
 import { useOptionalPersonDesk } from '../../contexts/PersonDeskContext'
 import type { PersonKind } from '../../hooks/usePeopleRoster'
@@ -34,6 +35,15 @@ type StepState = { state: 'pending' | 'running' | 'done' | 'failed'; message?: s
  * which paperwork — run as an ordered list of writes with a result per step and Retry on the one
  * that failed. Nothing is written until Hire is pressed; the plan's problems block it before that.
  */
+/** The window width under which the form's paired boxes stack. */
+const HIRE_FORM_NARROW = '(max-width: 480px)'
+/** A label over its box. The one column is held to the cell, so a box never runs under its neighbour (finding 994). */
+const FIELD_LABEL: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '0.2rem' }
+/** A box fills its cell and no more: a text box's own width is wider than half a phone. */
+const FIELD_BOX: CSSProperties = { fontSize: '0.875rem', padding: '0.3rem 0.5rem', width: '100%', minWidth: 0, boxSizing: 'border-box' }
+/** The dead press's reason: beside the presses while 14rem fits there, else on a line of its own above them (finding 993). */
+const DEAD_REASON: CSSProperties = { flex: '1 1 14rem', minWidth: 0, marginRight: 'auto' }
+
 export function HirePersonModal({
   authUserId,
   isDev,
@@ -252,6 +262,9 @@ export function HirePersonModal({
 
   const nameField = input.name.trim()
   // Why Hire is dead, said beside it; while a run is under way the press says *Hiring…* and needs no reason.
+  // A phone (finding 994): two boxes side by side left the name 140 px, so each takes a row of its own there.
+  const narrow = useMatchMedia(HIRE_FORM_NARROW)
+  const pairRow: CSSProperties = { display: 'grid', gridTemplateColumns: narrow ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) 180px', gap: '0.5rem' }
   const deadReason = running ? null : hireDeadReason({ name: nameField, problems: plan.problems, archivedMatch: archivedMatch != null })
   const kindOptions: PersonKind[] = KINDS
 
@@ -269,14 +282,14 @@ export function HirePersonModal({
         <div style={{ overflow: 'auto', flex: 1, padding: '0.75rem 1rem', display: 'grid', gap: '0.6rem', fontSize: '0.8125rem' }}>
           {!started ? (
             <>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 180px', gap: '0.5rem' }}>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+              <div data-hire-pair style={pairRow}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Name</span>
-                  <input type="text" value={input.name} onChange={(e) => set('name', e.target.value)} placeholder="First name, as they will be called" style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Name" />
+                  <input type="text" value={input.name} onChange={(e) => set('name', e.target.value)} placeholder="First name, as they will be called" style={FIELD_BOX} aria-label="Name" />
                 </label>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Kind</span>
-                  <select value={input.kind} onChange={(e) => set('kind', e.target.value as PersonKind)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Kind">
+                  <select value={input.kind} onChange={(e) => set('kind', e.target.value as PersonKind)} style={FIELD_BOX} aria-label="Kind">
                     {kindOptions.map((k) => (
                       <option key={k} value={k}>
                         {KIND_LABELS[k]}
@@ -285,14 +298,14 @@ export function HirePersonModal({
                   </select>
                 </label>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 180px', gap: '0.5rem' }}>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+              <div data-hire-pair style={pairRow}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Email {isDev ? '' : '(optional — a dev sends the invite later)'}</span>
-                  <input type="email" value={input.email} onChange={(e) => set('email', e.target.value)} placeholder="them@example.com" style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Email" />
+                  <input type="email" value={input.email} onChange={(e) => set('email', e.target.value)} placeholder="them@example.com" style={FIELD_BOX} aria-label="Email" />
                 </label>
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Starts</span>
-                  <input type="date" value={input.startDate} onChange={(e) => set('startDate', e.target.value)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Start date" />
+                  <input type="date" value={input.startDate} onChange={(e) => set('startDate', e.target.value)} style={FIELD_BOX} aria-label="Start date" />
                 </label>
               </div>
               {archivedMatch && archivedWords ? (
@@ -341,13 +354,13 @@ export function HirePersonModal({
                   </span>
                   {input.signInBy === 'password' ? (
                     <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.5rem' }}>
-                      <label style={{ display: 'grid', gap: '0.2rem' }}>
+                      <label style={FIELD_LABEL}>
                         <span style={{ color: 'var(--text-muted)' }}>Password</span>
-                        <input type="password" autoComplete="new-password" value={input.password ?? ''} onChange={(e) => set('password', e.target.value)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Password" />
+                        <input type="password" autoComplete="new-password" value={input.password ?? ''} onChange={(e) => set('password', e.target.value)} style={FIELD_BOX} aria-label="Password" />
                       </label>
-                      <label style={{ display: 'grid', gap: '0.2rem' }}>
+                      <label style={FIELD_LABEL}>
                         <span style={{ color: 'var(--text-muted)' }}>Type it again</span>
-                        <input type="password" autoComplete="new-password" value={input.passwordAgain ?? ''} onChange={(e) => set('passwordAgain', e.target.value)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Type the password again" />
+                        <input type="password" autoComplete="new-password" value={input.passwordAgain ?? ''} onChange={(e) => set('passwordAgain', e.target.value)} style={FIELD_BOX} aria-label="Type the password again" />
                       </label>
                       <span style={{ gridColumn: '1 / -1', color: 'var(--text-muted)', fontSize: '0.75rem' }}>No email goes out. Give them the password in person or by phone.</span>
                     </span>
@@ -394,9 +407,9 @@ export function HirePersonModal({
               ) : null}
 
               {canAccessContracts && templates.length > 0 ? (
-                <label style={{ display: 'grid', gap: '0.2rem' }}>
+                <label style={FIELD_LABEL}>
                   <span style={{ color: 'var(--text-muted)' }}>Paperwork packet (optional)</span>
-                  <select value={input.packetTemplateId ?? ''} onChange={(e) => set('packetTemplateId', e.target.value || null)} style={{ fontSize: '0.875rem', padding: '0.3rem 0.5rem' }} aria-label="Paperwork packet">
+                  <select value={input.packetTemplateId ?? ''} onChange={(e) => set('packetTemplateId', e.target.value || null)} style={FIELD_BOX} aria-label="Paperwork packet">
                     <option value="">None yet</option>
                     {templates.map((t) => (
                       <option key={t.id} value={t.id}>
@@ -477,7 +490,7 @@ export function HirePersonModal({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center', padding: '0.7rem 1rem', background: 'var(--bg-subtle)', borderTop: '1px solid var(--border)' }}>
+        <div data-hire-foot style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center', padding: '0.7rem 1rem', background: 'var(--bg-subtle)', borderTop: '1px solid var(--border)' }}>
           {allDone ? (
             <>
               <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginRight: 'auto' }}>
@@ -495,8 +508,9 @@ export function HirePersonModal({
           ) : (
             <>
               {/* A dead Hire says why, here beside it: the list of problems is up in the form, out of sight once the body scrolls. */}
+              {/* On a phone the reason takes a line of its own above the presses (finding 993): the foot wraps, and the reason asks for 14rem. */}
               {!started && deadReason ? (
-                <span id="hire-dead-reason" data-hire-dead-reason style={{ marginRight: 'auto', minWidth: 0, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
+                <span id="hire-dead-reason" data-hire-dead-reason style={{ ...DEAD_REASON, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
                   {deadReason}
                 </span>
               ) : null}
