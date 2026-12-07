@@ -34,7 +34,7 @@ const facts = (over: Partial<LienPayoffFacts> = {}): LienPayoffFacts => ({
     { id: 'j3', hcp_number: null, click_number: '1987', job_name: 'Calloway gate', job_address: '40 Calloway Road, Bastrop', customer_id: 'c2', customer_name: 'Calloway Homes' },
   ],
   openByJob: { j1: 0, j2: 5160.5, j3: 0 },
-  paymentsByJob: { j1: [{ amount: 7420, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1184' }] },
+  paymentsByJob: { j1: [{ id: 'p1', amount: 7420, paid_on: '2026-11-24', payment_type: 'Check', reference_number: '1184' }] },
   // The bank cleared check 1184: deposited Nov 14, posted Nov 15, the bank's own day Nov 21.
   bank: [CLEARED],
   todayYmd: '2026-11-24',
@@ -284,7 +284,8 @@ describe('the payoff card (punch list #435, piece 4)', () => {
     await waitFor(() => expect(keep).toHaveBeenCalledTimes(1))
     expect(keep.mock.calls[0]![0]).toEqual([{ affidavitId: 'a1', fields: null }])
     const change = keep.mock.calls[0]![1]
-    expect(change.funds).toMatchObject({ by: 'u1', name: 'Alex Rivera', note: 'called the bank, the funds are good' })
+    // The confirmation names the payment it was given for (finding 1007).
+    expect(change.funds).toMatchObject({ by: 'u1', name: 'Alex Rivera', note: 'called the bank, the funds are good', paymentId: 'p1' })
     expect(typeof change.funds?.at).toBe('string')
     await waitFor(() => expect(read).toHaveBeenCalledTimes(2))
     expect(onChanged).toHaveBeenCalledTimes(1)

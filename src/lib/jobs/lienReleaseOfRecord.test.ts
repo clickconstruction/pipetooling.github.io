@@ -340,6 +340,24 @@ describe('the funds confirmed (punch list #435, piece 4)', () => {
     expect(plainWordsFailures(plainSentence(g.say))).toEqual([])
   })
 
+  it('holds again once the payment the confirmation names is not the job’s last (finding 1007)', () => {
+    const named = { ...FUNDS, paymentId: 'p1' }
+    const base = { open: 0, todayYmd: TODAY, anywayReason: '', mayReleaseAnyway: false, bank: [bank()] }
+    expect(releaseMoneyGate({ ...base, payments: [check({ id: 'p1' })], funds: named }).hold).toBe(false)
+    const again = releaseMoneyGate({ ...base, payments: [check({ id: 'p2' })], funds: named })
+    expect(again).toMatchObject({ hold: true, why: 'check' })
+    expect(plainSentence(again.say)).not.toContain('confirmed the funds')
+    // The head reads the same rule.
+    expect(releaseWaitsOnCheck({ open: 0, payments: [check({ id: 'p2' })], todayYmd: TODAY, bank: [bank()], funds: named })).not.toBeNull()
+    // An older confirmation, which names none, does not reach a check dated after its day.
+    expect(releaseMoneyGate({ ...base, todayYmd: '2026-11-28', payments: [check({ paid_on: '2026-11-27' })], bank: [bank({ depositedYmd: '2026-11-27', bankDayYmd: '2026-12-04' })], funds: FUNDS }).hold).toBe(true)
+  })
+
+  it('carries the payment a confirmation names onto the release it lets go (finding 1007)', () => {
+    expect(releaseSaveFields({}, 'a1', '', null, { ...FUNDS, paymentId: 'p1' }).releasedOnConfirmedFunds).toEqual({ ...FUNDS, paymentId: 'p1' })
+    expect(releaseSaveFields({}, 'a1', '', null, FUNDS).releasedOnConfirmedFunds).toEqual(FUNDS)
+  })
+
   it('still holds on a check that came back, and while the bank is being asked', () => {
     expect(releaseMoneyGate({ open: 0, payments: [check()], todayYmd: TODAY, anywayReason: '', mayReleaseAnyway: true, bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], funds: FUNDS }).hold).toBe(true)
     expect(releaseMoneyGate({ open: 0, payments: [check()], todayYmd: TODAY, anywayReason: '', mayReleaseAnyway: true, bank: undefined, funds: FUNDS }).hold).toBe(true)

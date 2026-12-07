@@ -62,7 +62,7 @@ export async function readLienPayoffFacts(todayYmd: string): Promise<LienPayoffF
   for (const ids of chunks(allJobs.map((j) => j.id))) {
     const [i, p] = await Promise.all([
       withSupabaseRetry(() => supabase.from('jobs_ledger_invoices').select('id, job_id, status, amount, sequence_order, billed_at, stripe_invoice_id').in('job_id', ids), 'lien payoffs: bills'),
-      withSupabaseRetry(() => supabase.from('jobs_ledger_payments').select('job_id, invoice_id, amount, paid_on, payment_type, reference_number, mercury_transaction_id').in('job_id', ids), 'lien payoffs: payments'),
+      withSupabaseRetry(() => supabase.from('jobs_ledger_payments').select('id, job_id, invoice_id, amount, paid_on, payment_type, reference_number, mercury_transaction_id').in('job_id', ids), 'lien payoffs: payments'),
     ])
     invoices.push(...((i ?? []) as InvoiceRow[]))
     payments.push(...((p ?? []) as PaymentRow[]))

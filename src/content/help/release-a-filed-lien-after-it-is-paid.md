@@ -89,6 +89,8 @@ A leader, a controller or a dev may call the bank about a check. Suppose the ban
 
 Each lien paid by that check then moves to step 2. The **Release of record** tab lets the release go. The card keeps your name and the day.
 
+The word is about that one check. Take the payment off the job and the lien waits for the bank again. Record another check and the button comes back for it.
+
 Other roles do not see the button.
 
 ## Step 2, make the release

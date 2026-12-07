@@ -3,7 +3,7 @@ import { plainSentence } from '../valuesInPlace'
 import { plainWordsFailures } from '../plainWords'
 import type { BankCheck } from './checkCleared'
 import { lienPayoffPlaces, type LienPayoffFacts, type LienPayoffRow } from './lienPayoff'
-import { FUNDS_CONFIRM_ROLES, PAYOFF_CARD_WORDS, canConfirmFunds, lienPayoffCard, releaseDue, releaseDueWords, releaseWaitNearDue } from './lienPayoffCard'
+import { FUNDS_CONFIRM_ROLES, PAYOFF_CARD_WORDS, canConfirmFunds, fundsWrites, lienPayoffCard, releaseDue, releaseDueWords, releaseWaitNearDue } from './lienPayoffCard'
 
 // Every name, address, job, instrument, check and amount here is made up.
 const TODAY = '2026-11-24'
@@ -350,5 +350,26 @@ describe('who may confirm the funds', () => {
     expect(canConfirmFunds('dev')).toBe(true)
     expect(canConfirmFunds('assistant')).toBe(false)
     expect(canConfirmFunds(null)).toBe(false)
+  })
+})
+
+describe('the confirmation names its payment (finding 1007)', () => {
+  const who = { id: 'u1', name: 'Alex Rivera' }
+  const paidAs = (id: string, amount: number) => ({ ...paid(amount), id })
+
+  it('writes one confirmation for each payment the liens wait on, each naming its own', () => {
+    const bank = rows({ openByJob: { j1: 0, j2: 0 }, paymentsByJob: { j1: [paidAs('p1', 7420)], j2: [paidAs('p2', 5160.5)] }, bank: [AT_BANK] })
+    const writes = fundsWrites(lienPayoffCard(bank, TODAY).fundsRows, who, ' the funds are good ', FUNDS.at)
+    expect(writes.map((w) => [w.rows.map((r) => r.affidavitId), w.funds])).toEqual([
+      [['a1'], { ...FUNDS, paymentId: 'p1' }],
+      [['a2'], { ...FUNDS, paymentId: 'p2' }],
+    ])
+  })
+
+  it('offers the press again once the payment a confirmation named is off the job', () => {
+    const named = { fundsConfirmed: { ...FUNDS, paymentId: 'p1' } }
+    const with_ = (id: string) => card({ openByJob: { j1: 0, j2: 0 }, paymentsByJob: { j1: [paidAs(id, 7420)], j2: [paidAs(id, 5160.5)] }, bank: [AT_BANK], affidavits: facts().affidavits.map((a) => ({ ...a, fields: named })) })
+    expect(with_('p1')).toMatchObject({ offerFunds: false, funds: { paymentId: 'p1' } })
+    expect(with_('p2')).toMatchObject({ offerFunds: true, funds: null })
   })
 })

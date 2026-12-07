@@ -11,9 +11,8 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { emptyWords } from '../../lib/emptyWords'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import type { BankCheck } from '../../lib/jobs/checkCleared'
-import { PAYOFF_CARD_WORDS, canConfirmFunds, lienPayoffCard, type PayoffStopState } from '../../lib/jobs/lienPayoffCard'
-import { PAYOFF_WRITE_FAILED, keepPayoffFields, type PayoffFieldsRow } from '../../lib/jobs/lienPayoffCardIo'
-import { fundsConfirmedNow } from '../../lib/jobs/lienPayoffFields'
+import { PAYOFF_CARD_WORDS, canConfirmFunds, fundsWrites, lienPayoffCard, type PayoffStopState } from '../../lib/jobs/lienPayoffCard'
+import { PAYOFF_WRITE_FAILED, keepPayoffFields, type PayoffFieldsOutcome, type PayoffFieldsRow } from '../../lib/jobs/lienPayoffCardIo'
 import { releaseByNow } from '../../lib/jobs/lienReleaseFacts'
 import { keepReleaseFacts } from '../../lib/jobs/lienReleaseRunIo'
 import {
@@ -155,7 +154,9 @@ function PayoffCardBlock({ place, todayYmd, isMobile, canConfirm, who, keep, kee
     if (!who || busy || !note.trim()) return
     setBusy(true)
     try {
-      const outcomes = await keep(fieldsRows(card.fundsRows), { funds: fundsConfirmedNow(who, note, new Date().toISOString()) })
+      // Each confirmation names the payment it is given for (finding 1007): one write for each payment the liens wait on.
+      const outcomes: PayoffFieldsOutcome[] = []
+      for (const w of fundsWrites(card.fundsRows, who, note, new Date().toISOString())) outcomes.push(...(await keep(fieldsRows(w.rows), { funds: w.funds })))
       const done = outcomes.filter((o) => o.ok).length
       const words = batchOutcomeWords({ verb: 'confirm', past: 'confirmed', done, failed: outcomes.length - done, noun: ['lien’s funds', 'liens’ funds'] })
       showToast(words.line, words.tone === 'success' ? 'success' : words.tone === 'warning' ? 'info' : 'error')

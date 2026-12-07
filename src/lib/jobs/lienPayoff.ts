@@ -49,7 +49,7 @@ import { formatYmdMonthDay } from './billedExpectedPay'
 import { bankCheckAnswer, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckAnswer } from './checkCleared'
 import { isCheckPayment } from './checkClearing'
 import { lienDeskJobNumber } from './lienJobLabel'
-import { fundsConfirmedWords, payoffNote, type FundsConfirmed } from './lienPayoffFields'
+import { fundsConfirmedWords, fundsForPayment, payoffNote, type FundsConfirmed } from './lienPayoffFields'
 import { releaseFacts, releaseRunStage } from './lienReleaseFacts'
 import { releaseMarkHolds, releaseMarkWords, releaseOnReturnedCheck } from './payoffReturned'
 import { attributeJobPayments } from './paymentAttribution'
@@ -68,7 +68,8 @@ export type LienPayoffAffidavit = { id: string; job_id: string; amount: number |
 
 export type LienPayoffRelease = { id: string; job_id: string; created_at: string; filed_at: string | null; recording_number: string | null; fields: unknown }
 
-export type LienPayoffPayment = { amount: number | string | null; paid_on: string | null; payment_type: string | null; reference_number: string | null; mercury_transaction_id?: string | null }
+/** `id` is the payment row's own, which a confirmation of the funds names (finding 1007); an older reader may leave it out. */
+export type LienPayoffPayment = { id?: string | null; amount: number | string | null; paid_on: string | null; payment_type: string | null; reference_number: string | null; mercury_transaction_id?: string | null }
 
 export type LienPayoffJob = {
   id: string
@@ -278,7 +279,10 @@ export type LienPayoffStepInput = {
   payments: ReadonlyArray<LienPayoffPayment>
   /** The bank's check deposits (`checkClearedIo.ts`). With none, a check waits seven days from the day typed. */
   bank?: ReadonlyArray<BankCheck>
-  /** The bank confirmed the funds, on a leader's, a controller's or a dev's word (piece 4): the release is owed before the bank's day. */
+  /**
+   * The bank confirmed the funds, on a leader's, a controller's or a dev's word (piece 4): the release is owed before
+   * the bank's day. It counts for the payment it was given for and no other (finding 1007, `fundsForPayment`).
+   */
   funds?: FundsConfirmed | null
   /** A live check held for this job's bills (#437, piece 3): what it holds for them, and what Payoffs says of it (`heldCheck.ts`). */
   held?: LienPayoffHeld | null
@@ -389,8 +393,10 @@ export function lienPayoffStep(input: LienPayoffStepInput): LienPayoffStep {
   if (check && !check.cleared) {
     const bad = check.state === 'came_back' || check.state === 'unread'
     // Unless a leader, a controller or a dev said the bank confirmed the funds (piece 4): then the release is owed now.
-    if (input.funds && !bad) {
-      return { step: 'release', say: `${said} ${fundsConfirmedWords(input.funds)} The release is owed.`, warn: null, warnTone: null, press: makeRelease, releaseId: null, ...facts }
+    // The word is the bank's on one check, so it counts for this payment only when it was given for it (finding 1007).
+    const funds = fundsForPayment(input.funds, lastPaid)
+    if (funds && !bad) {
+      return { step: 'release', say: `${said} ${fundsConfirmedWords(funds)} The release is owed.`, warn: null, warnTone: null, press: makeRelease, releaseId: null, ...facts }
     }
     const words = checkAnswerWords(check, checkName(paymentCheckNumber(lastPaid, check.check)))
     return {
@@ -423,8 +429,10 @@ export type LienPayoffRow = {
   step: LienPayoffStep
   /** The day a release was asked for in writing, or '' (piece 4, `lienPayoffFields.ts`). */
   askedYmd: string
-  /** The bank confirmed the funds, on whose word and when, or null. */
+  /** The bank confirmed the funds, on whose word and when, or null. Null too once the payment it was given for is not the job's last (finding 1007). */
   funds: FundsConfirmed | null
+  /** The job's last payment, which a confirmation pressed now names (finding 1007). Null with no payment, or a row read without its id. */
+  paymentId?: string | null
   /** The affidavit row's `fields` as read, so a write can keep every other field. */
   fields: unknown
 }
@@ -569,6 +577,8 @@ export function lienPayoffPlaces(facts: LienPayoffFacts): LienPayoffPlace[] {
     const job = jobById.get(a.job_id)
     const open = facts.openByJob[a.job_id] ?? 0
     const note = payoffNote(a.fields)
+    const payments = facts.paymentsByJob[a.job_id] ?? []
+    const lastPaid = lastPayment(payments)
     const row: LienPayoffRow = {
       affidavitId: a.id,
       jobId: a.job_id,
@@ -579,9 +589,10 @@ export function lienPayoffPlaces(facts: LienPayoffFacts): LienPayoffPlace[] {
       filedYmd: (a.filed_at ?? '').slice(0, 10),
       lienAmount: num(a.amount),
       open,
-      step: lienPayoffStep({ affidavit: a, releases: facts.releases, affidavitsOnJob: onJob.get(a.job_id) ?? 1, open, payments: facts.paymentsByJob[a.job_id] ?? [], bank: facts.bank, funds: note.funds, held: facts.heldByJob?.[a.job_id] ?? null, todayYmd: facts.todayYmd }),
+      step: lienPayoffStep({ affidavit: a, releases: facts.releases, affidavitsOnJob: onJob.get(a.job_id) ?? 1, open, payments, bank: facts.bank, funds: note.funds, held: facts.heldByJob?.[a.job_id] ?? null, todayYmd: facts.todayYmd }),
       askedYmd: note.askedYmd,
-      funds: note.funds,
+      funds: fundsForPayment(note.funds, lastPaid),
+      paymentId: lastPaid?.id ?? null,
       fields: a.fields ?? null,
     }
     const key = (job && lienPlaceKey(job.job_address)) || `job|${a.job_id}`

@@ -96,7 +96,8 @@ import { plainSentence } from '../../lib/valuesInPlace'
 import { RELEASE_OF_RECORD_WORDS, canOverrideRelease, canReleaseAnyway, pickReleaseTarget, isOneLiveReleaseRefusal, releaseMoneyBackWords, releaseMoneyGate, releaseNeedsBank, releasePaperBlanks, releasePaperBlanksWords, releaseRecordDrift, releaseRecordFactsPatch, releaseReprintWords, RELEASE_RECORD_FACT_LABELS, type ReleaseRecordFact, releaseCorrectable, releasePaymentDatePatch, releasePaymentDateShown, releasePaymentDayAsk, releasePaymentDayBeforeLien, releasePaymentDayKey, releaseSavedHold, releaseSavedPaymentDay, releaseRecordedSentence, releaseSaveFields, releaseStampDayCheck, releaseStampPatch, releaseTargets, releasePaymentDayCheck } from '../../lib/jobs/lienReleaseOfRecord'
 import { releaseLineWords } from '../../lib/jobs/lienReleaseLine'
 import { VOID_REFUSAL_WORDS, affidavitVoidRefusal, affidavitVoidRefusalWindow, filingVoidPressSelector, recordedReleaseVoidWindow, releaseVoidTakesWords } from '../../lib/jobs/lienVoidRefusal'
-import { payoffNote } from '../../lib/jobs/lienPayoffFields'
+import { fundsForPayment, payoffNote } from '../../lib/jobs/lienPayoffFields'
+import { lastPayment } from '../../lib/jobs/lienPayoff'
 import { releaseByNow, releaseFacts, releaseFactsPatch, releasePaperChangedSincePrint } from '../../lib/jobs/lienReleaseFacts'
 import { countedLabel } from '../../lib/batchWords'
 import { countyWords } from '../../lib/jobs/countyWords'
@@ -352,7 +353,8 @@ export default function LienFilingTabs({
   const releaseAsksBank = useMemo(() => releaseNeedsBank(claim.openBalance, job.payments ?? [], todayYmd()), [claim.openBalance, job.payments])
   const bankChecks = useBankChecks(releaseAsksBank, todayYmd(), (job.payments ?? []).map((p) => p.mercury_transaction_id))
   // The bank confirmed the funds, on a leader's, a controller's or a dev's word kept on the lien (#435, piece 4): the release may go before the bank's day.
-  const releaseFunds = useMemo(() => payoffNote(releaseTarget?.affidavit.fields).funds, [releaseTarget])
+  // It counts for the payment it was given for and no other (finding 1007), so a release carries the word only then.
+  const releaseFunds = useMemo(() => fundsForPayment(payoffNote(releaseTarget?.affidavit.fields).funds, lastPayment(job.payments ?? [])), [releaseTarget, job.payments])
   // Only a leader, a controller or a dev lets a held release go: before a check clears (punch list #437, call 4, v2.8735), and with money still open (v2.8740).
   const mayReleaseAnyway = canReleaseAnyway(authRole)
   // Money still open is the office's override, behind the prompt with its three boxes (punch list #477). It is kept for one lien.

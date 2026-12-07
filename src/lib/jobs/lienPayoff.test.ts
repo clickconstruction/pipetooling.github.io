@@ -461,6 +461,33 @@ describe('the funds confirmed (punch list #435, piece 4)', () => {
     expect(s.paid).toEqual({ ymd: '2026-11-24', way: 'check 1184' })
   })
 
+  it('counts a confirmation for the payment it names and for no other (finding 1007)', () => {
+    const named = { ...FUNDS, paymentId: 'p1' }
+    expect(step({ payments: [check({ id: 'p1' })], bank: [bank()], funds: named }).step).toBe('release')
+    // The check was taken off the job and another recorded: the lien waits for the bank again.
+    const again = step({ payments: [check({ id: 'p2' })], bank: [bank()], funds: named })
+    expect(again.step).toBe('bank')
+    expect(plainSentence(again.say)).toBe('Paid Nov 24 by check 1184.')
+    // A later check on the job is the one a release rests on, and the word was not about it.
+    expect(step({ payments: [check({ id: 'p1' }), check({ id: 'p2', paid_on: '2026-11-28', reference_number: '1201' })], bank: [bank()], funds: named, todayYmd: '2026-11-28' }).step).toBe('bank')
+  })
+
+  it('counts an older confirmation only for a payment dated on or before its day (finding 1007)', () => {
+    expect(step({ payments: [check({ paid_on: '2026-11-26' })], bank: [bank()], funds: FUNDS, todayYmd: '2026-11-27' }).step).toBe('release')
+    expect(step({ payments: [check({ paid_on: '2026-11-27' })], bank: [bank({ depositedYmd: '2026-11-27', bankDayYmd: '2026-12-04' })], funds: FUNDS, todayYmd: '2026-11-28' }).step).toBe('bank')
+  })
+
+  it('gives a row its last payment to name, and no confirmation that is not that payment’s (finding 1007)', () => {
+    const facts = (paymentId: string) => ({ affidavits: [aff({ fields: { fundsConfirmed: { ...FUNDS, paymentId: 'p1' } } })], releases: [], jobs: [JOB], openByJob: { j1: 0 }, paymentsByJob: { j1: [check({ id: paymentId })] }, bank: [bank()], todayYmd: TODAY })
+    const kept = lienPayoffPlaces(facts('p1'))[0]!.rows[0]!
+    expect(kept.paymentId).toBe('p1')
+    expect(kept.funds).toMatchObject({ paymentId: 'p1' })
+    const gone = lienPayoffPlaces(facts('p2'))[0]!.rows[0]!
+    expect(gone.paymentId).toBe('p2')
+    expect(gone.funds).toBeNull()
+    expect(gone.step.step).toBe('bank')
+  })
+
   it('keeps the lien on the bank when the check came back, confirmation or not', () => {
     const s = step({ payments: [check()], bank: [bank({ status: 'failed', postedYmd: '2026-11-25', failureReason: 'Insufficient funds' })], funds: FUNDS })
     expect(s.step).toBe('bank')
