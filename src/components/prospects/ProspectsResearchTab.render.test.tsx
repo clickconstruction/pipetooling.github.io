@@ -6,6 +6,7 @@ import { installDomShims, renderWithProviders } from '../../test/renderSmokeMock
 import { RESEARCH_CITIES, shortDay, ymdPlusDays, type ResearchPermitRow } from '../../lib/research/permitResearch'
 import { reachDay } from '../../lib/research/permitReach'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { val } from '../../lib/valuesInPlace'
 import { resetPermitSheet } from '../../lib/research/permitSheetStore'
 import { isUpdatePillHeldForSigning, resetUpdatePillSigningHoldForTests } from '../../lib/updatePillSigningHold'
 
@@ -45,6 +46,9 @@ vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 // The sheet of what we want (punch list #464, step 2): no change kept, unless a test says so.
 const sheetIo = vi.hoisted(() => ({ loadSheetChanges: vi.fn(async (): Promise<unknown[]> => []), keepSheetChange: vi.fn(), keepSheetChanges: vi.fn(), loadSkimDecks: vi.fn(async () => []) }))
 vi.mock('../../lib/research/permitSheetIo', () => sheetIo)
+// What a robot read ahead (punch list #464, step 4): no note and no run, unless a test says so.
+const noteIo = vi.hoisted(() => ({ loadResearchNotes: vi.fn(async (): Promise<unknown[]> => []), loadLatestResearchRun: vi.fn(async (): Promise<unknown> => null) }))
+vi.mock('../../lib/research/researchNoteIo', () => noteIo)
 // The answers under the sheet (step 5) have a smoke of their own: here none was given.
 vi.mock('../../lib/research/sheetLessonsIo', () => ({ loadSheetAnswers: vi.fn(async () => []) }))
 const streetView = vi.hoisted(() => ({
@@ -184,6 +188,8 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
     // No newest day is read unless a test says so: the picker's rows are the names alone.
     io.loadNewestPermitDay.mockReset().mockResolvedValue(null)
     io.loadContactHistory.mockReset().mockResolvedValue(new Map([['ridgewaybuilders', { key: 'ridgewaybuilders', bids: 5, won: 3, last_bid_on: '2026-09-01', on_deck: false }]]))
+    noteIo.loadResearchNotes.mockReset().mockResolvedValue([])
+    noteIo.loadLatestResearchRun.mockReset().mockResolvedValue(null)
   })
   afterEach(() => {
     cleanup()
@@ -484,6 +490,60 @@ describe('ProspectsResearchTab (v2.6782, punch list #292)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Show every permit' }))
       expect(screen.getByText('Fits.')).toBeTruthy()
       expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
+    it('draws what a robot read ahead: the violet chip, the one line, each fact with its source, and the run’s count (punch list #464, step 4)', async () => {
+      const readAt = new Date().toISOString()
+      noteIo.loadResearchNotes.mockResolvedValue([
+        {
+          permit_id: 'p1',
+          builder_key: 'ridgewaybuilders',
+          band: 'want',
+          facts: [
+            { key: 'builder', words: `${val('permits', '14')} permits in the last year, in ${val('cities', '3')} cities.`, source: "the cities' permit feeds" },
+            { key: 'us', words: `${val('bids', '5')} bids in two years, ${val('won', '3')} won.`, source: 'our bids' },
+          ],
+          could_not_find: ['Who to ask for, and an office phone.', 'Who owns the lot. Nobody has opened it at the county yet.'],
+          line: '14 permits in the last year. Shops around.',
+          read_at: readAt,
+        },
+      ])
+      noteIo.loadLatestResearchRun.mockResolvedValue({ ran_at: readAt, want: 12, want_read: 12, acceptable: 41, acceptable_read: 30, not_fit: 9, ms: 4200, error: null })
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Skim 1' })).toBeTruthy())
+      // One read for the deck's permits, and the chip beside the band's says when.
+      await waitFor(() => expect(screen.getByText(/^Read by a robot, \d/)).toBeTruthy())
+      expect(noteIo.loadResearchNotes).toHaveBeenCalledTimes(1)
+      expect(noteIo.loadResearchNotes).toHaveBeenCalledWith(['p1'])
+      // The one violet line under the three band lines.
+      expect(screen.getByText("The robot's read.")).toBeTruthy()
+      expect(screen.getByText(/14 permits in the last year\. Shops around\./)).toBeTruthy()
+      // The list: a label, the fact with its values apart, its source, and what could not be found last.
+      const read = screen.getByRole('region', { name: 'The robot’s read' })
+      expect(within(read).getByText('The builder')).toBeTruthy()
+      expect(within(read).getByText('14').closest('b')).toBeTruthy()
+      expect(within(read).getByText("· the cities' permit feeds")).toBeTruthy()
+      expect(within(read).getByText('Us and them')).toBeTruthy()
+      expect(within(read).getByText('· our bids')).toBeTruthy()
+      const labels = within(read).getAllByText(/^(The builder|Us and them|Could not find)$/).map((n) => n.textContent)
+      expect(labels).toEqual(['The builder', 'Us and them', 'Could not find'])
+      expect(within(read).getByText('Who to ask for, and an office phone. Who owns the lot. Nobody has opened it at the county yet.')).toBeTruthy()
+      // Under the three presses, how many a robot read and how many wait, over every city.
+      expect(screen.getByText(/^Every city, today at /)).toBeTruthy()
+      expect(screen.getByText(/wait for the next run\./)).toBeTruthy()
+      expect(io.recordVerdict).not.toHaveBeenCalled()
+    })
+
+    it('a card nobody read draws no chip and no list, and a notes read that fails still deals the deck (punch list #464, step 4)', async () => {
+      noteIo.loadResearchNotes.mockRejectedValue(new Error('the read timed out'))
+      noteIo.loadLatestResearchRun.mockRejectedValue(new Error('the read timed out'))
+      renderWithProviders(<ProspectsResearchTab authUserId="u1" />)
+      const group = await screen.findByRole('group', { name: 'What we want, in three bands' })
+      expect(within(group).getAllByRole('button')).toHaveLength(3)
+      expect(screen.getByText('Fits.')).toBeTruthy()
+      expect(screen.queryByText(/^Read by a robot/)).toBeNull()
+      expect(screen.queryByRole('region', { name: 'The robot’s read' })).toBeNull()
+      expect(screen.queryByText(/^Every city/)).toBeNull()
     })
 
     it('passes the last band in one press, holds back what a second line argues for, and puts it back on Undo (punch list #464, step 3)', async () => {

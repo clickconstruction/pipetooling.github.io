@@ -43,6 +43,10 @@ import { usePermitSheet } from '../../hooks/usePermitSheet'
 import { useAnswerBarHoldsUpdatePill } from '../../hooks/useAnswerBarHoldsUpdatePill'
 import { reachWords, recordsReach } from '../../lib/research/permitReach'
 import { BANDS, BAND_WORDS, bandCounts, bandEmptyWords, bandLineWords, permitBand, type BandKey, type PermitBand } from '../../lib/research/permitBand'
+import { noteOfRow, type NoteRow, type RunRow } from '../../lib/research/researchNote'
+import { loadLatestResearchRun, loadResearchNotes } from '../../lib/research/researchNoteIo'
+import { noteIdsToAsk, notesAsked } from '../../lib/research/researchNoteWords'
+import { NoteChip, NoteFacts, NoteLine, NoteRunLine } from './PermitNote'
 
 /**
  * Permits, the skim (punch list #302): step one. One permit on one card, best first, with two
@@ -161,6 +165,11 @@ export function PermitSkimDeck({
   // What the last band's one press did, kept while the band is open so one press can put it back.
   const [bandRun, setBandRun] = useState<BandRun | null>(null)
   const [bandBusy, setBandBusy] = useState(false)
+  // What a robot read ahead (punch list #464, step 4): a note a permit, and the newest run's count.
+  const [notes, setNotes] = useState<ReadonlyMap<string, NoteRow>>(new Map())
+  const [noteIdsAsked, setNoteIdsAsked] = useState<ReadonlySet<string>>(new Set())
+  const noteIdsAsking = useRef<Set<string>>(new Set())
+  const [run, setRun] = useState<{ asked: boolean; row: RunRow | null }>({ asked: false, row: null })
 
   // Our history with the names in the deck alone, one read, fail-soft: the deck stands without it.
   const waitingKeys = useMemo(() => [...new Set(rowsAboveFloor(rows, floor).filter((r) => (mode === 'second' ? waitsOnSecondLook(r, authUserId) : placeOf(r).place === 'skim')).flatMap((r) => contactKeys(r.contact)))].sort().join('|'), [rows, floor, mode, authUserId])
@@ -197,6 +206,28 @@ export function PermitSkimDeck({
     return { deck: cards, bands: new Map<string, PermitBand>(cards.map((c) => [c.row.id, permitBand(c, ctx, fitSheet)])), skimCtx: ctx }
   }, [rows, todayYmd, office, history, floor, done, mode, authUserId, city, fitSheet])
   const counts = useMemo(() => bandCounts(bands.values()), [bands])
+  // The robot's notes for the deck's permits, asked once a permit, fail-soft: the deck stands without them.
+  // The card waits for the answer as it waits for the history, so the violet line never arrives under a finger.
+  const deckIds = useMemo(() => deck.map((c) => c.row.id), [deck])
+  useEffect(() => {
+    const ids = noteIdsToAsk(deckIds, noteIdsAsking.current)
+    if (ids.length === 0) return
+    for (const id of ids) noteIdsAsking.current.add(id)
+    // The read ends either way. A deck that changes while it is out still gets its answer.
+    const ended = (rows: readonly NoteRow[]) => {
+      if (rows.length > 0) setNotes((held) => new Map([...held, ...rows.map((r) => [r.permit_id, r] as const)]))
+      setNoteIdsAsked((asked) => new Set([...asked, ...ids]))
+    }
+    loadResearchNotes(ids)
+      .then(ended)
+      .catch(() => ended([]))
+  }, [deckIds])
+  useEffect(() => {
+    loadLatestResearchRun()
+      .then((row) => setRun({ asked: true, row }))
+      .catch(() => setRun({ asked: true, row: null }))
+  }, [])
+  const notesSettled = run.asked && notesAsked(deckIds, noteIdsAsked)
   /** The cards dealt: the whole deck, or the one band a person pressed. */
   const dealt = useMemo(() => (bandOn ? deck.filter((c) => bands.get(c.row.id)?.band === bandOn) : deck), [deck, bands, bandOn])
   // The last band's one press (step 3): what it would pass and what it holds back for a look. The skim's alone.
@@ -213,7 +244,7 @@ export function PermitSkimDeck({
   const heldAnswer = pending?.answer ?? null
   // Finding 865: the bar's reasons and Undo stand where the *A new version is ready* pill is pinned, so the pill waits.
   useAnswerBarHoldsUpdatePill(pending != null)
-  const deckReady = !loading && !error && settled
+  const deckReady = !loading && !error && settled && notesSettled
   useEffect(() => {
     onLive?.(deckReady ? { mode, left, held: heldAnswer } : null)
   }, [onLive, deckReady, mode, left, heldAnswer])
@@ -489,7 +520,7 @@ export function PermitSkimDeck({
     </div>
   )
 
-  const bandPresses = deck.length > 0 && (
+  const bandGroup = deck.length > 0 && (
     <div role="group" aria-label="What we want, in three bands" style={isMobile ? { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 } : { display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {BANDS.map((b) => {
         const on = bandOn === b
@@ -512,6 +543,13 @@ export function PermitSkimDeck({
         )
       })}
     </div>
+  )
+  // Under the three presses, the skim says how many a robot read this morning and how many wait (step 4).
+  const bandPresses = bandGroup && (
+    <>
+      {bandGroup}
+      {mode === 'skim' && run.row && <NoteRunLine run={run.row} todayYmd={todayYmd} />}
+    </>
   )
 
   // The last band's box (step 3): the count and the one press, what is held back for a look, and after the press what it did with Undo.
@@ -574,7 +612,7 @@ export function PermitSkimDeck({
     </section>
   )
 
-  if (loading || (!error && !settled)) return <div style={muted}>Reading the permits…</div>
+  if (loading || (!error && !(settled && notesSettled))) return <div style={muted}>Reading the permits…</div>
   if (error) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', color: 'var(--text-red-700)', fontSize: '0.875rem' }}>
@@ -633,6 +671,8 @@ export function PermitSkimDeck({
   const far = milesWords(top.miles)
   const side = skimCardSidePadding(isMobile)
   const band = bands.get(row.id) ?? null
+  const noteRow = notes.get(row.id) ?? null
+  const note = noteRow ? noteOfRow(noteRow) : null
   const passPress = (
     <button type="button" onClick={() => answer(top, 'pass')} style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 10, minHeight: isMobile ? 52 : 44, fontSize: '0.9375rem', fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
       {!isMobile && (
@@ -688,6 +728,7 @@ export function PermitSkimDeck({
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap', marginTop: 2 }}>
               <h3 style={{ margin: 0, fontSize: '1.1875rem', lineHeight: 1.25 }}>{skimTitle(row)}</h3>
               {band && <span style={pill(BAND_PILL[band.band])}>{BAND_WORDS[band.band]}</span>}
+              {noteRow && <NoteChip readAt={noteRow.read_at} todayYmd={todayYmd} />}
             </div>
             <div style={{ fontSize: '0.9375rem', marginTop: 2 }}>{skimMoney(row)}</div>
             <div style={{ ...muted, marginTop: 6, overflowWrap: 'anywhere' }}>
@@ -707,6 +748,7 @@ export function PermitSkimDeck({
                 </div>
               </div>
             )}
+            {note && <NoteLine note={note} style={bandLine} />}
           </div>
           {!isMobile && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -782,6 +824,14 @@ export function PermitSkimDeck({
             </span>
             <span />
           </div>
+        )}
+
+        {/* What the robot read ahead: each fact with where it came from, and what it could not find last. */}
+        {note && (note.facts.length > 0 || note.couldNotFind.length > 0) && (
+          <section aria-label="The robot’s read" style={{ borderTop: '1px solid var(--border)', padding: '10px 0', fontSize: '0.875rem', textAlign: 'left' }}>
+            <div style={{ ...factName, color: 'var(--text-violet-800)', paddingTop: 0, marginBottom: 6 }}>The robot’s read</div>
+            <NoteFacts note={note} />
+          </section>
         )}
       </div>
 

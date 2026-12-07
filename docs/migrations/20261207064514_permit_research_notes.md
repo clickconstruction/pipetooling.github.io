@@ -41,4 +41,4 @@ The function still answers a signed-in researcher. The tables stand as the last 
 
 Push after the PR merges, then deploy `permit-research`. Between the two the timer would post to a function that is not there, which answers 404 and writes nothing.
 
-**Not applied yet.**
+**Applied 2026-12-07**, about 08:10 UTC, after the merge, with `bash scripts/db-push.sh` from the main clone. `npm run check:migration-drift` read 1,569 migrations here and 1,569 on prod. `permit-research` was deployed right after with `bash scripts/deploy-functions.sh permit-research`. A dry run as a signed-in dev answered 5 of 5 in *We want it* and 454 of 454 in *Acceptable* and wrote nothing. The first run, at 08:12 UTC, wrote 459 notes and one row of the count in nine seconds.
