@@ -13,6 +13,7 @@ import { marketPermitsSince } from '../research/permitMarket'
 import { plumberKey, plumbersCounted } from '../research/permitMarketShape'
 import { ymdPlusDays } from '../research/permitResearch'
 import { isOurName, type OurNameKeys } from '../research/ourNames'
+import { OUR_SCORE_KEY } from '../../../supabase/functions/_shared/scoreboardMonth'
 
 /** One permit that names a plumber, as the count reads it. */
 export type ScorePermit = {
@@ -92,8 +93,8 @@ export type ScoreOptions = {
   ourName?: string | null
 }
 
-/** The key our one row stands under. No city writes a name that keys to it. */
-export const OUR_SCORE_KEY = '::ours'
+/** The key our one row stands under. No city writes a name that keys to it. The morning pull keeps our place under it too, so its home is under the edge functions. */
+export { OUR_SCORE_KEY }
 
 function counted(permits: readonly ScorePermit[], o: ScoreOptions): ScorePermit[] {
   const since = scoreSince(o.todayYmd, o.span ?? SCORE_OPENS_ON.span)

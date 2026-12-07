@@ -579,6 +579,9 @@ It sends nothing while `app_settings` `bridge_weekly_sheet_on_v1` is off, as it 
 the owner or a dev turns it on from the Bridge through its own key-scoped policies, `dev_update_bridge_weekly_sheet_on` and `master_or_dev_update_bridge_weekly_sheet_on`, and the Monday cron `bridge-weekly-sheet` posts only while it is on.
 Five RPCs the mail reads let the service role through their gate (the pay speeds, the promises, the chase touches, the tally parts, the unattributed count), bodies verbatim;
 a signed-in caller's answer is unchanged.
+The Scoreboard's place by month (v2.9434, `20261207061500_scoreboard_months.sql`, punch list #466 step 4): `scoreboard_months` is read by the owner and a dev, since its one policy asks `is_master_or_dev()`, the database's side of the page's own gate (`canOpenScoreboard`).
+Its rows are written only by `permit-pull`, as the service role, one row a calendar month, and no policy lets a signed-in person write the table by hand.
+
 A Build job's wait (v2.8709, `20261127074500_job_build_waits.sql`, punch list #192 write A): `job_build_waits` is read by whoever reads its job, since its one policy asks `jobs_ledger` under the reader's own policies.
 Its rows are written only by `set_job_build_wait`, for the office (`is_office_staff()`: dev, owner, assistant, controller), which stamps who and when on the server and writes one line on the job's Activity.
 An archived caller and a training account change nothing, and no policy lets a signed-in person write the table by hand.

@@ -8,6 +8,7 @@
  * `ValueSentence`. No React, no Supabase.
  */
 import { nameKey } from '../../../supabase/functions/_shared/permitLookup'
+import { plumberKey } from '../../../supabase/functions/_shared/scoreboardMonth'
 import { shortMoney, type ResearchPermitRow } from './permitResearch'
 import { builderNameOfPermit } from './permitBuilders'
 import { marketPermitsSince, type MarketPermit } from './permitMarket'
@@ -42,11 +43,8 @@ export type PlumberJobs = { key: string; name: string; jobs: number }
 /** The plumbers by the jobs their names are on, the most first, with the rest as one line. */
 export type PlumberBoard = { jobs: number; top: PlumberJobs[]; others: { plumbers: number; jobs: number } }
 
-/** The key two spellings of one plumber share. */
-export function plumberKey(plumber: string): string {
-  const written = plumber.trim()
-  return nameKey(written) ?? written.toLowerCase()
-}
+/** The key two spellings of one plumber share. Its home is under the edge functions since v2.9434, where the morning pull folds by it too (`scoreboardMonth.ts`). */
+export { plumberKey }
 
 /**
  * Plumbers by the permits that name them, the most first, the whole list. Two spellings of one keyed

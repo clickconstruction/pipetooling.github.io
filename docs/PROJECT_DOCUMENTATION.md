@@ -778,6 +778,11 @@ WHERE proname IN (
 - **Storage**: the private bucket `counter-tickets`, `<uploader>/<ticket_id>/<page_id>.<ext>`, 10 MB, pictures and PDFs; the copy stays after the filing.
 - **RLS**: the taker, the office and the holder of the card that paid read a ticket; the taker and the office write it; `counter_tickets_guard` holds the taker's limits ([ACCESS_CONTROL.md](./ACCESS_CONTROL.md) → *`counter_tickets`*).
 
+#### `public.scoreboard_months`
+- **Purpose**: The Scoreboard's place by month (punch list #466 step 4, v2.9434, `docs/migrations/20261207061500_scoreboard_months.md`). One row a calendar month: the day the count was made, our place, how many plumbers were on the list, our counted permits, every counted permit, and every plumber's place by key. The count is every plumbing permit, twelve months back from the day, all five cities.
+- **Written by**: `permit-pull`, as the service role, each morning over the row of the month the day is in, so a finished month keeps its last morning's count.
+- **RLS**: the owner and a dev read it; nobody writes from the app ([ACCESS_CONTROL.md](./ACCESS_CONTROL.md) → *The Scoreboard's place by month*).
+
 #### `public.job_build_waits`
 - **Purpose**: A Build job marked as waiting, with a reason, so the Bridge's Build desk stops counting it against the crew (punch list #192 write A, v2.8709, `docs/migrations/20261127074500_job_build_waits.md`). One row a wait: the reason picked from six, the person's words, who marked it and when, who lifted it and when. A job holds at most one wait that is not lifted, and its status does not change.
 - **Written by**: `set_job_build_wait`, for the office alone; each change also writes one line on the job's Activity (`job_activity_events`, `build_wait_marked` and `build_wait_lifted`).
