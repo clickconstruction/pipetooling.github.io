@@ -297,6 +297,8 @@ Four numbers come next. The first counts the jobs open now. The second is its sh
 
 **Who to ask for** shows what a lookup found about the company. It also names who files their permits. A person there may file for other companies too. The line under their name then says **Also files for 2 other companies**. Press the line to open the person's page. **Who they use** names their plumbers. Where no permit names one, it counts the jobs with a plumbing permit. That count agrees with the list. **Us and them** has our bids and our mark. It says when we last called them and how the call went. A company with no call logged reads **Never called**. It also names each customer a person tied the company to. Press a customer's name there to open its **Permits** tab.
 
+**Filed under** shows when the company's permits spell its name more than one way. It lists every spelling with the number of permits under it. The page's own name is marked. A spelling that is missing there has a page of its own. Search Builders for it.
+
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 
 Other presses open the page too. **Everything they are working on** is on the card of who pulled a permit. The same press is on the builder's sheet over Market. On the Overview, **See who is building** opens Builders. On a customer's **Permits** tab, a name with a permit opens its page. On the calling deck, a lead that came from a permit has the same press.
