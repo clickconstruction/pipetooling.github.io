@@ -18,6 +18,13 @@ const io = vi.hoisted(() => ({
   writes: [] as unknown[][],
   refuse: null as null | string,
   readFails: false,
+  /** The paper's own contact, for someone on no list. Null is a paper that is no party's. */
+  paper: null as null | { contactId: string; signerName: string; signerEmail: string },
+  candidates: [] as unknown[],
+  looks: [] as unknown[],
+  ties: [] as unknown[][],
+  tieFails: null as null | string,
+  lookFails: false,
 }))
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ role: io.role, readOnly: false, user: { id: 'u1' } }) }))
 vi.mock('../../lib/forms/formOfferIo', () => ({
@@ -29,6 +36,19 @@ vi.mock('../../lib/forms/formOfferIo', () => ({
   writeOffer: async (writes: OfferWrite[]) => {
     io.writes.push(writes)
     return writes.map((w) => (io.refuse === w.column ? { write: w, ok: false, why: 'Your role may not change that record.' } : { write: w, ok: true }))
+  },
+}))
+
+vi.mock('../../lib/forms/formOfferMatchIo', () => ({
+  readMatchPaper: async () => io.paper,
+  readMatchCandidates: async (look: unknown) => {
+    io.looks.push(look)
+    if (io.lookFails) throw new Error('The lists did not read.')
+    return io.candidates
+  },
+  tieMatch: async (...args: unknown[]) => {
+    if (io.tieFails) throw new Error(io.tieFails)
+    io.ties.push(args)
   },
 }))
 
@@ -58,6 +78,12 @@ describe('PaperDetailsOffer', () => {
     io.writes = []
     io.refuse = null
     io.readFails = false
+    io.paper = null
+    io.candidates = []
+    io.looks = []
+    io.ties = []
+    io.tieFails = null
+    io.lookFails = false
   })
   afterEach(cleanup)
 
@@ -105,6 +131,53 @@ describe('PaperDetailsOffer', () => {
     await screen.findByText('They are on no list yet. Add them to a list, and their details can be kept there.')
     fireEvent.click(screen.getByRole('button', { name: 'Add to a list' }))
     expect(onAddToList).toHaveBeenCalled()
+  })
+
+  it('names a record on file that holds their email, and one press ties the paper to it and reads the record', async () => {
+    io.party = { business: null, person: null }
+    io.paper = { contactId: 'c-unknown', signerName: 'Dana Whitlow', signerEmail: 'sent-to@example.com' }
+    io.candidates = [
+      { table: 'supply_house_contacts', id: 'r1', party: 'supply_house', personName: 'Dana Whitlow', businessName: 'Harbor Line Supply', email: 'Dana@HarborLine.example', phone: null },
+      { table: 'customer_contact_persons', id: 'cp9', party: 'customer', personName: 'Someone Else', businessName: 'Cedar Bend Homes', email: 'other@example.com', phone: '512-555-0199' },
+    ]
+    renderWithProviders(<PaperDetailsOffer documentId="d2" schema={form()} values={ANSWERS} onAddToList={() => {}} />)
+    expect(await screen.findByText('Their email is Dana Whitlow’s, at Harbor Line Supply, a supply house.')).toBeTruthy()
+    expect(io.looks).toEqual([{ email: 'dana@harborline.example', phone: '5125550142' }])
+    expect(screen.getByText('We may have them on file already. Nothing is tied until you press.')).toBeTruthy()
+    // The record that only came back from a loose read is not named, and Add to a list stays for a no.
+    expect(document.querySelectorAll('[data-offer-match]')).toHaveLength(1)
+    expect(screen.getByText('None of these is them?')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to a list' })).toBeTruthy()
+    expect(io.ties).toEqual([])
+    io.party = HOUSE
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Harbor Line Supply' }))
+    await waitFor(() => expect(io.ties).toHaveLength(1))
+    expect(io.ties[0]![0]).toBe('c-unknown')
+    expect(io.ties[0]![1]).toMatchObject({ table: 'supply_house_contacts', id: 'r1', party: 'supply_house' })
+    expect(await screen.findByText('Dana Whitlow is with Harbor Line Supply now. This paper came with them.')).toBeTruthy()
+    // The card now sets the answers beside the record it was tied to.
+    await waitFor(() => expect(verdict('address')).toBe('new'))
+    expect(document.querySelector('[data-offer-matches]')).toBeNull()
+  })
+
+  it('a tie that fails says why and keeps the match, and a look that fails leaves Add to a list alone', async () => {
+    io.party = { business: null, person: null }
+    io.paper = { contactId: 'c-unknown', signerName: 'Dana Whitlow', signerEmail: '' }
+    io.candidates = [{ table: 'supply_houses', id: 'h1', party: 'supply_house', personName: null, businessName: 'Harbor Line Supply', phone: '512.555.0142' }]
+    io.tieFails = 'Someone has already said who they are. Close this and read the list again.'
+    const first = renderWithProviders(<PaperDetailsOffer documentId="d2" schema={form()} values={ANSWERS} onAddToList={() => {}} />)
+    expect(await screen.findByText('Their phone is the one on file for Harbor Line Supply, a supply house.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Harbor Line Supply' }))
+    expect(await screen.findByText('Someone has already said who they are. Close this and read the list again.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Add to Harbor Line Supply' })).toBeTruthy()
+    first.unmount()
+    io.lookFails = true
+    renderWithProviders(<PaperDetailsOffer documentId="d3" schema={form()} values={ANSWERS} onAddToList={() => {}} />)
+    await screen.findByText('They are on no list yet. Add them to a list, and their details can be kept there.')
+    await waitFor(() => expect(io.looks.length).toBeGreaterThan(1))
+    expect(document.querySelector('[data-offer-matches]')).toBeNull()
+    expect(screen.queryByText('None of these is them?')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add to a list' })).toBeTruthy()
   })
 
   it('draws nothing for a role that cannot write, or a form that asked nothing about the signer', async () => {

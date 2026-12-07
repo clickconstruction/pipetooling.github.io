@@ -8,6 +8,8 @@ import type { FormSchema, FormValues } from '../../lib/forms/formSchema'
 import type { FormDetail } from '../../lib/forms/formDetails'
 import { OFFER_NOTHING_NEW, hasOffer, offerBusinessTag, offerHeld, offerHeldWords, offerLead, offerPress, offerRows, offerVerdictWords, offerWrites, type OfferParty, type OfferPick, type OfferRow, type OfferVerdict } from '../../lib/forms/formOffer'
 import { readOfferParty, writeOffer, type OfferWriteResult } from '../../lib/forms/formOfferIo'
+import { MATCH_LIMIT, hasLookUps, matchLead, matchLine, matchLookUps, matchMoreWords, matchPress, matchedWords, offerMatches, type OfferMatch } from '../../lib/forms/formOfferMatch'
+import { readMatchCandidates, readMatchPaper, tieMatch } from '../../lib/forms/formOfferMatchIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
 /**
@@ -15,6 +17,10 @@ import { formatErrorMessage } from '../../utils/errorHandling'
  * themselves set beside what the record the paper was sent to holds. A line is new, the same, differs or stays on the
  * paper. One press adds what is new. A line that differs waits for **Keep ours** or **Use theirs**. Nothing is saved
  * before a press, and a write the database refuses is named with its reason while the rest go on.
+ *
+ * Someone on no list is looked for on file, by the email they wrote and then by their phone. A match is named with
+ * its own press and waits for it: the press ties the paper to that record, as **Add to a list** would, and the card
+ * then sets the answers beside it. A look that fails says nothing and leaves **Add to a list** as it was.
  *
  * Drawn for the office's four roles, and only for a form that asked the signer about themselves.
  */
@@ -47,6 +53,10 @@ function OfferCard({ documentId, schema, values, onAddToList }: OfferProps) {
   /** The writes of the last press that did not take, with their reasons. They stay until the next press. */
   const [failed, setFailed] = useState<Array<Extract<OfferWriteResult, { ok: false }>>>([])
   const mayWrite = canSendPartyPapers(role)
+  /** Someone on no list: the records on file that hold their email or phone, and the paper's own contact a yes would tie. */
+  const [found, setFound] = useState<{ contactId: string; signerName: string; matches: OfferMatch[] } | null>(null)
+  const [tying, setTying] = useState<string | null>(null)
+  const [tieError, setTieError] = useState<string | null>(null)
 
   const read = useCallback(async () => {
     try {
@@ -64,6 +74,29 @@ function OfferCard({ documentId, schema, values, onAddToList }: OfferProps) {
     setFailed([])
     void read()
   }, [mayWrite, read])
+
+  const onNoList = party != null && !party.business && !party.person
+  useEffect(() => {
+    setFound(null)
+    setTieError(null)
+    if (!mayWrite || !onNoList) return
+    let live = true
+    void (async () => {
+      try {
+        const paper = await readMatchPaper(documentId)
+        if (!paper) return
+        const look = matchLookUps(schema, values, { signerEmail: paper.signerEmail })
+        if (!hasLookUps(look)) return
+        const matches = offerMatches(await readMatchCandidates(look), look)
+        if (live && matches.length > 0) setFound({ contactId: paper.contactId, signerName: paper.signerName, matches })
+      } catch {
+        // A look that fails names nobody: Add to a list is still there, and it finds a company by its name.
+      }
+    })()
+    return () => {
+      live = false
+    }
+  }, [mayWrite, onNoList, documentId, schema, values])
 
   const rows = useMemo(() => (party ? offerRows(schema, values, party) : []), [schema, values, party])
 
@@ -86,9 +119,30 @@ function OfferCard({ documentId, schema, values, onAddToList }: OfferProps) {
     }
   }
 
+  async function tie(match: OfferMatch) {
+    if (!found || tying) return
+    setTying(`${match.table}:${match.id}`)
+    setTieError(null)
+    try {
+      await tieMatch(found.contactId, match, found.signerName)
+      showToast(matchedWords(found.signerName, match), 'success')
+      setFound(null)
+      setParty(null)
+      await read()
+    } catch (e) {
+      setTieError(formatErrorMessage(e, 'They were not added to the list.'))
+    } finally {
+      setTying(null)
+    }
+  }
+
   return (
     <PaperDetailsOfferView
       party={party}
+      matches={found?.matches}
+      tying={tying}
+      tieError={tieError}
+      onTie={(m) => void tie(m)}
       rows={rows}
       picks={picks}
       failed={failed}
@@ -114,7 +168,17 @@ export function PaperDetailsOfferView({
   onAdd,
   onReadAgain,
   onAddToList,
+  matches = [],
+  tying = null,
+  tieError = null,
+  onTie,
 }: {
+  /** Someone on no list: the records on file that may be them, each with its own press. */
+  matches?: ReadonlyArray<OfferMatch>
+  /** The match whose press is at work, as `table:id`. */
+  tying?: string | null
+  tieError?: string | null
+  onTie?: (match: OfferMatch) => void
   party: OfferParty | null
   rows: ReadonlyArray<OfferRow>
   picks: Readonly<Partial<Record<FormDetail, OfferPick>>>
@@ -184,13 +248,38 @@ export function PaperDetailsOfferView({
             </div>
           ) : null}
           {onNoList ? (
-            onAddToList ? (
-              <div style={{ marginTop: '0.6rem', display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="button" onClick={onAddToList} style={small}>
-                  Add to a list
-                </button>
-              </div>
-            ) : null
+            <>
+              {matches.length > 0 && onTie ? (
+                <div data-offer-matches style={{ marginTop: '0.6rem', borderTop: '1px solid var(--border)', paddingTop: '0.5rem', fontSize: '0.8125rem' }}>
+                  <p style={{ margin: '0 0 0.35rem', color: 'var(--text-700)' }}>{matchLead(Math.min(matches.length, MATCH_LIMIT))}</p>
+                  {matches.slice(0, MATCH_LIMIT).map((m) => {
+                    const key = `${m.table}:${m.id}`
+                    return (
+                      <div key={key} data-offer-match={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap', padding: '0.2rem 0' }}>
+                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{matchLine(m)}</span>
+                        <button type="button" onClick={() => onTie(m)} disabled={tying != null} style={{ ...small, cursor: tying != null ? 'not-allowed' : 'pointer' }}>
+                          {tying === key ? 'Adding…' : matchPress(m)}
+                        </button>
+                      </div>
+                    )
+                  })}
+                  {matchMoreWords(matches.length) ? <p style={{ margin: '0.35rem 0 0', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{matchMoreWords(matches.length)}</p> : null}
+                  {tieError ? (
+                    <p role="alert" style={{ margin: '0.35rem 0 0', color: 'var(--text-red-700)' }}>
+                      {tieError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+              {onAddToList ? (
+                <div style={{ marginTop: '0.6rem', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  {matches.length > 0 && onTie ? <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginRight: 'auto' }}>None of these is them?</span> : null}
+                  <button type="button" onClick={onAddToList} style={small}>
+                    Add to a list
+                  </button>
+                </div>
+              ) : null}
+            </>
           ) : press.dead && held.length === 0 ? (
             <p data-offer-nothing style={{ margin: '0.6rem 0 0', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
               {OFFER_NOTHING_NEW}
