@@ -108,7 +108,7 @@ export function uploadMarkOf(schema: FormSchema | null | undefined): UploadMark 
   return { file: o.file, kind: o.kind === 'photo' ? 'photo' : 'pdf' }
 }
 
-export const UPLOADED_LIST_TITLE = 'Documents you uploaded'
+export const UPLOADED_LIST_TITLE = 'Uploaded documents'
 export const SEND_TO_LABEL = 'Send to…'
 export const DELETE_DRAFT_LABEL = 'Delete…'
 

@@ -161,7 +161,7 @@ describe('UploadDocument', () => {
     fireEvent.click(markPress())
     fireEvent.click(await screen.findByRole('button', { name: '‹ Close' }))
     expect(screen.queryByTestId('editor')).toBeNull()
-    expect(await screen.findByText('Site access agreement is kept. Open it again from Documents you uploaded.')).toBeTruthy()
+    expect(await screen.findByText('Site access agreement is kept. Open it again from Uploaded documents.')).toBeTruthy()
   })
 
   it('turns a file away in the kernel’s words, keeps nothing, and leaves the press dead', async () => {

@@ -13,7 +13,7 @@ import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
 /**
- * Documents → Agreements, **Documents you uploaded** (punch list #453): what the office brought in through Upload a
+ * Documents → Agreements, **Uploaded documents** (punch list #453): what the office brought in through Upload a
  * document, newest first, with where each one stands. A draft reads *Draft* with what holds it, or *Ready to send*. A
  * kept document counts its copies, *Out with 2* and *Signed by 3*. **Open** goes back to the marking, **Send to…**
  * starts Send a paper on the document, keeping a draft as a paper on the way, and a draft nobody was sent can be
