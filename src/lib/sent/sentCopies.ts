@@ -131,10 +131,18 @@ export type SentCopy = {
 }
 
 /**
+ * A kind whose made words drop a word the paper's own title has (finding 1010): `materials_our_price` read
+ * *Materials our price* beside the title *Materials on site at our price*.
+ */
+const KIND_OWN_WORDS: Record<string, string> = { materials_our_price: 'Materials at our price' }
+
+/**
  * A copy's kind as a person reads it: `invoice_email` → *Invoice email*, `test_report` → *Test report*. The code's
  * name, lower case with underscores, is never changed once rows exist, so the words are made, not stored.
  */
 export function sentKindWords(kind: string): string {
+  const own = KIND_OWN_WORDS[kind.trim()]
+  if (own) return own
   const words = kind
     .trim()
     .split(/_+/)
