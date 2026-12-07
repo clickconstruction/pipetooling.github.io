@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { jobReleaseStanding, releaseStopWords } from './lienReleaseStanding'
+import { jobReleaseStanding, releasesHeldOffPath, releaseStopWords } from './lienReleaseStanding'
 
 // Every job, instrument and day here is made up.
 type Row = { id: string; job_id: string; kind: string; amount: number; county: string | null; recording_number: string | null; filed_at: string | null; created_at: string; fields: unknown }
@@ -46,5 +46,28 @@ describe('jobReleaseStanding', () => {
   it('lets a release whose lien was voided read for itself', () => {
     expect(jobReleaseStanding([release()])).toMatchObject({ state: 'saved', lien: null })
     expect(jobReleaseStanding([release({ filed_at: '2026-12-04' })])).toMatchObject({ state: 'recorded', lien: null, recordedYmd: '2026-12-04' })
+  })
+})
+
+describe('releasesHeldOffPath (finding 1013)', () => {
+  const second = lien({ id: 'a2', recording_number: '2026-0500001', filed_at: '2026-11-16' })
+  it('counts a saved release on the lien the path is not on, when the bills owe again', () => {
+    // Two liens, a release saved on the first: the path stands on the second, which has none.
+    const live = [lien(), second, release()]
+    const standing = jobReleaseStanding(live)
+    expect(standing).toMatchObject({ state: 'none', lien: { id: 'a2' } })
+    expect(releasesHeldOffPath(live, standing, 100)).toBe(1)
+    // Nothing open: nothing holds it.
+    expect(releasesHeldOffPath(live, standing, 0)).toBe(0)
+    // Let go with money open on a reason: not held.
+    expect(releasesHeldOffPath([lien(), second, release({ fields: { releasesFilingId: 'a1', releasedUnpaidReason: 'Settled.' } })], standing, 100)).toBe(0)
+    // The county recorded it: never held.
+    expect(releasesHeldOffPath([lien(), second, release({ filed_at: '2026-12-04' })], standing, 100)).toBe(0)
+  })
+  it('leaves out the release the path itself stands on', () => {
+    const live = [lien(), release()]
+    const standing = jobReleaseStanding(live)
+    expect(standing).toMatchObject({ state: 'saved', release: { id: 'r1' } })
+    expect(releasesHeldOffPath(live, standing, 100)).toBe(0)
   })
 })

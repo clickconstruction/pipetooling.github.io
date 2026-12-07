@@ -297,6 +297,19 @@ describe('buildLienTimeline — the tail after filing', () => {
     // The county's day wins over the saved day.
     expect(buildLienTimeline({ ...filed, paid: true, releasedAt: '2026-09-01', releaseSavedAt: '2026-08-28' }).next.words).toBe('Released Sep 1 — the clock stopped.')
   })
+  it('a held release on another lien is counted on the Release stop of the lien the path follows (finding 1013)', () => {
+    const unpaid = { ...filed, paid: false, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
+    // This lien has no release and the bills owe: the stop says when paid, the owner's move.
+    expect(buildLienTimeline(unpaid).steps.find((s) => s.kind === 'release')).toMatchObject({ state: 'later', dateWords: 'when paid', words: 'release of record' })
+    const one = buildLienTimeline({ ...unpaid, releasesHeldElsewhere: 1 }).steps.find((s) => s.kind === 'release')
+    expect(one).toMatchObject({ state: 'later', dateWords: 'when the payment is recorded', words: '1 saved on another lien · held', move: 'ours', daysLeft: null })
+    expect(buildLienTimeline({ ...unpaid, releasesHeldElsewhere: 2 }).steps.find((s) => s.kind === 'release')?.words).toBe('2 saved on other liens · held')
+    // The head still follows this lien: the count changes the stop alone.
+    expect(buildLienTimeline({ ...unpaid, releasesHeldElsewhere: 1 }).next).toEqual(buildLienTimeline(unpaid).next)
+    // This lien's own release speaks for itself, and a paid job holds nothing.
+    expect(buildLienTimeline({ ...unpaid, releaseSavedAt: '2026-08-28', releaseHeld: true, releasesHeldElsewhere: 1 }).steps.find((s) => s.kind === 'release')?.words).toBe('saved Aug 28 · held')
+    expect(buildLienTimeline({ ...unpaid, paid: true, releasesHeldElsewhere: 1 }).steps.find((s) => s.kind === 'release')?.words).toBe('paid · file the release of record')
+  })
   it('a saved release that is held says the hold on the stop, the wait line and the press (finding 1006)', () => {
     const base = { ...filed, paid: false, releaseSavedAt: '2026-08-28', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } }
     const held = buildLienTimeline({ ...base, releaseHeld: true })
