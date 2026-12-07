@@ -43,6 +43,27 @@ The robot's sheet carries the same choice. It says the way in one line where **L
 
 Every other bid keeps the tick for now. A dev turns **Live bids too** on from **Bids → 🤖 Robots → Console**, on the card named **Beside me**. The same card switches one person off without the rest.
 
+## Check the robot's fixtures on a test bid
+
+A test bid set **Beside me** shows the robot's side on **Counts**. It appears once the robot has found its fixtures. You do not wait for the robot to finish its bid.
+
+:::steps
+
+1. Open the bid on **Counts**. The box named **The robot's fixtures** says how many it found. It also says about how long the check takes.
+2. Press {{button:purple|Check the robot's fixtures}}. Each fixture is one row with the robot's count and its sheets.
+3. Answer every row. Press {{button:outline|Right}} when the count is right.
+4. Press {{button:outline|Wrong count}} when it is not. Type the right count and press Enter.
+5. Press {{button:outline|Set aside}} for a fixture that is not ours. Pick why from the list.
+6. Watch the bar fill. When every row has an answer the robot's fixtures open.
+
+:::
+
+Then you choose what comes into your own count. Press **Take into my count** to add the rows you called right or fixed. The press says how many it takes. A row you fixed comes in at your count. Press **Open the robot's fixtures** to see each row with its price and its plan text.
+
+You can also write down a fixture the robot missed. Type its name and how many. This is kept for the robot. It adds nothing to your count.
+
+A bid you check is left out of the blind score. The first press of **Check the robot's fixtures** is what counts as seeing them. One line says what share of its rows the robot had right before you looked.
+
 ## Watch it on the Bid Board
 
 The robot icon beside the bid number says how the shadow is going. Nobody has to ask for one. You click the {{icon:help|?}} beside the **Bid #** header to open the key. The key lists every state below. It also gives a thirty-second answer to *why can't I see the robot's number*. The robot bids in secret and seals its price in an envelope. The envelope opens when you send. Close enough often enough earns it first drafts, the first pass at our bids.

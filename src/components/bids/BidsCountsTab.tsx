@@ -51,10 +51,14 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { useRobotProgress } from '../../hooks/useRobotProgress'
 import { useRobotFixtures } from '../../hooks/useRobotFixtures'
+import { useRobotFixturesCheck } from '../../hooks/useRobotFixturesCheck'
 import { buildRobotStage, type RobotStageRow } from '../../lib/bids/robotStage'
+import { checkStage, fixturesWindowOpen, type CheckAnswer, type CheckRow } from '../../lib/bids/robotFixturesCheck'
+import { robotWayOf } from '../../lib/bids/robotWay'
 import { fixturesAddedToast, fixturesUndoneToast, SET_ASIDE_REASON_WORDS, type FixtureReview, type FixtureTicks, type HerCountRow, type SetAsideReason } from '../../lib/bids/robotFixtures'
 import { isRobotRow, robotRowPill, robotSourceIds, setAsideFoldWords, SET_ASIDE_WORDS } from '../../lib/bids/robotFixtureShade'
 import { RobotFixturesWindow } from './RobotFixturesWindow'
+import { RobotFixturesCheck } from './RobotFixturesCheck'
 import { RobotStageStrip } from './RobotStageStrip'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 
@@ -216,7 +220,26 @@ export function BidsCountsTab({
     const row = robotProgress.rows.find((r) => r.bid_id === robotBidId) as RobotStageRow | undefined
     return row && selectedBidForCounts ? buildRobotStage(row, selectedBidForCounts, Date.now()) : null
   }, [robotProgress.rows, robotBidId, selectedBidForCounts])
-  const robotFixtures = useRobotFixtures(robotBidId, !!robotStage?.fixturesOpen)
+  // The fixtures check (punch list #468, step 2): on a bid set Beside me the window opens by her check of the
+  // robot's fixtures, from the moment it has written them, and no longer at its seal. Every other bid is as it was.
+  const robotBeside = !!selectedBidForCounts && robotWayOf(selectedBidForCounts as { robot_opt_out?: boolean | null; robot_way?: string | null }) === 'beside'
+  const robotHasPull = !!(robotProgress.rows.find((r) => r.bid_id === robotBidId) as RobotStageRow | undefined)?.fixtures_at
+  const robotCheckWanted = robotBeside && robotHasPull && !selectedBidForCounts?.bid_date_sent
+  const robotCheck = useRobotFixturesCheck(robotBidId, robotCheckWanted)
+  const robotCheckSettled = robotCheck.state.kind === 'ready' || robotCheck.state.kind === 'none' || robotCheck.state.kind === 'failed'
+  const robotCheckPull = robotCheck.state.kind === 'ready' ? robotCheck.state.pull : null
+  const robotCheckStage = checkStage({
+    beside: robotBeside,
+    sent: !!selectedBidForCounts?.bid_date_sent,
+    hasPull: robotHasPull,
+    sealed: !!robotStage?.sealed,
+    touched: (robotStage?.fixturesTaken ?? 0) + (robotStage?.fixturesSetAside ?? 0),
+    pull: robotCheckPull,
+  })
+  // While the read of the check is still out, a bid beside her opens nothing: the window must not flash open at a seal.
+  const robotFixturesOpen = robotCheckWanted && !robotCheckSettled ? false : fixturesWindowOpen(robotCheckStage, !!robotStage?.fixturesOpen)
+  const robotFixtures = useRobotFixtures(robotBidId, robotFixturesOpen)
+  const [robotCheckError, setRobotCheckError] = useState<string | null>(null)
   const [robotWindowOpen, setRobotWindowOpen] = useState(false)
   // The stage's seven stops unfold on a row of their own above the title, as the bid flow's do (v2.6237).
   const [robotStageOpen, setRobotStageOpen] = useState(false)
@@ -232,6 +255,7 @@ export function BidsCountsTab({
   const robotRefresh = () => {
     refreshAfterCountsChange()
     robotFixtures.reload()
+    robotCheck.reload()
     // The take registers the robot as a count source server-side; re-read the sources so the rows shade at once (v2.6237).
     setCountSourcesRefresh((n) => n + 1)
     // And the stage's counts (taken, set aside), so its line says the new number now, not at the next minute's read.
@@ -268,6 +292,34 @@ export function BidsCountsTab({
       setRobotBusy(false)
     }
   }
+  // The check's five presses. Each reads the check again, so the bar and the line count what the database holds.
+  async function robotCheckDo(act: () => Promise<unknown>, after?: () => void) {
+    setRobotBusy(true)
+    setRobotCheckError(null)
+    try {
+      await act()
+      after?.()
+    } catch (e) {
+      setRobotCheckError(formatErrorMessage(e))
+    } finally {
+      setRobotBusy(false)
+      robotCheck.reload()
+    }
+  }
+  const robotCheckOpen = () => {
+    if (robotCheckPull) void robotCheckDo(() => robotCheck.open(robotCheckPull.id), () => robotProgress.reload())
+  }
+  const robotCheckAnswer = (row: CheckRow, answer: CheckAnswer, count: number | null, reason: string | null) =>
+    void robotCheckDo(() => robotCheck.answer(row.id, answer, count, reason), () => robotProgress.reload())
+  const robotCheckAddMissed = (name: string, count: number) => {
+    if (robotCheckPull) void robotCheckDo(() => robotCheck.addMissed(robotCheckPull.id, name, count))
+  }
+  const robotCheckRemoveMissed = (id: string) => void robotCheckDo(() => robotCheck.removeMissed(id))
+  const robotCheckTake = (rowIds: string[]) =>
+    void robotCheckDo(async () => {
+      const res = await robotFixtures.take(rowIds, activeBidVersionId, [])
+      showActionToast(fixturesAddedToast(res.added, res.updated), { label: 'Undo', onClick: () => void robotUntake(res.pull_id, rowIds) }, { durationMs: 10000 })
+    }, robotRefresh)
   async function robotSetAside(rowIds: string[], reason: SetAsideReason | null) {
     setRobotBusy(true)
     try {
@@ -295,16 +347,16 @@ export function BidsCountsTab({
   // The status sheet's door (PR 3b): the window opens once the bid is selected and its pull is read; each press once.
   const robotRequestHandled = useRef(0)
   useEffect(() => {
-    if (openRobotFixturesRequest > robotRequestHandled.current && robotStage?.fixturesOpen && robotPull) {
+    if (openRobotFixturesRequest > robotRequestHandled.current && robotFixturesOpen && robotPull) {
       robotRequestHandled.current = openRobotFixturesRequest
       setRobotWindowOpen(true)
     }
-  }, [openRobotFixturesRequest, robotStage?.fixturesOpen, robotPull])
+  }, [openRobotFixturesRequest, robotFixturesOpen, robotPull])
   // The stage (PR 4): one line beside the bid flow's pill, unfolding to the seven stops; folds with the flow's fold.
   const robotStagePill = robotStage && !robotStage.void ? (
     <RobotStageStrip stage={robotStage} variant="inline" detached expanded={robotStageOpen} onToggleExpanded={() => setRobotStageOpen((v) => !v)} />
   ) : null
-  const robotFixturesButton = robotStage?.fixturesOpen && robotPull ? (
+  const robotFixturesButton = robotFixturesOpen && robotPull ? (
     <button
       type="button"
       id="counts-robot-fixtures"
@@ -1168,7 +1220,7 @@ export function BidsCountsTab({
           ) : null}
           {/* Robot fixtures (punch list #221): the stage's seven stops, unfolded above the title like the bid flow's. */}
           {robotStageOpen && robotStage && !robotStage.void ? (
-            <RobotStageStrip stage={robotStage} variant="full" onOpenFixtures={robotStage.fixturesOpen && robotPull ? () => setRobotWindowOpen(true) : null} />
+            <RobotStageStrip stage={robotStage} variant="full" onOpenFixtures={robotFixturesOpen && robotPull ? () => setRobotWindowOpen(true) : null} />
           ) : null}
           {/* v2.3200: the bid flow strip above the bid title (Review is its one door here). */}
           {flowFold.expanded ? (
@@ -1278,6 +1330,23 @@ export function BidsCountsTab({
               </div>
             </div>
           )}
+          {robotCheckWanted && robotCheckSettled && robotCheckStage !== 'none' ? (
+            <RobotFixturesCheck
+              stage={robotCheckStage}
+              found={robotStage?.fixturesFound ?? 0}
+              rows={robotCheck.state.kind === 'ready' ? robotCheck.state.rows : []}
+              missed={robotCheck.state.kind === 'ready' ? robotCheck.state.missed : []}
+              loading={robotCheck.state.kind === 'loading'}
+              busy={robotBusy || !robotCheckPull}
+              error={robotCheckError ?? (robotCheck.state.kind === 'failed' ? robotCheck.state.message : null)}
+              onOpen={robotCheckOpen}
+              onAnswer={robotCheckAnswer}
+              onAddMissed={robotCheckAddMissed}
+              onRemoveMissed={robotCheckRemoveMissed}
+              onTake={robotCheckTake}
+              onOpenWindow={() => setRobotWindowOpen(true)}
+            />
+          ) : null}
           {(() => {
             const summary = countSheetSummary(countRows, altTags)
             const groups = buildCountSheetPageGroups(countRows)

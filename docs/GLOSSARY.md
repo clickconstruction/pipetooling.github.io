@@ -6139,6 +6139,16 @@ The way is kept under an opt-out, so *Let the robot back in* returns the bid to 
 Who is offered it is one `app_settings` row, `robots_beside_v1`, a dev's to set on the Console's **Beside me** card (`RobotsBesideCard`, `robotsBesideStore.ts`): a switch a person, on for everyone until listed off, and *Live bids too*, off as it ships.
 While live bids are off only a ZZ bid can be *Beside me*, and every other bid's form and sheet read as they did.
 
+### Fixtures check (a bid beside her)
+Punch list #468, step 2 (v2.9497, `src/lib/bids/robotFixturesCheck.ts`): the way the robot's fixtures open on a bid set *Beside me*.
+The Counts tab draws **The robot's fixtures** once the robot has written them, before its seal, with the press *Check the robot's fixtures* (`RobotFixturesCheck`, `useRobotFixturesCheck`).
+Every row gets an answer: *Right*, *Wrong count* with the right one, or *Set aside* with its reason.
+Until every row has one the fixtures window stays shut, seal or no seal (`checkStage`, `fixturesWindowOpen`).
+The first press is the look: it stamps the run assisted, so the bid leaves the blind score.
+An answer never writes the robot's row, and the line *The robot had N% of its lines right, as it wrote them* is the step's score.
+A *missed row* is a fixture she says the robot missed, kept in `bid_fixture_missed_rows` and never written to her count.
+A bid set *Blind* opens its window at the seal, as before.
+
 ### ZZ convention
 Twin-created records prefix their names with `ZZ` (`ZZ Twin …`, `ZZ Shadow …`) so they sort last and read as robot residue at a glance;
 the write fence, not the naming, is what holds.
