@@ -45,6 +45,7 @@ import { lienRulesJobFrom } from '../../lib/jobs/lienRulesDates'
 import { PhysicalInvoicePreview } from './PhysicalInvoicePreview'
 import { JOB_CONTRACT_BUCKET } from '../../lib/jobs/jobContractFileWrite'
 import { noticeInvoiceDocs, unpaidBilledInvoices } from '../../lib/jobs/noticeInvoiceEnclosure'
+import { demandBillChipName } from '../../lib/jobs/demandBillChip'
 import { liveDemandLetters, type JobDemandLetterRow } from '../../lib/jobs/demandLetterTracking'
 import { parsePaymentPromisesRpc } from '../../lib/jobs/paymentPromises'
 import { computeJobLienClock, type JobLienFilingRow } from '../../lib/jobs/lienDeadlines'
@@ -1799,7 +1800,7 @@ export default function LienInstrumentsModal({
                     const on = selectedInvoiceIds.has(i.id)
                     const party = partyOf(i)
                     const samePayer = selectedInvoices.length === 0 || party === debtorParty
-                    const num = stripeByInvoice[i.id]?.invoiceNumber ? `#${(stripeByInvoice[i.id]?.invoiceNumber ?? '').replace(/^#/, '')}` : `#${i.sequence_order}`
+                    const num = demandBillChipName(stripeByInvoice[i.id]?.invoiceNumber, i.sequence_order)
                     return (
                       <button
                         key={i.id}
