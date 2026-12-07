@@ -5,7 +5,7 @@
  * "This is someone else" lets the form go on.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { HirePersonModal } from './HirePersonModal'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 
@@ -123,6 +123,47 @@ describe('HirePersonModal, a link with no email (finding 988)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hire ZZ Test Link Hire' }))
     await screen.findByText('The login was made, but no link came back. The invite went by email instead.')
     expect(screen.queryByLabelText('The invite link')).toBeNull()
+  })
+})
+
+describe('HirePersonModal on a phone (findings 993 and 994)', () => {
+  const widthIs = (narrow: boolean) => {
+    window.matchMedia = ((query: string) => ({ matches: narrow && query === '(max-width: 480px)', media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
+  }
+  const open = async () => {
+    renderWithProviders(<HirePersonModal authUserId="u-dev" isDev={true} canAccessPay={true} canAccessContracts={false} canSetSchedule={false} onClose={vi.fn()} onHired={vi.fn()} />)
+    await settle()
+  }
+  const pairs = () => [...document.querySelectorAll<HTMLElement>('[data-hire-pair]')].map((el) => el.style.gridTemplateColumns)
+
+  it('the reason asks for a line of its own when the foot is narrow: the foot wraps and the reason keeps a width', async () => {
+    widthIs(true)
+    await open()
+    const foot = document.querySelector<HTMLElement>('[data-hire-foot]')
+    const reason = document.querySelector<HTMLElement>('[data-hire-dead-reason]')
+    expect(foot?.style.flexWrap).toBe('wrap')
+    expect(reason?.style.flex).toBe('1 1 14rem')
+    expect(reason?.textContent).toBe('Type a name first.')
+  })
+
+  it('the paired boxes stack on a phone and stand side by side on a desk', async () => {
+    widthIs(true)
+    await open()
+    expect(pairs()).toEqual(['minmax(0, 1fr)', 'minmax(0, 1fr)'])
+    cleanup()
+    widthIs(false)
+    await open()
+    expect(pairs()).toEqual(['minmax(0, 1fr) 180px', 'minmax(0, 1fr) 180px'])
+  })
+
+  it('a box fills its cell and no more, at any width', async () => {
+    widthIs(false)
+    await open()
+    for (const name of ['Name', 'Kind', 'Email']) {
+      const box = screen.getByLabelText(name) as HTMLElement
+      expect(`${name}: ${box.style.width} ${box.style.minWidth} ${box.style.boxSizing}`).toBe(`${name}: 100% 0 border-box`)
+      expect((box.closest('label') as HTMLElement).style.gridTemplateColumns).toBe('minmax(0, 1fr)')
+    }
   })
 })
 
