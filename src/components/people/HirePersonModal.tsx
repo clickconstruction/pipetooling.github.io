@@ -43,6 +43,10 @@ const FIELD_LABEL: CSSProperties = { display: 'grid', gridTemplateColumns: 'minm
 const FIELD_BOX: CSSProperties = { fontSize: '0.875rem', padding: '0.3rem 0.5rem', width: '100%', minWidth: 0, boxSizing: 'border-box' }
 /** The dead press's reason: beside the presses while 14rem fits there, else on a line of its own above them (finding 993). */
 const DEAD_REASON: CSSProperties = { flex: '1 1 14rem', minWidth: 0, marginRight: 'auto' }
+/** On a phone the reason takes the whole line, whatever the name's length: a short reason shared its line with Cancel (finding 1001). */
+const DEAD_REASON_PHONE: CSSProperties = { ...DEAD_REASON, flex: '1 1 100%' }
+/** Cancel and the press move as one, so a wrap never parts them (finding 1001). They wrap inside only when a name is too long for one line. */
+const FOOT_PRESSES: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'flex-end', alignItems: 'center', marginLeft: 'auto', maxWidth: '100%' }
 
 export function HirePersonModal({
   authUserId,
@@ -508,20 +512,22 @@ export function HirePersonModal({
           ) : (
             <>
               {/* A dead Hire says why, here beside it: the list of problems is up in the form, out of sight once the body scrolls. */}
-              {/* On a phone the reason takes a line of its own above the presses (finding 993): the foot wraps, and the reason asks for 14rem. */}
+              {/* On a phone the reason takes a line of its own above the presses (findings 993 and 1001): it asks for the whole line there, and the two presses wrap as one. */}
               {!started && deadReason ? (
-                <span id="hire-dead-reason" data-hire-dead-reason style={{ ...DEAD_REASON, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
+                <span id="hire-dead-reason" data-hire-dead-reason style={{ ...(narrow ? DEAD_REASON_PHONE : DEAD_REASON), fontSize: '0.8125rem', color: 'var(--text-amber-800)' }}>
                   {deadReason}
                 </span>
               ) : null}
-              <button type="button" style={BTN_QUIET} onClick={onClose} disabled={running}>
-                {started ? 'Close' : 'Cancel'}
-              </button>
-              {!started ? (
-                <button type="button" style={deskBtn(BTN_BLUE, running || deadReason != null)} disabled={running || deadReason != null} title={deadReason ?? undefined} aria-describedby={deadReason ? 'hire-dead-reason' : undefined} onClick={() => void run(null)}>
-                  {running ? 'Hiring…' : `Hire ${nameField || ''}`.trim()}
+              <div data-hire-presses style={FOOT_PRESSES}>
+                <button type="button" style={BTN_QUIET} onClick={onClose} disabled={running}>
+                  {started ? 'Close' : 'Cancel'}
                 </button>
-              ) : null}
+                {!started ? (
+                  <button type="button" style={deskBtn(BTN_BLUE, running || deadReason != null)} disabled={running || deadReason != null} title={deadReason ?? undefined} aria-describedby={deadReason ? 'hire-dead-reason' : undefined} onClick={() => void run(null)}>
+                    {running ? 'Hiring…' : `Hire ${nameField || ''}`.trim()}
+                  </button>
+                ) : null}
+              </div>
             </>
           )}
         </div>
