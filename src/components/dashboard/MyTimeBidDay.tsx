@@ -4,7 +4,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useClockOutBidDay, type BidDayPick } from '../../hooks/useClockOutBidDay'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../../contexts/ToastContext'
-import { bidDayPressLabel, worksOnBids } from '../../lib/clock/bidDay'
+import { bidDayHasListToKeep, bidDayKeepLabel, bidDayKeptWords, worksOnBids } from '../../lib/clock/bidDay'
 import { saveMyBidDay } from '../../lib/clock/bidDayIo'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { fetchWorkingBoardClockBidPicks } from '../../lib/fetchWorkingBoardClockBidPicks'
@@ -44,13 +44,14 @@ export function MyTimeBidDay({ userId }: { userId: string }) {
   if (!own || !worksOnBids(role)) return null
 
   const read = bidDay.workDate !== ''
-  const canKeep = read && bidDay.list.worked.length > 0 && !saving
+  // A list with every bid taken off is still a list to keep: the take-off is what is saved (finding 1023).
+  const canKeep = read && bidDayHasListToKeep(bidDay.list) && !saving
   const keep = async () => {
     if (!canKeep) return
     setSaving(true)
     try {
       const kept = await saveMyBidDay(bidDay.workDate, bidDay.entries())
-      showToast(kept === 1 ? 'Your list for today is kept: 1 bid.' : `Your list for today is kept: ${kept} bids.`, 'success')
+      showToast(bidDayKeptWords(kept), 'success')
     } catch (e) {
       showToast(`Your list was not kept: ${formatErrorMessage(e, 'the save did not go through')}`, 'error')
     } finally {
@@ -104,7 +105,7 @@ export function MyTimeBidDay({ userId }: { userId: string }) {
                     color: canKeep ? '#ffffff' : DEAD_PRESS_TEXT,
                   }}
                 >
-                  {saving ? 'Keeping…' : bidDayPressLabel('Keep my list', bidDay.list.keptCount)}
+                  {saving ? 'Keeping…' : bidDayKeepLabel('Keep my list', bidDay.list)}
                 </button>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>The office reads the list you keep beside your hours.</span>
               </div>

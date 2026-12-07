@@ -8,6 +8,9 @@ import {
   bidDayMarksFromKept,
   bidDaySaidFromKept,
   bidDaySaidLabel,
+  bidDayHasListToKeep,
+  bidDayKeepLabel,
+  bidDayKeptWords,
   bidDayPressLabel,
   bidDayRowLine,
   bidDaySize,
@@ -381,6 +384,32 @@ describe('About how long? (punch list #475)', () => {
       [B431, 7200],
       [B420, 900],
     ])
+  })
+})
+
+describe('a list with every bid taken off can still be kept (finding 1023)', () => {
+  const row = (bidId: string, kept: boolean, takenOff?: true) => ({ bidId, kept, ...(takenOff ? { takenOff } : {}) }) as never
+  it('has a list to keep with a bid on the list, or with an opened bid the person took off', () => {
+    expect(bidDayHasListToKeep({ worked: [row('a', true)], opened: [] })).toBe(true)
+    expect(bidDayHasListToKeep({ worked: [row('a', false)], opened: [] })).toBe(true)
+    expect(bidDayHasListToKeep({ worked: [], opened: [row('a', false, true)] })).toBe(true)
+    // An opened bid nobody said anything of is not a list, and neither is an empty day.
+    expect(bidDayHasListToKeep({ worked: [], opened: [row('a', false)] })).toBe(false)
+    expect(bidDayHasListToKeep({ worked: [], opened: [] })).toBe(false)
+  })
+
+  it('says what the press keeps, an empty list included', () => {
+    expect(bidDayKeepLabel('Keep my list', { worked: [row('a', true), row('b', true)], opened: [], keptCount: 2 })).toBe('Keep my list · 2 bids')
+    expect(bidDayKeepLabel('Keep my list', { worked: [], opened: [row('a', false, true)], keptCount: 0 })).toBe('Keep my list · no bids')
+    expect(bidDayKeepLabel('Keep my list', { worked: [row('a', false)], opened: [], keptCount: 0 })).toBe('Keep my list · no bids')
+    // Nothing to keep: the verb alone, on a press that is dead.
+    expect(bidDayKeepLabel('Keep my list', { worked: [], opened: [row('a', false)], keptCount: 0 })).toBe('Keep my list')
+  })
+
+  it('the toast says the count, or that no bid is on the list', () => {
+    expect(bidDayKeptWords(2)).toBe('Your list for today is kept: 2 bids.')
+    expect(bidDayKeptWords(1)).toBe('Your list for today is kept: 1 bid.')
+    expect(bidDayKeptWords(0)).toBe('Your list for today is kept: no bid is on it.')
   })
 })
 

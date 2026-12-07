@@ -101,6 +101,37 @@ describe('MyTimeBidDay', () => {
     ])
   })
 
+  it('keeps the take-off of every kept bid: the press stays alive and says no bids (finding 1023)', async () => {
+    // B431 was only opened, and was kept on the list earlier in the day. Nothing else is on the day.
+    h.fetchDay.mockResolvedValue({
+      ...day,
+      changes: [],
+      beats: [{ bid_id: B431, tab: 'counts', at: at(90), seconds: 300 }],
+      kept: [{ bid_id: B431, state: 'kept', source: 'app', saved_at: at(100), said_seconds: null }],
+    })
+    h.saveDay.mockResolvedValue(0)
+    renderWithProviders(<MyTimeBidDay userId={SMOKE_AUTH_USER_ID} />)
+    fireEvent.click(screen.getByRole('button', { name: /Your bids today/ }))
+    await screen.findByRole('button', { name: 'Keep my list · 1 bid' })
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Take off / }))
+    const press = screen.getByRole('button', { name: 'Keep my list · no bids' }) as HTMLButtonElement
+    expect(press.disabled).toBe(false)
+    fireEvent.click(press)
+    await waitFor(() => expect(h.saveDay).toHaveBeenCalledTimes(1))
+    const [, entries] = h.saveDay.mock.calls[0] as [string, Array<{ bid_id: string; state: string }>]
+    expect(entries.map((e) => `${e.bid_id}:${e.state}`)).toEqual([`${B431}:off`])
+    expect(await screen.findByText('Your list for today is kept: no bid is on it.')).toBeTruthy()
+  })
+
+  it('leaves the press dead on a day whose bids were only opened and never kept', async () => {
+    h.fetchDay.mockResolvedValue({ ...day, changes: [], beats: [{ bid_id: B431, tab: 'counts', at: at(90), seconds: 300 }] })
+    renderWithProviders(<MyTimeBidDay userId={SMOKE_AUTH_USER_ID} />)
+    fireEvent.click(screen.getByRole('button', { name: /Your bids today/ }))
+    const press = (await screen.findByRole('button', { name: 'Keep my list' })) as HTMLButtonElement
+    expect(press.disabled).toBe(true)
+  })
+
   it('says so when the day cannot be read', async () => {
     h.fetchDay.mockRejectedValue(new Error('offline'))
     renderWithProviders(<MyTimeBidDay userId={SMOKE_AUTH_USER_ID} />)
