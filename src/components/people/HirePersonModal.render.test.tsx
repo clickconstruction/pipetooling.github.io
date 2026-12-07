@@ -136,14 +136,26 @@ describe('HirePersonModal on a phone (findings 993 and 994)', () => {
   }
   const pairs = () => [...document.querySelectorAll<HTMLElement>('[data-hire-pair]')].map((el) => el.style.gridTemplateColumns)
 
-  it('the reason asks for a line of its own when the foot is narrow: the foot wraps and the reason keeps a width', async () => {
+  it('on a phone the reason takes the whole line, and Cancel and the press wrap as one group under it (findings 993 and 1001)', async () => {
     widthIs(true)
     await open()
     const foot = document.querySelector<HTMLElement>('[data-hire-foot]')
     const reason = document.querySelector<HTMLElement>('[data-hire-dead-reason]')
     expect(foot?.style.flexWrap).toBe('wrap')
-    expect(reason?.style.flex).toBe('1 1 14rem')
+    expect(reason?.style.flex).toBe('1 1 100%')
     expect(reason?.textContent).toBe('Type a name first.')
+    // The two presses are one item of the foot, after the reason: a wrap moves both or neither.
+    const presses = document.querySelector<HTMLElement>('[data-hire-presses]')
+    expect(presses?.parentElement).toBe(foot)
+    expect([...(foot?.children ?? [])].map((el) => (el as HTMLElement).dataset.hireDeadReason !== undefined ? 'reason' : (el as HTMLElement).dataset.hirePresses !== undefined ? 'presses' : el.tagName)).toEqual(['reason', 'presses'])
+    expect([...(presses?.querySelectorAll('button') ?? [])].map((b) => b.textContent)).toEqual(['Cancel', 'Hire'])
+  })
+
+  it('on a desk the reason sits beside the presses while 14rem fits there', async () => {
+    widthIs(false)
+    await open()
+    expect(document.querySelector<HTMLElement>('[data-hire-dead-reason]')?.style.flex).toBe('1 1 14rem')
+    expect(document.querySelector<HTMLElement>('[data-hire-presses]')?.style.marginLeft).toBe('auto')
   })
 
   it('the paired boxes stack on a phone and stand side by side on a desk', async () => {
