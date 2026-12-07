@@ -2560,6 +2560,7 @@ A training-mode account cannot sign, since starting a paper is a write.
 - **A robot's own copy of a bid** (v2.9338, `20261205050700_robot_copy_seal_until_on_record.sql`, punch list #468 step 1): the restrictive `SELECT` policy `robot_copy_seal` on `bids_count_rows`, `bid_pricing_assignments` and `bids_submission_entries` holds back the rows of a copy whose bid has no `bid_date_sent` and whose run is not scored, read once a statement from `sealed_robot_copy_ids()`.
   A dev reads every copy, a digital twin reads its own (`created_by` or `estimator_id`), and an estimator, assistant, controller, master technician or primary reads a copy's rows once the bid is sent or the copy's run is scored, which a recorded best effort does before the send.
   The copy's own `bids` row and its `bid_audits` row stay readable, and anon cannot run the function.
+  Since v2.9499 a workflow tab opened on a sealed copy says so above its content (`SealedRobotCopyLine`), by one read of `sealed_robot_copy_ids()` that changes no permission.
   The first try, v2.9331 (`20261204105800_robot_copy_seal.sql`), closed a copy until the bid was sent and was taken back the same day by v2.9339 (`20261204121600_robot_copy_seal_taken_back.sql`), since a best effort opens the robot's envelope before that.
   **Test**: `npm run test:pg:robot-copy-seal` (`supabase/tests/robot_copy_seal/`).
 
