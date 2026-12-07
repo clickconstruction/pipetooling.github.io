@@ -17,6 +17,7 @@ import { reachDay } from './permitReach'
 import { shortDay } from './permitResearch'
 import { isOurName, NO_OUR_KEYS, type OurNameKeys } from './ourNames'
 import { builderKeyOf } from '../../../supabase/functions/_shared/permitLookup'
+import { plumbingTypeOf, type PlumbingType } from '../../../supabase/functions/_shared/plumbingType'
 
 /** An address in the shape both sides are compared in. */
 export type SiteCanon = {
@@ -326,29 +327,13 @@ export function plumbingListing(
   return { same, name, ours: isOurName(name, ourKeys) }
 }
 
-export type PlumbingType = 'general' | 'gas' | 'irrigation' | 'sewer' | 'other'
-
 /**
- * A feed files irrigation, gas and sewer under plumbing. Only a general plumbing permit says a
- * plumber has the building's work. San Antonio names each type ("Plumbing General Permit");
- * the other cities have one plumbing type with no qualifier ("Plumbing Permit", "Plumbing",
- * "Commercial Plumbing"), and their pull already leaves the irrigation and fire-line ones out:
- * a plumbing type with no qualifier is the building's plumbing.
- *
- * The skim, the ledger, Builders and Market read by the same rule in SQL: `permit_is_building_plumbing`
- * (migration `20261122230500`, v2.8295) is true exactly where this answers 'general'. The two are copies.
- * `bidSite.test.ts` and the bed `permit-skim` hold the same list of types, so change both together.
+ * What a permit of kind plumbing is, by the city's own type: `plumbingTypeOf`. Its home is under the edge
+ * functions (`supabase/functions/_shared/plumbingType.ts`) since v2.9434, where the morning pull reads it too
+ * for the Scoreboard's row of the month. This file hands it on, so every reader here is unchanged.
  */
-export function plumbingTypeOf(permitType: string | null | undefined): PlumbingType | null {
-  const t = (permitType ?? '').toLowerCase()
-  if (!/\bplumbing\b/.test(t)) return null
-  if (t.includes('irrigation')) return 'irrigation'
-  if (t.includes('gas')) return 'gas'
-  if (t.includes('sewer')) return 'sewer'
-  if (t.includes('general')) return 'general'
-  const qualifiers = (t.match(/[a-z]+/g) ?? []).filter((w) => !['plumbing', 'permit', 'commercial', 'residential'].includes(w))
-  return qualifiers.length === 0 ? 'general' : 'other'
-}
+export { plumbingTypeOf }
+export type { PlumbingType }
 
 /** Words a project name carries that say nothing about which project it is. */
 const DULL = new Set([
