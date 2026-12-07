@@ -108,6 +108,9 @@ export type PersonRow = {
 const newer = (a: string | null, b: string | null): string | null => (a == null ? b : b == null ? a : a >= b ? a : b)
 const sum = (a: number | null, b: number | null): number | null => (a == null ? b : b == null ? a : a + b)
 
+/** The fewest letters and digits a person's name holds, spaces and marks aside: *J* and *LP* are not people. */
+export const PERSON_KEY_MIN = 3
+
 /**
  * The people on the lines, the most permits first. `builders` is the Builders list, which names each company
  * and says how many bids we priced for it, and `shares` says which of them is ours. The two shares are parts
@@ -127,7 +130,10 @@ export function peopleOf(lines: readonly ContactLine[], builders: readonly Build
     const { person, company } = contactParts(l.contact)
     if (!person || !company || l.permits === 0) continue
     const key = nameKey(person)
-    if (!key) continue
+    // A name of one or two letters is not a person (finding 989): a feed's first initial before the company, or a
+    // suffix like LP read as a name. Every such line folded under one "person" with unrelated companies beneath it.
+    // The line stays on the Companies side, where its permits and dollars are counted as before.
+    if (!key || key.length < PERSON_KEY_MIN) continue
     const p = people.get(key) ?? { key, spellings: new Map(), companies: new Map(), cities: new Set() }
     people.set(key, p)
     p.spellings.set(person, (p.spellings.get(person) ?? 0) + l.permits)

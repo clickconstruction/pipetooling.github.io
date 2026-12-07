@@ -8,7 +8,7 @@ import {
   filesForWords,
   peopleDrawnWords,
   peopleFound,
-  peopleOf,
+  PERSON_KEY_MIN, peopleOf,
   peopleOfOurs,
   peopleOursCounts,
   personBidsWords,
@@ -68,6 +68,20 @@ describe('peopleOf', () => {
   })
   it('leaves a name that stands alone on its line to the Companies side', () => {
     expect(people().some((p) => p.name === 'Richard Kenly' || p.name === 'Tall Pine Development' || p.name.startsWith('Synergy'))).toBe(false)
+  })
+  it('a name of one or two letters is not a person: an initial or a suffix stays on the Companies side (finding 989)', () => {
+    const lines = [
+      line({ key: 'a', contact: 'J, Alder Homes', permits: 5 }),
+      line({ key: 'b', contact: 'J, Birch Builders', permits: 4 }),
+      line({ key: 'c', contact: 'J., Cedar Custom Homes', permits: 3 }),
+      line({ key: 'd', contact: 'LP, Dune Development', permits: 2 }),
+      line({ key: 'e', contact: 'Ann Lee, Elm Street Homes', permits: 1 }),
+    ]
+    const list = peopleOf(lines, [], new Map())
+    expect(list.map((p) => p.name)).toEqual(['Ann Lee'])
+    // The share still reads against every line, the ones with no person counted.
+    expect(list[0]?.permitsShare).toBeCloseTo(1 / 15)
+    expect(PERSON_KEY_MIN).toBe(3)
   })
   it('reads a person behind the company as the person', () => {
     expect(people()[1]).toMatchObject({ name: 'Omar Reyes', key: 'omarreyes', ours: true })
