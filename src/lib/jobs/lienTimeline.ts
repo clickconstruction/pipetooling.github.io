@@ -982,7 +982,7 @@ function waitingOnFor(steps: ReadonlyArray<LienTimelineStep>, next: Omit<LienTim
       if (input.paid && input.releaseNoPayment) return { who: 'ours', words: 'the payment to be recorded' }
       return input.paid && input.releaseWaits ? { who: 'bank', words: 'the check to clear' } : { who: 'ours', words: 'the release of record to be filed' }
     case 'suit':
-      return next.tone === 'red' ? { who: 'counsel', words: 'the suit — the year has run' } : { who: paidBy, words: `payment · counsel on the suit by ${next.date ? lienDateWords(ymdAddDays(next.date, -LIEN_SUIT_COUNSEL_LEAD_DAYS), todayYmd) : 'the lead date'}` }
+      return next.tone === 'red' ? { who: 'counsel', words: 'the suit · the year has run' } : { who: paidBy, words: `payment · counsel on the suit by ${next.date ? lienDateWords(ymdAddDays(next.date, -LIEN_SUIT_COUNSEL_LEAD_DAYS), todayYmd) : 'the lead date'}` }
     case 'lien_gone':
       return { who: 'ours', words: 'Collections — the money is still owed' }
     default:
