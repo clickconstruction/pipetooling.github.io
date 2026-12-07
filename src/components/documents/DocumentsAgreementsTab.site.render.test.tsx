@@ -6,7 +6,7 @@
  * carries no site. Every name and address here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { AgreementRow, AgreementsQuery } from '../../lib/documents/agreementsLedger'
 import { DocumentsAgreementsTab } from './DocumentsAgreementsTab'
@@ -260,7 +260,11 @@ describe('Documents → Agreements · the site', () => {
     await waitFor(() => expect(io.asks).toEqual(['every']))
     await pickQuarry()
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
-    fireEvent.click(await screen.findByRole('button', { name: 'Clear the filters' }))
+    // No filter was set by hand, so the words name the site and the press that undoes the pick.
+    const empty = await screen.findByTestId('documents-agreements-empty')
+    await waitFor(() => expect(empty.textContent).toBe('No paper is on file for this site. Clear the site'))
+    expect(screen.queryByRole('button', { name: 'Clear the filters' })).toBeNull()
+    fireEvent.click(within(empty).getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
     expect(screen.queryByTestId('documents-agreements-site')).toBeNull()
   })

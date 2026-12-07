@@ -403,6 +403,8 @@ An address can be in a development. The list then holds that development's paper
 
 The chips and the find box still work on that shorter list. Press **Clear the site** to see every paper again. **Every site**, in the window, does the same.
 
+A site with no paper says so. The list reads *No paper is on file for this site*, with **Clear the site** beside it.
+
 Two addresses answered **Same place** are one site here too.
 
 A paper that names a site always says so on its line. The line reads *for the site at* with the address. A paper sent from a development's page names the development. Its line reads *for the site* with the development's name. A signed paper's record says the same under who signed.

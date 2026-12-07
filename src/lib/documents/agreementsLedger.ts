@@ -392,6 +392,15 @@ export function agreementsNarrowed(q: Pick<AgreementsQuery, 'kind' | 'state' | '
   return q.kind !== 'all' || q.state !== 'live' || agreementFindWords(q.typed).length > 0 || agreementsSiteAsked(q.site)
 }
 
+/** A site is picked and nothing else narrows the list: no search, every kind, the live state. */
+export function agreementsSiteAlone(q: Pick<AgreementsQuery, 'kind' | 'state' | 'typed' | 'site'>): boolean {
+  return agreementsSiteAsked(q.site) && q.kind === 'all' && q.state === 'live' && agreementFindWords(q.typed).length === 0
+}
+
+/** The empty list's words for a site with no paper, and its press: the same words as the press beside the site's line. */
+export const AGREEMENTS_SITE_EMPTY_MAIN = 'No paper is on file for this site.'
+export const AGREEMENTS_SITE_EMPTY_NEXT = 'Clear the site'
+
 /** Where the empty list's press goes: the Pipeline, where a contract is sent to sign. */
 export const AGREEMENTS_EMPTY_PAGE = { label: 'Pipeline', to: '/jobs?tab=stages', tail: 'is where a contract is sent to sign.' } as const
 
@@ -412,7 +421,7 @@ export function agreementsReaderDoorsWords(opensRecords: boolean): string {
 
 /**
  * The empty list's words: nothing matches the search (*Clear the search*), nothing matches the chips (*Clear the
- * filters*), or nothing is on file at all, which names the page that fills it. The tab adds the press.
+ * filters*), a site alone holds no paper (*Clear the site*), or nothing is on file at all, which names the page that fills it. The tab adds the press.
  */
 export function agreementsEmptyWords(q: Pick<AgreementsQuery, 'kind' | 'state' | 'typed' | 'site'>, reader: AgreementsReader = 'office'): EmptyWords {
   if (!agreementsNarrowed(q)) {
@@ -420,6 +429,9 @@ export function agreementsEmptyWords(q: Pick<AgreementsQuery, 'kind' | 'state' |
     // An estimator sends nothing, so their empty list names who does and offers no press.
     return reader === 'office' ? office : { main: office.main, next: '', tail: AGREEMENTS_READER_EMPTY_TAIL }
   }
+  // A site picked and nothing else: no filter was set by hand, so the words name the site and the press that undoes
+  // the pick (card #439's question of run 24). With a search or a chip beside it, the filters' words stand.
+  if (agreementsSiteAlone(q)) return { main: AGREEMENTS_SITE_EMPTY_MAIN, next: AGREEMENTS_SITE_EMPTY_NEXT, tail: '' }
   const query = agreementFindWords(q.typed).length > 0 ? q.typed.trim() : ''
   return emptyWords({ kind: 'filter', noun: 'agreements', query })
 }
