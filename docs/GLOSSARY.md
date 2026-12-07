@@ -4088,6 +4088,9 @@ Guide: *see the email a customer gets with an estimate* → Extend the good-thro
 ### Change order (Estimates)
 A change order is an **estimate flavor** (v2.1826–v2.1835, CO train): a row in `estimates` with **`doc_kind = 'change_order'`**, so it rides the entire estimate lifecycle — draft editor, send email, public accept page, typed signature, accepted notifications, statuses.
 Created via **New change order** on `/estimates`, or from **Bids → Change Order → Send for signature** (prefills from the bids form and links `estimates.bid_id`).
+Since v2.9503 the Bids form takes **cost lines** of item, quantity and unit price, where a named line with no price reads *To be priced* and stays out of the net, plus **days added or removed** and a **revised completion date**.
+The form's **contract summary** (original price, earlier signed change orders, this change, revised price) is worked out from the bid's agreed value and the `customer_accepted` change orders on that bid.
+The draft the form makes carries the priced lines as estimate lines, the standard terms in `terms_snapshot` and *Change order No. N* in its title, by the kernels `changeOrderLines.ts`, `changeOrderContract.ts`, `changeOrderSchedule.ts`, `changeOrderTerms.ts` and `changeOrderFormDraft.ts` under `src/lib/bidDocuments/`.
 CO-specific data lives in **`change_order_fields`** (jsonb narrative: description of change, reason, schedule impact, response-by date).
 The cost impact is the estimate's **line items** — a **negative unit price is a credit** — and the total renders as **Net change to contract** (signed).
 Amber **Change order** chip everywhere in the Estimates UI.

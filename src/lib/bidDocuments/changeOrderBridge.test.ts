@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import { summarizeChangeOrderContract } from './changeOrderContract'
 import {
   BRIDGED_NET_CHANGE_LINE_LABEL,
+  bridgedChangeOrderTitle,
   bridgedCostImpactText,
   buildBridgedChangeOrderDraft,
   describeCostImpactReadout,
+  contractSummaryNote,
+  describeCostLinesReadout,
+  formNetChangeCents,
   formatSignedDollars,
   parseCostImpact,
   sanitizeSignedMoneyTyping,
@@ -135,5 +140,103 @@ describe('buildBridgedChangeOrderDraft — the money lands where the CO editor r
     expect(d.total_cents).toBe(0)
     expect(d.line_items_snapshot).toEqual([])
     expect(d.internal_notes).toBe('Created from Bids → Change Order.')
+  })
+})
+
+describe('cost lines on the form — the lines are the draft', () => {
+  const form = {
+    detailedDescriptionOfChange: 'Bury the tanks.',
+    reasonForChange: 'Owner asked for them below grade.',
+    impactOnSchedule: '',
+    impactOnCost: 'Supplier pricing holds for 14 days.',
+    responseRequestDate: '2026-01-08',
+    submittedTo: '',
+    costLines: [
+      { id: '1', item: 'Underground cistern tank', quantity: '2', unitPrice: '15617' },
+      { id: '2', item: 'Credit: vertical tank, deleted', quantity: '', unitPrice: '-10999.99' },
+      { id: '3', item: 'Larger excavator', quantity: '', unitPrice: '' },
+    ],
+  }
+
+  it('each priced line is its own draft line and the total is their sum, whatever net was typed', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 1 })
+    expect(draft.line_items_snapshot.map((l) => l.line_item)).toEqual(['Underground cistern tank', 'Credit: vertical tank, deleted'])
+    expect(draft.total_cents).toBe(3123400 - 1099999)
+    expect(draft.internal_notes).toContain('Supplier pricing holds for 14 days.')
+  })
+
+  it('an item with no price rides in the description the customer reads, and in the note', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 1 })
+    expect(draft.change_order_fields.description_of_change).toBe(
+      'Bury the tanks.\n\nNot yet priced\n- Larger excavator\nThese items are not in the amount above. Each is priced in writing before that work starts.',
+    )
+    expect(draft.internal_notes).toContain('Still to be priced when drafted: Larger excavator')
+  })
+
+  it('with no priced line the typed net still makes the one line', () => {
+    const draft = buildBridgedChangeOrderDraft({ form: { ...form, costLines: [] }, netChangeCents: 245000 })
+    expect(draft.line_items_snapshot).toHaveLength(1)
+    expect(draft.line_items_snapshot[0]?.line_item).toBe(BRIDGED_NET_CHANGE_LINE_LABEL)
+    expect(draft.total_cents).toBe(245000)
+  })
+
+  it('the readout counts the lines and names the ones left out', () => {
+    const readout = describeCostLinesReadout(form.costLines)
+    expect(readout?.cents).toBe(3123400 - 1099999)
+    expect(readout?.sentence).toContain('2 lines')
+    expect(readout?.sentence).toContain('1 line is still to be priced and stays out of the net.')
+    expect(describeCostLinesReadout([])).toBeNull()
+  })
+})
+
+describe('the contract summary rides to the draft', () => {
+  const form = {
+    detailedDescriptionOfChange: 'Add a hose bib.',
+    reasonForChange: 'Owner asked.',
+    impactOnSchedule: '',
+    impactOnCost: 'Net $1,200.00',
+    responseRequestDate: '2026-01-08',
+    submittedTo: '',
+  }
+  const contract = summarizeChangeOrderContract({ bid: { agreed_value: 50000 }, prior: [], thisCents: null })
+
+  it('the note carries the summary with the net the draft was made with', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 120000, contract })
+    expect(draft.internal_notes).toContain(
+      'Contract when drafted: original contract price $50,000.00; earlier signed change orders (0) $0.00; this change order $1,200.00; revised contract price $51,200.00.',
+    )
+  })
+
+  it('the days and the revised date lead the schedule text the customer reads', () => {
+    const draft = buildBridgedChangeOrderDraft({ form: { ...form, scheduleDays: '-3', revisedCompletionDate: '2027-01-15', impactOnSchedule: 'Crew freed up early.' }, netChangeCents: 0 })
+    expect(draft.change_order_fields.impact_on_schedule).toBe('Change in contract time: 3 days removed\nRevised completion date: January 15, 2027\n\nCrew freed up early.')
+  })
+
+  it('no summary, or a bid with no price, adds nothing to the note', () => {
+    expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 120000 }).internal_notes).not.toContain('Contract when drafted')
+    expect(contractSummaryNote(summarizeChangeOrderContract({ bid: {}, prior: [], thisCents: 1 }))).toBe('')
+  })
+
+  it('the form net is the lines when any is priced, else the one typed figure, else nothing', () => {
+    expect(formNetChangeCents({ impactOnCost: 'Net $1,200.00', costLines: [{ id: '1', item: 'Valve', quantity: '2', unitPrice: '50' }] })).toBe(10000)
+    expect(formNetChangeCents({ impactOnCost: 'Net $1,200.00' })).toBe(120000)
+    expect(formNetChangeCents({ impactOnCost: '' })).toBeNull()
+  })
+})
+
+describe('the draft carries its terms and its number', () => {
+  const form = { detailedDescriptionOfChange: 'x', reasonForChange: '', impactOnSchedule: '', impactOnCost: '', responseRequestDate: '', submittedTo: '' }
+
+  it('the terms are the standard ones, numbered', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 0 })
+    expect(draft.terms_snapshot).toMatch(/^1\. This change order amends the contract/)
+    expect(draft.terms_snapshot.split('\n')).toHaveLength(5)
+  })
+
+  it('the title names the number on the bid when the earlier ones were read', () => {
+    const contract = summarizeChangeOrderContract({ bid: { bid_value: 100 }, prior: [{ status: 'draft', total_cents: 0 }], thisCents: 0 })
+    expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 0, contract, projectName: ' Acme Tower ' }).title).toBe('Change order No. 2 — Acme Tower')
+    expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 0, projectName: 'Acme Tower' }).title).toBe('Change order — Acme Tower')
+    expect(bridgedChangeOrderTitle(null, '')).toBe('Change order')
   })
 })
