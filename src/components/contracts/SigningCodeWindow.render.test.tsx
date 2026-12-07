@@ -157,7 +157,7 @@ describe('one press, then the code', () => {
     expect(world.made).toEqual([])
     // Any paper a send can send is offered, a form among them. One built from a job's settings is listed with its reason.
     expect(within(pick).getAllByRole('button').map((b) => b.textContent)).toEqual(['Mutual secrecy agreement', 'Site secrecy agreement', 'Vendor NDA', 'W-9'])
-    expect(pick.textContent).toContain('Sub NDA: This paper is built from a job’s settings, so it is signed from the job. Pick another.')
+    expect(pick.textContent).toContain('Sub NDA: It is built from a job’s settings, so it is signed from the job.')
     fireEvent.click(within(pick).getByRole('button', { name: 'Vendor NDA' }))
     await shown()
     expect(world.made[0]?.bookDocumentId).toBe('b-nda')

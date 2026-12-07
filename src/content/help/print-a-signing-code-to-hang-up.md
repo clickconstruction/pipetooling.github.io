@@ -21,6 +21,8 @@ For people standing in front of you now, see [let everyone at the table sign off
 
 Nothing is made until that last press.
 
+Press the paper's name to pick another paper. A library paper with nothing to sign yet is not offered. The pick names it and says why.
+
 The day starts 30 days out. You can pick any day up to 90 days out. The code works through the end of that day.
 
 The number starts at 25. You can type any number from 1 to 500. Each person who types in takes one.

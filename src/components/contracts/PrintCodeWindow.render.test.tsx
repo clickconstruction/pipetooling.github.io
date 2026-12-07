@@ -5,7 +5,7 @@
  * address here is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { BookPaperRow } from '../../lib/jobs/jobPapers'
 import type { PaperSite } from '../../lib/addresses/paperSite'
@@ -107,6 +107,34 @@ describe('PrintCodeWindow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vendor NDA' }))
     expect((await screen.findByTestId('print-code-set')).textContent).toContain('Vendor NDA')
     expect(world.made).toEqual([])
+  })
+
+  it('says a paper a code cannot carry only where a paper is picked, in the window’s own words (finding 1014)', async () => {
+    const EMPTY = book({ id: 'b-empty', document_name: 'Empty paper', book_body_html: null })
+    const why = 'It has nothing to sign yet. Add its words in the Contract library.'
+    // Two papers to carry and the site asks one: the code is ready, and its foot says nothing of the empty paper.
+    world.book = [SECRECY, NDA, EMPTY]
+    world.siteAsksId = 'b-nda'
+    const first = open()
+    const set = await screen.findByTestId('print-code-set')
+    expect(set.textContent).not.toContain('Empty paper')
+    expect(set.textContent).not.toContain('No signable content')
+    expect(screen.queryByTestId('print-code-held')).toBeNull()
+    // The pick says it, once the paper is pressed.
+    fireEvent.click(within(set).getByRole('button', { name: /Vendor NDA/ }))
+    await waitFor(() => expect(set.textContent).toContain(`Not offered: Empty paper. ${why}`))
+    first.unmount()
+    // No paper known: the Which paper? pick lists it under the papers offered.
+    world.siteAsksId = null
+    world.book = [NDA, book({ id: 'b-w9', document_name: 'Vendor terms' }), EMPTY]
+    const second = open()
+    expect((await screen.findByTestId('print-code-held')).textContent).toBe(`Empty paper: ${why}`)
+    second.unmount()
+    // One paper to carry, so no pick: the line stands under the values, as the other paper's fact.
+    world.book = [SECRECY, EMPTY]
+    open()
+    await screen.findByTestId('print-code-set')
+    expect(screen.getByTestId('print-code-held').textContent).toBe(`Not offered: Empty paper. ${why}`)
   })
 
   it('opens on the paper the site asks', async () => {

@@ -16,7 +16,7 @@ import {
 } from '../../lib/contracts/printCode'
 import { makePrintCode } from '../../lib/contracts/printCodeIo'
 import { readCodePaperFacts, type CodePaperFacts } from '../../lib/contracts/signingCodeIo'
-import { SIGNING_CODE_WINDOW_WORDS as CODE_WORDS, codePaperChoices, codePaperStart, codeSiteLabel, type CodePaperChoice } from '../../lib/contracts/signingCodeWindow'
+import { SIGNING_CODE_WINDOW_WORDS as CODE_WORDS, codePaperChoices, codePapersHeldHint, codePaperStart, codeSiteLabel, type CodePaperChoice } from '../../lib/contracts/signingCodeWindow'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { printRootCss } from '../../lib/printRoot'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -110,6 +110,8 @@ export function PrintCodeWindow({ site, userId, userName = null, already = 0, on
   const making = useRef(false)
 
   const picks = useMemo(() => (facts ? codePaperChoices(facts.book) : { usable: [], held: [] }), [facts])
+  // The papers a code cannot carry are said where a paper is picked, never at the foot of a code that is ready (finding 1014).
+  const heldHint = useMemo(() => codePapersHeldHint(picks.held), [picks])
 
   useEffect(() => {
     mounted.current = true
@@ -248,6 +250,15 @@ export function PrintCodeWindow({ site, userId, userName = null, already = 0, on
             </button>
           ))}
         </div>
+        {picks.held.length > 0 ? (
+          <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.2rem' }} data-testid="print-code-held">
+            {picks.held.map((h) => (
+              <li key={h.name} style={muted}>
+                <b>{h.name}</b>: {h.why}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     )
   } else {
@@ -265,6 +276,7 @@ export function PrintCodeWindow({ site, userId, userName = null, already = 0, on
                 type="choice"
                 value={choice.id}
                 choices={picks.usable.map((c) => ({ value: c.id, label: c.name }))}
+                {...(heldHint ? { hint: heldHint } : {})}
                 onKeep={(id) => {
                   const picked = picks.usable.find((c) => c.id === id)
                   if (picked) setChoice(picked)
@@ -284,6 +296,12 @@ export function PrintCodeWindow({ site, userId, userName = null, already = 0, on
             <ChangeableValue text={papers} label={W.limitLabel} type="number" whole value={papers} min="1" max={String(SIGNING_CODE_PRINT_MAX_PAPERS)} off={busy} hint={W.limitHint} onKeep={(next) => setPapers(next)} />
           </ValueLine>
         </ValueLines>
+        {heldHint && picks.usable.length === 1 ? (
+          // One paper to carry, so no pick to open: why the others are not offered is said under the lines, as the others' fact.
+          <p style={muted} data-testid="print-code-held">
+            {heldHint}
+          </p>
+        ) : null}
         {alreadyWords ? (
           <p style={note} data-testid="print-code-already">
             <ValueSentence text={alreadyWords} />
@@ -299,15 +317,6 @@ export function PrintCodeWindow({ site, userId, userName = null, already = 0, on
         </button>
         {hold ? <p style={muted}>{hold}</p> : null}
         <p style={muted}>{W.setNote}</p>
-        {picks.held.length > 0 ? (
-          <ul style={{ margin: 0, paddingLeft: '1.1rem', display: 'grid', gap: '0.2rem' }}>
-            {picks.held.map((h) => (
-              <li key={h.name} style={muted}>
-                <b>{h.name}</b>: {h.why}
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </div>
     )
   }

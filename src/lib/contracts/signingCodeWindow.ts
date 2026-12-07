@@ -30,7 +30,7 @@ import { normalizeAddressKey } from '../developments/notInIt'
 import type { BookPaperRow } from '../jobs/jobPapers'
 import { val } from '../valuesInPlace'
 import { isSecrecyPaper } from './secrecyTag'
-import { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP, SIGNING_CODE_SHORT_PATH, SIGNING_CODE_TOKEN_LENGTH, signingCodePaperRefusal, signingCodeState, signingCodeTokenOf, type CodeSiteColumns } from '../../../supabase/functions/_shared/signingCode'
+import { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP, SIGNING_CODE_SHORT_PATH, SIGNING_CODE_TOKEN_LENGTH, SIGNING_CODE_WORDS, signingCodeNoWords, signingCodePaperRefusal, signingCodeState, signingCodeTokenOf, type CodeSiteColumns } from '../../../supabase/functions/_shared/signingCode'
 import { CODE_TELL_KEYS, CODE_TELL_START, codeTellKey, codeTellPosted, type CodeTell, type CodeTellKey } from '../../../supabase/functions/_shared/signingCodeTell'
 
 export { SIGNING_CODE_MINUTES, SIGNING_CODE_PAPER_CAP }
@@ -127,9 +127,25 @@ export interface CodePaperChoice {
 }
 
 /**
+ * Why a library paper is not offered on a code, as the window says it (finding 1014). The function's own refusal is
+ * the send window's sentence for a send that found nothing to send. In a list of papers nothing has failed, so the
+ * window says what the paper lacks and where to add it, in the library's own name.
+ */
+export const CODE_PAPER_HELD_WORDS = {
+  noWords: 'It has nothing to sign yet. Add its words in the Contract library.',
+  settings: 'It is built from a job’s settings, so it is signed from the job.',
+} as const
+
+/** One sentence group for the papers a code cannot carry, for the hint of a paper pick. '' with none. */
+export function codePapersHeldHint(held: ReadonlyArray<{ name: string; why: string }>): string {
+  return held.map((h) => `Not offered: ${h.name}. ${h.why}`).join(' ')
+}
+
+/**
  * The library's papers a code can carry, by name, and the ones it cannot with the reason. A paper is taken at its
  * newest copy with something to sign, as a send takes it: words, a form, or a link. A paper the flow editor added is
- * no library paper here. The refusal is the function's own.
+ * no library paper here. The function decides which papers are refused; the reason is said in the window's own words
+ * (`CODE_PAPER_HELD_WORDS`), and a refusal the window does not know is said as the function wrote it.
  */
 export function codePaperChoices(book: ReadonlyArray<BookPaperRow>): { usable: CodePaperChoice[]; held: Array<{ name: string; why: string }> } {
   const rows = book.filter((r) => !r.flow_kind)
@@ -152,7 +168,7 @@ export function codePaperChoices(book: ReadonlyArray<BookPaperRow>): { usable: C
     // A paper with blanks is offered: whether its blanks have values depends on the site, so it is asked when the
     // code is made, for that site, by the send's own check of a row (`blankHoldForRow`, in `signingCodeIo.ts`).
     const refusal = signingCodePaperRefusal(paper)
-    if (refusal) held.push({ name, why: refusal.error })
+    if (refusal) held.push({ name, why: refusal.error === SIGNING_CODE_WORDS.settings ? CODE_PAPER_HELD_WORDS.settings : refusal.error === signingCodeNoWords(name) ? CODE_PAPER_HELD_WORDS.noWords : refusal.error })
     else usable.push({ id: row.id, name, secrecy: isSecrecyPaper(row.tags) })
   }
   return { usable, held }
