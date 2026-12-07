@@ -40234,6 +40234,40 @@ export type Database = {
           },
         ]
       }
+      scoreboard_months: {
+        Row: {
+          as_of: string
+          month: string
+          our_count: number
+          place: number | null
+          places: NonNullable<Json>
+          plumbers: number
+          total: number
+          written_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          as_of: string
+          month: string
+          our_count?: number
+          place?: number | null
+          places?: NonNullable<Json>
+          plumbers?: number
+          total?: number
+          written_at?: string
+        }
+        Update: {
+          as_of?: string
+          month?: string
+          our_count?: number
+          place?: number | null
+          places?: NonNullable<Json>
+          plumbers?: number
+          total?: number
+          written_at?: string
+        }
+        Relationships: []
+      }
       sent_documents: {
         Row: {
           attachments: NonNullable<Json>
