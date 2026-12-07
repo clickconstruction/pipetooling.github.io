@@ -34,6 +34,8 @@ import { publishFormTemplate, replaceFormTemplatePdf, saveFormTemplate, type Boo
 import { useHoldsUnsavedWork } from '../../../hooks/useHoldsUnsavedWork'
 import { useReloadDraft } from '../../../hooks/useReloadDraft'
 import { useNarrowViewport640 } from '../../../hooks/useNarrowViewport640'
+import { useConfirmDialog } from '../../../contexts/ConfirmDialogContext'
+import { CLOSE_UNSAVED_MARKS } from '../../../lib/documents/uploadedDocument'
 import { DRAFT_RESTORED_TOAST, draftStorageKey } from '../../../lib/reloadDraft'
 import { formatErrorMessage } from '../../../utils/errorHandling'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../../lib/deadPress'
@@ -85,6 +87,7 @@ export function FormStudioEditor({
   const [revision, setRevision] = useState(row.revision_label)
   const [docType, setDocType] = useState(row.doc_type)
   const [dirty, setDirty] = useState(false)
+  const confirmDialog = useConfirmDialog()
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [pageNo, setPageNo] = useState(1)
   const [zoomIdx, setZoomIdx] = useState(OPEN_ZOOM)
@@ -325,12 +328,22 @@ export function FormStudioEditor({
     setMergeOpen(false)
   }
 
+  // The uploads' marking page asks before it drops marks that are not saved (card #453). The Form Studio's own
+  // editor leaves as it did: its draft is kept in the tab and offered on the next open.
+  async function back() {
+    if (plain && dirty) {
+      if (!(await confirmDialog({ ...CLOSE_UNSAVED_MARKS, danger: true }))) return
+      draft.clear()
+    }
+    onBack()
+  }
+
   const canMerge = selectedKeys.length >= 2 && selectedKeys.every((k) => schema.boxes.find((b) => b.key === k)?.type === 'text')
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', minHeight: 0 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <button type="button" onClick={onBack} style={btn}>
+        <button type="button" onClick={() => void back()} style={btn}>
           {backLabel}
         </button>
         <input value={name} onChange={(e) => (setName(e.target.value), setDirty(true))} aria-label="Form name" style={{ ...inp, width: 220, fontWeight: 700 }} />

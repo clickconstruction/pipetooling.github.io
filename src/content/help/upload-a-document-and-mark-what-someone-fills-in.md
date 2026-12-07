@@ -90,6 +90,8 @@ Press {{button:blue|Keep it and send…}}. The app keeps the document as a paper
 
 Press {{button:outline|Save for later}} while you mark. The document is kept as a draft.
 
+**‹ Close** asks first when your marks are not saved. Press **Keep marking** to stay. **Close and lose the marks** drops them.
+
 The Agreements tab lists every document the office uploaded. It is one list for the whole office. The list is named **Uploaded documents**.
 
 Each line says where the document stands.

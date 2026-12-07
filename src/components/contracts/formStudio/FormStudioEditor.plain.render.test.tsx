@@ -114,6 +114,38 @@ describe('FormStudioEditor · the plain mode', () => {
     expect(seen.back).toBe(0)
   })
 
+  it('‹ Close with nothing changed leaves at once', () => {
+    draw(true)
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    expect(seen.back).toBe(1)
+    expect(screen.queryByText('Close and lose your marks?')).toBeNull()
+  })
+
+  it('‹ Close with marks that are not saved asks first, and Keep marking stays', async () => {
+    draw(true)
+    fireEvent.click(screen.getByRole('button', { name: /Signature/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put it in the middle' }))
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    expect(await screen.findByText('Close and lose your marks?')).toBeTruthy()
+    expect(screen.getByText('This document holds marks that are not saved. Closing drops them. Save for later keeps them.')).toBeTruthy()
+    expect(seen.back).toBe(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Keep marking' }))
+    await waitFor(() => expect(screen.queryByText('Close and lose your marks?')).toBeNull())
+    expect(seen.back).toBe(0)
+    // The other press leaves, and nothing was saved on the way.
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Close and lose the marks' }))
+    await waitFor(() => expect(seen.back).toBe(1))
+  })
+
+  it('the Form Studio’s own editor leaves without the ask, as it did', () => {
+    draw(false)
+    fireEvent.click(screen.getByRole('button', { name: /Signature/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Put it in the middle' }))
+    fireEvent.click(screen.getByRole('button', { name: '‹ Close' }))
+    expect(seen.back).toBe(1)
+  })
+
   it('Save for later saves and leaves, and hands nothing on', async () => {
     draw(true)
     fireEvent.click(screen.getByRole('button', { name: 'Save for later' }))
