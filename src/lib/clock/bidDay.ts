@@ -323,6 +323,11 @@ export type BidDayRow = {
   seen: Array<[number, number]>
   /** About how long the person says a bid they added took, in seconds. Null on a bid the app saw. */
   said: number | null
+  /**
+   * On an opened bid alone: the person took it off the list (finding 1018). It reads with the opened bids, and the
+   * press still keeps its *off*, so a mark kept earlier in the day does not come back. Absent on a bid left alone.
+   */
+  takenOff?: true
 }
 
 export type BidDaySegment = { bidId: string; leftPct: number; widthPct: number; color: string; filled: boolean; name: string }
@@ -385,7 +390,7 @@ export function buildBidDayList(
     const mark = marks.get(e.bidId)
     if (e.kind === 'worked') worked.push(rowOf(e, mark !== 'off'))
     else if (mark === 'kept') worked.push(rowOf(e, true))
-    else opened.push(rowOf(e, false))
+    else opened.push(mark === 'off' ? { ...rowOf(e, false), takenOff: true } : rowOf(e, false))
   }
   // A bid kept on an earlier clock out of the day that today's read no longer names, and the bids added now.
   const byHand = [...[...marks.keys()].filter((id) => !seen.has(id)), ...added.filter((id) => !seen.has(id) && !marks.has(id))]
@@ -452,9 +457,14 @@ export type BidDayEntry = {
   said_seconds: number | null
 }
 
-/** The rows the press keeps: every bid on the upper shelf, kept or taken off. An opened bid left alone is not kept. */
-export function bidDayEntries(list: Pick<BidDayList, 'worked'>): BidDayEntry[] {
-  return list.worked.map((r) => ({
+/**
+ * The rows the press keeps: every bid on the upper shelf, kept or taken off, and every opened bid the person took
+ * off (finding 1018). An opened bid falls back among the opened ones when it is taken off, so its *off* was never
+ * sent, and a *kept* saved earlier in the day stood: the bid came back on the list at the next load. An opened bid
+ * left alone is still not kept.
+ */
+export function bidDayEntries(list: Pick<BidDayList, 'worked'> & Partial<Pick<BidDayList, 'opened'>>): BidDayEntry[] {
+  return [...list.worked, ...(list.opened ?? []).filter((r) => r.takenOff)].map((r) => ({
     bid_id: r.bidId,
     state: r.kept ? 'kept' : 'off',
     source: r.source,

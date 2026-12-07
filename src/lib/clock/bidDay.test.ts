@@ -278,10 +278,33 @@ describe('what the press keeps', () => {
   const list = buildBidDayList(read, new Map([[B431, 'off']]), [B420], names)
 
   it('keeps every row of the upper shelf, kept or off, and leaves an opened bid alone', () => {
-    expect(bidDayEntries(list)).toEqual([
+    const upper = [
       { bid_id: B398, state: 'kept', source: 'app', seen_seconds: 300, tabs: ['pricing'], changes: 2, seen: [[Date.parse(at('17:00')) / 1000, 300]], said_seconds: null },
       { bid_id: B420, state: 'kept', source: 'person', seen_seconds: null, tabs: [], changes: 0, seen: [], said_seconds: 900 },
-    ])
+    ]
+    // B431 was only opened and nobody said anything of it: no row.
+    expect(bidDayEntries(buildBidDayList(read, new Map(), [B420], names))).toEqual(upper)
+    // The same bid taken off by the person: its off is kept after the upper shelf (finding 1018).
+    expect(bidDayEntries(list)).toEqual([...upper, { bid_id: B431, state: 'off', source: 'app', seen_seconds: 300, tabs: ['counts'], changes: 0, seen: [[Date.parse(at('18:00')) / 1000, 300]], said_seconds: null }])
+  })
+
+  it('keeps the off of an opened bid that was kept earlier in the day, so it does not come back (finding 1018)', () => {
+    // The day already holds B431 as kept, from an earlier Keep my list.
+    const stored = bidDayMarksFromKept([{ bid_id: B431, state: 'kept', source: 'app', said_seconds: null }] as never)
+    const before = buildBidDayList(read, stored, [], names)
+    expect(before.worked.map((r) => [r.bidId, r.kept])).toEqual([[B398, true], [B431, true]])
+    // Take off: it reads with the opened bids again, marked as taken off.
+    const after = buildBidDayList(read, new Map(stored).set(B431, 'off'), [], names)
+    expect(after.worked.map((r) => r.bidId)).toEqual([B398])
+    expect(after.opened.map((r) => [r.bidId, r.kept, r.takenOff])).toEqual([[B431, false, true]])
+    // The press sends its off, which replaces the kept row.
+    expect(bidDayEntries(after).map((e) => [e.bid_id, e.state])).toEqual([[B398, 'kept'], [B431, 'off']])
+    // Read again with the off stored: still among the opened, and Add puts it back on the list.
+    const again = buildBidDayList(read, new Map([[B431, 'off']]), [], names)
+    expect(again.opened.map((r) => r.bidId)).toEqual([B431])
+    expect(bidDayEntries(buildBidDayList(read, new Map([[B431, 'kept']]), [], names)).map((e) => [e.bid_id, e.state])).toEqual([[B398, 'kept'], [B431, 'kept']])
+    // A caller that hands the upper shelf alone gets what it always got.
+    expect(bidDayEntries({ worked: after.worked }).map((e) => e.bid_id)).toEqual([B398])
   })
 
   it('keeps about how long the person said a bid they added took, and no said time on a bid the app saw (punch list #475)', () => {
