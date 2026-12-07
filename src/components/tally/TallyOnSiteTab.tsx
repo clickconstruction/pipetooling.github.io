@@ -60,6 +60,8 @@ import { useOnSiteJob } from '../../hooks/useOnSiteStore'
 import { usePaintedMapsLayer } from '../../hooks/usePaintedMapsLayer'
 import { openPaintedMap } from '../../lib/paintedMap/paintedMapDoor'
 import { useOnSiteDeskJobs } from '../../hooks/useOnSiteDeskJobs'
+import { useBoxReach } from '../../hooks/useBoxReach'
+import { missingBoxWords } from '../../lib/materials/boxReach'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import BoxPhotoRefileStrip from '../materials/BoxPhotoRefileStrip'
 import { EmptyState } from '../EmptyState'
@@ -201,6 +203,10 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
   const lines = containerLines(movements)
   const now = new Date()
   const [view, setView] = useState<View>({ kind: 'containers' })
+  // A box's own address that names a box not among this job's (finding 991): once the job's boxes came back without
+  // it, the database is asked what this reader may be told of it. One word comes back and never the job.
+  const missingBoxId = jobId && load.loaded && view.kind !== 'containers' && !containers.some((c) => c.id === view.id) ? view.id : null
+  const boxAsk = useBoxReach(missingBoxId)
   // Opening a box reads the job again when its last read is more than a few seconds old (v2.7177): the number on a
   // line is about to be pressed against, and another phone may have changed it.
   const openBoxId = view.kind === 'container' ? view.id : null
@@ -832,9 +838,12 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
         </div>
       )
     }
+    // Gone, or on a job this reader is not on (finding 991): the words say which, and nothing of that job.
+    const missing = missingBoxWords(boxAsk)
     return (
-      <div style={{ display: 'grid', gap: '0.75rem' }}>
-        <p style={muted}>That container is not on this job any more.</p>
+      <div data-testid="on-site-box-missing" data-kind={missing.kind} style={{ display: 'grid', gap: '0.75rem' }}>
+        <p role="status" style={muted}>{missing.words}</p>
+        {missing.next ? <p style={{ ...muted, margin: 0 }}>{missing.next}</p> : null}
         <button type="button" style={btn} onClick={() => setView({ kind: 'containers' })}>Back to the containers</button>
       </div>
     )
