@@ -30,6 +30,7 @@ import {
   setRect,
   updateBox,
 } from '../../../lib/forms/formStudioState'
+import { publishAudienceOptions, publishStartOf } from '../../../lib/forms/formPublishStart'
 import { publishFormTemplate, replaceFormTemplatePdf, saveFormTemplate, type BookEntryLite, type FormTemplateRow } from '../../../lib/forms/formTemplateRepo'
 import { useHoldsUnsavedWork } from '../../../hooks/useHoldsUnsavedWork'
 import { useReloadDraft } from '../../../hooks/useReloadDraft'
@@ -145,8 +146,12 @@ export function FormStudioEditor({
 
   useEffect(() => {
     if (myEntry) {
-      setPublishPacket(myEntry.template_id)
-      setPublishDocName(myEntry.document_name)
+      // Every value of the library entry is read back (finding 998): the window used to open on sub with no date.
+      const start = publishStartOf(myEntry)
+      setPublishPacket(start.packet)
+      setPublishDocName(start.name)
+      if (start.audience) setPublishAudience(start.audience)
+      setPublishVersionDate(start.versionDate)
     }
   }, [myEntry])
 
@@ -623,15 +628,15 @@ export function FormStudioEditor({
             </label>
             <label style={{ fontSize: '0.75rem' }}>
               Audience
-              <select style={inp} value={publishAudience} onChange={(e) => setPublishAudience(e.target.value)}>
-                <option value="sub">sub</option>
-                <option value="staff">staff</option>
-                <option value="customer">customer</option>
+              <select style={inp} aria-label="Audience" value={publishAudience} onChange={(e) => setPublishAudience(e.target.value)}>
+                {publishAudienceOptions(publishAudience).map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
               </select>
             </label>
             <label style={{ fontSize: '0.75rem' }}>
               Version date (optional)
-              <input style={inp} type="date" value={publishVersionDate} onChange={(e) => setPublishVersionDate(e.target.value)} />
+              <input style={inp} type="date" aria-label="Version date" value={publishVersionDate} onChange={(e) => setPublishVersionDate(e.target.value)} />
             </label>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem', justifyContent: 'flex-end' }}>

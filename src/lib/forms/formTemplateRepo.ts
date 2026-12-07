@@ -149,7 +149,7 @@ export async function downloadTemplatePdf(path: string): Promise<ArrayBuffer> {
   return await data.arrayBuffer()
 }
 
-export type BookEntryLite = { id: string; template_id: string; document_name: string; sequence_order: number; form_template_id?: string | null }
+export type BookEntryLite = { id: string; template_id: string; document_name: string; sequence_order: number; form_template_id?: string | null; /** Read back by the Publish window (finding 998). */ audience?: string | null; book_version_date?: string | null }
 
 /**
  * Publish: mark the template published and create (or move / rename) its Book
