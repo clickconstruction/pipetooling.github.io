@@ -191,7 +191,11 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
   // A lien with nothing open and no payment is on the money too (#477, finding 810): it owes a payment row, not a sum.
   const owing = money.filter((r) => !r.step.noPayment)
   const none = money.length - owing.length
-  const stillOpen = owing.reduce((s, r) => s + r.open, 0)
+  // A row's `open` is what its job's bills owe, so two liens on one job carry the same sum. The job is counted once,
+  // as the place's own line and the bank's check already count it (finding 1004).
+  const openByJob = new Map<string, number>()
+  for (const r of owing) openByJob.set(r.jobId, r.open)
+  const stillOpen = [...openByJob.values()].reduce((s, o) => s + o, 0)
   const openWords = owing.length === n ? `${val('money', moneyWords(stillOpen))} is still open on the ${n === 1 ? 'lien’s' : 'liens’'} bills.` : `${val('money', moneyWords(stillOpen))} is still open on ${count(owing.length)} of ${count(n)} liens’ bills.`
   const noneWords = none === n ? PAYOFF_CARD_WORDS.noPayment : `No payment is recorded on ${count(none)} of ${count(n)} liens’ jobs.`
   const s1: PayoffStop = money.length

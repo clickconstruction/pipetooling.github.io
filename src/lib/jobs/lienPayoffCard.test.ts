@@ -75,6 +75,23 @@ describe('lienPayoffCard, the five stops', () => {
     expect(c.due).toBeNull()
   })
 
+  it('counts a job’s open money once when two liens sit on the one job (finding 1004)', () => {
+    // Two liens on j1, one bill of 100: the job owes 100 in all, not 100 for each lien.
+    const twoOnOne = {
+      affidavits: [
+        { id: 'a1', job_id: 'j1', amount: 100, county: 'Travis', recording_number: '2026-0412207', filed_at: '2026-11-09', fields: {} },
+        { id: 'a2', job_id: 'j1', amount: 100, county: 'Travis', recording_number: '2026-0412208', filed_at: '2026-11-10', fields: {} },
+      ],
+      openByJob: { j1: 100 },
+    }
+    const c = card(twoOnOne)
+    expect(plainSentence(c.stops[0]!.say)).toBe('$100.00 is still open on the liens’ bills.')
+    expect(plainSentence(c.line)).toBe('$100.00 is still open here. Record it on each bill, or type one check.')
+    // A third lien on another job adds that job's money once.
+    const mixed = card({ affidavits: [...twoOnOne.affidavits, { id: 'a3', job_id: 'j2', amount: 5160.5, county: 'Travis', recording_number: '2026-0412209', filed_at: '2026-11-11', fields: {} }], openByJob: { j1: 100, j2: 5160.5 } })
+    expect(plainSentence(mixed.stops[0]!.say)).toBe('$5,260.50 is still open on the liens’ bills.')
+  })
+
   it('counts the liens still owing when one is paid', () => {
     const c = card({ openByJob: { j1: 0, j2: 5160.5 }, paymentsByJob: { j1: [paid(7420)] }, bank: [CLEARED] })
     expect(c.stops[0]!.state).toBe('now')
