@@ -239,7 +239,7 @@ Walked by `walking-2` on a ZZ Test job of its own, on the live build at v2.9399,
 Walked by `walking-3` on a ZZ Test job of its own with two filed liens, on the live build, and the job deleted after.
 
 - Finding 985: a payment was recorded, a release was saved on one lien, and the payment was taken off. The lien's own tab held the release, as v2.9222 built it. Payoffs still said to sign it and record it, the place's line counted the lien as paid, and the Board kept its chip in **Paid awaiting release**.
-- The person answered it on 2026-12-07 (UTC), question 5 below. Mended as v2.9423: Payoffs, the place's line, the Board's chip and the day's run read one rule with the tab. Read on prod first: no lien on file moved. Waiting to merge when this was written.
+- The person answered it on 2026-12-07 (UTC), question 5 below. Mended as v2.9423, on main and live: Payoffs, the place’s line, the Board’s chip and the day’s run read one rule with the tab. Read on prod first: no lien on file moved. Its look needs a payment recorded and taken off, so it is owed on the person’s own line.
 
 ## Questions for the person (run 24)
 
