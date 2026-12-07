@@ -97,11 +97,17 @@ export function SessionBidLabels({
   day,
   personName,
   noBidDoor = false,
+  labelsOnly = false,
 }: {
   day: SessionBidDay
   personName: string | null
   /** Leaves *Open the bid* out of a pressed label's box: for a window with edits a move to Bids would drop. */
   noBidDoor?: boolean
+  /**
+   * The labels and their press alone, with no sentence, bar or typed note (punch list #488): for the Pending window
+   * of People → Hours, which is narrow and says a session's note in its own place. It draws nothing with no label.
+   */
+  labelsOnly?: boolean
 }) {
   const [all, setAll] = useState(false)
   const [openBid, setOpenBid] = useState<string | null>(null)
@@ -110,16 +116,19 @@ export function SessionBidLabels({
   const more = bidDayMoreLabel(labels.length, all)
   const open = shown.find((l) => l.bidId === openBid) ?? null
   const first = (personName ?? '').trim().split(/\s+/)[0] ?? ''
+  if (labelsOnly && labels.length === 0) return null
 
   return (
     <div data-session-bid-labels>
       {day.labels ? (
         <>
-          <div style={{ fontSize: '0.8125rem' }}>
-            <ValueSentence text={day.labels.sentence} />
-          </div>
-          {day.labels.bar ? <DayBar bar={day.labels.bar} /> : null}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
+          {labelsOnly ? null : (
+            <div style={{ fontSize: '0.8125rem' }}>
+              <ValueSentence text={day.labels.sentence} />
+            </div>
+          )}
+          {day.labels.bar && !labelsOnly ? <DayBar bar={day.labels.bar} /> : null}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: labelsOnly ? 0 : 6 }}>
             {shown.map((l) => (
               <button
                 key={l.bidId}
@@ -177,7 +186,7 @@ export function SessionBidLabels({
           ) : null}
         </>
       ) : null}
-      {day.typedNote ? (
+      {labelsOnly ? null : day.typedNote ? (
         <div style={{ marginTop: day.labels ? 6 : 0, fontSize: '0.8125rem', whiteSpace: 'pre-line', overflowWrap: 'anywhere' }} data-typed-note>
           <span style={muted}>{first ? `${first} wrote:` : 'Typed at clock out:'}</span> {day.typedNote}
         </div>

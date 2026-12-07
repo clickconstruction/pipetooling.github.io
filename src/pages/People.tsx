@@ -167,6 +167,7 @@ import { describePendingElsewhereAlone } from '../lib/pendingElsewhereWords'
 import { companyWeekRangeAt } from '../utils/companyWeek'
 import { denverCalendarDayKey, formatWorkDateYmdWeekdayShortFriendly, localCalendarDayKey } from '../utils/dateUtils'
 import { PeopleHoursPendingCellPopover } from '../components/people/PeopleHoursPendingCellPopover'
+import { useSessionsBidDay } from '../hooks/useSessionsBidDay'
 import { PeopleHoursBulkApprovePendingModal } from '../components/people/PeopleHoursBulkApprovePendingModal'
 import { PeopleHoursApprovalsQueueModal } from '../components/people/PeopleHoursApprovalsQueueModal'
 import { PeopleHoursPhoneView, type HoursPhoneViewKey } from '../components/people/PeopleHoursPhoneView'
@@ -637,6 +638,11 @@ export default function People() {
     () => [...pendingApprovalClockSessions, ...approvedClockSessions],
     [pendingApprovalClockSessions, approvedClockSessions],
   )
+  // The bids of each day on People → Hours (punch list #488): one read for the Sessions list and the Pending window
+  // together, over the week's sessions of every status but rejected, since a person's whole day says which bid fell
+  // in which session.
+  const hoursBidDaySessions = useMemo(() => [...pendingClockSessions, ...approvedClockSessions], [pendingClockSessions, approvedClockSessions])
+  const hoursBidDayOf = useSessionsBidDay(hoursBidDaySessions, prefixMap)
   const alignHoursQueueCount = useMemo(
     () => buildAlignHoursQueue(alignHoursSessions).totalSessions,
     [alignHoursSessions],
@@ -2602,6 +2608,7 @@ export default function People() {
             reloadHours={() => loadPeopleHoursRef.current?.()}
             rejectedSectionOpen={rejectedSectionOpen}
             onToggleRejected={() => setRejectedSectionOpen((o) => !o)}
+            bidDayOf={hoursBidDayOf}
           />
           </>
           )}
@@ -2974,6 +2981,7 @@ export default function People() {
               pendingCellPopover.entry.workDate,
             )
           }
+          bidDayOf={hoursBidDayOf}
         />
       ) : null}
 
