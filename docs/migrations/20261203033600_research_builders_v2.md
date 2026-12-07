@@ -9,7 +9,7 @@ Permits, Builders: the dollars a name declared, and every city in one read ([v2.
 | Change | What it does |
 |---|---|
 | `p_cities text[]` in place of `p_city text` | One call reads one city or several. `mine` takes the permits whose city is `= ANY (p_cities)`, so each city is still read on `permits_city_kind_filed_idx`. Every later step already joined a plumbing permit to a building permit of its own city, so nothing else in the body knows how many cities were asked for. A name is one row over all of them. An empty list and a null read no rows. |
-| `declared numeric`, `declared_permits integer` | The sum of `permits.declared_value` over the name's commercial building permits in the window, and how many of them declare a value. Only a value over zero counts: a blank and a zero are no number. A name whose permits declare nothing reads `declared` null and `declared_permits` 0. |
+| `declared numeric`, `declared_permits integer` | The sum of `permits.declared_value` over the name's commercial building permits in the window, and how many of them declare a value. Only a value over zero counts: a blank and a zero are no number. A name whose permits declare nothing reads `declared` null and `declared_permits` 0. Since [`20261207192634`](./20261207192634_research_builders_job_dollars_once.md) one job's value written on several permits adds once. |
 | `cities text[]` | The cities the name's permits are in, each once, in order. |
 
 The sixteen columns `research_builders` returns come first, in its order, and the three new ones after. The order of the rows is the old one: most permits first, then the newest permit, then the key.
