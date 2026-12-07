@@ -618,14 +618,10 @@ Walked by `walking-2` on the live build, on a won ZZ Test bid and its job, with 
 - PR 4, rename and remove (v2.8831, v2.8841, v2.8848): passed. A rename in place reaches the list, the row and Drive's file name. **Remove** drops the photo with *It is in Drive's trash for 30 days* and **Undo**, and **Undo** brings it back. **Select** then **Remove 1 photo** removes the one picked.
 - Still owed: PR 8's walk on a real phone with no signal. The card stays open on that walk.
 
-## Questions for the person (run 24)
+## Run 24's question, answered
 
-**1. Should the J camera count what its window shows?**
+The owner answered on 2026-12-07: build the picks.
 
-Finding 980. On a won bid's row the J camera was grey and its title read *Job photos: none yet*, and the window it opens held 14 job photos. The count is the photos the app holds a row for. All 14 read *Added in Drive*: files with no row.
-
-- **Leave it for now, and count Drive's files once the read is changed for it.** *The pick.* Counting them needs the row's read changed, which is more than a mend.
-- Leave it for good, if the camera is meant to count only what the app itself took in.
+1. **The J camera's count (finding 980).** Left for now. It counts Drive's files once the row's read is changed for it, which is its own piece of work and is not started.
 
 **Two things seen and left.** In that Job photos window the 14 Drive-only tiles drew the camera placeholder and no picture, after 20 seconds as well, while the six bid photos drew. And **Undo** after a remove is the app's short toast, gone inside 17 seconds; a removed bid photo then has no other way back in the app.
-

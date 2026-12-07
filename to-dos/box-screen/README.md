@@ -307,13 +307,10 @@ Finding 970: a box opened by its own address, the one its label opens, said the 
 
 Finding 971, on the same ground: the Materials desk said no job had a container before its read was back. Mended as v2.9401, waiting to merge. Seen with the read held: no count, no empty words, no Drive folders card.
 
-## Questions for the person (run 24)
+## Run 24's question, answered
 
-**1. With the signal lost on a box's screen, should two failures show at once?**
+The owner answered on 2026-12-07: build the picks.
 
-With the read dropped, two red blocks stand on the screen. One is the line at the top of every screen, *Could not reach the app.*, whose **Retry** opens the page again. The other is the box screen's own, with the read's reason and a **Retry** that reads the boxes again. Every screen that draws its own failure has both.
-
-- **Leave it.** *The pick.* The two say different things: the top line is the app's health, the block is this read. Taking one away is a change to every screen, not to this one.
-- Hide a screen's own block while the top line is red, on every screen. One failure, one **Retry**. The page is then opened again where the read alone would have done.
+1. **Two failures at once with the signal lost.** Left as it is: the top line is the app's health and the block is this read.
 
 Seen in a headless browser with the read dropped, on the look branch of run 24. No picture kept in the repo.
