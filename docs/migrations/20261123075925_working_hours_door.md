@@ -41,3 +41,5 @@ Additive and idempotent: a second run finds the column, the two checks and the w
 ## Test
 
 `npm run test:pg:working-hours` applies every migration, runs this one twice more, and plays `supabase/tests/working_hours/10_door.sql`.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

@@ -25,3 +25,5 @@ The SQL bed `people-hours-recorded` (`scripts/pgtest-people-hours-recorded.sh`, 
 **No table is made**, so the fence calls are not needed; nothing here writes. `CREATE OR REPLACE VIEW` with the same six columns in the same order, so the file is safe to run twice.
 
 Apply order: either way round. The client reads the same columns from the old view and the new one. Push after the merge. No types regen and no dev-mcp catalog rebuild: the view's columns are unchanged.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

@@ -67,3 +67,5 @@ SELECT has_function_privilege('authenticated', 'public.mark_invoice_paid_from_st
 ```
 
 Then the next Stripe payment made in the evening reads on that day on the Dashboard's Money in bar.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).
