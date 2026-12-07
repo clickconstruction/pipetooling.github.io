@@ -116,19 +116,21 @@ export function PermitBuilderProfile({
   const { askFor, checkingId, checkFact } = useBuilderAskFor(row.key, name, undefined, readAgain)
 
   // Whether we ever called them, from the leads of this name. Undefined until read, null for a reader who may not read leads.
+  // A lead under a name a person folded in is the company's lead too.
+  const alsoKey = (row.folded ?? []).map((f) => f.name).join('\n')
   const [calls, setCalls] = useState<BuilderCalls | null | undefined>(undefined)
   const [callsError, setCallsError] = useState<string | null>(null)
   useEffect(() => {
     let live = true
     setCallsError(null)
-    loadBuilderCalls(name)
+    loadBuilderCalls(name, alsoKey === '' ? [] : alsoKey.split('\n'))
       .then((read) => live && setCalls(read))
       // A read after a saved call that fails keeps the line the page already drew.
       .catch((e) => live && setCallsError(formatErrorMessage(e)))
     return () => {
       live = false
     }
-  }, [name, tries, readAgain])
+  }, [name, alsoKey, tries, readAgain])
 
   const jobs = useMemo(() => (permits ? openJobs(permits, todayYmd) : []), [permits, todayYmd])
   // The row is Builders' own count, which reads history too: the plumbing permits the page does not hold come from it (finding 895).
