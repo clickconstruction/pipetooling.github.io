@@ -10,9 +10,16 @@
  * do not fit beside it they drop to a line of their own, at the right. On that line the group may shrink to the row,
  * and then the press goes under the chip. With room for everything, as at a desk, the row is the one line it was.
  *
- * Pure: the three style objects. `DashboardYourPeopleSection.tsx` draws them.
+ * **Remind is two things** (the owner's phone, 2026-12-07). What a thumb presses stands 44 px on a phone. What the eye
+ * sees is a 28 px pill beside the chip. They were one element, so the 44 px press drew its own border and fill: a
+ * tall box that covered the bottom of the task's line and hung over the row's bottom edge. Now the press itself draws
+ * nothing (`remindPressBox`), and a pill inside it carries the look (`remindPressLook`).
+ *
+ * Pure: the style objects. `DashboardYourPeopleSection.tsx` draws them.
  */
 import type { CSSProperties } from 'react'
+import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from './deadPress'
+import { thumbInLine } from './phonePress'
 
 /** The room a name keeps before the chip and Remind move to their own line: about a first name, a count and *open*. */
 export const YOUR_PEOPLE_NAME_ROOM = '9rem'
@@ -42,4 +49,47 @@ export const YOUR_PEOPLE_ACTS: CSSProperties = {
   marginLeft: 'auto',
   flexWrap: 'wrap',
   justifyContent: 'flex-end',
+}
+
+/** How tall **Remind** is drawn, on a phone and at a desk: a little over the chip beside it, so it reads as the press. */
+export const REMIND_DRAWN = 28
+
+/**
+ * What a thumb or a pointer presses. It has no border and no fill, so nothing shows of it. On a phone it stands a
+ * thumb tall, and its margin gives back what it grew by, so the line it sits in is as tall as the pill.
+ */
+export function remindPressBox({ phone, dead }: { phone: boolean; dead: boolean }): CSSProperties {
+  return {
+    flex: 'none',
+    display: 'inline-flex',
+    alignItems: 'center',
+    padding: 0,
+    border: 'none',
+    background: 'none',
+    borderRadius: 999,
+    fontFamily: 'inherit',
+    cursor: dead ? 'not-allowed' : 'pointer',
+    ...(phone ? thumbInLine(REMIND_DRAWN) : {}),
+  }
+}
+
+/** What the eye sees: a pill as round as the chip. While a reminder is on its way every pill is dead, and says so. */
+export function remindPressLook({ dead }: { dead: boolean }): CSSProperties {
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '0.3rem',
+    boxSizing: 'border-box',
+    height: REMIND_DRAWN,
+    padding: '0 0.7rem',
+    borderRadius: 999,
+    border: `1px solid ${dead ? 'var(--border)' : 'var(--border-strong)'}`,
+    background: dead ? DEAD_PRESS_FILL : 'var(--surface)',
+    color: dead ? DEAD_PRESS_TEXT : 'var(--text-700)',
+    fontSize: '0.78rem',
+    fontWeight: 600,
+    lineHeight: 1,
+    whiteSpace: 'nowrap',
+  }
 }
