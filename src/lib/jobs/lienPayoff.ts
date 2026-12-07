@@ -506,7 +506,11 @@ export function lienPayoffPlaceHeadline(rows: ReadonlyArray<LienPayoffRow>): str
     // A lien with nothing open and no payment is on the money too (#477, finding 810): no sum pays it off.
     const owing = money.filter((r) => !r.step.noPayment)
     const none = money.length - owing.length
-    const sum = owing.reduce((s, r) => s + r.open, 0)
+    // A job's open amount is counted once, however many of its liens are here (card #479's question of run 24), as
+    // `lienPlaceCheck` already counts it.
+    const openByJob = new Map<string, number>()
+    for (const r of owing) openByJob.set(r.jobId, r.open)
+    const sum = [...openByJob.values()].reduce((s, n) => s + n, 0)
     const paid = owed + county + bank
     const rest = paid > 0 ? ` ${val('count', String(paid))} more ${paid === 1 ? 'is' : 'are'} paid.` : ''
     if (owing.length === 0) return `${val('count', String(none))} ${lien(none)} on record here. No payment is recorded.${rest}`
