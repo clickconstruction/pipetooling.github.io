@@ -14,6 +14,8 @@ import {
   listArchivedPeople,
   inviteHire,
   createHireLogin,
+  HIRE_LINK_WORDS,
+  INVITE_LINK_MISSING,
   saveSalaryTemplate,
   upsertPayConfigRow,
   type HireInput,
@@ -75,6 +77,9 @@ export function HirePersonModal({
   const [results, setResults] = useState<Partial<Record<HireStepId, StepState>>>({})
   const [context, setContext] = useState<{ userId: string | null; personId: string | null; wrote: boolean }>({ userId: null, personId: null, wrote: false })
   const [collision, setCollision] = useState<string | null>(null)
+  // Finding 988 (v2.9424): the link of a login made with no email, held for this window alone and never stored.
+  const [inviteLink, setInviteLink] = useState<string | null>(null)
+  const [linkNote, setLinkNote] = useState<string | null>(null)
   // Bring back (punch list #256 PR 4, v2.6525): the archived people the name and the email are checked against as
   // they are typed. A match stops the form and offers their desk's Bring back window; "This is someone else" lets it
   // go on, and the Hire press then still refuses an exact archived name, since pay is keyed by name.
@@ -137,7 +142,13 @@ export function HirePersonModal({
                 startInTraining: input.startInTraining,
                 startDate: input.startDate,
                 redirectTo: new URL('accept-invite', window.location.href).href,
+                linkOnly: input.signInBy === 'link',
               })
+        if (input.signInBy === 'link') {
+          const link = 'inviteLink' in r && typeof r.inviteLink === 'string' ? r.inviteLink : null
+          setInviteLink(link)
+          setLinkNote(link ? null : INVITE_LINK_MISSING)
+        }
         let personId = r.personId
         // A function deployed before v2.3701 answers without the roster row: make it here, linked.
         if (!personId) personId = await createRosterRow(supabase, { masterUserId: authUserId, kind: input.kind, name, email: input.email, accountUserId: r.userId, startDate: input.startDate })
@@ -228,6 +239,16 @@ export function HirePersonModal({
     onClose()
   }
 
+  async function copyInviteLink() {
+    if (!inviteLink) return
+    try {
+      await navigator.clipboard.writeText(inviteLink)
+      setLinkNote(HIRE_LINK_WORDS.copied)
+    } catch {
+      setLinkNote(HIRE_LINK_WORDS.copyFailed)
+    }
+  }
+
   const nameField = input.name.trim()
   const kindOptions: PersonKind[] = KINDS
 
@@ -306,10 +327,13 @@ export function HirePersonModal({
                   <legend style={{ padding: 0, color: 'var(--text-muted)' }}>How they sign in</legend>
                   <span style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-                      <input type="radio" name="hire-sign-in" checked={input.signInBy !== 'password'} onChange={() => set('signInBy', 'email')} /> Email them a link
+                      <input type="radio" name="hire-sign-in" checked={input.signInBy !== 'password' && input.signInBy !== 'link'} onChange={() => set('signInBy', 'email')} /> Email them a link
                     </label>
                     <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
                       <input type="radio" name="hire-sign-in" checked={input.signInBy === 'password'} onChange={() => set('signInBy', 'password')} /> Set a password now
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                      <input type="radio" name="hire-sign-in" checked={input.signInBy === 'link'} onChange={() => set('signInBy', 'link')} /> {HIRE_LINK_WORDS.choice}
                     </label>
                   </span>
                   {input.signInBy === 'password' ? (
@@ -325,6 +349,7 @@ export function HirePersonModal({
                       <span style={{ gridColumn: '1 / -1', color: 'var(--text-muted)', fontSize: '0.75rem' }}>No email goes out. Give them the password in person or by phone.</span>
                     </span>
                   ) : null}
+                  {input.signInBy === 'link' ? <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{HIRE_LINK_WORDS.hint}</span> : null}
                 </fieldset>
               ) : null}
 
@@ -428,6 +453,23 @@ export function HirePersonModal({
                 </div>
               )
             })}
+            {inviteLink ? (
+              <div style={{ display: 'grid', gap: '0.3rem', padding: '0.5rem 0' }}>
+                <div style={{ fontWeight: 700, color: 'var(--text-700)' }}>{HIRE_LINK_WORDS.title}</div>
+                <span style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem', alignItems: 'center' }}>
+                  <input type="text" readOnly value={inviteLink} aria-label={HIRE_LINK_WORDS.title} onFocus={(e) => e.currentTarget.select()} style={{ fontSize: '0.8125rem', padding: '0.3rem 0.5rem', fontFamily: 'inherit' }} />
+                  <button type="button" style={BTN} onClick={() => void copyInviteLink()}>
+                    {HIRE_LINK_WORDS.copy}
+                  </button>
+                </span>
+                <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>{HIRE_LINK_WORDS.after(input.name)}</span>
+              </div>
+            ) : null}
+            {linkNote ? (
+              <span role="status" style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>
+                {linkNote}
+              </span>
+            ) : null}
             <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>Each step is its own write; one that fails stops the run and can be retried without redoing the others. Vehicle, housing and the office rate live on their desk.</span>
           </div>
         </div>

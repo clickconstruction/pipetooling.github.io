@@ -194,3 +194,28 @@ describe('invite-user, when the invite email does not go', () => {
     expect(db.log.filter((l) => l.includes(':rpc:'))).toEqual([])
   })
 })
+
+describe('invite-user, asked for the link and no email (finding 988)', () => {
+  it('makes the login and the person, sends no mail, and hands the link back', async () => {
+    const { status, json } = await invite({ send_email: false })
+    expect(status).toBe(200)
+    expect(json).toMatchObject({ success: true, sent: false, invite_link: 'https://clicktooling.com/accept-invite#zz-test-link', user_id: NEW_ID })
+    expect(json.message).toBe('Login made for zz-test-hire@example.com. No email was sent.')
+    expect(mails).toEqual([])
+    // Nothing is taken back: the login and the person stand.
+    expect(db.log).toEqual(['admin:generateLink', 'admin:upsert:users', 'admin:insert:people'])
+  })
+
+  it('refuses a send_email that is not true or false, before anything is made', async () => {
+    const { status, json } = await invite({ send_email: 'no' })
+    expect(status).toBe(400)
+    expect(json.error).toBe('send_email must be true or false')
+    expect(db.log).toEqual([])
+  })
+
+  it('still mails the link when send_email is true, and never hands it back', async () => {
+    const { json } = await invite({ send_email: true })
+    expect(mails).toEqual(['https://api.resend.com/emails'])
+    expect(json.invite_link).toBeUndefined()
+  })
+})
