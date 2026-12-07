@@ -124,7 +124,7 @@ On your Dashboard, **Needs you** is one line. The line says how many things wait
 
 Tap the line to open the **Inbox** tab. The whole list is there.
 
-In the **Inbox** tab the list opens on **Walk the list**. You see one thing at a time, with its press. Tap **Skip for now** to see the next one.
+In the **Inbox** tab the list opens on **Walk the list**. You see one thing at a time, with its press. Swipe the card left to see the next one. Tap **Skip for now** to set a card aside for later.
 
 Tap **Cards** to see every line at once. The phone keeps your pick.
 
