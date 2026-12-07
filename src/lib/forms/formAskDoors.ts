@@ -1,7 +1,8 @@
 /**
  * The other doors that send a form (punch list #452): which form a send fills in ahead, and what a door knows of who
  * it goes to. **Send a paper** to an outside company was the first door (`usePaperAsk`). A roster person's own paper,
- * from People → Contracts and from Send a paper's person step, is the second.
+ * from People → Contracts and from Send a paper's person step, is the second. A site's **Ask every outside company on
+ * this site…** is the third: it has no window for one company, so it fills in what is known and shows no list.
  *
  * Pure: no React, no supabase. The reads are `formSeedIo.ts`; the list's lines are `formAsk.ts`.
  */
@@ -31,11 +32,42 @@ export function askFormOfSend(input: { again: boolean; plan: QuickSendPlan | nul
   return row.form_template_id || formOfEntry(row.applied_contract_template_document_id)
 }
 
+/** A trade company a sub works for, as far as a form is filled from it. */
+export type PersonCompanyFacts = { name?: string | null; address?: string | null; phone?: string | null; email?: string | null }
+
 /**
- * What the roster says of a person, as the facts a form is filled from. A person's row keeps a phone and an email. It
- * keeps no company and no mailing address, so a legal name, a company and an address start empty for the office to fill.
+ * What the roster says of a person, as the facts a form is filled from. A person's row keeps a phone and an email. A
+ * sub who is kept with a trade company signs for it, so that company's name and address are known too, and its phone
+ * and email stand in where the person's row has none. A person with no company leaves a legal name, a company and an
+ * address empty for the office to fill.
  */
-export function personRecordFacts(person: { phone?: string | null; email?: string | null } | null): Pick<PartyFacts, 'partyName' | 'partyAddress' | 'partyPhone' | 'partyEmail'> {
+export function personRecordFacts(
+  person: { phone?: string | null; email?: string | null } | null,
+  company: PersonCompanyFacts | null = null,
+): Pick<PartyFacts, 'partyName' | 'partyAddress' | 'partyPhone' | 'partyEmail'> {
   const word = (s: string | null | undefined) => (s ?? '').trim() || null
-  return { partyName: null, partyAddress: null, partyPhone: word(person?.phone), partyEmail: word(person?.email) }
+  return { partyName: word(company?.name), partyAddress: word(company?.address), partyPhone: word(person?.phone) ?? word(company?.phone), partyEmail: word(person?.email) ?? word(company?.email) }
+}
+
+/**
+ * What a site's ask knows of one company when its paper is a form: the company's own record and who signs for it.
+ * Nothing comes from the site, so a link that goes astray says nothing about the place. The ask types no title.
+ */
+export function siteAskFacts(
+  company: { name: string; signer: { name: string; email: string } | null },
+  record: Pick<PartyFacts, 'partyName' | 'partyAddress' | 'partyPhone' | 'partyEmail'> | null,
+): PartyFacts {
+  const name = company.name.trim()
+  const signer = (company.signer?.name ?? '').trim()
+  return {
+    partyName: record?.partyName ?? (name || null),
+    partyAddress: record?.partyAddress ?? null,
+    partyPhone: record?.partyPhone ?? null,
+    partyEmail: record?.partyEmail ?? null,
+    signerName: signer || null,
+    signerTitle: null,
+    signerEmail: (company.signer?.email ?? '').trim() || null,
+    // A sub with no company is listed under their own name: they sign for themselves, and no business is named.
+    signingFor: name && name.toLowerCase() !== signer.toLowerCase() ? name : null,
+  }
 }

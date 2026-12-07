@@ -26,7 +26,7 @@ vi.mock('../supabase', () => ({
   },
 }))
 
-import { readPartyRecordFacts, readSentValues, writeSeedValues } from './formSeedIo'
+import { readPartyRecordFacts, readPersonRecordFacts, readSentValues, writeSeedValues } from './formSeedIo'
 
 beforeEach(() => {
   db.row = { status: 'unsent', form_values: null }
@@ -105,5 +105,13 @@ describe('readSentValues', () => {
     expect(await readSentValues('d1')).toBeNull()
     db.row = null
     expect(await readSentValues('d1')).toBeNull()
+  })
+})
+
+describe('readPersonRecordFacts', () => {
+  it('answers the person’s own phone and email when the company they are kept with does not read', async () => {
+    // The fake database here cannot answer the company read at all: the person's facts still come back.
+    db.house = { phone: '512-555-0142', email: 'ray@example.com' }
+    expect(await readPersonRecordFacts('p1')).toEqual({ partyName: null, partyAddress: null, partyPhone: '512-555-0142', partyEmail: 'ray@example.com' })
   })
 })

@@ -17,6 +17,10 @@ import type { PlaceAnswer } from './lookAlikes'
 import { paperSiteColumns, personSitePlan, rowsForSite, type PaperSite } from './paperSite'
 import type { SiteCompany, SiteCompanySeen, SiteOtherPaper } from './siteCompanies'
 import { readSiteCompanies, type SiteReach } from './siteCompaniesIo'
+import { askCovers, askValues, type AskDoor } from '../forms/formAsk'
+import { askFormOfSend, siteAskFacts } from '../forms/formAskDoors'
+import type { PartyFacts } from '../forms/formDetails'
+import { readFormSchema, readPartyRecordFacts, readPersonRecordFacts, writeSeedValues } from '../forms/formSeedIo'
 
 export type SiteAskInput = { company: SiteCompany; documentName: string; site: PaperSite; book: AgreementsSendBook; answers: ReadonlyArray<PlaceAnswer> }
 
@@ -42,6 +46,31 @@ const recordOf = (c: SiteCompany): { table: 'supply_houses' | 'customers'; id: s
 /** The list a company is kept in, for its contacts: a supply house, the GC as a customer, a trade company. A sub is a person. */
 const businessOf = (c: SiteCompany): { table: 'supply_houses' | 'customers' | 'gc_companies'; id: string } | null =>
   c.kind === 'supply_house' ? { table: 'supply_houses', id: c.id } : c.kind === 'gc' ? { table: 'customers', id: c.id } : c.kind === 'trade' ? { table: 'gc_companies', id: c.id } : null
+
+/**
+ * Fill a form in ahead for one company (punch list #452, the third door): after its row is there and before its email
+ * goes, as Send a paper does for one company. Only a paper that has never gone out is filled. It never throws: a form
+ * or a record that does not read, or a row that refuses the values, leaves the paper to go with nothing filled in.
+ */
+async function fillAhead(documentId: string, formTemplateId: string | null, facts: () => Promise<PartyFacts>, door: AskDoor = {}): Promise<void> {
+  if (!formTemplateId) return
+  try {
+    const schema = await readFormSchema(formTemplateId)
+    if (!schema) return
+    await writeSeedValues(documentId, askValues(schema, await facts(), {}, door), askCovers(schema, door))
+  } catch {
+    /* the paper goes as it is */
+  }
+}
+
+/** A record's facts, or none when it does not read: the company's name and its signer are still known. */
+async function recordFacts(read: () => ReturnType<typeof readPartyRecordFacts>): Promise<Awaited<ReturnType<typeof readPartyRecordFacts>> | null> {
+  try {
+    return await read()
+  } catch {
+    return null
+  }
+}
 
 export const supabaseSiteAskIo: SiteAskIo = {
   readBook: () => readAgreementsSendBook(),
@@ -75,10 +104,12 @@ export const supabaseSiteAskIo: SiteAskIo = {
     if (!signer) throw new Error('Nobody to sign is on file.')
     if (company.kind === 'sub') {
       // A sub signs their own paper, with the site named on it. The send fills who they sign for from their company.
-      const { plan, signed } = personSitePlan({ documentName, personName: signer.name, book: book.book, personDocuments: book.personDocuments, site, answers })
+      const { plan, signed, existing } = personSitePlan({ documentName, personName: signer.name, book: book.book, personDocuments: book.personDocuments, site, answers })
       if (signed) throw new Error(`${signer.name} signed ${documentName} for this site already.`)
       if (plan.kind === 'no-content') throw new Error(quickSendNoContentWords(documentName))
       const id = quickSendPlanWrites(plan) ? await materializeQuickSendRow({ personName: signer.name, documentName, plan, site: paperSiteColumns(site, false) }) : plan.docId
+      // A sub's own form: the roster fills its own lines when the page opens, and their trade company is what else is known.
+      await fillAhead(id, askFormOfSend({ again: existing?.status === 'sent', plan, row: existing, book: book.book }), async () => siteAskFacts(company, await recordFacts(() => readPersonRecordFacts(company.id))), { roster: true })
       await sendPersonPaperForSignature({ documentId: id, mode: 'email', signerEmail: signer.email, signerName: signer.name, signerTitle: '' })
       return
     }
@@ -91,6 +122,9 @@ export const supabaseSiteAskIo: SiteAskIo = {
     const plan = quickSendPlan({ existing, source })
     if (plan.kind === 'no-content') throw new Error(quickSendNoContentWords(documentName))
     const documentId = quickSendPlanWrites(plan) ? await materializeQuickSendRow({ personName: storedName, documentName, plan, party: { contactId, name: company.name }, site: paperSiteColumns(site, false) }) : plan.docId
+    // A form is filled in ahead from the company's own record and its signer, never from the site.
+    const business = businessOf(company)
+    await fillAhead(documentId, askFormOfSend({ again: existing?.status === 'sent', plan, row: existing, book: book.book }), async () => siteAskFacts(company, business ? await recordFacts(() => readPartyRecordFacts(business)) : null))
     await sendPersonPaperForSignature({ documentId, mode: 'email', signerEmail: signer.email, signerName: signer.name, signerTitle: '', signingFor: company.name })
   },
 }

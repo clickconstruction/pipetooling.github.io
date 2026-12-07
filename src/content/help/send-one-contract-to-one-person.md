@@ -115,7 +115,7 @@ A person on the roster gets the same list, for a form that asks about them or th
 
 Some lines then say the roster fills them. Those are their name, their phone and their email. The roster fills each one when they open the paper.
 
-The roster keeps no company and no mailing address for a person. Press {{button:outline|Fill it in}} on those lines to type what you know.
+A sub who is kept with a trade company starts with that company's name and address. Anyone else starts those lines empty. Press {{button:outline|Fill it in}} on a line to type what you know.
 
 ## What the email looks like
 
