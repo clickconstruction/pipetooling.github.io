@@ -195,6 +195,14 @@ describe('a door lands where its words say (finding 873)', () => {
     expect(retainageDeskStanding(false, { on_desk: null, why_off: 'something_new' })).toEqual({ onDesk: false, whyOff: null })
   })
 
+  it('a job the desk leaves out for this viewer has no desk door, whatever the database says (finding 1002)', () => {
+    // A ZZ test job, for everyone but a dev who switched them on: the database's yes does not know the switch.
+    expect(retainageDeskStanding(false, { on_desk: true, why_off: null }, true)).toEqual({ onDesk: false, whyOff: null })
+    expect(retainageDeskStanding(false, { on_desk: false, why_off: 'past_window' }, true)).toEqual({ onDesk: false, whyOff: null })
+    // Opened from the desk's own row, the desk is showing the job.
+    expect(retainageDeskStanding(true, null, true)).toEqual({ onDesk: true, whyOff: null })
+  })
+
   it('every door’s words are held to the plain-words rules, and each key has a landing', () => {
     for (const w of [LIEN_RETAINAGE_TAB_NO_GC, LIEN_RETAINAGE_TAB_NO_HELD, LIEN_RETAINAGE_TAB_UNCOLLECTIBLE]) {
       for (const sentence of w.split(/(?<=\.)\s+/)) expect(sentence.split(/\s+/).length).toBeLessThanOrEqual(20)

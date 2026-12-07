@@ -239,8 +239,18 @@ const WHY_OFF: ReadonlyArray<LienRetainageWhyOff> = ['no_gc', 'no_retainage', 'u
  * row the window knows without asking. Otherwise the answer is the database's for this one job, and anything short of
  * a row that says yes is no: the read not landed, a read that failed, no row for a person outside the office.
  */
-export function retainageDeskStanding(fromDeskRow: boolean, row: StandingRow | null | undefined): { onDesk: boolean; whyOff: LienRetainageWhyOff | null } {
+export function retainageDeskStanding(
+  fromDeskRow: boolean,
+  row: StandingRow | null | undefined,
+  /**
+   * The desk leaves this job out for this viewer whatever the database says of it (finding 1002): a ZZ test job, for
+   * everyone but a dev who switched them on. The database's yes knows nothing of that switch, so the door it drew led
+   * to a desk that sent the viewer back to the window.
+   */
+  deskHidesJob = false,
+): { onDesk: boolean; whyOff: LienRetainageWhyOff | null } {
   if (fromDeskRow) return { onDesk: true, whyOff: null }
+  if (deskHidesJob) return { onDesk: false, whyOff: null }
   if (!row) return { onDesk: false, whyOff: null }
   if (row.on_desk === true) return { onDesk: true, whyOff: null }
   const why = WHY_OFF.find((w) => w === row.why_off) ?? null
