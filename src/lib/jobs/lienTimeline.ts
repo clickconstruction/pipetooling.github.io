@@ -763,6 +763,15 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
   } else if (filedAt && !input.affidavit?.servedAt) {
     const s = steps.find((x) => x.kind === 'serve')!
     next = { kind: 'serve', words: `Serve the filed affidavit — ${s.state === 'missed' ? 'overdue' : `by ${s.dateWords}`}.`, aside: 'A copy to the owner and the GC within five days of filing (§ 53.055).', date: s.date, daysLeft: s.daysLeft, tone: s.state === 'missed' || (s.daysLeft ?? 9) <= 2 ? 'red' : 'amber' }
+  } else if (earliestOpen && !input.noticeState && lienNoticeOpensOn(earliestOpen.key) > todayYmd) {
+    // The month is still running (finding 1011): its notice opens on the 1st of the next month, and the desk lists
+    // the job from that day. The path read *Draft the Dec notice* with a press to a list that had no row for it.
+    // A retainage notice that is due leads instead, since its list holds the job now.
+    const opens = `The ${monthsPhrase(openKeys)} notice opens ${lienDateWords(lienNoticeOpensOn(earliestOpen.key), todayYmd)}.`
+    const r = steps.find((x) => x.kind === 'retainage' && x.state === 'due')
+    next = r
+      ? { kind: 'retainage', words: `Send the § 53.057 retainage notice — ${daysWords(r.daysLeft)}.`, aside: opens, date: r.date, daysLeft: r.daysLeft, tone: (r.daysLeft ?? 99) <= 7 ? 'red' : 'amber' }
+      : { kind: 'none', words: 'Nothing due yet.', aside: `${opens} Mail it by ${lienDateWords(earliestOpen.deadline, todayYmd)}.`, date: earliestOpen.deadline, daysLeft: days(todayYmd, earliestOpen.deadline), tone: 'quiet' }
   } else if (earliestOpen) {
     const left = days(todayYmd, earliestOpen.deadline)
     const verb = noticeVerb(input.noticeState)
