@@ -37,3 +37,5 @@ No table changes. Two new trigger functions and two new triggers. No existing fu
 `bash scripts/db-push.sh` from a checkout level with `origin/main`, right after the PR merges. Idempotent: `CREATE OR REPLACE`, and each trigger is dropped if it exists before it is made.
 
 **Undo:** `DROP TRIGGER drop_payment_made_email_ad ON public.jobs_ledger_payments; DROP TRIGGER drop_paid_job_email_au ON public.jobs_ledger;` in a new migration. The sender's check stands without them.
+
+**Applied.** On prod on 2026-12-07, pushed after its merge (#10951): the dev seat's `check_migration_ledger` read 1,566 applied at 05:53 UTC, with this file the newest.

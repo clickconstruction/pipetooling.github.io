@@ -5,7 +5,7 @@ file: EDGE_FUNCTIONS.md
 type: API Reference
 purpose: Complete API documentation for all 206 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
-last_updated: 2026-12-04
+last_updated: 2026-12-07
 estimated_read_time: 20-25 minutes
 difficulty: Intermediate
 
@@ -5013,6 +5013,8 @@ Per-recipient **`activity_scope`** + **`crew_filter`** + **`include_costs`** (fr
 
 ### paid-job-email
 
+> **v2.9421 — the sender checks first** (finding 986): `runDispatch` reads one payload per job with a paid row and judges every `paid_in_full` and `payment` row with `paidQueueRowSkip` ([`_shared/paidJobEmailSkip.ts`](../supabase/functions/_shared/paidJobEmailSkip.ts), tests in `src/lib/paidJobEmailSkip.test.ts`) before the same-job collapse. A `paid_in_full` row is skipped when the job no longer reads `paid`, and a `payment` row when the job holds no payment or its newest payment is more than five seconds older than the row. A skipped row is stamped as the queue's other skips are (`sent_at` now, the reason in `error`) and mails nobody, a payload or a time that cannot be read mails as before, and the cron's answer gains `skipped`. Since v2.9422 the queue drops such rows itself when a job's last payment is removed or the job leaves `paid` (two triggers, [`20261207034500`](./migrations/20261207034500_removed_payment_drops_paid_emails.md)).
+
 > **v2.6217 — the Ready to Bill push through each person's hours** (punch list #141 PR 5): `sendReadyToBillPush` goes through [`_shared/pushHoursSend.ts`](../supabase/functions/_shared/pushHoursSend.ts): the people on are pushed through `_shared/webPushSend.ts`, and a person outside their **Push me** hours gets a `notification_history` row with `channel = 'held'` and no push, never pushed later (the Dashboard's **While you were off** line names it by its `template_type`); the held row's `template_type` is `ready_to_bill` with the summary body, so no dollars sit in the history for a summary-tier role, and still no `push` row is written for the people reached. The gear's `test_push` skips the hours: the person pressed it to see a push. The email pick is unchanged. **Redeploy** once merged.
 
 > **v2.4173 — the renderers are kernels**: `render.ts` and `readyToBillRender.ts` re-export [`_shared/paidJobEmail.ts`](../supabase/functions/_shared/paidJobEmail.ts) and [`_shared/readyToBillEmail.ts`](../supabase/functions/_shared/readyToBillEmail.ts) (moved verbatim), so Settings → What the team sees renders both emails on sample data (punch list #60, lift 7 of 14). Redeploy after merge.
@@ -5035,7 +5037,7 @@ Per-recipient **`activity_scope`** + **`crew_filter`** + **`include_costs`** (fr
 - `{ "mode": "send_to", "job_id": "<uuid>", "recipient_user_id": "<uuid>" }` (v2.970) — same role gate; sends the **real** email (no `[TEST]`) to the chosen **active** user; the **recipient's role** picks detailed vs sterilized, and both variants carry a *"Sent manually by {sender}"* footer. Driven by the Job Detail ✉ modal.
 - cron (no `mode` or `{ "mode": "dispatch" }`) — **`X-Cron-Secret`** (or body `cron_secret`) must equal **`CRON_SECRET`**. Loads pending queue rows (`sent_at IS NULL`, `attempts < 5`, limit 20); per row fetches the payload, loads recipients from `app_settings` key **`paid_job_email_recipients_v1`** (JSON array of user ids) joined to non-archived `users`, sends detailed vs summary by role, stamps `sent_at` on success or bumps `error`/`attempts`. **Empty recipient list stamps `sent_at` with `no recipients configured`** so rows never retry forever. Since v2.9421 (finding 986) each paid row is judged first on the payload it already loads (`judgePaidQueueRows` in [`_shared/paidJobEmailSkip.ts`](../supabase/functions/_shared/paidJobEmailSkip.ts)), before the same-job collapse: a `paid_in_full` row whose job no longer reads `paid`, a `payment` row whose job holds no payment, and a `payment` row whose job's newest payment is older than the row are stamped `sent_at` with a `skipped: …` reason and mail nobody, so a payment taken off inside the timer's wait sends nothing; the answer counts them as `skipped`.
 
-**Success (cron)**: `{ "ok": true, "processed": n, "sent": k, "errors": [] }`
+**Success (cron)**: `{ "ok": true, "processed": n, "sent": k, "skipped": s, "errors": [] }` (`skipped` since v2.9421)
 
 **Verify JWT**: `false` in `supabase/config.toml` (in-function JWT/role or cron-secret validation).
 
