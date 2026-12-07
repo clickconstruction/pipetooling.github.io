@@ -54,6 +54,6 @@ The owner and a dev: one `SELECT` policy, `scoreboard_months_select_owner_or_dev
 
 ## Owed
 
-- **A push**, after the merge, in the order of the stamps. Then `supabase functions deploy permit-pull`, and the first row at the next morning's pull.
+- **The first row**, at the next morning's pull. Nothing else: the push and the deploy below are done.
 
-**Not applied yet.**
+**Applied 2026-12-07**, about 06:43 UTC, after the merge, with `bash scripts/db-push.sh` from the main clone. `npm run check:migration-drift` read 1,568 migrations here and 1,568 on prod. `permit-pull` was deployed right after with `bash scripts/deploy-functions.sh permit-pull`, and `npm run check:edge-drift` read every function current.
