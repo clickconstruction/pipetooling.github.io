@@ -18,6 +18,8 @@ import {
   type ContractBookTemplateDocument,
 } from './ContractBookModal'
 import { showStackedPart } from '../../lib/contracts/contractLibraryParts'
+import { isHandedOut, keptBackNames, KEPT_BACK_ON_SAVE } from '../../lib/contracts/packetHandOut'
+import { TEMPLATE_WORDS } from '../../lib/contracts/templateShelf'
 import { phoneThumbPressesCss } from '../../lib/phonePress'
 import { ContractScopeLibraryTab } from './ContractScopeLibraryTab'
 import { useLibraryCloseAsk } from './LibraryCloseAsk'
@@ -259,8 +261,9 @@ export function ContractLibraryModal({
         currentDocNames: packetMode === 'new' ? [] : selectedPacketDocNames,
         assignments,
         personDocuments,
+        keptBackNames: keptBackNames(libraryDocs.map((d) => d.row)),
       }),
-    [packetMode, selectedPacketId, packetCheckedDocNames, selectedPacketDocNames, assignments, personDocuments],
+    [packetMode, selectedPacketId, packetCheckedDocNames, selectedPacketDocNames, assignments, personDocuments, libraryDocs],
   )
 
   const packetDirty =
@@ -357,6 +360,8 @@ export function ContractLibraryModal({
           'add packet document',
         )
         if (!insertedDoc?.id) continue
+        // A template joins the packet and is handed to nobody (punch list #459): it is not sent as it is.
+        if (!isHandedOut(sourceRow)) continue
         for (const personName of assignees) {
           const candidates = personDocuments.filter(
             (d) => d.person_name === personName && d.document_name === documentName,
@@ -753,6 +758,11 @@ export function ContractLibraryModal({
                             }}
                           />
                           <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{documentName}</span>
+                          {!isHandedOut(row) ? (
+                            <span data-packet-template={documentName} style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                              {TEMPLATE_WORDS.chip}
+                            </span>
+                          ) : null}
                           {versionLabel ? (
                             <span style={{ flexShrink: 0, fontSize: '0.7rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                               {versionLabel}
@@ -774,10 +784,12 @@ export function ContractLibraryModal({
                         padding: '0.5rem 0.7rem',
                       }}
                     >
-                      {consequence.addedDocs.map(({ documentName, peopleNeedingCopy }) => (
-                        <div key={`add-${documentName}`}>
+                      {consequence.addedDocs.map(({ documentName, peopleNeedingCopy, keptBack }) => (
+                        <div key={`add-${documentName}`} data-packet-add={keptBack ? 'kept' : 'handed'}>
                           On Save: <strong>{documentName}</strong> is added
-                          {packetMode === 'new' || consequence.assigneeCount === 0
+                          {keptBack
+                            ? `. ${KEPT_BACK_ON_SAVE}`
+                            : packetMode === 'new' || consequence.assigneeCount === 0
                             ? ' (nobody is assigned this packet yet).'
                             : peopleNeedingCopy === 0
                               ? ` — all ${consequence.assigneeCount} assigned people already have a copy.`

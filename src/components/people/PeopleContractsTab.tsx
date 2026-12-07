@@ -25,6 +25,8 @@ import { ContractFormOfficeModal } from '../contracts/formFill/ContractFormOffic
 import { officeQueue, officeSectionPending, twoPartyTemplateIdSet } from '../../lib/forms/formParties'
 import type { FormSchema } from '../../lib/forms/formSchema'
 import { assignPacketsConsequence } from '../../lib/contractPackets'
+import { handedOut, keptBackWords, packetHandOut } from '../../lib/contracts/packetHandOut'
+import { materializePacketForPerson as materializePacket } from '../../lib/people/materializePacket'
 import { ContractsTabHelpModal } from './ContractsTabHelpModal'
 import { countPersonContractStatuses } from '../../lib/personContractStatusCounts'
 import {
@@ -228,6 +230,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
   }
   const [contractTemplates, setContractTemplates] = useState<ContractTemplate[]>([])
   const [contractTemplateDocuments, setContractTemplateDocuments] = useState<ContractTemplateDocument[]>([])
+  /** What the packets hand a person: the library without its templates (punch list #459). A template stays in the library. */
+  const handedOutBook = useMemo(() => handedOut(contractTemplateDocuments), [contractTemplateDocuments])
   const [personContractAssignments, setPersonContractAssignments] = useState<PersonContractAssignment[]>([])
   const [personContractDocuments, setPersonContractDocuments] = useState<PersonContractDocument[]>([])
   const [contractsLoading, setContractsLoading] = useState(false)
@@ -744,7 +748,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
 
   function getAggregateStatusForTemplate(personName: string, templateId: string): 'red' | 'yellow' | 'green' | null {
     const templateDocNames = new Set(
-      contractTemplateDocuments.filter((d) => d.template_id === templateId).map((d) => d.document_name),
+      handedOutBook.filter((d) => d.template_id === templateId).map((d) => d.document_name),
     )
     const rows = getDocumentsForPerson(personName).filter((r) => templateDocNames.has(r.document_name))
     return getAggregateStatus(rows)
@@ -1088,7 +1092,8 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     for (const tid of assignedTemplateIds) {
       const template = contractTemplates.find((t) => t.id === tid)
       const templateName = template?.name ?? ''
-      for (const td of contractTemplateDocuments.filter((d) => d.template_id === tid)) {
+      // A template its packet holds is not owed by the person (punch list #459): it adds no row of its own.
+      for (const td of handedOutBook.filter((d) => d.template_id === tid)) {
         docNamesFromTemplates.add(td.document_name)
         const arr = docToTemplateNames.get(td.document_name) ?? []
         if (!arr.includes(templateName)) arr.push(templateName)
@@ -1670,59 +1675,13 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
     }
   }
 
-  /** Record the assignment, then make sure every packet document exists on the person — fill empty copies from the book, create missing ones as unsent. */
+  /**
+   * Record the assignment, then make sure every paper the packet hands out exists on the person: fill empty copies from
+   * the book, create missing ones as unsent. The writes are `materializePacket`, the person desk's and the hire's too,
+   * so a template the packet holds is kept back on every road (punch list #459).
+   */
   async function materializePacketForPerson(personName: string, templateId: string) {
-    await withSupabaseRetry(
-      async () => supabase.from('person_contract_assignments').insert({ person_name: personName, template_id: templateId }),
-      'assign packet to person',
-    )
-    const templateDocs = contractTemplateDocuments.filter((d) => d.template_id === templateId)
-    for (const td of templateDocs) {
-      const candidates = personContractDocuments.filter(
-        (d) => d.person_name === personName && d.document_name === td.document_name,
-      )
-      const existing =
-        candidates.length === 0
-          ? undefined
-          : [...candidates].sort((a, b) => b.lineage_version - a.lineage_version)[0]
-      const fillSigningFromBook = !existing?.signing_body_html?.trim()
-      if (existing) {
-        const updatePayload = fillSigningFromBook
-          ? {
-              canonical_document_url: td.canonical_document_url?.trim() || null,
-              signing_body_html: td.book_body_html ?? null,
-              signing_body_format: td.book_body_format,
-              applied_contract_template_document_id: td.id,
-            }
-          : {
-              canonical_document_url: td.canonical_document_url?.trim() || null,
-              applied_contract_template_document_id: td.id,
-            }
-        await withSupabaseRetry(
-          async () =>
-            supabase.from('person_contract_documents').update(updatePayload).eq('id', existing.id),
-          'create person contract documents',
-        )
-      } else {
-        const lid = globalThis.crypto.randomUUID()
-        await withSupabaseRetry(
-          async () =>
-            supabase.from('person_contract_documents').insert({
-              person_name: personName,
-              document_name: td.document_name,
-              contract_lineage_id: lid,
-              lineage_version: 1,
-              supersedes_person_contract_document_id: null,
-              status: 'unsent',
-              canonical_document_url: td.canonical_document_url?.trim() || null,
-              signing_body_html: fillSigningFromBook ? td.book_body_html ?? null : null,
-              signing_body_format: fillSigningFromBook ? td.book_body_format : 'html',
-              applied_contract_template_document_id: td.id,
-            }),
-          'create person contract documents',
-        )
-      }
-    }
+    await materializePacket({ personName, templateId, templateDocs: contractTemplateDocuments, personDocs: personContractDocuments })
   }
 
   async function assignSelectedPacketsToPerson() {
@@ -2469,10 +2428,10 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', marginBottom: '0.75rem' }}>
                 {contractTemplates.map((t) => {
-                  const docs = contractTemplateDocuments
-                    .filter((d) => d.template_id === t.id)
-                    .map((d) => d.document_name)
-                    .sort()
+                  // The line under a packet's name lists what it hands out. A template it holds is counted apart.
+                  const piles = packetHandOut(contractTemplateDocuments, t.id)
+                  const docs = piles.handed.map((d) => d.document_name).sort()
+                  const keptWords = keptBackWords(piles.kept.length)
                   const alreadyAssigned = personContractAssignments.some(
                     (a) => a.person_name === selectedContractsPersonName && a.template_id === t.id,
                   )
@@ -2530,6 +2489,11 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
                         {docs.length > 0 ? (
                           <span style={{ display: 'block', marginTop: '0.1rem', fontSize: '0.75rem', color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>
                             {docs.join(' · ')}
+                          </span>
+                        ) : null}
+                        {keptWords ? (
+                          <span data-packet-kept={t.id} style={{ display: 'block', marginTop: '0.1rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                            {keptWords}
                           </span>
                         ) : null}
                       </div>
@@ -2625,7 +2589,7 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
               const { newDocNames } = assignPacketsConsequence({
                 personName: selectedContractsPersonName,
                 selectedTemplateIds: [...assignPacketsSelectedIds],
-                templateDocuments: contractTemplateDocuments,
+                templateDocuments: handedOutBook,
                 personDocuments: personContractDocuments,
               })
               return (

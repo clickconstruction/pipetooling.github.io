@@ -2,7 +2,7 @@
 name: "A feature-complete contract editor: the words first, read as the signer reads them, blanks, what a save changes, who signed each version, templates, and a phone"
 number: 459
 group: waiting
-status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 to 4 and finding 667's mend merged 2026-11-30 (steps 3 and 4 as one PR, #10481; the mend as #10483) · step 5's first part, words kept on the computer for a paper's Edit form, built 2026-12-04 as v2.9314 · step 5's second part, the save held when the paper was saved again and the save with no signal, built the same day as v2.9318 · step 6, the template shelf, built the same day as v2.9319, in the library's own list and form · steps 7 to 12 are not started
+status: asked 2026-11-30 (UTC), in run 14 · drawn as a canvas of seventeen artboards the same day · the person said the same day to build all of it · steps 1 to 4 and finding 667's mend merged 2026-11-30 (steps 3 and 4 as one PR, #10481; the mend as #10483) · step 5's first part, words kept on the computer for a paper's Edit form, built 2026-12-04 as v2.9314 · step 5's second part, the save held when the paper was saved again and the save with no signal, built the same day as v2.9318 · step 6, the template shelf, built the same day as v2.9319, in the library's own list and form · the packet that keeps its templates built 2026-12-07 as v2.9445 · steps 7 to 12 are not started
 summary: >
   The Contract library is strong on the record: every version, what changed between two, which copy
   carries which words. It is weak on the writing. The words are a bare box at the foot of a long form.
@@ -14,7 +14,7 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: A packet that does not hand out its templates, client only, then step 7, the editor as its own page. The looks of v2.9314, v2.9318 and v2.9319 on a ZZ Test paper are owed. Step 5 leaves the Add form's words, which are not kept on the computer yet. Step 6 leaves the pick lists outside the library, which still list a template.
+next: Step 7, the editor as its own page, which is a lane of its own. The looks of v2.9314, v2.9318, v2.9319 and v2.9445 on a ZZ Test paper are owed. Step 5 leaves the Add form's words, which are not kept on the computer yet. Step 6 leaves the pick lists outside the library, which still list a template.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 7 to 12 (M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
 ver: v2.9056 · 9058 · 9061 · 9063 · 9065 · 9074 · 9080 · 9083 · 9314 · 9318 · 9319
@@ -235,7 +235,7 @@ Smallest first. Each step is one PR and ships alone. Steps 1 to 7 need no migrat
 | 3 | **Merged, in #10481 with step 4 (v2.9063, v2.9061).** **Read beside the words.** *As the signer reads it* next to the box, drawn by the function the signing page uses. **Write** or **Read** at a narrow width. | S to M | Nothing. |
 | 4 | **Merged, #10481, without Next change.** **What this save changes, before Save.** `wordingChange` between the saved words and the box, **Next change**, who signed the old words, **Save as Version N**. | M | Nothing. |
 | 5 | **Built, v2.9314 and v2.9318, for a paper's Edit form.** **Typed words are never lost.** Words kept on the computer and brought back, the lost-signal panel, and a save held when the paper changed since it was opened, read just before the write. Left: the Add form's words, and the looks. | M | Nothing. A later S step puts the same check inside the save function, with one migration. |
-| 6 | **Built, v2.9319, in the library's own list and form.** **Templates.** The tick, a reserved tag beside the copy tag, the shelf, **Start a paper from this**, the **Start from** row. Left: a packet still hands out a template it holds, and the pick lists outside the library still list one. | S to M | Nothing. A refusal inside the server's own send roads would be a migration. |
+| 6 | **Built, v2.9319, in the library's own list and form.** **Templates.** The tick, a reserved tag beside the copy tag, the shelf, **Start a paper from this**, the **Start from** row. **A packet keeps its templates, v2.9445:** assigning a packet, and ticking a template into a packet people have, makes no copy of it. Left: the pick lists outside the library still list one. | S to M | Nothing. A refusal inside the server's own send roads would be a migration. |
 | 7 | **The editor as its own page.** D's page without the toolbar: the name in place, the facts panel, **In this paper**, the foot. A cut of `ContractBookModal.tsx`. | M | Nothing. |
 | 8 | **Blanks.** Card #457's step 2 builds the keys, **Add a blank**, the fill when a paper is read and the held send (its PRs 2a to 2e). This card's part is the look: the chip in the words once the toolbar stands, and the underlined value in **Read**. | S here, on top of M to L there | On card #457: one migration and three deploys. Nothing more here. |
 | 9 | **Everyone signs again.** From the save window and from the paper's page, as a batch that does what is ready and names what it held. It uses the send function as it is. | M | Nothing new. It sends real email, so its walk is on ZZ Test rows. |
@@ -280,7 +280,7 @@ of it. Steps 1 and 2 are on main. Steps 3 and 4 are on main as one PR (#10481), 
 *The plan*. Nothing owes a push or a deploy. Step 5's first part is built (v2.9314, 2026-12-04): a paper's
 Edit form keeps its unsaved words on the computer and the next **Edit** opens on them. Its second part is
 built too (v2.9318, the same day): **Save** reads the paper first and holds when it was saved again, and a
-save with no signal keeps the form and offers **Retry**. Step 6 is built in the library's own list and form (v2.9319, the same day): the tick, the two halves, **Start a paper from this** and the **Start from** pick. A template is not held back anywhere else yet: a packet still hands it out, and the fragment lists the rest. Steps 7 to 12 are not started: the editor as its own page, the look of blanks, everyone signs again, the
+save with no signal keeps the form and offers **Retry**. Step 6 is built in the library's own list and form (v2.9319, the same day): the tick, the two halves, **Start a paper from this** and the **Start from** pick. A packet keeps its templates since v2.9445 (2026-12-07): assigning it makes no copy of one. The pick lists outside the library still list a template, and the fragment lists the rest. Steps 7 to 12 are not started: the editor as its own page, the look of blanks, everyone signs again, the
 toolbar, the PDF drawing headings, and the phone.
 
 Findings on these files from the walks of 2026-11-30: 651 and 655 (where the cursor stands when the library

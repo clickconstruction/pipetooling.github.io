@@ -117,7 +117,13 @@ The new paper is a paper in use. Its row says *Started from* and the template's 
 
 A new paper can also start from the shelf. Press **Add Contract**. The **Start from** pick lists the templates and every paper you can copy. Leave it on **A blank page** to write from nothing. The pick goes away when you type a word. It also goes when you change one of the paper's facts.
 
-A template still belongs to a packet. Assigning that packet to a person sends every paper in it, the template too. Keep your templates in a packet you do not assign.
+A template lives in a packet, as every paper does. The packet does not hand it out. Assign the packet and the person gets its papers in use. No copy of the template is made.
+
+The **Assign packets** window lists what each packet hands out. Under that it says how many templates stay in the library.
+
+On the **Packets** tab a template's line says *Template*. You can tick it into a packet. Nobody who has that packet is handed a copy.
+
+Someone may hold a copy from before the paper went on the shelf. That copy stays theirs.
 
 Clear the tick to take a paper off the shelf. A form has no tick. A paper built from settings has none either.
 

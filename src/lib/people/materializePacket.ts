@@ -1,10 +1,14 @@
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
+import { packetHandOut } from '../contracts/packetHandOut'
 
 /**
  * Assign a packet (contract template) to a person and materialize its
  * documents — the Contracts tab's `materializePacketForPerson`, lifted so the
  * Person Desk assigns through the same writes (PR 3). Name-keyed, like the tab.
+ *
+ * A template the packet holds is kept back (punch list #459, step 6): the assignment is recorded and no copy of the
+ * template is made. The rule is `packetHandOut.ts`. A read that leaves `tags` out hands every paper out, as before.
  */
 export type PacketTemplateDoc = {
   id: string
@@ -13,6 +17,8 @@ export type PacketTemplateDoc = {
   book_body_html: string | null
   book_body_format: string
   canonical_document_url?: string | null
+  /** The paper's tags, where the template shelf's tag lives. */
+  tags?: ReadonlyArray<string> | null
 }
 
 export type PacketPersonDoc = {
@@ -23,10 +29,11 @@ export type PacketPersonDoc = {
   lineage_version: number
 }
 
-export async function materializePacketForPerson(args: { personName: string; templateId: string; templateDocs: readonly PacketTemplateDoc[]; personDocs: readonly PacketPersonDoc[] }): Promise<void> {
+export async function materializePacketForPerson(args: { personName: string; templateId: string; templateDocs: readonly PacketTemplateDoc[]; personDocs: readonly PacketPersonDoc[] }): Promise<{ handed: number; kept: number }> {
   const { personName, templateId, templateDocs, personDocs } = args
   await withSupabaseRetry(async () => supabase.from('person_contract_assignments').insert({ person_name: personName, template_id: templateId }), 'assign packet to person')
-  for (const td of templateDocs.filter((d) => d.template_id === templateId)) {
+  const { handed, kept } = packetHandOut(templateDocs, templateId)
+  for (const td of handed) {
     const candidates = personDocs.filter((d) => d.person_name === personName && d.document_name === td.document_name)
     const existing = candidates.length === 0 ? undefined : [...candidates].sort((a, b) => b.lineage_version - a.lineage_version)[0]
     const fillSigningFromBook = !existing?.signing_body_html?.trim()
@@ -55,4 +62,5 @@ export async function materializePacketForPerson(args: { personName: string; tem
       )
     }
   }
+  return { handed: handed.length, kept: kept.length }
 }

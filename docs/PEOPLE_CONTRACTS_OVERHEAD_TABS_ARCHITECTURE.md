@@ -10,7 +10,7 @@ covers:
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
 sections: What this surface is; Shared substrate; Master summary table; PeopleContractsTab dossiers; PeopleOverheadTab dossiers; Stage-A candidates; Test coverage; Cross-surface duplication; Recommended extraction order; What must stay in the parents; Preserve-quirks list; Recent churn
-last_updated: 2026-11-30
+last_updated: 2026-12-07
 ---
 
 ## What this surface is
@@ -107,7 +107,7 @@ Two **cross-component couplings via the DB, not via props** (neither blocks extr
 ### Assign packets modal (`contractsAssignModalOpen && selectedContractsPersonName`, render 2453–2698)
 
 - **Owned state:** `contractsAssignModalOpen` (200), `assignPacketsSelectedIds` (Set), `assignPacketsSaving`, `assignPacketUnassigningTemplateId`, `assignPacketMenuOpenId` (280–283; click-outside effect 331–340 on `data-assign-packet-menu-wrap`). Not modal-only: the expanded row's **Assign packets** opener (2187–2190) sets the open flag and resets the selection, the menu id and `contractsError`, so an extracted modal takes `open`/`onClose` and resets itself on open. Consequence line via `assignPacketsConsequence` (~2618, [`lib/contractPackets.ts`](../src/lib/contractPackets.ts)).
-- **Handlers:** `materializePacketForPerson(personName, templateId)` (1771–1823 — INSERT `person_contract_assignments`, then per template doc: UPDATE the **latest lineage version** (canonical URL + pin; book body/format only when the row has no signing body) or INSERT a fresh `unsent` v1 row); `assignSelectedPacketsToPerson` (1825–1849 — skips already-assigned, sequential); `unassignPacketFromPerson(templateId)` (1851–1902 — gated by `canDeletePeopleContracts`; DELETE assignment, bulk-clear pins `.in('applied_contract_template_document_id', ids)`, delete empty-placeholder rows only).
+- **Handlers:** `materializePacketForPerson(personName, templateId)` (since v2.9445 a call to the `lib/people/materializePacket.ts` export — INSERT `person_contract_assignments`, then per paper the packet hands out, a template kept back by `lib/contracts/packetHandOut.ts`: UPDATE the **latest lineage version** (canonical URL + pin; book body/format only when the row has no signing body) or INSERT a fresh `unsent` v1 row); `assignSelectedPacketsToPerson` (1825–1849 — skips already-assigned, sequential); `unassignPacketFromPerson(templateId)` (1851–1902 — gated by `canDeletePeopleContracts`; DELETE assignment, bulk-clear pins `.in('applied_contract_template_document_id', ids)`, delete empty-placeholder rows only).
 - **Supabase:** `person_contract_assignments` (INSERT/DELETE), `person_contract_documents` (INSERT/UPDATE/DELETE).
 - **Extraction:** low-medium risk. Props: caches, `personName`, `canDeletePeopleContracts`, `onSaved`, `onError`. Stage A first: `materializePacketForPerson` already exists as the export of [`lib/people/materializePacket.ts`](../src/lib/people/materializePacket.ts). It makes the same writes and takes `templateDocs`/`personDocs` as arguments. Person Desk and `hireWrites` call it; the tab never adopted it. The per-document write plan is also re-spelled in `ContractLibraryModal.savePacket` (see Cross-surface).
 
@@ -234,7 +234,7 @@ Single combined loading gate (all four weekly loading flags); thead 1572–1633 
 | `getContractDocumentUpsertPayload` | closure over ~14 form states (1365–1431) | `lib/peopleContracts/contractDocumentPayload.ts` taking a form-values object; tests for the Upload-Signed / Request-Signature / edit forcing matrix |
 | `personContractDocumentHasStaffData` (module copy 80–97) | duplicate of `lib/contractPackets` export | delete the copy, import the lib one (zero-risk) |
 | `isDeletablePersonContractStatus` | module-level 75–77 | verbatim move to `lib/contractPackets.ts` or `lib/peopleContracts/` |
-| Packet document write plan (`materializePacketForPerson` 1771–1823) | inline; the same writes already live in `lib/people/materializePacket.ts` (untested, used by Person Desk + `hireWrites`) and are re-spelled in `ContractLibraryModal.savePacket` | first call the `lib/people/materializePacket` export from the tab (zero-risk). Then `planPacketDocumentWrites({ personName, templateDocs, personDocuments })` → a list of `update` / `insert` writes in `lib/contractPackets.ts` + tests; the lib function and `savePacket` loop the plan |
+| Packet document write plan (`materializePacketForPerson`) | the tab calls `lib/people/materializePacket.ts` since v2.9445 (tested, used by Person Desk + `hireWrites` too); the same writes are re-spelled in `ContractLibraryModal.savePacket` | then `planPacketDocumentWrites({ personName, templateDocs, personDocuments })` → a list of `update` / `insert` writes in `lib/contractPackets.ts` + tests; the lib function and `savePacket` loop the plan |
 | `overheadBreakdownModalModel` | 110-line `useMemo` (920–1029) | `lib/overheadBreakdownModel.ts` — `buildOverheadBreakdownModel(scope, workDate, { laborDetailByDay, officePartsDetailByDay, otherJobsLabor, otherJobsPartsDetailByDay, bucketByTxId })` + tests (Internal-Transfer exclusion, Combined, refund negatives) |
 | `overheadTableTotals` | `useMemo` 890–916 | `sumOverheadDayTableRows` beside `mergeOverheadDayTableRows` in `overheadDailyLabor.ts` + test |
 | `overheadHygieneCards` / `overheadLensCards` view-models | inline 1128–1201 | optional `lib/overheadStripCards.ts` (pure copy/format) |
@@ -266,7 +266,7 @@ Already extracted with tests (do not re-do): `contractsQuickSend`, `contractsRos
 
 | Pattern | Files | Note |
 |---|---|---|
-| Packet → person-document materialize (latest-lineage UPDATE or fresh v1 INSERT, fill body only when empty) | `PeopleContractsTab.materializePacketForPerson`, `src/lib/people/materializePacket.ts` (lifted copy; `PersonDeskPaperworkSection`, `lib/people/hireWrites.ts`), `src/components/contracts/ContractLibraryModal.tsx` (`savePacket` ~287–330) | same rules, three copies; the tab should import the lib one, then extract a pure write planner into `lib/contractPackets.ts` |
+| Packet → person-document materialize (latest-lineage UPDATE or fresh v1 INSERT, fill body only when empty) | `src/lib/people/materializePacket.ts` (the tab, `PersonDeskPaperworkSection`, `lib/people/hireWrites.ts`), `src/components/contracts/ContractLibraryModal.tsx` (`savePacket` ~287–330) | same rules, two copies since v2.9445, both keeping a template back through `lib/contracts/packetHandOut.ts`; extract a pure write planner into `lib/contractPackets.ts` |
 | `personContractDocumentHasStaffData` | `PeopleContractsTab.tsx` 80–97, `src/lib/contractPackets.ts` | identical bodies; tab should import |
 | Raw `fetch` to `send-contract-for-signature` (JWT + anon key + JSON body + `{ok, emailed, accept_url}` handling) | `PeopleContractsTab.sendContractForSignature`, `src/components/jobs/LienWaiverSendModal.tsx` ~152 | a `lib/contracts/sendContractForSignature.ts` client helper |
 | 90-day overhead pool scan | `lib/overheadPoolSnapshot.ts` (tab, Dashboard, bridge, job day ledger) vs `src/components/people/PeopleReviewTab.tsx` (own fetch orchestration, effect ~411–647, over the same kernels) | Gone since v2.5014: Review reads the snapshot loader too (region A of [`PEOPLE_REVIEW_TAB_ARCHITECTURE.md`](./PEOPLE_REVIEW_TAB_ARCHITECTURE.md)) |
@@ -279,7 +279,7 @@ Already extracted with tests (do not re-do): `contractsQuickSend`, `contractsRos
 2. **Overhead Stage A** — `overheadBreakdownModel` + `sumOverheadDayTableRows`: closes the two untested money-math regions.
 3. **`ContractSendForSignatureModal`** (+ shared `sendContractForSignature` client helper, also adopted by `LienWaiverSendModal`) — ~300 lines out, self-contained once the parent holds one `sendRequest` object.
 4. **`OverheadBreakdownModal`** (with `OverheadPartsSectionsList`) — ~470 lines out after step 2.
-5. **Packet write planner**: swap the inline `materializePacketForPerson` for the existing `lib/people/materializePacket.ts` export, then add the planner in `lib/contractPackets.ts`. After that, **`ContractsAssignPacketsModal`** (~375 lines incl. handlers).
+5. **Packet write planner**: the tab calls the `lib/people/materializePacket.ts` export since v2.9445; add the planner in `lib/contractPackets.ts`. After that, **`ContractsAssignPacketsModal`** (~375 lines incl. handlers).
 6. **`OverheadOfficeJobModals`** (office-job modal + picker + debounced search + 2 hooks + 4 states, ~320 lines; the open flag stays with the toolbar button).
 7. **`ContractDocActions`** component from `renderContractDocActions` (185 lines, pure JSX + callbacks), then the roster body if still wanted.
 8. **`OverheadDayTable`** (331 lines, presentational; optional).

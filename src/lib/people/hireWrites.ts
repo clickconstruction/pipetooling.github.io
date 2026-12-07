@@ -292,7 +292,7 @@ export async function saveSalaryTemplate(
 export async function assignPacketToPerson(supabase: Client, args: { payName: string; templateId: string }): Promise<void> {
   const name = args.payName.trim()
   const [{ data: td }, { data: pd }] = await Promise.all([
-    supabase.from('contract_template_documents').select('id, template_id, document_name, book_body_html, book_body_format, canonical_document_url').eq('template_id', args.templateId),
+    supabase.from('contract_template_documents').select('id, template_id, document_name, book_body_html, book_body_format, canonical_document_url, tags').eq('template_id', args.templateId),
     supabase.from('person_contract_documents').select('id, person_name, document_name, signing_body_html, lineage_version').eq('person_name', name),
   ])
   await materializePacketForPerson({
