@@ -59,6 +59,8 @@ You get a push and an email for each signature.
 
 Each paper is on Documents → Signatures → Agreements, like any paper you send.
 
+A code that is full says so to the next person after they type their name. It names the code's maker as the one to ask for a new code.
+
 A phone that asks them to sign in needs a second scan. See [When their phone asks them to sign in](/help/let-everyone-at-the-table-sign-off-one-code#when-their-phone-asks-them-to-sign-in).
 
 ## See the codes that still work
