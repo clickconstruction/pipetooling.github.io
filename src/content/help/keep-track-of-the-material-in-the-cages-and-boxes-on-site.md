@@ -134,13 +134,17 @@ Search finds a box by your words too. Type toilets and the box that says Kohler 
 
 On a box, tap {{button:outline|Where is it?}} under the parts. The press names the box's place. The sheet says what the app knows. The words name the place and the note. The words say who pinned the box and on what day. Under the words is the newest photo, then the site from above with the box's pin.
 
-Tap {{button:blue|Show where I am}} to see your own dot and a dashed line to the pin. The sheet says about how far the pin is and which way. The line is straight. The line knows no fence, wall or gate. Indoors the phone is unsure, so go by the place, the note and the photo. Your dot stays on your phone. The dot moves while the sheet is open and the screen is on.
+Tap {{button:blue|Show where I am}} to see your own dot and a dashed line to the pin. The sheet says about how far the pin is and which way. The line is straight. The line knows no fence, wall or gate. Indoors the phone is unsure, so go by the place, the note and the photo. An unsure phone that reads close to the pin says *You may be at the pin.* Your dot stays on your phone. The dot moves while the sheet is open and the screen is on.
+
+The sheet reads *Finding you…* until your phone answers. Sometimes no answer comes. The sheet then reads *Could not find you yet.* The app keeps looking while the sheet is open, so there is nothing to press. Step into the open, or tap **Directions**.
 
 When you find the box, tap {{button:blue|I found it}}. The app pins the box where you stand, with your name and the day. The next person who looks starts from your pin. Then the sheet asks if the box is still in the same place. Tap **Move box** when it is not.
 
 A box nobody has pinned says so. Stand at it and tap **I found it**. A phone that is not sure within about 150 ft is refused. Step into the open and tap **Try again**. Or tap **Move the pin by hand** and drag the map until the ring sits on the box. Then tap **Put A1 here**.
 
 A phone that gives only the area you are in pins nothing. The sheet then reads *Precise Location looks off.*, with the steps to the switch for your phone. The open sky does not fix that. Turn the switch on and tap **Try again**.
+
+A phone with location off for the app cannot say where it is. The sheet then reads *Location is off for this app.*, with the steps that turn location on for your phone. Follow the steps, come back and press again. **I found it**, **Show where I am** and **Use my location** all work this way.
 
 The same line shows under **Show where I am** and **Use my location**. A phone that gives only an area gets no dot, no distance and no move of the map. **Use my location** works this way in three places. One is **Move the pin by hand**. One is the map you reach with **Pin a box…**. One is the site map under **Map**. A pin never takes its margin from an area.
 

@@ -13,7 +13,7 @@ import { pinContainer } from '../../lib/materials/onSiteStore'
 import { PIN_ASK_LATER_PRESS, PIN_ASK_PRESS, PIN_ASK_WHY, pinAskWords } from '../../lib/materials/pinAsk'
 import { WHERE_TRY_AGAIN_PRESS, foundNoFixWords, foundRoughNoteWords, foundVerdict } from '../../lib/materials/whereIsBox'
 import { isRoughFix } from '../../lib/paintedMap/paintedTrack'
-import { PreciseReadingLine } from '../paintedMap/PreciseLocationLine'
+import { AllowLocationSteps, PreciseReadingLine } from '../paintedMap/PreciseLocationLine'
 
 const BLUE = '#2563eb'
 const press: CSSProperties = { minHeight: 44, padding: '0 0.9rem', borderRadius: 8, borderWidth: 1, borderStyle: 'solid', borderColor: BLUE, background: BLUE, color: '#fff', font: 'inherit', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer' }
@@ -22,12 +22,15 @@ const later: CSSProperties = { background: 'none', border: 'none', padding: '0 0
 export default function PinAskStrip({ container, byName, onPinned, onLater }: { container: Container; byName: string; /** The pin was made: the words to toast. */ onPinned: (words: string) => void; onLater: () => void }) {
   const [busy, setBusy] = useState(false)
   const [refused, setRefused] = useState<string | null>(null)
+  // The phone itself said no: the steps that turn location on follow the words.
+  const [refusedOff, setRefusedOff] = useState(false)
   // The reading was an area and not a spot: its margin, for the Precise Location line. Nothing was pinned.
   const [roughM, setRoughM] = useState<number | null>(null)
   const pinHere = () => {
     if (busy) return
     setBusy(true)
     setRefused(null)
+    setRefusedOff(false)
     setRoughM(null)
     requestMyFix(
       (fix) => {
@@ -44,6 +47,7 @@ export default function PinAskStrip({ container, byName, onPinned, onLater }: { 
       (why) => {
         setBusy(false)
         setRefused(foundNoFixWords(container.label, why))
+        setRefusedOff(why === 'refused')
       },
     )
   }
@@ -53,7 +57,12 @@ export default function PinAskStrip({ container, byName, onPinned, onLater }: { 
         <span style={{ fontWeight: 700, color: 'var(--text-strong)' }}>{pinAskWords(container.label)}</span>
         <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{PIN_ASK_WHY}</span>
       </div>
-      {refused ? <p role="alert" style={{ margin: 0, color: 'var(--text-amber-800)', fontSize: '0.85rem' }}>{refused}</p> : null}
+      {refused ? (
+        <div role="alert" style={{ margin: 0, color: 'var(--text-amber-800)', fontSize: '0.85rem' }}>
+          {refused}
+          {refusedOff ? <AllowLocationSteps /> : null}
+        </div>
+      ) : null}
       {roughM != null ? <PreciseReadingLine accuracyM={roughM} roughNote={(kind) => foundRoughNoteWords(container.label, kind)} /> : null}
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <button type="button" style={press} onClick={pinHere} aria-busy={busy}>{busy ? 'Finding you…' : refused || roughM != null ? WHERE_TRY_AGAIN_PRESS : PIN_ASK_PRESS}</button>

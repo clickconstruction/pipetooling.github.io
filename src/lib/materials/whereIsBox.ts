@@ -17,7 +17,7 @@
  */
 import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort, todayYmdInAppTz, ymdDaysBetween } from '../../utils/dateUtils'
 import { haversineMeters } from '../jobTravelEstimate'
-import { TASK_PLACE_HERE_METERS, TASK_PLACE_POOR_FIX_METERS, cleanTaskPlaceName, isPoorTaskPlaceFix, taskPlaceAccuracyWords, taskPlaceDirection, taskPlaceDistanceWords, type TaskPlaceDraft } from '../tasks/taskPlace'
+import { TASK_PLACE_HERE_METERS, TASK_PLACE_POOR_FIX_METERS, cleanTaskPlaceName, isPoorTaskPlaceFix, taskPlaceAccuracyWords, taskPlaceNoFixWords, taskPlaceDirection, taskPlaceDistanceWords, type TaskPlaceDraft } from '../tasks/taskPlace'
 import type { PhoneKind } from '../paintedMap/preciseLocation'
 import { lastCountedAt, type Container, type ContainerMove, type Movement, type Place } from './onSite'
 
@@ -197,7 +197,7 @@ export function whereNoPinWords(label: string): string {
 }
 
 export type WhereFar = {
-  /** `About 240 ft north-east of you.`, or `You are at the pin.` */
+  /** `About 240 ft north-east of you.`, `You are at the pin.`, or `You may be at the pin.` on a wide margin. */
   lead: string
   /** How sure the phone is, or null when it did not say. */
   sure: string | null
@@ -216,7 +216,8 @@ export function whereIsBoxFar(me: WhereFix, pin: { lat: number; lng: number }): 
   const rough = isPoorTaskPlaceFix(me.accuracyM)
   const sureWords = taskPlaceAccuracyWords(me.accuracyM)
   const sure = sureWords ? `Your phone is ${rough ? 'only ' : ''}sure ${sureWords}.` : null
-  const lead = here && !rough ? 'You are at the pin.' : `About ${taskPlaceDistanceWords(meters)} ${taskPlaceDirection(me, pin)} of you.`
+  // Inside the pin's own reach on a wide margin the phone cannot count feet: it says may, and never a distance.
+  const lead = here ? (rough ? 'You may be at the pin.' : 'You are at the pin.') : `About ${taskPlaceDistanceWords(meters)} ${taskPlaceDirection(me, pin)} of you.`
   const note = rough ? 'You may be indoors. The line is a rough guide here. Go by the place, the note and the photo.' : here ? null : 'The line is straight. It knows no fence, wall or gate.'
   return { lead, sure, rough, note, here: here && !rough, meters }
 }
@@ -224,11 +225,29 @@ export function whereIsBoxFar(me: WhereFix, pin: { lat: number; lng: number }): 
 /** Why the phone gave no reading, as `requestMyFix` reports it. */
 export type WhereNoFix = 'none' | 'refused' | 'failed'
 
-/** What I found it says when the phone gives no reading at all. */
+/** What I found it says when the phone gives no reading at all. A refusal is followed by the steps (`allowLocation.ts`). */
 export function foundNoFixWords(label: string, why: WhereNoFix): string {
-  if (why === 'refused') return `Location is off for this app. To pin ${label} where you stand, allow location in the phone’s settings. Or move the pin by hand.`
+  if (why === 'refused') return `Location is off for this app. ${label} was not pinned. Move the pin by hand, or allow location with these steps.`
   if (why === 'none') return `This device gives no location. ${label} was not pinned. Move the pin by hand.`
   return `Could not find you. ${label} was not pinned. Try again in the open, or move the pin by hand.`
+}
+
+/**
+ * What Show where I am says when the phone gives no reading. The press follows the phone, so a reading that did not
+ * come in time is still being looked for: the words say so, and name no press the sheet does not have. A refusal is
+ * followed by the steps (`allowLocation.ts`).
+ */
+export function whereShowNoFixWords(why: WhereNoFix): string {
+  if (why === 'refused') return 'Location is off for this app. The map and Directions still work. To see how far you are, allow location with these steps.'
+  if (why === 'none') return taskPlaceNoFixWords('none')
+  return 'Could not find you yet. The app keeps looking while this sheet is open. Step into the open, or use Directions.'
+}
+
+/** What Use my location says, on the map to drag, when the phone gives no reading. A refusal is followed by the steps. */
+export function whereUseMineNoFixWords(why: WhereNoFix): string {
+  if (why === 'refused') return 'Location is off for this app. Drag the map by hand, or allow location with these steps.'
+  if (why === 'none') return 'This device gives no location. Drag the map by hand.'
+  return 'Could not find you. Drag the map by hand.'
 }
 
 export type FoundVerdict = { ok: true; pin: { lat: number; lng: number }; accuracyM: number; words: string } | { ok: false; words: string }
