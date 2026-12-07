@@ -330,6 +330,13 @@ export function ContractFormFill({
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: '0.75rem', color: MUTED }}>{r.label}</div>
               <div style={{ fontSize: '0.9rem', fontWeight: 600, color: r.missing ? PAPER_RED : INK, overflowWrap: 'anywhere' }}>{r.missing ? t('needed') : r.value}</div>
+              {/* Finding 996: at a desk the signer types on the page and no card is drawn, so nothing said a line came
+                  filled in. The list they read before signing says it, at every width, until the line is changed. */}
+              {!r.missing && typeof values[r.key] === 'string' && seeded[r.key] === values[r.key] ? (
+                <div data-review-filled-ahead style={{ fontSize: '0.75rem', color: MUTED, lineHeight: 1.45 }}>
+                  {t('filledAhead')}
+                </div>
+              ) : null}
             </div>
             <button type="button" onClick={() => changeAnswer(r.key)} aria-label={`${t('change')}: ${r.label}`} style={{ ...pill, minHeight: 44 }}>
               {t('change')}
