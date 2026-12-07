@@ -276,7 +276,8 @@ describe('a code that works', () => {
   it('says so when they already signed, when the code is full, and when the paper cannot be signed now', async () => {
     const cases: Array<[Record<string, unknown>, string]> = [
       [{ code: 'already_signed' }, 'You already signed this paper. Nothing more is needed from you.'],
-      [{ code: 'full' }, 'This code has made every paper it can. Ask the person who showed it for a new one.'],
+      // The page names who made the code, so the full line names them too (finding 1016).
+      [{ code: 'full' }, 'This code has made every paper it can. Ask Morgan Hale for a new one.'],
       [{ code: 'paper_not_ready' }, 'This paper cannot be signed right now. Tell the person who showed you the code.'],
     ]
     for (const [json, words] of cases) {

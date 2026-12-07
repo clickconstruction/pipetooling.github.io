@@ -233,6 +233,18 @@ describe('the friendlier first page (the owner’s pick of 2026-12-01)', () => {
     for (const lang of ['en', 'es'] as const) expect(codeAskedLine(FACTS, lang)).not.toMatch(/show|muestra/i)
   })
 
+  it('names who to ask on a full code when the page names them, in both languages (finding 1016)', async () => {
+    const { codeFullLine } = await import('./signingCodePage')
+    expect(codeFullLine(FACTS, 'en')).toBe('This code has made every paper it can. Ask Morgan Hale for a new one.')
+    expect(codeFullLine(FACTS, 'es')).toBe('Este código ya hizo todos los documentos que puede. Pida uno nuevo a Morgan Hale.')
+    // No name on the page: the function's own words, which name nobody.
+    expect(codeFullLine({ ...FACTS, shownBy: null }, 'en')).toBe(CODE_PAGE_WORDS.en.full)
+    expect(codeFullLine(null, 'es')).toBe(CODE_PAGE_WORDS.es.full)
+    // A sheet on a wall has nobody showing it: the named line never says so.
+    for (const lang of ['en', 'es'] as const) expect(codeFullLine(FACTS, lang)).not.toMatch(/showed|mostró/i)
+    expect(plainWordsFailures(codeFullLine(FACTS, 'en'))).toEqual([])
+  })
+
   it('works out the minutes from the paper’s own words, and says none without them', async () => {
     const { READ_WORDS_A_MINUTE, codePaperCardLine, readMinutesOfWords } = await import('./signingCodePage')
     const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ')

@@ -13,6 +13,7 @@ import {
   CODE_PAGE_WORDS,
   codeAnswer,
   codeAskedLine,
+  codeFullLine,
   codeBoxIsMarked,
   codeHandOver,
   codeInPersonFromSearch,
@@ -257,7 +258,7 @@ export default function SigningCodePage() {
   // person starts clean and is never offered the name before theirs (the owner's answer to call 12).
   const fill = (kind: string): string => (inPerson ? 'off' : kind)
   const sendFailed = sendFailure ? portalFailure(sendFailure, 'send', lang) : null
-  const saidWords = said === 'signed' ? words.alreadySigned : said === 'full' ? words.full : said === 'notReady' ? words.notReady : said === 'slow' ? words.slow : null
+  const saidWords = said === 'signed' ? words.alreadySigned : said === 'full' ? codeFullLine(facts, lang) : said === 'notReady' ? words.notReady : said === 'slow' ? words.slow : null
   const companyShown = companyOpen || company.trim() !== ''
   return frame(
     <form onSubmit={(e) => void send(e)} noValidate data-testid="signing-code-form" style={{ display: 'grid', gap: '0.85rem', textAlign: 'left' }}>

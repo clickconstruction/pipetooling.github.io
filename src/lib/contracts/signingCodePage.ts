@@ -66,6 +66,8 @@ export interface CodePageWords {
   inPerson: string
   box: Record<WalkUpBox, string>
   full: string
+  /** The same, naming who to ask, on a page that already names them (finding 1016). */
+  fullNamed: (who: string) => string
   alreadySigned: string
   notReady: string
   slow: string
@@ -105,6 +107,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     inPerson: 'You are on our device. Sign here, then hand it back.',
     box: { name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile, title: SIGNING_CODE_WORDS.title },
     full: SIGNING_CODE_WORDS.full,
+    fullNamed: (who) => `This code has made every paper it can. Ask ${who} for a new one.`,
     alreadySigned: SIGNING_CODE_WORDS.alreadySigned,
     notReady: 'This paper cannot be signed right now. Tell the person who showed you the code.',
     slow: 'Too many tries. Wait a minute and try again.',
@@ -147,6 +150,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
       title: 'Escriba su cargo. El documento lo muestra.',
     },
     full: 'Este código ya hizo todos los documentos que puede. Pida uno nuevo a la persona que se lo mostró.',
+    fullNamed: (who) => `Este código ya hizo todos los documentos que puede. Pida uno nuevo a ${who}.`,
     alreadySigned: 'Usted ya firmó este documento. No se necesita nada más de usted.',
     notReady: 'Este documento no se puede firmar ahora. Avísele a la persona que le mostró el código.',
     slow: 'Demasiados intentos. Espere un minuto y vuelva a intentar.',
@@ -313,6 +317,16 @@ export const SIGN_NAME_WORDS: Record<CodeLang, { label: string; hint: string; as
 export function signNameHint(lang: CodeLang, handOver: CodeHandOver | null): string {
   const words = SIGN_NAME_WORDS[lang]
   return handOver?.givenName ? `${words.hint} ${words.asGiven(handOver.givenName)}` : words.hint
+}
+
+/**
+ * What the page says when the code has made every paper it may (finding 1016). The page of a live code already names
+ * who made it, as a printed sheet does (*Questions? Ask …*), so the line names them too. A sheet on a wall has no
+ * *person who showed it* standing by. With no name on the page it says the function's own words.
+ */
+export function codeFullLine(facts: CodePageFacts | null, lang: CodeLang): string {
+  const words = CODE_PAGE_WORDS[lang]
+  return facts?.shownBy ? words.fullNamed(facts.shownBy) : words.full
 }
 
 /** The band of a page opened on our own phone. */
