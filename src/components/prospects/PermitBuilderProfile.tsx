@@ -7,7 +7,11 @@ import { lastCallLine, type BuilderCalls } from '../../lib/research/builderLastC
 import { loadBuilderCalls } from '../../lib/research/builderLastCallIo'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import {
+  FILED_UNDER_MISSING,
   TIE_WORDS,
+  filedOnWords,
+  filedUnder,
+  filedUnderWords,
   filerWords,
   filers,
   filesAs,
@@ -122,6 +126,9 @@ export function PermitBuilderProfile({
   const used = useMemo(() => plumbersUsed(permits ?? [], row), [permits, row])
   const spellings = useMemo(() => filesAsWords(filesAs(row, permits ?? [])), [row, permits])
   const people = useMemo(() => filers(permits ?? []), [permits])
+  // Every spelling the page folded, with its count (punch list #465, step 6). Drawn from two spellings up.
+  const folded = useMemo(() => filedUnder(row, permits ?? []), [row, permits])
+  const foldedWords = filedUnderWords(folded)
   // The open permits Builders counts that are not jobs here: said on the tile and over the list (finding 895).
   const notListed = openElsewhere(row, jobs.length)
   const tiles = useMemo(() => profileTiles(row, share, jobs.length, used, notListed), [row, share, jobs.length, used, notListed])
@@ -281,6 +288,30 @@ export function PermitBuilderProfile({
                   </div>
                 </div>
               </section>
+
+              {foldedWords && (
+                <section aria-label="Filed under" style={card}>
+                  <h3 style={heading}>Filed under</h3>
+                  <div style={{ ...muted, marginBottom: 6 }}>
+                    <ValueSentence text={foldedWords} />
+                  </div>
+                  <div style={{ fontSize: '0.8125rem' }}>
+                    {folded.map((f) => (
+                      <div key={f.name} data-profile-filed-under={f.name} style={{ display: 'flex', gap: 10, justifyContent: 'space-between', alignItems: 'baseline', padding: '5px 0', borderTop: '1px solid var(--border)' }}>
+                        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                          {f.name}
+                          {f.own && <span style={muted}> · this page’s name</span>}
+                        </span>
+                        {/* The counts sit in a column at the right, so the eye can run down them. */}
+                        <span style={{ whiteSpace: 'nowrap' }}>
+                          <ValueSentence text={filedOnWords(f.permits)} />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ ...muted, marginTop: 6 }}>{FILED_UNDER_MISSING}</div>
+                </section>
+              )}
             </div>
           </div>
 

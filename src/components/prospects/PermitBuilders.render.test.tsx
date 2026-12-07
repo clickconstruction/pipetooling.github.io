@@ -503,6 +503,9 @@ describe('A company’s profile (punch list #465, step 2)', () => {
     expect(within(page).getByText('Not ours yet')).toBeTruthy()
     expect(within(page).getByText('General contractor')).toBeTruthy()
     expect(within(page).getByText('also files as Sable Creek Const. LLC')).toBeTruthy()
+    // Every spelling the page folded, with its count, the page's own name marked (step 6).
+    const filed = within(page).getByRole('region', { name: 'Filed under' })
+    expect(filed.textContent).toBe('Filed under2 spellings on their permits are folded into this page.Sable Creek Construction · this page’s nameon 4 permitsSable Creek Const. LLCon 1 permitA spelling that is missing here has a page of its own. Search Builders for it.')
     const tile = (key: string) => (page.querySelector(`[data-profile-tile="${key}"]`) as HTMLElement).textContent
     expect(tile('open')).toBe('3jobs open now')
     expect(tile('share')).toBe('70.0%of the dollars declared · 1st45.5% of the permits · 2nd')
