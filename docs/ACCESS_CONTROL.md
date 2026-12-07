@@ -2563,6 +2563,9 @@ A training-mode account cannot sign, since starting a paper is a write.
   Since v2.9499 a workflow tab opened on a sealed copy says so above its content (`SealedRobotCopyLine`), by one read of `sealed_robot_copy_ids()` that changes no permission.
   The first try, v2.9331 (`20261204105800_robot_copy_seal.sql`), closed a copy until the bid was sent and was taken back the same day by v2.9339 (`20261204121600_robot_copy_seal_taken_back.sql`), since a best effort opens the robot's envelope before that.
   **Test**: `npm run test:pg:robot-copy-seal` (`supabase/tests/robot_copy_seal/`).
+- **A bid's way with the robots** (v2.9488, punch list #468 step 2): `bids.robot_way` is written by whoever may write the bid, under the `bids` policies as they stand, with no new policy.
+  Who is offered *Beside me* is `app_settings` `robots_beside_v1`, read by every signed-in user, as `app_settings` is, and written only by a dev under the table's own dev policy.
+  The row is a setting of what the screens offer, never a fence: a later step's server check holds *Beside me* to the people and the bids it names.
 
 ### Stripe out-of-band payment unwind (v2.362, refinements v2.363)
 - **Who**: **`dev`**, **`master_technician`**, **`assistant`**, and **`primary`** with the same job-access pattern as **`mark_invoice_paid`** (RPC **`revert_stripe_oob_invoice_payment`** enforces this).
