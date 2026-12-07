@@ -139,7 +139,7 @@ export async function readSigningCodeFacts(admin: Admin, deps: SigningCodeDeps, 
     if (signingCodePaperRefusal(live.paper)) return notReady()
     // A blank the site or the company fills, with no value: nobody could sign it, so nobody is asked to type in.
     if (codeBlanksVerdict(await missingFor(admin, deps, live.code, live.paper, { name: null, title: null }), 'before') === 'held') return notReady()
-    return { status: 200, body: { ...signingCodePublicFacts({ company: deps.company, shownByName: live.shownByName, paper: live.paper, asksTitle: deps.asksTitle?.(live.paper.book_body_html) === true }) } }
+    return { status: 200, body: { ...signingCodePublicFacts({ company: deps.company, shownByName: live.shownByName, paper: live.paper, asksTitle: deps.asksTitle?.(live.paper.book_body_html) === true, full: signingCodeIsFull(live.code) }) } }
   } catch (e) {
     console.error('signing code read', e)
     return failed()

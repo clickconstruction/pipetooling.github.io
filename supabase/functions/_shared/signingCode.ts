@@ -583,6 +583,8 @@ export interface SigningCodePublicFacts {
   document_name_es: string | null
   /** True when the paper prints the signer's title, so the page asks for one. */
   asks_title: boolean
+  /** True, and only then carried, when the code has made every paper it may: the page says so as it opens (punch list #458). */
+  full?: true
 }
 
 /**
@@ -590,12 +592,13 @@ export interface SigningCodePublicFacts {
  * app has for them, the paper, and whether the paper prints the signer's title. It never carries the site, the job, a
  * customer, a count or an id.
  */
-export function signingCodePublicFacts(args: { company: string; shownByName: string | null | undefined; paper: Pick<CodeLibraryPaper, 'document_name' | 'name_es'>; asksTitle?: boolean }): SigningCodePublicFacts {
+export function signingCodePublicFacts(args: { company: string; shownByName: string | null | undefined; paper: Pick<CodeLibraryPaper, 'document_name' | 'name_es'>; asksTitle?: boolean; full?: boolean }): SigningCodePublicFacts {
   return {
     company: text(args.company),
     shown_by: paperWord(args.shownByName),
     document_name: text(args.paper.document_name),
     document_name_es: paperWord(args.paper.name_es),
     asks_title: args.asksTitle === true,
+    ...(args.full === true ? { full: true as const } : {}),
   }
 }

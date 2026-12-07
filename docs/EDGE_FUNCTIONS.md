@@ -3669,6 +3669,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 **Doors**: the public page `/contract/code` (v2.9073, [`SigningCodePage.tsx`](../src/pages/SigningCodePage.tsx), through [`signingCodePageIo.ts`](../src/lib/contracts/signingCodePageIo.ts)), and since v2.9162 the same page at `/g/s/:token`, the short address a code is drawn with.
 
+**A full code** (v2.9493, punch list #458): the first page's answer carries `full: true` when the code is live and has made every paper it may, so the page says so as it opens and keeps the name box for someone mid-paper. A code with room carries no `full` key, and an ended code answers 410 `ended` as before.
+
 **Endpoint**:
 
 - `GET /functions/v1/signing-code-open?token=<token>` → `{ company, shown_by, document_name, document_name_es, asks_title }`, where `token` is read trimmed and lower-cased and is a code's 15 letters (v2.9162) or the 64 hex characters of a code made before it (`SIGNING_CODE_TOKEN`): our company, the name of whoever showed the code, the paper's name, and whether the paper prints the signer's title. It carries no site, no job, no customer, no count and no id, and writes nothing.

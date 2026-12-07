@@ -265,6 +265,12 @@ export default function SigningCodePage() {
       <p data-testid="signing-code-asked" style={{ margin: 0, color: 'var(--text-700)' }}>
         {codeAskedLine(facts, lang)}
       </p>
+      {/* A code that is full says so as the page opens (punch list #458), and the name box stays for someone mid-paper. */}
+      {facts.full ? (
+        <p data-testid="signing-code-full" style={{ margin: 0, padding: '0.55rem 0.7rem', borderRadius: 8, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', border: '1px solid var(--border-amber)', fontSize: '0.9rem' }}>
+          <span style={{ fontWeight: 600 }}>{codeFullLine(facts, lang)}</span> {words.fullBack}
+        </p>
+      ) : null}
       {inPerson ? (
         <p data-testid="signing-code-in-person" style={{ margin: 0, padding: '0.55rem 0.7rem', borderRadius: 8, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', border: '1px solid var(--border-amber)', fontSize: '0.9rem', fontWeight: 600 }}>
           {codeInPersonLine(facts, lang)}
