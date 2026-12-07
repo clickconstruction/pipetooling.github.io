@@ -293,6 +293,8 @@ The top line has the name and its chips. It also names the other spellings the c
 
 Four numbers come next. The first counts the jobs open now. The second is its share of the dollars, with its rank. The third counts the plumbers its permits name. The fourth counts our bids in two years.
 
+A city can write one job's value on each of its permits. The same value at the same address counts once for a company.
+
 **Working on now** lists every job with no plumbing permit yet. Each job has a chip that says where it stands with us. A job we passed stays on the list. Its chip says why we passed.
 
 **Who to ask for** shows what a lookup found about the company. It also names who files their permits. A person there may file for other companies too. The line under their name then says **Also files for 2 other companies**. Press the line to open the person's page. **Who they use** names their plumbers. Where no permit names one, it counts the jobs with a plumbing permit. That count agrees with the list. **Us and them** has our bids and our mark. It says when we last called them and how the call went. A company with no call logged reads **Never called**. It also names each customer a person tied the company to. Press a customer's name there to open its **Permits** tab.

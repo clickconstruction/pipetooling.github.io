@@ -206,7 +206,7 @@ Each is read only, on the live site, and belongs to whoever walks.
 
 A local preview reads the live site. Look only. Save no call on a real company.
 
-- After step 1, pick three names and add their permits' declared values by hand from the ledger. Each is the row's number. The dollars' shares of every row add to 100, and so do the permits' shares.
+- After step 1, pick three names and add their permits' declared values by hand from the ledger, a value written twice at one address once (v2.9495, finding 896). Each is the row's number. The dollars' shares of every row add to 100, and so do the permits' shares.
 - A count that reaches back less than twelve months says the day its records start.
 - After step 2, a profile's open jobs are the ones the ledger shows for every name the page says it folded.
 - After step 3, on a ZZ test name, one save leaves one call on the lead and one answer on each job answered, and a job with no answer is where it was.
