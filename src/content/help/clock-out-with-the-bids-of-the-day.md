@@ -72,7 +72,7 @@ Job Mode has the list too. While you are clocked in on the office job, the top o
 
 ## What the app can see
 
-The app sees a bid you change. The app also sees a bid you have open on the Bids page while you press, type or scroll.
+The app sees a bid you change. The app also sees a bid you have open on the Bids page while you press, type or scroll. A bid open in its window on the Bid Board or Followup counts too.
 
 The app does not see a takeoff in CountTooling, a call, or plans on paper. Add those bids yourself.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BID_BEAT_IDLE_MS, beatSeconds, bidInFrontFromLocation, bidInFrontKey, isAtWork } from './bidInFront'
+import { BID_BEAT_IDLE_MS, beatSeconds, bidInFrontFromLocation, bidInFrontKey, bidInFrontOf, bidWindowInFront, isAtWork, setBidWindowInFront, subscribeBidWindowInFront } from './bidInFront'
 
 const BID = '0b1d0000-0000-4000-8000-00000000b412'
 
@@ -44,5 +44,35 @@ describe('beatSeconds', () => {
   it('says whether the person is still at work', () => {
     expect(isAtWork(t0, t0 + BID_BEAT_IDLE_MS)).toBe(true)
     expect(isAtWork(t0, t0 + BID_BEAT_IDLE_MS + 1)).toBe(false)
+  })
+})
+
+describe('the bid whose window is open (punch list #469, call W1)', () => {
+  it('keeps the Bids page’s word, tidied, and tells whoever listens once for a change', () => {
+    let told = 0
+    const stop = subscribeBidWindowInFront(() => { told += 1 })
+    setBidWindowInFront({ bidId: BID.toUpperCase(), tab: 'Bid-Board' })
+    expect(bidWindowInFront()).toEqual({ bidId: BID, tab: 'bid-board' })
+    setBidWindowInFront({ bidId: BID, tab: 'bid-board' })
+    expect(told).toBe(1)
+    setBidWindowInFront({ bidId: BID, tab: 'followup' })
+    expect(told).toBe(2)
+    setBidWindowInFront(null)
+    expect(bidWindowInFront()).toBeNull()
+    expect(told).toBe(3)
+    // Not a whole bid id: nothing is kept.
+    setBidWindowInFront({ bidId: 'new', tab: 'bid-board' })
+    expect(bidWindowInFront()).toBeNull()
+    stop()
+  })
+
+  it('counts the open window on the Bids page when the address names no bid, and the address first', () => {
+    const win = { bidId: BID, tab: 'followup' }
+    expect(bidInFrontOf('/bids', '?tab=followup', win)).toEqual(win)
+    expect(bidInFrontOf('/bids', '', null)).toBeNull()
+    const other = '9a8b7c6d-1e2f-4a3b-8c4d-5e6f7a8b9c0d'
+    expect(bidInFrontOf('/bids', `?tab=pricing&bidId=${other}`, win)).toEqual({ bidId: other, tab: 'pricing' })
+    // A word left behind by a page that is gone counts for nothing.
+    expect(bidInFrontOf('/jobs', '', win)).toBeNull()
   })
 })

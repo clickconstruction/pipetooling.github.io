@@ -76,6 +76,7 @@ import { RobotCheckedInLine } from '../components/bids/RobotCheckedInLine'
 import { BidPlansButton, BidPlansPanel } from '../components/bids/BidPlansPanel'
 
 /** The lenses under the one 🤖 Robots tab (v2.2527); `robot-shadows` is a redirect alias, `robot-queue` / `robot-console` are dev-only. */
+import { setBidWindowInFront } from '../lib/bids/bidInFront'
 import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { followupLensCaption, followupLenses, followupNeedsReasonChipShows, robotLensBarShows, robotLensCaption, robotLenses } from '../lib/bids/bidsLenses'
@@ -331,6 +332,14 @@ export default function Bids() {
     [authUser?.id, bidsMarkedForMe],
   )
   // Bid Date Sent: the field, the checklist a new date needs, the note typed with it (hooks/useBidDateSentAttestation).
+  // A bid open in the Bid window is the bid in front (#469, call W1): the window keeps no bid in the address, so the
+  // page says so, and the bids of the day count the time. Shut, or the page gone, it says nothing.
+  const bidWindowBidId = bidFormOpen ? (editingBid?.id ?? null) : null
+  useEffect(() => {
+    if (!bidWindowBidId) return
+    setBidWindowInFront({ bidId: bidWindowBidId, tab: activeTab })
+    return () => setBidWindowInFront(null)
+  }, [bidWindowBidId, activeTab])
   const attestation = useBidDateSentAttestation({ serverBidDateSent: editingBid?.bid_date_sent ?? null, userId: authUser?.id ?? null })
   const bidDateSent = attestation.bidDateSent
 
