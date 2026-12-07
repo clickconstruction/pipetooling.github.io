@@ -52,4 +52,8 @@ A city can write one job's value on each of its permits. The walk of 2026-12-05 
 
 ## Applied
 
-Not yet. It is pushed with `bash scripts/db-push.sh` after its PR merges. This part is written at the push.
+Pushed on 2026-12-07 at 20:36 UTC with `bash scripts/db-push.sh` from the main clone at `312abc1dc0`, after #11042 merged at 20:36 UTC. The push carried this file and no other.
+
+Read back: `npm run check:migration-drift` read 1572 local files and 1572 remote versions, fully applied. The two reads keep their shapes, so the generated types did not change.
+
+Not read back: a figure on the live list. That look is the walker's, and the fragment for v2.9495 says how to make it.
