@@ -163,3 +163,11 @@ export function paperFactsSummary(f: { audience: 'staff' | 'customer' | 'sub'; t
   said.push(`kept as ${FORMAT_WORDS[f.format]}`)
   return `${said.join(', ')}.`
 }
+
+/** The tags typed into a form's Tags box, one per comma, with the empty ones dropped. */
+export function parseCommaTags(tagsStr: string): string[] {
+  return tagsStr
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
