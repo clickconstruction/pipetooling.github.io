@@ -320,4 +320,15 @@ describe('the liens the desk stops asking a mailing for (finding 1008)', () => {
     expect(lapsedLienIdsOf(null).size).toBe(0)
     expect(lapsedLienIdsOf(undefined).size).toBe(0)
   })
+
+  it('names both liens of a job whose two liens are past their suit day, though the closed end draws one line (finding 1017)', () => {
+    // Job 1098's suit day is past. It has two filed liens, both still owed.
+    const second = { ...row('1098', 'money'), affidavitId: 'a-1098-b' } as LienPayoffRow
+    const f = flow([row('1098', 'money'), second, row('1232', 'money')])
+    // One line on the Board for the job, counting two.
+    expect(f.lapsed.map((l) => [l.jobId, l.liens])).toEqual([['1098', 2]])
+    // Both liens are named, so neither is asked for its mailing. A lien in place is not.
+    expect([...lapsedLienIdsOf(f)].sort()).toEqual(['a-1098', 'a-1098-b'])
+    expect(f.lapsedLienIds?.slice().sort()).toEqual(['a-1098', 'a-1098-b'])
+  })
 })

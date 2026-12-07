@@ -128,6 +128,11 @@ export type LienFlow = {
   lapsed: LienFlowLien[]
   /** The lapsed liens the office answered, each with its answer, the newest answer first. Off the Board, and reached from the line under the closed end so a wrong answer can be taken back. Absent on a flow built by hand. */
   lapsedAnswered?: LienFlowLien[]
+  /**
+   * Every lien past its suit day by its id, answered or not (finding 1017). `lapsed` keeps one line a job, so a
+   * job's second lapsed lien is not among its entries; this list holds each one. Absent on a flow built by hand.
+   */
+  lapsedLienIds?: string[]
   /** The line under the closed end while one is in reach: *2 answered*. '' with none. */
   lapsedFoot?: string
   /** The door on that line. '' with none. */
@@ -188,8 +193,9 @@ const COPY_TO_MAIL = 'copy to mail'
  * The liens past their suit day, answered or not (finding 1008). The desk's To do and its copies window leave these
  * out: a lien the Board holds as lapsed is not asked for its mailing. Empty while the flow has not been read.
  */
-export function lapsedLienIdsOf(flow: Pick<LienFlow, 'lapsed' | 'lapsedAnswered'> | null | undefined): Set<string> {
-  return new Set([...(flow?.lapsed ?? []), ...(flow?.lapsedAnswered ?? [])].map((l) => l.affidavitId))
+export function lapsedLienIdsOf(flow: Pick<LienFlow, 'lapsed' | 'lapsedAnswered' | 'lapsedLienIds'> | null | undefined): Set<string> {
+  // The closed end draws one line a job (finding 1017): the flow's own list holds every lien, and the lines are read too for a flow built by hand.
+  return new Set([...(flow?.lapsedLienIds ?? []), ...[...(flow?.lapsed ?? []), ...(flow?.lapsedAnswered ?? [])].map((l) => l.affidavitId)])
 }
 
 /**
@@ -335,6 +341,7 @@ export function lienFlowOf(rows: ReadonlyArray<LienPayoffRow>, opts: { todayYmd:
     copiesToMail: allReleased.filter((l) => l.note === COPY_TO_MAIL).length,
     released: kept,
     lapsed: onePerJob(lapsed, byDay),
+    lapsedLienIds: [...lapsed, ...lapsedAnswered].map((l) => l.affidavitId),
     lapsedAnswered: answered,
     lapsedFoot: lapsedAnsweredFoot(answered.length),
     lapsedDoor: answered.length > 0 ? LAPSED_ANSWERED_DOOR : '',

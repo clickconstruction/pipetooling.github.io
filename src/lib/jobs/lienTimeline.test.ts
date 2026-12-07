@@ -250,7 +250,7 @@ describe('buildLienTimeline — the tail after filing', () => {
     expect(unserved.next).toMatchObject({ kind: 'suit', tone: 'red', date: '2027-07-15', words: 'The year to sue has run — talk to counsel.', aside: 'Its copies were never recorded as served. The office says what happened to it on the Lien desk, under Suit day passed.' })
     // No press for a mailing, and nobody is told the copies are what we wait on.
     expect(unserved.next.act.kind).toBe('none')
-    expect(unserved.waitingOn).toEqual({ who: 'counsel', words: 'the suit — the year has run' })
+    expect(unserved.waitingOn).toEqual({ who: 'counsel', words: 'the suit · the year has run' })
     expect(JSON.stringify(unserved.next)).not.toContain('Serve the filed affidavit')
     // Served: the same lead, with the door's words and no word on the copies.
     const served = buildLienTimeline({ ...filed, todayYmd: '2027-07-20', affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
