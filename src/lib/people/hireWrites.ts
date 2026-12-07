@@ -63,6 +63,18 @@ export type HireStep = { id: HireStepId; label: string; detail: string }
 /** Roles that are never paid through the pay tables (personKey's NO_PAY set). */
 const NO_PAY_KINDS = new Set<PersonKind>(['primary'])
 
+/**
+ * Why **Hire** cannot be pressed yet, as one line beside the press and as its hover words. The form lists every
+ * problem up among its fields, and the foot with the press is pinned under a body that scrolls, so a dead Hire stood
+ * with no word in sight (run 24's remark on the Hire form: dead with the pay rate empty, and no reason said). It
+ * names the first thing to mend. The list above still holds the rest. Null when Hire can be pressed.
+ */
+export function hireDeadReason(f: { name: string; problems: ReadonlyArray<string>; archivedMatch: boolean }): string | null {
+  if (!f.name.trim()) return 'Type a name first.'
+  if (f.archivedMatch) return 'Bring them back, or say this is someone else.'
+  return f.problems[0] ?? null
+}
+
 export function hirePlan(input: HireInput, caps: HireCaps): { steps: HireStep[]; problems: string[] } {
   const problems: string[] = []
   const name = input.name.trim()

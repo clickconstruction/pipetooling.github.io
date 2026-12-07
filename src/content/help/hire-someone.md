@@ -25,6 +25,8 @@ An empty group on Users offers **+ Hire** too, and so does an empty People → S
 - **Pay**: the hourly wage, always. Tick **Salaried** for a set week priced at that wage. The form starts every salaried hire on 8 hours on weekdays. The person's desk sets another week afterwards. A dev or the controller then picks the workday's start time. For anyone else the form saves no workday. The person then clocks in and out until a dev or the controller sets their hours. A pay row with no wage cannot be saved. That is exactly how a test account once put 40 phantom hours a week into every payroll total.
 - **Paperwork packet**: optional. The documents appear as unsent. You send each one from Contracts.
 
+The **Hire** press stays grey until the form is ready. A line beside it names the first thing to fix. An empty wage is the usual one.
+
 ## Someone who worked here before
 
 The form checks the name and the email against everyone who left. A match stops the form with an amber line. It names the person and the day they left. Press {{button:blue|Bring back Corinne}} to open their desk with the Bring back window up. Their hours, logbook and HR file stay on that account. Press {{button:outline|This is someone else}} when it is a different person. A new person still needs a name nobody archived holds. Pay is keyed by name. See *bring back a teammate who left*.
