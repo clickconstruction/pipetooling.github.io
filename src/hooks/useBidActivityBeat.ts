@@ -24,6 +24,28 @@ function bumpBid(front: BidInFront, seconds: number): void {
   })
 }
 
+/** The bids a person was found able to read, by person and bid, so a new tab of the same bid does not ask again. A bid they cannot read is never kept here. */
+const readableBids = new Set<string>()
+
+/**
+ * Whether this person can read the bid, under their own row policies (finding 1019). The address alone named the bid
+ * in front, so a bid id typed or pasted into it counted for someone the Bids page drew no bid for, and the clock-out
+ * list then read *A bid*. A read that fails says nothing either way, so the beat goes as it did.
+ */
+async function canReadBid(userId: string, bidId: string): Promise<boolean> {
+  const key = `${userId}:${bidId}`
+  if (readableBids.has(key)) return true
+  try {
+    const { data, error } = await supabase.from('bids').select('id').eq('id', bidId).maybeSingle()
+    if (error) return true
+    if (!data) return false
+    readableBids.add(key)
+    return true
+  } catch {
+    return true
+  }
+}
+
 /**
  * The bids of the day (punch list #445): while a bid is in front and the person is at work on it, adds that time to
  * the bid, a minute at a time.
@@ -34,6 +56,8 @@ function bumpBid(front: BidInFront, seconds: number): void {
  * - Every 60 seconds one beat goes out with the seconds that counted. Leaving the bid, hiding the tab or closing the
  *   page sends the part of a minute, and nothing for a glance under five seconds.
  * - Nothing is sent while View as is on.
+ * - Nothing is sent for a bid the person cannot read (finding 1019): the hook asks once, under their own row
+ *   policies, and a bid that answers no row sends no beat. The answer comes well inside the first minute.
  *
  * `frontKey` is `bidInFrontKey(front)`: the effect is keyed on it, so a new bid or tab ends the old stretch.
  */
@@ -46,6 +70,12 @@ export function useBidActivityBeat(userId: string | undefined, front: BidInFront
     let stretchStart: number | null = null
     /** Opening a bid is itself a sign of the person. */
     let lastInputAt = Date.now()
+    /** True once the person is found unable to read this bid: nothing is sent for it. */
+    let unreadable = false
+    let gone = false
+    void canReadBid(userId, front.bidId).then((can) => {
+      if (!gone) unreadable = !can
+    })
 
     const onInput = () => {
       lastInputAt = Date.now()
@@ -60,7 +90,7 @@ export function useBidActivityBeat(userId: string | undefined, front: BidInFront
       const startedAt = stretchStart
       if (startedAt == null) return
       const now = Date.now()
-      bumpBid(front, beatSeconds(startedAt, lastInputAt, now))
+      if (!unreadable) bumpBid(front, beatSeconds(startedAt, lastInputAt, now))
       stretchStart = now
     }
     const start = () => {
@@ -93,6 +123,7 @@ export function useBidActivityBeat(userId: string | undefined, front: BidInFront
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('pagehide', stop)
       stop()
+      gone = true
     }
     // `front` is rebuilt on every render; `frontKey` is its identity.
     // eslint-disable-next-line react-hooks/exhaustive-deps
