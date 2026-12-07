@@ -7,6 +7,7 @@ import {
   lastPayment,
   lienPayoffBills,
   lienPayoffOtherLine,
+  lienPayoffPlaceHeadline,
   lienPayoffPlaces,
   lienPayoffStep,
   lienPayoffStepState,
@@ -14,11 +15,13 @@ import {
   lienPlaceKey,
   payWayWords,
   releaseForAffidavit,
+  releaseHeldShort,
   type LienPayoffAffidavit,
   type LienPayoffFacts,
   type LienPayoffJob,
   type LienPayoffPayment,
   type LienPayoffRelease,
+  type LienPayoffRow,
 } from './lienPayoff'
 
 // Every name, address, job, instrument and amount here is made up.
@@ -130,9 +133,43 @@ describe('lienPayoffStep', () => {
     expect(plainSentence(s.say)).toBe('The release was made Nov 24. Sign it before a notary. Then record it at the county.')
     expect(s.press).toEqual({ label: 'Record the county’s stamp ›', door: 'release' })
     expect(s.releaseId).toBe('r1')
-    const owes = step({ releases: [rel()], open: 300 })
+    // A release that went out with money open on a reason is not held: it keeps the county's step and the red line.
+    const owes = step({ releases: [rel({ fields: { releasedUnpaidReason: 'ZZ Test: the owner settled the rest' } })], open: 300 })
+    expect(owes.step).toBe('county')
     expect(owes.warnTone).toBe('red')
     expect(plainSentence(owes.warn ?? '')).toBe('$300.00 is still open on this job’s bills.')
+  })
+
+  it('holds a saved release when the bills owe again, and does not count the lien as paid (finding 985)', () => {
+    // The payment was taken off after the release was saved: the tab holds it (`releaseSavedHold`), and so does the row.
+    const held = step({ releases: [rel()], open: 300 })
+    expect(held.step).toBe('money')
+    expect(held.savedHeld).toBe(true)
+    expect(plainSentence(held.say)).toBe('The release was made Nov 24. It is held. Do not sign it or record it yet.')
+    expect(held.warnTone).toBe('red')
+    expect(plainSentence(held.warn ?? '')).toBe('Held. $300.00 is open on this job’s bills again. Record the payment first.')
+    expect(held.press).toEqual({ label: 'Record the payment ›', door: 'bill' })
+    // The release stays on the row, so the day's run still finds it and holds it.
+    expect(held.releaseId).toBe('r1')
+    // Nothing is ticked: the lien is on the first step again.
+    expect(lienPayoffStepState(held.step, 'money')).toBe('now')
+    expect(lienPayoffStepState(held.step, 'release')).toBe('later')
+    expect(plainWordsFailures(plainSentence(held.say))).toEqual([])
+    expect(plainWordsFailures(plainSentence(held.warn ?? ''))).toEqual([])
+    // One rule for the tab, the run and the row.
+    expect(releaseHeldShort(300, {})).toBe(true)
+    expect(releaseHeldShort(0, {})).toBe(false)
+    expect(releaseHeldShort(300, { releasedUnpaidReason: 'ZZ Test reason' })).toBe(false)
+    // A recorded release is never held: the county's record stands.
+    expect(step({ releases: [rel({ filed_at: '2026-12-03' })], open: 300 }).step).toBe('done')
+  })
+
+  it('says a held release on the place’s line and counts its lien with the money (finding 985)', () => {
+    const row = (id: string, s: Partial<LienPayoffRow['step']>, open: number) => ({ affidavitId: id, jobId: id, open, step: { step: 'money', noPayment: false, ...s } }) as unknown as LienPayoffRow
+    const line = lienPayoffPlaceHeadline([row('a', {}, 100), row('b', { savedHeld: true }, 100)])
+    expect(plainSentence(line)).toBe('2 liens on record here. $200.00 pays them off. 1 saved release is held until then.')
+    expect(plainWordsFailures(plainSentence(line))).toEqual([])
+    expect(plainSentence(lienPayoffPlaceHeadline([row('a', { savedHeld: true }, 100), row('b', { savedHeld: true }, 50)]))).toBe('2 liens on record here. $150.00 pays them off. 2 saved releases are held until then.')
   })
 
   it('is released once the release carries the county’s day, with its own instrument when it has one', () => {
