@@ -13,6 +13,7 @@ Safe to run twice. It makes one table, so it ends with the four fence calls.
 - **`bid_fixture_missed_rows`**, new: a fixture she says the robot missed, by name and count, against the read. Read under `can_access_bid_for_pricing(bid_id)`. No write policy and no write privilege for a signed-in caller.
 - **`robots_beside_refusal(p_bid_id, p_user)`**: who may check, as `NULL` or the reason in words. Internal.
 - **`robot_fixture_her_count(row)`**: the count that lands on her bid for a robot's row, her right count where she answered *Wrong count*, else the robot's. Internal.
+- **The read under the check**, `robot_fixtures_check_pull(p_bid_id)`: SECURITY DEFINER and read-only. It answers the bid's newest read as `{id, read_at, check_opened_at, checked_at}` and nothing else, and null to a caller who cannot price the bid. The Counts tab finds the read here and not in the table, so the card's next migration can close the table before the check and leave the press its read.
 - **Four doors**, SECURITY DEFINER behind `robot_fixture_gate` (the caller can price the bid, and the bid is not sent): `open_robot_fixtures_check(p_pull_id)`, `answer_robot_fixture(p_row_id, p_answer, p_count, p_reason)`, `add_robot_fixture_missed(p_pull_id, p_name, p_count)`, `remove_robot_fixture_missed(p_id)`.
 - **`take_robot_fixtures`** and **`untake_robot_fixture_rows`** are replaced with one change each: the count that lands, and the count Undo measures *she changed it since* against, is `robot_fixture_her_count(row)`. A row with no answer behaves as before.
 

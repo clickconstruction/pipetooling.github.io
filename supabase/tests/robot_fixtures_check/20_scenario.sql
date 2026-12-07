@@ -131,6 +131,14 @@ SELECT rfc.refused('no answer before the check is opened', $q$SELECT public.answ
 SELECT rfc.refused('no missed row before the check is opened', $q$SELECT public.add_robot_fixture_missed('00000000-0000-0000-0000-00000000dd01', 'Hose bibb', 1)$q$, 'Check the robot');
 SELECT rfc.as_user('00000000-0000-0000-0000-0000000000c1');
 SELECT rfc.refused('a superintendent outside the bid cannot open the check', $q$SELECT public.open_robot_fixtures_check('00000000-0000-0000-0000-00000000dd01')$q$, 'cannot price');
+SELECT rfc.same('and reads nothing of its read', COALESCE(public.robot_fixtures_check_pull('00000000-0000-0000-0000-00000000b1d1')::text, 'null'), 'null');
+SELECT rfc.as_user('00000000-0000-0000-0000-0000000000e1');
+SELECT rfc.same('she finds the read before the check, with no stamp on it',
+  (SELECT (r->>'id') || ' ' || COALESCE(r->>'check_opened_at', 'null') || ' ' || COALESCE(r->>'checked_at', 'null') FROM (SELECT public.robot_fixtures_check_pull('00000000-0000-0000-0000-00000000b1d1') AS r) t),
+  '00000000-0000-0000-0000-00000000dd01 null null');
+SELECT rfc.same('and the read says the id and three stamps, and nothing else',
+  (SELECT string_agg(k, ' ' ORDER BY k) FROM jsonb_object_keys(public.robot_fixtures_check_pull('00000000-0000-0000-0000-00000000b1d1')) k),
+  'check_opened_at checked_at id read_at');
 SELECT rfc.same('and the run is not assisted yet', rfc.run_words(), 'false none open');
 
 -- 3. The first press opens the check and stamps the run. A second press changes nothing.
@@ -141,6 +149,8 @@ SELECT rfc.same('the run reads assisted before its seal', rfc.run_words(), 'true
 SELECT rfc.same('a second press changes nothing',
   (SELECT (r->>'rows') || ' ' || (r->>'first') FROM (SELECT public.open_robot_fixtures_check('00000000-0000-0000-0000-00000000dd01') AS r) t), '5 false');
 SELECT rfc.same('one ledger line for the open', rfc.ledger('[robot fixtures] check opened on 5 %'), '1');
+SELECT rfc.same('the read under the check says it is open',
+  (SELECT ((r->>'check_opened_at') IS NOT NULL)::text || ' ' || ((r->>'checked_at') IS NULL)::text FROM (SELECT public.robot_fixtures_check_pull('00000000-0000-0000-0000-00000000b1d1') AS r) t), 'true true');
 SELECT rfc.same('the read says who opened it',
   (SELECT (check_opened_at IS NOT NULL)::text || ' ' || check_opened_by::text || ' ' || (checked_at IS NULL)::text FROM public.bid_fixture_pulls WHERE id = '00000000-0000-0000-0000-00000000dd01'),
   'true 00000000-0000-0000-0000-0000000000e1 true');
@@ -238,6 +248,8 @@ SELECT rfc.same('a signed-in caller runs all four',
   (SELECT string_agg(has_function_privilege('authenticated', p, 'EXECUTE')::text, ' ') FROM unnest(ARRAY['public.open_robot_fixtures_check(uuid)',
      'public.answer_robot_fixture(uuid, text, numeric, text)', 'public.add_robot_fixture_missed(uuid, text, numeric)', 'public.remove_robot_fixture_missed(uuid)']) p),
   'true true true true');
+SELECT rfc.same('the read under the check is a signed-in caller''s alone',
+  has_function_privilege('authenticated', 'public.robot_fixtures_check_pull(uuid)', 'EXECUTE')::text || ' ' || has_function_privilege('anon', 'public.robot_fixtures_check_pull(uuid)', 'EXECUTE')::text, 'true false');
 SELECT rfc.same('the rule in words is not a door of its own',
   has_function_privilege('authenticated', 'public.robots_beside_refusal(uuid, uuid)', 'EXECUTE')::text, 'false');
 SELECT rfc.same('the missed rows are closed by policy', (SELECT relrowsecurity::text FROM pg_class WHERE oid = 'public.bid_fixture_missed_rows'::regclass), 'true');

@@ -18,6 +18,9 @@ SET lock_timeout = '3s';
 --  - open_robot_fixtures_check / answer_robot_fixture / add_robot_fixture_missed / remove_robot_fixture_missed: the
 --    window's four doors, SECURITY DEFINER behind robot_fixture_gate (the caller can price the bid, and the bid is
 --    not sent). Opening the check stamps the run assisted, as taking a fixture always has: she has seen them.
+--  - robot_fixtures_check_pull(bid): the bid's newest read as its id and the check's two stamps, and nothing else.
+--    The page finds the read here and not in the table, so a rule that closes the table before the check, the
+--    card's next migration, leaves the press its read.
 --  - take_robot_fixtures lands her count on a row she answered Wrong count (robot_fixture_her_count), and
 --    untake_robot_fixture_rows measures "she changed it since" against that same count. Each is otherwise its
 --    function of 20261030230000 and 20261031180000 word for word.
@@ -127,6 +130,37 @@ REVOKE ALL ON FUNCTION public.robot_fixture_her_count(public.bid_fixture_pull_ro
 REVOKE ALL ON FUNCTION public.robot_fixture_her_count(public.bid_fixture_pull_rows) FROM anon;
 REVOKE ALL ON FUNCTION public.robot_fixture_her_count(public.bid_fixture_pull_rows) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.robot_fixture_her_count(public.bid_fixture_pull_rows) TO service_role;
+
+-- ---------------------------------------------------------------- the read under the check
+
+-- The bid's newest read by the robot: its id, when it was read and the check's two stamps. No count, no name, no
+-- price and no total. Answers nothing to a caller who cannot price the bid.
+CREATE OR REPLACE FUNCTION public.robot_fixtures_check_pull(p_bid_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_pull public.bid_fixture_pulls;
+BEGIN
+  IF auth.uid() IS NULL OR NOT public.can_access_bid_for_pricing(p_bid_id) THEN
+    RETURN NULL;
+  END IF;
+  SELECT p.* INTO v_pull FROM public.bid_fixture_pulls p WHERE p.bid_id = p_bid_id ORDER BY p.read_at DESC LIMIT 1;
+  IF v_pull.id IS NULL THEN
+    RETURN NULL;
+  END IF;
+  RETURN jsonb_build_object('id', v_pull.id, 'read_at', v_pull.read_at, 'check_opened_at', v_pull.check_opened_at, 'checked_at', v_pull.checked_at);
+END;
+$$;
+COMMENT ON FUNCTION public.robot_fixtures_check_pull(uuid) IS
+  'Punch list #468, step 2: the bid''s newest robot read as {id, read_at, check_opened_at, checked_at}, for the fixtures check on Counts. Null for a caller who cannot price the bid, and for a bid with no read.';
+REVOKE ALL ON FUNCTION public.robot_fixtures_check_pull(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.robot_fixtures_check_pull(uuid) FROM anon;
+GRANT EXECUTE ON FUNCTION public.robot_fixtures_check_pull(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.robot_fixtures_check_pull(uuid) TO service_role;
 
 -- ---------------------------------------------------------------- the four doors
 
