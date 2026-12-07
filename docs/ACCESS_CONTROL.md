@@ -1875,6 +1875,12 @@ A tech reads only their own row;
   It refuses a bid set *Blind*, a bid left to a person, a digital twin, a person listed off in `app_settings` `robots_beside_v1`, and a bid that is not a ZZ bid while that row's `liveBids` is off.
   Opening the check stamps the bid's runs `assisted_at`, as taking a fixture does, so the run leaves the gate from the first look.
   All four appliers run on the new table.
+- **The read rule** (v2.9500, `20261207194700_robot_fixtures_seal.sql`, punch list #468 step 2): the restrictive `SELECT` policy `robot_fixtures_seal` on `bid_fixture_pulls` and `bid_fixture_pull_rows` holds back a read the function `sealed_robot_fixture_pull_ids()` names.
+  A read on a person's bid is closed to a signed-in caller until the bid is sent, she opened her check of it, the robot's run is sealed, or a row of it is in her count or set aside.
+  The seal is read from the run that wrote the read, from a run on the read's shell, and from the bid's newest run, so the table is never more closed than the Counts tab's own gate.
+  A dev reads every read, the service role is held by no row policy, and a robot's read on its own shell is left as it was.
+  The page still counts the fixtures before the seal, since `robot_progress` and the doors are SECURITY DEFINER.
+  **Test**: `npm run test:pg:robot-fixtures-seal` (`supabase/tests/robot_fixtures_seal/`).
   **Test**: `npm run test:pg:robot-fixtures-check` (`supabase/tests/robot_fixtures_check/`).
 
 
