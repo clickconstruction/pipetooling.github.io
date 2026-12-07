@@ -34,7 +34,7 @@ export function RobotsBesideCard() {
     void (async () => {
       try {
         const rows = await withSupabaseRetry(
-          async () => supabase.from('users').select('id, name, email').eq('role', 'estimator').eq('is_digital_twin', false).eq('is_sample', false).is('archived_at', null).order('name', { ascending: true, nullsFirst: false }),
+          async () => supabase.from('users').select('id, name, email').eq('role', 'estimator').eq('is_digital_twin', false).eq('is_sample', false).eq('is_walk_tester', false).is('archived_at', null).order('name', { ascending: true, nullsFirst: false }),
           'load the people who bid',
         )
         if (!cancelled) setPeople((rows as Person[] | null) ?? [])

@@ -21,6 +21,9 @@ const db = vi.hoisted(() => ({
   answer: { data: [{ id: 'bid-1' }] as unknown, error: null as { message: string; code: string } | null },
 }))
 
+// The hook asks whether the caller is a robot, to settle who is offered Beside me (punch list #468). No test here is one.
+vi.mock('./useIsDigitalTwin', () => ({ useIsDigitalTwin: () => false }))
+
 vi.mock('../lib/supabase', () => ({
   supabase: {
     from: (table: string) => {
