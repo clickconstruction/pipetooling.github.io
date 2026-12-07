@@ -23,6 +23,7 @@ import {
   codeLineWords,
   codeLines,
   codePaperChoices,
+  codePapersHeldHint,
   codePaperStart,
   codeSiteColumns,
   codeSiteLabel,
@@ -92,11 +93,22 @@ describe('the papers a code can carry', () => {
   })
 
   it('leaves off an empty paper and one built from a job’s settings, each with the reason, and offers a paper with a blank', () => {
+    // The reason is the window's own (finding 1014): what the paper lacks, never the send's sentence for a send that failed.
     expect(held).toEqual([
-      { name: 'Empty paper', why: signingCodeNoWords('Empty paper') },
-      { name: 'Sub NDA', why: SIGNING_CODE_WORDS.settings },
+      { name: 'Empty paper', why: 'It has nothing to sign yet. Add its words in the Contract library.' },
+      { name: 'Sub NDA', why: 'It is built from a job’s settings, so it is signed from the job.' },
     ])
+    expect(JSON.stringify(held)).not.toContain('No signable content')
+    expect(JSON.stringify(held)).not.toContain('Contract Book')
+    for (const h of held) expect(plainWordsFailures(h.why)).toEqual([])
+    // The function's two sentences are still the ones the window knows: a change to either shows here.
     expect(signingCodeNoWords('Empty paper')).toBe(quickSendNoContentWords('Empty paper'))
+    expect(SIGNING_CODE_WORDS.settings).toContain('built from a job’s settings')
+  })
+
+  it('says the papers a code cannot carry in one hint for a paper pick', () => {
+    expect(codePapersHeldHint(held)).toBe('Not offered: Empty paper. It has nothing to sign yet. Add its words in the Contract library. Not offered: Sub NDA. It is built from a job’s settings, so it is signed from the job.')
+    expect(codePapersHeldHint([])).toBe('')
   })
 
   it('never offers a paper the flow editor added', () => {
