@@ -11,6 +11,7 @@ import { useToastContext } from '../contexts/ToastContext'
 import { useUpdateFocusOpenerBridge } from '../contexts/UpdateFocusOpenerBridgeContext'
 import { resolveBridgeFocusTarget } from '../lib/clock/bridgeFocusOpener'
 import { CLOCK_IN_ACCENT_ORANGE, CLOCK_IN_ACCENT_TEXT, CLOCK_IN_ACCENT_UNDER_WORDS } from '../lib/clock/clockColors'
+import { clockTodayTotalSeconds } from '../lib/clock/clockTodayTotal'
 import {
   formatUnifiedResult,
   formatUnifiedJobSchedulePrimaryLine,
@@ -129,6 +130,9 @@ type TodaySession = {
   origin?: string
   job_ledger_id: string | null
   bid_id: string | null
+  /** Set on a session the office rejected or took back: the running time leaves it out (finding 1025). */
+  rejected_at?: string | null
+  revoked_at?: string | null
 }
 
 /** What a clock press is about, for the outbox's list (punch list #163 PR 2): the job's number and name, or the bid's. */
@@ -186,12 +190,7 @@ const clockInSelectedAssociationChipStyle: CSSProperties = {
 }
 
 function computeTotalSecondsToday(sessions: TodaySession[]): number {
-  const now = Date.now()
-  return sessions.reduce((sum, s) => {
-    const inMs = new Date(s.clocked_in_at).getTime()
-    const outMs = s.clocked_out_at ? new Date(s.clocked_out_at).getTime() : now
-    return sum + Math.floor((outMs - inMs) / 1000)
-  }, 0)
+  return clockTodayTotalSeconds(sessions, Date.now())
 }
 
 type ClockOutLeaveReportJobPick = {
@@ -510,7 +509,7 @@ export default function ClockInOutButton({
             async () =>
               supabase
                 .from('clock_sessions')
-                .select('id, clocked_in_at, clocked_out_at, notes, job_ledger_id, bid_id, origin')
+                .select('id, clocked_in_at, clocked_out_at, notes, job_ledger_id, bid_id, origin, rejected_at, revoked_at')
                 .eq('user_id', userId)
                 .eq('work_date', today),
             'clock_sessions today for user'
