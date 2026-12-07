@@ -39,6 +39,8 @@ Close the job when you are done. The row moves to step 2 by itself.
 
 Some jobs show nothing open and still have no payment recorded. A job brought in from HouseCall Pro can read that way. The row then reads *No payment is recorded on this job.* The app knows money came in only from a payment. So the lien stays on step 1, and the Board keeps it under **Lien in place**. Press {{button:blue|Record the payment ›}} and record the payment on the job. Are many jobs like that? Read [Backfill payment history from HCP](/help/backfill-payment-history-from-hcp).
 
+Are the filed lien's copies not served yet? The job's *Next on the path* then names the copies and their day first. It asks for the payment once the copies are served.
+
 ## Record one check that pays several bills
 
 One check may pay several bills on several jobs. Type it once. Press {{button:outline|One check for this place ›}} beside the place's name.

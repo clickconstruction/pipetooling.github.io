@@ -731,6 +731,11 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
     next = input.paid
       ? { kind: 'release', words: `${made} Sign it before a notary. Then record it at the county.`, aside: 'The lien stands on the county’s record until the release is recorded there.', date: '', daysLeft: 0, tone: 'green' }
       : { kind: 'release', words: `${made} The bills show money still open.`, aside: 'Read Payoffs before the release is recorded at the county.', date: '', daysLeft: 0, tone: 'amber' }
+  } else if (filedAt && input.paid && input.releaseNoPayment && !input.affidavit?.servedAt) {
+    // The copies have a day on them and the payment has none, so the copies come first (card #479's question of run
+    // 24). Once they are served the line asks for the payment, below.
+    const s = steps.find((x) => x.kind === 'serve')!
+    next = { kind: 'serve', words: `Serve the filed affidavit — ${s.state === 'missed' ? 'overdue' : `by ${s.dateWords}`}.`, aside: 'A copy to the owner and the GC within five days of filing (§ 53.055). No payment is recorded on this job, so the release waits on one.', date: s.date, daysLeft: s.daysLeft, tone: s.state === 'missed' || (s.daysLeft ?? 9) <= 2 ? 'red' : 'amber' }
   } else if (filedAt && input.paid && input.releaseNoPayment) {
     // The tab's own sentence (`releaseMoneyGate`), so the head and the tab agree.
     next = { kind: 'release', words: 'No payment is recorded on this job. Record the payment first.', aside: 'A release rests on a payment the job keeps. The office can release it sooner on the Release of record tab.', date: '', daysLeft: null, tone: 'amber' }

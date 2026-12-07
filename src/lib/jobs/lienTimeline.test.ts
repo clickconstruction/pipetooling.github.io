@@ -246,6 +246,18 @@ describe('buildLienTimeline — the tail after filing', () => {
     expect(buildLienTimeline({ ...served, releaseNoPayment: true, releaseSavedAt: '2026-11-28' }).next.act).toEqual({ kind: 'release', label: 'Record the county’s stamp ›' })
     expect(buildLienTimeline({ ...served, paid: false, releaseNoPayment: true }).next.kind).not.toBe('release')
   })
+  it('nothing open, no payment and the copies not served: the copies come first, with their day (card #479, run 24)', () => {
+    const owed = buildLienTimeline({ ...filed, paid: true, releaseNoPayment: true })
+    const serve = owed.steps.find((s) => s.kind === 'serve')!
+    expect(owed.next.kind).toBe('serve')
+    expect(owed.next.words).toBe(`Serve the filed affidavit — ${serve.state === 'missed' ? 'overdue' : `by ${serve.dateWords}`}.`)
+    expect(owed.next.date).toBe(serve.date)
+    expect(owed.next.aside).toBe('A copy to the owner and the GC within five days of filing (§ 53.055). No payment is recorded on this job, so the release waits on one.')
+    expect(owed.waitingOn).toEqual({ who: 'ours', words: 'the filed affidavit to be served' })
+    // Served, the line asks for the payment, as before.
+    const served = buildLienTimeline({ ...filed, paid: true, releaseNoPayment: true, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
+    expect(served.next.words).toBe('No payment is recorded on this job. Record the payment first.')
+  })
   it('paid and filed asks for the release; released stops the clock', () => {
     const paid = buildLienTimeline({ ...filed, paid: true, affidavit: { ...filed.affidavit!, servedAt: '2026-07-16' } })
     expect(paid.next.kind).toBe('release')
