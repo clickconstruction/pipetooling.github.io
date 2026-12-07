@@ -57,7 +57,13 @@ The button says what it will do, such as {{button:blue|Add 2 details}}. It adds 
 
 A line that could not be added stays on the card with the reason. The others are still added.
 
-When they are on no list yet, the card offers {{button:outline|Add to a list}}. Add them, open the record again, and their details can be kept.
+When they are on no list yet, the card looks for them on file. It looks for the email they wrote, then for their phone.
+
+A match is named on the card, with the company it is at. Press the button beside it, such as {{button:outline|Add to Harbor Line Supply}}. They join that company and the paper comes with them. The card then sets their answers beside that record.
+
+Nothing is tied until you press. A name that only looks alike is never a match.
+
+With no match, or when none of them is right, press {{button:outline|Add to a list}}. Add them, open the record again, and their details can be kept.
 
 The card is for the office. An estimator does not see it. A number that is kept hidden never shows here. It lives in the signed PDF.
 
