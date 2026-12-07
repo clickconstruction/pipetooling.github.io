@@ -98,9 +98,10 @@ INSERT INTO public.jobs_ledger_team_members (job_id, user_id) VALUES
 INSERT INTO public.jobs_ledger_thread_notes (job_id, author_user_id, body) VALUES
   (jl.id('41'), jl.id('01'), 'Office: the gate code changes Friday.'),
   (jl.id('42'), jl.id('01'), 'Office: call ahead.');
--- Two boxes for box_reach (finding 991, migration *_box_reach): B1 on J100 and B2 on J200.
+-- Two boxes for box_reach (finding 991, migration *_box_reach): B1 on J100 and B2 on J200. Their ids differ in the
+-- first eight characters, which a box's code is made from.
 INSERT INTO public.job_containers (id, job_id, label, kind) VALUES
-  (jl.id('c1'), jl.id('41'), 'B1', 'box'), (jl.id('c2'), jl.id('42'), 'B2', 'box');
+  ('a9910c01-0000-0000-0000-0000009b9ec1'::uuid, jl.id('41'), 'B1', 'box'), ('a9910c02-0000-0000-0000-0000009b9ec2'::uuid, jl.id('42'), 'B2', 'box');
 
 INSERT INTO public.contract_templates (id, name) VALUES (jl.id('60'), 'Job papers lock bed packet');
 INSERT INTO public.contract_template_documents (id, template_id, document_name, book_body_html, book_body_format) VALUES
@@ -133,8 +134,8 @@ SELECT jl.as_user(jl.id('04'));
 SET LOCAL ROLE authenticated;
 INSERT INTO public.jobs_ledger_thread_notes (job_id, author_user_id, body) VALUES (jl.id('41'), jl.id('04'), 'Hector: on site.');
 SELECT jl.same('Hector leaves a note on J100', (SELECT count(*) FROM public.jobs_ledger_thread_notes WHERE job_id = jl.id('41'))::text, '2');
-SELECT jl.same('box_reach: Hector''s own box is open, a box of a job he is not on is out of reach, an id no box has is none', public.box_reach(jl.id('c1')) || '|' || public.box_reach(jl.id('c2')) || '|' || public.box_reach(jl.id('ee')), 'open|out_of_reach|none');
-SELECT jl.same('and the box he may not read is no row to him', (SELECT count(*) FROM public.job_containers WHERE id = jl.id('c2'))::text, '0');
+SELECT jl.same('box_reach: Hector''s own box is open, a box of a job he is not on is out of reach, an id no box has is none', public.box_reach('a9910c01-0000-0000-0000-0000009b9ec1'::uuid) || '|' || public.box_reach('a9910c02-0000-0000-0000-0000009b9ec2'::uuid) || '|' || public.box_reach(jl.id('ee')), 'open|out_of_reach|none');
+SELECT jl.same('and the box he may not read is no row to him', (SELECT count(*) FROM public.job_containers WHERE id = 'a9910c02-0000-0000-0000-0000009b9ec2'::uuid)::text, '0');
 RESET ROLE;
 SELECT jl.as_user(jl.id('03'));
 SET LOCAL ROLE authenticated;
@@ -174,7 +175,7 @@ SELECT jl.as_user(jl.id('04'));
 SET LOCAL ROLE authenticated;
 SELECT jl.same('J100 is shut to Hector', public.job_shut_to_me(jl.id('41'))::text || '|' || array_to_string(public.jobs_shut_to_me(), ','), 'true|' || jl.id('41')::text);
 SELECT jl.same('Hector reaches nothing of J100: no row, no note, no helper', jl.reach(jl.id('41')), '0|0|ffff');
-SELECT jl.same('box_reach: a box of the job Hector is on and owes a paper to is shut, and no row to him', public.box_reach(jl.id('c1')) || '|' || public.box_hidden_kind(jl.id('c1')) || '|' || (SELECT count(*) FROM public.job_containers WHERE id = jl.id('c1'))::text, 'shut|shut|0');
+SELECT jl.same('box_reach: a box of the job Hector is on and owes a paper to is shut, and no row to him', public.box_reach('a9910c01-0000-0000-0000-0000009b9ec1'::uuid) || '|' || public.box_hidden_kind('a9910c01-0000-0000-0000-0000009b9ec1'::uuid) || '|' || (SELECT count(*) FROM public.job_containers WHERE id = 'a9910c01-0000-0000-0000-0000009b9ec1'::uuid)::text, 'shut|shut|0');
 SELECT jl.same('his prompt still names the job''s number and the paper', (SELECT (m->>'job_number') || '|' || (m->'papers'->0->>'paper_name') FROM (SELECT public.job_papers_mine(jl.id('41')) AS m) x), 'J100|Site rules');
 SELECT jl.refused('Hector writing a note on the job he is shut out of',
   format($q$INSERT INTO public.jobs_ledger_thread_notes (job_id, author_user_id, body) VALUES (%L, %L, 'Hector: let me in.')$q$, jl.id('41'), jl.id('04')), 'row-level security');
@@ -195,12 +196,12 @@ RESET ROLE;
 SELECT jl.as_user(jl.id('09'));
 SET LOCAL ROLE authenticated;
 SELECT jl.same('Otis reaches J200 as before', jl.reach(jl.id('42')), '1|1|tttt');
-SELECT jl.same('box_reach: Otis, on no team of J100, is not told its job has a paper', public.box_reach(jl.id('c1')) || '|' || public.box_hidden_kind(jl.id('c1')) || '|' || public.box_reach(jl.id('c2')), 'out_of_reach|out_of_reach|open');
+SELECT jl.same('box_reach: Otis, on no team of J100, is not told its job has a paper', public.box_reach('a9910c01-0000-0000-0000-0000009b9ec1'::uuid) || '|' || public.box_hidden_kind('a9910c01-0000-0000-0000-0000009b9ec1'::uuid) || '|' || public.box_reach('a9910c02-0000-0000-0000-0000009b9ec2'::uuid), 'out_of_reach|out_of_reach|open');
 RESET ROLE;
 -- The service key and the database itself read everything.
 SELECT jl.signed_out();
 SELECT jl.same('with no login the lock answers open', public.job_shut_to_me(jl.id('41'))::text || '|' || cardinality(public.jobs_shut_to_me())::text, 'false|0');
-SELECT jl.same('box_reach: with no login both answer none', public.box_reach(jl.id('c1')) || '|' || public.box_hidden_kind(jl.id('c1')), 'none|none');
+SELECT jl.same('box_reach: with no login both answer none', public.box_reach('a9910c01-0000-0000-0000-0000009b9ec1'::uuid) || '|' || public.box_hidden_kind('a9910c01-0000-0000-0000-0000009b9ec1'::uuid), 'none|none');
 SELECT jl.same('and the row is there', (SELECT count(*) FROM public.jobs_ledger WHERE id = jl.id('41'))::text, '1');
 
 -- 3 · Signing opens the job to the person who signed, and to nobody else.
@@ -213,7 +214,7 @@ UPDATE public.person_contract_documents SET status = 'signed', signed_at = publi
 SELECT jl.as_user(jl.id('04'));
 SET LOCAL ROLE authenticated;
 SELECT jl.same('signed, Hector reaches J100 again: its row, both notes and every helper', jl.reach(jl.id('41')), '1|2|tttt');
-SELECT jl.same('box_reach: signed, his box is open again', public.box_reach(jl.id('c1')), 'open');
+SELECT jl.same('box_reach: signed, his box is open again', public.box_reach('a9910c01-0000-0000-0000-0000009b9ec1'::uuid), 'open');
 INSERT INTO public.jobs_ledger_thread_notes (job_id, author_user_id, body) VALUES (jl.id('41'), jl.id('04'), 'Hector: back on site.');
 SELECT jl.same('and writes a note on it', (SELECT count(*) FROM public.jobs_ledger_thread_notes WHERE job_id = jl.id('41'))::text, '3');
 RESET ROLE;
