@@ -34,7 +34,14 @@ const CHIP: Record<OfferVerdict, CSSProperties> = {
 const chip: CSSProperties = { fontSize: '0.6875rem', fontWeight: 600, padding: '0.05rem 0.45rem', borderRadius: 999, border: '1px solid', whiteSpace: 'nowrap', justifySelf: 'start' }
 const small: CSSProperties = { padding: '0.25rem 0.6rem', fontSize: '0.75rem', fontWeight: 600, border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer', fontFamily: 'inherit', minHeight: 30 }
 
-type OfferProps = { documentId: string; schema: FormSchema; values: FormValues | null; onAddToList?: () => void }
+type OfferProps = {
+  documentId: string
+  schema: FormSchema
+  values: FormValues | null
+  onAddToList?: () => void
+  /** A press tied the paper to a record on file (finding 999): the list behind the window is stale and reads again. */
+  onTied?: () => void
+}
 
 export function PaperDetailsOffer(props: OfferProps) {
   // What the signer said about themselves, with no record yet: enough to know whether the card has anything to say.
@@ -43,7 +50,7 @@ export function PaperDetailsOffer(props: OfferProps) {
   return hasOffer(answered) ? <OfferCard {...props} /> : null
 }
 
-function OfferCard({ documentId, schema, values, onAddToList }: OfferProps) {
+function OfferCard({ documentId, schema, values, onAddToList, onTied }: OfferProps) {
   const { role } = useAuth()
   const { showToast } = useToastContext()
   const [party, setParty] = useState<OfferParty | null>(null)
@@ -128,6 +135,8 @@ function OfferCard({ documentId, schema, values, onAddToList }: OfferProps) {
       showToast(matchedWords(found.signerName, match), 'success')
       setFound(null)
       setParty(null)
+      // The paper is on a list now. Whoever drew this window still shows it on none until told.
+      onTied?.()
       await read()
     } catch (e) {
       setTieError(formatErrorMessage(e, 'They were not added to the list.'))
