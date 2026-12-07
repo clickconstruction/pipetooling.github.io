@@ -2,6 +2,7 @@ import type { ChangeOrderFormData } from './changeOrder'
 import { costLinesToEstimateLines, notYetPricedText, pricedCostLines, toBePricedCostLines, unfinishedCostLines, type ChangeOrderCostLine } from './changeOrderLines'
 import { contractSummaryRows, withThisChange, type ChangeOrderContractSummary } from './changeOrderContract'
 import { scheduleSectionText } from './changeOrderSchedule'
+import { changeOrderHeading, changeOrderTermsText } from './changeOrderTerms'
 
 /**
  * Bids → Estimates change-order bridge (CO train v2.1835), made to write after
@@ -173,12 +174,23 @@ export function formatSignedDollars(cents: number): string {
   return cents < 0 ? `−$${abs}` : `$${abs}`
 }
 
+/** The draft's title: its number on the bid when known, then the project. */
+export function bridgedChangeOrderTitle(number: number | null | undefined, projectName: string | null | undefined): string {
+  const heading = changeOrderHeading(number).replace('Change Order', 'Change order')
+  const project = (projectName ?? '').trim()
+  return project ? `${heading} — ${project}` : heading
+}
+
 export const BRIDGED_NET_CHANGE_LINE_LABEL = 'Net change to contract (from Bids change-order form)'
 
 export type BridgedChangeOrderDraft = {
   total_cents: number
   line_items_snapshot: Array<{ line_item: string; description: string; quantity: number; unit_price_cents: number; amount_cents: number }>
   internal_notes: string
+  /** The standard change-order terms, numbered: the draft's terms, still editable in Estimates. */
+  terms_snapshot: string
+  /** "Change order No. 2 — Project", or without the number while it is not known. */
+  title: string
   change_order_fields: {
     description_of_change: string
     reason_for_change: string
@@ -199,6 +211,8 @@ export function buildBridgedChangeOrderDraft(input: {
   netChangeCents: number
   /** The bid's contract summary; the draft's own net is set into it before it is noted. */
   contract?: ChangeOrderContractSummary | null
+  /** The bid's project name, for the draft's title. */
+  projectName?: string | null
 }): BridgedChangeOrderDraft {
   const { form } = input
   // Priced lines on the form are the draft's lines, one for one, and its total is their sum;
@@ -235,6 +249,8 @@ export function buildBridgedChangeOrderDraft(input: {
             },
           ],
     internal_notes: notes,
+    terms_snapshot: changeOrderTermsText(),
+    title: bridgedChangeOrderTitle(input.contract?.number, input.projectName),
     change_order_fields: {
       description_of_change: [form.detailedDescriptionOfChange.trim(), open].filter(Boolean).join('\n\n'),
       reason_for_change: form.reasonForChange.trim(),

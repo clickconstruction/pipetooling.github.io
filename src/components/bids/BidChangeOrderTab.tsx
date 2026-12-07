@@ -29,7 +29,7 @@ import { BidWorkflowTabTitleWithPreview } from './BidWorkflowTabTitleWithPreview
 import { BidPickerStandardList } from './BidPickerStandardList'
 import { bidPickerEmptyWords } from '../../lib/bids/bidPickerEmptyWords'
 import { BidPickerSearchRow } from './BidPickerSearchRow'
-import { localCalendarDayKey } from '../../utils/dateUtils'
+import { localCalendarDayKey, todayYmdInAppTz } from '../../utils/dateUtils'
 import { MoneyText } from '../Money'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -88,6 +88,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         netChangeCents,
         // An unread list of earlier change orders gives no summary: a wrong revised price is worse than none.
         contract: prior && prior.failure === null ? summarizeChangeOrderContract({ bid, prior: prior.rows, thisCents: netChangeCents }) : null,
+        projectName: bid.project_name,
       })
       const { data, error } = await supabase
         .from('estimates')
@@ -97,10 +98,10 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
           doc_kind: 'change_order',
           bid_id: bid.id,
           customer_id: bid.customers?.id ?? null,
-          title: (bid.project_name ?? '').trim() ? `Change order — ${(bid.project_name ?? '').trim()}` : 'Change order',
+          title: draft.title,
           for_address: (bid.address ?? '').trim() || null,
           line_items_snapshot: draft.line_items_snapshot,
-          terms_snapshot: '',
+          terms_snapshot: draft.terms_snapshot,
           total_cents: draft.total_cents,
           internal_notes: draft.internal_notes,
           change_order_fields: draft.change_order_fields,
@@ -231,7 +232,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         const priorRead = prior !== null && prior.failure === null
         const contractSummary = summarizeChangeOrderContract({ bid, prior: prior?.rows ?? [], thisCents: formNetChangeCents(form) })
         // The document prints the summary only once the earlier change orders are read.
-        const docInfo = { contract: priorRead ? contractSummary : null }
+        const docInfo = { contract: priorRead ? contractSummary : null, number: priorRead ? contractSummary.number : null, dateIssued: todayYmdInAppTz() }
         const combinedHtml = buildChangeOrderHtml(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData, docInfo)
         const combinedText = buildChangeOrderText(customerName, customerAddress, projectNameVal, projectAddressVal, formWithBidData, docInfo)
         const copyToClipboard = () => {

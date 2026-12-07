@@ -16,7 +16,16 @@ import {
   type ChangeOrderCostLine,
 } from './changeOrderLines'
 import { contractSummaryRows, type ChangeOrderContractSummary } from './changeOrderContract'
-import { scheduleFacts, scheduleSectionText } from './changeOrderSchedule'
+import { formatLongDate, scheduleFacts, scheduleSectionText } from './changeOrderSchedule'
+import {
+  CHANGE_ORDER_SIGNATURES_HEADING,
+  CHANGE_ORDER_STANDARD_TERMS,
+  CHANGE_ORDER_TERMS_HEADING,
+  changeOrderHeading,
+  changeOrderParties,
+  changeOrderTermsText,
+  signatureBlockLines,
+} from './changeOrderTerms'
 
 export type ChangeOrderFormData = {
   bidSubmittedDate: string
@@ -50,6 +59,10 @@ export type ChangeOrderFormData = {
 
 /** What the document says beyond the form: facts the app works out from the bid. */
 export type ChangeOrderDocInfo = {
+  /** The number this change order takes on the bid. Left out, the heading reads "Change Order". */
+  number?: number | null
+  /** The day the document is issued, as YYYY-MM-DD. */
+  dateIssued?: string
   /** The contract price before and after this change order. Printed when the bid holds a price. */
   contract?: ChangeOrderContractSummary | null
 }
@@ -154,7 +167,12 @@ export function buildChangeOrderHtml(
   const projectAddr = addressLines(projectAddress).map((l) => escapeHtml(l)).join(br)
   const customerBlock = '<strong>' + escapeHtml(customerName) + '</strong><br/>' + customerAddr
   const projectBlock = '<strong>' + escapeHtml(projectName) + '</strong><br/>' + projectAddr
+  const issued = formatLongDate(doc?.dateIssued)
+  const terms = CHANGE_ORDER_STANDARD_TERMS.map((t, i) => i + 1 + '. ' + escapeHtml(t)).join(br)
+  const signatures = changeOrderParties(form.companyName, customerName).map((party) => signatureBlockLines(party).map((l) => escapeHtml(l)).join(br))
   const paragraphs: string[] = [
+    '<strong style="font-size: 1.25em">' + escapeHtml(changeOrderHeading(doc?.number)) + '</strong>' + (issued ? br + 'Date issued: ' + escapeHtml(issued) : ''),
+    '',
     customerBlock + br + br + projectBlock,
     '',
     'Bid was submitted: ' + escapeHtml(form.bidSubmittedDate || '—') + br + 'The bid was submitted to ' + escapeHtml(form.submittedTo || '—'),
@@ -174,6 +192,11 @@ export function buildChangeOrderHtml(
     '<strong>Impact on Schedule (Contract Time Adjustment)</strong>',
     scheduleSectionHtml(form),
     '',
+    '<strong>' + CHANGE_ORDER_TERMS_HEADING + '</strong>',
+    terms,
+    '',
+    '<strong>' + CHANGE_ORDER_SIGNATURES_HEADING + '</strong>',
+    ...signatures.flatMap((block) => [block, '']),
     'From ' + escapeHtml(form.companyName || '—') + br + escapeHtml(form.contactPerson || '—') + br + escapeHtml(form.phoneEmail || '—'),
   ]
   return '<div style="white-space: pre-wrap">' + paragraphs.map((p) => (p ? '<p style="' + pStyle + '">' + p + '</p>' : '<p style="' + pStyle + '">&nbsp;</p>')).join('') + '</div>'
@@ -188,7 +211,11 @@ export function buildChangeOrderText(
   doc?: ChangeOrderDocInfo
 ): string {
   const contract = contractSummaryText(doc)
+  const issued = formatLongDate(doc?.dateIssued)
   const lines: string[] = [
+    changeOrderHeading(doc?.number),
+    ...(issued ? ['Date issued: ' + issued] : []),
+    '',
     customerName,
     ...addressLines(customerAddress),
     '',
@@ -212,6 +239,11 @@ export function buildChangeOrderText(
     'Impact on Schedule (Contract Time Adjustment)',
     scheduleSectionText(form) || '—',
     '',
+    CHANGE_ORDER_TERMS_HEADING,
+    changeOrderTermsText(),
+    '',
+    CHANGE_ORDER_SIGNATURES_HEADING,
+    ...changeOrderParties(form.companyName, customerName).flatMap((party) => [...signatureBlockLines(party), '']),
     'From ' + (form.companyName || '—') + '\n' + (form.contactPerson || '—') + '\n' + (form.phoneEmail || '—'),
   ]
   return lines.join('\n')

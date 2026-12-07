@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { summarizeChangeOrderContract } from './changeOrderContract'
 import {
   BRIDGED_NET_CHANGE_LINE_LABEL,
+  bridgedChangeOrderTitle,
   bridgedCostImpactText,
   buildBridgedChangeOrderDraft,
   describeCostImpactReadout,
@@ -220,5 +221,22 @@ describe('the contract summary rides to the draft', () => {
     expect(formNetChangeCents({ impactOnCost: 'Net $1,200.00', costLines: [{ id: '1', item: 'Valve', quantity: '2', unitPrice: '50' }] })).toBe(10000)
     expect(formNetChangeCents({ impactOnCost: 'Net $1,200.00' })).toBe(120000)
     expect(formNetChangeCents({ impactOnCost: '' })).toBeNull()
+  })
+})
+
+describe('the draft carries its terms and its number', () => {
+  const form = { detailedDescriptionOfChange: 'x', reasonForChange: '', impactOnSchedule: '', impactOnCost: '', responseRequestDate: '', submittedTo: '' }
+
+  it('the terms are the standard ones, numbered', () => {
+    const draft = buildBridgedChangeOrderDraft({ form, netChangeCents: 0 })
+    expect(draft.terms_snapshot).toMatch(/^1\. This change order amends the contract/)
+    expect(draft.terms_snapshot.split('\n')).toHaveLength(5)
+  })
+
+  it('the title names the number on the bid when the earlier ones were read', () => {
+    const contract = summarizeChangeOrderContract({ bid: { bid_value: 100 }, prior: [{ status: 'draft', total_cents: 0 }], thisCents: 0 })
+    expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 0, contract, projectName: ' Acme Tower ' }).title).toBe('Change order No. 2 — Acme Tower')
+    expect(buildBridgedChangeOrderDraft({ form, netChangeCents: 0, projectName: 'Acme Tower' }).title).toBe('Change order — Acme Tower')
+    expect(bridgedChangeOrderTitle(null, '')).toBe('Change order')
   })
 })

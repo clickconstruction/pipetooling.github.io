@@ -150,3 +150,29 @@ describe('days and the revised date in the document', () => {
     expect(buildChangeOrderText('n', 'a', 'p', 'pa', form())).toContain('Impact on Schedule (Contract Time Adjustment)\n+2 days')
   })
 })
+
+describe('the heading, the terms and the signatures', () => {
+  it('the document opens with its number and the day it is issued', () => {
+    const text = buildChangeOrderText('Kestrin Contracting', 'a', 'p', 'pa', form(), { number: 2, dateIssued: '2026-12-07' })
+    expect(text.startsWith('Change Order No. 2\nDate issued: December 7, 2026\n\nKestrin Contracting')).toBe(true)
+    const html = buildChangeOrderHtml('Kestrin Contracting', 'a', 'p', 'pa', form(), { number: 2, dateIssued: '2026-12-07' })
+    expect(html).toContain('<strong style="font-size: 1.25em">Change Order No. 2</strong><br/>Date issued: December 7, 2026')
+  })
+
+  it('with no number known the heading stands without one', () => {
+    expect(buildChangeOrderText('n', 'a', 'p', 'pa', form()).startsWith('Change Order\n\nn')).toBe(true)
+  })
+
+  it('it closes with the terms and a place for each party to sign', () => {
+    const text = buildChangeOrderText('Kestrin Contracting', 'a', 'p', 'pa', form({ companyName: 'Harbor Plumbing' }))
+    expect(text).toContain('Terms\n1. This change order amends the contract')
+    expect(text).toContain('Accepted by\nContractor: Harbor Plumbing\nSignature: ')
+    expect(text).toContain('Customer: Kestrin Contracting\nSignature: ')
+    expect(text.indexOf('Terms\n1.')).toBeGreaterThan(text.indexOf('Impact on Schedule'))
+    expect(text.indexOf('Accepted by')).toBeGreaterThan(text.indexOf('Terms\n1.'))
+    const html = buildChangeOrderHtml('A & B', 'a', 'p', 'pa', form())
+    expect(html).toContain('<strong>Terms</strong>')
+    expect(html).toContain('<strong>Accepted by</strong>')
+    expect(html).toContain('Customer: A &amp; B<br/>Signature: ')
+  })
+})
