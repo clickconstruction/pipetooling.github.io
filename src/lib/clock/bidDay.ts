@@ -515,6 +515,15 @@ export function bidDayKeepLabel(verb: string, list: Pick<BidDayList, 'worked' | 
   return `${verb} · no bids`
 }
 
+/**
+ * How many bids a keep leaves on the list: the entries sent that are not taken off (finding 1027). `save_my_bid_day`
+ * answers every row it wrote, and a bid taken off is a row too, so *Keep my list · no bids* over two take-offs
+ * answered 2 and the toast said *2 bids*. The toast counts what the press said it would keep.
+ */
+export function bidDayKeptCount(entries: ReadonlyArray<Pick<BidDayEntry, 'state'>>): number {
+  return entries.filter((e) => e.state !== 'off').length
+}
+
 /** What the toast says once the list is kept: its count, or that no bid is on it. */
 export function bidDayKeptWords(kept: number): string {
   if (!(kept > 0)) return 'Your list for today is kept: no bid is on it.'

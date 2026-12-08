@@ -10,6 +10,7 @@ import {
   bidDaySaidLabel,
   bidDayHasListToKeep,
   bidDayKeepLabel,
+  bidDayKeptCount,
   bidDayKeptWords,
   bidDayPressLabel,
   bidDayRowLine,
@@ -410,6 +411,12 @@ describe('a list with every bid taken off can still be kept (finding 1023)', () 
     expect(bidDayKeptWords(2)).toBe('Your list for today is kept: 2 bids.')
     expect(bidDayKeptWords(1)).toBe('Your list for today is kept: 1 bid.')
     expect(bidDayKeptWords(0)).toBe('Your list for today is kept: no bid is on it.')
+    // Finding 1027: a take-off is a row the save writes, and it is not a bid kept.
+    const sent = [{ state: 'kept' as const }, { state: 'off' as const }, { state: 'off' as const }]
+    expect(bidDayKeptCount(sent)).toBe(1)
+    expect(bidDayKeptCount(sent.slice(1))).toBe(0)
+    expect(bidDayKeptWords(bidDayKeptCount(sent.slice(1)))).toBe('Your list for today is kept: no bid is on it.')
+    expect(bidDayKeptCount([])).toBe(0)
   })
 })
 
