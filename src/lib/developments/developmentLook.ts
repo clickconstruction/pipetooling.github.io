@@ -15,7 +15,8 @@ import { headCounts, shadowBidIds, sharedAddressWords, sitePeople, withoutShadow
 import { buildPieceRows, type PieceRow } from './pieces'
 import { buildPlansView } from './plans'
 import type { DevelopmentDoor } from './readDoor'
-import { buildSiteChangeOrders, changeOrderHistoryLines, changeOrderTileWords, pieceChangeOrderTags, type PieceChangeOrderTag, type SiteChangeOrders } from './siteChangeOrders'
+import { buildSiteChangeOrders, changeOrderHistoryLines, changeOrderTileWords, pieceChangeOrderTags, siteGcDeskLines, type PieceChangeOrderTag, type SiteChangeOrders } from './siteChangeOrders'
+import { gcDeskChangeOrderLines, type GcDeskChangeOrderLine } from '../changeOrders/gcDeskChangeOrders'
 import { buildSiteMoney, unbilledTileWords } from './siteMoney'
 import { buildWhatChanged, type ChangeAbout, type ChangeLine } from './whatChanged'
 
@@ -39,6 +40,8 @@ export type DevelopmentLook = {
   changeOrderTags: Map<string, PieceChangeOrderTag>
   /** Why the change orders are not here, when their read failed. */
   changeOrdersError: string | null
+  /** The GC desk's change orders on the site's jobs (PR 6), read only, with the job that leads each. Empty for a reader who is not on the GC office team. */
+  gcDeskChangeOrders: { lines: GcDeskChangeOrderLine[]; leads: ReadonlyMap<string, string> }
   /** History, newest first, a day's run of one act folded to a line as the page folds it. */
   lines: ChangeLine[]
   /** Why the tied mail is not among the lines, when its read failed. */
@@ -57,6 +60,8 @@ export type DevelopmentLookOptions = {
   todayYmd: string
   /** Whether this reader reads the site's money (`canSeeSiteCosts`): a change order's amount is drawn for them alone. Absent, no amount. */
   seesSiteMoney?: boolean
+  /** Whether this reader is on the GC money team (`canSeeGcMoney`): a GC desk change order's price is drawn for them alone. */
+  seesGcMoney?: boolean
 }
 
 /**
@@ -130,6 +135,11 @@ export function buildDevelopmentLook(data: DevelopmentPageData, o: DevelopmentLo
     changeOrders,
     changeOrderTags: pieceChangeOrderTags(changeOrders, pieces),
     changeOrdersError: data.changeOrdersError ?? null,
+    gcDeskChangeOrders: siteGcDeskLines({
+      members,
+      lines: gcDeskChangeOrderLines({ projects: data.gcDeskChangeOrders?.projects ?? [], rows: data.gcDeskChangeOrders?.rows ?? [], money: o.seesGcMoney === true, now: new Date(o.nowMs) }),
+      jobLabel: o.jobLabel,
+    }),
     lines: foldSameDayRuns(feed, calendarYmdInAppTzFromIso),
     mailError: data.tiedMailError ?? null,
     empty: members.bids.length + members.jobs.length === 0,

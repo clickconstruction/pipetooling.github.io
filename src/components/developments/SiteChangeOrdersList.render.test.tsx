@@ -7,7 +7,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { MemberBid, MemberJob, Members } from '../../lib/developments/overview'
-import { buildSiteChangeOrders, type SiteChangeOrderRow } from '../../lib/developments/siteChangeOrders'
+import { gcDeskChangeOrderLines } from '../../lib/changeOrders/gcDeskChangeOrders'
+import { buildSiteChangeOrders, siteGcDeskLines, type SiteChangeOrderRow } from '../../lib/developments/siteChangeOrders'
 import { SiteChangeOrdersList } from './SiteChangeOrdersList'
 
 const NOW = new Date('2026-12-08T18:00:00Z')
@@ -85,5 +86,21 @@ describe('SiteChangeOrdersList: the change orders across a site', () => {
     expect(screen.queryByTestId('co-list-sum')).toBeNull()
     expect(screen.getByTestId('co-list').textContent).not.toContain('$')
     expect(screen.getByTestId('co-row-a2')).toBeTruthy()
+  })
+
+  it('draws the GC desk’s change orders as a group under the rows, and hands its door’s address on (PR 6)', () => {
+    const site = buildSiteChangeOrders({ members: MEMBERS, rows: ROWS, bidLabel: (b) => `B-${b.bid_number}`, jobLabel: (j) => `JP-${j.hcp_number}`, now: NOW })
+    const gcDesk = siteGcDeskLines({
+      members: MEMBERS,
+      lines: gcDeskChangeOrderLines({ projects: [{ id: 'p-b', billing_job_id: 'job-b' }], rows: [{ id: 'g1', project_id: 'p-b', number: 2, description: 'Owner adds a dog wash station', status: 'sent', sent_on: '2026-12-05', answered_on: null, days: 6, price: 18400 }], money: true, now: NOW }),
+      jobLabel: (j) => `JP-${j.hcp_number}`,
+    })
+    const onOpenGcDesk = vi.fn()
+    renderWithProviders(<SiteChangeOrdersList site={site} showMoney onPress={vi.fn()} onOpen={vi.fn()} gcDesk={gcDesk} onOpenGcDesk={onOpenGcDesk} />)
+    const row = screen.getByTestId('co-gc-row-gc:g1')
+    expect(within(row).getByTestId('co-gc-row-lead').textContent).toBe('JP-2230 Bldg B')
+    expect(screen.getByTestId('co-site-sum').textContent).not.toContain('18,400')
+    fireEvent.click(within(row).getByRole('button', { name: 'Change order 2 on the GC desk' }))
+    expect(onOpenGcDesk.mock.calls).toEqual([['/gc?changes=p-b']])
   })
 })
