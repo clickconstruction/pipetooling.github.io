@@ -237,6 +237,8 @@ export interface LienTimelineInput {
     missingGates: string[]
     /** Where the affidavit stands on the desk (v2.7187, punch list #335, row 2); absent or '' reads *File the affidavit*. */
     state?: LienTimelineAffidavitState
+    /** A draft of the paper stands on the desk and is not sent yet (finding 1022): the *to_draft* step reads *Send the affidavit for approval*, and *Draft the affidavit* while nothing is drafted. */
+    drafted?: boolean
     /** The gates still closed, by key (`affidavitGates`): the header names the one fact that holds the paper, in the act table's words. */
     missingKeys?: ReadonlyArray<LienAffidavitGateKey>
     /** Where the job's § 53.056 notice stands while the affidavit's notice gate is closed (`lienAffidavitNoticeStanding.ts`); absent, the band's press keeps *Send the notice first ›*. */
@@ -432,10 +434,10 @@ function noticeVerb(state: LienTimelineNoticeState): string {
 }
 
 /** An affidavit's place on the desk, for its step on the strip; '' when the step's days say everything. */
-function affidavitStateWords(state: LienTimelineAffidavitState, holdUntil: string | null | undefined, todayYmd: string): string {
+function affidavitStateWords(state: LienTimelineAffidavitState, holdUntil: string | null | undefined, todayYmd: string, drafted = false): string {
   switch (state) {
     case 'to_draft':
-      return 'to draft'
+      return drafted ? 'to send for approval' : 'to draft'
     case 'awaiting':
       return 'awaiting approval'
     case 'ready':
@@ -451,6 +453,8 @@ function affidavitStateWords(state: LienTimelineAffidavitState, holdUntil: strin
  * Next on the path for an affidavit that is the next paper (v2.7187, punch list #335, row 2). The header read *File the
  * affidavit* at every step, over a billed row that read *Draft the affidavit*, *Approve the affidavit* or the fact
  * that holds it. Each step opens on the words the act table gives the row (`lienActFor`), so the two cannot part.
+ * One step parts on purpose since v2.9505 (finding 1022): a draft that stands reads *Send the affidavit for approval*,
+ * the desk's own press, while the row's act stays *Draft the affidavit* until the act table learns of the draft.
  * `dated` is false when no lien can attach and there is no day to race.
  */
 function affidavitNextWords(a: NonNullable<LienTimelineInput['affidavit']> | null, count: string, lastDayWords: string, todayYmd: string): { words: string; dated: boolean } {
@@ -458,7 +462,8 @@ function affidavitNextWords(a: NonNullable<LienTimelineInput['affidavit']> | nul
   const missingTail = a?.missingGates.length ? ` · ${a.missingGates.join(', ')} missing` : ''
   switch (state) {
     case 'to_draft':
-      return { words: `Draft the affidavit — ${count}.`, dated: true }
+      // Finding 1022: a draft that stands is past *Draft*. Its next press is the desk's own, *Send for approval*.
+      return { words: `${a?.drafted ? 'Send the affidavit for approval' : 'Draft the affidavit'} — ${count}.`, dated: true }
     case 'awaiting':
       return { words: `Approve the affidavit — ${count}.`, dated: true }
     case 'held':
@@ -602,7 +607,7 @@ export function buildLienTimeline(input: LienTimelineInput): LienTimeline {
       words = 'window closed with nothing filed'
     } else {
       state = openMonths.length ? 'later' : 'due'
-      words = [daysWords(left), affidavitStateWords(input.affidavit?.state ?? '', input.affidavit?.holdUntil, todayYmd), missing.length ? `${missing.join(', ')} missing` : ''].filter(Boolean).join(' · ')
+      words = [daysWords(left), affidavitStateWords(input.affidavit?.state ?? '', input.affidavit?.holdUntil, todayYmd, input.affidavit?.drafted === true), missing.length ? `${missing.join(', ')} missing` : ''].filter(Boolean).join(' · ')
       // The first day (v2.3815): a sub's lien follows its notice; an original contractor's the month after the work.
       if (lateNoticeOpen) {
         words = [daysWords(left), 'send the late notice first', missing.length ? `${missing.join(', ')} missing` : ''].filter(Boolean).join(' · ')
@@ -926,7 +931,7 @@ function noticeWaitWords(state: LienTimelineNoticeState, approver?: LienApprover
 function affidavitWaitWords(a: LienTimelineInput['affidavit'], approver?: LienApprover | null): string {
   switch (a?.state ?? '') {
     case 'to_draft':
-      return 'the affidavit to be drafted'
+      return a?.drafted ? 'the affidavit to be sent for approval' : 'the affidavit to be drafted'
     case 'awaiting':
       return lienApprovalWaitWords('affidavit', approver)
     case 'held':

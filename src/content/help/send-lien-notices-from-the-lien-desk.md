@@ -153,6 +153,8 @@ Pick a job, and the box under its name is its timeline. It lists every step the 
 
 Above the steps, a tinted band names the next step in bold. A mark at its left says how it stands. A red ✗ is a blocker. An amber ! is a step that is close. A green ✓ is good news. When the move is ours, the band ends in a press that does it. {{button:outline|Find the owner ›}} opens the property record at the owner. {{button:outline|Send for approval ›}} sends the paper to the leader. {{button:outline|File it ›}} opens the affidavit tab. Hold the pointer over the press to read what the step waits on. When the move is not ours, the band ends in a quiet tag instead. It reads *Waiting on the owner*, *Waiting on counsel*, or the leader's name while the paper waits on his okay.
 
+For an affidavit the band reads *Draft the affidavit* while nothing is drafted. Once a draft is saved it reads *Send the affidavit for approval*. The job's History tab says the same words above its lien path.
+
 Press a stop's title to see what that stop sends. A window opens with the paper on the left and the stop's facts on the right. Press Next stop or Previous stop to walk the stops of the same job. A stop that sends nothing of ours shows what happens there instead. The window ends with a row of dots, one per stop, with this stop ringed. Press the dots to open the path above the footer. When the stop cannot go, the footer turns amber and says what to do first.
 
 The steps are these:
