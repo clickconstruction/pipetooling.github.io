@@ -103,7 +103,7 @@ export default function EstimatesListPage() {
         async () => {
           let q = supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger(hcp_number)')
+            .select('*, customers(name, address, contact_info), jobs_ledger!estimates_job_ledger_id_fkey(hcp_number)')
           if (customerFilter) {
             q = q.eq('customer_id', customerFilter)
           }

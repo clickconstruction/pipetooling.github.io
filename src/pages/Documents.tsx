@@ -361,7 +361,7 @@ function DocumentsEstimatesLedger({ embedSearch, onClearEmbedSearch }: Documents
         async () =>
           await supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger(id, hcp_number, job_name, job_address)')
+            .select('*, customers(name, address, contact_info), jobs_ledger!estimates_job_ledger_id_fkey(id, hcp_number, job_name, job_address)')
             .in('status', ['draft', 'sent', 'declined', 'customer_accepted'])
             .order('updated_at', { ascending: false })
             .limit(DOCUMENTS_LEDGER_CAP),
