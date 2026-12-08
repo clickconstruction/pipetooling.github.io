@@ -4,10 +4,11 @@
  * own, the done ones folded; at phone width each piece is a card with the bid line, the job line,
  * the plans and the wait. The rows come from `lib/developments/pieces.ts`.
  */
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useMatchMedia } from '../../hooks/useMatchMedia'
 import { BID_STATUS_COLOR, bidMoney, bidStatusWord, jobOpenOnBill, type MemberBid, type MemberJob } from '../../lib/developments/overview'
 import { archivedFoldWords, doneFoldWords, liveRows, type PieceRow } from '../../lib/developments/pieces'
+import type { PieceChangeOrderTag } from '../../lib/developments/siteChangeOrders'
 import { costBreakdownWords, type SiteCostsRead } from '../../lib/developments/siteCosts'
 import { priorNumbersBare } from '../../lib/jobs/priorNumbers'
 import type { HistoryPiece } from '../../lib/developments/history'
@@ -44,6 +45,21 @@ export type PiecesProps = {
   shadowBidIds?: ReadonlySet<string>
   /** The jobs' costs (v2.6215), dev and controller only: absent, no column; else the read's state and, once read, a row per job. */
   costsByJobId?: SiteCostsRead
+  /** The small change orders tag on a piece (punch list #491), by the piece's key: *2 CO · 1 needs you*. Absent, no tag. */
+  changeOrderTags?: ReadonlyMap<string, PieceChangeOrderTag>
+  /** A press on that tag: jump to the Change orders look. Absent, the tag is words. */
+  onChangeOrders?: () => void
+}
+
+/** The change orders tag: the count, and in amber how many need a person. */
+function ChangeOrdersTag({ tag, onPress, phone }: { tag: PieceChangeOrderTag; onPress?: () => void; phone: boolean }) {
+  const look: CSSProperties = { display: 'inline-flex', alignItems: 'center', minHeight: phone && onPress ? 44 : 20, padding: '0 6px', border: '1px solid var(--border)', borderRadius: 4, background: tag.needsYou > 0 ? 'var(--bg-amber-tint)' : 'var(--bg-subtle)', color: tag.needsYou > 0 ? 'var(--text-amber-800)' : 'var(--text-muted)', fontFamily: 'inherit', fontSize: '0.72rem', fontWeight: 600, whiteSpace: 'nowrap' }
+  if (!onPress) return <span data-testid="piece-co-tag" style={look}>{tag.words}</span>
+  return (
+    <button type="button" data-testid="piece-co-tag" onClick={onPress} title="See these in Change orders" style={{ ...look, cursor: 'pointer' }}>
+      {tag.words}
+    </button>
+  )
 }
 
 /** The Costs cell: the parts buckets and the sub labor as one figure, the buckets in the title; faint words with none, while reading, or when a source would not read. */
@@ -209,6 +225,7 @@ export function DevelopmentPieces(props: PiecesProps) {
           <div key={row.key} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', background: 'var(--surface)', opacity: muted ? 0.75 : 1 }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
               <strong style={{ color: 'var(--text-strong)', fontSize: '0.92rem' }}>{row.name}</strong>
+              {props.changeOrderTags?.get(row.key) ? <ChangeOrdersTag tag={props.changeOrderTags.get(row.key)!} onPress={props.onChangeOrders} phone /> : null}
               {row.waiting ? (
                 <span style={{ marginLeft: 'auto', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-amber-800)' }}>
                   {row.waiting.who} · {row.waiting.ageDays === 0 ? 'today' : `${row.waiting.ageDays} days`}
@@ -263,6 +280,11 @@ export function DevelopmentPieces(props: PiecesProps) {
                         history ›
                       </LinkButton>
                     </span>
+                  ) : null}
+                  {props.changeOrderTags?.get(row.key) ? (
+                    <div>
+                      <ChangeOrdersTag tag={props.changeOrderTags.get(row.key)!} onPress={props.onChangeOrders} phone={false} />
+                    </div>
                   ) : null}
                   {isNotInIt(row) ? (
                     <div style={{ display: 'flex', alignItems: 'center', minHeight: 20 }}>
