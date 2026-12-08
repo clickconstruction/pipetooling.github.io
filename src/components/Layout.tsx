@@ -57,7 +57,7 @@ import {
   migrateLocalPinsToSupabase,
   type PinnedItem,
 } from '../lib/pinnedTabs'
-import { isPathAllowedForRole } from '../lib/layoutRouteAccess'
+import { isPathAllowedForRole, layoutLeavesReaderHere } from '../lib/layoutRouteAccess'
 import { recordNavClick, recordNavClickFromEvent } from '../lib/navClickTelemetry'
 import { recordJobModeEnabledOncePerSession } from '../lib/jobModeTelemetry'
 import DailyGoalsGateOverlay from './DailyGoalsGateOverlay'
@@ -564,10 +564,11 @@ export default function Layout() {
 
   useEffect(() => {
     if (role == null) return
-    if (!isPathAllowedForRole(role, location.pathname, estimatorProspectsAccess)) {
+    // A site's link stays where it was opened (finding 1053): the Documents page says it is not for this login.
+    if (!layoutLeavesReaderHere(role, location.pathname, location.search, estimatorProspectsAccess)) {
       navigate(role === 'estimator' ? '/bids' : '/dashboard', { replace: true })
     }
-  }, [role, location.pathname, navigate, estimatorProspectsAccess])
+  }, [role, location.pathname, location.search, navigate, estimatorProspectsAccess])
 
   useEffect(() => {
     if (!authUser?.id) {
