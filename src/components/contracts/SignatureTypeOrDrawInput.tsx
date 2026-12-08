@@ -182,6 +182,8 @@ export const SignatureTypeOrDrawInput = forwardRef<SignatureTypeOrDrawHandle, Si
             <div style={{ width: '100%', maxWidth, marginLeft: centered ? 'auto' : 0, marginRight: centered ? 'auto' : 0 }}>
               <canvas
                 ref={canvasRef}
+                // It takes the cursor when the form brings a signer to an empty pad (finding 1050), never by Tab.
+                tabIndex={-1}
                 aria-label={s.drawAreaAria}
                 style={{
                   display: 'block',

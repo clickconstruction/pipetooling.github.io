@@ -14,6 +14,8 @@ import { resolveSignerName } from '../../lib/signerNameField'
 import { useHoldsUnsavedWork } from '../../hooks/useHoldsUnsavedWork'
 import { SIGN_TICK_BOX, SIGN_TICK_ROW } from './signatureFormStyles'
 import { SIGNER_BOX, SIGNER_FIELD, SIGNER_HINT } from './signerFieldStyles'
+import { signMissingList, signMissingWords, type SignMissing } from '../../lib/contracts/signMissing'
+import { useOptionalToastContext } from '../../contexts/ToastContext'
 
 const SIGNATURE_DISCLOSURE = 'By signing, you acknowledge that you have read and agree to this contract.'
 
@@ -96,33 +98,48 @@ export function ContractAcceptSignatureForm({
   useHoldsUnsavedWork(printedName.trim() !== '' || agreed || consented || acceptMode === 'draw', 'Signature form')
   const headingId = useId()
   const nameFieldId = useId()
+  // Finding 1050: a press with something missing says so in a toast and brings the page to the first of them.
+  const toast = useOptionalToastContext()
+  const formRef = useRef<HTMLElement>(null)
+
+  /** Where a missing thing stands on the page: what is brought into view and takes the cursor. */
+  function placeOf(thing: SignMissing): HTMLElement | null {
+    const form = formRef.current
+    if (thing === 'name') return nameInputRef.current
+    if (!form) return null
+    if (thing === 'drawing') return form.querySelector<HTMLElement>('canvas')
+    if (thing === 'copy') return form.querySelector<HTMLElement>('[data-sign-missing="copy"] input:not([disabled])') ?? form.querySelector<HTMLElement>('[data-sign-missing="copy"]')
+    return form.querySelector<HTMLElement>(`[data-sign-tick="${thing}"] input`)
+  }
 
   function handleSubmit() {
     setFieldHint(null)
     const nameRead = resolveSignerName(printedName, nameInputRef.current?.value)
     if (nameRead.drifted) onPrintedNameChange(nameInputRef.current?.value ?? '')
     const trimmed = nameRead.name
-    if (!trimmed) {
-      setFieldHint(s.hintName)
-      return
-    }
-    if (beforeSubmit && !beforeSubmit()) return
-    if (consent && !consented) {
-      setFieldHint(s.hintConsent)
-      return
-    }
-    if (!agreed) {
-      setFieldHint(s.hintAgree)
+    const png = acceptMode === 'draw' ? (padRef.current?.toDataURL() ?? null) : null
+    // The page's own check marks its own box in red, so it is asked on every press, whatever else is missing.
+    const copyGiven = beforeSubmit ? beforeSubmit() : true
+    const missing = signMissingList({ name: trimmed, mode: acceptMode, drawn: png !== null, copyGiven, consentAsked: Boolean(consent), consented, agreed })
+    const first = missing[0]
+    if (first) {
+      // The line over the press says the first missing thing, as it did. The copy's own box says its own.
+      const hint = first === 'name' ? s.hintName : first === 'drawing' ? s.hintDraw : first === 'consent' ? s.hintConsent : first === 'agree' ? s.hintAgree : null
+      if (hint) setFieldHint(hint)
+      // One toast names every missing thing in the page's order, read out as an alert.
+      const words = signMissingWords(missing, (lang ?? consent?.lang) === 'es' ? 'es' : 'en')
+      if (words) toast?.showToast(words, 'warning')
+      // The first of them comes into view and takes the cursor: its red line stood off the screen of a thumb on the press.
+      const place = placeOf(first)
+      if (place) {
+        if (typeof place.scrollIntoView === 'function') place.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        place.focus({ preventScroll: true })
+      }
       return
     }
     const consentPayload = consent ? { consent: esignConsentPayload(consent) } : {}
-    if (acceptMode === 'type') {
+    if (acceptMode === 'type' || !png) {
       onSubmit({ mode: 'type', printedName: trimmed, ...consentPayload })
-      return
-    }
-    const png = padRef.current?.toDataURL() ?? null
-    if (!png) {
-      setFieldHint(s.hintDraw)
       return
     }
     onSubmit({
@@ -156,6 +173,7 @@ export function ContractAcceptSignatureForm({
 
   return (
     <section
+      ref={formRef}
       aria-labelledby={headingId}
       style={{
         marginTop: '2rem',
@@ -237,7 +255,7 @@ export function ContractAcceptSignatureForm({
         align="center"
         dateOnOwnLine={dateOnOwnLine}
       />
-      {afterSignature ? <div style={{ marginTop: '0.9rem', width: '100%', maxWidth: 400 }}>{afterSignature}</div> : null}
+      {afterSignature ? <div data-sign-missing="copy" tabIndex={-1} style={{ marginTop: '0.9rem', width: '100%', maxWidth: 400 }}>{afterSignature}</div> : null}
       </div>
 
       {consent ? (

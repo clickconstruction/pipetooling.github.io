@@ -4,8 +4,12 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { ContractAcceptSignatureForm } from './ContractAcceptSignatureForm'
 import { esignConsentText } from '../../lib/esignConsent'
+import { ToastProvider } from '../../contexts/ToastContext'
 
 vi.mock('signature_pad', () => ({ default: class { off() {} clear() {} isEmpty() { return true } toDataURL() { return '' } } }))
+
+/** The last of a list: the tests' library has no `at`. */
+const lastOf = <T,>(list: readonly T[]): T | undefined => list[list.length - 1]
 
 function Harness({ lang, onSubmit }: { lang: 'en' | 'es'; onSubmit: (p: unknown) => void }) {
   const [name, setName] = useState('')
@@ -105,6 +109,59 @@ describe('ContractAcceptSignatureForm with the e-sign consent (v2.3118)', () => 
     expect(payload.consent.lang).toBe('en')
     expect(payload.consent.audience).toBe('sub')
     expect(payload.consent.clauseText).toContain('I agree to sign electronically.')
+  })
+
+  it('says what is missing in Spanish, and brings a signer to an empty pad when Draw is chosen (finding 1050)', () => {
+    const brought = vi.fn()
+    Element.prototype.scrollIntoView = brought
+    const onSubmit = vi.fn()
+    const { unmount } = render(
+      <ToastProvider>
+        <Harness lang="es" onSubmit={onSubmit} />
+      </ToastProvider>,
+    )
+    // The press keeps the words the page hands it, English here; the toast follows the form's language.
+    const press = screen.getByRole('button', { name: 'Submit signature' })
+    fireEvent.click(press)
+    expect(screen.getByText('Falta: su nombre completo y marcar las dos casillas.')).toBeTruthy()
+    const name = screen.getAllByRole('textbox')[0] as HTMLInputElement
+    expect(document.activeElement).toBe(name)
+    expect(lastOf(brought.mock.contexts)).toBe(name)
+    // The name and the first box given: the second box is the one named, and it takes the cursor.
+    fireEvent.change(name, { target: { value: 'Pat Sample' } })
+    const boxes = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    fireEvent.click(boxes[0] as HTMLInputElement)
+    fireEvent.click(press)
+    expect(screen.getByText('Falta: marcar que está de acuerdo.')).toBeTruthy()
+    expect(document.activeElement).toBe(boxes[1])
+    expect(onSubmit).not.toHaveBeenCalled()
+    unmount()
+
+    // Draw chosen and nothing drawn: the pad is the one thing missing, and the pad takes the cursor.
+    render(
+      <ToastProvider>
+        <Harness lang="en" onSubmit={onSubmit} />
+      </ToastProvider>,
+    )
+    fireEvent.change(screen.getAllByRole('textbox')[0] as HTMLInputElement, { target: { value: 'Pat Sample' } })
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit signature' }))
+    expect(screen.getByText('Still needed: your drawn signature.')).toBeTruthy()
+    const pad = document.querySelector('canvas') as HTMLCanvasElement
+    expect(lastOf(brought.mock.contexts)).toBe(pad)
+    expect(document.activeElement).toBe(pad)
+    expect(screen.getByText('Please sign in the box.').getAttribute('role')).toBe('alert')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('outside a toast provider the press still holds, says its line and moves the cursor', () => {
+    const onSubmit = vi.fn()
+    render(<Harness lang="en" onSubmit={onSubmit} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit signature' }))
+    expect(screen.getByText('Please enter your full name.')).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getAllByRole('textbox')[0])
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('renders the Spanish surface end to end', () => {

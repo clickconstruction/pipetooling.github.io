@@ -58,6 +58,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** The last of a list: the tests' library has no `at`. */
+const lastOf = <T,>(list: readonly T[]): T | undefined => list[list.length - 1]
+
 async function open(search = '?t=tok-9') {
   installDomShims()
   render(<ContractAccept />, {
@@ -128,6 +131,51 @@ describe('a paper off a signing code that holds no email and no mobile', () => {
     sign()
     expect(await screen.findByText('That email address does not look right.')).toBeTruthy()
     expect(posts).toEqual([])
+  })
+
+  it('says in a toast everything Submit signature still needs, and brings the page to the first of them (finding 1050)', async () => {
+    await open()
+    const brought = vi.fn()
+    Element.prototype.scrollIntoView = brought
+    const press = screen.getByRole('button', { name: 'Submit signature' })
+    // Nothing given: the name, where the copy goes and both boxes, in the page's order, in one toast that is read out.
+    fireEvent.click(press)
+    const all = await screen.findByText('Still needed: your full name, where your copy goes and a tick in both boxes.')
+    expect(all.closest('[role="alert"], [role="alertdialog"]')).not.toBeNull()
+    const name = screen.getByRole('textbox', { name: /Your full name/ })
+    expect(lastOf(brought.mock.contexts)).toBe(name)
+    expect(document.activeElement).toBe(name)
+    // Each thing's own red line stays: the line over the press for the name, and the copy's own box.
+    expect(screen.getByText('Please enter your full name.').getAttribute('role')).toBe('alert')
+    expect(screen.getByRole('textbox', { name: 'Your email' }).getAttribute('aria-invalid')).toBe('true')
+    expect(posts).toEqual([])
+
+    // The name typed and both boxes ticked: only the copy is missing, and its box takes the cursor.
+    sign()
+    expect(await screen.findByText('Still needed: where your copy goes.')).toBeTruthy()
+    const email = screen.getByRole('textbox', { name: 'Your email' })
+    expect(lastOf(brought.mock.contexts)).toBe(email)
+    expect(document.activeElement).toBe(email)
+    expect(screen.getByText('Type an email address or a mobile number.')).toBeTruthy()
+    expect(posts).toEqual([])
+
+    // One box unticked: the toast names it and the box itself takes the cursor.
+    fireEvent.change(email, { target: { value: 'lena@example.com' } })
+    const agree = lastOf(screen.getAllByRole('checkbox')) as HTMLInputElement
+    fireEvent.click(agree)
+    fireEvent.click(press)
+    expect(await screen.findByText('Still needed: a tick that you agree.')).toBeTruthy()
+    expect(lastOf(brought.mock.contexts)).toBe(agree)
+    expect(document.activeElement).toBe(agree)
+    expect(posts).toEqual([])
+
+    // Nothing missing: the press signs as before, and no new toast is said.
+    const said = brought.mock.calls.length
+    fireEvent.click(agree)
+    fireEvent.click(press)
+    await screen.findByText('Thank you')
+    expect(posts).toHaveLength(1)
+    expect(brought.mock.calls.length).toBe(said)
   })
 
   it('sends the email with the signature, and says a copy was emailed', async () => {
