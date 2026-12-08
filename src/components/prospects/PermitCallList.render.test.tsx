@@ -7,6 +7,7 @@ import type { MarketPermit } from '../../lib/research/permitMarket'
 import type { ResearchPermitRow } from '../../lib/research/permitResearch'
 import { callChips, callRows, foldCallAnswers, type CallAnswerRow, type CallStanding } from '../../lib/research/permitCallList'
 import { foldLookups, type LookupCheckRow, type LookupRow } from '../../lib/research/builderLookups'
+import { foldBuilderRows, namesBook } from '../../lib/research/builderNames'
 
 /**
  * Permits, Market: the call list (punch list #405, step two). Five names with their reasons, the
@@ -335,6 +336,27 @@ describe('answering a name', () => {
     const first = document.querySelector('[data-call-row="ridgewaybuilders"]') as HTMLElement
     expect(first.style.gridTemplateColumns).toBe('26px minmax(0, 1fr)')
     expect(within(first).getByRole('button', { name: 'Pursue Ridgeway Builders' })).toBeTruthy()
+  })
+})
+
+describe('a company a person folded names into (punch list #465, step 6)', () => {
+  // Larkspur Builders and Aster Ridge Contracting are one company, by a person's word on Builders.
+  const book = namesBook([{ id: 'n1', builder_key: 'asterridgecontracting', other_key: 'larkspurbuilders', answer: 'same', name: 'Aster Ridge Contracting', other_name: 'Larkspur Builders', answered_by: 'u1', answered_at: '2026-11-18T15:00:00Z' }])
+  const withPermits = BUILDERS.map((b) => (b.key === 'asterridgecontracting' ? { ...b, permits: 3 } : b.key === 'larkspurbuilders' ? { ...b, permits: 2 } : b))
+  const folded = foldBuilderRows(withPermits, book)
+
+  it('offers the company once, under the name with the most permits', () => {
+    draw({ builders: folded })
+    expect(document.querySelector('[data-call-row="asterridgecontracting"]')).toBeTruthy()
+    expect(document.querySelector('[data-call-row="larkspurbuilders"]')).toBeNull()
+  })
+
+  it('lists an answer given under the folded name as the company’s, and takes the company off the list', () => {
+    draw({ builders: folded, answers: [answer()] })
+    expect(document.querySelector('[data-call-row="asterridgecontracting"]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Answered 1/ }))
+    const answered = document.querySelector('[data-call-answered="larkspurbuilders"]') as HTMLElement
+    expect(within(answered).getByRole('button', { name: 'Put Aster Ridge Contracting back on the list' })).toBeTruthy()
   })
 })
 

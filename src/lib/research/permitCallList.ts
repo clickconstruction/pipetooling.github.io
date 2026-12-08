@@ -166,13 +166,17 @@ export function trendKnown(recordsStartYmd: string | null, todayYmd: string): bo
 /** A job applied for with no plumbing permit tied to it and no answer that closes it. */
 export type OpenJob = { id: string; address: string | null; appliedOn: string | null; work: string | null; value: number | null }
 
-/** The tab's rows that are open now, by the builder that applied. */
-export function openJobsByBuilder(rows: readonly ResearchPermitRow[]): Map<string, OpenJob[]> {
+/**
+ * The tab's rows that are open now, by the builder that applied. With `headOf`, a name a person folded into a
+ * company (punch list #465, step 6) counts under the company's key.
+ */
+export function openJobsByBuilder(rows: readonly ResearchPermitRow[], headOf?: ReadonlyMap<string, string>): Map<string, OpenJob[]> {
   const out = new Map<string, OpenJob[]>()
   for (const r of rows) {
     if (r.stage !== 'applied' || !r.builder_key || plumbingOnFile(r) || placeOf(r).place === 'closed') continue
     const job: OpenJob = { id: r.id, address: r.address, appliedOn: r.submitted_on ?? r.filed_on, work: r.project_name ?? r.work_type, value: r.declared_value }
-    out.set(r.builder_key, [...(out.get(r.builder_key) ?? []), job])
+    const key = headOf?.get(r.builder_key) ?? r.builder_key
+    out.set(key, [...(out.get(key) ?? []), job])
   }
   for (const list of out.values()) list.sort((a, b) => (b.appliedOn ?? '').localeCompare(a.appliedOn ?? ''))
   return out
@@ -200,6 +204,8 @@ export function valuesReliable(permits: readonly Pick<MarketPermit, 'declared_va
 /** One builder on the call list. */
 export type CallRow = {
   key: string
+  /** Every key of the company, its own among them, when a person folded names into it. Absent on a name alone. */
+  keys?: string[]
   name: string
   kind: BuilderKind | null
   good: boolean
@@ -231,6 +237,26 @@ export type CallRow = {
   builder: BuilderRow
 }
 
+/**
+ * Every key a folded row stands for, to the key it goes by (punch list #465, step 6). Empty when no row is
+ * folded, so a list of names alone reads as it always did.
+ */
+export function headKeys(builders: readonly Pick<BuilderRow, 'key' | 'keys'>[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const b of builders) for (const k of b.keys ?? []) if (k !== b.key) out.set(k, b.key)
+  return out
+}
+
+/** The answer that stands on a company: the newest among its names. A name alone has its own. */
+export function standingOfKeys(standings: ReadonlyMap<string, CallStanding>, keys: readonly string[]): CallStanding | null {
+  let newest: CallStanding | null = null
+  for (const k of keys) {
+    const s = standings.get(k)
+    if (s && (newest == null || s.row.answered_at > newest.row.answered_at || (s.row.answered_at === newest.row.answered_at && s.row.id > newest.row.id))) newest = s
+  }
+  return newest
+}
+
 function quarter(sorted: readonly number[], share: number): number {
   const at = (sorted.length - 1) * share
   const low = sorted[Math.floor(at)] ?? 0
@@ -250,6 +276,9 @@ function quarter(sorted: readonly number[], share: number): number {
  * most jobs in ninety days. A lookup a person checked moves a name between the first two
  * (`lookupOrder`): a checked builder leads, and a checked design firm, permit service or trade
  * waits behind the companies. A lookup nobody checked moves nothing, and no lookup removes a name.
+ *
+ * A row a person folded names into (`keys`, punch list #465, step 6) is one name here: its jobs, its
+ * open jobs and its answers are those of every one of its names, and the newest answer stands.
  */
 export function callRows(input: {
   builders: readonly BuilderRow[]
@@ -268,11 +297,13 @@ export function callRows(input: {
   const reliable = valuesReliable(input.permits)
   type Tally = { permits: number; last90: number; prior90: number; values: number[]; work: Map<string, number>; issued: number }
   const tallies = new Map<string, Tally>()
+  const headOf = headKeys(input.builders)
   for (const p of marketJobs(input.permits)) {
     const day = p.issued_on ?? p.submitted_on
     if (!p.builder_key || !day || day < since) continue
-    const t = tallies.get(p.builder_key) ?? { permits: 0, last90: 0, prior90: 0, values: [], work: new Map<string, number>(), issued: 0 }
-    tallies.set(p.builder_key, t)
+    const key = headOf.get(p.builder_key) ?? p.builder_key
+    const t = tallies.get(key) ?? { permits: 0, last90: 0, prior90: 0, values: [], work: new Map<string, number>(), issued: 0 }
+    tallies.set(key, t)
     t.permits += 1
     if (day >= lastFrom) t.last90 += 1
     else if (day >= priorFrom) t.prior90 += 1
@@ -282,22 +313,26 @@ export function callRows(input: {
       t.work.set(p.work_type, (t.work.get(p.work_type) ?? 0) + 1)
     }
   }
-  const open = openJobsByBuilder(input.rows)
+  const open = openJobsByBuilder(input.rows, headOf)
   const out: CallRow[] = []
   for (const b of input.builders) {
     const t = tallies.get(b.key)
     if (!t || t.permits < CALL_MIN_PERMITS) continue
     if (b.mark === 'avoid' || b.kind === 'files_for_others') continue
-    const standing = input.standings.get(b.key) ?? null
+    const keys = b.keys && b.keys.length > 1 ? [b.key, ...b.keys.filter((k) => k !== b.key)] : null
+    const standing = keys ? standingOfKeys(input.standings, keys) : (input.standings.get(b.key) ?? null)
     const openJobs = open.get(b.key) ?? []
     if (standing && !backWithNewJob(standing, openJobs)) continue
     const values = reliable ? [...t.values].sort((x, y) => x - y) : []
-    const lookup = input.lookups?.get(b.key) ?? null
+    // What was looked up is kept by name: the company's own name first, then a name folded into it.
+    let lookup = input.lookups?.get(b.key) ?? null
+    for (const k of keys ?? []) lookup = lookup ?? input.lookups?.get(k) ?? null
     const looked = lookupOrder(lookup, isBuilderKind(b.kind))
     let mostly: string | null = null
     for (const [work, n] of t.work) if (n * 2 >= t.issued && (mostly == null || n > (t.work.get(mostly) ?? 0))) mostly = work
     out.push({
       key: b.key,
+      ...(keys ? { keys } : {}),
       name: builderName(b),
       kind: isBuilderKind(b.kind) ? b.kind : null,
       good: b.mark === 'good',
@@ -501,12 +536,13 @@ export function standingWords(standing: CallStanding, nameOf: (userId: string) =
  * theirs the tab holds. Null when the tab holds none, which is a builder whose year is all
  * history: the caller then reads their newest permit and passes it through `permitRowOfSite`.
  */
-export function pursuePermit(row: Pick<CallRow, 'key' | 'openJobs'>, rows: readonly ResearchPermitRow[]): ResearchPermitRow | null {
+export function pursuePermit(row: Pick<CallRow, 'key' | 'keys' | 'openJobs'>, rows: readonly ResearchPermitRow[]): ResearchPermitRow | null {
   const open = row.openJobs[0]
   const job = open ? rows.find((r) => r.id === open.id) : undefined
   if (job) return job
   let newest: ResearchPermitRow | null = null
-  for (const r of rows) if (r.builder_key === row.key && (newest == null || (r.filed_on ?? '') > (newest.filed_on ?? ''))) newest = r
+  const keys = new Set([row.key, ...(row.keys ?? [])])
+  for (const r of rows) if (r.builder_key != null && keys.has(r.builder_key) && (newest == null || (r.filed_on ?? '') > (newest.filed_on ?? ''))) newest = r
   return newest
 }
 

@@ -147,8 +147,9 @@ export function PermitCallList({
   const personOf = (userId: string) => researchers.find((r) => r.id === userId)?.name ?? null
   // The answers that still hold a name off the list, the newest first, for this city's names. An answer whose day has come holds its name off until the name has a new job, so a name not offered is still listed here.
   const answered = useMemo(() => {
-    const byKey = new Map(builders.map((b) => [b.key, b]))
-    const offered = new Set(list.map((r) => r.key))
+    // A company a person folded names into answers for each of them: an answer on any of its names is listed under the company.
+    const byKey = new Map(builders.flatMap((b) => [b.key, ...(b.keys ?? [])].map((k) => [k, b] as const)))
+    const offered = new Set(list.flatMap((r) => [r.key, ...(r.keys ?? [])]))
     return [...standings.entries()]
       .filter(([key, s]) => (s.off || !offered.has(key)) && (byKey.has(key) || s.row.city === city))
       .map(([key, s]) => ({ key, standing: s, name: byKey.get(key) ? builderName(byKey.get(key) as BuilderRow) : key }))

@@ -13,6 +13,7 @@ import { ymdPlusDays, type ResearchPermitRow } from './permitResearch'
 import { OUR_BID_DAYS, bidCounts, bidPartyKey, bidWon, isBidPlatformBucket, ourBidsSince } from './ourBids'
 import { builderName, type BuilderRow } from './permitBuilders'
 import type { AnswerBook } from './builderAnswers'
+import { companyKeys, type NamesBook } from './builderNames'
 import { lookAlikePairs, type PermitName } from './nameLikeness'
 import { nameGrade } from './nameAnswers'
 import { daysBetween } from './permitSkim'
@@ -116,8 +117,17 @@ function mostUsed(names: ReadonlyMap<string, number>): string {
  * - A customer of ours with no permit on record gets a name on the permits that begins its own,
  *   or is begun by it, when there is one (`nameGrade`'s *likely*, the grade a builder's sheet asks
  *   *Same company?* on). The row then says the name may be theirs. Nothing is tied on a likeness.
+ * - A name a person folded into one of the company's names on Builders (`builderNames.ts`, punch list
+ *   #465, step 6) counts for the company too, unless we bid under that name, which is a row of its own.
  */
-export function bidCompanies(input: { bids: readonly MarketBid[]; builders: readonly CityBuilders[]; book: AnswerBook | null; todayYmd: string }): BidCompany[] {
+export function bidCompanies(input: {
+  bids: readonly MarketBid[]
+  builders: readonly CityBuilders[]
+  book: AnswerBook | null
+  /** The names a person folded together (punch list #465, step 6): a name folded into one of the company's counts for it too. */
+  names?: NamesBook | null
+  todayYmd: string
+}): BidCompany[] {
   const tallies = new Map<string, Tally>()
   for (const b of input.bids) {
     if (!bidCounts(b, input.todayYmd)) continue
@@ -160,9 +170,22 @@ export function bidCompanies(input: { bids: readonly MarketBid[]; builders: read
   const out: BidCompany[] = []
   for (const t of tallies.values()) {
     const sources: BidCompanyPermits[] = [...(onPermits.get(t.key) ?? [])]
+    const counted = new Set<string>([t.key])
     for (const builderKey of tiedTo.get(t.key) ?? []) {
-      if (builderKey === t.key) continue
+      if (counted.has(builderKey)) continue
+      counted.add(builderKey)
       for (const s of onPermits.get(builderKey) ?? []) sources.push({ ...s, tied: true })
+    }
+    // A name a person folded into one of those is the same company on the permits, so its permits are theirs too.
+    if (input.names) {
+      for (const key of [...counted]) {
+        for (const folded of companyKeys(input.names, key)) {
+          // A folded name we bid under has a row of its own here, and keeps its permits on it.
+          if (counted.has(folded) || tallies.has(folded)) continue
+          counted.add(folded)
+          for (const s of onPermits.get(folded) ?? []) sources.push({ ...s, tied: true })
+        }
+      }
     }
     sources.sort((a, b) => b.permits - a.permits || a.city.localeCompare(b.city) || a.name.localeCompare(b.name))
     const permits = sources.reduce((n, s) => n + s.permits, 0)
