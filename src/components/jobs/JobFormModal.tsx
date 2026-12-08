@@ -113,6 +113,8 @@ import { buildEditJobBillingBar } from '../../lib/jobs/editJobBillingBar'
 import { JobFormBillingHeader } from './JobFormBillingHeader'
 import { useBreakOffSlider } from './useBreakOffSlider'
 import { useJobCostSnapshot } from './useJobCostSnapshot'
+import { useJobChangeOrders } from '../../hooks/useJobChangeOrders'
+import { JobChangeOrdersCard, JobChangeOrdersMoneyLine } from './JobChangeOrders'
 import { useJobMigrate } from './useJobMigrate'
 import { JobFormInvoiceList } from './JobFormInvoiceList'
 import { JobFormMoneyCard } from './JobFormMoneyCard'
@@ -565,6 +567,12 @@ export default function JobFormModal({
   // The preview's Escape listener lives in `JobFormStripeLinePreviewDialog` (v2.3872); one stable closer for it.
   const closeStripeFixturePreview = useCallback(() => setStripeFixturePreviewOpen(false), [])
   const jobTotalBidDollars = useMemo(() => revenueDollarsFromFixtures(fixtures), [fixtures])
+  // The job's change orders (punch list #491, PR 4): read once the Bill region is first shown, for the money line and the card.
+  const [changeOrdersWanted, setChangeOrdersWanted] = useState(false)
+  useEffect(() => {
+    if (!embedded || embeddedRegion === 'bill') setChangeOrdersWanted(true)
+  }, [embedded, embeddedRegion])
+  const jobChangeOrdersRead = useJobChangeOrders({ jobId: mode === 'edit' && changeOrdersWanted ? (editing?.id ?? null) : null, bidId, jobTotalCents: Math.round(jobTotalBidDollars * 100) })
   // v2.1029: rider (hazmat) fees count toward the Job Total — display, billing
   // math, AND the revenue written on save (previously saving recomputed
   // revenue from fixtures alone, silently wiping the fee's revenue bump).
@@ -3004,6 +3012,7 @@ export default function JobFormModal({
           <div style={{ display: !embedded || embeddedRegion === 'bill' ? 'flex' : 'none', flexDirection: 'column', gap: '0.75rem' }}>
           {/* Punch list #355 F (v2.7284): on a phone the money card, Make a bill, the bills and the payments come first and the line items last; the desk keeps its order. */}
           <div data-job-form-lines="" style={embedded && narrowViewport ? { order: 9 } : undefined}>
+          <JobChangeOrdersMoneyLine money={jobChangeOrdersRead.result?.money ?? null} />
           <JobFormFixturesSection
             fixtures={fixtures}
             riderRows={editing && hazmatIncidents.length > 0 ? <JobFormHazmatRiderRows job={editing} incidents={hazmatIncidents} onChanged={refreshHazmatIncidents} onBillSeparately={(row) => void billHazmatFeeSeparately(row)} billSeparatelyBusyId={billingFeeSeparatelyId} /> : null}
@@ -3036,6 +3045,18 @@ export default function JobFormModal({
           {/* Extra trips nothing has billed, with Put on a bill and + Trip: on a job in a development, for the roles that read every trip. */}
           {embedded && mode === 'edit' && editing?.id && developmentId && seesJobBillTrips(authRole) ? (
             <JobBillTrips job={billTripsJob} developmentId={developmentId} siteName={billTripsSiteName} role={authRole} todayYmd={stagePlanToday} onLineAdded={tripLineAdded} linesSaved={billingAutosaveStatus} />
+          ) : null}
+          {/* Punch list #491, PR 4: the job's change orders under its lines, each with its step and one next press. */}
+          {mode === 'edit' && editing?.id ? (
+            <JobChangeOrdersCard
+              read={jobChangeOrdersRead}
+              bidId={bidId}
+              onLeave={(href) => {
+                void (async () => {
+                  if (await closeForm()) navigate(href)
+                })()
+              }}
+            />
           ) : null}
           </div>
           {/* Job window (v2.1687): no divider and no "Billing" title — the Bill

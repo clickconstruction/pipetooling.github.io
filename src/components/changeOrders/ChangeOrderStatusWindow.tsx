@@ -40,11 +40,14 @@ export function ChangeOrderStatusWindow({ line, lead = null, showMoney, press, f
 
   useEffect(() => {
     closeRef.current?.focus()
+    // Heard first and kept: inside another window, the job's for one, Escape closes this one alone.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      onClose()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
 
   const scrim: CSSProperties = {
