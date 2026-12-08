@@ -2525,6 +2525,11 @@ body.my-time-boundary-dragging {
 .lienLeaderPress { justify-self: end; display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); font: inherit; font-size: 0.78rem; font-weight: 600; color: var(--text-strong); white-space: nowrap; cursor: pointer; }
 .lienLeaderPress[data-primary='yes'] { border-color: transparent; background: #166534; color: #ffffff; font-weight: 700; }
 .lienLeaderPress:focus-visible, .lienLeaderMore:focus-visible, button.lienLeaderRow:focus-visible { outline: 2px solid var(--border-blue); outline-offset: -2px; }
+
+/* The one card of Needs you's Walk the list (NeedsYouSwipeDeck.tsx). The card takes the keyboard so the arrow keys
+   move between cards. Its ring is drawn inside the card, because the frame around it clips what slides past. */
+.needsYouDeckCard:focus { outline: none; }
+.needsYouDeckCard:focus-visible { outline: 2px solid var(--text-link); outline-offset: -2px; }
 .lienLeaderMore { display: block; width: 100%; padding: 0.5rem 0.875rem 0.55rem; border: none; border-top: 1px solid var(--border); border-radius: 0; background: transparent; font: inherit; font-size: 0.8125rem; font-weight: 600; color: var(--text-link); text-align: left; cursor: pointer; }
 /* A phone: the name and the claim on one line, the chips under them. Only the first notice has a button, 44px tall, and
    every other row is the press itself. */

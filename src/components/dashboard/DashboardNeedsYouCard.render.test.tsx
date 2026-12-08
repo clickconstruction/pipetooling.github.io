@@ -5,7 +5,7 @@
  * and walk mode's Skip rotation.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { DashboardNeedsYouCard } from './DashboardNeedsYouCard'
 import { lienLeaderSignItem, rankNeedsYouItems, type NeedsYouItem } from '../../lib/dashboardNeedsYou'
 import { buildLienLeaderSignCard } from '../../lib/jobs/lienLeaderSignCard'
@@ -133,12 +133,12 @@ describe('DashboardNeedsYouCard', () => {
     const { onAction, container } = renderCard()
     expect(container.querySelector('[data-needs-you-trail]')).toBeNull()
     fireEvent.click(screen.getByText('Skip for now'))
-    // The skipped card is last in the round, not next.
+    // The skipped card is not next. The lines name the cards a swipe left brings, and the list ends after the last one.
     expect(screen.getByText(/Next: 61 lost bids/)).toBeTruthy()
-    expect(screen.getByText(/Then: Allocate 2 bank deposits/)).toBeTruthy()
+    expect(screen.queryByText(/Then:/)).toBeNull()
     const trail = container.querySelector('[data-needs-you-trail]') as HTMLElement
     expect(trail.textContent).toContain('Handled this visit:')
-    fireEvent.click(screen.getByRole('button', { name: /Allocate 2 bank deposits/ }))
+    fireEvent.click(within(trail).getByRole('button', { name: /Allocate 2 bank deposits/ }))
     expect(screen.getByText('1 of 3')).toBeTruthy()
     expect(screen.getByText('Money received')).toBeTruthy()
     fireEvent.click(screen.getByText('Match deposits'))

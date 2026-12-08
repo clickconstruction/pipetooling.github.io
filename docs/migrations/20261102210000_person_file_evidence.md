@@ -9,3 +9,5 @@ Evidence on a person's HR file as records (the People → Paperwork spike): the 
 - The People folder itself is an `app_settings` row (`drive_people_folder_id`, v2.6393), no DDL.
 
 **Apply order**: the client reads the table fail-soft (42P01 is no records) and a save names the missing table, so the client may deploy first with nothing lost; push right after the merge all the same (`check:calls-ahead` labels the PR), then `npm run gen-types:linked` and the dev seat's catalog (`node scripts/build-dev-mcp-catalog.mjs`, one `dev-mcp` redeploy) so `find_table` lists it. Push this before `20261102213000_hr_evidence_drive_cron.sql` (v2.6393): the cron's clause reads this table.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

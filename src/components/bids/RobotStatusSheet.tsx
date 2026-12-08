@@ -8,6 +8,8 @@ import { useRobotRunSignals } from '../../hooks/useRobotProgress'
 import { heartbeatDetailWords, heartbeatWords } from '../../../supabase/functions/_shared/twinHeartbeat'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { RobotRing } from './RobotRing'
+import { ROBOT_WAY_CHANGE_LABEL, ROBOT_WAY_HEADING, ROBOT_WAY_WORDS, type RobotWay, type RobotWayColumn } from '../../lib/bids/robotWay'
+import { RobotWayChoice } from './RobotWayChoice'
 
 type RobotStatusSheetProps = {
   /** The human bid and everything the kernel needs; null = closed. */
@@ -31,6 +33,12 @@ type RobotStatusSheetProps = {
   /** Robot fixtures (punch list #221, PR 3b): the bid's standing with the robots; the door to the fixtures opens once sealed. */
   stage?: RobotStage | null
   onOpenFixtures?: (bid: Bid) => void
+  /**
+   * Punch list #468, step 2: the choice of three, where Leave this one to me is, for a bid this person may set
+   * Beside me. Null or absent, the sheet reads as it did. Leave this one to me goes through `onLeaveToMe`.
+   */
+  way?: { choices: readonly RobotWay[]; current: RobotWay } | null
+  onPickWay?: (bid: Bid, way: RobotWayColumn) => void
 }
 
 /** Remembered per browser: the first visit shows What the robot touches open; later visits fold it. */
@@ -61,7 +69,7 @@ export function RobotStatusSheet(props: RobotStatusSheetProps) {
   return <RobotStatusSheetBody {...props} input={props.input} />
 }
 
-function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
   const { bid } = input
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
@@ -98,6 +106,10 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
     }
   }, [])
   const [runOpen, setRunOpen] = useState(runOpenAtStart)
+  // The choice of three takes the place of Leave this one to me, on the same terms: a live run, the bid not sent.
+  const canLeave = live && !!onLeaveToMe && !optedOut && !bid.bid_date_sent
+  const wayShown = canLeave && !!way && !!onPickWay
+  const [wayOpen, setWayOpen] = useState(false)
   const { signals, loading } = useRobotRunSignals(runOpen ? bid.id : null)
 
   return (
@@ -206,7 +218,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           {input.openQuestions > 0 ? (
             <button type="button" onClick={onOpenQuestions} style={btn(false)}>Its questions ({input.openQuestions})</button>
           ) : null}
-          {live && onLeaveToMe && !optedOut && !bid.bid_date_sent ? (
+          {canLeave && !wayShown && onLeaveToMe ? (
             <button type="button" onClick={() => onLeaveToMe(bid)} style={btn(false)} title="Takes the bid off the robots. The robot stops within five minutes and sets its copy aside.">
               Leave this one to me
             </button>
@@ -222,8 +234,32 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             </button>
           ) : null}
           <button type="button" onClick={onClose} style={{ ...btn(false), marginLeft: 'auto' }}>Close</button>
-          {live && onLeaveToMe && !optedOut && !bid.bid_date_sent ? (
+          {canLeave && !wayShown ? (
             <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
+          ) : null}
+          {wayShown && way ? (
+            <div data-testid="robot-status-way" style={{ width: '100%', display: 'grid', gap: '0.45rem' }}>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline', fontSize: '0.82rem' }}>
+                <span style={{ color: 'var(--text-muted)' }}>{ROBOT_WAY_HEADING}</span>
+                <b style={{ color: 'var(--text-strong)' }}>{ROBOT_WAY_WORDS[way.current].name}</b>
+                <button type="button" onClick={() => setWayOpen((o) => !o)} aria-expanded={wayOpen} style={{ fontFamily: 'inherit', fontSize: '0.8rem', background: 'none', border: 'none', padding: 0, color: 'var(--text-link)', cursor: 'pointer' }}>
+                  {wayOpen ? 'Close' : ROBOT_WAY_CHANGE_LABEL}
+                </button>
+              </div>
+              {wayOpen ? (
+                <RobotWayChoice
+                  heading={false}
+                  choices={way.choices}
+                  current={way.current}
+                  onPick={(next) => {
+                    if (next === 'left') onLeaveToMe?.(bid)
+                    else onPickWay?.(bid, next)
+                  }}
+                />
+              ) : (
+                <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{ROBOT_WAY_WORDS[way.current].means}</p>
+              )}
+            </div>
           ) : null}
         </div>
       </div>

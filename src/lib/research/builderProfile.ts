@@ -15,7 +15,8 @@
  *     the open tile take what the page does not hold from the name's row on Builders: its permits
  *     with a plumbing permit, and its open ones (finding 895). The page's numbers add up to the row.
  *   - *Also files as* is every other spelling of the company on the name's own permits. Two names the
- *     app has not folded are still two profiles.
+ *     app has not folded are still two profiles. *Filed under* lists every spelling with its count, so
+ *     a person can see what the page folded and what it missed (step 6).
  */
 import { contactParts } from '../../../supabase/functions/_shared/permitLookup'
 import { pluralNoun } from '../batchWords'
@@ -122,17 +123,48 @@ function counted(names: Iterable<string>): Array<{ name: string; permits: number
   return [...counts.values()].sort((a, b) => b.permits - a.permits || a.name.localeCompare(b.name))
 }
 
-/** The other spellings of the company on the name's own permits, the most used first. Never the page's own name. */
-export function filesAs(row: Pick<BuilderRow, 'name' | 'sample_contact' | 'key'>, permits: readonly Pick<ProfilePermit, 'contact'>[]): string[] {
-  const own = builderName(row)
-  const spelled = permits.map((p) => {
+/** The company as each of the name's permits spells it. A line that is a person alone is that person. */
+function spelled(permits: readonly Pick<ProfilePermit, 'contact'>[]): string[] {
+  return permits.map((p) => {
     const { person, company } = contactParts(p.contact)
     return company ?? person ?? ''
   })
-  return counted(spelled)
+}
+
+/** The other spellings of the company on the name's own permits, the most used first. Never the page's own name. */
+export function filesAs(row: Pick<BuilderRow, 'name' | 'sample_contact' | 'key'>, permits: readonly Pick<ProfilePermit, 'contact'>[]): string[] {
+  const own = builderName(row)
+  return counted(spelled(permits))
     .map((c) => c.name)
     .filter((n) => !sameName(n, own))
 }
+
+/** One spelling the page folded: how the permits write it, on how many, and whether it is the page's own name. */
+export type FiledName = { name: string; permits: number; own: boolean }
+
+/**
+ * Every spelling of the company on the page's permits, the most used first (punch list #465, step 6). These are
+ * the names the app folded into this page: one key, however the city wrote it. A permit whose line names nobody
+ * is under no spelling, so the counts can add up to fewer than the page's permits.
+ */
+export function filedUnder(row: Pick<BuilderRow, 'name' | 'sample_contact' | 'key'>, permits: readonly Pick<ProfilePermit, 'contact'>[]): FiledName[] {
+  const own = builderName(row)
+  return counted(spelled(permits)).map((c) => ({ name: c.name, permits: c.permits, own: sameName(c.name, own) }))
+}
+
+/** "3 spellings on their permits are folded into this page." Null under two: one spelling folds nothing. */
+export function filedUnderWords(names: readonly FiledName[]): string | null {
+  if (names.length < 2) return null
+  return `${val('spellings', String(names.length))} spellings on their permits are folded into this page.`
+}
+
+/** "on 4 permits". */
+export function filedOnWords(permits: number): string {
+  return `on ${val('permits', String(permits))} ${pluralNoun('permit', permits)}`
+}
+
+/** Under the list: what a person does about a spelling that is not on it. */
+export const FILED_UNDER_MISSING = 'A spelling that is missing here has a page of its own. Search Builders for it.'
 
 /** How many spellings the line names before it counts the rest. */
 export const FILES_AS_MAX = 3

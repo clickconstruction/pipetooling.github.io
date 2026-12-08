@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /**
  * The Checks card as a window (punch list #437, piece 3): what Needs you's line opens for more than one check. It
- * draws the same card that sits inside Money in, closes on its ✕, on Escape and on a press outside it, and closes
- * by itself once no check is left. The facts are handed in; the card's own presses are held by
+ * draws the same card that sits inside Money in, bare, so the window is the one frame and its heading the one label,
+ * closes on its ✕, on Escape and on a press outside it, and closes by itself once no check is left. The facts are handed in; the card's own presses are held by
  * `DashboardHeldChecks.render.test.tsx`.
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
@@ -37,6 +37,20 @@ describe('HeldChecksWindow', () => {
     expect(dialog.querySelectorAll('[data-held-check-offer]').length).toBe(2)
     expect(dialog.querySelectorAll('[data-held-check-choose]').length).toBe(2)
     expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('is the one frame: the card inside draws no border, no padding and no second Checks label', async () => {
+    checks.facts = facts([check('b1', 640, '2200'), check('b2', 1200, '2201')])
+    renderWithProviders(<HeldChecksWindow todayYmd={TODAY} role="assistant" onClose={vi.fn()} />)
+    await settle()
+    const dialog = screen.getByRole('dialog', { name: 'Checks' })
+    // The window's heading is the only place the card's name is written.
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Checks'])
+    const card = dialog.querySelector<HTMLElement>('[data-held-checks]')!
+    expect(card.dataset.heldChecks).toBe('bare')
+    expect(card.style.border).toBe('')
+    expect(card.style.padding).toBe('')
+    expect(card.style.background).toBe('')
   })
 
   it('closes on its ✕, on Escape and on a press outside it', async () => {
