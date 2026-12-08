@@ -1,0 +1,143 @@
+---
+name: "Change orders: one record, one list, drawn in every place"
+number: 491
+group: ready
+status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · nothing built
+summary: >
+  The change order in Estimates and the one Bids → Change Order makes are already one record, an
+  `estimates` row. What does not overlap is the screens: the Bids tab is a form with no list, the
+  estimate page names no bid and no job, a signed one disappears into the job's lines, and the
+  Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
+  the Bids tab, the estimate page, the job window and the Development page. A train of nine small
+  PRs, six of which owe nothing on prod.
+next: PR 1, the kernel `contractChangeOrders` with its read and tests, and the list above the form on Bids → Change Order.
+size: L as a train of nine (S · S · S · M · M · S · S · M · S)
+blocker: Nothing. The eight calls are answered.
+---
+
+# Change orders: one record, one list, drawn in every place
+
+A look across the app and a design, run 28, lane `design-co`, 2026-12-08. Nothing is built. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name and figure in both is made up.
+
+## Where it stands
+
+Designed and decided on 2026-12-08. The owner read the proposal and the mock-up and answered *Take all eight*, so every pick under *The calls, answered* stands. No code, no migration and no claim of a version exists yet. The next act is PR 1 of the train.
+
+## The ask
+
+> right now we have change orders in /estimates/… and we have change orders in /bids?tab=change-order but they don't overlap and I would like them to better overlap and on job developments pages I would like to better see change orders.
+
+*Job developments pages* is taken to mean the **Development page** (`/developments/:id`, `src/pages/DevelopmentPage.tsx`) and its small sibling the **Development window**, the page for a site's bids and jobs as one unit (`GLOSSARY.md`, *Development*).
+
+## What is there today
+
+Read from `origin/main` at `20d9b2001f`.
+
+### Four things the app calls a change order
+
+| What | Where it is kept | Who it is to | Rows on prod today |
+|---|---|---|---|
+| **The change order in Estimates** | `estimates` with `doc_kind = 'change_order'`, the narrative in `change_order_fields`, the money in its lines | our customer, on work we do | 8 (5 drafts, 1 sent, 2 signed) |
+| **The Bids form** (Bids → Change Order) | nowhere on the database. It is kept on the device (`changeOrderFormDraft.ts`) until **Create draft** | the same customer | 0 of its own. It makes the row above |
+| **The GC desk's change order** | `gc_change_orders`, numbered on a `gc_projects` row | the owner, on a job where we are the GC | 3 (2 signed, 1 declined) |
+| **A filed paper** | a `plan_sets` row of kind `change_order` | nobody: it is a PDF someone filed | not counted |
+
+So the two the ask names are already **one record**. The Bids form is a second door into Estimates: `bridgedChangeOrderRow` (`supabase/functions/_shared/changeOrderBridge.ts`) writes the same `estimates` row that **New change order** on `/estimates` writes, with `bid_id` set, and the dev seat's `plan_change_order` → `apply_change_order` writes it too. That fact from the digest holds against the code.
+
+### Why they still do not overlap
+
+The record is shared. Nothing a person sees is.
+
+- **The Bids tab has no list.** It is a form. After **Create draft** the form empties (`BidChangeOrderTab.tsx:103`). The tab then shows no trace of the change order it made: no number, no status, no door to it. It reads the bid's change orders only to sum the signed ones (`changeOrderContractIo.ts` selects `status, total_cents` and nothing else).
+- **The estimate page does not name its bid.** On a change order with a `bid_id` the one sign of the bid is the press **Publish to bid room** (`Estimates.tsx:1625`). No line names the bid and no door opens it. The contract summary is a frozen sentence in the internal notes (*Contract when drafted: …*), not a live figure.
+- **The job it is for is kept three ways.** The Bids form keeps the bid (`bid_id`). The field's **Make change order** wizard keeps the job inside a JSON marker (`field_write_up`). `job_ledger_id` is set only at **Apply to job**, after the customer signs, and the Apply window asks the person to search for the job even when the bid already has one (`jobs_ledger.bid_id`).
+- **Seven of the eight rows have no bid.** They were made in Estimates, so the Bids summary can never count them. One has a bid. One is on a job.
+- **Different people, same record.** Estimates opens for the office, estimators, primaries and superintendents (`doors.ts:270`). The Bids tab opens for the dev, the master, the assistants, estimators, primaries and superintendents (`bidsTabAccess.ts:90`), close to the same people. No role gap explains the split. The screens do.
+
+### What happens after the customer signs
+
+Nothing by itself. Someone presses **Apply to job**. `apply_estimate_to_job` then adds the lines to the job's Specific Work, adds the net to `jobs_ledger.revenue`, sets `job_ledger_id` and writes one note. After that the change order cannot be told from the job's other lines. The job keeps no original price, no list of its change orders and no revised price. The days are not kept on the job at all.
+
+### Every other place, in one line each
+
+- **Job window:** the **Make change order** icon, and the note Apply writes. No list.
+- **Development page:** nothing, but a door to the GC desk's change orders inside the Trips card.
+- **Activity and History:** no kind for a change order. `whatChanged.ts` has seventeen kinds and none is one.
+- **Pipeline:** the estimates banner reads a job's estimates but not their kind.
+- **Bills:** a Specific Work line carries its bill (`jobs_ledger_fixtures.invoice_id`), but not the change order it came from. The G702's change order boxes are typed by hand. A stage named *Change order* is a name only.
+- **The customer:** signs on the estimate's accept page or in the bid's room. The customer portal shows GC desk change orders only.
+- **Lien desk:** reads what sent bills still owe, never a contract sum. Change orders do not feed it, and need not.
+- **Search:** *change order* finds the Bids tab. Nothing finds a change order by its number or its job.
+- **Dev seat:** makes one (`plan_change_order`). `get_bid` and `get_job` do not list them.
+- **GC desk:** complete in itself (draft, sent, signed, declined, the portal, the pay application line, the trade's part). It links to no estimate and no bid.
+
+One hazard found on the way, not part of this proposal: `JobFormSourceEstimateBanner.tsx:47` reads a job's estimate with `maybeSingle()`. A job with an estimate and an applied change order has two rows, so the read fails and the banner shows nothing. No real job is in that state today.
+
+## The proposal
+
+**A change order stays what it is: the row in Estimates. It gains one list, and the list is drawn in every place the contract is.**
+
+1. **One kernel reads a contract's change orders.** Given a bid, a job or a development it returns the rows (number on the contract, estimate number, what changed, state, net, days, who signed and when) and the sum (original price, signed changes, revised price, and what is still waiting). It finds a job's rows by `job_ledger_id`, by the bid the job came from, and by the wizard's marker. No migration.
+2. **One card draws them**, the same in four places:
+   - **Bids → Change Order:** the list sits above the form. The form becomes *New change order* under it. A draft row reads **Keep writing**.
+   - **The estimate page:** a *This contract* strip under the title names the bid, the job and the development as doors, shows the sum live, and shows the sibling change orders as chips.
+   - **The job window:** one money line (*Contract · change orders · now*) and a Change orders fold. A Specific Work line that came from one wears its number.
+   - **The Development page:** a **Change orders** card with its place in the jump strip, a line on each piece, a count tile when one waits, and lines in What changed (sent, signed, declined, put on the job).
+3. **The ends are tied.** A signed change order whose bid has a job offers **Put on job JP-…** in one press, with no search. A change order with no bid gets **Put it on a bid**. Later, one typed column replaces the three ways the job is kept.
+4. **The states are the same words everywhere:** Draft, Sent, Signed, On the job, Billed, Declined. *Billed* is the only one that cannot be read today. It needs the Specific Work line to remember its change order.
+5. **The GC desk keeps its own table.** It is a different contract with a different party, and it is finished. Its rows join the same list on a job and on a Development page, read only, each a door to the GC desk.
+
+**What stays as it is:** the Estimates rails (draft, send, accept page, typed signature, the bid room), the Bids form with its cost lines and checklists, the GC desk, the customer portal, the Lien desk, the filed paper kind.
+
+## The calls, answered
+
+The owner took all eight picks on 2026-12-08, in the words *Take all eight*. Each line keeps the pick and what it costs.
+
+1. **One record, a link, or one retired into the other?** *Pick: one record, the Estimates row, with two doors. Retire nothing.* The Bids form already writes it. Cost: none on the database. The other road, a table of its own, moves 8 rows and every reader for no gain.
+2. **Do GC desk change orders join the list?** *Pick: yes, read only, as doors.* Cost: one PR, and the money shows only to the GC money team, as it does on the GC desk. Saying no costs nothing and leaves a site's page showing half its change orders when one of its jobs is a GC project.
+3. **Where on the Development page?** *Pick: a card of its own, plus the line on each piece.* Cost: the jump strip grows by one. The other road folds them into Money, where a draft or a declined one has no row to sit on.
+4. **Does a signed change order go on the job by itself?** *Pick: no. One press, **Put on job**, offered wherever the signed row is drawn, with the job already picked.* Cost: a signed one can still sit unapplied, so the list says *Signed, not on the job* in amber and the count tile counts it. Going automatic means the customer's signature on a public page moves a job's price with nobody looking.
+5. **Who sees the dollars?** *Pick: whoever can see the site's money today (`canSeeSiteCosts`). Everyone else who can open the bid or the job sees the row, its state and its days, without the amount.* Cost: one gate, already written.
+6. **The seven rows with no bid:** *Pick: no script. **Put it on a bid** on the estimate page, pressed by hand, 7 times at most.* Cost: one small press in PR 3.
+7. **The Bids form: keep it long, or make it a starter?** *Pick: keep it.* It gained cost lines, days and terms two releases ago (v2.9502, v2.9503). Cost: none. A later card can ask whether the draft should be kept on the database from the first keystroke.
+8. **A punch-list card?** *Pick: yes, one card with this proposal and the mock-up, one docs PR.* This card is it.
+
+## The train
+
+Small PRs, each one screen. *Owes on prod* is what a person must run after the merge.
+
+| # | What | Owes on prod |
+|---|---|---|
+| 1 | The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form | nothing |
+| 2 | **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum | nothing |
+| 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
+| 4 | **The job window:** the money line and the Change orders fold | nothing |
+| 5 | **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
+| 6 | **GC desk rows** in the list on a job and a Development page (call 2) | nothing |
+| 7 | **One typed job column** (`estimates.contract_job_id`), set by the Bids form, the wizard and the dev seat, and the banner's `maybeSingle` mended | a migration push, then one types PR |
+| 8 | **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N* and the bill names the change order | a migration push that restates one function, then one types PR |
+| 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
+
+PRs 1 to 6 write nothing new on the database and can ship in a few days. PRs 7 to 9 are the ones that owe prod, and each can wait.
+
+Each PR that changes a screen carries its help guide (`write-a-change-order` and `start-a-change-order-from-bids` are the homes), its release note and its `GLOSSARY.md` line, as the repo's rules ask.
+
+## How to verify
+
+Each PR is checked on a ZZ Test bid with a job, never on a real row.
+
+1. Make a change order from Bids → Change Order on the ZZ Test bid. The list above the form shows it as a draft with **Keep writing** (PR 1).
+2. Open it in Estimates. The *This contract* strip names the bid, the job and the site, and the sum matches the Bids list (PR 2).
+3. Send it to an `example.com` address and sign it on the accept page. The row reads *Signed, not on the job* in amber, and **Put on job** has the job picked (PR 3).
+4. Press **Put on job**. The job window's money line and Change orders fold show it (PR 4), and the Development page's card, tile, piece line and What changed line show it (PR 5).
+5. Decline a second one. It folds, and no sum counts it.
+6. View as a Sample account that does not read the site's money. The rows show with no amounts.
+7. Undo: delete the ZZ Test change orders in Estimates, and take the added lines off the ZZ Test job.
+
+The list reads a job's change orders three ways until PR 7, so a test of PRs 1 to 6 makes one from the Bids form, one from **New change order** in Estimates and one from the field's **Make change order**, and checks that all three show on the job.
+
+## What the look did not cover
+
+- No live page was opened in a browser. Everything above is from the code and from counts through the dev seat.
+- The GC desk's screens were not read line by line. Its tables, RPCs and files were.
+- How the new card fits a real site's page was not measured. The mock-up is drawn at 1180 and 380 pixels with made-up rows.
