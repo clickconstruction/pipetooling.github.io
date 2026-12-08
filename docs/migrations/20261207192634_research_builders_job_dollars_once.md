@@ -30,6 +30,7 @@ A city can write one job's value on each of its permits. The walk of 2026-12-05 
 - **A line can hold a count and no dollars.** A person whose one permit does not carry reads `declared` null beside `declared_permits` 1. The People side draws no dollars for a null.
 - **A change to one function's `mine` is a change to the other's.** The bed fails when the two stop adding up.
 - **A name's dollars can only fall.** Its share can rise or fall, since every other name's dollars fall too.
+- **Since [`20261208043200`](./20261208043200_research_builders_site_dollars_once.md) the carriers of this rule fold once more**, across a site's buildings and units filed on one day.
 
 ## Safety
 
