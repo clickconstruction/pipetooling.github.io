@@ -256,9 +256,9 @@ describe('The Console', () => {
     expect(text('console-people-collect.call-count')).toBe('1')
     expect(text('console-people-collect.promise-count')).toBe('3')
     // Every band is open, so each desk is asked for. A folded band's desk is not.
-    expect(desks.calls.at(-1)).toEqual({ enabled: true, salesOpen: true, buildOpen: true, billOpen: true })
+    expect(desks.calls[desks.calls.length - 1]).toEqual({ enabled: true, salesOpen: true, buildOpen: true, billOpen: true })
     fireEvent.click(screen.getByTestId('console-band-bill'))
-    await waitFor(() => expect(desks.calls.at(-1)?.billOpen).toBe(false))
+    await waitFor(() => expect(desks.calls[desks.calls.length - 1]?.billOpen).toBe(false))
   })
 
   it('says a count could not be read, keeps the other lines, and reads the failed one again on Retry', async () => {
