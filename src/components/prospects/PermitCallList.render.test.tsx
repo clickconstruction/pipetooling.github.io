@@ -351,6 +351,19 @@ describe('a company a person folded names into (punch list #465, step 6)', () =>
     expect(document.querySelector('[data-call-row="larkspurbuilders"]')).toBeNull()
   })
 
+  it('pursues on the newest permit under any of its names when the tab holds none of theirs', async () => {
+    research.loadPermitsOfBuilder.mockResolvedValue([{ id: 's7', permit_number: 'COM-BLG-PMT26-00000007', permit_type: 'Comm New Building Permit', kind: 'building', stage: 'issued', work_type: 'New commercial', submitted_on: '2026-01-02', issued_on: '2026-10-01', contact: 'Larkspur Builders', address: '14 TANNERY LN', declared_value: 900_000 }])
+    research.approachFromPermit.mockResolvedValue({ prospectId: 'lead-7', companyName: 'Aster Ridge Contracting', reused: false, deck: 'gc_lead' })
+    draw({ builders: folded })
+    fireEvent.click(screen.getByRole('button', { name: 'Pursue Aster Ridge Contracting' }))
+    const sheet = await screen.findByRole('dialog')
+    // One read for every name of the company, the name it goes by first.
+    expect(research.loadPermitsOfBuilder).toHaveBeenCalledWith('San Antonio', ['asterridgecontracting', 'larkspurbuilders'], TODAY)
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Pursue · hand to me' }))
+    // The answer is written under the name the company goes by, on the folded name's permit.
+    await waitFor(() => expect(marketIo.recordCallAnswer).toHaveBeenCalledWith(expect.objectContaining({ builderKey: 'asterridgecontracting', answer: 'pursue', permitId: 's7' })))
+  })
+
   it('lists an answer given under the folded name as the company’s, and takes the company off the list', () => {
     draw({ builders: folded, answers: [answer()] })
     expect(document.querySelector('[data-call-row="asterridgecontracting"]')).toBeNull()
