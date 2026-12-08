@@ -9,6 +9,8 @@ import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import { RobotStatusSheet } from './RobotStatusSheet'
 import { buildRobotProgress, type RobotProgressRow } from '../../lib/bids/robotProgress'
 import type { Bid } from '../../types/bids'
+import { buildRobotStage } from '../../lib/bids/robotStage'
+import { robotSteps } from '../../lib/bids/robotSteps'
 
 const rpc = vi.fn(async (name: string) => {
   if (name === 'robot_run_signals') {
@@ -139,5 +141,23 @@ describe('RobotStatusSheet with the choice of three (punch list #468, step 2)', 
     expect(onLeave).toHaveBeenCalledWith(bid)
     fireEvent.click(presses[0]!)
     expect(onPick).toHaveBeenCalledTimes(1)
+  })
+  it('draws the bid’s six steps at the top, and the step that waits on her with its press and its minutes', async () => {
+    const onOpenCheck = vi.fn()
+    const found = { ...row({ read_at: minutesAgo(30), }), fixtures_at: minutesAgo(10), fixtures_found: 8, fixtures_sure: 7 }
+    const steps = robotSteps({ row: found, beside: true, sent: false, you: { plans: true, counts: true, takeoff: false, pricing: false, number: false, sent: false }, fmtTime: () => '9:14 AM' })
+    renderWithProviders(
+      <RobotStatusSheet input={input} twin={null} progress={buildRobotProgress(found, NOW)} stage={buildRobotStage(found, bid)} robotSteps={steps} onOpenCheck={onOpenCheck} onOpenFixtures={() => {}} onClose={() => {}} onOpenRobotBoard={() => {}} onCompare={() => {}} onToggleRequest={() => {}} onOpenQuestions={() => {}} />,
+    )
+    await settle()
+    expect(screen.getByTestId('robot-status-mark')).toBeTruthy()
+    expect(screen.getByTestId('robot-stage-strip').querySelectorAll('li')).toHaveLength(6)
+    expect(screen.getByTestId('robot-step-counts').textContent).toContain('Robot: Found 8 fixtures at 9:14 AM. Check them to see them.')
+    const press = screen.getByTestId('robot-status-check')
+    expect(press.textContent).toBe('Check the robot’s fixtures')
+    expect(press.parentElement!.textContent).toContain('About 3 minutes')
+    expect(screen.queryByTestId('robot-status-fixtures')).toBeNull()
+    fireEvent.click(press)
+    expect(onOpenCheck).toHaveBeenCalledWith(bid)
   })
 })

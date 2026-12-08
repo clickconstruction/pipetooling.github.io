@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
-import { buildRobotProgress, insideFraction, progressBidIds, ringFillForState, ringProgressFor, robotProgressByBid, usualRunWords, type RobotProgressRow } from './robotProgress'
+import { buildRobotProgress, insideFraction, progressBidIds, ringProgressFor, robotProgressByBid, usualRunWords, type RobotProgressRow } from './robotProgress'
 
 const NOW = Date.parse('2026-10-21T19:38:00Z') // 2:38 PM Central
 const T = (hhmm: string) => `2026-10-21T${hhmm}:00Z`
@@ -144,13 +144,7 @@ describe('insideFraction and usualRunWords', () => {
   })
 })
 
-describe('ringFillForState and robotProgressByBid', () => {
-  it('an icon with no row fills by its own state', () => {
-    expect(ringFillForState('queued')).toEqual({ fraction: 0, tone: 'gray' })
-    expect(ringFillForState('sealed')).toEqual({ fraction: 1, tone: 'green' })
-    expect(ringFillForState('needs')).toEqual({ fraction: 0, tone: 'amber' })
-    expect(ringFillForState('grade')).toBeNull()
-  })
+describe('robotProgressByBid', () => {
   it('the first row per bid wins', () => {
     const m = robotProgressByBid([row(), row({ claimed_at: T('10:00'), heartbeat_progress: null })], NOW)
     expect(m.size).toBe(1)

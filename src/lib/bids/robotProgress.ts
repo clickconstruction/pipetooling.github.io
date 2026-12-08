@@ -200,23 +200,6 @@ export function buildRobotProgress(row: RobotProgressRow, nowMs: number): RobotP
   }
 }
 
-/** The ring's fill and tone for an icon with no progress row: by the icon's own state. */
-export function ringFillForState(kind: string): { fraction: number; tone: RobotProgressTone } | null {
-  switch (kind) {
-    case 'queued':
-      return { fraction: 0, tone: 'gray' }
-    case 'working':
-      return { fraction: 1 / HEARTBEAT_STEPS.length, tone: 'blue' }
-    case 'sealed':
-    case 'scored':
-      return { fraction: 1, tone: 'green' }
-    case 'needs':
-      return { fraction: 0, tone: 'amber' }
-    default:
-      return null
-  }
-}
-
 /**
  * v2.5751: the progress the icon, the sheet and the comparison modal draw for a bid. An unsent bid
  * shows its row whatever it says. A sent bid's icon reads its score, not an old run, so it shows

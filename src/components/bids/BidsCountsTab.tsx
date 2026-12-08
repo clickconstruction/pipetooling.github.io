@@ -53,6 +53,8 @@ import { useRobotProgress } from '../../hooks/useRobotProgress'
 import { useRobotFixtures } from '../../hooks/useRobotFixtures'
 import { useRobotFixturesCheck } from '../../hooks/useRobotFixturesCheck'
 import { buildRobotStage, type RobotStageRow } from '../../lib/bids/robotStage'
+import { robotLineTime } from '../../lib/bids/robotLine'
+import { robotSteps, robotStepsYou } from '../../lib/bids/robotSteps'
 import { checkStage, fixturesWindowOpen, type CheckAnswer, type CheckRow } from '../../lib/bids/robotFixturesCheck'
 import { robotWayOf } from '../../lib/bids/robotWay'
 import { fixturesAddedToast, fixturesUndoneToast, SET_ASIDE_REASON_WORDS, type FixtureReview, type FixtureTicks, type HerCountRow, type SetAsideReason } from '../../lib/bids/robotFixtures'
@@ -241,7 +243,7 @@ export function BidsCountsTab({
   const robotFixtures = useRobotFixtures(robotBidId, robotFixturesOpen)
   const [robotCheckError, setRobotCheckError] = useState<string | null>(null)
   const [robotWindowOpen, setRobotWindowOpen] = useState(false)
-  // The stage's seven stops unfold on a row of their own above the title, as the bid flow's do (v2.6237).
+  // The bid's steps with the robot under each unfold on a row of their own above the title, as the bid flow's do (v2.6237).
   const [robotStageOpen, setRobotStageOpen] = useState(false)
   const [robotBusy, setRobotBusy] = useState(false)
   const [robotError, setRobotError] = useState<string | null>(null)
@@ -352,10 +354,31 @@ export function BidsCountsTab({
       setRobotWindowOpen(true)
     }
   }, [openRobotFixturesRequest, robotFixturesOpen, robotPull])
-  // The stage (PR 4): one line beside the bid flow's pill, unfolding to the seven stops; folds with the flow's fold.
-  const robotStagePill = robotStage && !robotStage.void ? (
-    <RobotStageStrip stage={robotStage} variant="inline" detached expanded={robotStageOpen} onToggleExpanded={() => setRobotStageOpen((v) => !v)} />
+  // The bid's steps (punch list #468, step 3): one line beside the bid flow's pill, unfolding to six boxes with
+  // her standing and the robot's under it. The robot's part of a box is the part the line's bar draws.
+  const robotStepsRow = (robotProgress.rows.find((r) => r.bid_id === robotBidId) as RobotStageRow | undefined) ?? null
+  const robotStepsBuilt =
+    robotStage && !robotStage.void && robotStepsRow && selectedBidForCounts
+      ? robotSteps({
+          row: robotStepsRow,
+          beside: robotBeside,
+          sent: !!selectedBidForCounts.bid_date_sent,
+          fixturesCheckedAt: robotCheckPull?.checked_at ?? null,
+          fixturesOpen: robotFixturesOpen && !!robotPull,
+          you: robotStepsYou(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id]),
+          quiet: !!robotProgress.byBid.get(selectedBidForCounts.id)?.quiet,
+          fmtTime: (iso) => robotLineTime(iso, Date.now(), APP_CALENDAR_TZ),
+        })
+      : null
+  const robotStagePill = robotStepsBuilt ? (
+    <RobotStageStrip steps={robotStepsBuilt} assisted={!!robotStage?.assisted} variant="inline" detached expanded={robotStageOpen} onToggleExpanded={() => setRobotStageOpen((v) => !v)} thumb={narrowViewport640} />
   ) : null
+  // The press under the boxes: her check where it stands on this tab, or the window of the robot's fixtures.
+  const robotStepsNotePress = robotStepsBuilt?.waiting
+    ? () => document.getElementById('counts-robot-check')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    : robotFixturesOpen && robotPull
+      ? () => setRobotWindowOpen(true)
+      : null
   const robotFixturesButton = robotFixturesOpen && robotPull ? (
     <button
       type="button"
@@ -1218,9 +1241,9 @@ export function BidsCountsTab({
               ×
             </button>
           ) : null}
-          {/* Robot fixtures (punch list #221): the stage's seven stops, unfolded above the title like the bid flow's. */}
-          {robotStageOpen && robotStage && !robotStage.void ? (
-            <RobotStageStrip stage={robotStage} variant="full" onOpenFixtures={robotFixturesOpen && robotPull ? () => setRobotWindowOpen(true) : null} />
+          {/* The bid's steps with the robot under each (punch list #468), unfolded above the title like the bid flow's. */}
+          {robotStageOpen && robotStepsBuilt ? (
+            <RobotStageStrip steps={robotStepsBuilt} assisted={!!robotStage?.assisted} variant="full" onNotePress={robotStepsNotePress} thumb={narrowViewport640} />
           ) : null}
           {/* v2.3200: the bid flow strip above the bid title (Review is its one door here). */}
           {flowFold.expanded ? (
@@ -1331,6 +1354,7 @@ export function BidsCountsTab({
             </div>
           )}
           {robotCheckWanted && robotCheckSettled && robotCheckStage !== 'none' ? (
+            <div id="counts-robot-check">
             <RobotFixturesCheck
               stage={robotCheckStage}
               found={robotStage?.fixturesFound ?? 0}
@@ -1346,6 +1370,7 @@ export function BidsCountsTab({
               onTake={robotCheckTake}
               onOpenWindow={() => setRobotWindowOpen(true)}
             />
+            </div>
           ) : null}
           {(() => {
             const summary = countSheetSummary(countRows, altTags)

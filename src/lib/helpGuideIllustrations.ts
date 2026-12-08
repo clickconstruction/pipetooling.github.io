@@ -17,7 +17,6 @@
  *   :::tryit … :::                   a Try it line (the eyebrow TRY IT over the words) and
  *   :::fold <summary> … :::          a fold, closed until pressed (More by default)
  *   :::steps … :::                 a numbered list drawn with big numerals
- *   :::ring … :::                  the robot's ring, seven segments the reader taps through
  *   Blocks nest; every open has its own `:::` close, innermost first.
  *
  * How it works: tokens are URI-encoded into `[[[help-ill|…]]]` text markers
@@ -26,12 +25,11 @@
  * labels — author input can never smuggle attributes or tags through.
  */
 
-import { HEARTBEAT_STEPS, HEARTBEAT_STEP_WORDS } from '../../supabase/functions/_shared/twinHeartbeat'
 
 const MARKER_PATTERN = /\[\[\[help-(?:ill|panel-open|panel-close|block-open|block-close)[^\]]*\]\]\]/g
 
 /** The block fences a guide may open (`:::<kind> <caption>`); the conformance test refuses any other. */
-export const BLOCK_KINDS = ['example', 'cards', 'card', 'tryit', 'fold', 'steps', 'ring'] as const
+export const BLOCK_KINDS = ['example', 'cards', 'card', 'tryit', 'fold', 'steps'] as const
 export type HelpBlockKind = (typeof BLOCK_KINDS)[number]
 
 /**
@@ -170,42 +168,6 @@ const PANEL_OPEN_HTML = (caption: string) =>
   `<div style="font-size:0.7rem;font-weight:700;color:${GUIDE_CAPTION_INK};text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem;">` +
   `${caption ? `Example — ${escapeHtml(caption)}` : 'Example'}</div>`
 
-// The robot's ring (v2.5747): seven arcs around the icon, the same seven steps the Bid Board's ring fills, drawn
-// here so a guide can let the reader tap through them (`helpGuideRing.ts` moves it; GuideBrowser routes the press).
-const RING_STEP_WORDS = HEARTBEAT_STEPS.map((k) => HEARTBEAT_STEP_WORDS[k])
-const RING_ARCS = (() => {
-  const n = RING_STEP_WORDS.length
-  const cx = 48
-  const cy = 48
-  const r = 38
-  const gap = 6
-  const span = 360 / n - gap
-  const point = (deg: number) => {
-    const rad = ((deg - 90) * Math.PI) / 180
-    return `${(cx + r * Math.cos(rad)).toFixed(2)} ${(cy + r * Math.sin(rad)).toFixed(2)}`
-  }
-  const arcs: string[] = []
-  for (let i = 0; i < n; i += 1) {
-    const a0 = i * (360 / n) + gap / 2
-    const a1 = a0 + span
-    arcs.push(`<path class="help-ring-seg" data-seg="${i}" d="M ${point(a0)} A ${r} ${r} 0 0 1 ${point(a1)}" fill="none" stroke-width="10" />`)
-  }
-  return arcs.join('')
-})()
-
-function renderRing(): string {
-  const chips = RING_STEP_WORDS.map((w, i) => `<li data-step="${i}">${escapeHtml(w)}</li>`).join('')
-  return (
-    `<div class="help-ring" data-at="0">` +
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="The robot's ring, seven segments">${RING_ARCS}` +
-    `<text x="48" y="56" text-anchor="middle" font-size="22">🤖</text></svg>` +
-    `<div><p class="help-ring-word" data-ring-word>Nothing yet</p>` +
-    `<p class="help-ring-sub" data-ring-sub>Each tap is one step of the robot’s work. Seven taps is a sealed number.</p>` +
-    `<button type="button" data-help-ring="next">Next step</button><button type="button" data-help-ring="reset">Start over</button>` +
-    `<ul class="help-ring-steps" aria-label="The seven steps">${chips}</ul></div>`
-  )
-}
-
 function blockOpen(kind: string, caption: string): string {
   switch (kind) {
     case 'cards':
@@ -218,8 +180,6 @@ function blockOpen(kind: string, caption: string): string {
       return `<details class="help-fold"><summary>${escapeHtml(caption || 'More')}</summary><div class="help-fold-body">`
     case 'steps':
       return '<div class="help-steps">'
-    case 'ring':
-      return renderRing()
     default:
       return ''
   }

@@ -88,7 +88,23 @@ A sent or decided bid has no line. It wears a small robot mark beside its number
 
 Under the words, a bar of five parts shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number, left to right. A green part is done. A blue part is the step the robot is on now. An amber part is done and waits on your check. A grey part is not reached yet.
 
-You press the words for the sheet. The sheet draws the robot's seven steps as a bar. The lit step says what is inside it, like 12 of 31 sheets. Under the bar it says when the robot last spoke and which Mac it spoke from. Once ten runs have finished, it also says how long most bids take.
+You press the words for the sheet. Six boxes stand at its top, one for each step of the bid. They are Plans, Counts, Takeoff, Labor, Pricing and The number. Each box says where you stand first. Under a dashed rule it says where the robot stands. No robot does Labor, and that box says so.
+
+The top edge of a box has the colour of its part of the bar. The box to look at is outlined. On the Counts tab the robot pill beside the bid's name unfolds to the same six boxes.
+
+:::example The Counts box on a test bid set Beside me
+
+**Counts**
+
+You: Started.
+
+Robot: Found 8 fixtures at 9:14 AM. Check them to see them.
+
+:::
+
+When a step waits on you, the sheet offers {{button:blue|Check the robot’s fixtures}}. It says about how many minutes the check takes. The press opens the bid on Counts, where the check is.
+
+Lower down, the sheet draws the robot's own seven steps as a bar. The lit step says what is inside it, like 12 of 31 sheets. Under the bar it says when the robot last spoke and which Mac it spoke from. Once ten runs have finished, it also says how long most bids take.
 
 You press {{button:blue|Read the run}} to see every signal the robot sent on this bid, oldest first. You press {{button:gray|Leave this one to me}} to take the bid off the robots. The robot stops within five minutes and sets its copy aside.
 

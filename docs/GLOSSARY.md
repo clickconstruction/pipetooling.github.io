@@ -2678,8 +2678,10 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 The fixtures a robot found on a bid's plans, handed over once its run is sealed (twin-mcp `put_fixtures`, v2.6188 / v2.6180, punch list #221): each with its tag, the schedule row, the count per sheet, the plan text that backs it, the robot's check and its price.
 The estimator opens them from **Robot fixtures · N** on the Counts tab — or from the Robot status sheet's **Fixtures ready · N · Review them** (v2.6225) — ticks the ones she wants, and **Add N fixtures** lands them on her count, shaded for the life of the bid (the *From* pill reads **Robot**;
 on the Pricing tab a grey *robot $412* reference sits beside her price and a row her book could not price wears a **robot's price** chip, v2.6225).
-Where the bid stands with the robots is the **stage strip** (v2.6236, `RobotStageStrip.tsx` over `robotStage.ts`): seven stops, Plans filed → Robot read the set → Fixtures ready → Checked → Sealed → Sent → Scored, as the Counts head's pill and atop the Robot status sheet;
-Fixtures ready lights once the run is sealed, the same gate as *Ask the robot to look*.
+Where the bid stands with the robots is the **bid's steps** (v2.9548, punch list #468;
+`RobotStageStrip.tsx` over `robotSteps.ts`): six boxes, Plans, Counts, Takeoff, Labor, Pricing and The number, each with her standing first and the robot's under it, as the Counts head's pill and atop the Robot status sheet.
+The robot's part of a box is the part the line's bar draws for that step (`robotLineBar`), Labor is the one step no robot does, and `robotStage.ts` keeps the facts alone.
+On a bid left blind the robot's fixtures open once the run is sealed, the same gate as *Ask the robot to look*.
 Since v2.9500 (punch list #468, step 2) the two tables hold the page's rule themselves, by the policy `robot_fixtures_seal` (ACCESS_CONTROL → *The read rule*).
 A read on a person's bid stays closed until the bid is sent, she opened her check, the robot's run is sealed, or a row of it is in her count or set aside.
 A row she changes reads *Robot 2 → yours 3*.
@@ -6140,10 +6142,11 @@ A decided bid has no line and keeps the glyph with its reference grade.
 The glyph before the bid number on the human Bid Board (v2.3202;
 one kernel, `src/lib/bids/robotRowState.ts`).
 On the Bid Board a live bid no longer wears it: it says its robot in words (see *Robot's line*), and the glyph before the number is drawn only for a decided bid's reference grade.
-The ring and the states below are still drawn on the robot's status sheet, until the bid's steps reach it, and the Robot Board's row reads the line for a run that is under way.
+The robot's status sheet draws the bid's six steps since v2.9548 (see *bid's steps*), with a plain mark beside its title, and the Robot Board's row reads the line for a run that is under way.
 The key (the **?** beside the Bid # header) is gone with the Bid Board's ring.
-Since v2.5732 (punch list #142) it sits inside a **ring** of seven segments, one per step of the robot's run (`RobotRing`, `src/lib/bids/robotProgress.ts` over `robot_progress()`): the segments fill as the robot's own stamps land, the lit one by the sheets read, full and green once sealed, amber when the robot has gone quiet for ten minutes;
-the tooltip is the kernel's sentence and the status sheet draws the same steps as a bar with *Read the run* and *Leave this one to me*.
+From v2.5732 to v2.9548 it sat inside a **ring** of seven segments, one per step of the robot's run;
+the ring, its component and the guides' block that drew it are gone.
+The status sheet still draws the run's seven steps as a bar (`src/lib/bids/robotProgress.ts` over `robot_progress()`), with *Read the run* and *Leave this one to me*.
 On a live bid it says one of two things: **the robot is on it** — outline = queued for the next batch, solid = working (a shadow run is open or a twin pairing exists), 🔒 = sealed (`twin_shadow_runs.status = locked`), green ✓ = scored after send (the tooltip carries the delta) — or, in amber with a `?` / question count, **the robot needs something**: no plans link, plans the probe couldn't read (`plans_robot_readable = false`), or an open estimator-audience `twin_questions` row about the bid.
 Muted = a non-plumbing division.
 A bid left to a person (the form's opt-out tick, *Leave this one to me*, or that press of the choice of three, see *Beside me*) wears the **left-to-you mark** instead — a dashed ring with *you* in it (`RobotLeftMark`, `src/lib/bids/robotLeftToYou.ts`, v2.5751) whose sheet's one button, *Let the robot back in*, clears `robot_opt_out` so the next round may claim the bid.

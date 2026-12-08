@@ -7685,21 +7685,6 @@ button.aging-win-inv--door:disabled { opacity: 0.6; cursor: default; }
 .help-guide-body .help-steps li { counter-increment: help-step; display: grid; grid-template-columns: 2rem 1fr; gap: 0.6rem; padding: 0.5rem 0; border-top: 1px solid var(--border); align-items: start; }
 .help-guide-body .help-steps li:last-child { border-bottom: 1px solid var(--border); }
 .help-guide-body .help-steps li::before { content: counter(help-step); font-weight: 800; font-size: 1.15rem; color: var(--text-violet-700); line-height: 1.3; }
-.help-guide-body .help-ring { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.9rem 1rem; margin: 0.75rem 0 1rem; }
-.help-guide-body .help-ring svg { width: 96px; height: 96px; display: block; }
-.help-guide-body .help-ring-seg { stroke: var(--border); transition: stroke 0.3s ease; }
-.help-guide-body .help-ring-seg.on { stroke: var(--text-violet-700); }
-.help-guide-body .help-ring-word { font-weight: 700; font-size: 1.05rem; color: var(--text-strong); margin: 0 0 0.2rem; }
-.help-guide-body .help-ring-sub { margin: 0 0 0.6rem; color: var(--text-muted); font-size: 0.9em; }
-.help-guide-body .help-ring button { font: inherit; font-weight: 700; font-size: 0.85em; padding: 0.4rem 0.85rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-strong); cursor: pointer; margin-right: 0.4rem; }
-.help-guide-body .help-ring button[data-help-ring="next"] { background: #6d28d9; color: #fff; border-color: transparent; }
-.help-guide-body .help-ring button:disabled { opacity: 0.55; cursor: default; }
-.help-guide-body .help-ring-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.6rem 0 0; padding: 0; }
-.help-guide-body .help-ring-steps li { font-size: 0.68rem; padding: 0.2rem 0.45rem; border-radius: 6px; border: 1px solid var(--border); color: var(--text-muted); background: var(--bg-page); }
-.help-guide-body .help-ring-steps li.on { background: var(--bg-violet-100); color: var(--text-strong); border-color: transparent; }
-.help-guide-body .help-ring-steps li.now { background: #6d28d9; color: #fff; border-color: transparent; }
-@media (max-width: 480px) { .help-guide-body .help-ring { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .help-guide-body .help-ring-seg { transition: none; } }
 /* Quickfill → Texts (v2.5816, punch list #157): the day's text ledger. A row is a person, their words and the time
    with the presses on the right; on a phone the presses drop under the words. A band is Messages' own lane band; its
    sentence stays on the band's line on a desk, cut short when it must, and on a phone takes its own line in full. */

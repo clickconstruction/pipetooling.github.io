@@ -40,6 +40,15 @@ export const ROBOT_LINE_PART_WORDS: Record<RobotLinePart, string> = {
   todo: 'Not reached yet',
 }
 
+/** The bar's fills, the same wherever a part is drawn. Status colours stay literal. The part not reached is the page's own border. */
+export const ROBOT_LINE_PART_FILL: Record<RobotLinePart, string> = {
+  done: '#15803d',
+  unchecked: '#86efac',
+  waiting: '#d97706',
+  now: '#2563eb',
+  todo: 'var(--border-strong)',
+}
+
 /** The states a board counts and narrows to, in the order of its chips. */
 export const ROBOT_LINE_GROUPS = ['none', 'working', 'waits', 'done', 'blind', 'left'] as const
 export type RobotLineGroup = (typeof ROBOT_LINE_GROUPS)[number]
@@ -172,7 +181,7 @@ function fixturesFoundWords(row: RobotStageRow, fmtTime: (iso: string) => string
 }
 
 /** Fixtures found on a bid beside her, her check not finished, the bid not sent: they wait on her. */
-function fixturesWait(input: RobotLineInput): boolean {
+export function robotFixturesWait(input: Pick<RobotLineInput, 'beside' | 'sent' | 'row' | 'fixturesCheckedAt'>): boolean {
   return input.beside && !input.sent && !!input.row?.fixtures_at && !input.fixturesCheckedAt
 }
 
@@ -219,7 +228,7 @@ export function robotLine(input: RobotLineInput): RobotLine | null {
 
   // Working or sealed. What waits on her is said first.
   const sealed = state.kind === 'sealed'
-  if (fixturesWait(input)) {
+  if (robotFixturesWait(input)) {
     return {
       group: 'waits',
       tone: 'amber',
