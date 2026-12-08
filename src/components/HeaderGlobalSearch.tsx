@@ -18,6 +18,8 @@ import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { supabase } from '../lib/supabase'
 import { HEADER_SEARCH_LAYER_PADDING } from '../lib/headerSearchLayerPad'
 import { buildClockBidsSearchParams } from '../lib/clockBidsSearchParams'
+import { changeOrderQuery, changeOrderSearchResults, NO_CHANGE_ORDER_HITS, withChangeOrderHits, type ChangeOrderSearchRead } from '../lib/changeOrders/changeOrderSearch'
+import { searchChangeOrders } from '../lib/changeOrders/changeOrderSearchIo'
 import { useAuth, type UserRole } from '../hooks/useAuth'
 import { setDevShowsZzTestJobs, useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
 import { loadZzTestJobIds } from '../lib/jobs/zzTestJobRows'
@@ -613,6 +615,15 @@ export function HeaderGlobalSearchProvider({
             return [] as BillSearchHit[]
           })
         : Promise.resolve([] as BillSearchHit[])
+      // *CO 315*, or *CO* and a job's or a bid's words (punch list #491, PR 9): the change orders they ask for, read
+      // only when the words ask. A read that fails leaves the other rows as they are, as the bills' does.
+      const coQuery = changeOrderQuery(q)
+      const changeOrdersPromise: Promise<ChangeOrderSearchRead> = coQuery
+        ? searchChangeOrders(coQuery, buildClockBidsSearchParams(coQuery.text, { serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds })).catch((e: unknown) => {
+            console.warn('header search: the change orders did not read', e)
+            return NO_CHANGE_ORDER_HITS
+          })
+        : Promise.resolve(NO_CHANGE_ORDER_HITS)
       void Promise.all([
         // The office's search finds a GC job's billing job too; the field lookup above never does.
         supabase.rpc('search_jobs_ledger', { search_text: q, include_billing_only: true }),
@@ -621,8 +632,9 @@ export function HeaderGlobalSearchProvider({
         customersPromise,
         zzIdsPromise,
         billsPromise,
+        changeOrdersPromise,
       ])
-        .then(([jobsRes, bidsRes, estRes, customersRes, zzIds, bills]) => {
+        .then(([jobsRes, bidsRes, estRes, customersRes, zzIds, bills, changeOrders]) => {
         if (cancelled) return
         const foundJobs = (jobsRes.data ?? []) as JobSearchResult[]
         const jobs = shownJobs(foundJobs, zzIds)
@@ -657,7 +669,12 @@ export function HeaderGlobalSearchProvider({
           // After the jobs, bids and customers, so each of those keeps the place it had.
           ...headerBillResults(bills),
         ]
-        setResults(merged)
+        // A ZZ Test customer's change orders stay out wherever its jobs and its name do.
+        const changeOrderRows = hideZz
+          ? changeOrders.rows.filter((r) => !isZzTestName(r.customer?.name) && !(r.contract_job_id && zzIds?.has(r.contract_job_id)))
+          : changeOrders.rows
+        const changeOrderHits = coQuery ? changeOrderSearchResults(coQuery, { ...changeOrders, rows: changeOrderRows }, prefixMap) : []
+        setResults(withChangeOrderHits<HeaderSearchResult>(changeOrderHits, merged))
         setFailedReads(failed)
         setActiveResultIndex(-1)
         setSearching(false)
@@ -668,7 +685,7 @@ export function HeaderGlobalSearchProvider({
       cancelled = true
       clearTimeout(t)
     }
-  }, [open, query, serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds, fieldLookup, doorsOnly, hideZz, countsZzHidden, authUserId, searchAttempt, role])
+  }, [open, query, serviceTypes, enabledBidServiceTypeIds, subcontractorServiceTypeIds, fieldLookup, doorsOnly, hideZz, countsZzHidden, authUserId, searchAttempt, role, prefixMap])
 
   /** Rich-row evidence for job and bid results. `enabled` is already the office gate
    * (dev/master/assistant-like), so job evidence always uses money mode here. */
