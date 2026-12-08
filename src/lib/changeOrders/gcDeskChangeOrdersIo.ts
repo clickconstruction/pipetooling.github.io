@@ -40,7 +40,10 @@ export async function readGcDeskChangeOrders(jobIds: readonly string[], money: b
     const projects = (
       await Promise.all(
         slices(ids, ID_SLICE).map((slice) =>
-          withSupabaseRetry(() => supabase.from('gc_projects').select('id, billing_job_id').in('billing_job_id', slice), 'read project list').then((data) => (data ?? []) as GcDeskProject[]),
+          // A GC project's key is `project_id`: the table has no `id` of its own.
+          withSupabaseRetry(() => supabase.from('gc_projects').select('project_id, billing_job_id').in('billing_job_id', slice), 'read project list').then((data) =>
+            (data ?? []).map((p): GcDeskProject => ({ id: p.project_id, billing_job_id: p.billing_job_id })),
+          ),
         ),
       )
     ).flat()

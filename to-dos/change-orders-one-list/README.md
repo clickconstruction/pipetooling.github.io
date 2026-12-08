@@ -161,7 +161,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
 | 4 | **The job window:** the money line and the Change orders fold | nothing |
 | 5 | **Built, v2.9549.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
-| 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
+| 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line follows PR 4. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
 | 8 | **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N* and the bill names the change order | a migration push that restates one function, then one types PR |
 | 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
