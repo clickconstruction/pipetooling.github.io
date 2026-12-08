@@ -45,6 +45,7 @@ describe('payRead', () => {
     const read = payRead(['ridgewaybuilders'], book, speeds({ customers: { c2: { medianDays: 41, samples: 3 } } }))
     expect(read.payers).toEqual([{ name: 'Ridgeway Builders', sameName: true, days: 41, payments: 3 }])
     expect(read.everyone).toEqual({ medianDays: 30, samples: 400 })
+    expect(read.customer).toBe(true)
   })
 
   it('reads a customer the name is tied to after the same name, the newest tie first', () => {
@@ -61,6 +62,8 @@ describe('payRead', () => {
     const book = answerBook([answer({})], customers)
     const read = payRead(['ridgewaybuilders'], book, speeds())
     expect(read.payers).toEqual([])
+    // Still a customer of ours: the note may say it found no payment.
+    expect(read.customer).toBe(true)
     expect(say(read)).toBeNull()
   })
 
@@ -71,8 +74,12 @@ describe('payRead', () => {
 
   it('reads nothing for a name that is no customer and has no tie, or with no pay read', () => {
     const book = answerBook([], customers)
-    expect(payRead(['caldercontracting'], book, speeds({ customers: { c1: { medianDays: 20, samples: 2 } } })).payers).toEqual([])
-    expect(payRead(['ridgewaybuilders'], book, null)).toEqual({ payers: [], everyone: null })
+    const stranger = payRead(['caldercontracting'], book, speeds({ customers: { c1: { medianDays: 20, samples: 2 } } }))
+    expect(stranger.payers).toEqual([])
+    expect(stranger.customer).toBe(false)
+    expect(payRead(['ridgewaybuilders'], book, null)).toEqual({ payers: [], everyone: null, customer: true })
+    // A name known only by a tie is a customer too.
+    expect(payRead(['caldercontracting'], answerBook([answer({ builder_key: 'caldercontracting' })], customers), speeds()).customer).toBe(true)
   })
 })
 

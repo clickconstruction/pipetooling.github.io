@@ -130,7 +130,7 @@ The CLICK. letterhead on the same paper as the sub portal · **One document to s
 - **Opening message** is the only part in your words. Leave it blank for the default line. Or write it like a text to the person: "Taunya, here's the agreement we talked about. Sign once and it covers every job."
 - The link works for **14 days**. Sending again mints a fresh link and a fresh email.
 
-The link opens the signer's page. The paper stands in a box above the signing form. The icon in the top right corner of the box is **Full screen**. It opens the paper over the whole window. **Back to signing** brings the signer back to the form.
+The link opens the signer's page. The paper stands in a box above the signing form. The icon in the top right corner of the box is **Full screen**. It opens the paper over the whole window. **Back to signing** brings the signer back to the form. When the signer presses **Submit signature** with something missing, a message names every missing thing. The page then moves to the first one.
 
 ## When the email does not go
 

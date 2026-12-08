@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isPathAllowedForRole } from './layoutRouteAccess'
+import { isPathAllowedForRole, layoutLeavesReaderHere } from './layoutRouteAccess'
+import { canSeeAgreements } from './documents/agreementsLedger'
 import { ROLES } from './userRoles'
 
 describe('isPathAllowedForRole', () => {
@@ -168,5 +169,55 @@ describe('the box label\'s door /b/:code (v2.6796, punch list #294: every field 
         expect(isPathAllowedForRole(role, p, false), `${role} ${p}`).toBe(true)
       }
     }
+  })
+})
+
+describe('a site\'s link and the layout\'s guard (finding 1053, punch list #439: a helper was sent to the Dashboard with no word)', () => {
+  const LINK = '?tab=agreements&site=k7q2m9x4t3hd'
+  const MADE_UP = '?tab=agreements&site=not-an-id'
+
+  it('leaves a helper and a subcontractor on a site\'s link, a real id and a made-up one alike', () => {
+    for (const role of ['helpers', 'subcontractor'] as const) {
+      expect(layoutLeavesReaderHere(role, '/documents', LINK, false), `${role}, a real id`).toBe(true)
+      expect(layoutLeavesReaderHere(role, '/documents', MADE_UP, false), `${role}, a made-up id`).toBe(true)
+      expect(layoutLeavesReaderHere(role, '/documents/', LINK, false), `${role}, a trailing slash`).toBe(true)
+    }
+  })
+
+  it('still sends them home from every other Documents address, and from a link\'s words on another page', () => {
+    for (const role of ['helpers', 'subcontractor'] as const) {
+      for (const [pathname, search] of [
+        ['/documents', ''],
+        ['/documents', '?tab=agreements'],
+        ['/documents', '?tab=agreements&site='],
+        ['/documents', '?tab=company&site=k7q2m9x4t3hd'],
+        ['/documents/sent', LINK],
+        ['/jobs', LINK],
+        ['/banking', LINK],
+      ] as const) {
+        expect(layoutLeavesReaderHere(role, pathname, search, false), `${role} at ${pathname}${search}`).toBe(false)
+      }
+    }
+  })
+
+  it('gives them no Documents page: a nav link, a pin and a search door still read the page as not theirs', () => {
+    for (const role of ['helpers', 'subcontractor'] as const) {
+      expect(isPathAllowedForRole(role, '/documents', false), role).toBe(false)
+    }
+  })
+
+  it('lets a link through only for a login the page refuses: none of them has the Agreements tab', () => {
+    const through = ROLES.filter((role) => !isPathAllowedForRole(role, '/documents', false) && layoutLeavesReaderHere(role, '/documents', LINK, false))
+    expect(through.sort()).toEqual(['helpers', 'subcontractor'])
+    expect(through.filter((role) => canSeeAgreements(role))).toEqual([])
+  })
+
+  it('answers as the page rule does everywhere else, for every role', () => {
+    for (const role of ROLES) {
+      for (const pathname of ['/dashboard', '/documents', '/jobs', '/map', '/banking', '/people', '/']) {
+        expect(layoutLeavesReaderHere(role, pathname, '', false), `${role} at ${pathname}`).toBe(isPathAllowedForRole(role, pathname, false))
+      }
+    }
+    expect(layoutLeavesReaderHere(null, '/documents', LINK, false)).toBe(false)
   })
 })

@@ -187,7 +187,7 @@ Lower on the card, **The robot's read** lists each fact. Small grey words after 
 
 The reasons are the ones the office picks when a bid is marked lost. A lost bid with no reason reads *with no reason kept*. A bid lost because the GC lost the project is no mark against the builder.
 
-**How they pay** counts only payments the builder made to us. A builder tied to one of our customers on **Builders** reads with that customer's pace. A builder who never paid us has no such line.
+**How they pay** counts only payments the builder made to us. A builder tied to one of our customers on **Builders** reads with that customer's pace. A builder who never paid us has no such line. **Could not find** says so only for a builder we have bid with or billed.
 
 **Could not find** is the last line. It names what the robot looked for and the app does not hold.
 

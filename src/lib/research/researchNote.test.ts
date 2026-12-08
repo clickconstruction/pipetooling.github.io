@@ -180,11 +180,16 @@ describe('the note (punch list #464, step 4)', () => {
     expect(plain(fact?.words ?? '')).toBe('They pay in about 41 days, over 3 payments. All our payers together pay in about 30 days.')
     expect(fact?.source).toBe('the Collect desk')
     expect(note.couldNotFind).not.toContain('How they pay. No payment of theirs is on record.')
-    // No payment of their own: no fact, and the note says so.
-    const none = researchNote(input({ pay: { payers: [], everyone: { medianDays: 30, samples: 400 } } }))
+    // No payment of their own: no fact, and the note says so for a name we have bid with, or a customer of ours.
+    const none = researchNote(input({ pay: { payers: [], everyone: { medianDays: 30, samples: 400 }, customer: false } }))
     expect(none.facts.some((f) => f.key === 'pay')).toBe(false)
     expect(none.couldNotFind).toContain('How they pay. No payment of theirs is on record.')
     expect(researchNote(input({ pay: null })).couldNotFind).toContain('How they pay. No payment of theirs is on record.')
+    expect(researchNote(input({ history: new Map(), pay: { payers: [], everyone: null, customer: true } })).couldNotFind).toContain('How they pay. No payment of theirs is on record.')
+    // A name we never dealt with, no bid and no customer, has no pace to miss.
+    expect(researchNote(input({ history: new Map(), pay: { payers: [], everyone: null, customer: false } })).couldNotFind).not.toContain('How they pay. No payment of theirs is on record.')
+    expect(researchNote(input({ history: new Map(), pay: { payers: [], everyone: null } })).couldNotFind).not.toContain('How they pay. No payment of theirs is on record.')
+    expect(researchNote(input({ history: new Map(), pay: null })).couldNotFind).not.toContain('How they pay. No payment of theirs is on record.')
     // A run that made no pay read says nothing either way, and neither does a permit that names nobody.
     expect(researchNote(input()).couldNotFind).not.toContain('How they pay. No payment of theirs is on record.')
     expect(researchNote(input({ pay: null, card: { ...input().card, row: row({ contact: null, builder_key: null }) }, builder: null })).couldNotFind).not.toContain('How they pay. No payment of theirs is on record.')
