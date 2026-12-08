@@ -42,7 +42,7 @@ describe('loadChangeOrderBilling', () => {
     }
     const billing = await loadChangeOrderBilling(['co-1', 'co-1', 'co-2'])
     expect(h.calls[0]).toMatchObject({ table: 'jobs_ledger_fixtures', column: 'source_estimate_id', ids: ['co-1', 'co-2'] })
-    expect(h.calls[0]?.columns).toContain('jobs_ledger_invoices(id, sequence_order, status)')
+    expect(h.calls[0]?.columns).toContain('jobs_ledger_invoices!jobs_ledger_fixtures_invoice_id_fkey(id, sequence_order, status)')
     expect(billing?.['co-1']).toMatchObject({ kind: 'part', lineCount: 2, openLineIds: ['l2'] })
     expect(billing?.['co-2']).toBeUndefined()
   })

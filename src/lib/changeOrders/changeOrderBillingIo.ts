@@ -12,7 +12,7 @@ type LineRow = {
   jobs_ledger_invoices: { id: string; sequence_order: number | null; status: string | null } | null
 }
 
-const LINE_COLUMNS = 'id, source_estimate_id, invoice_id, jobs_ledger_invoices(id, sequence_order, status)'
+const LINE_COLUMNS = 'id, source_estimate_id, invoice_id, jobs_ledger_invoices!jobs_ledger_fixtures_invoice_id_fkey(id, sequence_order, status)'
 
 /** The rows as the kernel reads them. A line whose bill could not be read still counts as on a bill. */
 export function linesOnJobFromRows(rows: ReadonlyArray<LineRow>): ChangeOrderLineOnJob[] {
