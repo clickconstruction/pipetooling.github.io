@@ -10,7 +10,8 @@ import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
 import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
-const { auth, bill, build, collect, io, market, sales } = vi.hoisted(() => ({
+const { auth, bill, build, collect, desks, io, market, sales } = vi.hoisted(() => ({
+  desks: { input: null as unknown, failure: null as unknown, retry: vi.fn(), calls: [] as Array<{ enabled: boolean; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }> },
   bill: { fetchGcReviewWeekStatus: vi.fn(), loadHeld: vi.fn() },
   collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
@@ -37,6 +38,13 @@ vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: mark
 vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
 vi.mock('../lib/documents/agreementsLedgerIo', () => ({ countAgreementsWaitingOrThrow: sales.countAgreementsWaitingOrThrow, readAgreementsWaitingAge: sales.readAgreementsWaitingAge }))
 vi.mock('../lib/bids/bidJobAccountsIo', () => ({ loadJobAccountsMissing: sales.loadJobAccountsMissing }))
+// The Bridge's own reading is pinned by the Bridge's smokes. Here the hook hands the page whatever a test sets.
+vi.mock('../hooks/useConsoleDeskReads', () => ({
+  useConsoleDeskReads: (input: { enabled: boolean; salesOpen: boolean; buildOpen: boolean; billOpen: boolean }) => {
+    desks.calls.push({ enabled: input.enabled, salesOpen: input.salesOpen, buildOpen: input.buildOpen, billOpen: input.billOpen })
+    return { input: desks.input, failure: desks.failure, retry: desks.retry }
+  },
+}))
 vi.mock('../lib/gcReviewCertifications', () => ({ fetchGcReviewWeekStatus: bill.fetchGcReviewWeekStatus }))
 vi.mock('../lib/materials/lines/heldBillsIo', () => ({ supabaseHeldBillsIo: () => ({ load: () => bill.loadHeld() }) }))
 
@@ -78,8 +86,14 @@ async function settled(hiring = true, skim = '46') {
 /** A sent bid with no answer and a call-again day long past. */
 const call = (id: string, builderName: string) => ({ id, project_name: `Job ${id}`, bid_value: 1000, bid_date_sent: '2020-01-02', outcome: null, last_contact: null, next_followup_on: '2020-02-03', builderName })
 
+const deskReading = { status: 'reading' } as const
+
 beforeEach(() => {
   resetFunnelCounts()
+  desks.input = { sales: deskReading, build: deskReading, noPercent: deskReading, bill: deskReading, collect: deskReading }
+  desks.failure = null
+  desks.retry.mockReset()
+  desks.calls.length = 0
   window.localStorage.removeItem(CONSOLE_FOLDED_KEY)
   auth.role = 'dev'
   auth.teamProspectsAccess = true
@@ -217,6 +231,36 @@ describe('The Console', () => {
     expect(sales.loadJobAccountsMissing).toHaveBeenCalledTimes(1)
   })
 
+  it('draws the lines the Bridge’s desks work out, and says so where a desk could not be read', async () => {
+    const payer = (payerName: string, usd: number) => ({ key: payerName, payerName, payerId: null, usd, bills: [], billCount: 1, oldestAgeDays: 20, isGc: false, paceDays: null, promise: { state: 'none', promise: null, usd: 0 }, byState: { collections: 0, promised: 0, broken: 0, doubtful: 0, late: usd, notdue: 0 }, lastTouch: null, misses: 0 })
+    const payers = [payer('ZZ Small Payer', 2_400), payer('ZZ Big Payer', 48_000)]
+    desks.input = {
+      sales: { status: 'ok', value: { askers: [{ bids: [{ pastDays: 4, sentYmd: '2026-10-30' }, { pastDays: 0, sentYmd: '2026-12-01' }] }], pile: { estimates: 5 }, calls: { count: 1 } } },
+      build: { status: 'failed' },
+      noPercent: { status: 'ok', value: 4 },
+      bill: { status: 'ok', value: { leaks: [{ kind: 'no-price' }, { kind: 'never-billed' }, { kind: 'remainder' }], handMarked: [{}, {}] } },
+      collect: { status: 'ok', value: { cut: { payers, cut: payers, cutUsd: 0, cutShare: 1, rest: { payers: 0, bills: 0, usd: 0, maxUsd: 0, oldestAgeDays: null, latePileUsd: 0 } }, todayYmd: '2026-12-08', brokenBills: 3 } },
+    }
+    await open()
+    await settled()
+    expect(text('console-people-sales.record-count')).toBe('1')
+    expect(text('console-people-sales.record')).toContain('The Sales desk names 1 call this week.')
+    expect(text('console-people-sales.estimate-count')).toBe('5')
+    expect(text('console-people-build.percent-count')).toBe('4')
+    expect(text('console-people-build.stalled')).toContain('This count could not be read.')
+    expect(text('console-people-build.waits')).toContain('This count could not be read.')
+    expect(text('console-people-bill.price-count')).toBe('1')
+    expect(text('console-people-bill.missed-count')).toBe('2')
+    expect(text('console-people-bill.send-count')).toBe('2')
+    expect(text('console-people-collect.statement-count')).toBe('1')
+    expect(text('console-people-collect.call-count')).toBe('1')
+    expect(text('console-people-collect.promise-count')).toBe('3')
+    // Every band is open, so each desk is asked for. A folded band's desk is not.
+    expect(desks.calls.at(-1)).toEqual({ enabled: true, salesOpen: true, buildOpen: true, billOpen: true })
+    fireEvent.click(screen.getByTestId('console-band-bill'))
+    await waitFor(() => expect(desks.calls.at(-1)?.billOpen).toBe(false))
+  })
+
   it('says a count could not be read, keeps the other lines, and reads the failed one again on Retry', async () => {
     sales.countAgreementsWaitingOrThrow.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await open()
@@ -258,7 +302,7 @@ describe('The Console', () => {
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('19 of the chain’s')
+    expect(text('console-read-here')).toContain('30 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })
