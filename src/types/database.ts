@@ -40682,6 +40682,49 @@ export type Database = {
         }
         Relationships: []
       }
+      site_links: {
+        Row: {
+          address: string
+          address_key: string
+          development_id: string | null
+          id: string
+          made_at: string
+          made_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          address_key: string
+          development_id?: string | null
+          id: string
+          made_at?: string
+          made_by?: string | null
+        }
+        Update: {
+          address?: string
+          address_key?: string
+          development_id?: string | null
+          id?: string
+          made_at?: string
+          made_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_links_development_id_fkey"
+            columns: ["development_id"]
+            isOneToOne: false
+            referencedRelation: "developments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_links_made_by_fkey"
+            columns: ["made_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_secrecy: {
         Row: {
           address: string | null
@@ -57461,6 +57504,20 @@ export type Database = {
         Returns: string[]
       }
       signing_code_take_seat: { Args: { p_code_id: string }; Returns: number }
+      site_link_caller_has_tab: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      site_link_make: {
+        Args: {
+          p_address: string
+          p_address_key: string
+          p_development_id?: string
+        }
+        Returns: string
+      }
+      site_link_new_id: { Args: Record<PropertyKey, never>; Returns: string }
+      site_link_open: { Args: { p_id: string }; Returns: Json }
       site_paper_covers_user: {
         Args: { p_site_secrecy_id: string; p_user_id: string }
         Returns: boolean
