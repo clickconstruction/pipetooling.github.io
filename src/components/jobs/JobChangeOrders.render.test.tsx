@@ -39,7 +39,7 @@ function row(over: Partial<JobChangeOrderReadRow>): JobChangeOrderReadRow {
     customer_email: null,
     job_ledger_id: null,
     bid_id: 'bid-1',
-    field_write_up: null,
+    contract_job_id: null,
     change_order_fields: null,
     customer_attachment_url: null,
     ...over,
@@ -50,7 +50,7 @@ const ROWS = [
   row({ id: 'a', estimate_number: 301, status: 'customer_accepted', total_cents: 624000, created_at: '2026-11-10T16:00:00Z', sent_at: '2026-11-10T17:00:00Z', acceptor_consented_at: '2026-11-12T15:00:00Z', job_ledger_id: 'job-1', change_order_fields: { description_of_change: 'Add floor drains, mech room' } }),
   row({ id: 'b', estimate_number: 309, status: 'declined', total_cents: 930000, created_at: '2026-11-14T16:00:00Z', sent_at: '2026-11-14T18:00:00Z', change_order_fields: { description_of_change: 'Upgrade to tankless heaters' } }),
   row({ id: 'c', estimate_number: 318, status: 'sent', total_cents: 1187500, created_at: '2026-12-01T16:00:00Z', sent_at: '2026-12-01T17:00:00Z', customer_email: 'marla@example.com', change_order_fields: { description_of_change: 'Reroute 4-inch main at the footing' } }),
-  row({ id: 'd', estimate_number: 320, status: 'customer_accepted', total_cents: 465000, created_at: '2026-12-02T16:00:00Z', sent_at: '2026-12-02T17:00:00Z', acceptor_consented_at: '2026-12-04T15:00:00Z', bid_id: null, field_write_up: { started_at: '2026-12-02T15:00:00Z', job: { id: 'job-1' } }, change_order_fields: { description_of_change: "Lav faucets to the owner's pick" } }),
+  row({ id: 'd', estimate_number: 320, status: 'customer_accepted', total_cents: 465000, created_at: '2026-12-02T16:00:00Z', sent_at: '2026-12-02T17:00:00Z', acceptor_consented_at: '2026-12-04T15:00:00Z', bid_id: null, contract_job_id: 'job-1', change_order_fields: { description_of_change: "Lav faucets to the owner's pick" } }),
   row({ id: 'e', estimate_number: 322, status: 'draft', total_cents: -139000, created_at: '2026-12-06T16:00:00Z', change_order_fields: { description_of_change: 'Delete rooftop hose bibbs' } }),
 ]
 
@@ -98,7 +98,7 @@ describe('JobChangeOrdersCard', () => {
     postSendEstimate.mockReset()
   })
 
-  it('lists the rows found all three ways under what needs you first, and draws no second sum', () => {
+  it('lists the rows both reads found under what needs you first, and draws no second sum', () => {
     renderCard(readOf(ROWS))
     expect(screen.getByRole('heading', { name: /Change orders on this job/ }).textContent).toContain('5')
     expect(screen.queryByTestId('co-list-sum')).toBeNull()

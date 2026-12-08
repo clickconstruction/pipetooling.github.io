@@ -53,7 +53,7 @@ function row(over: Partial<JobChangeOrderReadRow>): JobChangeOrderReadRow {
     customer_email: null,
     job_ledger_id: null,
     bid_id: 'bid-ch',
-    field_write_up: null,
+    contract_job_id: null,
     change_order_fields: null,
     customer_attachment_url: null,
     ...over,
