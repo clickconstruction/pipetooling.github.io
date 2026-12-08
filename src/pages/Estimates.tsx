@@ -1236,6 +1236,8 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
           forAddress={isDraft ? forAddress : (row.for_address ?? '')}
           finalCopyUrl={isDraft ? customerAttachmentUrl : (row.customer_attachment_url ?? '')}
           onAddFinalCopy={isDraft ? goToFinalCopyBox : undefined}
+          onChanged={() => void load({ refresh: true })}
+          onOpenCreateJob={openCreateJobModal}
         />
       ) : null}
 

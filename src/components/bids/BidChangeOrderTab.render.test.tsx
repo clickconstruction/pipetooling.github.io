@@ -16,8 +16,9 @@ import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { ContractChangeOrderRow } from '../../lib/changeOrders/contractChangeOrders'
 import { BidChangeOrderTab } from './BidChangeOrderTab'
 
-const { loadBidChangeOrders } = vi.hoisted(() => ({ loadBidChangeOrders: vi.fn() }))
+const { loadBidChangeOrders, loadBidJobs, putChangeOrderOnJob } = vi.hoisted(() => ({ loadBidChangeOrders: vi.fn(), loadBidJobs: vi.fn(), putChangeOrderOnJob: vi.fn() }))
 vi.mock('../../lib/bidDocuments/changeOrderContractIo', () => ({ loadBidChangeOrders }))
+vi.mock('../../lib/changeOrders/changeOrderOnJobIo', () => ({ loadBidJobs, putChangeOrderOnJob }))
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -85,12 +86,26 @@ const SENT_ROW: ContractChangeOrderRow = {
   customer_attachment_url: null,
 }
 const DRAFT_ROW: ContractChangeOrderRow = { ...SENT_ROW, id: 'co-2', estimate_number: 322, status: 'draft', total_cents: 120000, created_at: '2026-12-06T16:00:00Z', sent_at: null, customer_email: null, change_order_fields: { description_of_change: 'Add a hose bib' } }
+const SIGNED_ROW: ContractChangeOrderRow = {
+  ...SENT_ROW,
+  id: 'co-3',
+  estimate_number: 330,
+  status: 'customer_accepted',
+  acceptor_consented_at: '2026-12-03T15:00:00Z',
+  acceptor_printed_name: 'Marla Quist',
+  line_items_snapshot: [{ line_item: 'Reroute main', description: '', quantity: 1, unit_price_cents: 1187500, amount_cents: 1187500 }],
+}
+const ONE_JOB = { id: 'job-1', hcp_number: '2231', click_number: null, job_name: 'Acme Tower', service_type_id: null, development_id: null }
 
 describe('BidChangeOrderTab', () => {
   beforeEach(() => {
     localStorage.clear()
     loadBidChangeOrders.mockReset()
     loadBidChangeOrders.mockResolvedValue([])
+    loadBidJobs.mockReset()
+    loadBidJobs.mockResolvedValue([])
+    putChangeOrderOnJob.mockReset()
+    putChangeOrderOnJob.mockResolvedValue(undefined)
   })
   afterEach(() => {
     cleanup()
@@ -215,6 +230,73 @@ describe('BidChangeOrderTab', () => {
     fireEvent.click(within(list).getByRole('button', { name: 'Write it again' }))
     await waitFor(() => expect((screen.getByLabelText('Detailed Description of the Change') as HTMLTextAreaElement).value).toBe('Upgrade to tankless heaters'))
     expect((screen.getByLabelText('Reason for the Change') as HTMLTextAreaElement).value).toBe('Owner request')
+  })
+
+  it('Put on job puts a signed change order on the bid’s one job after a confirm, and reads the list again', async () => {
+    loadBidChangeOrders.mockResolvedValue([SIGNED_ROW])
+    loadBidJobs.mockResolvedValue([ONE_JOB])
+    renderTab()
+    const list = await screen.findByTestId('co-list')
+    // The row says which job it is not on yet.
+    await waitFor(() => expect(list.textContent).toContain('not on J2231 yet'))
+    fireEvent.click(within(list).getByRole('button', { name: 'Put on job' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog.textContent).toContain('Put change order 1 on J2231?')
+    expect(dialog.textContent).toContain('Its 1 line joins the job’s Specific Work. The job price goes up by $11,875.00.')
+    expect(putChangeOrderOnJob).not.toHaveBeenCalled()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Put on job J2231' }))
+    await waitFor(() => expect(putChangeOrderOnJob).toHaveBeenCalledTimes(1))
+    expect(putChangeOrderOnJob.mock.calls[0]?.[0]).toMatchObject({ estimate: { id: 'co-3', total_cents: 1187500 }, jobId: 'job-1' })
+    expect(await screen.findByText('Change order 1 is on J2231.')).toBeTruthy()
+    // The person stays on the bid, and the list is read again.
+    expect(screen.getByTestId('where').textContent).toBe('/')
+    await waitFor(() => expect(loadBidChangeOrders).toHaveBeenCalledTimes(2))
+  })
+
+  it('Put on job does nothing when the confirm is turned down', async () => {
+    loadBidChangeOrders.mockResolvedValue([SIGNED_ROW])
+    loadBidJobs.mockResolvedValue([ONE_JOB])
+    renderTab()
+    const list = await screen.findByTestId('co-list')
+    await waitFor(() => expect(list.textContent).toContain('not on J2231 yet'))
+    fireEvent.click(within(list).getByRole('button', { name: 'Put on job' }))
+    const dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+    expect(putChangeOrderOnJob).not.toHaveBeenCalled()
+  })
+
+  it('Put on job opens the change order’s Create job window when the bid has no job, or several', async () => {
+    loadBidChangeOrders.mockResolvedValue([SIGNED_ROW])
+    renderTab()
+    const list = await screen.findByTestId('co-list')
+    expect(list.textContent).toContain('not on the job yet')
+    fireEvent.click(within(list).getByRole('button', { name: 'Put on job' }))
+    expect(screen.getByTestId('where').textContent).toBe('/estimates/330?createJob=1')
+    expect(putChangeOrderOnJob).not.toHaveBeenCalled()
+    cleanup()
+
+    loadBidJobs.mockResolvedValue([ONE_JOB, { ...ONE_JOB, id: 'job-2', hcp_number: '2232' }])
+    renderTab()
+    const again = await screen.findByTestId('co-list')
+    await waitFor(() => expect(loadBidJobs).toHaveBeenCalledTimes(2))
+    fireEvent.click(within(again).getByRole('button', { name: 'Put on job' }))
+    expect(screen.getByTestId('where').textContent).toBe('/estimates/330?createJob=1')
+    expect(putChangeOrderOnJob).not.toHaveBeenCalled()
+  })
+
+  it('names why a change order did not go on the job, and leaves the row as it was', async () => {
+    loadBidChangeOrders.mockResolvedValue([SIGNED_ROW])
+    loadBidJobs.mockResolvedValue([ONE_JOB])
+    putChangeOrderOnJob.mockRejectedValue(new Error('estimate is already linked to a job'))
+    renderTab()
+    const list = await screen.findByTestId('co-list')
+    await waitFor(() => expect(list.textContent).toContain('not on J2231 yet'))
+    fireEvent.click(within(list).getByRole('button', { name: 'Put on job' }))
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Put on job J2231' }))
+    expect(await screen.findByText(/estimate is already linked to a job/)).toBeTruthy()
+    expect(loadBidChangeOrders).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(within(list).getByRole('button', { name: 'Put on job' })).toBeTruthy())
   })
 
   it('a failed read leaves the form open and says why', async () => {
