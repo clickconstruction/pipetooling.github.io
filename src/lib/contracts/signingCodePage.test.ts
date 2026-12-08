@@ -24,7 +24,7 @@ import {
   type CodePageFacts,
 } from './signingCodePage'
 
-const FACTS: CodePageFacts = { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: 'Acuerdo de confidencialidad', asksTitle: false }
+const FACTS: CodePageFacts = { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: 'Acuerdo de confidencialidad', asksTitle: false, full: false }
 const TOKEN = 'b'.repeat(64)
 
 describe('the page’s address', () => {
@@ -225,7 +225,7 @@ describe('a mark after its box is typed in (finding 737)', () => {
 })
 
 describe('the friendlier first page (the owner’s pick of 2026-12-01)', () => {
-  const FACTS = { company: 'Click Plumbing and Electrical', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false }
+  const FACTS = { company: 'Click Plumbing and Electrical', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false, full: false }
 
   it('says who asked by first name, true of a code on a screen and of a printed one', async () => {
     const { codeAskedLine, firstNameOf } = await import('./signingCodePage')
