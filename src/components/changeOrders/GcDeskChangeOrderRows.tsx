@@ -39,9 +39,9 @@ export function GcDeskChangeOrderRows({ lines, onOpen, leadFor, framed = false }
     >
       <div
         title={words.note}
-        style={{ display: 'flex', gap: 8, padding: '5px 12px', background: 'var(--bg-subtle)', borderTop: framed ? undefined : '1px solid var(--border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}
+        style={{ padding: '5px 12px', background: 'var(--bg-subtle)', borderTop: framed ? undefined : '1px solid var(--border)', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}
       >
-        {words.group} <span style={{ fontWeight: 600 }}>{lines.length}</span>
+        {words.group} · {lines.length}
       </div>
       {lines.map((line) => {
         const lead = leadFor?.(line) ?? null

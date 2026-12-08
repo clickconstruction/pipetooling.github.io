@@ -30,7 +30,7 @@ describe('GcDeskChangeOrderRows', () => {
     renderRows(true)
     const group = screen.getByTestId('co-gc-desk')
     expect(group.getAttribute('aria-label')).toBe('From the GC desk')
-    expect(group.textContent).toContain('From the GC desk 2')
+    expect(group.textContent).toContain('From the GC desk · 2')
     const sent = screen.getByTestId('co-gc-row-gc:sent')
     expect(sent.textContent).toContain('CO 2')
     expect(sent.textContent).toContain('Owner adds a dog wash station')
