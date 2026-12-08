@@ -33,7 +33,7 @@ describe('SignerSteps', () => {
         expect(li.style.flexDirection).toBe('')
         expect((li.lastElementChild as HTMLElement).style.whiteSpace).toBe('nowrap')
       }
-      expect(steps[0].getAttribute('aria-current')).toBe('step')
+      expect(steps[0]?.getAttribute('aria-current')).toBe('step')
     })
 
     it(`draws each number over its word on a phone 320 wide, all three alike (${lang})`, () => {
@@ -48,7 +48,7 @@ describe('SignerSteps', () => {
         expect((li.lastElementChild as HTMLElement).style.whiteSpace).toBe('nowrap')
       }
       expect(steps.map((li) => li.textContent)).toEqual(CODE_PAGE_WORDS[lang].steps.map((words, at) => `${at + 1}${words}`))
-      expect(steps[2].getAttribute('aria-current')).toBe('step')
+      expect(steps[2]?.getAttribute('aria-current')).toBe('step')
     })
   }
 
