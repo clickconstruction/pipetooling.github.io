@@ -4552,6 +4552,7 @@ export type Database = {
           robot_opt_out: boolean
           robot_requested_at: string | null
           robot_requested_by: string | null
+          robot_way: string
           schedule_end: string | null
           schedule_open_ended: boolean
           schedule_start: string | null
@@ -4665,6 +4666,7 @@ export type Database = {
           robot_opt_out?: boolean
           robot_requested_at?: string | null
           robot_requested_by?: string | null
+          robot_way?: string
           schedule_end?: string | null
           schedule_open_ended?: boolean
           schedule_start?: string | null
@@ -4776,6 +4778,7 @@ export type Database = {
           robot_opt_out?: boolean
           robot_requested_at?: string | null
           robot_requested_by?: string | null
+          robot_way?: string
           schedule_end?: string | null
           schedule_open_ended?: boolean
           schedule_start?: string | null
@@ -6187,6 +6190,48 @@ export type Database = {
           {
             foreignKeyName: "builder_marks_marked_by_fkey"
             columns: ["marked_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      builder_name_answers: {
+        Row: {
+          answer: string
+          answered_at: string
+          answered_by: string
+          builder_key: string
+          id: string
+          name: string
+          other_key: string
+          other_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          answered_at?: string
+          answered_by: string
+          builder_key: string
+          id?: string
+          name?: string
+          other_key: string
+          other_name?: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string
+          answered_by?: string
+          builder_key?: string
+          id?: string
+          name?: string
+          other_key?: string
+          other_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "builder_name_answers_answered_by_fkey"
+            columns: ["answered_by"]
             isOneToOne: false
             referencedRelation: "users"
             referencedColumns: ["id"]

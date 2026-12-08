@@ -32,7 +32,8 @@ import { useHeldCheckPresses } from './useHeldCheckPresses'
  *
  * It sits inside Money in's open bar, and Needs you carries the same checks as one line, the person's pick of
  * 2026-12-05: two doors to the same thing. Both read through `useHeldCheckFacts` and press through
- * `useHeldCheckPresses`, so the doors cannot disagree. Needs you's line opens this card in `HeldChecksWindow`.
+ * `useHeldCheckPresses`, so the doors cannot disagree. Needs you's line opens this card in `HeldChecksWindow`,
+ * where the window is the frame: there the card draws `bare`, with no border, no padding and no label of its own.
  */
 
 const VALUES = {
@@ -51,6 +52,8 @@ const TONE: Record<HeldCheckLine['tone'], CSSProperties> = {
 }
 
 const card: CSSProperties = { border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)', padding: '0.75rem 0.9rem', margin: '0 0 1rem', display: 'grid', gap: '0.6rem' }
+// In the window Needs you opens, the window is the frame and its heading the label: the checks sit straight in it.
+const bareCard: CSSProperties = { margin: 0, display: 'grid', gap: '0.75rem' }
 const title: CSSProperties = { margin: 0, fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 const strip: CSSProperties = { border: '1px solid var(--border)', borderRadius: 8, padding: '0.55rem 0.75rem', fontSize: '0.875rem', lineHeight: 1.5 }
 const foot: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem 0.9rem', marginTop: '0.5rem' }
@@ -75,10 +78,12 @@ export type HeldChecksViewProps = {
   onRelease?: () => void
   /** Drawn inside another card, Money in's open bar: no margin of its own under it. */
   inside?: boolean
+  /** Drawn in a window that carries the card's name: no border, no padding and no label of its own. */
+  bare?: boolean
 }
 
 /** The card itself, with nothing read and nothing written: what it is handed, drawn. */
-export function HeldChecksView({ offers, said, todayYmd, busyId = null, onHoldFit, onOpenHold, onPair, onOpenSaid, onLetGo, onCase, onRelease, inside = false }: HeldChecksViewProps) {
+export function HeldChecksView({ offers, said, todayYmd, busyId = null, onHoldFit, onOpenHold, onPair, onOpenSaid, onLetGo, onCase, onRelease, inside = false, bare = false }: HeldChecksViewProps) {
   // A thumb's height on a phone, for every press of the card.
   const isPhone = useIsMobile()
   const press: CSSProperties = isPhone ? { ...pressBase, minHeight: 44 } : pressBase
@@ -117,8 +122,8 @@ export function HeldChecksView({ offers, said, todayYmd, busyId = null, onHoldFi
     }
   }
   return (
-    <section data-held-checks aria-label="Checks at the bank" style={inside ? { ...card, margin: 0 } : card}>
-      <h3 style={title}>{HELD_CHECK_WORDS.cardTitle}</h3>
+    <section data-held-checks={bare ? 'bare' : 'card'} aria-label="Checks at the bank" style={bare ? bareCard : inside ? { ...card, margin: 0 } : card}>
+      {bare ? null : <h3 style={title}>{HELD_CHECK_WORDS.cardTitle}</h3>}
       {said.map((s) => (
         <div key={s.hold.id} data-held-check-said={s.standing.state} style={{ ...strip, ...TONE[s.line.tone] }}>
           <div>
@@ -193,15 +198,17 @@ export type DashboardHeldChecksProps = {
   onOpenPayoffs?: () => void
   /** Told after a hold is made, ended or paired, so a screen that counts bills can read again. */
   onChanged?: () => void
-  /** Drawn inside another card, Money in's open bar or the window Needs you opens. */
+  /** Drawn inside another card, Money in's open bar: no margin of its own under it. */
   inside?: boolean
+  /** Drawn in the window Needs you opens, which is the frame: no border, no padding and no label of its own. */
+  bare?: boolean
   read?: HeldCheckReader
   hold?: typeof holdCheckForBills
   letGo?: typeof letHeldCheckGo
   pair?: typeof pairHeldCheck
 }
 
-export default function DashboardHeldChecks({ todayYmd, role, onOpenCase, onOpenPayoffs, onChanged, inside = false, read, hold, letGo, pair }: DashboardHeldChecksProps) {
+export default function DashboardHeldChecks({ todayYmd, role, onOpenCase, onOpenPayoffs, onChanged, inside = false, bare = false, read, hold, letGo, pair }: DashboardHeldChecksProps) {
   const office = isOfficeRole(role)
   const { facts, failure, retry } = useHeldCheckFacts(todayYmd, office, read)
   const presses = useHeldCheckPresses({ facts, onChanged, hold, letGo, pair })
@@ -210,7 +217,7 @@ export default function DashboardHeldChecks({ todayYmd, role, onOpenCase, onOpen
   if (!office) return null
   if (failure) {
     return (
-      <div role="alert" data-held-checks-failure style={{ ...card, ...(inside ? { margin: 0 } : {}), borderColor: 'var(--text-red-700)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.75rem', fontSize: '0.8125rem' }}>
+      <div role="alert" data-held-checks-failure style={{ ...card, ...(inside || bare ? { margin: 0 } : {}), borderColor: 'var(--text-red-700)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.75rem', fontSize: '0.8125rem' }}>
         <span style={{ flex: '1 1 16rem', color: 'var(--text-red-700)' }}>{failure}</span>
         <button type="button" onClick={retry} style={{ ...plainPressBase, minHeight: 44 }}>
           Try again
@@ -227,6 +234,7 @@ export default function DashboardHeldChecks({ todayYmd, role, onOpenCase, onOpen
         todayYmd={todayYmd}
         busyId={presses.busyId}
         inside={inside}
+        bare={bare}
         onHoldFit={presses.holdFit}
         onOpenHold={presses.openHold}
         onPair={presses.pairOffer}

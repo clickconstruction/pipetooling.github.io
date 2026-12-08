@@ -11,7 +11,8 @@ import {
 import { recordNavClick } from '../../lib/navClickTelemetry'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useNewPhoneLayout } from '../../hooks/useNewPhoneLayout'
-import { needsYouInitialMode, needsYouTrailChips, needsYouWalkOrder, pushNeedsYouHandled, type NeedsYouHandled } from '../../lib/dashboard/phoneOffice'
+import { needsYouInitialMode, needsYouTrailChips, pushNeedsYouHandled, type NeedsYouHandled } from '../../lib/dashboard/phoneOffice'
+import { needsYouDashName, needsYouDeckEnter, needsYouDeckIndex, needsYouDeckSkip, needsYouDeckStep, needsYouDeckUpNext, type NeedsYouDeckView } from '../../lib/dashboard/needsYouDeck'
 import { NEEDS_YOU_ACTION_BG, NEEDS_YOU_ACTION_FG, NEEDS_YOU_RAIL, NEEDS_YOU_WALK_TINT } from '../../lib/dashboard/needsYouPalette'
 import { NEEDS_YOU_PRESS_MIN_HEIGHT, NEEDS_YOU_PRESS_TOUCH_PAD_PX, needsYouPhoneFigure } from '../../lib/dashboard/needsYouRow'
 import { FILL_IN_ACTION_LABEL, fillInKindOfItem, fillInOtherLinesHeading, type FillInKind } from '../../lib/needsYou/fillIn'
@@ -20,6 +21,7 @@ import { NEEDS_YOU_EMPTY } from '../../lib/dashboard/dashboardEmptyWords'
 import LienLeaderSignCardView from './LienLeaderSignCardView'
 import { NeedsYouRowWords } from './NeedsYouRowWords'
 import { DashboardCardHead, DashboardCardTitle } from './DashboardCardTitle'
+import { NeedsYouSwipeDeck, type NeedsYouDeckEnter } from './NeedsYouSwipeDeck'
 
 /**
  * The dashboard "Needs you" card (v2.2339, CX-audit Phase 3 — owner-approved
@@ -33,6 +35,9 @@ import { DashboardCardHead, DashboardCardTitle } from './DashboardCardTitle'
  * with no saved choice opens on it, a skipped item goes to the back of the
  * round, and a *handled this visit* trail under the card lists what was acted
  * on or skipped since the card mounted — a tap brings that card back.
+ * A swipe looks through the cards and writes nothing (`NeedsYouSwipeDeck`, `needsYouDeck.ts`): left
+ * is the next card and right the one before, the dashes and the count follow the card in view, a
+ * dash can be pressed, and at a desk two chevrons and the arrow keys make the same move.
  * Under the new phone layout (`useNewPhoneLayout`) every role with no saved choice opens on it.
  *
  * On Quickfill the Fill them in deck is the station's body since v2.5907 (punch list #178, D's
@@ -76,9 +81,11 @@ export function DashboardNeedsYouCard({
   // The new phone layout: with no saved choice the card opens on Walk the list for every role, Cards one chip away.
   const newPhoneLayout = useNewPhoneLayout().on
   const [mode, setMode] = useState<NeedsYouMode>(() => needsYouInitialMode({ stored: readStoredNeedsYouMode(userId), isPhone, role, newPhoneLayout }))
-  // The round (v2.3881): skipped keys in the order they were skipped, the card brought back from the trail, and the trail itself — this visit only.
+  // The round (v2.3881): skipped keys in the order they were skipped, the card brought into view (by a swipe, a dash, a chevron or the trail), and the trail itself — this visit only.
   const [skippedKeys, setSkippedKeys] = useState<string[]>([])
-  const [revisitKey, setRevisitKey] = useState<string | null>(null)
+  const [view, setView] = useState<NeedsYouDeckView | null>(null)
+  // How the card in view arrived, for the deck to draw once.
+  const [enter, setEnter] = useState<NeedsYouDeckEnter | null>(null)
   const [handled, setHandled] = useState<NeedsYouHandled[]>([])
   const opensFirst = fillIn?.opensFirst ?? false
   const fillRowCount = fillIn?.rowCount ?? 0
@@ -152,15 +159,28 @@ export function DashboardNeedsYouCard({
     setFill(null)
   }
 
+  const currentIndex = needsYouDeckIndex(walkItems, skippedKeys, view)
+
+  /** Bring a card into view. A look and nothing more: it writes nothing and marks nothing handled. */
+  const bring = (to: number) => {
+    const item = walkItems[to]
+    if (!item) return
+    const how = needsYouDeckEnter(currentIndex, to)
+    setView({ key: item.key, index: to })
+    if (how) setEnter((was) => ({ id: (was?.id ?? 0) + 1, ...how }))
+  }
+  const step = (way: -1 | 1) => {
+    const to = needsYouDeckStep(currentIndex, walkItems.length, way)
+    if (to !== null) bring(to)
+  }
+
   const skip = (item: NeedsYouItem) => {
     recordNavClick(userId, role, 'needs-you', '#skip')
     setHandled((t) => pushNeedsYouHandled(t, item, 'skipped'))
-    setRevisitKey(null)
-    // Every item skipped → the round starts over with this one at the back.
-    setSkippedKeys((keys) => {
-      const live = keys.filter((k) => k !== item.key && walkItems.some((it) => it.key === k))
-      return live.length + 1 >= walkItems.length ? [item.key] : [...live, item.key]
-    })
+    // The card goes to the back of the round, and the deck moves on to the next one not skipped.
+    const after = needsYouDeckSkip(walkItems, skippedKeys, walkItems.indexOf(item))
+    setSkippedKeys(after.skippedKeys)
+    bring(after.index)
   }
 
   const secondaryLinks = (item: NeedsYouItem) =>
@@ -190,10 +210,7 @@ export function DashboardNeedsYouCard({
       </div>
     ) : null
 
-  const order = needsYouWalkOrder(walkItems, skippedKeys)
-  const current = (walkItems.find((it) => it.key === revisitKey) ?? order[0]) as NeedsYouItem
-  const currentIndex = walkItems.findIndex((it) => it.key === current.key)
-  const upNext = order.filter((it) => it.key !== current.key).slice(0, 2)
+  const upNext = needsYouDeckUpNext(walkItems, currentIndex)
   const trail = needsYouTrailChips(handled, walkItems)
 
   // One line of the Cards view (the viewer's, or a fold's once opened). The leader's lien notices are a card of their own (v2.7435).
@@ -349,6 +366,78 @@ export function DashboardNeedsYouCard({
   })
 
   const modeChip = (value: NeedsYouMode, label: string) => chip(value, label, mode === value && !fill, () => pickMode(value))
+  // At a desk, two quiet chevrons beside the count make the swipe's move. A phone has the swipe and the dashes.
+  const chevron = (way: -1 | 1) => {
+    if (isPhone || walkItems.length < 2) return null
+    const there = needsYouDeckStep(currentIndex, walkItems.length, way) !== null
+    return (
+      <button
+        type="button"
+        data-needs-you-chevron={way === 1 ? 'next' : 'earlier'}
+        aria-label={way === 1 ? 'Next card' : 'Earlier card'}
+        disabled={!there}
+        onClick={() => step(way)}
+        style={{ padding: '0 0.4rem', border: 'none', background: 'none', color: 'inherit', fontFamily: 'inherit', fontSize: '1rem', lineHeight: 1, opacity: there ? 1 : 0.35 }}
+      >
+        {way === 1 ? '›' : '‹'}
+      </button>
+    )
+  }
+  // One card of Walk the list. The deck draws the card in view with it, and a neighbour beside it while a swipe moves.
+  const walkCard = (it: NeedsYouItem) => (
+    <div style={{ ...WALK_TINT[it.severity], borderRadius: 10, padding: '1.1rem 1.2rem' }}>
+      <div
+        style={{
+          fontSize: '0.75rem',
+          fontWeight: 700,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          color: 'var(--text-muted)',
+          marginBottom: '0.3rem',
+        }}
+      >
+        {it.kicker}
+      </div>
+      <div style={{ fontSize: '1.1875rem', fontWeight: 700, marginBottom: '0.25rem' }}>{it.title}</div>
+      <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.9rem' }}>{it.detail}</div>
+      <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => act(it)}
+          style={{
+            background: ACTION_BG[it.severity],
+            color: ACTION_FG[it.severity],
+            border: 'none',
+            borderRadius: 6,
+            padding: '0.55rem 1.1rem',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          {actionLabelOf(it)}
+        </button>
+        {walkItems.length > 1 ? (
+          <button
+            type="button"
+            onClick={() => skip(it)}
+            style={{
+              background: 'var(--surface)',
+              color: 'var(--text-700)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 6,
+              padding: '0.55rem 1.1rem',
+              fontSize: '0.875rem',
+              cursor: 'pointer',
+            }}
+          >
+            Skip for now
+          </button>
+        ) : null}
+      </div>
+      {secondaryLinks(it)}
+    </div>
+  )
   return (
     <section
       aria-label={`Needs you, ${items.length} item${items.length === 1 ? '' : 's'}`}
@@ -379,8 +468,12 @@ export function DashboardNeedsYouCard({
         </span>
         {headerWords.others ? <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{headerWords.others}</span> : null}
         {mode === 'walk' && !fill ? (
-          <span style={{ marginLeft: 'auto', color: 'var(--text-muted)', fontSize: '0.8125rem', fontVariantNumeric: 'tabular-nums' }}>
-            {currentIndex + 1} of {items.length}
+          <span style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'baseline', gap: '0.1rem', color: 'var(--text-muted)', fontSize: '0.8125rem', fontVariantNumeric: 'tabular-nums' }}>
+            {chevron(-1)}
+            <span>
+              {currentIndex + 1} of {walkItems.length}
+            </span>
+            {chevron(1)}
           </span>
         ) : null}
       </DashboardCardHead>
@@ -400,82 +493,41 @@ export function DashboardNeedsYouCard({
         </>
       ) : mode === 'walk' ? (
         <>
-          <div style={{ display: 'flex', gap: 4, marginBottom: '0.875rem' }} aria-hidden>
-            {items.map((it, i) => (
-              <div
+          {/* The dashes are the list in its order, the lit one the card in view. A press on one brings its card. Tab passes them by: the arrow keys and the chevrons are the keyboard's way.
+              Each press reaches half the space to the dash beside it and 10 px above and below, so no press between two dashes is lost. */}
+          <div data-needs-you-dashes style={{ display: 'flex', margin: '0 -2px 0.875rem' }}>
+            {walkItems.map((it, i) => (
+              <button
                 key={it.key}
-                style={{
-                  flex: 1,
-                  height: 4,
-                  borderRadius: 2,
-                  background: i === currentIndex ? RAIL[it.severity] : 'var(--bg-200)',
-                }}
-              />
+                type="button"
+                tabIndex={-1}
+                data-needs-you-dash={i === currentIndex ? 'lit' : 'rest'}
+                aria-label={needsYouDashName(i, walkItems.length, it.title)}
+                aria-current={i === currentIndex ? 'true' : undefined}
+                onClick={() => bring(i)}
+                style={{ flex: 1, minWidth: 0, padding: '10px 2px', margin: '-10px 0', border: 'none', borderRadius: 0, background: 'none', cursor: 'pointer' }}
+              >
+                <span style={{ display: 'block', height: 4, borderRadius: 2, background: i === currentIndex ? RAIL[it.severity] : 'var(--bg-200)', transition: 'background-color 160ms ease-out' }} />
+              </button>
             ))}
           </div>
-          <div style={{ ...WALK_TINT[current.severity], borderRadius: 10, padding: '1.1rem 1.2rem', marginBottom: '0.75rem' }}>
-            <div
-              style={{
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: 'var(--text-muted)',
-                marginBottom: '0.3rem',
-              }}
-            >
-              {current.kicker}
-            </div>
-            <div style={{ fontSize: '1.1875rem', fontWeight: 700, marginBottom: '0.25rem' }}>
-              {current.title}
-            </div>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginBottom: '0.9rem' }}>{current.detail}</div>
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={() => act(current)}
-                style={{
-                  background: ACTION_BG[current.severity],
-                  color: ACTION_FG[current.severity],
-                  border: 'none',
-                  borderRadius: 6,
-                  padding: '0.55rem 1.1rem',
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {actionLabelOf(current)}
-              </button>
-              {items.length > 1 ? (
-                <button
-                  type="button"
-                  onClick={() => skip(current)}
-                  style={{
-                    background: 'var(--surface)',
-                    color: 'var(--text-700)',
-                    border: '1px solid var(--border-strong)',
-                    borderRadius: 6,
-                    padding: '0.55rem 1.1rem',
-                    fontSize: '0.875rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Skip for now
-                </button>
-              ) : null}
-            </div>
-            {secondaryLinks(current)}
-          </div>
-          {upNext.length > 0 ? (
+          <NeedsYouSwipeDeck
+            index={currentIndex}
+            count={walkItems.length}
+            enter={enter}
+            label={`Card ${currentIndex + 1} of ${walkItems.length}`}
+            onStep={step}
+            renderCard={(i) => (walkItems[i] ? walkCard(walkItems[i] as NeedsYouItem) : null)}
+          />
+          {upNext.next.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '0.5rem' }}>
-              {upNext.map((it, i) => (
+              {upNext.next.map((it, i) => (
                 <div key={it.key} style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', color: 'var(--text-muted)', fontSize: '0.8125rem', padding: '0.15rem 0.4rem' }}>
                   <span aria-hidden style={{ width: 6, height: 6, borderRadius: 999, background: RAIL[it.severity], flexShrink: 0 }} />
                   <span style={{ minWidth: 0 }}>
                     {i === 0 ? 'Next: ' : 'Then: '}
                     {it.title}
-                    {i === 1 && items.length > 3 ? ` · and ${items.length - 3} more` : ''}
+                    {i === 1 && upNext.more > 0 ? ` · and ${upNext.more} more` : ''}
                   </span>
                 </div>
               ))}
@@ -501,7 +553,7 @@ export function DashboardNeedsYouCard({
                 type="button"
                 onClick={() => {
                   recordNavClick(userId, role, 'needs-you', '#revisit')
-                  setRevisitKey(t.key)
+                  bring(walkItems.findIndex((it) => it.key === t.key))
                 }}
                 title={t.how === 'skipped' ? 'Skipped — bring this card back' : 'Still on the list — bring this card back'}
                 style={{ padding: '0.3rem 0.6rem', minHeight: 36, border: '1px solid var(--border)', borderRadius: 999, background: 'var(--surface)', color: 'var(--text-700)', font: 'inherit', fontSize: '0.8125rem', cursor: 'pointer', textAlign: 'left' }}

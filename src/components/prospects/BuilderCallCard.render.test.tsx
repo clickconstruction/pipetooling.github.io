@@ -40,6 +40,7 @@ const fakes = () => ({
   pursue: vi.fn().mockResolvedValue(undefined),
   close: vi.fn().mockResolvedValue(undefined),
   look: vi.fn().mockResolvedValue(undefined),
+  market: vi.fn().mockResolvedValue(undefined),
 })
 let writers = fakes()
 const onCalled = vi.fn()
@@ -230,5 +231,44 @@ describe('Us and them says whether we ever called (punch list #465, step 3’s l
     fireEvent.click(answers(card, 'skim').getByRole('button', { name: 'Open to us' }))
     fireEvent.click(within(card).getByRole('button', { name: 'Save the call and 1 answer' }))
     await waitFor(() => expect(lastCall()).toBe('Last called Nov 11: they answered.'))
+  })
+})
+
+describe('A call with a job open to us answers Market’s call list (the owner’s answer of 2026-12-07)', () => {
+  const market = (card: HTMLElement) => card.querySelector('[data-call-market]')?.textContent ?? null
+
+  it('says so before the save only while a job is lit Open to us, marks the name on the save, and says the day after', async () => {
+    draw()
+    const card = await openCall()
+    fireEvent.click(answers(card, 'skim').getByRole('button', { name: 'Has a plumber' }))
+    expect(market(card)).toBeNull()
+    fireEvent.click(answers(card, 'kept').getByRole('button', { name: 'Open to us' }))
+    expect(market(card)).toBe('A job open to us also takes them off Market’s call list, as Pursuing.')
+    fireEvent.click(within(card).getByRole('button', { name: 'Save the call and 2 answers' }))
+    await waitFor(() => expect(writers.market).toHaveBeenCalledWith('kept', 'lead-1'))
+    expect(callIo.builderCallWriters.mock.calls[0]?.[0]).toMatchObject({ builderKey: row.key })
+    await waitFor(() => expect(market(card)).toBe('Market’s call list reads them as Pursuing. It may offer them again after Feb 9, 2027, once they apply for a new job.'))
+  })
+
+  it('a call with no job open to us never touches Market’s list', async () => {
+    draw()
+    const card = await openCall()
+    fireEvent.click(answers(card, 'skim').getByRole('button', { name: 'Not out to bid yet' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Save the call and 1 answer' }))
+    await waitFor(() => expect(writers.look).toHaveBeenCalledTimes(1))
+    expect(writers.market).not.toHaveBeenCalled()
+    expect(market(card)).toBeNull()
+  })
+
+  it('a refusal on Market’s list says why, and the call and its answer still stand', async () => {
+    writers.market.mockRejectedValue(new Error('Failed to keep the answer: refused'))
+    draw()
+    const card = await openCall()
+    fireEvent.click(answers(card, 'skim').getByRole('button', { name: 'Open to us' }))
+    fireEvent.click(within(card).getByRole('button', { name: 'Save the call and 1 answer' }))
+    await waitFor(() => expect(card.querySelector('[data-call-market-failed]')?.textContent).toBe('Market’s call list could not be marked: Failed to keep the answer: refused'))
+    expect(say(card)).toContain('Saved. One call on Sable Creek Construction, and 1 answer on its jobs.')
+    expect(card.querySelector('[data-call-failed]')).toBeNull()
+    expect(onCalled).toHaveBeenCalled()
   })
 })

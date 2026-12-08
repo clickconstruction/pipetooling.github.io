@@ -63,6 +63,8 @@ import { envelopeParamBidNumber } from '../lib/bids/robotLayer'
 import { plumbingServiceTypeIdOf } from '../lib/bids/robotQueue'
 import { useBidRobotLayer } from '../hooks/useBidRobotLayer'
 import { BidsRobotOverlays } from '../components/bids/BidsRobotOverlays'
+import { SealedRobotCopyLine } from '../components/bids/SealedRobotCopyLine'
+import { SEALED_COPY_TABS } from '../lib/bids/robotCopySeal'
 import type { BidFlowDoor, BidFlowStep } from '../lib/bids/bidFlow'
 import { landOnBidFlowTarget, landOnElement, parseLandingParam } from '../lib/bids/bidFlowLanding'
 import { BidsRobotQueueTab } from '../components/bids/BidsRobotQueueTab'
@@ -1198,6 +1200,7 @@ export default function Bids() {
     saveBid,
     saveBidAndOpenCounts,
     deleteBid,
+    besideOffered,
   } = useBidEditController({
     bidWindow,
     bidForm,
@@ -2313,6 +2316,11 @@ export default function Bids() {
         />
       )}
 
+      {/* Punch list #468, call 10: a robot's copy the server holds closed says why its tabs are empty. */}
+      {SEALED_COPY_TABS.has(activeTab) ? (
+        <SealedRobotCopyLine bid={plansBid} sourceBidNumber={plansBid?.twin_source_bid_id ? (bids.find((b) => b.id === plansBid.twin_source_bid_id)?.bid_number ?? null) : null} />
+      ) : null}
+
       {/* Bid history (punch list #73, PR 3): one read of the open bid's cell history, shared by the four tabs' cells while Past values is on. */}
       <BidCellHistoryProvider bidId={activeTab === 'counts' ? selectedBidForCounts?.id : activeTab === 'takeoffs' ? selectedBidForTakeoff?.id : activeTab === 'labor' ? selectedBidForCostEstimate?.id : activeTab === 'pricing' ? selectedBidForPricing?.id : null}>
       {/* Counts Tab */}
@@ -2764,6 +2772,7 @@ export default function Bids() {
             getGcBuilderPhone={getGcBuilderPhone}
             getGcBuilderEmail={getGcBuilderEmail}
             saveBidAndOpenCounts={saveBidAndOpenCounts}
+            besideOffered={besideOffered}
             savingBid={savingBid}
             autosave={
               editingBid

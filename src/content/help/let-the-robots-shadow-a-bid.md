@@ -29,6 +29,20 @@ You don’t have to link the PDF itself. Link the job’s plans folder and the r
 
 You tick **Don’t let robots shadow this bid** under the line. The bid leaves the robot queue and the coverage count. The bid's robot icon on the Bid Board becomes a dashed ring with the word *you* in it. You untick it any time to put it back. You can also tap that mark on the board and press {{button:blue|Let the robot back in}}.
 
+## Choose how the robot bids a test bid
+
+A bid whose name starts with ZZ is a test bid. On a test bid the form shows three presses where the tick is. Their heading is **Robots on this bid**.
+
+- {{button:outline|Beside me}} means you see the robot's work a step at a time, by checking it.
+- {{button:outline|Blind}} means the robot bids alone to the end, as it does on every other bid.
+- {{button:outline|Leave this one to me}} means no robot touches the bid.
+
+A new test bid starts on **Beside me**. One line under the presses says what your choice means for the score. A bid you check is left out of the blind score.
+
+The robot's sheet carries the same choice. It says the way in one line where **Leave this one to me** was. You press **Change** to open the three presses.
+
+Every other bid keeps the tick for now. A dev turns **Live bids too** on from **Bids → 🤖 Robots → Console**, on the card named **Beside me**. The same card switches one person off without the rest.
+
 ## Watch it on the Bid Board
 
 The robot icon beside the bid number says how the shadow is going. Nobody has to ask for one. You click the {{icon:help|?}} beside the **Bid #** header to open the key. The key lists every state below. It also gives a thirty-second answer to *why can't I see the robot's number*. The robot bids in secret and seals its price in an envelope. The envelope opens when you send. Close enough often enough earns it first drafts, the first pass at our bids.

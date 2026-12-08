@@ -76,6 +76,7 @@ const values: BidEditFormValues = {
   profit: '',
   distanceFromOffice: '',
   robotOptOut: false,
+  robotWay: 'blind',
   lastContact: '',
   notes: '',
   gcCustomerId: '',
@@ -154,6 +155,49 @@ function baseProps(overrides: Partial<BidFormModalProps> = {}): BidFormModalProp
     ...overrides,
   }
 }
+
+describe('BidFormModal · the choice of three (punch list #468, step 2)', () => {
+  function formWith(over: Partial<typeof values>) {
+    const form = makeForm()
+    const setRobotOptOut = vi.fn()
+    const setRobotWay = vi.fn()
+    return { form: { ...form, values: { ...values, ...over }, setters: { ...form.setters, setRobotOptOut, setRobotWay } }, setRobotOptOut, setRobotWay }
+  }
+
+  it('where Beside me is not offered the tick stays and the form reads as it did', async () => {
+    renderWithProviders(<BidFormModal {...baseProps()} />)
+    await settle()
+    expect(screen.queryByTestId('robot-way-choice')).toBeNull()
+    expect(screen.getByLabelText('Don’t let robots shadow this bid')).toBeTruthy()
+  })
+
+  it('a new bid it is offered on starts Beside me, and a press writes the way and the opt-out', async () => {
+    const { form, setRobotOptOut, setRobotWay } = formWith({ robotWay: '' })
+    renderWithProviders(<BidFormModal {...baseProps({ form, besideOffered: true })} />)
+    await settle()
+    const choice = screen.getByTestId('robot-way-choice')
+    const presses = [...choice.querySelectorAll('button')]
+    expect(presses.map((b) => b.getAttribute('data-way'))).toEqual(['beside', 'blind', 'left'])
+    expect(presses.map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false'])
+    expect(screen.getByTestId('robot-way-means').textContent).toContain('A bid you check is left out of the blind score.')
+    expect(screen.queryByLabelText('Don’t let robots shadow this bid')).toBeNull()
+    fireEvent.click(presses[1]!)
+    expect(setRobotOptOut).toHaveBeenLastCalledWith(false)
+    expect(setRobotWay).toHaveBeenLastCalledWith('blind')
+    fireEvent.click(presses[2]!)
+    expect(setRobotOptOut).toHaveBeenLastCalledWith(true)
+    expect(setRobotWay).toHaveBeenCalledTimes(1)
+  })
+
+  it('a bid left to her shows that press chosen and keeps Beside me one press away', async () => {
+    const { form } = formWith({ robotWay: 'beside', robotOptOut: true })
+    renderWithProviders(<BidFormModal {...baseProps({ form, besideOffered: true, editingBid: savedBid, autosave: makeAutosave() })} />)
+    await settle()
+    const presses = [...screen.getByTestId('robot-way-choice').querySelectorAll('button')]
+    expect(presses.map((b) => b.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'true'])
+    expect(screen.getByTestId('robot-readiness-line').textContent).toContain('Press Beside me or Blind to put it back.')
+  })
+})
 
 describe('BidFormModal footer (v2.3130)', () => {
   it('New Bid keeps a dedicated Create bid button and Create and open counts', async () => {

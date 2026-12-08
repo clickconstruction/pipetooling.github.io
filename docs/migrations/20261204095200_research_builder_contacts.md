@@ -13,7 +13,7 @@ Builders, the People side: the lines a company's permits were filed under, in on
 | `permits` | How many of the key's commercial building permits of twelve months carry this line. |
 | `open` | How many of those no building's plumbing permit has closed. |
 | `last_permit_on` | The newest of them: the day it was issued, or the day it was applied for when it is not issued yet. |
-| `declared` | The dollars declared on them. Null when none declares any. |
+| `declared` | The dollars declared on them. Null when none declares any. Since [`20261207192634`](./20261207192634_research_builders_job_dollars_once.md) one job's value written on several permits adds once, on the line of the permit that carries it. |
 | `declared_permits` | How many of them declare some. A blank and a zero are no number. |
 | `cities` | The cities they are in, in order. |
 
