@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BID_ACTIONS, withBidAction, withBidActionIf, type BidAction } from '../lib/bids/bidActionHeader'
+import { openSetupHeld } from '../lib/bids/openSetupWrites'
 import { jobScopeRows } from '../lib/bids/alternateAcceptance'
 import { supabase } from '../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
@@ -59,9 +60,13 @@ export type UseBidPricingEngineDeps = {
   activeTab: string
   selectedServiceTypeId: string
   authUser: { id: string } | null
+  /** Ids of users flagged `is_digital_twin`: a tab holds its own setup back on a robot's copy someone else opens (`lib/bids/openSetupWrites.ts`). */
+  twinUserIds?: ReadonlySet<string>
   setError: (value: string | null) => void
   loadBids: (serviceTypeId?: string | null) => Promise<BidWithBuilder[]>
 }
+
+const NO_TWINS: ReadonlySet<string> = new Set()
 
 /**
  * Shared pricing-engine state for the Counts / Takeoffs / Labor / Pricing / Cover Letter
@@ -79,6 +84,7 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
     activeTab,
     selectedServiceTypeId,
     authUser,
+    twinUserIds = NO_TWINS,
     setError,
     loadBids,
   } = deps
@@ -382,12 +388,16 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
     setTakeoffBookEntries(entriesWithItems)
   }
 
-  async function saveBidSelectedTakeoffBookVersion(bidId: string, versionId: string | null) {
-    const { data: rows, error: err } = await supabase
-      .from('bids')
-      .update({ selected_takeoff_book_version_id: versionId })
-      .eq('id', bidId)
-      .select('id')
+  /** `action` is `open-setup` when the tab picks the Default book by itself, and absent on a person's own pick. */
+  async function saveBidSelectedTakeoffBookVersion(bidId: string, versionId: string | null, action?: BidAction) {
+    const { data: rows, error: err } = await withBidActionIf(
+      supabase
+        .from('bids')
+        .update({ selected_takeoff_book_version_id: versionId })
+        .eq('id', bidId)
+        .select('id'),
+      action,
+    )
     if (err) {
       setError(`Failed to save takeoff book version: ${err.message}`)
       return
@@ -699,14 +709,17 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
     return true
   }
 
-  async function ensureCostEstimateForBid(bidId: string): Promise<CostEstimate | null> {
+  /** `action` is `open-setup` when the tab's load mints the row by itself, and absent on a person's own write (a PO made from the bid). */
+  async function ensureCostEstimateForBid(bidId: string, action?: BidAction): Promise<CostEstimate | null> {
     let est = await loadCostEstimate(bidId)
     if (!est && authUser?.id) {
-      const { data: inserted, error: insErr } = await supabase
-        .from('cost_estimates')
-        .insert({ bid_id: bidId })
-        .select('*')
-        .single()
+      const { data: inserted, error: insErr } = await withBidActionIf(
+        supabase
+          .from('cost_estimates')
+          .insert({ bid_id: bidId })
+          .select('*'),
+        action,
+      ).single()
       if (insErr) {
         // Duplicate key = cost estimate already exists (race or concurrent create); load and use it
         const isUniqueViolation = (insErr as { code?: string | number }).code === '23505' || (insErr as { code?: string | number }).code === 23505
@@ -756,9 +769,16 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
       settleCostEstimateLoad(bidId, true)
       return
     }
-    const est = await ensureCostEstimateForBid(bidId)
+    // Finding 1031: the mint is the app's own write, and it is not made on a robot's copy someone else opens.
+    // There the tab reads the estimate the robot left, and with none it shows no hours and saves nothing.
+    const held = openSetupHeld(selectedBidForCostEstimate?.id === bidId ? selectedBidForCostEstimate : null, twinUserIds, authUser?.id)
+    const est = held ? await loadCostEstimate(bidId) : await ensureCostEstimateForBid(bidId, BID_ACTIONS.openSetup)
     if (!est) {
-      settleCostEstimateLoad(bidId, false)
+      if (held) {
+        setCostEstimateLaborRows([])
+        setCostEstimateUnmatchedLaborRows([])
+      }
+      settleCostEstimateLoad(bidId, held)
       return
     }
     let defaults: LaborMintDefault[]
@@ -1387,10 +1407,13 @@ export function useBidPricingEngine(deps: UseBidPricingEngineDeps) {
       const defaultVer = takeoffBookVersions.find((v) => v.name === 'Default')
       if (defaultVer) {
         setSelectedTakeoffBookVersionId(defaultVer.id)
-        saveBidSelectedTakeoffBookVersion(selectedBidForTakeoff.id, defaultVer.id)
+        // Finding 1031: the save is the app's own write, and it is not made on a robot's copy someone else opens.
+        if (!openSetupHeld(selectedBidForTakeoff, twinUserIds, authUser?.id)) {
+          saveBidSelectedTakeoffBookVersion(selectedBidForTakeoff.id, defaultVer.id, BID_ACTIONS.openSetup)
+        }
       }
     }
-  }, [selectedBidForTakeoff?.id, selectedBidForTakeoff?.selected_takeoff_book_version_id, takeoffBookVersions])
+  }, [selectedBidForTakeoff?.id, selectedBidForTakeoff?.selected_takeoff_book_version_id, takeoffBookVersions, twinUserIds, authUser?.id])
 
   useEffect(() => {
     if (!takeoffBookEntriesVersionId) {

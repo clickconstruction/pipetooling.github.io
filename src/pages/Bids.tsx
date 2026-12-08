@@ -676,6 +676,7 @@ export default function Bids() {
     activeTab,
     selectedServiceTypeId,
     authUser,
+    twinUserIds,
     setError,
     loadBids,
   })
