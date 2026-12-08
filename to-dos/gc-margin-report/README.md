@@ -2,7 +2,7 @@
 name: "A GC's margin report: pick a general contractor, print what we made on their work"
 number: 485
 group: gated
-status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · step 5 is not built · the walker's look at the page passed 2026-12-07 on a ZZ Test company, reads only, at 1280 and at 375
+status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · step 5 is not built · the walker's look at the page passed 2026-12-07 on a ZZ Test company, reads only, at 1280 and at 375 · calls 3 and 4 answered 2026-12-08: the picks stand · call 3 drawn into the mock-up and shown to the person 2026-12-08
 summary: >
   Two reports were made by hand in one evening, one for each of two general contractors. Each
   puts the bottom line first: our margin on that GC's work, set against the 20% we aim for,
@@ -11,11 +11,11 @@ summary: >
   ask is to make this a press in the app: pick a GC, pick the date jobs count from, print. The
   app already holds most of the figures. It does not hold a job's start date, the crew's wages
   on a job, or the hours on most bids, and those three gaps are this card's calls.
-next: The owner's look at the page, on the company's own **Margin report** press. Then calls 3 and 4, drawn, before step 5. The walker's look at the page passed on 2026-12-07.
+next: The person's word that they have seen call 3 drawn, then step 5. The owner's look at the live page, on the company's own **Margin report** press, is still theirs to make.
 size: L as a train of five (S · M · M · S · M)
-blocker: Step 5 reads pay, and calls 3 and 4 are the owner's to see drawn first.
+blocker: Step 5 reads pay. It is built once the person has seen the drawing of call 3 and said so.
 opinion: build, in steps — steps 1 to 3 give the printed report from figures the app already holds, and each gap is its own later step with its own line on the page
-mockup: "`mockup.html` in this folder. The report as it would print, with the bar that picks the GC and the date. Every name and figure on it is made up."
+mockup: "`mockup.html` in this folder. The report as it would print, with the bar that picks the GC and the date, and calls 3 and 4 drawn at their picks. Every name and figure on it is made up."
 ---
 
 # A GC's margin report, printed on command (#485)
@@ -86,8 +86,8 @@ Each of these was a line of small print on the hand-made pages. Each is a call b
 
 1. **Where does the report live?** *Pick:* on the company's own page, a press **Margin report** that opens the page ready to print, and the same press on a GC's row wherever GCs are listed. One home, linked from the other.
 2. **Which date makes a job "started", and from when do jobs count?** *Pick:* the first clocked day, else the first bill's date, else the day the row was made, shown on the ledger so a wrong one can be seen. The date jobs count from is a field on the page that opens at 1 April 2026, the owner's own line.
-3. **Are crew wages counted?** *Pick:* yes, as its own line under the app's profit, clocked hours at the pay of the day, so the old figure and the new one are both on the page.
-4. **Is the cost of bidding measured or estimated?** *Pick:* both, apart. The measured wages are a figure. The stretch across bids with no hours is a second line marked as an estimate.
+3. **Are crew wages counted?** *Pick:* yes, as its own line under the app's profit, clocked hours at the pay of the day, so the old figure and the new one are both on the page. *Answered 2026-12-08: the pick stands.*
+4. **Is the cost of bidding measured or estimated?** *Pick:* both, apart. The measured wages are a figure. The stretch across bids with no hours is a second line marked as an estimate. *Answered 2026-12-08: the pick stands.*
 5. **Is 20% fixed?** *Pick:* a setting, opening at 20%.
 6. **Who can open it?** *Pick:* the owner and the dev seat alone at first. Pay is behind the bidding line.
 7. **One margin or two for unpaid jobs?** *Pick:* two, as the hand-made pages had: unpaid jobs at our cost, and unpaid bills in full.
@@ -109,6 +109,15 @@ Finding 951 is mended (v2.9371, 2026-12-05): when the jobs' costs did not read, 
 | 5 | Crew wages and bidding, each as its own line, with the estimate marked. | M | calls 3, 4 |
 
 Steps 1 to 3 print a report from what the app already holds. Steps 4 and 5 close the gaps.
+
+Step 5 as the mock-up draws it (2026-12-08), for the person to see before it is built. The mock-up's blue *new* marks are call 3, and they do not print.
+
+- **The line.** *Our crew's wages on the jobs* sits under the app's profit in *How we get there*, with the clocked hours beside it. It comes off both columns whole. The line for jobs with nothing paid does not change, so no wage is counted twice.
+- **Old and new.** The two margins count the wages. A soft row, a line under the lead and a note in each tile give the figure from before the wages were counted.
+- **By job.** A table *Our crew on their jobs* gives each job's clocked hours, its wages, and its profit before and after. The ledger gains *Crew wages* and *After crew*.
+- **Pay of the day.** Each hour costs what that person was paid on the day it was clocked. An hour on a day with no pay on file counts as an hour and costs nothing, and the page says how many.
+- **Who sees it.** Wages show as one total for each job, on a page that opens for the owner and the dev seat alone (call 6).
+- **Call 4** was drawn already: the bidding line tagged as an estimate, the row that counts only the measured wages, and the table *Bidding their work*.
 
 ## Not in this card
 
