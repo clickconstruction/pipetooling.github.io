@@ -33,10 +33,14 @@ import { robotRowState, type RobotRowInput } from '../lib/bids/robotRowState'
 import type { ShadowRunRow } from '../lib/bids/shadowStory'
 import { BID_UPDATE_NOT_APPLIED_MESSAGE, bidUpdateRefused } from '../lib/bids/updateGuard'
 import { useRobotProgress } from './useRobotProgress'
-import { progressBidIds as progressBidIdsFor, type RobotProgress, type RobotProgressRow } from '../lib/bids/robotProgress'
+import { progressBidIds as progressBidIdsFor, ringProgressFor, type RobotProgress, type RobotProgressRow } from '../lib/bids/robotProgress'
 import { LET_ROBOT_BACK_IN_TOAST } from '../lib/bids/robotLeftToYou'
 import { besideOffered, robotWayChoiceShown, robotWayChoices, robotWayColumnOf, robotWayOf, robotWayToast, type RobotWay, type RobotWayColumn } from '../lib/bids/robotWay'
 import { useRobotsBeside } from './useRobotsBeside'
+import { useRobotFixturesChecked } from './useRobotFixturesChecked'
+import { robotLine, robotLineTime, type RobotLine } from '../lib/bids/robotLine'
+import type { RobotStageRow } from '../lib/bids/robotStage'
+import { APP_CALENDAR_TZ } from '../utils/dateUtils'
 import { useIsDigitalTwin } from './useIsDigitalTwin'
 import { formatErrorMessage } from '../utils/errorHandling'
 
@@ -263,6 +267,35 @@ export function useBidRobotLayer(input: {
     },
     [robotsBeside, authUserId, isDigitalTwin],
   )
+  // Punch list #468, step 3: the robot's line, one kernel for every place a bid is drawn. A bid is beside her
+  // when it is set Beside me and Beside me is offered on it. Her finished check is read for those bids alone.
+  const robotBesideFor = useCallback(
+    (bid: BidWithBuilder): boolean => {
+      const row = bid as { robot_opt_out?: boolean | null; robot_way?: string | null; project_name?: string | null }
+      return robotWayOf(row) === 'beside' && besideOffered({ settings: robotsBeside, userId: authUserId, projectName: row.project_name, isDigitalTwin })
+    },
+    [robotsBeside, authUserId, isDigitalTwin],
+  )
+  const besideBidIds = useMemo(() => bids.filter((b) => !b.outcome && !b.bid_date_sent && robotBesideFor(b)).map((b) => b.id), [bids, robotBesideFor])
+  const robotFixturesCheckedByBid = useRobotFixturesChecked(besideBidIds, { enabled: !!authUserId && canAnswerRobotQuestions })
+  const robotLineFor = useCallback(
+    (bid: BidWithBuilder): RobotLine | null => {
+      const row: RobotStageRow | null = robotProgressRowFor(bid.id)
+      const nowMs = Date.now()
+      const checkedAt = robotFixturesCheckedByBid.get(bid.id) ?? null
+      return robotLine({
+        state: robotRowState(robotRowInputFor(bid)),
+        row,
+        progress: ringProgressFor(robotProgressFor(bid.id), bid),
+        beside: robotBesideFor(bid),
+        // Her check counts for the fixtures on the bid now: a newer read than her check waits on her again.
+        fixturesCheckedAt: checkedAt && row?.fixtures_at && Date.parse(checkedAt) >= Date.parse(row.fixtures_at) ? checkedAt : null,
+        sent: !!bid.bid_date_sent,
+        fmtTime: (iso) => robotLineTime(iso, nowMs, APP_CALENDAR_TZ),
+      })
+    },
+    [robotProgressRowFor, robotProgressFor, robotRowInputFor, robotBesideFor, robotFixturesCheckedByBid],
+  )
   const setRobotWay = useCallback(async (bid: BidWithBuilder, way: RobotWayColumn) => {
     const before = robotWayColumnOf(bid as { robot_way?: string | null })
     if (before === way) return
@@ -427,6 +460,7 @@ export function useBidRobotLayer(input: {
     letRobotBackIn,
     robotWayChoiceFor,
     setRobotWay,
+    robotLineFor,
   }
 }
 

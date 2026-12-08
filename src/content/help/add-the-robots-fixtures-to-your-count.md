@@ -9,7 +9,7 @@ A robot reads every plumbing bid's plans and counts the fixtures. Once it seals 
 
 ## Open the list
 
-On the Counts tab, press {{button:blue|Robot fixtures · 23}}. The button shows only when the robot has sealed its number on this bid. The same window opens from the robot icon on the Bid Board, under {{button:blue|Fixtures ready · 23 · Review them}}.
+On the Counts tab, press {{button:blue|Robot fixtures · 23}}. The button shows only when the robot has sealed its number on this bid. The same window opens from the robot's sheet. Press the words of the bid's robot line on the Bid Board, then {{button:blue|Fixtures ready · 23 · Review them}}.
 
 The top line says which set the robot read and when. It also says how many fixtures it found and how many it is sure of. The last figure is what they come to at the robot's prices.
 

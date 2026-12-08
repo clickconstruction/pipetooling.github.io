@@ -33,7 +33,7 @@ While the board is still fetching after you open it, you see **Loading bids…**
 
 Each row leads with the bid number, flanked by **jump icons**. They are Counts, Takeoffs, Labor, Pricing, and Cover Letter, in the same order as the tabs across the top. You hover one to see its name. You click it to land on that tab for that bid, one click from the board. A thin **flow bar** runs under the icons. Green phases are done, blue is the next move, grey is not yet. You hover it for *7 of 9 done · next: Cover letter*. See [see where a bid is in the estimating flow](?g=see-where-a-bid-is-in-the-flow). The **Edit** gear sits on the number's right. A red badge next to the number means unread notes. Then:
 
-- **Robot icon**: right before the bid number. On a live bid it says the robot is on it. Outline means queued. Solid means counting. 🔒 means its number is sealed until you send. Green ✓ means scored after you sent. In amber with a **?** or a count, it means the robot needs something from you. That is plans it cannot open or a question it asked. You click to fix or answer. On a sent or decided bid the icon wears a grade letter, **A** through **X**. The grade says how much a robot can learn from the record. The small **?** beside the **Bid #** header opens the full key. On a phone it sits beside the trade chip in the pill row. See [let the robots shadow a bid](?g=let-the-robots-shadow-a-bid).
+- **The robot's line**: one line of words under the bid's name. It says whether a robot has picked the bid up, and where the robot is. A bar of five parts under it shows the robot's run. Amber words mean something waits on you, and the press that mends it is in the line. A won, lost or started bid has no line. It wears a small robot mark right before its number, with a grade letter, **A** through **X**. The grade says how much a robot can learn from the record. See [let the robots shadow a bid](?g=let-the-robots-shadow-a-bid).
 - **Due Date**: a chip with the weekday and date on top and a signed day count under it. ***(+4)*** means four days past due. ***(-2)*** means due in two days. The red and amber colors appear **only on unsent bids**. Once a bid is sent, the chip goes quiet, because the wait is on the GC. Once it is decided the day count drops too. That quiet is on purpose. The board's colours are about getting the letter out the door. **Chasing a sent bid lives on the Followup tab**. Its **Call queue** ranks every builder by who has waited longest. It lists the pending bids nobody has talked to in over a week. See [follow up with builders on their bids](?g=follow-up-with-builders). Not sure what a color means? You tap the little red, yellow and grey key beside the **Due Date** header for the legend.
 - **Last Contact**: the same two-line pattern. The date sits on top. ***(+6)*** means six days since you last touched the bid. You tap it to log a contact. A sent bid with a day to call again wears a small chip under it, like {{chip:blue|☎ Jan 5}}. The chip is blue while the day is ahead. It turns amber on the day and red after it. Hover it for who to ask for. See [follow up with builders](/help/follow-up-with-builders).
 - **Links**: icons for only the artifacts the bid actually has. Those are the project folder, job plans, CountTooling plans, and the bid submission.
@@ -99,15 +99,20 @@ with a value — as a review beside your number, right then. Guide: *review the 
 when you send*.
 :::
 
-## The robot icon on each row — can a robot bid this?
+## The robot's line on each bid
 
-Every row carries a small robot icon just left of the bid number. The {{icon:help|?}} beside the **Bid #** header opens the key. The key shows each state, the reference grades, and why a robot's number stays sealed until you send:
+Every live bid says its robot in one line of words under its name. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
 
-- **Grey**: a robot cannot duplicate this bid yet. You click it to see exactly what is missing. Plans link and service type are the blockers. Each has a fix hint. You can jump straight into the Edit form.
-- **Yellow**: the bid has everything a robot needs. **You click it to request a robot bid**. The icon turns green and the request lands in the robot queue.
-- **Green**: a robot bid has been requested. Hover shows when. You click again to withdraw the request.
-- ***Grade badge (A / B / C / D / X)***: on **won, lost, and started** bids the icon answers a different question. How much can a robot learn from this record? Green A is a complete training reference. Amber is partly recorded. Grey X is no plans on file. You click for the checklist of what is missing and the quickest fix.
-- ***🤖 (colorful)***: a robot bid already exists. You click for a side-by-side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
+- *No robot yet. The next round picks it up.* means the bid waits its turn. Nobody has to ask for a robot.
+- *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. Plans link and service type are the usual blockers. Each has a fix hint. You can jump straight into the Edit form.
+- *Robot 2 picked it up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
+- *Waits on you.* is in amber. It means the robot waits on your check or your answer. The press is in the line.
+- *Scored.* means a robot bid exists and yours has gone out. Press **See it beside yours** for a side by side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
+- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in** to put it back.
+
+A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. You press the words for the robot's sheet.
+
+On **won, lost, and started** bids a small robot mark with a grade answers a different question. How much can a robot learn from this record? Green A is a complete training reference. Amber is partly recorded. Grey X is no plans on file. You press the mark for the checklist of what is missing and the quickest fix.
 
 ## Deciding whether to bid at all
 

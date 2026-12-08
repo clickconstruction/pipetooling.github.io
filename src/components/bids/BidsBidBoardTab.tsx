@@ -20,10 +20,8 @@ import { compareBidsForBidBoardDueDate, compareBidsForBidBoardPendingRecency } f
 import { shouldShowEmptyBidValueAlert } from '../../lib/bidBoardEmptyBidValueAlert'
 import { robotRowState, type RobotRowInput } from '../../lib/bids/robotRowState'
 import { RobotGlyph } from './RobotGlyph'
-import { RobotRing } from './RobotRing'
-import { ringProgressFor, type RobotProgress } from '../../lib/bids/robotProgress'
-import { robotLeftToYou } from '../../lib/bids/robotLeftToYou'
-import { RobotIconKeyModal } from './RobotIconKeyModal'
+import { RobotLineView } from './RobotLineView'
+import { robotLineOpens, robotLinePlain, type RobotLine, type RobotLinePressKey } from '../../lib/bids/robotLine'
 import { BidPlanSetsModal } from './BidPlanSetsModal'
 import { planSetsForBid, planSetsIconCount, planSetsIconTitle, planSetsPress, type BidPlanSetRow } from '../../lib/bids/bidPlanSets'
 import { fetchBidBoardNotesUnreadCounts } from '../../lib/bidBoardNotesUnreadCounts'
@@ -209,8 +207,9 @@ type BidsBidBoardTabProps = {
   roomStatesByBid?: Record<string, Record<string, BidRoomStateSummary>>
   /** Per-GC note counts (v2.2217): `${bidId}:${gcCustomerId}` → n. */
   gcNoteCounts?: Record<string, number>
-  /** The robot icon (v2.3200) — human board only; omit on the Robot Board. One kernel
-      (`robotRowState`) reads the row: the robot is on it / needs something / the grade. */
+  /** The robot's line (punch list #468, step 3) — human board only; omit on the Robot Board. One kernel
+      (`robotLine`) writes it: has a robot picked the bid up, and where is it. A decided bid keeps the
+      mark with its reference grade (`robotRowState`). */
   robotReadiness?: {
     /** source bid id → its digital-twin copy (bids.twin_source_bid_id pairing). */
     twinBidBySourceId: ReadonlyMap<string, BidWithBuilder>
@@ -220,10 +219,12 @@ type BidsBidBoardTabProps = {
     onOpenNeeds: (bid: BidWithBuilder) => void
     onOpenTwinBid: (twin: BidWithBuilder, source: BidWithBuilder) => void
     onOpenGrade: (bid: BidWithBuilder) => void
-    /** v2.5732: the robot's progress on this bid, for the ring and the tooltip; null when none or not loaded. */
-    progressFor?: (bidId: string) => RobotProgress | null
-    /** v2.5751: the left-to-you mark's tap — the sheet with Let the robot back in. */
+    /** The line of words and the bar of five for this bid; null for a decided bid and a bid with nothing to say. */
+    lineFor: (bid: BidWithBuilder) => RobotLine | null
+    /** v2.5751: a press on a left-to-you bid's words — the sheet with Let the robot back in. */
     onOpenLeft?: (bid: BidWithBuilder) => void
+    /** The line's own press on a bid left to her: the robot is let back in, with no sheet between. */
+    onLetBackIn?: (bid: BidWithBuilder) => void
   }
 }
 
@@ -437,9 +438,6 @@ export function BidsBidBoardTab({
     lost: false,
   })
   const [dueLegendOpen, setDueLegendOpen] = useState(false)
-  // v2.3200: the robot-icon key — beside the Bid # header on the table, in the pinned
-  // pill row on phones (cards have no header row to hang it on).
-  const [robotKeyOpen, setRobotKeyOpen] = useState(false)
   // v2.6169: the bid whose plan sets the picker lists (two or more sets; one opens itself).
   const [planSetsModalBid, setPlanSetsModalBid] = useState<BidWithBuilder | null>(null)
   // Punch list #306: the bid whose Photos window is open.
@@ -449,35 +447,6 @@ export function BidsBidBoardTab({
   /** The job's pair and the letters (PR 6) ride with the photos icon, on a page that hands the doors in. */
   const drawJobPair = drawPhotosIcon && jobDoorsByBid !== undefined
   const [jobPhotosDoor, setJobPhotosDoor] = useState<BidJobDoor | null>(null)
-  const robotKeyButton = (
-    <button
-      type="button"
-      onClick={() => setRobotKeyOpen(true)}
-      title="What does the robot icon mean?"
-      aria-label="What does the robot icon mean?"
-      style={{
-        display: 'inline-grid',
-        placeItems: 'center',
-        width: 16,
-        height: 16,
-        marginRight: '0.35rem',
-        borderRadius: '50%',
-        border: '1px solid var(--border-strong)',
-        background: 'var(--surface)',
-        color: 'var(--text-muted)',
-        fontSize: '0.6rem',
-        fontWeight: 700,
-        lineHeight: 1,
-        cursor: 'pointer',
-        padding: 0,
-        verticalAlign: 'middle',
-        textTransform: 'none',
-        letterSpacing: 0,
-      }}
-    >
-      ?
-    </button>
-  )
   // v2.3162: a pin click on the map card lights its row the way a deep link does and scrolls to it.
   // A later deep link takes over; the map focus clears itself after a few seconds.
   // v2.3251: row hover → pin pulse. An external store so a hover re-renders the map card only, not every row.
@@ -772,7 +741,6 @@ export function BidsBidBoardTab({
       <thead style={{ background: 'var(--bg-subtle)' }}>
         <tr>
           <th style={{ ...th, whiteSpace: 'nowrap', textAlign: 'right', paddingRight: '0.4rem' }} title="Bid number — Counts on the left, Edit on the right" aria-label="Bid number with Counts and Edit actions">
-            {robotReadiness ? robotKeyButton : null}
             Bid #
           </th>
           <th style={{ ...th, textAlign: 'left', paddingLeft: '0.4rem' }} title="Project name and GC or builder" aria-label="Project name and GC or builder">Project Name<br />GC/Builder</th>
@@ -829,46 +797,49 @@ export function BidsBidBoardTab({
     toggleBidBoardRowExpanded(bidId)
   }
 
-  /** The robot icon (v2.3200): one kernel decides the glyph, the tooltip and which
-      sheet the click opens — a live bid says the robot is on it (queued → working →
-      sealed → scored) or that it needs something; a sent or decided bid wears its
-      reference grade. Nobody asks for a robot any more: auto-shadowing covers every
-      eligible plumbing bid, so "front of the line" lives inside the status sheet. */
+  /** The robot mark in the number cluster: a decided bid's reference grade and nothing else (punch list #468,
+      step 3). A live bid says its robot in words, on the line under its name. */
   function renderRobotIcon(bid: BidWithBuilder, actionStyle: React.CSSProperties) {
     if (!robotReadiness) return null
     const state = robotRowState(robotReadiness.inputFor(bid))
-    if (state.kind === 'none') return null
-    const twin = robotReadiness.twinBidBySourceId.get(bid.id)
-    const onClick =
-      state.kind === 'grade'
-        ? () => robotReadiness.onOpenGrade(bid)
-        : state.kind === 'needs'
-          ? () => robotReadiness.onOpenNeeds(bid)
-          : (state.kind === 'scored' || (state.kind === 'working' && !!bid.bid_date_sent)) && twin
-            ? () => robotReadiness.onOpenTwinBid(twin, bid)
-            : state.kind === 'off'
-              // v2.5751: a bid left to a person wears the mark, and its tap opens the way back.
-              ? robotLeftToYou(state) && robotReadiness.onOpenLeft
-                ? () => robotReadiness.onOpenLeft!(bid)
-                : null
-              : () => robotReadiness.onOpenStatus(bid)
-    // v2.5732 (punch list #142): the ring round the icon fills one segment per step, and the
-    // tooltip says the step in words, from the same kernel as the sheet's bar. v2.5751: a sent
-    // bid gets the ring too, but only while a robot is live on it (a coverage shadow after send).
-    const progress = ringProgressFor(robotReadiness.progressFor?.(bid.id) ?? null, bid)
-    const live = state.kind === 'queued' || state.kind === 'working' || state.kind === 'sealed'
-    const title = progress && live ? progress.sentence : state.title
+    if (state.kind !== 'grade') return null
     return (
-      <button
-        type="button"
-        onClick={onClick ?? undefined}
-        disabled={!onClick}
-        title={title}
-        aria-label={title}
-        style={{ ...actionStyle, cursor: onClick ? 'pointer' : 'default', position: 'relative' }}
-      >
-        <RobotRing state={state} progress={live ? progress : null} size={26} />
+      <button type="button" onClick={() => robotReadiness.onOpenGrade(bid)} title={state.title} aria-label={state.title} style={{ ...actionStyle, position: 'relative' }}>
+        <RobotGlyph state={state} size={17} />
       </button>
+    )
+  }
+
+  /** The robot's line under the bid's name: has a robot picked it up, and where is it. A press on the words
+      opens what a press on the mark did; the press in the line does its own act. */
+  function renderRobotLine(bid: BidWithBuilder) {
+    if (!robotReadiness) return null
+    const line = robotReadiness.lineFor(bid)
+    if (!line) return null
+    const state = robotRowState(robotReadiness.inputFor(bid))
+    const twin = robotReadiness.twinBidBySourceId.get(bid.id)
+    const opens = robotLineOpens(state, { sent: !!bid.bid_date_sent, hasTwin: !!twin })
+    const onOpen =
+      opens === 'status'
+        ? () => robotReadiness.onOpenStatus(bid)
+        : opens === 'needs'
+          ? () => robotReadiness.onOpenNeeds(bid)
+          : opens === 'compare' && twin
+            ? () => robotReadiness.onOpenTwinBid(twin, bid)
+            : opens === 'left' && robotReadiness.onOpenLeft
+              ? () => robotReadiness.onOpenLeft!(bid)
+              : undefined
+    const onPress = (key: RobotLinePressKey) => {
+      if (key === 'needs') robotReadiness.onOpenNeeds(bid)
+      else if (key === 'check') onOpenBidTab(bid, 'counts')
+      else if (key === 'compare' && twin) robotReadiness.onOpenTwinBid(twin, bid)
+      else if (key === 'back-in') robotReadiness.onLetBackIn?.(bid)
+    }
+    const pressDoes = line.press ? (line.press.key === 'compare' ? !!twin : line.press.key === 'back-in' ? !!robotReadiness.onLetBackIn : true) : false
+    return (
+      <div title={robotLinePlain(line)} style={{ alignSelf: 'stretch', minWidth: 0 }}>
+        <RobotLineView line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} />
+      </div>
     )
   }
 
@@ -1630,6 +1601,7 @@ export function BidsBidBoardTab({
               >
                 {bid.project_name ?? '-'}
               </span>
+              {renderRobotLine(bid)}
               {renderGcSentBadge(bid.id)}
               {gcRowsWorthShowing(gcPacketsByBid[bid.id]) ? (
                 // Bids by GC (in-cell, v2.2183): one line per GC — name · sent · state pill — in place of the GC name.
@@ -1872,6 +1844,7 @@ export function BidsBidBoardTab({
         >
           {bid.project_name ?? '-'}
         </div>
+        {renderRobotLine(bid)}
         {renderGcSentBadge(bid.id)}
         {gcRowsWorthShowing(gcPacketsByBid[bid.id]) ? (
           <div style={{ margin: '0.1rem 0 0.25rem' }}>
@@ -2089,12 +2062,6 @@ export function BidsBidBoardTab({
             >
               {scopeLabel(sentScope)}:
             </span>
-            {narrowViewport && robotReadiness ? (
-              <span style={{ flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                <RobotGlyph state={{ kind: 'queued', title: '' }} size={14} />
-                {robotKeyButton}
-              </span>
-            ) : null}
             {[
               // v2.3162: the map card sits above the sections, so its pill comes first.
               // A pill only jumps to something that renders: no Map pill without the
@@ -2470,7 +2437,6 @@ export function BidsBidBoardTab({
           onClose={() => setRateSheetBid(null)}
         />
       ) : null}
-      {robotKeyOpen ? <RobotIconKeyModal onClose={() => setRobotKeyOpen(false)} /> : null}
       {filesWindow
         ? (() => {
             // The page's own row for the bid, so a link saved in the window shows on its row at once.

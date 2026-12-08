@@ -248,9 +248,49 @@ export function robotLine(input: RobotLineInput): RobotLine | null {
     return { group: 'working', tone: 'amber', head, line: ROBOT_LINE_WORDS.wentQuiet, press: null, bar }
   }
   const nowStep = ROBOT_LINE_STEPS[bar.indexOf('now')]
-  const inside = progress && !progress.sealed && !progress.void ? progress.words : ''
+  // The step's own name said twice adds nothing: *Pricing: pricing.* reads *Pricing.*
+  const said = progress && !progress.sealed && !progress.void ? progress.words : ''
+  const inside = /\s/.test(said.trim()) ? said : ''
   const line = nowStep && inside ? `${ROBOT_LINE_STEP_WORDS[nowStep]}: ${lowerFirst(inside)}` : nowStep ? `${ROBOT_LINE_STEP_WORDS[nowStep]}.` : ROBOT_LINE_WORDS.working
   return { group: 'working', tone: 'blue', head, line, press: null, bar }
+}
+
+/**
+ * A stamp as the line says a time: *9:02 AM* on the day itself, *Thu 9:02 AM* on another day. The day is the
+ * company's own, so a card reads the same on every phone.
+ */
+export function robotLineTime(iso: string, nowMs: number, timeZone: string): string {
+  const t = Date.parse(iso)
+  if (!Number.isFinite(t)) return ''
+  const day = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms))
+  const time = new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(new Date(t))
+  if (day(t) === day(nowMs)) return time
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short' }).format(new Date(t))
+  return `${weekday} ${time}`
+}
+
+/**
+ * What a press on the words opens, as a press on the mark did: the robot's sheet, the sheet of what it needs,
+ * her bid beside the robot's, the way back for a bid left to her, or nothing.
+ */
+export type RobotLineOpen = 'status' | 'needs' | 'compare' | 'left' | null
+
+export function robotLineOpens(state: RobotRowState, opts: { sent: boolean; hasTwin: boolean }): RobotLineOpen {
+  switch (state.kind) {
+    case 'needs':
+      return 'needs'
+    case 'scored':
+      return opts.hasTwin ? 'compare' : 'status'
+    case 'working':
+      return opts.sent && opts.hasTwin ? 'compare' : 'status'
+    case 'queued':
+    case 'sealed':
+      return 'status'
+    case 'off':
+      return state.reason === 'opt-out' ? 'left' : null
+    default:
+      return null
+  }
 }
 
 /** The line as one plain string, for a title and for a screen reader. */

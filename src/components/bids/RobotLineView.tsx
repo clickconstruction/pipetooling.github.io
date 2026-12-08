@@ -15,7 +15,7 @@ import {
   type RobotLineTone,
 } from '../../lib/bids/robotLine'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
-import { RobotGlyph } from './RobotGlyph'
+import { ROBOT_ICON_PATH } from './RobotGlyph'
 
 const HEAD_COLOR: Record<RobotLineTone, string> = {
   gray: 'var(--text-muted)',
@@ -72,7 +72,9 @@ export function RobotLineView({
   const words = (
     <>
       <span aria-hidden="true" style={{ display: 'inline-flex', verticalAlign: 'text-bottom', marginRight: '0.3rem', color: 'var(--text-muted)' }}>
-        <RobotGlyph state={{ kind: 'queued', title: '' }} size={14} />
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={34}>
+          <path d={ROBOT_ICON_PATH} />
+        </svg>
       </span>
       <span data-robot-head style={{ fontWeight: 600, color: HEAD_COLOR[line.tone] }}>
         <ValueSentence text={line.head} />

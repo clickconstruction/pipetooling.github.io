@@ -449,6 +449,7 @@ export default function Bids() {
     robotProgressFor,
 
     robotProgressRowFor,
+    robotLineFor,
     setRobotComparePair,
     setRobotLeftBid,
     focusAuditId,
@@ -2126,13 +2127,14 @@ export default function Bids() {
           robotReadiness={{
             twinBidBySourceId,
             inputFor: robotRowInputFor,
-            progressFor: robotProgressFor,
+            lineFor: robotLineFor,
             onOpenStatus: setRobotStatusBid,
             onOpenNeeds: setRobotNeedsBid,
             onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
             onOpenGrade: setRobotGradeBid,
             // v2.5751: the left-to-you mark's tap.
             onOpenLeft: setRobotLeftBid,
+            onLetBackIn: (bid) => { void robot.letRobotBackIn(bid) },
           }}
         />
       )}

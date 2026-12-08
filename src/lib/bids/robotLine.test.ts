@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { plainSentence } from '../valuesInPlace'
 import { buildRobotProgress } from './robotProgress'
 import {
@@ -9,8 +10,10 @@ import {
   robotLine,
   robotLineBar,
   robotLineGroupCounts,
+  robotLineOpens,
   robotLinePlain,
   robotLineStepsDone,
+  robotLineTime,
   type RobotLineInput,
 } from './robotLine'
 import type { RobotRowState } from './robotRowState'
@@ -247,5 +250,54 @@ describe('the chips and the plain line', () => {
   it('reads as one plain string with no marks in it', () => {
     const l = line({ state: WORKING, row: row({ fixtures_at: '2026-12-08T15:14:00Z', fixtures_found: 8 }), beside: true })!
     expect(robotLinePlain(l)).toBe('Waits on you. Counts: 8 fixtures found at 15:14.')
+  })
+})
+
+describe('robotLine: the step is not said twice', () => {
+  it('names the step alone when the robot’s own word is the step’s name', () => {
+    const r = row({ read_at: '2026-12-08T15:06:00Z', fixtures_at: '2026-12-08T15:14:00Z', fixtures_found: 8, counted_at: '2026-12-08T15:16:00Z', heartbeat_stage: 'pricing' })
+    const l = line({ state: WORKING, row: r })!
+    expect(plainSentence(l.line)).toBe('Pricing.')
+  })
+})
+
+describe('robotLineTime: a stamp as the line says it', () => {
+  const TZ = APP_CALENDAR_TZ
+  it('says the time alone on the day itself', () => {
+    expect(robotLineTime('2026-12-08T15:02:00Z', NOW, TZ)).toBe('9:02 AM')
+  })
+
+  it('names the day when the stamp is from another one', () => {
+    expect(robotLineTime('2026-12-07T21:41:00Z', NOW, TZ)).toBe('Mon 3:41 PM')
+  })
+
+  it('reads the day in the company’s zone, not the stamp’s', () => {
+    // 03:30 UTC on the 9th is still the evening of the 8th in Chicago.
+    expect(robotLineTime('2026-12-09T03:30:00Z', NOW, TZ)).toBe('9:30 PM')
+  })
+
+  it('answers nothing for a stamp it cannot read', () => {
+    expect(robotLineTime('soon', NOW, TZ)).toBe('')
+  })
+})
+
+describe('robotLineOpens: a press on the words opens what a press on the mark did', () => {
+  it('opens the robot’s sheet while a robot may be on the bid', () => {
+    expect(robotLineOpens({ kind: 'queued', title: '' }, { sent: false, hasTwin: false })).toBe('status')
+    expect(robotLineOpens(WORKING, { sent: false, hasTwin: true })).toBe('status')
+    expect(robotLineOpens(SEALED, { sent: true, hasTwin: true })).toBe('status')
+  })
+
+  it('opens her bid beside the robot’s once it is scored, or while a robot works a sent bid', () => {
+    expect(robotLineOpens({ kind: 'scored', title: '', deltaPct: 4, twinBidNumber: '900' }, { sent: true, hasTwin: true })).toBe('compare')
+    expect(robotLineOpens(WORKING, { sent: true, hasTwin: true })).toBe('compare')
+    expect(robotLineOpens({ kind: 'scored', title: '', deltaPct: 4, twinBidNumber: null }, { sent: true, hasTwin: false })).toBe('status')
+  })
+
+  it('opens what the robot needs, the way back for a bid left to her, and nothing for another trade', () => {
+    expect(robotLineOpens({ kind: 'needs', title: '', badge: '?', gaps: [], questions: 1 }, { sent: false, hasTwin: false })).toBe('needs')
+    expect(robotLineOpens({ kind: 'off', reason: 'opt-out', title: '' }, { sent: false, hasTwin: false })).toBe('left')
+    expect(robotLineOpens({ kind: 'off', reason: 'division', title: '' }, { sent: false, hasTwin: false })).toBeNull()
+    expect(robotLineOpens({ kind: 'none', title: '' }, { sent: false, hasTwin: false })).toBeNull()
   })
 })
