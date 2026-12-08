@@ -78,7 +78,7 @@ function bidListCount(rows: unknown, list: { part: string; from: string; limit: 
 }
 
 export const bidMore = (emptyColumns: number): string =>
-  `This is the short reply: the bid's row without its ${emptyColumns} empty columns, the header, the totals and a count of each list. get_bid { bid, detail: true } answers the whole reply as it was. parts: ["count_rows"] adds named lists whole to this reply: ${BID_PARTS.join(', ')}.`
+  `This is the short reply: the bid's row without its ${emptyColumns} empty columns, the header, the totals, the change orders and a count of each list. get_bid { bid, detail: true } answers the whole reply as it was. parts: ["count_rows"] adds named lists whole to this reply: ${BID_PARTS.join(', ')}.`
 
 /**
  * `get_bid`, short: the bid's head, its money and a count of each list. A column of the bid's row that holds nothing
@@ -92,6 +92,8 @@ export function bidShortReply(whole: Record<string, unknown>, parts: readonly st
   const lists: Record<string, unknown> = {}
   for (const l of BID_LISTS) lists[l.part] = bidListCount(whole[l.part], l)
   const out: Record<string, unknown> = { bid: kept, header: whole.header, totals: whole.totals, lists }
+  // The change orders are short already, a line each (punch list #491, PR 9): the short reply carries them whole.
+  if (whole.change_orders !== undefined) out.change_orders = whole.change_orders
   for (const l of BID_LISTS) if (parts.includes(l.part)) out[l.part] = whole[l.part]
   out.more = bidMore(emptyColumns)
   return out

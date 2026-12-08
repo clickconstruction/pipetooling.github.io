@@ -14,6 +14,7 @@ import { jobCardChargesCountedFromLines, jobCardLineStatus, mercuryCardTotalFrom
 import { buildJobProfitSummary } from './jobProfitSummary.ts'
 import { bidPricedTotal, type BidForPricing } from './devMcpBidPricing.ts'
 import { BID_LIST_ROWS } from './devMcpShortFirst.ts'
+import { bidChangeOrders, CHANGE_ORDER_SELECT, CHANGE_ORDERS_MAX } from './devMcpChangeOrders.ts'
 import { DRIVE_SETTING_KEYS, jobSubLaborInputsFromRows, type SubLaborItemRow, type SubLaborSheetRow } from './jobSubLaborInputs.ts'
 import { formatBidLedgerNumberLabel, formatJobLedgerNumberLabel } from './ledgerDisplayPrefixes.ts'
 import { overheadPartsAccountingBucketFromDefaultKey } from './gcKernels/lib/overheadPartsAccountingBuckets.ts'
@@ -413,7 +414,7 @@ export async function getBid(reader: Reader, ref: string) {
   const bid = bidRows[0]
   if (!bid) return { refused: `No bid ${id} — it does not exist, or RLS hides it from you.` }
 
-  const [header, countRows, assignments, versions, sends, ledger, strip, prefixes, priced] = await Promise.all([
+  const [header, countRows, assignments, versions, sends, ledger, strip, prefixes, priced, changeOrders] = await Promise.all([
     part(() => reader.rpc('get_bids_by_ids', { p_bid_ids: [id] })),
     // The most rows of each list is one number (devMcpShortFirst.ts), which the short reply's words read too.
     part(() => reader.rows('bids_count_rows', { filters: by('bid_id'), order: [{ column: 'sequence_order' }], limit: BID_LIST_ROWS.count_rows })),
@@ -425,12 +426,16 @@ export async function getBid(reader: Reader, ref: string) {
     part(() => prefixMap(reader)),
     // v2.6990: the Pricing grid's revenue total through the tab's own kernel (devMcpBidPricing.ts).
     part(() => bidPricedTotal(reader, bid as unknown as BidForPricing)),
+    // Punch list #491, PR 9: the bid's change orders, the `estimates` rows of kind `change_order` on it.
+    part(() => reader.rows('estimates', { select: CHANGE_ORDER_SELECT, filters: [...by('bid_id'), { column: 'doc_kind', op: 'eq', value: 'change_order' }], order: [{ column: 'created_at' }], limit: CHANGE_ORDERS_MAX })),
   ])
 
   return {
     bid: { label: bidLabel(bid, failed(prefixes) ? {} : prefixes), ...bid },
     header,
     totals: priced,
+    // Through the list's own kernel (devMcpChangeOrders.ts): the contract's sum and each change order where it stands.
+    change_orders: failed(changeOrders) ? changeOrders : bidChangeOrders(bid, changeOrders),
     count_rows: countRows,
     pricing_assignments: assignments,
     versions,
