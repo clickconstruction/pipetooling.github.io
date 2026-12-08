@@ -54,7 +54,7 @@ import { askFormOfSend } from '../../lib/forms/formAskDoors'
 import { usePaperAsk } from '../documents/usePaperAsk'
 import { contractsDocCompanyOffRosterWords, contractsDocLanding, contractsDocLinkCompanies, contractsDocLinkId, contractsDocOffRosterWords, type ContractsDocLinkCompanyPaper } from '../../lib/contractsDocLink'
 import { KEPT_PAPER_WORDS, personPaperDeletable, personPaperDeleteNote, personPaperIsKept } from '../../lib/contracts/personPaperDelete'
-import { unassignPlan, unassignedWords } from '../../lib/contracts/personPaperUnassign'
+import { unassignConfirm, unassignPlan, unassignedWords } from '../../lib/contracts/personPaperUnassign'
 import { companyHoldersByPaper } from '../../lib/contracts/libraryAddContract'
 import { paperSignedDay } from '../../lib/contracts/paperSignedDay'
 import { CONTRACT_ASSIGNMENT_COLUMNS, CONTRACT_BOOK_COLUMNS, CONTRACT_PACKET_COLUMNS, PERSON_PAPER_COLUMNS } from '../../lib/contracts/contractsLibraryIo'
@@ -1700,6 +1700,17 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
       setContractsError('That packet is not assigned to this person.')
       return
     }
+    // Finding 1000: only a copy nobody used is cleared. A form that is out for signature holds no words, file or
+    // note until it is signed, and the old test deleted it. Mend M3: a never-sent copy of words this packet made
+    // goes too, behind a confirm that names it. The plan is read before the pins are cleared, since the pin is what
+    // says the packet made the copy.
+    const pinnedIdsFromThisTemplate = contractTemplateDocuments
+      .filter((d) => d.template_id === templateId)
+      .map((d) => d.id)
+    const packetNames = new Set(contractTemplateDocuments.filter((d) => d.template_id === templateId).map((d) => d.document_name))
+    const plan = unassignPlan(personContractDocuments.filter((d) => d.person_name === personName && packetNames.has(d.document_name)), new Set(pinnedIdsFromThisTemplate))
+    const ask = unassignConfirm({ packetName: contractTemplates.find((t) => t.id === templateId)?.name ?? '', personName, plan })
+    if (ask && !(await confirmDialog(ask))) return
     setAssignPacketUnassigningTemplateId(templateId)
     setContractsError(null)
     try {
@@ -1707,9 +1718,6 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
         () => supabase.from('person_contract_assignments').delete().eq('id', assignment.id),
         'unassign contract packet',
       )
-      const pinnedIdsFromThisTemplate = contractTemplateDocuments
-        .filter((d) => d.template_id === templateId)
-        .map((d) => d.id)
       if (pinnedIdsFromThisTemplate.length > 0) {
         await withSupabaseRetry(
           async () =>
@@ -1721,18 +1729,23 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           'clear applied contract template pin on unassign',
         )
       }
-      // Finding 1000: only a copy nobody used is cleared. A form that is out for signature holds no words, file or
-      // note until it is signed, and the old test deleted it. The delete asks the database the same thing again, so
-      // a paper sent since this list was read stays too.
-      const packetNames = new Set(contractTemplateDocuments.filter((d) => d.template_id === templateId).map((d) => d.document_name))
-      const plan = unassignPlan(personContractDocuments.filter((d) => d.person_name === personName && packetNames.has(d.document_name)))
+      // The delete asks the database the same thing again, so a paper sent since this list was read stays too.
       for (const id of plan.remove) {
         await withSupabaseRetry(
           () => supabase.from('person_contract_documents').delete().eq('id', id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null),
           'remove empty person contract document after unassign',
         )
       }
-      showToast(unassignedWords(plan.keptOut), 'success')
+      // The copies of words the confirm named. Each delete answers with the row it took, so the toast counts what went.
+      let clearedWords = 0
+      for (const w of plan.words) {
+        const took = await withSupabaseRetry(
+          () => supabase.from('person_contract_documents').delete().eq('id', w.id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null).select('id'),
+          'remove never-sent person contract document after unassign',
+        )
+        clearedWords += Array.isArray(took) ? took.length : 0
+      }
+      showToast(unassignedWords(plan.keptOut, clearedWords), 'success')
       await loadContracts()
     } catch (e) {
       setContractsError(formatErrorMessage(e, 'Failed to unassign packet'))
