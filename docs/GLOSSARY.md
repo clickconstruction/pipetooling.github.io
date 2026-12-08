@@ -431,6 +431,9 @@ Both are shares of what the jobs' prices add up to.
 On it a job **started** on its first clocked day (`jobs_ledger.first_work_date`), else the day of its first bill, else the day its row was made, and the ledger marks the last two.
 **GC only** is a job that names the company as its GC (`gc_customer_id`) and bills someone else.
 It is listed apart from the jobs the company is the customer of.
+**Crew wages** on it (v2.9553) are our own crew's clocked hours on the jobs at the **pay of the day**, taken off both margins as their own line under the app's profit.
+The **pay of the day** is what the person was paid an hour for that day on a pay report (`pay_stub_days`), else their wage today for a day no pay report holds yet, else nothing, and the sheet counts the last two apart.
+The **old figure** is what a margin read before the wages were counted, and the sheet keeps it beside the new one.
 
 **The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310, its tab in the Bridge's row v2.9329) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
 The page reads once, through `scoreboard_permits` (`20261204083200`), which answers twelve months of every permit of kind plumbing, grouped, with each one's own type, and the commercial jobs that name a plumber as the Market counts them.
@@ -4111,6 +4114,8 @@ Each row carries its number on the contract (**CO N**, in the order written), a 
 On the path green is done, amber is our move, blue is the customer's and red is stopped.
 A press on the path opens the **status window**, the steps with their days and people.
 The kernel is `contractChangeOrders.ts` under `src/lib/changeOrders/` and the card is `ContractChangeOrdersCard.tsx`.
+Since v2.9551 the job window's Bill tab draws the same card as **Change orders on this job** under Specific Work, and above it the job's **money line**: **Contract** (the job total less the change orders on the job), **Change orders on the job**, **Now** (the job total), then *Signed, not on the job* in amber and *Waiting on the customer*.
+A job's rows are read three ways until the typed job column lands, `job_ledger_id`, the job's bid and the wizard's marker in `estimates.field_write_up`, by `jobChangeOrders.ts` and `JobChangeOrders.tsx`.
 The path stops at *On the job*: until a Specific Work line remembers its change order the app cannot tell whether a bill carries it.
 **Create draft** keeps the person on the bid, and the form waits behind **+ New change order** on a bid that has a change order.
 Since v2.9546 a change order's page in Estimates draws a **This contract** strip under its title (`ChangeOrderContractStrip`): the bid, the job and the site as doors, the same sum as the list on Bids, and one chip for each change order on the contract (**CO N · this one** on the page's own).

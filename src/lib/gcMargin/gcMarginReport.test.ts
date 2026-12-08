@@ -9,6 +9,8 @@ import {
   jobStarted,
   leftOutPullWords,
   marginBidding,
+  crewPayGapWords,
+  marginBeforeCrewWords,
   marginLeadWords,
   marginNotCountedWords,
   marginPct,
@@ -78,14 +80,14 @@ describe("the mock-up's page, figure for figure", () => {
   const r = buildGcMarginReport({ jobs: MOCK_JOBS, bids: MOCK_BIDS, fromYmd: MARGIN_FROM_DEFAULT_YMD, aimPct: MARGIN_AIM_DEFAULT_PCT })
 
   it('adds the five jobs', () => {
-    expect(r.all).toEqual({ jobs: 5, price: 100000, subLabor: 40000, parts: 30000, cost: 70000, left: 30000, paid: 90000, unpaid: 10000 })
+    expect(r.all).toEqual({ jobs: 5, price: 100000, subLabor: 40000, parts: 30000, cost: 70000, left: 30000, paid: 90000, unpaid: 10000, crewHours: 40, crewWages: 0 })
     expect(r.appMarginPct).toBe(30)
   })
   it('keeps the two groups apart, largest price first', () => {
     expect(r.customer.lines.map((l) => l.number)).toEqual(['ZZ101', 'ZZ102', 'ZZ104'])
-    expect(r.customer.totals).toEqual({ jobs: 3, price: 76000, subLabor: 30500, parts: 22500, cost: 53000, left: 23000, paid: 70000, unpaid: 6000 })
+    expect(r.customer.totals).toEqual({ jobs: 3, price: 76000, subLabor: 30500, parts: 22500, cost: 53000, left: 23000, paid: 70000, unpaid: 6000, crewHours: 40, crewWages: 0 })
     expect(r.gcOnly.lines.map((l) => l.number)).toEqual(['ZZ103', 'ZZ105'])
-    expect(r.gcOnly.totals).toEqual({ jobs: 2, price: 24000, subLabor: 9500, parts: 7500, cost: 17000, left: 7000, paid: 20000, unpaid: 4000 })
+    expect(r.gcOnly.totals).toEqual({ jobs: 2, price: 24000, subLabor: 9500, parts: 7500, cost: 17000, left: 7000, paid: 20000, unpaid: 4000, crewHours: 0, crewWages: 0 })
   })
   it('lists the unpaid jobs with what is unpaid and our cost', () => {
     expect(r.unpaid.lines.map((l) => [l.number, l.unpaid, l.ourCost])).toEqual([
@@ -289,5 +291,57 @@ describe('bidding', () => {
   })
   it('names the outcomes', () => {
     expect([outcomeWords('won'), outcomeWords('lost'), outcomeWords('open')]).toEqual(['Won or started', 'Lost', 'No outcome recorded'])
+  })
+})
+
+// The mock-up's crew (the card's call 3): 160 clocked hours and $4,000.00 of wages on the five jobs.
+describe("our crew's wages, as their own line under the app's profit", () => {
+  const CREW: Record<string, [number, number]> = { j1: [60, 1500], j2: [40, 1000], j3: [30, 750], j4: [20, 500], j5: [10, 250] }
+  const jobs = MOCK_JOBS.map((j) => ({ ...j, crewHours: CREW[j.id]![0], crewWages: CREW[j.id]![1], crewHoursAtTodaysWage: j.id === 'j5' ? 10 : 0, crewHoursNoPay: 0 }))
+  const r = buildGcMarginReport({ jobs, bids: MOCK_BIDS, fromYmd: MARGIN_FROM_DEFAULT_YMD, aimPct: MARGIN_AIM_DEFAULT_PCT })
+
+  it('takes the wages off both margins whole, and leaves the unpaid line as it was', () => {
+    expect(r.atCost).toEqual({ lessUnpaid: 6000, left: 15000, marginPct: 15, short: 5000 })
+    expect(r.inFull).toEqual({ lessUnpaid: 10000, left: 11000, marginPct: 11, short: 9000 })
+    expect(r.measuredOnly).toEqual({ wages: 2000, atCost: { left: 18000, marginPct: 18 }, inFull: { left: 14000, marginPct: 14 } })
+  })
+  it('keeps the old figure beside the new one', () => {
+    expect(r.crew?.before).toEqual({ atCost: { left: 19000, marginPct: 19 }, inFull: { left: 15000, marginPct: 15 } })
+    expect(plainSentence(marginBeforeCrewWords(r))).toBe("Both count our crew's wages on the jobs. Before the wages were counted they read 19.0% and 15.0%.")
+    expect(marginNotCountedWords(r)).toBe('')
+  })
+  it('adds the hours and the wages, and the profit after them', () => {
+    expect(r.crew).toMatchObject({ hours: 160, wages: 4000, left: 26000, marginPct: 26, hoursAtTodaysWage: 10, hoursNoPay: 0 })
+    expect(r.all).toMatchObject({ left: 30000, crewHours: 160, crewWages: 4000 })
+    expect(r.customer.totals).toMatchObject({ crewHours: 120, crewWages: 3000 })
+  })
+  it('lists each job with its profit before and after, largest wages first', () => {
+    expect(r.crew?.lines.map((l) => [l.number, l.hours, l.wages, l.before, l.after])).toEqual([
+      ['ZZ101', 60, 1500, 12000, 10500],
+      ['ZZ102', 40, 1000, 9000, 8000],
+      ['ZZ103', 30, 750, 5000, 4250],
+      ['ZZ104', 20, 500, 2000, 1500],
+      ['ZZ105', 10, 250, 2000, 1750],
+    ])
+  })
+  it('says how many hours no pay report prices', () => {
+    expect(plainSentence(crewPayGapWords({ hoursAtTodaysWage: 10, hoursNoPay: 0 }))).toBe("10.0 of the hours are on no pay report yet and cost the person's wage today.")
+    expect(plainSentence(crewPayGapWords({ hoursAtTodaysWage: 0, hoursNoPay: 12.5 }))).toBe('12.5 of the hours have no pay on file. They are counted as hours and cost nothing here.')
+    expect(crewPayGapWords({ hoursAtTodaysWage: 0, hoursNoPay: 0 })).toBe('')
+  })
+  it('counts no wage when pay was not read, and says so', () => {
+    const unread = buildGcMarginReport({ jobs: MOCK_JOBS, bids: MOCK_BIDS, fromYmd: MARGIN_FROM_DEFAULT_YMD, aimPct: MARGIN_AIM_DEFAULT_PCT })
+    expect(unread.crew).toBeNull()
+    expect(unread.atCost.left).toBe(19000)
+    expect(marginBeforeCrewWords(unread)).toBe('')
+  })
+  it('leaves a job that started too early out of the wages too', () => {
+    const late = buildGcMarginReport({ jobs, fromYmd: '2026-06-01', aimPct: 20 })
+    expect(late.crew?.wages).toBe(1500)
+    expect(late.crew?.lines.map((l) => l.number)).toEqual(['ZZ103', 'ZZ104', 'ZZ105'])
+  })
+  it('says one margin when nothing is unpaid', () => {
+    const paid = buildGcMarginReport({ jobs: [{ ...MOCK_JOBS[0]!, crewHours: 60, crewWages: 1500 }], aimPct: 20 })
+    expect(plainSentence(marginBeforeCrewWords(paid))).toBe("It counts our crew's wages on the jobs. Before the wages were counted it read 30.0%.")
   })
 })

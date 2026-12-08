@@ -4,7 +4,8 @@
  * 6): the page reads only what the Job window's profit band already shows those two.
  *
  * It reads the company's jobs (`fetchGcMarginJobs`), their costs (`useSiteCosts`, the Job window's own figures)
- * and what partners gave in kind on them (`fetchInKindCostByJob`), hands them to the kernel and draws the view. The day and the aim live in the address, so a link opens the same
+ * what partners gave in kind on them (`fetchInKindCostByJob`) and our own crew's wages on them (`fetchGcMarginCrew`,
+ * step 5: pay, read only for a reader whose account reads pay), hands them to the kernel and draws the view. The day and the aim live in the address, so a link opens the same
  * report. Nothing is written anywhere, and the print goes to a printer or a PDF and to nobody.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -14,6 +15,7 @@ import { GC_MARGIN_PRINT_CSS, GcMarginReportView } from '../components/gcMargin/
 import { useAuth } from '../hooks/useAuth'
 import { useSiteCosts } from '../hooks/useSiteCosts'
 import { SITE_COSTS_FAILED_WORDS, siteCostsFailure } from '../lib/developments/siteCosts'
+import { fetchGcMarginCrew, type GcMarginCrewRead } from '../lib/gcMargin/fetchGcMarginCrew'
 import { fetchGcChoices, fetchGcMarginJobs, fetchInKindCostByJob, type GcChoice, type GcMarginRead } from '../lib/gcMargin/fetchGcMarginJobs'
 import { MARGIN_AIM_DEFAULT_PCT, MARGIN_FROM_DEFAULT_YMD, buildGcMarginReport } from '../lib/gcMargin/gcMarginReport'
 import { canOpenMarginReport } from '../lib/gcMargin/marginReportAccess'
@@ -23,6 +25,7 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/
 import { pageGate } from '../lib/roleGate'
 import { formatWorkDateYmdFriendly, todayYmdInAppTz } from '../utils/dateUtils'
 
+const CREW_WAGES_FAILED_WORDS = 'Our crew’s wages on these jobs did not read.'
 const DEFAULTS = { fromYmd: MARGIN_FROM_DEFAULT_YMD, aimPct: MARGIN_AIM_DEFAULT_PCT }
 
 export default function GcMarginReport() {
@@ -91,22 +94,42 @@ export default function GcMarginReport() {
       cancelled = true
     }
   }, [allowed, jobIds, jobKey, costReads])
+  // Our own crew's wages on these jobs (step 5, the card's call 3). A reader whose account does not read pay gets
+  // `payAccess: false`, and the report then counts no wage and says so.
+  const [crew, setCrew] = useState<{ key: string; read: GcMarginCrewRead } | { key: string; failed: OfflineRecoveryLastError } | null>(null)
+  useEffect(() => {
+    if (!allowed || jobIds.length === 0) return
+    let cancelled = false
+    fetchGcMarginCrew(jobIds)
+      .then((read) => {
+        if (!cancelled) setCrew({ key: jobKey, read })
+      })
+      .catch((e) => {
+        if (!cancelled) setCrew({ key: jobKey, failed: recoveryFailureFromError(e, CREW_WAGES_FAILED_WORDS) })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [allowed, jobIds, jobKey, costReads])
   const readCostsAgain = useCallback(() => {
     setInKind(null)
+    setCrew(null)
     setCostReads((n) => n + 1)
   }, [])
   const inKindNow = inKind && inKind.key === jobKey ? inKind : null
+  const crewNow = crew && crew.key === jobKey ? crew : null
   const todayYmd = todayYmdInAppTz()
   const { fromYmd, aimPct } = marginReportParams(searchParams, DEFAULTS)
 
   const report = useMemo(() => {
     if (!data) return null
     // No job: nothing to cost. Otherwise wait for the costs, and never draw a margin from a cost that did not read.
-    if (jobIds.length > 0 && (costs?.state !== 'read' || !inKindNow || 'failed' in inKindNow)) return null
+    if (jobIds.length > 0 && (costs?.state !== 'read' || !inKindNow || 'failed' in inKindNow || !crewNow || 'failed' in crewNow)) return null
     const byJob = costs?.state === 'read' ? costs.byJobId : new Map()
     const given = inKindNow && 'byJob' in inKindNow ? inKindNow.byJob : new Map<string, number>()
-    return buildGcMarginReport({ jobs: marginJobRows(jobs, data.company.id, byJob, todayYmd, given), fromYmd, aimPct })
-  }, [data, jobs, jobIds.length, costs, inKindNow, todayYmd, fromYmd, aimPct])
+    const wages = crewNow && 'read' in crewNow && crewNow.read.payAccess ? crewNow.read.byJob : null
+    return buildGcMarginReport({ jobs: marginJobRows(jobs, data.company.id, byJob, todayYmd, given, wages), fromYmd, aimPct })
+  }, [data, jobs, jobIds.length, costs, inKindNow, crewNow, todayYmd, fromYmd, aimPct])
 
   const setParam = useCallback(
     (key: 'from' | 'aim', value: string | null) =>
@@ -127,7 +150,7 @@ export default function GcMarginReport() {
 
   const companyName = (data?.company.name ?? '').trim() || 'This company'
   // A cost that did not read says its reason on the retry panel, with Retry where one helps (finding 951).
-  const costsFailure = siteCostsFailure(costs) ?? (inKindNow && 'failed' in inKindNow ? inKindNow.failed : null)
+  const costsFailure = siteCostsFailure(costs) ?? (inKindNow && 'failed' in inKindNow ? inKindNow.failed : null) ?? (crewNow && 'failed' in crewNow ? crewNow.failed : null)
 
   if (!report || !data) {
     return (
@@ -169,6 +192,7 @@ export default function GcMarginReport() {
       onFrom={(ymd) => setParam('from', ymd === '' ? 'all' : ymd === MARGIN_FROM_DEFAULT_YMD ? null : ymd)}
       onAim={(pct) => setParam('aim', pct === MARGIN_AIM_DEFAULT_PCT ? null : String(pct))}
       onPrint={() => window.print()}
+      payAccess={!(crewNow && 'read' in crewNow && !crewNow.read.payAccess)}
     />
   )
 }
