@@ -399,7 +399,8 @@ export function lienWindowLastMonth(src: {
  * The Lien window's view of a job (v2.3781): it has no desk rows or items —
  * only the forecast's work months (approved sessions), the job's filings, the
  * job row and the property kind. Sent months come from the notice filings'
- * `months_covered`; a closed month with none reads *window closed* and
+ * `months_covered`, each on the day its record says it was mailed (`earliestSendDay`,
+ * else the day it was filed or recorded); a closed month with none reads *window closed* and
  * nothing about noting, because the window cannot see the desk's record. A
  * job with no sessions is dated from its creation month (v2.3747). An opener
  * that holds the desk's queue hands over where the notice stands (`deskNotice`,
@@ -432,7 +433,8 @@ export function buildLienTimelineFromWindow(src: {
 }): LienTimeline {
   const live = src.filings.filter((f) => f.job_id === src.job.id && f.voided_at == null)
   const sentMonths = new Map<string, string>()
-  for (const f of live) if (f.kind === 'notice_53_056') for (const m of f.months_covered ?? []) if (!sentMonths.has(m)) sentMonths.set(m, f.filed_at ?? calendarYmdInAppTzFromIso(f.created_at))
+  // A notice is sent on the day its record says it was mailed (finding 1036): one recorded by hand days later read the day of the typing.
+  for (const f of live) if (f.kind === 'notice_53_056') for (const m of f.months_covered ?? []) if (!sentMonths.has(m)) sentMonths.set(m, earliestSendDay(f.sends) ?? f.filed_at ?? calendarYmdInAppTzFromIso(f.created_at))
   let months: LienTimelineMonth[] = []
   // The last month and what named it: one rule with the affidavit's period (v2.6809).
   const { lastMonth, fromCreation: lastMonthFromCreation, fromBill: lastMonthFromBill, standInMonths, byHand: lastMonthByHand, laterHoursDay } = lienWindowLastMonth(src)
