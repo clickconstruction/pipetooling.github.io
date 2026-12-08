@@ -8,7 +8,7 @@ summary: >
   This card reads those records into a list at clock out: the bids the person worked on today, with nothing
   to type. The person takes one off or adds one the app missed in one press. Step 1 needs no new table. The
   later steps add one small beat so the list also holds bids a person read and did not change.
-next: The Bid Board, the My Time card and CountTooling, each on the owner's word. The looks of finding 1023's mend (v2.9479) and of finding 1034's (v2.9520, Pricing not tried) passed on 2026-12-08. The strip's start (v2.8637) was seen live on 2026-11-27 and again on 2026-12-07.
+next: The Bid Board, the My Time card and CountTooling, each on the owner's word. The looks of finding 1023's mend (v2.9479) and of finding 1034's (v2.9520, Pricing not tried) passed on 2026-12-08. Finding 1044, a refused keep that hid its reason, is mended as v2.9537 and waits on a walker's look. The strip's start (v2.8637) was seen live on 2026-11-27 and again on 2026-12-07.
 size: L as a train of six (S · M · M · S · S · M); steps 1 to 3 are live; left: the Bid Board, the My Time card and CountTooling (S · S · M)
 blocker: The owner's word on each of the three builds left.
 ver: v2.8605 · 8609 · 8610 · 8636 · 8637 · 8638 · 8641 · 8651
