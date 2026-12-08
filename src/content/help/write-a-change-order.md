@@ -2,7 +2,7 @@
 title: write a change order and send it for signature
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc
+keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job
 order: 87
 ---
 1. On **Estimates**, press {{button:outline|New change order}} and pick the customer.
@@ -93,6 +93,36 @@ Applying is one-time: once a change order is linked to a job, the button becomes
 ## Keeping track
 
 Change orders appear in the Estimates Pipeline and Ledger alongside estimates. The amber chip tells them apart. Statuses are the same: Draft → Sent → Accepted, or Declined.
+
+## The change orders on a job
+
+Open a job and press the **Bill** tab. The job's change orders sit under its lines. The card is named **Change orders on this job**.
+
+The card shows the same rows as Bids. Each row has its five bars and one press for the next step. **Needs you** comes first.
+
+The card finds a change order three ways.
+
+- It is on the job.
+- It was written on the bid the job came from.
+- It was made on the job with **Make change order**.
+
+Above the lines the job adds up its price.
+
+- **Contract** is the job total without the change orders on it.
+- **Change orders on the job** is what you already put on the job.
+- **Now** is the job total.
+- **Signed, not on the job** is in amber. The customer signed it and no line carries it yet.
+- **Waiting on the customer** is sent and not signed yet.
+
+:::example The price of a job
+**Contract** $184,500.00 · **Change orders on the job** +$6,240.00 · **Now** $190,740.00 · **Signed, not on the job** +$4,650.00
+:::
+
+A press on a row opens that change order in Estimates. The job saves and closes first. {{button:outline|Remind}} stays on the job.
+
+{{button:outline|+ New change order}} opens the job's bid on **Change Order**. A job with no bid opens Estimates.
+
+A job with no change order shows one folded line. Press it to see where to write the first.
 
 ## Finding one from anywhere
 
