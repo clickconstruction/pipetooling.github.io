@@ -4,6 +4,9 @@ import type { BuilderShare } from './builderShare'
 import {
   filerWords,
   filers,
+  filedOnWords,
+  filedUnder,
+  filedUnderWords,
   filesAs,
   filesAsWords,
   jobStanding,
@@ -98,6 +101,26 @@ describe('the names it files under, and who files', () => {
     expect(filesAsWords(['A', 'B', 'C', 'D', 'E'])).toBe('also files as A · B · C and 2 more')
     // A name the office gave is the page's own, and each of the feed's spellings is then another one. Level counts go by the alphabet.
     expect(filesAs({ ...row, name: 'Sable Creek' }, rows)).toEqual(['Sable Creek Const. LLC', 'Sable Creek Construction', 'SCC Builders'])
+  })
+
+  it('lists every spelling the page folded with its count, and marks the page’s own (step 6)', () => {
+    expect(filedUnder(row, rows)).toEqual([
+      { name: 'Sable Creek Const. LLC', permits: 2, own: false },
+      { name: 'Sable Creek Construction', permits: 2, own: true },
+      { name: 'SCC Builders', permits: 1, own: false },
+    ])
+    // A permit whose line names nobody is under no spelling: five of the six are counted.
+    expect(filedUnder(row, rows).reduce((n, f) => n + f.permits, 0)).toBe(5)
+    // A name the office gave matches no spelling, so none is marked.
+    expect(filedUnder({ ...row, name: 'Sable Creek' }, rows).some((f) => f.own)).toBe(false)
+  })
+
+  it('says how many spellings are folded, and nothing under two', () => {
+    expect(plainSentence(filedUnderWords(filedUnder(row, rows)) ?? '')).toBe('3 spellings on their permits are folded into this page.')
+    expect(filedUnderWords(filedUnder(row, [rows[0]!, rows[1]!]))).toBeNull()
+    expect(filedUnderWords([])).toBeNull()
+    expect(plainSentence(filedOnWords(1))).toBe('on 1 permit')
+    expect(plainSentence(filedOnWords(4))).toBe('on 4 permits')
   })
 
   it('counts the people named beside the company, one spelling a person', () => {

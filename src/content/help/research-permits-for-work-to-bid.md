@@ -293,9 +293,13 @@ The top line has the name and its chips. It also names the other spellings the c
 
 Four numbers come next. The first counts the jobs open now. The second is its share of the dollars, with its rank. The third counts the plumbers its permits name. The fourth counts our bids in two years.
 
+A city can write one job's value on each of its permits. The same value at the same address counts once for a company.
+
 **Working on now** lists every job with no plumbing permit yet. Each job has a chip that says where it stands with us. A job we passed stays on the list. Its chip says why we passed.
 
 **Who to ask for** shows what a lookup found about the company. It also names who files their permits. A person there may file for other companies too. The line under their name then says **Also files for 2 other companies**. Press the line to open the person's page. **Who they use** names their plumbers. Where no permit names one, it counts the jobs with a plumbing permit. That count agrees with the list. **Us and them** has our bids and our mark. It says when we last called them and how the call went. A company with no call logged reads **Never called**. It also names each customer a person tied the company to. Press a customer's name there to open its **Permits** tab.
+
+**Filed under** shows when the company's permits spell its name more than one way. It lists every spelling with the number of permits under it. The page's own name is marked. A spelling that is missing there has a page of its own. Search Builders for it.
 
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 
@@ -312,6 +316,8 @@ Each job has four answers. Press **Open to us**, **Has a plumber**, **Not out to
 The line beside the save says what the save will do. Read it before you press.
 
 Press **Save the call and 2 answers**. The number counts the answers you pressed. One call is logged on the company's lead. A job that is open to us goes to **Pursuing**. A job that has a plumber is closed. A job that is not out to bid yet goes to **Investigating**. Its day to look again is two weeks out. A job with no answer stays where it is.
+
+A job that is open to us does one more thing. It takes the company off Market's call list, as **Pursuing**. The card says so before you save. Market may offer the company again in three months. A call with no job open to us leaves that list alone.
 
 **They are** says what kind of company this is. It picks the deck the lead is on. A lead of the same name is used again. One is made when there is none.
 

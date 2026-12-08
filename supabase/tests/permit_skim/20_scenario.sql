@@ -434,6 +434,31 @@ SET LOCAL ROLE authenticated;
 SELECT ps.same('a helper reads none of them', public.research_builder_contacts(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Fern City'])::text, '{"lines": []}');
 RESET ROLE;
 
+-- One job's dollars count once (migration *_research_builders_job_dollars_once, punch list #465, finding 896). In Hale
+-- City Kestrel Build files one job at 9 Mill Rd in three permits, and each declares the job's whole value. A fourth
+-- permit there declares another value. A job next door declares the same value as the first, and the city gave two
+-- more permits no address. The three count once, on the newest, and the lower id of the two filed on one day. The
+-- other four each count. Every permit still counts as one that declares some.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003022e1', 'Hale City', 'bed', 'HC-1', 'Comm Remodel Permit', 'building', 'issued', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 10, CURRENT_DATE - 8, 'Jo Kest, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e2', 'Hale City', 'bed', 'HC-2', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 6, NULL, 'Lee Marr, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e3', 'Hale City', 'bed', 'HC-3', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 6, NULL, 'Sam Poll, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e4', 'Hale City', 'bed', 'HC-4', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '9 MILL RD', '9 mill rd', CURRENT_DATE - 4, NULL, 'Jo Kest, Kestrel Build', 'kestrelbuild', 50000),
+  ('00000000-0000-0000-0000-0000003022e5', 'Hale City', 'bed', 'HC-5', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', '11 MILL RD', '11 mill rd', CURRENT_DATE - 2, NULL, 'Jo Kest, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e6', 'Hale City', 'bed', 'HC-6', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', NULL, NULL, CURRENT_DATE - 12, NULL, 'Jo Kest, Kestrel Build', 'kestrelbuild', 400000),
+  ('00000000-0000-0000-0000-0000003022e7', 'Hale City', 'bed', 'HC-7', 'Comm Remodel Permit', 'building', 'applied', false, 'Commercial remodel', NULL, NULL, CURRENT_DATE - 12, NULL, 'Lee Marr, Kestrel Build', 'kestrelbuild', 400000);
+SELECT ps.same('one job''s value on three permits counts once, and another value, another address and a permit with no address each count',
+  (SELECT key || ':' || permits || ':' || declared || '/' || declared_permits FROM public.research_builders_v2(ARRAY['Hale City']) WHERE key = 'kestrelbuild'),
+  'kestrelbuild:7:1650000/7');
+SELECT ps.same('the dollars sit on the line the carrying permit was filed under, a line whose one permit does not carry holds none, and the lines add up',
+  (SELECT string_agg((e->>'contact') || ':' || (e->>'permits') || ':' || COALESCE(e->>'declared', 'none') || '/' || (e->>'declared_permits'), ' | ' ORDER BY n)
+          || ' ' || sum((e->>'declared')::numeric) || '/' || sum((e->>'declared_permits')::integer)
+   FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Hale City'])->'lines') WITH ORDINALITY AS l(e, n)),
+  'Jo Kest, Kestrel Build:4:850000/4 | Lee Marr, Kestrel Build:2:800000/2 | Sam Poll, Kestrel Build:1:none/1 1650000/7');
+SELECT ps.same('asked for with every other city, the job still counts once',
+  (SELECT declared::text FROM public.research_builders_v2(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City', 'Hale City']) WHERE key = 'kestrelbuild'),
+  '1650000');
+
 -- The fences reached the two new tables, and the new reads are closed to the anon key.
 SELECT ps.same('both tables carry the read-only fence',
   (SELECT count(DISTINCT tablename)::text FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('builders', 'builder_marks') AND permissive = 'RESTRICTIVE'), '2');

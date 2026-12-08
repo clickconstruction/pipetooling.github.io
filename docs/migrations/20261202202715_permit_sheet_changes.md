@@ -39,3 +39,5 @@ Applied twice to a throwaway Postgres 15 with stub tables, then nineteen checks 
 ## Release order
 
 No client calls the table yet, so the push waits on nothing and nothing waits on the push. The sheet's screen is the next pull request.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

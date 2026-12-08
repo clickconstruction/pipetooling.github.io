@@ -37,6 +37,7 @@ function formValues(overrides: Partial<BidEditFormValues> = {}): BidEditFormValu
     profit: '',
     distanceFromOffice: '',
     robotOptOut: false,
+    robotWay: 'blind',
     lastContact: '',
     notes: '',
     gcCustomerId: '',

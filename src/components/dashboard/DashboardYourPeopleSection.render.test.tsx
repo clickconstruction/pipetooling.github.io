@@ -70,14 +70,32 @@ describe('DashboardYourPeopleSection', () => {
     const { unmount } = renderWithProviders(<DashboardYourPeopleSection authUserId="me" enabled />)
     const press = screen.getByRole('button', { name: 'Remind Mateo' })
     expect(press.style.minHeight).toBe('44px')
-    // 44 less the 27 it was drawn at, half above and half below: the row is as tall as it was.
-    expect([press.style.marginTop, press.style.marginBottom]).toEqual(['-8.5px', '-8.5px'])
+    // 44 less the 28 its pill is drawn at, half above and half below: the row is as tall as it was.
+    expect([press.style.marginTop, press.style.marginBottom]).toEqual(['-8px', '-8px'])
     unmount()
     view.phone = false
     renderWithProviders(<DashboardYourPeopleSection authUserId="me" enabled />)
     const atDesk = screen.getByRole('button', { name: 'Remind Mateo' })
     expect(atDesk.style.minHeight).toBe('')
     expect(atDesk.style.marginTop).toBe('')
+  })
+
+  it('draws Remind as a pill inside its press, so the thumb of height on a phone shows no box (the owner, 2026-12-07)', () => {
+    hookState.rows = [row({})]
+    hookState.headline = ''
+    view.phone = true
+    const { unmount } = renderWithProviders(<DashboardYourPeopleSection authUserId="me" enabled />)
+    const press = screen.getByRole('button', { name: 'Remind Mateo' })
+    // The press is 44 px tall and draws nothing: no fill and no padding here, and the kernel's test holds its border at none.
+    expect([press.style.background, press.style.padding, press.style.minHeight]).toEqual(['none', '0px', '44px'])
+    const pill = press.querySelector<HTMLElement>('[data-remind-look]')!
+    expect([pill.style.height, pill.style.borderRadius]).toEqual(['28px', '999px'])
+    expect(pill.textContent).toBe('🔔Remind')
+    unmount()
+    view.phone = false
+    renderWithProviders(<DashboardYourPeopleSection authUserId="me" enabled />)
+    // The same pill at a desk.
+    expect(screen.getByRole('button', { name: 'Remind Mateo' }).querySelector<HTMLElement>('[data-remind-look]')!.style.height).toBe('28px')
   })
 
   it('draws nothing while nobody has an open card, and nothing when not enabled', () => {

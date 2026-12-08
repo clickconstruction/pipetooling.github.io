@@ -543,3 +543,11 @@ export const APP_SETTINGS_KEY_EMAIL_COUNT_LIMIT_DAYS_V1 = 'email_count_limit_day
  * in when the row is missing.
  */
 export const APP_SETTINGS_KEY_OFFICE_COUNTY = 'office_county' as const
+
+/**
+ * JSON in `value_text`: `RobotsBesideSettings` (punch list #468, step 2) — who is offered *Beside me* on a bid: `liveBids`
+ * (off: only a ZZ bid can be one) and `off` (the people switched off, by user id; everyone else is on). A dev writes it
+ * from Bids → Robots → Console (the table's own dev policy, no key-scoped one); all authenticated read. A missing row
+ * reads as on for everyone with live bids off. @see `src/lib/bids/robotWay.ts`
+ */
+export const APP_SETTINGS_KEY_ROBOTS_BESIDE_V1 = 'robots_beside_v1' as const

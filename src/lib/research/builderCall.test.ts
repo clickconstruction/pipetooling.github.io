@@ -12,6 +12,12 @@ import {
   callPressLabel,
   callRetryLabel,
   callSaveLabel,
+  CALL_MARKET_SAY,
+  callMarketFailedWords,
+  callMarketJob,
+  callMarketLookAgainOn,
+  callMarketWords,
+  callMarksMarket,
   callSavedWords,
   callSayWords,
   callSteps,
@@ -37,6 +43,7 @@ const writers = (): { [K in keyof CallWriters]: ReturnType<typeof vi.fn> } => ({
   pursue: vi.fn().mockResolvedValue(undefined),
   close: vi.fn().mockResolvedValue(undefined),
   look: vi.fn().mockResolvedValue(undefined),
+  market: vi.fn().mockResolvedValue(undefined),
 })
 
 describe('The four answers', () => {
@@ -138,7 +145,7 @@ describe('One save', () => {
     w.look.mockImplementation(async (jobId: string) => void order.push(`look ${jobId}`))
     const out = await runCall(callSteps(JOBS, { a: 'open', b: 'not_yet', c: 'open', d: 'plumber', e: 'not_raised' }), w)
     expect(order).toEqual(['lead', 'call lead-1', 'pursue a lead-1', 'look b', 'close d'])
-    expect(out).toEqual({ prospectId: 'lead-1', made: true, written: ['a', 'b', 'd'], failed: [] })
+    expect(out).toEqual({ prospectId: 'lead-1', made: true, written: ['a', 'b', 'd'], failed: [], market: 'a', marketFailed: null })
   })
 
   it('a call where nothing came up still logs the one call, and touches no job', async () => {
@@ -182,6 +189,77 @@ describe('One save', () => {
     expect(w.lead).not.toHaveBeenCalled()
     expect(w.logCall).not.toHaveBeenCalled()
     expect(w.pursue).toHaveBeenCalledWith('a', 'lead-9')
-    expect(out).toEqual({ prospectId: 'lead-9', made: false, written: ['a'], failed: [] })
+    expect(out).toEqual({ prospectId: 'lead-9', made: false, written: ['a'], failed: [], market: 'a', marketFailed: null })
+  })
+})
+
+describe('Market’s call list, answered by a call with a job open to us (the owner’s answer of 2026-12-07)', () => {
+  it('a call with a job open to us marks the name once, after the jobs, about the first such job and on the call’s lead', async () => {
+    const w = writers()
+    const order: string[] = []
+    w.pursue.mockImplementation(async (jobId: string) => void order.push(`pursue ${jobId}`))
+    w.close.mockImplementation(async (jobId: string) => void order.push(`close ${jobId}`))
+    w.market.mockImplementation(async (jobId: string, id: string) => void order.push(`market ${jobId} ${id}`))
+    const out = await runCall(callSteps(JOBS, { a: 'open', b: 'open', d: 'plumber' }), w)
+    expect(order).toEqual(['pursue a', 'pursue b', 'close d', 'market a lead-1'])
+    expect(w.market).toHaveBeenCalledTimes(1)
+    expect(out.market).toBe('a')
+  })
+
+  it('any other call leaves Market’s list alone', async () => {
+    const w = writers()
+    const out = await runCall(callSteps(JOBS, { a: 'plumber', b: 'not_yet', d: 'not_raised' }), w)
+    expect(w.market).not.toHaveBeenCalled()
+    expect(out.market).toBeNull()
+    expect(out.marketFailed).toBeNull()
+  })
+
+  it('a job we already pursue that is still open to us marks the name, though the save moves nothing', async () => {
+    const w = writers()
+    const out = await runCall(callSteps(JOBS, { c: 'open' }), w)
+    expect(w.pursue).not.toHaveBeenCalled()
+    expect(w.market).toHaveBeenCalledWith('c', 'lead-1')
+    expect(out.market).toBe('c')
+  })
+
+  it('a pursue that failed marks nothing, and the next job open to us is the one it is about', async () => {
+    const w = writers()
+    w.pursue.mockRejectedValueOnce(new Error('no signal'))
+    const out = await runCall(callSteps(JOBS, { a: 'open', b: 'open' }), w)
+    expect(w.market).toHaveBeenCalledWith('b', 'lead-1')
+    expect(out.market).toBe('b')
+    const lone = writers()
+    lone.pursue.mockRejectedValue(new Error('no signal'))
+    const none = await runCall(callSteps(JOBS, { a: 'open' }), lone)
+    expect(lone.market).not.toHaveBeenCalled()
+    expect(none.market).toBeNull()
+    expect(callMarketJob(callSteps(JOBS, { a: 'open' }), [{ jobId: 'a', reason: 'no signal' }])).toBeNull()
+  })
+
+  it('the press that keeps a failed answer marks the name then', async () => {
+    const w = writers()
+    const out = await runCall(callSteps(JOBS, { a: 'open' }), w, { prospectId: 'lead-9' })
+    expect(w.market).toHaveBeenCalledWith('a', 'lead-9')
+    expect(out.market).toBe('a')
+  })
+
+  it('a refusal on Market’s list undoes nothing: the call and its answers stand, and the reason rides back', async () => {
+    const w = writers()
+    w.market.mockRejectedValue(new Error('Failed to keep the answer: refused'))
+    const out = await runCall(callSteps(JOBS, { a: 'open', d: 'plumber' }), w)
+    expect(out.written).toEqual(['a', 'd'])
+    expect(out.failed).toEqual([])
+    expect(out.market).toBeNull()
+    expect(out.marketFailed).toBe('Failed to keep the answer: refused')
+    expect(callMarketFailedWords(out.marketFailed ?? '')).toBe('Market’s call list could not be marked: Failed to keep the answer: refused')
+  })
+
+  it('says it before the save while a job is lit Open to us, and after with the day Market’s own press sets', () => {
+    expect(callMarksMarket(callSteps(JOBS, { a: 'open' }))).toBe(true)
+    expect(callMarksMarket(callSteps(JOBS, { a: 'plumber', b: 'not_yet' }))).toBe(false)
+    expect(CALL_MARKET_SAY).toBe('A job open to us also takes them off Market’s call list, as Pursuing.')
+    // A quarter out, the call list's own rule for a pursued name.
+    expect(callMarketLookAgainOn('2026-12-07')).toBe('2027-03-07')
+    expect(plainSentence(callMarketWords('2026-12-07'))).toBe('Market’s call list reads them as Pursuing. It may offer them again after Mar 7, 2027, once they apply for a new job.')
   })
 })

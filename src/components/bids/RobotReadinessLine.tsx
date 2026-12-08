@@ -8,6 +8,8 @@ import {
   type PlansProbeState,
 } from '../../lib/bids/robotReadinessLine'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import type { RobotWay } from '../../lib/bids/robotWay'
+import { RobotWayChoice } from './RobotWayChoice'
 
 /**
  * The robot-readiness line under the bid form's plans link (v2.3142): tells the
@@ -27,6 +29,11 @@ export interface RobotReadinessLineProps {
   robotOptOut: boolean
   onRobotOptOutChange: (v: boolean) => void
   distanceBusy?: boolean
+  /**
+   * Punch list #468, step 2: the choice of three, drawn where the tick is when this person may set this bid
+   * *Beside me*. Absent, the tick stays and the form reads as it did.
+   */
+  way?: { choices: readonly RobotWay[]; current: RobotWay; onPick: (way: RobotWay) => void } | null
 }
 
 const PROBE_DEBOUNCE_MS = 700
@@ -86,6 +93,7 @@ export function RobotReadinessLine(props: RobotReadinessLineProps) {
     serviceTypeId: props.serviceTypeId,
     serviceTypeName: props.serviceTypeName,
     robotOptOut: props.robotOptOut,
+    choiceOfThree: !!props.way,
     probe,
     distanceBusy: props.distanceBusy,
   })
@@ -146,10 +154,16 @@ export function RobotReadinessLine(props: RobotReadinessLineProps) {
           ) : null}
         </div>
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.45rem', fontSize: '0.8rem', color: props.robotOptOut ? 'var(--text-700)' : 'var(--text-muted)', cursor: 'pointer' }}>
-        <input type="checkbox" checked={props.robotOptOut} onChange={(e) => props.onRobotOptOutChange(e.target.checked)} />
-        Don’t let robots shadow this bid
-      </label>
+      {props.way ? (
+        <div style={{ marginTop: '0.6rem' }}>
+          <RobotWayChoice choices={props.way.choices} current={props.way.current} onPick={props.way.onPick} />
+        </div>
+      ) : (
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.45rem', fontSize: '0.8rem', color: props.robotOptOut ? 'var(--text-700)' : 'var(--text-muted)', cursor: 'pointer' }}>
+          <input type="checkbox" checked={props.robotOptOut} onChange={(e) => props.onRobotOptOutChange(e.target.checked)} />
+          Don’t let robots shadow this bid
+        </label>
+      )}
     </div>
   )
 }

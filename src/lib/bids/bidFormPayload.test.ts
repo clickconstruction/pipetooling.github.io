@@ -37,6 +37,7 @@ function formValues(overrides: Partial<BidEditFormValues> = {}): BidEditFormValu
     profit: '',
     distanceFromOffice: ' 38.2 ',
     robotOptOut: false,
+    robotWay: 'blind',
     lastContact: '',
     notes: '',
     gcCustomerId: 'cust-1',
@@ -158,5 +159,35 @@ describe('the promised schedule (punch list #367)', () => {
       expect('schedule_end' in p).toBe(false)
       expect('schedule_open_ended' in p).toBe(false)
     }
+  })
+
+  // Punch list #468, step 2: the way a robot bids on the bid.
+  describe('robot_way', () => {
+    const args = { bidDateSent: '', canEditBidNumber: false }
+    it('a new Blind bid sends no way at all, so its insert does not depend on the column', () => {
+      for (const besideOffered of [false, undefined]) {
+        const p = buildBidSavePayload({ ...args, values: formValues({ robotWay: '' }), editing: false, besideOffered })
+        expect('robot_way' in p).toBe(false)
+      }
+      expect('robot_way' in buildBidSavePayload({ ...args, values: formValues({ robotWay: 'blind' }), editing: false, besideOffered: true })).toBe(false)
+    })
+    it('a new bid nobody pressed starts Beside me where it is offered', () => {
+      const p = buildBidSavePayload({ ...args, values: formValues({ robotWay: '' }), editing: false, besideOffered: true })
+      expect(p.robot_way).toBe('beside')
+      expect(p.robot_opt_out).toBe(false)
+    })
+    it('Beside me is never saved where it is not offered', () => {
+      expect('robot_way' in buildBidSavePayload({ ...args, values: formValues({ robotWay: 'beside' }), editing: false })).toBe(false)
+      expect(buildBidSavePayload({ ...args, values: formValues({ robotWay: 'beside' }), editing: true }).robot_way).toBe('blind')
+    })
+    it('a saved bid carries its way, for the prune to drop when no press changed it', () => {
+      expect(buildBidSavePayload({ ...args, values: formValues({ robotWay: 'blind' }), editing: true, besideOffered: true }).robot_way).toBe('blind')
+      expect(buildBidSavePayload({ ...args, values: formValues({ robotWay: 'beside' }), editing: true, besideOffered: true }).robot_way).toBe('beside')
+    })
+    it('Leave this one to me keeps the way under the opt-out', () => {
+      const p = buildBidSavePayload({ ...args, values: formValues({ robotWay: 'beside', robotOptOut: true }), editing: true, besideOffered: true })
+      expect(p.robot_opt_out).toBe(true)
+      expect(p.robot_way).toBe('beside')
+    })
   })
 })

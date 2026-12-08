@@ -98,6 +98,7 @@ export type Bid = {
   robot_opt_out: boolean
   robot_requested_at: string | null
   robot_requested_by: string | null
+  robot_way: string
   schedule_end: string | null
   schedule_open_ended: boolean
   schedule_start: string | null

@@ -40,3 +40,5 @@ Either order is safe. The function before this file ignores a key it does not kn
 ## Test
 
 `npm run test:pg:bid-day` (`supabase/tests/bid_day/20_scenario.sql`, section 3b): `NULL` before, pairs kept in order, an old page's save does not wipe them, `[]` kept as none, and the check's refusal.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

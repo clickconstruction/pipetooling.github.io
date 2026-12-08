@@ -18,6 +18,9 @@ const db = vi.hoisted(() => ({
   calls: [] as string[],
 }))
 
+// The hook asks whether the caller is a robot, to settle who is offered Beside me (punch list #468). No test here is one.
+vi.mock('./useIsDigitalTwin', () => ({ useIsDigitalTwin: () => false }))
+
 vi.mock('../lib/supabase', () => {
   function answerFor(key: string, single: boolean): Answer {
     db.calls.push(key)
