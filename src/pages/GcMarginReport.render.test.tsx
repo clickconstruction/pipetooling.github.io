@@ -179,6 +179,9 @@ describe('a GC’s margin report', () => {
     // The ledger gains the wages and what is left after them.
     expect(screen.getByTestId('gmr-job-j2').textContent).toContain('40.0 h')
     expect(screen.getByTestId('gmr-job-j2').textContent).toContain('$8,000')
+    // With those two columns on the sheet the open bill's own column gives way, and the words carry its day.
+    expect(within(screen.getByTestId('gmr-ledger')).queryByText('Open bill')).toBeNull()
+    expect(within(screen.getByTestId('gmr-job-j4')).getByText('Bill open since Sep 14, 2026')).toBeTruthy()
     expect(screen.queryByTestId('gmr-crew-left-out')).toBeNull()
   })
 

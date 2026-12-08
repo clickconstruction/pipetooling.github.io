@@ -157,7 +157,7 @@ function LedgerRows({ title, lines, totals, day, crew }: { title: string; lines:
   return (
     <>
       <tr className="grp">
-        <td colSpan={crew ? 12 : 10}>
+        <td colSpan={crew ? 11 : 10}>
           {title}, {jobsWords(lines.length)}
         </td>
       </tr>
@@ -175,16 +175,17 @@ function LedgerRows({ title, lines, totals, day, crew }: { title: string; lines:
           {crew ? <CrewCells hours={l.crewHours ?? 0} wages={l.crewWages ?? 0} left={l.left} /> : null}
           <td className="num"><Money amount={l.paid} /></td>
           <td className="num"><span className={l.unpaid > 0 ? 'gmr-neg' : undefined}><Money amount={l.unpaid} /></span></td>
-          <td style={{ whiteSpace: 'nowrap' }}>{l.openBillOn ? day(l.openBillOn) : ''}</td>
-          {/* The bill's day is the column beside this one, so the words do not say it again. */}
-          <td>{standingWords({ ...l, openBillOn: null }, day)}</td>
+          {/* The bill's day is the column beside this one, so the words do not say it again. With our crew's two
+              columns on the sheet that column gives way, and the words carry the day. */}
+          {crew ? null : <td style={{ whiteSpace: 'nowrap' }}>{l.openBillOn ? day(l.openBillOn) : ''}</td>}
+          <td>{standingWords(crew ? l : { ...l, openBillOn: null }, day)}</td>
         </tr>
       ))}
       <tr className="soft">
         <td>{jobsWords(totals.jobs)}</td>
         <td />
         <TotalsCells t={totals} crew={crew} />
-        <td />
+        {crew ? null : <td />}
         <td />
       </tr>
     </>
@@ -448,7 +449,7 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                             </tr>
                           ))}
                           <tr className="total">
-                            <td>All {jobsWords(counted)}</td>
+                            <td style={{ whiteSpace: 'nowrap' }}>All {jobsWords(counted)}</td>
                             <td className="num">{hoursWords(crew.hours)}</td>
                             <td className="num"><Money amount={crew.wages} /></td>
                             <td className="num"><Money amount={r.all.left} /></td>
@@ -567,7 +568,7 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
               <table className="gmr-ledger">
                 <tbody>
                   <tr>
-                    <th>Job</th><th>Started</th><th className="num">Price</th><th className="num">Sub labor</th><th className="num">Parts</th><th className="num">Left</th>{crew ? <><th className="num">Crew wages</th><th className="num">After crew</th></> : null}<th className="num">Paid</th><th className="num">Unpaid</th><th>Open bill</th><th>Where it stands</th>
+                    <th>Job</th><th>Started</th><th className="num">Price</th><th className="num">Sub labor</th><th className="num">Parts</th><th className="num">Left</th>{crew ? <><th className="num">Crew wages</th><th className="num">After crew</th></> : null}<th className="num">Paid</th><th className="num">Unpaid</th>{crew ? null : <th>Open bill</th>}<th>Where it stands</th>
                   </tr>
                   <LedgerRows title="This company is the customer" lines={r.customer.lines} totals={r.customer.totals} day={day} crew={!!crew} />
                   <LedgerRows title="This company is the GC only" lines={r.gcOnly.lines} totals={r.gcOnly.totals} day={day} crew={!!crew} />
@@ -575,7 +576,7 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                     <td>All {jobsWords(counted)}</td>
                     <td />
                     <TotalsCells t={r.all} crew={!!crew} />
-                    <td />
+                    {crew ? null : <td />}
                     <td />
                   </tr>
                 </tbody>
@@ -584,8 +585,8 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
             <p className="gmr-small">
               {crew
                 ? 'Left is the price less sub labor and parts, the app’s own figure. Crew wages is the job’s clocked hours at the pay of the day. After crew is what is left once they are taken off.'
-                : 'Left is the price less sub labor and parts. It counts no crew wages.'}{' '}
-              Open bill is the day of the oldest bill still open. Started is the first clocked day. A job nobody clocked on reads its first bill’s day, and a job with no bill reads the day it was added. Those two are marked.
+                : 'Left is the price less sub labor and parts. It counts no crew wages. Open bill is the day of the oldest bill still open.'}{' '}
+              Started is the first clocked day. A job nobody clocked on reads its first bill’s day, and a job with no bill reads the day it was added. Those two are marked.
             </p>
             {footer}
           </div>
