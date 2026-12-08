@@ -14,7 +14,7 @@ import {
   type NamesBook,
 } from '../../lib/research/builderNames'
 import { recordBuilderNameAnswers } from '../../lib/research/builderNamesIo'
-import { FILED_UNDER_MISSING, filedOnWords, filedUnderWords, type FiledName } from '../../lib/research/builderProfile'
+import { FILED_UNDER_MISSING, filedCountsWords, filedOnWords, filedUnderWords, type FiledName } from '../../lib/research/builderProfile'
 import { builderName, type BuilderRow, type FoldedName } from '../../lib/research/permitBuilders'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -65,6 +65,8 @@ export function BuilderNamesBox({
   const [busy, setBusy] = useState<string | null>(null)
   const name = builderName(row)
   const spellingsWords = filedUnderWords(spellings)
+  // What the counts below are counts of, and the list's own count when it is more (finding 1032).
+  const countsWords = filedCountsWords(spellings, row.permits)
   const folded = row.folded ?? []
   const likely = useMemo(() => (adding ? likelyNames(row, rows, names.book) : []), [adding, row, rows, names.book])
   const found = useMemo(() => (adding ? findNames(query, row, rows).filter((f) => !likely.some((l) => l.key === f.key)) : []), [adding, query, row, rows, likely])
@@ -143,6 +145,11 @@ export function BuilderNamesBox({
         <>
           <div style={{ ...muted, marginBottom: 6 }}>
             <ValueSentence text={spellingsWords} />
+            {countsWords && (
+              <div data-profile-filed-counts>
+                <ValueSentence text={countsWords} />
+              </div>
+            )}
           </div>
           <div style={{ fontSize: '0.8125rem' }}>
             {spellings.map((f) => (
