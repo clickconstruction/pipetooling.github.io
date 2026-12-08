@@ -6120,6 +6120,7 @@ What waits on her is said first and in amber: on a bid set *Beside me*, fixtures
 Her finished check is `bid_fixture_pulls.checked_at`, read for the bids set Beside me alone (`useRobotFixturesChecked`).
 A press on the words opens what the mark opened (`robotLineOpens`): the status sheet, the needs sheet, the comparison, or the sheet of a bid left to her.
 The line takes the place of the ring of seven and its key on the Bid Board, the owner's answer of 2026-12-01.
+Chips over the board count the bids in each of the line's six states and narrow the board to one (`RobotLineChips`, `robotLineGroupCounts`): *Not picked up*, *Robot working*, *Waits on you*, *Done*, *Blind*, *Left to you*.
 A decided bid has no line and keeps the glyph with its reference grade.
 
 ### Robot icon (Bid Board)

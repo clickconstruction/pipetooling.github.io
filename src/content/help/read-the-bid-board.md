@@ -112,6 +112,8 @@ Every live bid says its robot in one line of words under its name. The line answ
 
 A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. You press the words for the robot's sheet.
 
+A row of chips over the board counts the bids in each state. The chips are **Not picked up**, **Robot working**, **Waits on you**, **Done**, **Blind** and **Left to you**. Press a chip to see only those bids. Press it again to see every bid.
+
 On **won, lost, and started** bids a small robot mark with a grade answers a different question. How much can a robot learn from this record? Green A is a complete training reference. Amber is partly recorded. Grey X is no plans on file. You press the mark for the checklist of what is missing and the quickest fix.
 
 ## Deciding whether to bid at all

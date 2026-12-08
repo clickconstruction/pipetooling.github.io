@@ -21,7 +21,8 @@ import { shouldShowEmptyBidValueAlert } from '../../lib/bidBoardEmptyBidValueAle
 import { robotRowState, type RobotRowInput } from '../../lib/bids/robotRowState'
 import { RobotGlyph } from './RobotGlyph'
 import { RobotLineView } from './RobotLineView'
-import { robotLineOpens, robotLinePlain, type RobotLine, type RobotLinePressKey } from '../../lib/bids/robotLine'
+import { RobotLineChips } from './RobotLineChips'
+import { ROBOT_LINE_GROUP_WORDS, robotLineGroupCounts, robotLineOpens, robotLinePlain, type RobotLine, type RobotLineGroup, type RobotLinePressKey } from '../../lib/bids/robotLine'
 import { BidPlanSetsModal } from './BidPlanSetsModal'
 import { planSetsForBid, planSetsIconCount, planSetsIconTitle, planSetsPress, type BidPlanSetRow } from '../../lib/bids/bidPlanSets'
 import { fetchBidBoardNotesUnreadCounts } from '../../lib/bidBoardNotesUnreadCounts'
@@ -438,6 +439,8 @@ export function BidsBidBoardTab({
     lost: false,
   })
   const [dueLegendOpen, setDueLegendOpen] = useState(false)
+  /** The robot chip the board is narrowed to (punch list #468, step 3); null shows every bid. */
+  const [robotGroup, setRobotGroup] = useState<RobotLineGroup | null>(null)
   // v2.6169: the bid whose plan sets the picker lists (two or more sets; one opens itself).
   const [planSetsModalBid, setPlanSetsModalBid] = useState<BidWithBuilder | null>(null)
   // Punch list #306: the bid whose Photos window is open.
@@ -507,7 +510,23 @@ export function BidsBidBoardTab({
       )
     : bids
   const developmentFilteredBidsForBidBoard = filterBidsByDevelopment(searchedBidsForBidBoard, developmentFilter)
-  const filteredBidsForBidBoard = onlyMarkedBidsOn ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
+  const markedBidsForBidBoard = onlyMarkedBidsOn ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
+  // The robot chips (punch list #468, step 3): how many of these bids stand in each of the line's states, and
+  // the one the board is narrowed to. A decided bid has no line, so a lit chip leaves it out.
+  const robotLineOf = robotReadiness?.lineFor
+  // Counted over the bids a pile draws, so a chip's number is the number of cards it narrows to.
+  const robotGroupCounts = robotLineOf
+    ? robotLineGroupCounts(
+        markedBidsForBidBoard
+          .filter((b) => {
+            const k = getSubmissionSectionKey(b)
+            return !!k && !(k === 'unsent' && b.working_board_archived_at)
+          })
+          .map((b) => robotLineOf(b)),
+      )
+    : null
+  const robotChipsShown = robotGroupCounts != null && (robotGroup != null || Object.values(robotGroupCounts).some((n) => n > 0))
+  const filteredBidsForBidBoard = robotGroup && robotLineOf ? markedBidsForBidBoard.filter((b) => robotLineOf(b)?.group === robotGroup) : markedBidsForBidBoard
   // What the board draws under its head: a read still out, a read that failed, an empty list, or rows (finding 607).
   const boardBody = bidBoardBody({ loading, readFailed: readFailure != null, total: bids.length, shown: filteredBidsForBidBoard.length })
   const [retryingRead, setRetryingRead] = useState(false)
@@ -519,6 +538,8 @@ export function BidsBidBoardTab({
     showEveryBid: () => setOnlyMarkedBids(false),
     development: developmentFilter ? developmentFilterLabel(developmentFilter, developmentOptions) : '',
     clearDevelopment: () => setDevelopmentFilter(''),
+    robot: robotGroup && robotLineOf ? ROBOT_LINE_GROUP_WORDS[robotGroup] : '',
+    clearRobot: () => setRobotGroup(null),
   }
 
   const bidBoardBuckets = useMemo(() => {
@@ -2123,6 +2144,7 @@ export function BidsBidBoardTab({
               />
             </span>
           </nav>
+          {robotChipsShown && robotGroupCounts ? <RobotLineChips counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} /> : null}
           {/* v2.3162: the map is a second view of the same filtered list — pins follow the search
               and the trade pill; a pin lights its row below. Collapsible per device. */}
           {showMap ? (

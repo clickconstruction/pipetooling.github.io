@@ -28,6 +28,9 @@ type HiddenBy = {
   /** The Bid Board's house filter (punch list #208): the development's name, or *No development set*; '' when off. */
   development?: string
   clearDevelopment?: () => void
+  /** The Bid Board's robot chip (punch list #468, step 3): the lit chip's words, as *Waits on you*; '' when none is lit. */
+  robot?: string
+  clearRobot?: () => void
 }
 
 /** The press that turns the house filter off, named as its first option is. */
@@ -40,7 +43,7 @@ function developmentHidesWords(noun: string, development: string, clear: () => v
 }
 
 /**
- * What hides a list's bids: its search, the Marked switch, the house filter, or several at once.
+ * What hides a list's bids: its search, the Marked switch, the house filter, the robot chip, or several at once.
  * The search is quoted only when it alone hides them; with more than one on, one press clears them
  * all. Null when none is on.
  */
@@ -48,19 +51,22 @@ function hiddenBidsWords(noun: string, s: HiddenBy): EmptyStateWords | null {
   const searching = s.query.trim() !== ''
   const showEveryBid = s.onlyMarked ? s.showEveryBid : undefined
   const clearDevelopment = s.development ? s.clearDevelopment : undefined
-  const on = [searching, !!showEveryBid, !!clearDevelopment].filter(Boolean).length
+  const clearRobot = s.robot ? s.clearRobot : undefined
+  const on = [searching, !!showEveryBid, !!clearDevelopment, !!clearRobot].filter(Boolean).length
   if (on > 1) {
     return emptyWordsWithPress(emptyWords({ kind: 'filter', noun, query: '' }), {
       onPress: () => {
         if (searching) s.clearQuery()
         showEveryBid?.()
         clearDevelopment?.()
+        clearRobot?.()
       },
     })
   }
   if (searching) return emptyWordsWithPress(emptyWords({ kind: 'filter', noun, query: s.query }), { onPress: s.clearQuery })
   if (showEveryBid) return { main: `None of the ${noun} are marked.`, next: { label: SHOW_EVERY_BID, onPress: showEveryBid } }
   if (clearDevelopment && s.development) return developmentHidesWords(noun, s.development, clearDevelopment)
+  if (clearRobot && s.robot) return { main: `None of the ${noun} read ${s.robot}.`, next: { label: SHOW_EVERY_BID, onPress: clearRobot } }
   return null
 }
 
