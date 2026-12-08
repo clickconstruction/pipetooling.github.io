@@ -13,7 +13,7 @@ summary: >
   as labels beside the hours, with what was done on each, a bar of where the bids fell in the day
   and an honest line of how much of the day the app saw. The note goes back to what a person
   typed. The session stays on the office job, so pay is not touched.
-next: Step 6's Schedule look. It waits on the person's answer to whether a ZZ Test person may be put on the office job's day for one look, under *Run 26's looks*. Step 5's chip passed on 2026-12-07. The looks of findings 1028 (v2.9518), 1031 (v2.9504) and 1034 (v2.9520) passed on 2026-12-08. Every step is merged and both migrations are pushed (2026-12-03). Then the Schedule's Day view as a follow-up. The person answered seven calls on 2026-12-03. My time is done.
+next: Step 6's Schedule look, which is owed to a person's own browser, signed in as themself. The app refuses the keep under Imitate, by the keep function's own rule, and no thread signs in as a ZZ Test person (the owner's pick of 2026-12-08). Step 5's chip passed on 2026-12-07. The looks of findings 1028 (v2.9518), 1031 (v2.9504) and 1034 (v2.9520) passed on 2026-12-08. Every step is merged and both migrations are pushed (2026-12-03). Then the Schedule's Day view as a follow-up. The person answered seven calls on 2026-12-03. My time is done.
 size: M as a train of six (S · S · M · S · S · not sized); steps 1, 2, 2a and 2b and the first piece of step 3 are built
 ver: v2.9290
 blocker: Nothing.
