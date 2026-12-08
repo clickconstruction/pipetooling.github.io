@@ -2,7 +2,8 @@
  * The bid in front (punch list #445, the bids of the day). The Bids page keeps the open bid in the address
  * (`/bids?tab=pricing&bidId=…`), so the beat that says "this person was at work on this bid" reads it from there.
  * The Bid window, which the Bid Board and Followup open, keeps none, so the Bids page reports its bid (punch list
- * #469, call W1). Pure but for that one kept value.
+ * #469, call W1). A tab pressed on the page drops the bid from the address too, so the page reports the bid open on
+ * its tab as well (finding 1034, `bidOpenOnBidsPage`). Pure but for that one kept value.
  */
 
 /** The bid a page has in front, and the Bids tab it is open on ('' when the address names none). */
@@ -43,6 +44,22 @@ export function setBidWindowInFront(front: { bidId: string; tab: string } | null
   if (bidInFrontKey(next) === bidInFrontKey(windowFront)) return
   windowFront = next
   for (const l of windowListeners) l()
+}
+
+/** The Bids tabs a bid is worked on under its own name: the bid open on one of them is the bid in front. */
+export const BID_WORK_TABS = ['counts', 'takeoffs', 'labor', 'pricing'] as const
+
+/**
+ * The bid the Bids page has open, for its word to the beat (finding 1034): the Bid window's while it is open, else the
+ * bid open on the tab in front, where that tab is one a bid is worked on. A press on a tab drops the bid from the
+ * address on purpose (v2.2043) and the bid stays open under its name, so the address alone lost the time on Takeoffs
+ * and Labor. Null where the page has no bid open: the Bid Board with no window, or a tab that holds none.
+ */
+export function bidOpenOnBidsPage(f: { windowBidId: string | null | undefined; activeTab: string; onTab: Partial<Record<(typeof BID_WORK_TABS)[number], string | null | undefined>> }): { bidId: string; tab: string } | null {
+  if (f.windowBidId) return { bidId: f.windowBidId, tab: f.activeTab }
+  const tab = BID_WORK_TABS.find((t) => t === f.activeTab)
+  const bidId = tab ? f.onTab[tab] : null
+  return bidId ? { bidId, tab: f.activeTab } : null
 }
 
 export function bidWindowInFront(): BidInFront | null {

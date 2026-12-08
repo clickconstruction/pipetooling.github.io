@@ -422,6 +422,8 @@ with no clock out, and CountTooling's beat.
 
 ## Where it stands
 
+- **Finding 1034, mended in v2.9520** (2026-12-08 UTC, run 28's night). A press on Takeoffs or Labor dropped the bid from the address while the bid stayed open, so the beat stopped and the time on those tabs counted for nothing. The Bids page now reports the bid open on Counts, Takeoffs, Labor or Pricing. Its look is owed.
+
 Read and measured on 2026-11-25, and the mock-up drawn and changed three times on the owner's looks the
 same day. The owner said to build it. Steps 1 to 3 are live: the ground as v2.8605 (PR #9878, its migration
 pushed 2026-11-25), the types (PR #9887), the beat as v2.8609 (PR #9891) and the Clock out list as v2.8610

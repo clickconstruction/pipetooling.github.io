@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BID_BEAT_IDLE_MS, beatSeconds, bidInFrontFromLocation, bidInFrontKey, bidInFrontOf, bidWindowInFront, isAtWork, setBidWindowInFront, subscribeBidWindowInFront } from './bidInFront'
+import { BID_BEAT_IDLE_MS, beatSeconds, bidInFrontFromLocation, bidInFrontKey, bidInFrontOf, bidOpenOnBidsPage, bidWindowInFront, isAtWork, setBidWindowInFront, subscribeBidWindowInFront } from './bidInFront'
 
 const BID = '0b1d0000-0000-4000-8000-00000000b412'
 
@@ -44,6 +44,29 @@ describe('beatSeconds', () => {
   it('says whether the person is still at work', () => {
     expect(isAtWork(t0, t0 + BID_BEAT_IDLE_MS)).toBe(true)
     expect(isAtWork(t0, t0 + BID_BEAT_IDLE_MS + 1)).toBe(false)
+  })
+})
+
+describe('the bid the Bids page has open (finding 1034)', () => {
+  const OTHER = BID.replace(/^./, (c) => (c === 'a' ? 'b' : 'a'))
+
+  it('is the bid open on a working tab once a tab press has dropped it from the address', () => {
+    const onTab = { counts: BID, takeoffs: BID, labor: BID, pricing: BID }
+    for (const tab of ['counts', 'takeoffs', 'labor', 'pricing']) expect(bidOpenOnBidsPage({ windowBidId: null, activeTab: tab, onTab })).toEqual({ bidId: BID, tab })
+    // The address names no bid after the press, so the page's word is what the beat reads.
+    expect(bidInFrontOf('/bids', '?tab=takeoffs', bidOpenOnBidsPage({ windowBidId: null, activeTab: 'takeoffs', onTab }))).toEqual({ bidId: BID, tab: 'takeoffs' })
+  })
+
+  it('is the Bid window’s bid while the window is open, whatever the tab holds', () => {
+    expect(bidOpenOnBidsPage({ windowBidId: OTHER, activeTab: 'bid-board', onTab: { counts: BID } })).toEqual({ bidId: OTHER, tab: 'bid-board' })
+    expect(bidOpenOnBidsPage({ windowBidId: OTHER, activeTab: 'counts', onTab: { counts: BID } })).toEqual({ bidId: OTHER, tab: 'counts' })
+  })
+
+  it('is nothing with no bid open, or on a tab a bid is not worked on', () => {
+    expect(bidOpenOnBidsPage({ windowBidId: null, activeTab: 'takeoffs', onTab: {} })).toBeNull()
+    expect(bidOpenOnBidsPage({ windowBidId: null, activeTab: 'takeoffs', onTab: { takeoffs: null, counts: BID } })).toBeNull()
+    expect(bidOpenOnBidsPage({ windowBidId: null, activeTab: 'bid-board', onTab: { counts: BID, takeoffs: BID } })).toBeNull()
+    expect(bidOpenOnBidsPage({ windowBidId: null, activeTab: 'rfi', onTab: { counts: BID } })).toBeNull()
   })
 })
 
