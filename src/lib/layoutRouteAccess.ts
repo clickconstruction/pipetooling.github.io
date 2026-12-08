@@ -1,6 +1,7 @@
 import type { UserRole } from '../types/userRole'
 import { isAssistantLike, isSubcontractorLikeRole } from './subcontractorLikeRole'
 import { canAccessBanking } from './bankingAccess'
+import { addressIsASiteLink } from './documents/siteLinkAddress'
 
 /**
  * The single source of truth for per-role route access (v2.2325). `Layout.tsx` imports
@@ -154,4 +155,23 @@ export function isPathAllowedForRole(
     return normalizeAppPathname(pathname) !== '/' && matchesAllowedRoot(SUPERINTENDENT_PATHS, pathname)
   }
   return true
+}
+
+/**
+ * Whether the layout's redirect guard leaves the reader on the address they opened (finding 1053, punch list #439).
+ * A page the role has is theirs to stay on. A site's link is every signed-in login's to land on: the Documents page
+ * draws *This link is not for your login* in place of its tabs for a login without the Agreements tab, and a helper
+ * or a subcontractor, who has no Documents page, was sent to the Dashboard before those words could draw.
+ *
+ * The guard alone reads this. A link in the nav, a pin and a search door still read `isPathAllowedForRole`: the
+ * Documents page is no more theirs than it was, and nothing of a site is drawn for them.
+ */
+export function layoutLeavesReaderHere(
+  role: UserRole | null,
+  pathname: string,
+  search: string,
+  estimatorProspectsAccess: boolean,
+): boolean {
+  if (role == null) return false
+  return isPathAllowedForRole(role, pathname, estimatorProspectsAccess) || addressIsASiteLink(`${normalizeAppPathname(pathname)}${search}`)
 }
