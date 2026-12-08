@@ -203,6 +203,7 @@ Each is read only, on the live site, and belongs to whoever walks.
 - Step 5: the box **Who holds the work, by company** on Market.
 - *Never called* (v2.9482): the road is in `docs/recent-features/v2.9482.md` under *The look owed*.
 - *Filed under* (v2.9483): the road is in `docs/recent-features/v2.9483.md` under *The look owed*.
+- Finding 1032, mended in v2.9509: the box's second line says what its counts count. The road is in `docs/recent-features/v2.9509.md` under *The look owed*.
 - One job's dollars once (v2.9495): the road is in `docs/recent-features/v2.9495.md`.
 - The press that folds a name (v2.9501) writes, so it is not a look: its walk is in `docs/recent-features/v2.9501.md` and waits on a ZZ Test permit.
 

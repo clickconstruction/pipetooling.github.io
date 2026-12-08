@@ -158,6 +158,18 @@ export function filedUnderWords(names: readonly FiledName[]): string | null {
   return `${val('spellings', String(names.length))} spellings on their permits are folded into this page.`
 }
 
+/**
+ * Under that sentence: what the counts are counts of (finding 1032). The page reads the skim's permits, twelve
+ * months of commercial ones, and Builders counts every permit of the name. So a box whose counts add to 3 on a
+ * row of 23 says so. Null under two spellings, as the sentence is.
+ */
+export function filedCountsWords(names: readonly FiledName[], listPermits: number): string | null {
+  if (names.length < 2) return null
+  const read = names.reduce((n, f) => n + f.permits, 0)
+  const more = listPermits > read ? ` Builders counts ${val('list', String(listPermits))} for them, and the others are not read here.` : ''
+  return `Each count is of the permits this page reads, ${val('read', String(read))} in all.${more}`
+}
+
 /** "on 4 permits". */
 export function filedOnWords(permits: number): string {
   return `on ${val('permits', String(permits))} ${pluralNoun('permit', permits)}`

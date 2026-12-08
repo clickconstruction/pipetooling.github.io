@@ -6,6 +6,7 @@ import {
   filers,
   filedOnWords,
   filedUnder,
+  filedCountsWords,
   filedUnderWords,
   filesAs,
   filesAsWords,
@@ -119,6 +120,11 @@ describe('the names it files under, and who files', () => {
     expect(plainSentence(filedUnderWords(filedUnder(row, rows)) ?? '')).toBe('3 spellings on their permits are folded into this page.')
     expect(filedUnderWords(filedUnder(row, [rows[0]!, rows[1]!]))).toBeNull()
     expect(filedUnderWords([])).toBeNull()
+    // What the counts are counts of, and the list's own count when it is more (finding 1032).
+    expect(plainSentence(filedCountsWords(filedUnder(row, rows), 23) ?? '')).toBe('Each count is of the permits this page reads, 5 in all. Builders counts 23 for them, and the others are not read here.')
+    expect(plainSentence(filedCountsWords(filedUnder(row, rows), 5) ?? '')).toBe('Each count is of the permits this page reads, 5 in all.')
+    expect(plainSentence(filedCountsWords(filedUnder(row, rows), 0) ?? '')).toBe('Each count is of the permits this page reads, 5 in all.')
+    expect(filedCountsWords(filedUnder(row, [rows[0]!, rows[1]!]), 23)).toBeNull()
     expect(plainSentence(filedOnWords(1))).toBe('on 1 permit')
     expect(plainSentence(filedOnWords(4))).toBe('on 4 permits')
   })

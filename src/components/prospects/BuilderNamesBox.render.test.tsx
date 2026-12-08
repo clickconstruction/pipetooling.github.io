@@ -89,8 +89,17 @@ afterEach(() => cleanup())
 describe('Filed under, before the names are read', () => {
   it('lists the spellings alone, with no press', () => {
     draw([], { ready: false })
-    expect(box().textContent).toBe('Filed under2 spellings on their permits are folded into this page.Brookline Build · this page’s nameon 5 permitsBrookline Build LLCon 1 permitA spelling that is missing here has a page of its own. Search Builders for it.')
+    expect(box().textContent).toBe('Filed under2 spellings on their permits are folded into this page.Each count is of the permits this page reads, 6 in all.Brookline Build · this page’s nameon 5 permitsBrookline Build LLCon 1 permitA spelling that is missing here has a page of its own. Search Builders for it.')
     expect(screen.queryByRole('button', { name: 'Fold in another name' })).toBeNull()
+  })
+
+  it('says the list’s own count when the page reads fewer permits than Builders counts (finding 1032)', () => {
+    // The page read three permits under two spellings. The row on Builders counts six.
+    draw([], { ready: false, spellings: [{ name: 'Brookline Build', permits: 2, own: true }, { name: 'Brookline Build LLC', permits: 1, own: false }] })
+    const counts = box().querySelector('[data-profile-filed-counts]') as HTMLElement
+    expect(counts.textContent).toBe('Each count is of the permits this page reads, 3 in all. Builders counts 6 for them, and the others are not read here.')
+    // The two counts are drawn apart from the words.
+    expect([...counts.querySelectorAll('[data-value="worked-out"]')].map((v) => v.textContent)).toEqual(['3', '6'])
   })
 
   it('draws nothing for one spelling and no name folded in', () => {
