@@ -94,6 +94,12 @@ Applying is one-time: once a change order is linked to a job, the button becomes
 
 Change orders appear in the Estimates Pipeline and Ledger alongside estimates. The amber chip tells them apart. Statuses are the same: Draft → Sent → Accepted, or Declined.
 
+## Finding one from anywhere
+
+The search at the top of the app finds a change order. Type **CO** and its number, such as **CO 315**. That number is the change order's own number in Estimates. Its row comes first.
+
+You can type **CO** and a job or a bid instead, such as **CO BP648**. Every change order on that job or bid is listed. Each row says what changed and where it stands. Press one to open it.
+
 ## Reference
 
 ### An old estimate titled change order
