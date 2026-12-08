@@ -65,6 +65,16 @@ describe('DevelopmentJumpStrip', () => {
     expect(rule).not.toContain('min-width: 0')
   })
 
+  it('a site with a change order draws Change orders after Jobs & bids, with how many need a person (punch list #491)', () => {
+    renderWithProviders(<DevelopmentJumpStrip looks={{ ...looks, changeOrders: { n: 7, count: '7', need: '3 need you' } }} />)
+    expect(screen.getByTestId('development-phone-strip').getAttribute('aria-label')).toBe('Seven looks at the site')
+    const cells = screen.getAllByTestId('development-jump')
+    expect(cells.map((c) => c.querySelector('.developmentPhoneLookName')?.textContent)).toEqual(['History', 'Jobs & bids', 'Change orders', 'Money', 'Plans', 'Questions', 'Photos'])
+    expect(cells[2]!.querySelector('.developmentPhoneLookFigure')?.textContent).toBe('3')
+    expect(cells[2]!.getAttribute('aria-label')).toBe('Look 3, Change orders, 7, 3 need you')
+    expect(cells[2]!.getAttribute('data-need')).toBe('1')
+  })
+
   it('on a phone eight looks are one row that slides, each look named whole and findable by its key', () => {
     renderWithProviders(<DevelopmentJumpStrip looks={{ ...looks, trips: { n: 2, count: 'none yet', need: '2 look like trips' }, schedule: { n: 16, count: '16 stages', need: null } }} />)
     const nav = screen.getByTestId('development-phone-strip')

@@ -20,6 +20,10 @@ import { DevelopmentPaintedMapsStrip } from '../components/paintedMap/JobPainted
 import { SITE_SECRECY_ANCHOR, SITE_SECRECY_WORDS } from '../lib/addresses/siteSecrecy'
 import { DevelopmentJumpStrip, DEVELOPMENT_JUMP_ANCHOR, DEVELOPMENT_PHONE_QUERY, type DevelopmentJumpKey, type DevelopmentLook } from '../components/developments/DevelopmentJumpStrip'
 import { DevelopmentPieces } from '../components/developments/DevelopmentPieces'
+import { SiteChangeOrdersList } from '../components/developments/SiteChangeOrdersList'
+import { useRemindChangeOrder } from '../components/changeOrders/useRemindChangeOrder'
+import type { ChangeOrderPress, ContractChangeOrderLine } from '../lib/changeOrders/contractChangeOrders'
+import { buildSiteChangeOrders, changeOrderCountCard, changeOrderHistoryLines, changeOrderTileWords, changeOrdersCardMeta, changeOrdersLookWords, pieceChangeOrderTags } from '../lib/developments/siteChangeOrders'
 import type { PairingProps } from '../components/developments/DevelopmentPairCells'
 import { DevelopmentBackfillSheet, type BackfillSheetValues } from '../components/developments/DevelopmentBackfillSheet'
 import { DevelopmentGcContactSheet } from '../components/developments/DevelopmentGcContactSheet'
@@ -638,6 +642,13 @@ export default function DevelopmentPage() {
   )
   // A trip's lines in History (punch list #379): the day it leaves and the day it is back, read from its days.
   const tripLines = useMemo(() => (data && siteTrips.records ? tripHistoryLines({ trips: siteTrips.records.map((record) => ({ record, trip: tripOfRecord(record, NO_TRIP_PEOPLE) })), siteName: data.development.name, todayYmd: todayYmdInAppTz() }) : []), [data, siteTrips.records])
+  // The site's change orders (punch list #491): one list for the card, the strip, the tile, the pieces' tags and History.
+  const siteChangeOrders = useMemo(() => buildSiteChangeOrders({ members: shown ?? { bids: [], jobs: [] }, rows: data?.changeOrders ?? [], bidLabel, jobLabel }), [shown, data, bidLabel, jobLabel])
+  // The amounts are for whoever reads the site's money: everyone else reads the row, its state and its days.
+  const changeOrderMoney = canSeeSiteCosts(role)
+  const changeOrderLines = useMemo(() => changeOrderHistoryLines(siteChangeOrders, changeOrderMoney ? money : null), [siteChangeOrders, changeOrderMoney])
+  const changeOrderTags = useMemo(() => pieceChangeOrderTags(siteChangeOrders, pieces), [siteChangeOrders, pieces])
+  const changeOrderRemind = useRemindChangeOrder()
   const feed = useMemo<ChangeLine[]>(
     () =>
       shown && data
@@ -667,6 +678,7 @@ export default function DevelopmentPage() {
             ),
             photoLines,
             mailLines: [...tiedMailLines, ...newSetLines, ...tripLines],
+            changeOrderLines,
             customerContacts: data.customerContacts,
             customerNames: new Map(data.customers.map((c) => [c.id, c.name])),
             names: data.names,
@@ -679,7 +691,7 @@ export default function DevelopmentPage() {
             nowMs,
           })
         : [],
-    [shown, data, entries, photoLines, tiedMailLines, newSetLines, tripLines, bidLabel, jobLabel, nowMs],
+    [shown, data, entries, photoLines, tiedMailLines, newSetLines, tripLines, changeOrderLines, bidLabel, jobLabel, nowMs],
   )
   const since = useMemo(() => placeSinceLine(feed, lastLooked), [feed, lastLooked])
   // What shows a trip (punch list #379, PR 5): the day of each History line that is not a trip's own.
@@ -1253,7 +1265,7 @@ export default function DevelopmentPage() {
   // The strip's six looks: the plain count with its noun, and in amber what in it needs the leader.
   const activePieces = pieces.filter((r) => !r.done && !r.archived).length
   const archivedPieces = pieces.filter((r) => r.archived).length
-  const looks: Record<DevelopmentJumpKey, DevelopmentLook> & { trips?: DevelopmentLook; schedule?: DevelopmentLook } = {
+  const looks: Record<DevelopmentJumpKey, DevelopmentLook> & { changeOrders?: DevelopmentLook; trips?: DevelopmentLook; schedule?: DevelopmentLook } = {
     changed: { n: since.newCount, count: `${since.newCount} new`, need: since.newCount > 0 ? `${since.newCount} new` : null },
     pieces: { n: activePieces, count: String(activePieces), need: suggestions.length > 0 ? `${suggestions.length} likely ${suggestions.length === 1 ? 'pair' : 'pairs'}` : null },
     money: moneyShown ? { n: siteMoney.band.jobs, count: moneyWords.count, need: moneyWords.need } : { n: 0, count: OFFICE_READS_MONEY_CHIP, need: null },
@@ -1264,6 +1276,8 @@ export default function DevelopmentPage() {
       need: openQuestions > 0 ? `${openQuestions} waiting` : null,
     },
     photos: photosLookWords(sitePhotos.census, door),
+    // Change orders, only on a site with one (punch list #491): the strip draws it after Jobs & bids.
+    ...(siteChangeOrders.counts.total > 0 ? { changeOrders: changeOrdersLookWords(siteChangeOrders.counts) } : {}),
     // The seventh look, only on a site with a trip or far from the shop.
     ...(siteTrips.shows ? { trips: tripsStripWords(siteTrips.records ?? [], todayYmdInAppTz(), tripOffers) } : {}),
     // Schedule, only on a site with a stage line this person is on the desk of.
@@ -1280,9 +1294,10 @@ export default function DevelopmentPage() {
     jobs: buildCountCard('jobs', cardInputs),
     bidUndecided: buildCountCard('bidUndecided', cardInputs),
     openOnBills: buildCountCard('openOnBills', cardInputs),
+    changeOrders: changeOrderCountCard(siteChangeOrders, changeOrderMoney ? money : null),
   }
   // The office's five; the overview door's three, with no dollar in them (`countTiles.ts`, which the Development window reads too).
-  const tiles: CountTileSpec[] = buildCountTiles({ counts, unbilled, door, money })
+  const tiles: CountTileSpec[] = buildCountTiles({ counts, unbilled, door, money, changeOrders: changeOrderTileWords(siteChangeOrders.counts) })
   // Each look folds to one line that says what its strip chip says.
   const foldFor = (key: DevelopmentJumpKey, line: string) => ({ open: !isFolded(lookFolds, key, false), onToggle: () => toggleLook(key), line })
   const lineOf = (look: DevelopmentLook) => (look.need && look.need !== look.count ? `${look.count} · ${look.need}` : look.need ?? look.count)
@@ -1350,9 +1365,25 @@ export default function DevelopmentPage() {
       if (await siteWrites.buildFrom(a.partId, a.setId)) showToast('The part builds from that set now.', 'success')
     }
   }
+  // The Change orders look (punch list #491): a jump opens it when it is folded.
+  const goToChangeOrders = () => {
+    if (isFolded(lookFolds, 'changeOrders', false)) toggleLook('changeOrders')
+    window.setTimeout(() => document.getElementById(DEVELOPMENT_JUMP_ANCHOR.changeOrders)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+  const openChangeOrder = (line: ContractChangeOrderLine) => {
+    if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
+  }
+  // A row's one press goes where the Bids tab sends it: the change order's page finishes and sends it and puts it on its job.
+  const pressChangeOrder = (line: ContractChangeOrderLine, press: ChangeOrderPress) => {
+    if (!line.row) return
+    if (press.kind === 'remind') void changeOrderRemind.remind(line)
+    else if (press.kind === 'put_on_job') navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+    else navigate(`/estimates/${line.row.estimate_number}`)
+  }
   const openCountRow = (door: CountDoor) => {
     if (door.kind === 'bid') openBid(door.id)
     else if (door.kind === 'job') openJob(door.id)
+    else if (door.kind === 'changeOrder') navigate(`/estimates/${door.estimateNumber}`)
     else goToQuestions()
   }
   // The presses on a card's kind rows: the two asks (PR 4's sheet), PR 3's one press.
@@ -1368,7 +1399,8 @@ export default function DevelopmentPage() {
     else if (foot === 'jobs' || foot === 'gcReview') {
       if (!moneyShown) goToPieces()
       else navigate(foot === 'jobs' ? '/jobs?tab=stages' : '/jobs?tab=stages&gcReview=1')
-    } else if (foot === 'pieces') {
+    } else if (foot === 'changeOrders') goToChangeOrders()
+    else if (foot === 'pieces') {
       // The chip card's foot: draw the at-address pieces in the table (the spike's toggle) and go there.
       if (!includeAddress) toggleInclude()
       window.setTimeout(() => document.getElementById(DEVELOPMENT_JUMP_ANCHOR.pieces)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
@@ -1745,9 +1777,28 @@ export default function DevelopmentPage() {
           {shown.bids.length + shown.jobs.length === 0 ? (
             <EmptyState main={`Nothing in ${dev.name} yet.`} next={{ label: 'Bid Board', to: '/bids' }} tail={`and the Pipeline have a Development picker on Edit Bid and Edit Job, and a saved record at a shared address offers Put it in ${dev.name}.`} compact />
           ) : (
-            <DevelopmentPieces rows={pieces} shadowBidIds={shadows} costsByJobId={costsByJobId} bidLabel={bidLabel} jobLabel={jobLabel} names={data.names} teamMembers={data.teamMembers} openBid={openBid} openJob={openJob} notInIt={includeAddress ? notInIt : new Set()} developmentName={dev.name} pairing={moneyShown ? pairing : undefined} onPutIn={doPutIn} onPutBackOnBoard={doPutBackOnBoard} onHistory={showPieceHistory} busy={busy} moneyShown={moneyShown} />
+            <DevelopmentPieces rows={pieces} shadowBidIds={shadows} costsByJobId={costsByJobId} bidLabel={bidLabel} jobLabel={jobLabel} names={data.names} teamMembers={data.teamMembers} openBid={openBid} openJob={openJob} notInIt={includeAddress ? notInIt : new Set()} developmentName={dev.name} pairing={moneyShown ? pairing : undefined} onPutIn={doPutIn} onPutBackOnBoard={doPutBackOnBoard} onHistory={showPieceHistory} busy={busy} moneyShown={moneyShown} changeOrderTags={changeOrderTags} onChangeOrders={goToChangeOrders} />
           )}
         </Card>
+
+        {/* The site's change orders in one list (punch list #491): what needs a person first, each row leading with its job. Drawn on a site that has one. */}
+        {looks.changeOrders ? (
+          <Card
+            id={DEVELOPMENT_JUMP_ANCHOR.changeOrders}
+            title="Change orders"
+            fold={{ open: !isFolded(lookFolds, 'changeOrders', false), onToggle: () => toggleLook('changeOrders'), line: lineOf(looks.changeOrders) }}
+            meta={changeOrdersCardMeta(siteChangeOrders.counts)}
+          >
+            {/* The list runs to the card's edges, as it does on Bids. */}
+            <div style={{ margin: '-10px -14px' }} data-testid="development-change-orders">
+              <SiteChangeOrdersList site={siteChangeOrders} showMoney={changeOrderMoney} onPress={pressChangeOrder} onOpen={openChangeOrder} busyKey={changeOrderRemind.busyKey} />
+            </div>
+          </Card>
+        ) : data.changeOrdersError ? (
+          <p role="status" data-testid="development-change-orders-failed" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            The change orders on this site did not come: {data.changeOrdersError} Every other look is here.
+          </p>
+        ) : null}
 
         {moneyShown ? (
           <Card

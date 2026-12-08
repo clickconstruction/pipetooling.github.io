@@ -17,6 +17,8 @@ export type ContractChangeOrdersCardProps = {
   list: ContractChangeOrders
   /** Amounts show only to a person who reads this contract's money. */
   showMoney?: boolean
+  /** The sum above the rows. A place that draws the sum itself, as the job window does, turns it off. */
+  sum?: boolean
   /** The row's one next press. */
   onPress: (line: ContractChangeOrderLine, press: ChangeOrderPress) => void
   /** A press on the row's name: open the change order. */
@@ -27,6 +29,10 @@ export type ContractChangeOrdersCardProps = {
   busyKey?: string | null
   /** The press at the head of the card, + New change order. */
   head?: ReactNode
+  /** A small tag that leads a row: the job a change order is on, where the card holds more than one contract. */
+  leadFor?: (line: ContractChangeOrderLine) => string | null
+  /** No frame and no heading: the place that draws the card gives both (a look on the Development page). */
+  bare?: boolean
 }
 
 /**
@@ -34,7 +40,7 @@ export type ContractChangeOrdersCardProps = {
  * needs you, what waits on the customer and what is done. Each row is its name, its place on the path, its amount
  * and its one next press. A press on the path opens the status window.
  */
-export function ContractChangeOrdersCard({ title, list, showMoney = true, onPress, onOpen, onCopyDoc, busyKey = null, head }: ContractChangeOrdersCardProps) {
+export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = true, onPress, onOpen, onCopyDoc, busyKey = null, head, leadFor, bare = false }: ContractChangeOrdersCardProps) {
   const narrow = useNarrowViewport640()
   const [statusKey, setStatusKey] = useState<string | null>(null)
   // Done is folded while something still needs a person or waits on the customer.
@@ -82,6 +88,11 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, onPres
         <div style={{ gridArea: 'what', minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 6px' }}>
             <button type="button" onClick={() => onOpen(line)} title={line.row ? 'Open the change order' : 'Keep writing'} style={{ ...CHANGE_ORDER_DOOR_STYLE, fontSize: 'inherit', fontWeight: 400, color: 'var(--text-strong)', textAlign: 'left', minWidth: 0 }}>
+              {leadFor?.(line) ? (
+                <span data-testid="co-row-lead" style={{ marginRight: 6, padding: '0 5px', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--bg-subtle)', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {leadFor(line)}
+                </span>
+              ) : null}
               <strong style={{ marginRight: 6 }}>CO {line.number}</strong>
               {line.what}
             </button>
@@ -121,14 +132,14 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, onPres
   }
 
   return (
-    <section data-testid="co-list" aria-label={title} style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', marginBottom: '1rem', overflow: 'hidden' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', padding: '9px 12px', borderBottom: '1px solid var(--border)' }}>
+    <section data-testid="co-list" aria-label={title} style={bare ? undefined : { border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', marginBottom: '1rem', overflow: 'hidden' }}>
+      <div hidden={bare} style={{ display: bare ? 'none' : 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', padding: '9px 12px', borderBottom: '1px solid var(--border)' }}>
         <h3 style={{ margin: 0, fontSize: '0.9375rem' }}>
           {title} <span style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{list.savedCount}</span>
         </h3>
         {head ? <span style={{ marginLeft: 'auto' }}>{head}</span> : null}
       </div>
-      {showMoney ? (
+      {showMoney && sum ? (
         <div data-testid="co-list-sum" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 14px', padding: '9px 12px', fontSize: '0.84rem' }}>
           {contractSumLines(list.sum).map((l) => {
             const rule = l.total ? { borderTop: '1px solid var(--border-strong)', paddingTop: 3, marginTop: 2 } : null
@@ -174,6 +185,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, onPres
       {statusLine ? (
         <ChangeOrderStatusWindow
           line={statusLine}
+          lead={leadFor?.(statusLine) ?? null}
           showMoney={showMoney}
           press={pressFor(statusLine, () => setStatusKey(null))}
           onClose={() => setStatusKey(null)}

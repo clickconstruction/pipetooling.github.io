@@ -4106,6 +4106,11 @@ A press on the path opens the **status window**, the steps with their days and p
 The kernel is `contractChangeOrders.ts` under `src/lib/changeOrders/` and the card is `ContractChangeOrdersCard.tsx`.
 The path stops at *On the job*: until a Specific Work line remembers its change order the app cannot tell whether a bill carries it.
 **Create draft** keeps the person on the bid, and the form waits behind **+ New change order** on a bid that has a change order.
+Since v2.9549 (punch list #491, PR 5) the **Development page** lists a site's change orders in a look named **Change orders**, after Jobs & bids, drawn on a site that has one.
+The rows of every contract on the site sit under **Needs you**, **Waiting on the customer** and **Done**, each row leading with its job, and the sum reads **Signed on this site**, **Signed, not on the job yet** in amber and **Waiting on the customer**.
+A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
+The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
+A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
 Since v2.9503 the Bids form takes **cost lines** of item, quantity and unit price, where a named line with no price reads *To be priced* and stays out of the net, plus **days added or removed** and a **revised completion date**.
 The form's **contract summary** (original price, earlier signed change orders, this change, revised price) is worked out from the bid's agreed value and the `customer_accepted` change orders on that bid.
 The draft the form makes carries the priced lines as estimate lines, the standard terms in `terms_snapshot` and *Change order No. N* in its title, by the kernels `changeOrderLines.ts`, `changeOrderContract.ts`, `changeOrderSchedule.ts`, `changeOrderTerms.ts` and `changeOrderFormDraft.ts` under `src/lib/bidDocuments/`.
