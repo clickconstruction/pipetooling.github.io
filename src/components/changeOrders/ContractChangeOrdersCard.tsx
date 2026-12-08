@@ -3,12 +3,13 @@ import { Money } from '../Money'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import {
-  contractSumLines,
   type ChangeOrderPress,
   type ContractChangeOrderLine,
   type ContractChangeOrders,
 } from '../../lib/changeOrders/contractChangeOrders'
+import { changeOrderLineTone } from '../../lib/changeOrders/changeOrderContractStrip'
 import { ChangeOrderStatusWindow } from './ChangeOrderStatusWindow'
+import { ContractSum } from './ContractSum'
 import { CHANGE_ORDER_DOOR_STYLE, CHANGE_ORDER_TONE_FILL, CHANGE_ORDER_TONE_WORDS, changeOrderPressStyle } from './changeOrderLooks'
 
 export type ContractChangeOrdersCardProps = {
@@ -64,7 +65,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, onPres
   }
 
   const row = (line: ContractChangeOrderLine) => {
-    const tone = line.path.find((t) => t === 'ours' || t === 'theirs' || t === 'dead') ?? 'done'
+    const tone = changeOrderLineTone(line)
     return (
       <div
         key={line.key}
@@ -128,21 +129,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, onPres
         </h3>
         {head ? <span style={{ marginLeft: 'auto' }}>{head}</span> : null}
       </div>
-      {showMoney ? (
-        <div data-testid="co-list-sum" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 14px', padding: '9px 12px', fontSize: '0.84rem' }}>
-          {contractSumLines(list.sum).map((l) => {
-            const rule = l.total ? { borderTop: '1px solid var(--border-strong)', paddingTop: 3, marginTop: 2 } : null
-            return [
-              <span key={`${l.label}-label`} style={{ ...rule, color: l.quiet ? 'var(--text-muted)' : undefined }}>
-                {l.label}
-              </span>,
-              <span key={`${l.label}-value`} style={{ ...rule, textAlign: 'right', fontWeight: l.quiet ? 500 : 700, color: l.quiet ? 'var(--text-muted)' : 'var(--text-strong)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                <Money amount={l.cents === null ? null : l.cents / 100} sign={l.signed ? 'both' : 'loss'} />
-              </span>,
-            ]
-          })}
-        </div>
-      ) : null}
+      {showMoney ? <ContractSum sum={list.sum} /> : null}
       {list.groups.map((g) => {
         const you = g.group === 'you'
         const groupHead = { display: 'flex', gap: 8, width: '100%', padding: '5px 12px', background: you ? 'var(--bg-amber-tint)' : 'var(--bg-subtle)', borderTop: '1px solid var(--border)', fontSize: '0.75rem', fontWeight: 700, color: you ? 'var(--text-amber-800)' : 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', boxSizing: 'border-box' } as const

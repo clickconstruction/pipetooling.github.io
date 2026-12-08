@@ -66,6 +66,7 @@ import { useEstimateDetailData } from '../hooks/useEstimateDetailData'
 import EstimatesListPage from '../components/estimates/EstimatesListPage'
 import EstimateDraftCustomerSection from '../components/estimates/EstimateDraftCustomerSection'
 import EstimateChangeOrderFieldsBlock from '../components/estimates/EstimateChangeOrderFields'
+import { EstimateChangeOrderContract } from '../components/estimates/EstimateChangeOrderContract'
 import EstimateDraftLineItems from '../components/estimates/EstimateDraftLineItems'
 import EstimateSentHeader from '../components/estimates/EstimateSentHeader'
 import { ESTIMATES_PAGE_CLASS, estimatesFocusVisibleCss, estimatesPageShellCss } from '../components/estimates/estimatesPageCss'
@@ -222,6 +223,9 @@ function EstimateDraftCustomerGate({ active, onBlockedInteraction, children }: E
     </div>
   )
 }
+
+/** The link's box under Supporting document: the strip's *Add the final copy's link* brings the person to it. */
+const FINAL_COPY_URL_BOX_ID = 'estimate-supporting-document-url'
 
 function EstimateDetail({ routeSegment }: { routeSegment: string }) {
   const { user, role, profileName } = useAuth()
@@ -939,6 +943,21 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
     return { acceptUrl: a.acceptUrl, emailed: a.emailed }
   }
 
+  /** The customer a change order's Google Doc copy names: the one picked on a draft, the one it was sent to after. */
+  const changeOrderCustomer = (() => {
+    const id = isDraft ? customerId : (row?.customer_id ?? null)
+    return id ? customers.find((c) => c.id === id) : undefined
+  })()
+
+  /** The strip's *Add the final copy's link*: the box under Supporting document, named Final copy when it has no name. */
+  function goToFinalCopyBox() {
+    if (!customerAttachmentLabel.trim()) setCustomerAttachmentLabel('Final copy')
+    const box = document.getElementById(FINAL_COPY_URL_BOX_ID)
+    if (!box) return
+    box.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+    box.focus({ preventScroll: true })
+  }
+
   function openCreateJobModal() {
     if (!row || row.status !== 'customer_accepted' || row.job_ledger_id) return
     setCreateJobModalOpen(true)
@@ -1199,6 +1218,19 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
 
       {!isDraft && row.status !== 'customer_accepted' ? (
         <EstimateSentHeader row={row} customers={customers} acceptanceDocHeaderBrand={acceptanceDocHeaderBrand} todayYmd={todayYmd} isCO={isCO} coFields={coFields} rowOfferedOptions={rowOfferedOptions} staffResolvedExperience={staffResolvedExperience} />
+      ) : null}
+
+      {isCO ? (
+        <EstimateChangeOrderContract
+          row={row}
+          doc={isDraft ? { change_order_fields: coFields, line_items_snapshot: lines } : row}
+          title={title}
+          customerName={changeOrderCustomer?.name ?? ''}
+          customerAddress={changeOrderCustomer?.address ?? ''}
+          forAddress={isDraft ? forAddress : (row.for_address ?? '')}
+          finalCopyUrl={isDraft ? customerAttachmentUrl : (row.customer_attachment_url ?? '')}
+          onAddFinalCopy={isDraft ? goToFinalCopyBox : undefined}
+        />
       ) : null}
 
       {isDraft && (
@@ -1575,6 +1607,8 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
             checkStatus={attachmentCheckStatus}
             checkMessage={attachmentCheckMessage}
             onCheck={() => void checkCustomerAttachmentUrl()}
+            changeOrder={isCO}
+            urlInputId={FINAL_COPY_URL_BOX_ID}
           />
           <EstimateDeliverySection
             flash={railFlashStep === 'delivery'}
