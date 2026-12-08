@@ -88,7 +88,7 @@ Bids owned or worked by a **digital twin** do not sit among the human rows. A di
 
 For the program's operators there is also a dev-only **Console** view. It holds the robot queue with its kickoff prompts. It holds the practice library of graded past bids. It holds the operator tools that used to live under Settings.
 
-- The Robot Board lists **our** bids, not the robots' copies. It has one row per bid a robot has worked, in the Bid Board's own sections. Before we send, the row shows only where the robot stands: queued, working, or sealed 🔒. It never shows its number. Once we send with a bid value, the row shows the robot's number, ours, and how far off it was.
+- The Robot Board lists **our** bids, not the robots' copies. It has one row per bid a robot has worked, in the Bid Board's own sections. Before we send, the row shows the robot's line, in the same words as the Bid Board. It never shows its number. Once we send with a bid value, the row shows the robot's number, ours, and how far off it was.
 - A bid gets there on its own. Every plumbing bid with a readable plans link is shadowed by default. Nobody assigns a robot. The robot's own copies, the ZZ bids, never show as rows. They open from a row's doors.
 - The human Bid Board's section counts and pills **do not count robot work**, so your Pending number stays yours.
 
@@ -111,6 +111,8 @@ Every live bid says its robot in one line of words under its name. The line answ
 - *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in**. A sheet opens with the press that puts the bid back.
 
 A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. You press the words for the robot's sheet.
+
+The same line follows the bid to three more places. It sits on the bid's card on the Working board. It sits at the top of the bid on Counts, Takeoff and the other tabs that work one bid. It sits on the bid's row on the Robot Board. Every place reads the same words and opens the same sheet.
 
 A row of chips over the board counts the bids in each state. The chips are **Not picked up**, **Robot working**, **Waits on you**, **Done**, **Blind** and **Left to you**. Press a chip to see only those bids. Press it again to see every bid.
 

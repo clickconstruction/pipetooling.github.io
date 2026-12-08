@@ -1814,7 +1814,7 @@ export default function Bids() {
   }
   const robotLineSlot = (bidId: string) => {
     const bid = peopleBids.find((b) => b.id === bidId)
-    return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} /> : null
+    return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} thumb={narrowViewport640} /> : null
   }
   return (
     <BidRobotLineProvider slot={robotLineSlot}>

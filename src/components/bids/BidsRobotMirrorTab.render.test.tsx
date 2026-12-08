@@ -12,6 +12,7 @@ import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { BidsRobotMirrorTab } from './BidsRobotMirrorTab'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { RobotRowState } from '../../lib/bids/robotRowState'
+import type { RobotLine } from '../../lib/bids/robotLine'
 
 const shadowRows = [
   {
@@ -119,7 +120,7 @@ const rowStateFor = (b: BidWithBuilder): RobotRowState => {
   return { kind: 'queued', title: '' }
 }
 
-function renderTab(isDev = true) {
+function renderTab(isDev = true, lineFor?: (bid: BidWithBuilder) => RobotLine | null) {
   const mocks = {
     onEditBid: vi.fn(),
     onCompare: vi.fn(),
@@ -132,12 +133,31 @@ function renderTab(isDev = true) {
     onRowCount: vi.fn(),
   }
   renderWithProviders(
-    <BidsRobotMirrorTab bids={humanBids} robotBids={robotBids} loading={false} isDev={isDev} highlightBidId={null} rowStateFor={rowStateFor} {...mocks} />,
+    <BidsRobotMirrorTab bids={humanBids} robotBids={robotBids} loading={false} isDev={isDev} highlightBidId={null} rowStateFor={rowStateFor} lineFor={lineFor} {...mocks} />,
   )
   return mocks
 }
 
 describe('BidsRobotMirrorTab', () => {
+  it('a run that is under way reads as the robot’s line, the same words as the Bid Board, and a press opens its sheet (#468 step 3)', async () => {
+    const sealedLine: RobotLine = { group: 'working', tone: 'blue', head: 'Working.', line: 'Takeoff.', press: { key: 'check', label: 'Check them to see them' }, bar: ['done', 'done', 'now', 'todo', 'todo'] }
+    const props = renderTab(true, (b) => (b.id === 'h431' ? sealedLine : null))
+    await waitFor(() => expect(screen.getByText('PALVERN WINERY')).toBeTruthy())
+
+    // The one row with a line draws the line and its bar in place of the glyph and the status word.
+    const lines = document.querySelectorAll('[data-robot-line]')
+    expect(lines.length).toBe(1)
+    expect(lines[0]?.textContent).toContain('Working. Takeoff.')
+    expect(lines[0]?.querySelectorAll('[data-robot-bar] [data-part]').length).toBe(5)
+    expect(screen.getAllByText('sealed').length).toBe(2)
+    // The row keeps its own doors, so the line carries no press of its own here.
+    expect(screen.queryByRole('button', { name: 'Check them to see them' })).toBeNull()
+
+    fireEvent.click(screen.getByTitle('Open the robot’s sheet'))
+    expect(props.onOpenStatus).toHaveBeenCalledTimes(1)
+    expect(props.onOpenStatus.mock.calls[0]?.[0]).toMatchObject({ id: 'h431' })
+  })
+
   it('mirrors our bids by section: sealed live rows show no money, scored rows show robot / ours / delta, doors follow the audit', async () => {
     const props = renderTab()
     await waitFor(() => expect(screen.getByText('PALVERN WINERY')).toBeTruthy())
