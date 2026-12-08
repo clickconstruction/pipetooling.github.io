@@ -12,7 +12,7 @@ summary: >
   is a row of three tabs, The Bridge, The Console and The Punch list, each page keeping its own
   address. Then the Console is built a side at a time, the people's side first, since most of its
   counts exist on other pages today.
-next: Step 3, its third piece. The people's side of Market, Sales, Build, Bill and Collect, a band a pull request, then the tab. The looks of the page (v2.9321) and the desks' addresses (v2.9280) passed on 2026-12-07.
+next: Step 3, its third piece. The people's side of Market, Sales, Build, Bill and Collect, a band a pull request, then the tab. The looks of the page (v2.9321) and the desks' addresses (v2.9280) passed on 2026-12-07. The row of tabs passed at a phone's width on 2026-12-08.
 ask: owner · decide · How does the Console get the Bridge's five steps: one reading both pages share, or the Bridge's last reading kept on the device?
 size: L as a train of seven (S · S · M · M · M · S · S)
 blocker: Nothing for the people's side. The Bridge's dollars and its narrowest step on the bands wait on the pick in ask.

@@ -14,7 +14,7 @@ summary: >
   words. The paper's own page says who signed each version. A paper can start from a template. Typed
   words are kept through a closed window, a lost signal and a second writer. The plan is twelve small
   steps, and the first seven need no migration and no deploy.
-next: Step 7, the editor as its own page, which is a lane of its own. One commit for it, a pure move of the Edit form, is pushed on the branch `papers/459-editor-page` with no PR. Step 5 leaves the Add form's words, which are not kept on the computer yet. Step 6 leaves the pick lists outside the library, which still list a template. The looks of v2.9314, v2.9318, v2.9319 and v2.9445 passed on 2026-12-07. One call on Unassign waits on the person, under *Run 26's looks*.
+next: Step 7, the editor as its own page, which is a lane of its own. One commit for it, a pure move of the Edit form, is pushed on the branch `papers/459-editor-page` with no PR. Step 5 leaves the Add form's words, which are not kept on the computer yet. Step 6 leaves the pick lists outside the library, which still list a template. The looks of v2.9314, v2.9318, v2.9319 and v2.9445 passed on 2026-12-07. Finding 1033's look (v2.9519) passed on 2026-12-08. One call on Unassign waits on the person, under *Run 26's looks*.
 size: L as a train of twelve (S · S · S to M · M · M · S to M · M · M to L · M · L · M · M); left: steps 7 to 12 (M · S · M · L · M · M)
 blocker: None for steps 1 to 7. Step 8 waits on card #457's step 2, which keeps the blanks.
 ver: v2.9056 · 9058 · 9061 · 9063 · 9065 · 9074 · 9080 · 9083 · 9314 · 9318 · 9319
@@ -302,5 +302,5 @@ Made by the browser walker of run 26 on the live site, on a ZZ Test paper and a 
 - **v2.9314, v2.9318 and v2.9319: all a pass.** Words kept on the computer for a paper's Edit form, the save held when the paper was saved again, and the template shelf.
 - **v2.9445, the packet that keeps its templates: a pass.** No copy of the template landed on the person's list, and the Assign packets window said *1 template stays in the library.*
 - **Finding 1000, mended in v2.9459, its look a pass.** **Unassign** on a packet deleted a person's form that was out for signature, and asked nothing. It now keeps every paper that is out and says so.
-- **Finding 1033, mended in v2.9519.** After v2.9508 the **Unassign** window named the paper of words alone while a form's empty copy went beside it: one paper named, two cleared. The window now names every paper that goes, and the press and the toast count them all. Its look is owed.
+- **Finding 1033, mended in v2.9519.** After v2.9508 the **Unassign** window named the paper of words alone while a form's empty copy went beside it: one paper named, two cleared. The window now names every paper that goes, and the press and the toast count them all. Its look passed on 2026-12-08.
 - **Asked of the person, not answered yet.** Should Unassign also clear a never-sent paper of words, behind a confirm that names what goes and what stays? The mend's pick is yes, on the person's word, since it deletes more than today.

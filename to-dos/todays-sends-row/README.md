@@ -11,7 +11,7 @@ summary: >
   before and after of the row and of the window behind it. It also weighs a new name. The same day
   the owner added The office's round, the card under the list, for the same fault. It is drawn
   before and after on the same page.
-next: Ask the owner about the window, the name and the Customers row. The row's small press at the bottom right lands with the Needs you layout PR.
+next: Ask the owner about the window, the name and the Customers row. The row's small press at the bottom right lands with the Needs you layout PR. Two findings on the round's card are mended: finding 1037 (v2.9523, its look passed on 2026-12-08) and finding 1041 (v2.9527, whose look wants a phone with the signal off).
 size: M as a train of five (S · M · S · XS · S); left: the window (M), the name (S), the Customers row (XS)
 blocker: The window, the name and the Customers row wait on the owner's word.
 ver: v2.8331 · v2.8336 · v2.8365
