@@ -92,7 +92,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 | B4 | Map focus + hover | `mapHoverStore` 290, `mapFocusBidId`/`mapFocusGen`/`mapRevealSignal` 291–293, `rowHighlightId` 294, effects 295–297 + 308–328, `focusRowFromMap` 298–307 | ~40 | parent deep-link id/gen; B3 uncap; B3's Map pill writes `mapRevealSignal`; `BidBoardMapCard` | `bidBoardHoverStore.test.ts`, `BidBoardMapCard.render.test.tsx`; effects untested | med (timers/rAF) | inline — hook seam |
 | B5 | Row expand + notes-unread engine | `expandedBidBoardBidId` 243, `bidBoardNotesTab` 245, `bidBoardNotesUnreadByBidId` 246, refs 331–333, effects 476–544, `toggleBidBoardRowExpanded` 605–607, `handleBidBoardRowClick` 610–613 | ~85 | B9 badge, B10 panel, B12/B13 rows | `bidBoardNotesUnreadCounts.test.ts`; watermark + effects untested | med (race guard, writes) | inline — hook seam |
 | B6 | Job accounts + bid-flow wiring | `jobAccountBidIds` 369–372, strips 373–374, `missingAccountsNoteFor` 375–376, `showsJobAccounts` 377, `bidFlowIds` 384, `useBidFlowFacts` 385, `useBidFlowReview` 387, `bidFlowDoorAllowed` 388–389, `bidFlowFactsFor` 391–395, `openBidFlowDoor` 397–417 | ~50 | parent strips + door handler; `JobFormModalContext` | `bidBoardJobAccounts.test.ts`, `bidFlow.test.ts`, `bidFlowLanding.test.ts`; hooks + door routing untested | med | inline |
-| B7 | Robot icon + key | `robotKeyOpen` 257, `robotKeyButton` 258–286, `renderRobotIcon` 620–647, `RobotIconKeyModal` 1910 | ~60 | `robotReadiness` bundle (parent R6) | `robotRowState.test.ts`, `RobotIconKeyModal.render.test.tsx`; click routing untested | low | partially extracted (`RobotGlyph`, `RobotIconKeyModal`) |
+| B7 | Robot's line + grade mark | `renderRobotLine`, `renderRobotIcon` (a decided bid's grade only) | ~50 | `robotReadiness` bundle (parent R6) | `robotLine.test.ts` (the words, the bar, `robotLineOpens`), `RobotLineView.render.test.tsx` | low | extracted (`robotLine.ts`, `RobotLineView`, `RobotGlyph`); the key is gone |
 | B8 | Table head + due legend | `bidBoardTableHead` 546–603, `dueLegendOpen` 254, dialog 1911–1980 | ~130 | B1 colors, B7 key button | `DUE_SOON_WINDOW_DAYS` lives in tested `bidBoardDateCells.ts`; JSX none | low | inline — leaf |
 | B9 | Row cell renderers | `renderBidBoardBidNumberCluster` 650–763, `renderBidBoardLinksCluster` 766–850 (since v2.6169 the plans icon reads `planSetsForBid` over the `planSetsByBid` prop: one set is a link, two or more open `BidPlanSetsModal`), `renderGcSentBadge` 856–877, `renderBidBoardDueChip` 879–951, `renderBidBoardLastContact` 953–980, `renderBidBoardBidValue` 982–1014 | ~365 | B5 unread, B6 flow, B7 robot, 8 props | kernels tested (date cells, job links, budget chips, gcPackets, empty-value alert, formatting, ledger prefixes); JSX none | low–med (money chips) | inline — Stage B leaves |
 | B10 | Expanded details | `renderBidBoardExpandedContent` 1017–1111 | 95 | B5 notes tab; B6 flow doors | `formatBidDueTime`, `bidContactInfo`, `bidFormatting` tests; `BidBoardNotesPanel` none | low | partially extracted (`BidFlowStrip`, `BidBoardNotesPanel`) |
@@ -166,10 +166,10 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 - **Tests:** `bidBoardJobAccounts.test.ts`, `bidFlow.test.ts`, `bidFlowLanding.test.ts`, `BidBoardJobAccountChips.render.test.tsx`. **Untested:** `useBidFlowFacts`, `useBidFlowReview`, `useBidBoardJobAccountStrips`, `useMarkBidReviewed` (writes `bids`), door routing.
 - **Approach:** Stage A `mergeJobAccountFlowFacts(base, strip, loaded)` into `bidBoardJobAccounts.ts`; the door router stays a closure passed down (it needs three callbacks).
 
-### B7 Robot icon + key
-- **Owns:** `robotKeyOpen`; `robotKeyButton` (JSX local, rendered in the table head and, on phones, the jump strip).
-- **`renderRobotIcon` 620–647:** `robotRowState(robotReadiness.inputFor(bid))` decides glyph + title; a 5-way ternary (625–634) picks grade / needs / twin compare / none / status.
-- **Approach:** Stage A `robotIconAction(state, { hasTwin, sent })` next to `robotRowState.ts` (tested file); then the icon is a leaf component.
+### B7 Robot's line + grade mark
+- **Owns:** nothing. The key and its state left with the ring (punch list #468, step 3).
+- **`renderRobotLine`:** `robotReadiness.lineFor(bid)` is the line; `robotLineOpens(state, { sent, hasTwin })` picks what a press on the words opens; the press in the line is mapped by its key (`needs`, `check`, `compare`, `back-in`).
+- **`renderRobotIcon`:** a decided bid's reference grade and nothing else.
 
 ### B8 Table head + due legend
 - `bidBoardTableHead(hideBidColumn)` 546–603 renders 6 or 7 headers, the robot key and a swatch button that opens the legend. The legend dialog 1911–1980 is 70 lines of static copy (reads `DUE_SOON_WINDOW_DAYS`).
@@ -301,7 +301,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 | Section cap math | 137–143, 460–474, 1636–1639 | `visibleSectionRows(rows, key, showAll)` + `capsToLiftForRow(buckets, rowId, showAll)` + test |
 | Lost "missing reason" rules | the Bid Tabs badge (note OR category), the strip, `bidSentCounts.lostNeedingReason`, the Lost summary's red row | **done v2.6409**: `lossReasonState(bid, packets)` in `bidLossCategories.ts` (`{ categorized, source, lines, missing, hasNote }`) reads the bid AND its lost GC cards; the strip is `BidBoardLostStripReason`; callers keep their note rules (quirk 2) |
 | Staff lines | 1225–1240 (+1021, 1355) | `normalizeBidStaffEmbed` + `bidBoardStaffLines(bid, viewerId)` (same-person rule, self flags) + test; shared with Submission & Followup (check `formatBidStaffDisplayName` in `lib/bids/bidBoardStaffOutcomes.ts` first — it already normalizes the embed for display, trims and caps at 200 chars, and no test calls it) |
-| Robot icon click routing | 625–634 | `robotIconAction(state, { hasTwin, sent })` in `robotRowState.ts` + test |
+| Robot icon click routing | done | `robotLineOpens(state, { sent, hasTwin })` in `robotLine.ts` + test |
 | Job-account flow merge | `bidFlowFactsFor` 391–395 | `mergeJobAccountFlowFacts` in `bidBoardJobAccounts.ts` + test |
 | Board link list | 767–771 | `bidArtifactLinks(bid)` + test |
 | Maps URL | 183–185, form 916 | reuse `googleMapsSearchUrl` (`lib/jobs/jobAddressUrls.ts`, tested) — no new kernel |

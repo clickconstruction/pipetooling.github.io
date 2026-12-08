@@ -27,7 +27,7 @@ You don’t have to link the PDF itself. Link the job’s plans folder and the r
 
 ## Keep a bid away from the robots
 
-You tick **Don’t let robots shadow this bid** under the line. The bid leaves the robot queue and the coverage count. The bid's robot icon on the Bid Board becomes a dashed ring with the word *you* in it. You untick it any time to put it back. You can also tap that mark on the board and press {{button:blue|Let the robot back in}}.
+You tick **Don’t let robots shadow this bid** under the line. The bid leaves the robot queue and the coverage count. The bid on the Bid Board then reads *Left to you. No robot is on this bid.* You untick it any time to put it back. You can also press **Let the robot back in** on that line.
 
 ## Choose how the robot bids a test bid
 
@@ -66,31 +66,37 @@ A bid you check is left out of the blind score. The first press of **Check the r
 
 ## Watch it on the Bid Board
 
-The robot icon beside the bid number says how the shadow is going. Nobody has to ask for one. You click the {{icon:help|?}} beside the **Bid #** header to open the key. The key lists every state below. It also gives a thirty-second answer to *why can't I see the robot's number*. The robot bids in secret and seals its price in an envelope. The envelope opens when you send. Close enough often enough earns it first drafts, the first pass at our bids.
+Each live bid says its robot in one line of words, under the bid's name. Nobody has to ask for a robot. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
 
-- **Outline robot** means the bid is queued for the next batch. **Solid robot** means it is reading the plans and counting. **Lock badge** means it sealed its number. Nobody sees that number until you send. You click any of these for the robot's timeline.
-- **Amber robot with a ?** or a number means the robot needs something from you. It may be plans it can't open, a different plan set, or a question it asked. You click it. The sheet lists each gap with the fix. It offers {{button:gray|Copy intake address}} when the plans aren't shared. It lets you answer the robot's questions right there. Every {{button:gray|Edit bid}} on it opens the form on the field that gap is fixed on. That field is Job Plans, the GC, the service type or the due date. The GC is the general contractor. When the robot says the wrong set is on the bid, that ask sits up with the gaps. It has {{button:gray|Edit bid}} beside it. You fix the plans link, then tap {{button:blue|★ Attached — rerun}}. That one tap answers the robot. It moves the bid to the front of the next robot batch. That is the same as asking with the green robot icon.
-- **Green ✓ badge** means you sent the bid and the robot's sealed number was scored against yours. You hover for how far off it was. You click to compare counts and pricing.
-- **Muted robot** means a division robots don't bid yet.
-- **A dashed ring with you in it** means the bid is left to you. No robot touches it. You tap it to let the robot back in.
+- *No robot yet. The next round picks it up.* means the bid waits its turn.
+- *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. The sheet lists each gap with the fix. It offers {{button:gray|Copy intake address}} when the plans aren't shared. Every {{button:gray|Edit bid}} on it opens the form on the field that gap is fixed on. That field is Job Plans, the GC, the service type or the due date. The GC is the general contractor.
+- *The robot has a question. It waits for your answer.* means the robot asked you something. Press **Answer it** and answer right there. When the robot says the wrong set is on the bid, that ask sits up with the gaps. It has {{button:gray|Edit bid}} beside it. You fix the plans link, then tap {{button:blue|★ Attached — rerun}}. That one tap answers the robot. It moves the bid to the front of the next robot batch.
+- *Robot 2 picked it up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
+- *Waits on you.* shows on a bid set **Beside me** once the robot has found its fixtures. Press **Check them to see them**. The bid opens on Counts, where the check is.
+- *Blind. Sealed at 9:40 AM.* means the robot has its number. Nobody sees that number until you send.
+- *Scored.* means you sent the bid and the robot's number was scored against yours. The line says how far off it was. Press **See it beside yours** to compare counts and pricing.
+- *No robot can start. The robots bid plumbing only for now.* shows on a bid of another trade.
+- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in** to put it back.
 
-You tap the small **?** beside the **Bid #** header for the full key. On a phone it sits beside the trade chip in the pill row. The key includes the A to X grades a sent or decided bid wears.
+Why can't you see the robot's number? The robot bids in secret and seals its price in an envelope. The envelope opens when you send. Close enough often enough earns it first drafts, the first pass at our bids.
+
+A sent or decided bid has no line. It wears a small robot mark beside its number, with a letter from A to X. Press the mark to read the grade.
 
 ## See where the robot is
 
-The robot icon is a ring of seven segments, one per step. The steps are picked up, plans filed, reading the sheets, counting, pricing, sealed, and questions for you. A segment fills when the robot passes that step. The segment it is on fills by the sheets it has read. So a glance says third of seven. You hover the icon and it says the step in words, with when the robot last spoke.
+Under the words, a bar of five parts shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number, left to right. A green part is done. A blue part is the step the robot is on now. An amber part is done and waits on your check. A grey part is not reached yet.
 
-You tap the icon for the sheet. The sheet draws the same seven steps as a bar. The lit step says what is inside it, like 12 of 31 sheets. Under the bar it says when the robot last spoke and which Mac it spoke from. Once ten runs have finished, it also says how long most bids take.
+You press the words for the sheet. The sheet draws the robot's seven steps as a bar. The lit step says what is inside it, like 12 of 31 sheets. Under the bar it says when the robot last spoke and which Mac it spoke from. Once ten runs have finished, it also says how long most bids take.
 
 You press {{button:blue|Read the run}} to see every signal the robot sent on this bid, oldest first. You press {{button:gray|Leave this one to me}} to take the bid off the robots. The robot stops within five minutes and sets its copy aside.
 
-After that the card shows a dashed ring with the word *you* in it. The mark means the bid is left to you. No robot touches it. You tap the mark to open its sheet. You press {{button:blue|Let the robot back in}} to put the bid back. The next round may claim it again. The tick **Don’t let robots shadow this bid** on the bid form shows the same mark.
+After that the bid reads *Left to you. No robot is on this bid.* No robot touches it. You press **Let the robot back in** on the line to put the bid back. The next round may claim it again. You can also press the words to open its sheet, which has the same press. The tick **Don’t let robots shadow this bid** on the bid form gives the same line.
 
-A sent bid shows the ring too while a robot works on it. A round sometimes shadows a bid you already sent. You tap the icon to compare its counts and pricing with yours. The window says where the robot is. You press {{button:gray|Read the run}} there to see every signal the robot sent.
+A sent bid shows the line too while a robot works on it. A round sometimes shadows a bid you already sent. You press the words to compare its counts and pricing with yours. The window says where the robot is. You press {{button:gray|Read the run}} there to see every signal the robot sent.
 
 The first time you open the sheet, a short note says what the robot touches. The robot reads the plans and works on its own copy of the bid. It never edits your bid. It never sends anything to anyone. Its number stays sealed until you send yours.
 
-If no robot has spoken on a bid for ten minutes, the ring turns amber. The sheet says the robot went quiet and when. Another round picks the bid up within ten minutes. You do not need to do anything.
+If no robot has spoken on a bid for ten minutes, the line turns amber. It reads *The robot went quiet. Another round picks it up within ten minutes.* You do not need to do anything.
 
 ## Ask for it sooner
 

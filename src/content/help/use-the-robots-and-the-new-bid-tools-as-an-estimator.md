@@ -2,7 +2,7 @@
 title: use the robots and the new bid tools as an estimator
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator
-keywords: estimator, robot, robots, twin, shadow, ring, plans, plans button, ask the robot, rfi, needs you, dashboard, rounds, pricing robot, messages, answer all, waiting on them, nudge, went out, delivered, search, call, log a call, book a visit, start an estimate, mine, new tools, what changed, two minutes
+keywords: estimator, robot, robots, twin, shadow, robot line, bar, plans, plans button, ask the robot, rfi, needs you, dashboard, rounds, pricing robot, messages, answer all, waiting on them, nudge, went out, delivered, search, call, log a call, book a visit, start an estimate, mine, new tools, what changed, two minutes
 ---
 Robots count. You decide. Six new tools landed on your bids and your Messages page this week. None of them need you to run anything. Here is what each one does, in one line, and the button to press. Two minutes to read.
 
@@ -10,19 +10,19 @@ Robots count. You decide. Six new tools landed on your bids and your Messages pa
 
 :::cards
 
-:::card The ring on the Bid Board
+:::card The robot's line on the Bid Board
 
-The robot icon is a ring of seven segments. It fills as the robot works your bid.
+Each live bid says its robot in one line of words. A bar of five parts under it fills as the robot works your bid.
 
 :::tryit
 
-Hover for the step. Tap for the sheet.
+Read the line for the step. Press the words for the sheet.
 
 :::
 
 :::fold If you want the details
 
-The sheet draws the same seven steps as a bar, with the last word and the Mac it came from. Press {{button:blue|Read the run}} to see every signal the robot sent. Press {{button:gray|Leave this one to me}} to take the bid off the robots within five minutes. A ring that goes quiet for ten minutes turns amber.
+The sheet draws the robot's seven steps as a bar, with the last word and the Mac it came from. Press {{button:blue|Read the run}} to see every signal the robot sent. Press {{button:gray|Leave this one to me}} to take the bid off the robots within five minutes. A line that goes quiet for ten minutes turns amber.
 
 :::
 
@@ -76,7 +76,7 @@ Press it. Share the folder or attach the PDF.
 
 :::fold If you want the details
 
-The robot goes again on the next round. The same card says when a robot's answer to your question is there. Progress itself never lands on the Dashboard. The bid's own ring and sheet carry that.
+The robot goes again on the next round. The same card says when a robot's answer to your question is there. Progress itself never lands on the Dashboard. The bid's own line and sheet carry that.
 
 :::
 
@@ -120,21 +120,13 @@ Each card shows the person, their last words, their job and the reply box with t
 
 :::
 
-## Tap the ring
-
-Each tap is one step of the robot's work. Seven taps is a sealed number.
-
-:::ring
-
-:::
-
 ## A day with the robots
 
 :::steps
 
 1. Morning. You file the plans on a bid. Within minutes the Plans button answers questions about the set.
-2. Mid-morning. The ring on the Bid Board starts to fill. The robot is reading the sheets.
-3. Lunch. The ring is full. The robot's number is sealed. You never saw it, and that is the point.
+2. Mid-morning. The bid's line on the Bid Board says a robot picked it up. The robot is reading the sheets.
+3. Lunch. The line says *Sealed*. The robot's number is sealed. You never saw it, and that is the point.
 4. Afternoon. You press Ask the robot to look about a note the schedule skips. Your Dashboard says when the answer is there.
 5. Send. The robot's number opens beside yours. You read the six biggest differences and send.
 
