@@ -2134,7 +2134,6 @@ export default function Bids() {
             onOpenGrade: setRobotGradeBid,
             // v2.5751: the left-to-you mark's tap.
             onOpenLeft: setRobotLeftBid,
-            onLetBackIn: (bid) => { void robot.letRobotBackIn(bid) },
           }}
         />
       )}

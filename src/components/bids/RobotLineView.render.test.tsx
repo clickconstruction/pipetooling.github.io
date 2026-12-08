@@ -58,6 +58,21 @@ describe('RobotLineView', () => {
     expect(screen.queryByRole('button', { name: 'Check them to see them' })).toBeNull()
   })
 
+  it('on a phone each press is a thumb tall and the press in the line has its own row (finding 1052)', () => {
+    render(<RobotLineView line={waits} onOpen={() => {}} onPress={() => {}} thumb />)
+    const words = screen.getByTitle('Open the robot’s sheet')
+    const press = screen.getByRole('button', { name: 'Check them to see them' })
+    expect(words.style.minHeight).toBe('44px')
+    expect(press.style.minHeight).toBe('44px')
+    expect(press.style.flex).toBe('0 0 100%')
+  })
+
+  it('at a desk the presses keep the line’s own height', () => {
+    render(<RobotLineView line={waits} onOpen={() => {}} onPress={() => {}} />)
+    expect(screen.getByTitle('Open the robot’s sheet').style.minHeight).toBe('')
+    expect(screen.getByRole('button', { name: 'Check them to see them' }).style.minHeight).toBe('')
+  })
+
   it('says the bar in words', () => {
     expect(robotLineBarWords(['done', 'waiting', 'now', 'todo', 'todo'])).toBe(
       'Plans: Done. Counts: Done, and waiting on your check. Takeoff: The robot is on this step now. Pricing: Not reached yet. The number: Not reached yet.',

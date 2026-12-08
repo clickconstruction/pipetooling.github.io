@@ -14,6 +14,7 @@ import {
   type RobotLinePressKey,
   type RobotLineTone,
 } from '../../lib/bids/robotLine'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { ROBOT_ICON_PATH } from './RobotGlyph'
 
@@ -62,12 +63,15 @@ export function RobotLineView({
   line,
   onOpen,
   onPress,
+  thumb = false,
 }: {
   line: RobotLine
   /** A press on the words opens the robot's sheet, as a press on the mark did. */
   onOpen?: () => void
   /** The press in the line. Left out, the line shows no press. */
   onPress?: (key: RobotLinePressKey) => void
+  /** On a phone: each press is a thumb tall and on its own row, so one is never under the other (finding 1052). */
+  thumb?: boolean
 }) {
   const words = (
     <>
@@ -85,11 +89,13 @@ export function RobotLineView({
     </>
   )
   const press = line.press
+  const wordsThumb: CSSProperties = thumb ? { display: 'block', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
+  const pressThumb: CSSProperties = thumb ? { display: 'flex', alignItems: 'center', flex: '0 0 100%', minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
   return (
     <div data-robot-line data-robot-group={line.group} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.78rem', lineHeight: 1.35, minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '0.4rem', minWidth: 0 }}>
         {onOpen ? (
-          <button type="button" onClick={onOpen} title="Open the robot’s sheet" style={WORDS_BUTTON}>
+          <button type="button" onClick={onOpen} title="Open the robot’s sheet" style={{ ...WORDS_BUTTON, ...wordsThumb }}>
             {words}
           </button>
         ) : (
@@ -99,7 +105,7 @@ export function RobotLineView({
           <button
             type="button"
             onClick={() => onPress(press.key)}
-            style={{ ...WORDS_BUTTON, color: 'var(--text-link)', textDecoration: 'underline', fontWeight: 600 }}
+            style={{ ...WORDS_BUTTON, color: 'var(--text-link)', textDecoration: 'underline', fontWeight: 600, ...pressThumb }}
           >
             {press.label}
           </button>
