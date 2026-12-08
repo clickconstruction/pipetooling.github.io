@@ -3,6 +3,7 @@
  * People → Contracts, Assign packets, a packet's ⋯, **Unassign** (finding 1000 of run 26's walk): the press clears
  * the copies nobody used and leaves a form that is out for signature, and it says the paper stayed. Before, a form
  * that was out was deleted with nothing said, since a form holds no words, file or note until it is signed.
+ * Mend M3: a never-sent copy of words the packet made goes too, behind a window that names it.
  * Every name is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -66,7 +67,7 @@ const TABLE_ROWS: Record<string, unknown[]> = {
     paper({ id: 'd-out', document_name: 'Direct deposit form', status: 'sent', sent_at: '2026-12-07T09:00:00Z', signer_last_viewed_at: '2026-12-07T09:05:00Z', form_template_id: 'f1', applied_contract_template_document_id: 'b1', contract_lineage_id: 'l1' }),
     // A form's copy nobody used.
     paper({ id: 'd-empty', document_name: 'Tool list', form_template_id: 'f2', applied_contract_template_document_id: 'b2', contract_lineage_id: 'l2' }),
-    // A paper of words always carries its words: it stays, as it did.
+    // A paper of words always carries its words. It stayed until mend M3. Now it goes, once the window is answered.
     paper({ id: 'd-words', document_name: 'Safety rules', signing_body_html: '<p>Words.</p>', applied_contract_template_document_id: 'b3', contract_lineage_id: 'l3' }),
   ],
   person_trade_companies: [],
@@ -93,8 +94,12 @@ vi.mock('../../lib/supabase', () => {
     }
     builder.maybeSingle = () => Promise.resolve({ data: null, error: null })
     builder.single = builder.maybeSingle
-    builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) =>
-      Promise.resolve({ data: rows, error: null, count: rows.length }).then(onFulfilled, onRejected)
+    builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) => {
+      // A delete answers with the rows it took: the one its id names.
+      const id = deleting?.filters.find(([m, column]) => m === 'eq' && column === 'id')?.[2]
+      const data = deleting ? rows.filter((r) => (r as { id?: unknown }).id === id) : rows
+      return Promise.resolve({ data, error: null, count: data.length }).then(onFulfilled, onRejected)
+    }
     return builder
   }
   return {
@@ -115,8 +120,21 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-describe('People → Contracts: Unassign keeps a paper that is out (finding 1000)', () => {
-  it('clears the copy nobody used, leaves the form that is out and the paper of words, and says what stayed', async () => {
+const NEVER_OUT = [
+  ['eq', 'status', 'unsent'],
+  ['is', 'sent_at', null],
+  ['is', 'signer_last_viewed_at', null],
+  ['is', 'form_values', null],
+]
+
+async function openUnassign() {
+  const dialog = await screen.findByRole('dialog')
+  fireEvent.click(await within(dialog).findByRole('button', { name: 'More actions for New hire' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Unassign' }))
+}
+
+describe('People → Contracts: Unassign keeps a paper that is out (finding 1000) and asks before a paper of words goes (mend M3)', () => {
+  it('names the paper of words in a window, does nothing on Cancel, and on the press clears it with the empty copy', async () => {
     renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
     await screen.findByText('Pat Lee')
     await settle()
@@ -124,20 +142,25 @@ describe('People → Contracts: Unassign keeps a paper that is out (finding 1000
     await screen.findByRole('button', { name: /Assign packets/ })
     await settle()
     fireEvent.click(screen.getByRole('button', { name: /Assign packets/ }))
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'More actions for New hire' }))
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Unassign' }))
-    expect(await screen.findByText('Packet unassigned. 1 paper that is out for signature stays with them.')).toBeTruthy()
+
+    await openUnassign()
+    const ask = await screen.findByRole('alertdialog', { name: 'Unassign New hire from Pat Lee?' })
+    expect(within(ask).getByText(/1 paper that was never sent goes, with its words: Safety rules\./)).toBeTruthy()
+    expect(within(ask).getByText(/1 paper that is out for signature stays with them\./)).toBeTruthy()
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
+    await settle()
+    // Cancel unassigns nothing.
+    expect(io.deletes).toHaveLength(0)
+
+    await openUnassign()
+    fireEvent.click(await screen.findByRole('button', { name: 'Unassign and clear 1 paper' }))
+    expect(await screen.findByText('Packet unassigned. 1 paper that was never sent was cleared. 1 paper that is out for signature stays with them.')).toBeTruthy()
     await waitFor(() => expect(io.deletes.some((d) => d.table === 'person_contract_assignments')).toBe(true))
     const papersGone = io.deletes.filter((d) => d.table === 'person_contract_documents')
-    // One delete, of the empty copy alone, and it asks the database again that the paper never went out.
-    expect(papersGone).toHaveLength(1)
-    expect(papersGone[0]!.filters).toEqual([
-      ['eq', 'id', 'd-empty'],
-      ['eq', 'status', 'unsent'],
-      ['is', 'sent_at', null],
-      ['is', 'signer_last_viewed_at', null],
-      ['is', 'form_values', null],
+    // Two deletes: the empty copy and the paper of words. The form that is out is never asked for. Each asks the database again that the paper never went out.
+    expect(papersGone.map((d) => d.filters)).toEqual([
+      [['eq', 'id', 'd-empty'], ...NEVER_OUT],
+      [['eq', 'id', 'd-words'], ...NEVER_OUT],
     ])
   })
 })
