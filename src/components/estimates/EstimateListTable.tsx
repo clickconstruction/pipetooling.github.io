@@ -23,6 +23,9 @@ import { type EstimateOpenState } from '../../lib/estimateOpenState'
 import { type EstimateThreadNoteStats } from '../../hooks/useEstimateThreadNotes'
 import { useAuth } from '../../hooks/useAuth'
 import { MoneyText } from '../Money'
+import EstimateListFor from './EstimateListFor'
+import { estimateListFor, estimateListShowsFor } from '../../lib/estimates/estimateListFor'
+import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 
 /** Slim outline button for “Create job” in Estimates list Status column. */
 const estimateListCreateJobButtonStyle: CSSProperties = {
@@ -160,8 +163,11 @@ export function EstimateListTable({
   const { role: estimateListViewerRole } = useAuth()
   // The company's calendar day, for the good-through-passed chip (v2.6037); never the browser's.
   const todayYmd = todayYmdInAppTz()
+  // A change order's bid and job, as doors (#491). The column is drawn only when a row is a change order.
+  const prefixes = useLedgerPrefixMap()
+  const showFor = estimateListShowsFor(rows)
   const showStagesActivity = stagesThread != null
-  const threadColSpan = 6 + (showCustomerColumn ? 1 : 0)
+  const threadColSpan = 6 + (showCustomerColumn ? 1 : 0) + (showFor ? 1 : 0)
 
   const tdShellStyle: CSSProperties = {
     padding: '0.5rem',
@@ -329,6 +335,7 @@ export function EstimateListTable({
           {showCustomerColumn ? (
             <th style={{ padding: '0.5rem' }}>Customer</th>
           ) : null}
+          {showFor ? <th style={{ padding: '0.5rem' }}>For</th> : null}
           <th style={{ padding: '0.5rem' }}>Status</th>
           <th style={{ padding: '0.5rem' }}>Total</th>
           <th style={{ padding: '0.5rem' }}>Updated</th>
@@ -411,6 +418,11 @@ export function EstimateListTable({
                     }
                     return withBubble(inner)
                   })()}
+                </td>
+              ) : null}
+              {showFor ? (
+                <td style={{ padding: '0.5rem', minWidth: 0, maxWidth: '16rem' }}>
+                  <EstimateListFor value={estimateListFor(r, prefixes)} />
                 </td>
               ) : null}
               <td style={{ padding: '0.5rem' }}>
@@ -603,6 +615,8 @@ export function EstimateListCards({
   const { role: estimateListViewerRole } = useAuth()
   // The company's calendar day, for the good-through-passed chip (v2.6037); never the browser's.
   const todayYmd = todayYmdInAppTz()
+  // A change order's bid and job, as doors under the customer (#491).
+  const prefixes = useLedgerPrefixMap()
 
   // Dead-tap hint (v2.2289): tapping a card where nothing is clickable
   // flashes the card's real click zones (mockup-approved). Fires only on
@@ -957,6 +971,16 @@ export function EstimateListCards({
                     </Link>
                   </div>
                   {renderCustomerSection(r)}
+                  {(() => {
+                    const forValue = estimateListFor(r, prefixes)
+                    if (forValue.kind === 'none') return null
+                    return (
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem', minWidth: 0 }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-faint)', flexShrink: 0 }}>For</span>
+                        <EstimateListFor value={forValue} card />
+                      </div>
+                    )
+                  })()}
                 </div>
                 <div style={{ textAlign: 'right', flexShrink: 0, minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{r.status === 'draft' && estimateDraftMeaningfulLineCount(r.line_items_snapshot, isChangeOrderDocKind(r.doc_kind)) === 0 ? '—' : <><MoneyText text={formatMoney(r.total_cents)} /><span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>{estimateListOptionsSuffix(r)}</span></>}</div>

@@ -3,6 +3,7 @@ import { getCustomerDisplay, type CustomerRow } from '../customerContactDisplay'
 import { formatEstimateUpdatedRelativeCompact } from '../formatEstimateListUpdated'
 import { estimateDeclinedLabel, parseEstimateDeclineMetadata } from '../../../supabase/functions/_shared/estimateDecline'
 import { MAX_ESTIMATE_OPTIONS } from './estimateOptions'
+import type { EstimateListForBid, EstimateListForJob } from './estimateListFor'
 
 /**
  * What an estimate list row prints (pure): the customer line under the title, the two-line
@@ -12,11 +13,19 @@ import { MAX_ESTIMATE_OPTIONS } from './estimateOptions'
  * and cards can leave the page (the map's step 2) with their words already tested.
  */
 
-/** A list row as the Pipeline and the Estimates list load it: the estimate with its customer and, when linked, the job's number. */
+/**
+ * A list row as the Pipeline and the Estimates list load it: the estimate with its customer and, when
+ * linked, the job's number. The bid and the rest of the job ride along for the *For* column (#491).
+ */
 export type EstimateListRow = Tables<'estimates'> & {
   customers: Pick<CustomerRow, 'name' | 'address' | 'contact_info'> | null
-  jobs_ledger?: { hcp_number: string } | null
+  jobs_ledger?: ({ hcp_number: string } & Omit<EstimateListForJob, 'hcp_number'>) | null
+  bids?: EstimateListForBid | null
 }
+
+/** What the list asks for beside each estimate: its customer, its job and its bid. */
+export const ESTIMATE_LIST_SELECT =
+  '*, customers(name, address, contact_info), jobs_ledger(hcp_number, click_number, job_name, service_type_id), bids(id, bid_number, project_name, service_type_id)'
 
 /** The slice of `estimate_customer_events` the Pipeline loads for every sent / declined row (v2.2873). */
 export type EstimateListCustomerEvent = Pick<Tables<'estimate_customer_events'>, 'estimate_id' | 'event_type' | 'occurred_at' | 'client_ip' | 'metadata'>
