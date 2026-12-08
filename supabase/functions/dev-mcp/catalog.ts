@@ -2012,6 +2012,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "score_locked_shadows": [{"args":{"p_reference_bid_id?":"string"},"returns":"number"}],
   "scoreboard_permits": [{"args":{"p_cities":"string[]","p_since":"string"},"returns":"Json"}],
   "sealed_robot_copy_ids": [{"args":{},"returns":"string[]"}],
+  "sealed_robot_fixture_pull_ids": [{"args":{},"returns":"string[]"}],
   "search_bids_for_clock": [{"args":{"p_search_text?":"string","p_service_type_id?":"string","p_service_type_ids?":"string[]"},"returns":"{ address: string bid_number: string customer_name: string id: string project_name: string service_type_id: string service_type_name: string }[]"}],
   "search_estimates_for_nav": [{"args":{"search_text?":"string"},"returns":"{ customer_name: string estimate_number: number id: string subtitle: string title: string }[]"}],
   "search_file_index": [{"args":{"max_hits?":"number","words":"string"},"returns":"{ bid_id: string bid_number: string bytes: number click_number: string customer_id: string drive_file_id: string folder_kind: string hcp_number: string headline…"}],
