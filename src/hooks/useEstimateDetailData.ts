@@ -290,7 +290,7 @@ export function useEstimateDetailData({ routeSegment }: { routeSegment: string }
     try {
       let data: EstimateDetailRow | null = null
 
-      const detailSelect = '*, jobs_ledger(hcp_number)'
+      const detailSelect = '*, jobs_ledger!estimates_job_ledger_id_fkey(hcp_number)'
 
       if (isEstimateUuidSegment(routeSegment)) {
         const one = await withSupabaseRetry(
@@ -545,7 +545,7 @@ export function useEstimateDetailData({ routeSegment }: { routeSegment: string }
     let r: EstimateDetailRow | null
     try {
       const one = await withSupabaseRetry(
-        async () => await supabase.from('estimates').select('*, jobs_ledger(hcp_number)').eq('id', savedRowId).maybeSingle(),
+        async () => await supabase.from('estimates').select('*, jobs_ledger!estimates_job_ledger_id_fkey(hcp_number)').eq('id', savedRowId).maybeSingle(),
         'reload estimate after save',
       )
       r = (one ?? null) as EstimateDetailRow | null
