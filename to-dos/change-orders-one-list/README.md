@@ -12,7 +12,7 @@ summary: >
   PRs, six of which owe nothing on prod.
 next: PR 1, the kernel `contractChangeOrders` with its read and tests, and the list above the form on Bids → Change Order.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
-blocker: Nothing. The eight calls are answered.
+blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
 
 # Change orders: one record, one list, drawn in every place
@@ -110,10 +110,10 @@ Asked by the owner on 2026-12-08, after the picks:
 
 **Decided: nothing in this train takes it away.** The Bids form keeps **Copy** and **Copy & open Google Doc** exactly as they are (`BidChangeOrderTab.tsx`, the document from `buildChangeOrderHtml`, the template picked by the bid's service type). The mock-up draws both presses on the proposed screen.
 
-**What is thin today, and the pick for it (the owner's word on these two is not in yet):**
+**What is thin today, and what was decided for it (the owner's word the same day: *Yes, both*):**
 
-- The copy is offered only while the words are in the form. **Create draft** empties the form, and the draft's page in Estimates has no Google Doc press. So a change order that is already a draft, sent or signed cannot be copied out again. *Pick: every row of the list, and the change order's page in Estimates, offer the same **Copy & open Google Doc**, built from the saved change order.* Estimates already holds a builder with the same layout (`buildEstimateChangeOrderDocHtml`, `src/lib/estimateChangeOrder.ts`). Cost: part of PRs 1 and 2, nothing on prod.
-- The finished Google Doc lives only in Drive. Nothing on the change order points at it. *Pick: the link to the final copy is kept on the change order, in the attached-document field the estimate page already has (`customer_attachment_url`, `EstimateSupportingDocumentFieldset.tsx`), and the row shows **Final copy** as a door.* Cost: one press in PR 2, nothing on prod.
+- The copy is offered only while the words are in the form. **Create draft** empties the form, and the draft's page in Estimates has no Google Doc press. So a change order that is already a draft, sent or signed cannot be copied out again. *Decided: every row of the list, and the change order's page in Estimates, offer the same **Copy & open Google Doc**, built from the saved change order.* Estimates already holds a builder with the same layout (`buildEstimateChangeOrderDocHtml`, `src/lib/estimateChangeOrder.ts`). Cost: part of PRs 1 and 2, nothing on prod.
+- The finished Google Doc lives only in Drive. Nothing on the change order points at it. *Decided: the link to the final copy is kept on the change order, in the attached-document field the estimate page already has (`customer_attachment_url`, `EstimateSupportingDocumentFieldset.tsx`), and the row shows **Final copy** as a door.* Cost: one press in PR 2, nothing on prod.
 
 One rule either way: **the app's lines are the money of record.** The Google Doc is the letter. A figure changed in the Doc and not in the app is not what the customer signs on the accept page, so the row's copy is always built from the saved lines.
 
@@ -124,7 +124,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | # | What | Owes on prod |
 |---|---|---|
 | 1 | The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
-| 2 | **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum | nothing |
+| 2 | **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
 | 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
 | 4 | **The job window:** the money line and the Change orders fold | nothing |
 | 5 | **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
