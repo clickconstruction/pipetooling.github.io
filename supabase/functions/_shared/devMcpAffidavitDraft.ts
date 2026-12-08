@@ -47,13 +47,16 @@ export function isAffidavitDraftVerb(name: string): name is AffidavitDraftVerb {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /**
- * How far ahead the seat asks the desk's reader to look. The desk itself looks thirty days ahead
- * (`LIEN_DESK_LEAD_DAYS`), so a paper drafted here for a later window shows on the desk once its filing day is
- * within thirty days.
+ * How far ahead the seat asks the desk's reader to look. The desk lists a paper nobody started only thirty days
+ * ahead (`LIEN_DESK_LEAD_DAYS`). A draft is a started paper, and since v2.7261 the desk keeps a started paper
+ * listed whatever its day, as far as its own read goes (`LIEN_DESK_STARTED_READ_DAYS`). So a paper drafted here
+ * shows on the desk at once, unless its filing day is further out than that read.
  */
 export const AFFIDAVIT_DRAFT_WINDOW_DAYS = 400
-/** The desk's own lead, said in the plan when the window is further out than the desk shows. */
+/** The desk's own lead for a paper nobody started, said in the plan when the window is further out than that. */
 export const AFFIDAVIT_DESK_LEAD_DAYS = 30
+/** How far ahead the desk reads for a started paper (`LIEN_DESK_STARTED_READ_DAYS` in lienDeskStarted.ts, v2.7261); the test holds the two together. */
+export const AFFIDAVIT_DESK_STARTED_DAYS = 180
 
 export type Json = Record<string, unknown>
 const obj = (v: unknown): Json | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : null)
@@ -259,7 +262,10 @@ export function affidavitDraftDryRun(p: AffidavitDraftPayload, world: AffidavitD
   // The last work month's own notice still due and not recorded (punch list #353, part 2): the pane's line, said here too. A line, not a hold.
   const noticeDue = lienLastMonthNoticeDue({ isSub: entry.isSub, lastMonth: entry.lastMonth, propertyKind: entry.propertyKind, filings: world.filings, todayYmd })
   const claim = cents(claimed.claim)
-  const beyondDesk = entry.daysLeft > AFFIDAVIT_DESK_LEAD_DAYS
+  // Finding 1021: the plan said a draft further out than the desk's lead shows there only near its day. Untrue since
+  // v2.7261: a draft is a started paper, and the desk lists one at once, as far ahead as its own read goes.
+  const beyondLead = entry.daysLeft > AFFIDAVIT_DESK_LEAD_DAYS
+  const beyondDesk = entry.daysLeft > AFFIDAVIT_DESK_STARTED_DAYS
   // A job with no approved hours is dated from its bill when it has one (v2.7224), else from the day it was made.
   // The stand-in month a person confirmed on the Lien desk (v2.7280): the plan names the check, as the pane, the Lien window and the help sheet do.
   const monthChecked = lienMonthCheckedFor({ source: lienStandInSourceOf(entry.lastMonthFromCreation, entry.lastMonthFromBill), month: entry.lastMonth, check: parseLienMonthCheck(job) })
@@ -300,7 +306,11 @@ export function affidavitDraftDryRun(p: AffidavitDraftPayload, world: AffidavitD
       drafted_by: who.userId,
       says: `${label}: an affidavit draft for ${usd(claim)}, last work month ${workMonthLabel(entry.lastMonth)}, to file by ${entry.deadline}.${entry.isSub ? ` The paper would name ${monthsWords || 'no month'} and cite notice to the owner by ${noticeWords || 'nothing on record'}.` : ''}`,
       the_paper_is_drawn_live: 'The desk draws the paper from the job’s records each time it is opened, so these are today’s readings. The draft keeps the month and the claim.',
-      ...(beyondDesk ? { not_on_the_desk_yet: `The desk looks ${AFFIDAVIT_DESK_LEAD_DAYS} days ahead and this paper is due in ${entry.daysLeft}. The draft shows under Affidavits once its day is within ${AFFIDAVIT_DESK_LEAD_DAYS} days; the job’s Lien window shows it now.` } : {}),
+      ...(beyondDesk
+        ? { not_on_the_desk_yet: `The desk reads ${AFFIDAVIT_DESK_STARTED_DAYS} days ahead for a started paper and this one is due in ${entry.daysLeft}. The draft shows under Affidavits once its day is within ${AFFIDAVIT_DESK_STARTED_DAYS} days; the job’s Lien window shows it now.` }
+        : beyondLead
+          ? { on_the_desk_once_drafted: `This paper is due in ${entry.daysLeft} days, past the ${AFFIDAVIT_DESK_LEAD_DAYS} the desk lists for a paper nobody started. A draft is a started paper, so it shows under Affidavits at once, and in the job’s Lien window.` }
+          : {}),
       not_done: NOT_DONE,
     },
   }
