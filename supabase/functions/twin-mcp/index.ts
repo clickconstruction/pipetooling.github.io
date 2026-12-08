@@ -624,7 +624,7 @@ const TOOLS = [
   {
     name: 'put_fixtures',
     description:
-      "STG-5b (v1.9.0, punch list #221, Robot fixtures PR 1): the fixtures you found, written down once after paste_counts and before lock_shadow (right after it is fine when you missed it) so the estimator's window can offer them row by row — one entry per fixture tag: tag, the name you priced it as (book_entry, a 🤖 Robot Default entry; unit_price fills from the book when you leave it out), the schedule row (description, manufacturer, model, connections), count and unit, per_sheet [{sheet, page, count, pins: [{x, y}] 0..1 of the page}], backing [{kind: schedule|note|legend|callout, sheet, page, text, flags: []}] — every line of plan text that names the tag, with its flag (exclusion, scope, by_others, existing, coordination) — scope_flag ('by_others' | 'existing' | 'alternate' when the plans give the fixture away), confidence 0..1, agreement ('agree' | 'conflict' | 'unverifiable': schedule vs drawn vs riser), remark (one sentence in your words), ct_pin_ids. Lands under the HUMAN bid your shell is paired to; replaces your earlier write unless a person has taken or set aside a row of it (then this is a later read). At most 400 fixtures. Never a total on the ledger line.",
+      "STG-5b (v1.9.0, punch list #221, Robot fixtures PR 1): the fixtures you found, written down once after paste_counts and before lock_shadow (right after it is fine when you missed it) so the estimator's window can offer them row by row — one entry per fixture tag: tag, the name you priced it as (book_entry, a 🤖 Robot Default entry; unit_price fills from the book when you leave it out), the schedule row (description, manufacturer, model, connections), count and unit, per_sheet [{sheet, page, count, pins: [{x, y}] 0..1 of the page}], backing [{kind: schedule|note|legend|callout, sheet, page, text, flags: []}] — every line of plan text that names the tag, with its flag (exclusion, scope, by_others, existing, coordination) — scope_flag ('by_others' | 'existing' | 'alternate' when the plans give the fixture away), confidence 0..1, agreement ('agree' | 'conflict' | 'unverifiable': schedule vs drawn vs riser), remark (one sentence in your words), ct_pin_ids. Lands under the HUMAN bid your shell is paired to; replaces your earlier write unless a person has taken or set aside a row of it (then this is a later read). At most 400 fixtures. Never a total on the ledger line. Since v1.12.1 (punch list #468, step 2): once the estimator has opened her check of a read on the bid, that read is the record of the step. A later call saves nothing and answers saved: false with kept_earlier_read: true, and the run goes on to its lock.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -3588,6 +3588,17 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       if (bad.length) return textContent(`put_fixtures: every fixture needs tag + name (rows ${bad.join(', ')})`, true)
       const dupes = rows.filter((r) => { const k = r.tag!.toLowerCase(); if (seen.has(k)) return true; seen.add(k); return false }).map((r) => r.tag)
       if (dupes.length) return textContent(`put_fixtures: one entry per tag — repeated: ${dupes.join(', ')}`, true)
+      // A read the estimator has opened her check on is the step's record (punch list #468, step 2): her answers
+      // are on its rows, so it is kept and nothing is written beside it, whichever shell put it.
+      const { data: checking } = await admin.from('bid_fixture_pulls').select('id, check_opened_at').eq('bid_id', targetBidId).not('check_opened_at', 'is', null).order('read_at', { ascending: false }).limit(1)
+      const kept = ((checking ?? []) as Array<{ id: string; check_opened_at: string | null }>)[0]
+      if (kept) {
+        return textContent(JSON.stringify({
+          ok: true, bid: `b${shell.bid_number}`, pull_id: kept.id, saved: false, kept_earlier_read: true,
+          why: 'The estimator opened her check of the fixtures put before. That read is the record of this step, so this one was not saved.',
+          next: 'add_bid_note [STG-3..5 + LOCK], then lock_shadow',
+        }))
+      }
       // The shell's earlier write is replaced unless a person touched it; then this is a later read.
       const { data: earlier } = await admin.from('bid_fixture_pulls').select('id').eq('shell_bid_id', shell.id)
       let replaced = 0
@@ -4123,7 +4134,7 @@ async function handleRpc(req: Request, msg: { jsonrpc?: string; id?: unknown; me
       return rpcResult(id, {
         protocolVersion: version,
         capabilities: { tools: {} },
-        serverInfo: { name: 'pipetooling-twin-mcp', version: '1.12.0' },
+        serverInfo: { name: 'pipetooling-twin-mcp', version: '1.12.1' },
         instructions:
           "PipeTooling digital-twin seat (estimator-only). Call get_brief first, then get_directory; mint_session gives you a signed-in browser link to the real apps — PipeTooling by default, CountTooling (the PDF-takeoff tool) with app: 'counttooling'. The work happens there. Every call needs your per-twin token (X-Twin-Token or Bearer).",
       })

@@ -215,6 +215,7 @@
     "test:pg:schedule-bid-days": "bash scripts/pgtest-schedule-bid-days.sh",
     "test:pg:bid-hours": "bash scripts/pgtest-bid-hours.sh",
     "test:pg:robot-copy-seal": "bash scripts/pgtest-robot-copy-seal.sh",
+    "test:pg:robot-fixtures-check": "bash scripts/pgtest-robot-fixtures-check.sh",
     "test:pg:schedule-reads-gate": "bash scripts/pgtest-schedule-reads-gate.sh",
     "test:pg:walk-kit": "bash scripts/pgtest-walk-kit.sh",
     "test:pg:bed-apply": "bash scripts/pgtest-bed-apply.sh",
