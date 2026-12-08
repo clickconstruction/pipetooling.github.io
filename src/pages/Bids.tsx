@@ -78,7 +78,7 @@ import { RobotCheckedInLine } from '../components/bids/RobotCheckedInLine'
 import { BidPlansButton, BidPlansPanel } from '../components/bids/BidPlansPanel'
 
 /** The lenses under the one 🤖 Robots tab (v2.2527); `robot-shadows` is a redirect alias, `robot-queue` / `robot-console` are dev-only. */
-import { setBidWindowInFront } from '../lib/bids/bidInFront'
+import { bidOpenOnBidsPage, setBidWindowInFront } from '../lib/bids/bidInFront'
 import { bidsClosedWords, bidsTabOpenFor, canOpenBids, isFollowupLens, isRobotLens, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { followupLensCaption, followupLenses, followupNeedsReasonChipShows, robotLensBarShows, robotLensCaption, robotLenses } from '../lib/bids/bidsLenses'
@@ -336,12 +336,8 @@ export default function Bids() {
   // Bid Date Sent: the field, the checklist a new date needs, the note typed with it (hooks/useBidDateSentAttestation).
   // A bid open in the Bid window is the bid in front (#469, call W1): the window keeps no bid in the address, so the
   // page says so, and the bids of the day count the time. Shut, or the page gone, it says nothing.
+  // The page's word to the beat is said below, once the tabs' own bids are declared (finding 1034).
   const bidWindowBidId = bidFormOpen ? (editingBid?.id ?? null) : null
-  useEffect(() => {
-    if (!bidWindowBidId) return
-    setBidWindowInFront({ bidId: bidWindowBidId, tab: activeTab })
-    return () => setBidWindowInFront(null)
-  }, [bidWindowBidId, activeTab])
   const attestation = useBidDateSentAttestation({ serverBidDateSent: editingBid?.bid_date_sent ?? null, userId: authUser?.id ?? null })
   const bidDateSent = attestation.bidDateSent
 
@@ -576,6 +572,20 @@ export default function Bids() {
 
   // Pricing tab
   const [selectedBidForPricing, setSelectedBidForPricing] = useState<BidWithBuilder | null>(null)
+  // The bid in front, said to the beat (#469 call W1, finding 1034): the Bid window's bid, else the bid open on the
+  // tab in front. A press on a tab drops the bid from the address and the bid stays open, so the address alone lost
+  // the time on Takeoffs and Labor. No bid open, or the page gone, and it says nothing.
+  const bidPageFront = bidOpenOnBidsPage({
+    windowBidId: bidWindowBidId,
+    activeTab,
+    onTab: { counts: selectedBidForCounts?.id, takeoffs: selectedBidForTakeoff?.id, labor: selectedBidForCostEstimate?.id, pricing: selectedBidForPricing?.id },
+  })
+  const bidPageFrontId = bidPageFront?.bidId ?? null
+  useEffect(() => {
+    if (!bidPageFrontId) return
+    setBidWindowInFront({ bidId: bidPageFrontId, tab: activeTab })
+    return () => setBidWindowInFront(null)
+  }, [bidPageFrontId, activeTab])
   // Robot rounds PR 6 (v2.5736): the bid the active detail tab holds — the Plans panel opens on it.
   const plansBid: BidWithBuilder | null =
     activeTab === 'counts' || activeTab === 'takeoffs' || activeTab === 'labor'
