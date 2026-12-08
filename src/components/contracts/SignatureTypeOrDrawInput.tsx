@@ -42,6 +42,8 @@ export type SignatureTypeOrDrawInputProps = {
   lang?: SignatureFormLang
   /** v2.4274: the switch is hidden — the form allows this one mode only. */
   lockMode?: SignatureMode
+  /** The typed line's date keeps a line of its own, at the right edge (the signing page, v2.9539). */
+  dateOnOwnLine?: boolean
 }
 
 export const SIGNATURE_NAME_PLACEHOLDER = 'Your full legal name'
@@ -74,7 +76,7 @@ const segmentBtnStyle = (active: boolean): CSSProperties => ({
 
 export const SignatureTypeOrDrawInput = forwardRef<SignatureTypeOrDrawHandle, SignatureTypeOrDrawInputProps>(
   function SignatureTypeOrDrawInput(
-    { mode, onModeChange, printedName, placeholderName = SIGNATURE_NAME_PLACEHOLDER, disabled = false, align = 'center', maxWidth = CANVAS_W, lang = 'en', lockMode },
+    { mode, onModeChange, printedName, placeholderName = SIGNATURE_NAME_PLACEHOLDER, disabled = false, align = 'center', maxWidth = CANVAS_W, lang = 'en', lockMode, dateOnOwnLine = false },
     ref,
   ) {
     const s = signatureFormStrings(lang)
@@ -170,6 +172,7 @@ export const SignatureTypeOrDrawInput = forwardRef<SignatureTypeOrDrawHandle, Si
               placeholderName={placeholderName}
               previewDate={new Date()}
               nameMutedOverride={!printedName.trim()}
+              dateOnOwnLine={dateOnOwnLine}
               ariaHidden
             />
           </div>

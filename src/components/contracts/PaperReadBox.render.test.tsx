@@ -30,6 +30,32 @@ describe('PaperReadBox: the paper over the whole window (v2.9279)', () => {
     expect(screen.getByTestId('paper-paper').style.maxHeight).toBe('420px')
   })
 
+  it('draws Full screen as the icon alone in the box\'s corner, on no row of its own (finding 1046)', () => {
+    mount()
+    const press = screen.getByRole('button', { name: 'Full screen' })
+    // The icon alone: no words drawn, and the name is kept for a screen reader and a pointer.
+    expect(press.textContent).toBe('')
+    expect(press.getAttribute('aria-label')).toBe('Full screen')
+    expect(press.getAttribute('title')).toBe('Full screen')
+    expect(press.querySelector('svg')).not.toBeNull()
+    // Over the box's top right corner, a fingertip's square, so it takes no room of its own over the box.
+    expect([press.style.position, press.style.top, press.style.right]).toEqual(['absolute', '0px', '0px'])
+    expect([press.style.width, press.style.height]).toEqual(['44px', '44px'])
+    const wrap = screen.getByTestId('paper')
+    expect(wrap.style.position).toBe('relative')
+    // Nothing stands between the wrap's top and the paper's box but the floating press.
+    expect(Array.from(wrap.children)).toEqual([press, screen.getByTestId('paper-window')])
+    // The icon stands on a surface of its own, from the theme.
+    expect((press.firstElementChild as HTMLElement).style.background).toBe('var(--surface)')
+    // The words keep room for it at their top right, and give the room back in the full window.
+    const room = screen.getByTestId('paper-open-room')
+    expect(room.style.float).toBe('right')
+    expect(screen.getByTestId('paper-paper').firstElementChild).toBe(room)
+    fireEvent.click(press)
+    expect(screen.queryByTestId('paper-open-room')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Back to signing' })).toHaveLength(2)
+  })
+
   it('Full screen opens the same paper over the whole window, named for the paper', () => {
     mount()
     const words = screen.getByTestId('words')

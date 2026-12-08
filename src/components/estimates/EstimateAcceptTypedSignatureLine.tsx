@@ -13,6 +13,11 @@ export type EstimateAcceptTypedSignatureLineProps = {
   ariaHidden?: boolean
   /** When set, drives name color instead of !printedName.trim() (e.g. readOnly modal placeholder). */
   nameMutedOverride?: boolean
+  /**
+   * The date keeps a line of its own under the name, at the right edge (the signing page, v2.9539). Left out, the
+   * date stands beside the name where the two fit and wraps under it, at the left, where they do not.
+   */
+  dateOnOwnLine?: boolean
 }
 
 function resolvedDateLine(
@@ -36,6 +41,7 @@ export function EstimateAcceptTypedSignatureLine({
   previewDate,
   ariaHidden = false,
   nameMutedOverride,
+  dateOnOwnLine = false,
 }: EstimateAcceptTypedSignatureLineProps) {
   const trimmed = printedName.trim()
   const displayName = trimmed || placeholderName
@@ -77,12 +83,14 @@ export function EstimateAcceptTypedSignatureLine({
           {displayName}
         </div>
         <div
+          data-signature-date={dateOnOwnLine ? 'own-line' : 'beside'}
           style={{
             fontFamily: ESTIMATE_ACCEPT_SIGNATURE_FONT,
             fontSize: '1.2rem',
             lineHeight: 1.3,
             color: 'var(--text-700)',
-            flexShrink: 0,
+            // A line of its own: as wide as the block, so it never stands beside the name, and its words end at the right.
+            ...(dateOnOwnLine ? { flex: '0 0 100%' } : { flexShrink: 0 }),
             textAlign: 'right',
           }}
         >

@@ -1,7 +1,9 @@
 /**
- * The box a signer reads a paper in, with **Full screen** over it (v2.9279). The box is the page's own: half a screen
- * tall, scrolling. The press opens the same box over the whole window, and **Back to signing**, at its head and at
- * its foot, or Escape, puts it back. The words, the place kept both ways and Tab's wrap are `paperFullWindow.ts`.
+ * The box a signer reads a paper in, with **Full screen** in its top right corner (v2.9279, the corner since v2.9539).
+ * The box is the page's own: half a screen tall, scrolling. The press is the icon alone, named **Full screen**, over
+ * the box and inside its border, so it takes no row of its own. It opens the same box over the whole window, and
+ * **Back to signing**, at its head and at its foot, or Escape, puts it back. The words, the place kept both ways and
+ * Tab's wrap are `paperFullWindow.ts`.
  *
  * It is one box that changes its shape, never a second copy of the paper, so what the signer reads in the window is
  * the paper they sign. The page is pinned light, and the window stands inside the page, so it is light too.
@@ -33,6 +35,39 @@ const openPress: CSSProperties = {
   fontWeight: 600,
   cursor: 'pointer',
 }
+/** The corner press: a fingertip's square with nothing drawn, over the box's top right corner. */
+const cornerPress: CSSProperties = {
+  position: 'absolute',
+  top: 0,
+  zIndex: 1,
+  display: 'grid',
+  placeItems: 'center',
+  width: PRESS_MIN_HEIGHT,
+  height: PRESS_MIN_HEIGHT,
+  padding: 0,
+  border: 'none',
+  background: 'transparent',
+  color: 'var(--text-700)',
+  cursor: 'pointer',
+}
+/** What the corner press draws: the icon on a surface of its own, so it reads over the paper's words as they scroll. */
+const CORNER_FACE = 34
+const cornerFace: CSSProperties = {
+  display: 'grid',
+  placeItems: 'center',
+  width: CORNER_FACE,
+  height: CORNER_FACE,
+  border: '1px solid var(--border-strong)',
+  borderRadius: 8,
+  background: 'var(--surface)',
+  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)',
+}
+/**
+ * Room for the corner press at the top of the paper's words, so the first lines end before it and never run under
+ * it. The face ends 39px from the box's outer corner. The box's border is 1px and its padding 1rem, and the words
+ * keep 6px clear beside the face and 2px under it.
+ */
+const cornerRoom: CSSProperties = { float: 'right', width: 'calc(44px - 1rem)', height: 'calc(40px - 1rem)' }
 const fullWindow: CSSProperties = {
   position: 'fixed',
   inset: 0,
@@ -96,6 +131,8 @@ export function PaperReadBox({
   /** The reader's place, read just before the box changes its shape. */
   const place = useRef(0)
   const turned = useRef(false)
+  /** The width of the box's own scrollbar, where a browser draws one inside the box: the press stands clear of it. */
+  const [bar, setBar] = useState(0)
   const w = PAPER_FULL_WINDOW_WORDS[lang]
 
   const turn = useCallback((next: boolean) => {
@@ -117,6 +154,15 @@ export function PaperReadBox({
     ;(full ? back.current : open.current)?.focus()
   }, [full])
 
+  // A scrollbar a browser draws inside the box (a desk, never a phone) keeps its top: the press moves left of it.
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el || full) return
+    const cs = window.getComputedStyle(el)
+    const wide = el.offsetWidth - el.clientWidth - (parseFloat(cs.borderLeftWidth) || 0) - (parseFloat(cs.borderRightWidth) || 0)
+    setBar(wide > 0 ? wide : 0)
+  }, [full, children])
+
   useEffect(() => {
     if (!full) return
     const onKey = (e: KeyboardEvent) => {
@@ -137,13 +183,12 @@ export function PaperReadBox({
   }, [full, turn])
 
   return (
-    <div data-testid={testId}>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.35rem' }}>
-        <button ref={open} type="button" style={openPress} onClick={() => turn(true)} data-testid={`${testId}-open`}>
-          <ModalFullScreenIcon fullScreen={false} size={14} />
-          {w.open}
-        </button>
-      </div>
+    <div data-testid={testId} style={{ position: 'relative' }}>
+      <button ref={open} type="button" aria-label={w.open} title={w.open} style={{ ...cornerPress, right: bar }} onClick={() => turn(true)} data-testid={`${testId}-open`}>
+        <span style={cornerFace}>
+          <ModalFullScreenIcon fullScreen={false} size={16} />
+        </span>
+      </button>
       <div
         ref={win}
         {...(full ? { role: 'dialog', 'aria-modal': true, 'aria-label': w.windowName(paperName), tabIndex: -1 } : {})}
@@ -161,6 +206,7 @@ export function PaperReadBox({
           </div>
         ) : null}
         <div ref={box} lang={lang} data-testid={`${testId}-paper`} style={full ? fullBox : boxStyle}>
+          {full ? null : <span aria-hidden="true" style={cornerRoom} data-testid={`${testId}-open-room`} />}
           <div style={full ? words : undefined}>{children}</div>
           {full ? (
             <div style={foot}>
