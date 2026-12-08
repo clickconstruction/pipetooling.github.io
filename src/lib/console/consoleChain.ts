@@ -231,7 +231,7 @@ export const CONSOLE_CHAIN: ReadonlyArray<ConsoleBand<ConsoleReader>> = [
       { key: 'bill.price', name: 'Price the work', robots: NONE, people: line('job with hours and no price', 'jobs with hours and no price', 'jobs_no_price', BILL_DESK) },
       { key: 'bill.ready', name: 'Bill the day it finishes', robots: NONE, people: line('job ready to bill', 'jobs ready to bill', 'jobs_ready_to_bill', door('Open Ready to bill', '/jobs?tab=stages&stagesSection=readyToBill')) },
       { key: 'bill.missed', name: 'Bill what was missed', robots: NONE, people: line('job with work not billed', 'jobs with work not billed', 'jobs_missed_billing', BILL_DESK) },
-      { key: 'bill.gc_review', name: 'GC review', robots: note('A GC’s statement is held until its bills are checked this week.'), people: line('bill waiting on a GC’s review', 'bills waiting on a GC’s review', 'gc_reviews_waiting', door('Open GC Review', '/jobs?tab=stages&gcReview=1')) },
+      { key: 'bill.gc_review', name: 'GC review', robots: note('A GC’s statement is held until its bills are checked this week.'), people: line('GC waiting on this week’s review', 'GCs waiting on this week’s review', 'gc_reviews_waiting', door('Open GC Review', '/jobs?tab=stages&gcReview=1')) },
       { key: 'bill.send', name: 'Send the bill', robots: NONE, people: line('bill marked billed with no send on file', 'bills marked billed with no send on file', 'bills_hand_marked', BILL_DESK) },
       { key: 'bill.supply', name: 'Supply-house bills', robots: line('bill to read', 'bills to read', 'supply_bills_to_read'), people: line('bill held for a person', 'bills held for a person', 'supply_bills_held', door('Open Supply houses', '/materials?tab=supply-houses')) },
     ],

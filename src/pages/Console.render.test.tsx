@@ -10,7 +10,8 @@ import { installDomShims, renderWithProviders } from '../test/renderSmokeMocks'
 import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
-const { auth, build, collect, io, market, sales } = vi.hoisted(() => ({
+const { auth, bill, build, collect, io, market, sales } = vi.hoisted(() => ({
+  bill: { fetchGcReviewWeekStatus: vi.fn() },
   collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
   market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
@@ -36,6 +37,7 @@ vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: mark
 vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
 vi.mock('../lib/documents/agreementsLedgerIo', () => ({ countAgreementsWaitingOrThrow: sales.countAgreementsWaitingOrThrow, readAgreementsWaitingAge: sales.readAgreementsWaitingAge }))
 vi.mock('../lib/bids/bidJobAccountsIo', () => ({ loadJobAccountsMissing: sales.loadJobAccountsMissing }))
+vi.mock('../lib/gcReviewCertifications', () => ({ fetchGcReviewWeekStatus: bill.fetchGcReviewWeekStatus }))
 
 installDomShims()
 
@@ -77,7 +79,7 @@ beforeEach(() => {
   })
   io.loadRollCounts.mockResolvedValue({ licensed: 700, journeymen: 300 })
   io.loadHiringCounts.mockResolvedValue({ screen: 6, interview: 2, tryout: 1, hired: 1, byRole: [], lastAddedIso: null })
-  for (const fn of [...Object.values(build), ...Object.values(collect), ...Object.values(market), ...Object.values(sales)]) fn.mockReset()
+  for (const fn of [...Object.values(bill), ...Object.values(build), ...Object.values(collect), ...Object.values(market), ...Object.values(sales)]) fn.mockReset()
   collect.loadArBankUnallocatedCount.mockResolvedValue(7)
   collect.loadOpenArReturnCases.mockResolvedValue([{ opened_at: '2026-12-01T18:00:00Z' }, { opened_at: '2026-12-02T18:00:00Z' }])
   collect.loadLienReleasesOwed.mockResolvedValue({ owed: { count: 3, total: 0, jobIds: ['a', 'b'] }, queue: [] })
@@ -90,6 +92,7 @@ beforeEach(() => {
   sales.countAgreementsWaitingOrThrow.mockResolvedValue(2)
   sales.readAgreementsWaitingAge.mockResolvedValue({ oldestDay: '2026-11-03', quiet: 1 })
   sales.loadJobAccountsMissing.mockResolvedValue({ jobs: 3, houses: 5 })
+  bill.fetchGcReviewWeekStatus.mockResolvedValue({ gcs_outstanding: 7, gcs_certified: 3, gcs_sent: 2 })
 })
 
 describe('The Console', () => {
@@ -107,8 +110,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('167 waiting')
-    expect(text('console-tile-people')).toContain('Across 17 steps')
+    expect(text('console-tile-people')).toContain('171 waiting')
+    expect(text('console-tile-people')).toContain('Across 18 steps')
     // Finding 887: GCs to call and others state no day, so the tile says which lines its oldest is among.
     expect(text('console-tile-people')).toContain('Of the lines that say how long, the oldest has waited')
 
@@ -132,6 +135,24 @@ describe('The Console', () => {
     expect(text('console-band-market-people')).toBe('7 waiting')
     expect(market.loadPriceRequestsLate).toHaveBeenCalledTimes(1)
     expect(market.loadBidAuditsPending).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the Bill band’s GC review once, through the week’s own status, and names GCs', async () => {
+    await open()
+    await settled()
+    expect(text('console-people-bill.gc_review-count')).toBe('4')
+    expect(text('console-people-bill.gc_review')).toContain('GCs waiting on this week’s review')
+    expect(text('console-people-bill.gc_review')).toContain('3 of 7 GCs certified this week.')
+    expect(screen.getByTestId('console-people-bill.gc_review').querySelector('a')?.getAttribute('href')).toBe('/jobs?tab=stages&gcReview=1')
+    expect(text('console-band-bill-people')).toBe('4 waiting')
+    expect(bill.fetchGcReviewWeekStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it('says the GC review could not be read when its status comes back with no counts', async () => {
+    bill.fetchGcReviewWeekStatus.mockResolvedValue(null)
+    await open()
+    await settled()
+    await waitFor(() => expect(text('console-people-bill.gc_review')).toContain('This count could not be read.'))
   })
 
   it('reads three lines of the Sales band once each, through their own pages’ reads', async () => {
@@ -198,7 +219,7 @@ describe('The Console', () => {
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('17 of the chain’s')
+    expect(text('console-read-here')).toContain('18 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })
@@ -208,7 +229,7 @@ describe('The Console', () => {
     await open()
     await settled(true, '1,246')
     expect(text('console-band-prospects-people')).toBe('1,304 waiting')
-    expect(text('console-tile-people')).toContain('1,367 waiting')
+    expect(text('console-tile-people')).toContain('1,371 waiting')
   })
 
   it('folds a band to its bar with its two totals, and the device remembers', async () => {
