@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { isMarkOutcome } from '../../lib/quickfill/markOutcome'
+import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { thumbInLine } from '../../lib/phonePress'
 import { QUICKFILL_AFTERNOON_SECTIONS, QUICKFILL_PERSONAL_SECTIONS } from '../../lib/quickfill/round'
 import {
@@ -21,6 +22,7 @@ import {
 } from '../../lib/quickfill/roundClose'
 import { foldRetiredSectionId, QUICKFILL_SECTION_LABEL_BY_ID, QUICKFILL_SECTIONS } from '../../lib/quickfill/sections'
 import { quickfillStationHref } from '../../lib/quickfill/stationDeepLink'
+import OfflineRetryPanel from '../OfflineRetryPanel'
 import { WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { DashboardCardHead, DashboardCardTitle } from './DashboardCardTitle'
 
@@ -189,18 +191,33 @@ export function DashboardOfficeRoundCard({ enabled }: { enabled: boolean }) {
   const navigate = useNavigate()
   const [week, setWeek] = useState<OfficeRoundWeek | null>(null)
   const [start, setStart] = useState<RoundStart | null>(null)
+  // A read that fails is said as a failure (finding 1041): an empty week would draw every workday as missed.
+  const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
+  const [reading, setReading] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!enabled) return
     let cancelled = false
     void (async () => {
+      setReading(true)
       const since = new Date(Date.now() - DAYS_BACK * 86_400_000).toISOString()
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('quickfill_section_mark_events')
         .select('section_id, marked_at, outstanding_count, outcome, users!quickfill_section_mark_events_marked_by_fkey(name)')
         .gte('marked_at', since)
         .order('marked_at', { ascending: true })
         .limit(2000)
+        .then(
+          (r) => r,
+          (thrown: unknown) => ({ data: null, error: thrown }),
+        )
       if (cancelled) return
+      setReading(false)
+      if (error) {
+        setFailure(recoveryFailureFromError(error, "Couldn't read the office's round"))
+        return
+      }
+      setFailure(null)
       const events: RoundCloseEvent[] = (data ?? []).map((r) => ({
         // A retired station's events read under the station it folded into (v2.6098: Texts under Messages).
         section_id: foldRetiredSectionId(r.section_id),
@@ -215,7 +232,19 @@ export function DashboardOfficeRoundCard({ enabled }: { enabled: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [enabled])
-  if (!enabled || !week) return null
+  }, [enabled, attempt])
+  if (!enabled) return null
+  // The failure stands in for the week, never beside one.
+  if (failure) {
+    return (
+      <section aria-label="The office's round" data-testid="dashboard-office-round" data-round-read="failed" style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.85rem 1.25rem', marginBottom: '1rem', boxSizing: 'border-box' }}>
+        <DashboardCardHead card={{ top: '0.85rem', side: '1.25rem', radius: 10 }} below="0.6rem" style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <DashboardCardTitle>The office's round</DashboardCardTitle>
+        </DashboardCardHead>
+        <OfflineRetryPanel failure={failure} onRetry={() => setAttempt((n) => n + 1)} surface="dashboard-office-round" idempotent busy={reading} />
+      </section>
+    )
+  }
+  if (!week) return null
   return <OfficeRoundWeekView week={week} onStart={() => navigate(start ? quickfillStationHref(start.sectionId) : '/quickfill')} onQuickfill={() => navigate('/quickfill')} onStation={(sectionId) => navigate(quickfillStationHref(sectionId))} />
 }
