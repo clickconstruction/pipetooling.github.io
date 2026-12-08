@@ -230,15 +230,19 @@ export async function saveBuilder(builderKey: string, name: string, kind: Builde
   if (error) failed(error, 'keep the builder')
 }
 
-/** A builder's building permits by its key, the last year, newest first, in one city or in several. */
-export async function loadPermitsOfBuilder(city: string | readonly string[], builderKey: string, todayYmd: string): Promise<SitePermit[]> {
+/**
+ * A builder's building permits by its key, the last year, newest first, in one city or in several. A company a
+ * person folded from several names is read by every one of its keys (punch list #465, step 6), newest first
+ * across them.
+ */
+export async function loadPermitsOfBuilder(city: string | readonly string[], builderKey: string | readonly string[], todayYmd: string): Promise<SitePermit[]> {
   const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
-  const { data, error } = await supabase
+  const named = supabase
     .from('permits' as never)
     .select(SITE_PERMIT_COLUMNS)
     .in('city', typeof city === 'string' ? [city] : [...city])
     .eq('kind', 'building')
-    .eq('builder_key', builderKey)
+  const { data, error } = await (typeof builderKey === 'string' ? named.eq('builder_key', builderKey) : named.in('builder_key', [...builderKey]))
     .or(`issued_on.gte.${since},submitted_on.gte.${since}`)
     .order('submitted_on', { ascending: false, nullsFirst: false })
     .limit(200)

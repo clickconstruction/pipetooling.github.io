@@ -171,7 +171,8 @@ export function PermitCallList({
     }
     setBusyKey(call.key)
     try {
-      const theirs = await loadPermitsOfBuilder(city, call.key, todayYmd)
+      // A company a person folded names into: the newest permit under any of its names.
+      const theirs = await loadPermitsOfBuilder(city, call.keys ?? call.key, todayYmd)
       const newest = theirs[0]
       if (!newest) throw new Error(`Could not find a permit of ${call.name} to make the lead from.`)
       setPursuing({ call, permit: permitRowOfSite(city, newest, call.builder), live: false })
