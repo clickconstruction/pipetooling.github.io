@@ -65,6 +65,9 @@ import {
   type JobPhotoGridItem,
 } from '../../lib/photos/jobPhotoNotes'
 import { withBidRows } from '../../lib/photos/jobPhotosFromBid'
+import { browserJobPhotoShareIo, type JobPhotoShareIo } from '../../lib/photos/jobPhotoShareIo'
+import { shareFileName, sharedThreadLine } from '../../lib/photos/jobPhotoShare'
+import { JobPhotosAddedLine, type AddedShotFile } from './JobPhotosAddedLine'
 
 export interface JobPhotosWindowJob {
   id: string
@@ -105,7 +108,7 @@ const stageChip: CSSProperties = { minHeight: 48, padding: '0 0.9rem', borderRad
 const stageChipOn: CSSProperties = { ...stageChip, border: '2px solid #2563eb', background: 'var(--surface)', color: 'var(--text-blue-700)' }
 const deadPress: CSSProperties = { ...S.hereBtn, background: 'var(--bg-200)', color: 'var(--text-muted)', cursor: 'not-allowed' }
 
-export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo }) {
+export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo = browserJobPhotoShareIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosWindowIo(), [ioProp])
   const navigate = useNavigate()
   const { showToast } = useToastContext()
@@ -145,6 +148,8 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp }: { job: 
   const [open, setOpen] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<{ row: UploadedPhotoRow; words: string; saving: boolean; why: string | null } | null>(null)
+  // The photos the last add press landed, with their pictures in hand for the Share press (punch list #501).
+  const [justAdded, setJustAdded] = useState<{ added: number; shots: AddedShotFile[] } | null>(null)
 
   useEffect(() => {
     if (!linksSettled) return
@@ -174,6 +179,8 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp }: { job: 
   const narrowed = gridNarrowed({ typed, source })
   const press = addPress({ tiles: host.tiles, adding })
   const jobLabel = [jobShortLabel(job), (job.job_address ?? '').trim()].filter(Boolean).join(' · ')
+  // What a shared photo is named by, outside the app: the job's name, never its address.
+  const shareLabel = (job.job_name ?? '').trim() || jobShortLabel(job)
 
   const close = useCallback(() => {
     if (host.tiles.length) host.drop()
@@ -207,12 +214,25 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp }: { job: 
         }
         return
       }
-      const writes = addWrites(host.tiles.filter((t) => t.status === 'sent'))
+      const sent = host.tiles.filter((t) => t.status === 'sent')
+      const writes = addWrites(sent)
       const out = await io.add(writes)
       const failed = new Set(out.failedIds)
-      host.clear(writes.map((w) => w.id).filter((id) => !failed.has(id)))
+      const landed = writes.filter((w) => !failed.has(w.id))
+      // The pictures are read into files before the tiles are let go, since clearing them ends their object URLs and
+      // the Share press must hand over files already in hand (#501).
+      const tileOf = new Map(sent.map((t) => [t.id, t]))
+      const shots: AddedShotFile[] = await Promise.all(
+        landed.map(async (w, i) => {
+          const t = tileOf.get(w.id)
+          return { id: w.id, description: w.description, shrunk: t?.shrunk ?? false, file: t ? await shareIo.fileOf(t.previewUrl, shareFileName(shareLabel, i, landed.length)) : null }
+        }),
+      )
+      host.clear(landed.map((w) => w.id))
       const words = addedWords(out)
-      showToast(words.text, words.tone)
+      // The kept line says what was added, in the toast's own words; the toast is left for an add that missed some.
+      if (out.added === 0 || words.tone !== 'success') showToast(words.text, words.tone)
+      setJustAdded(out.added > 0 ? { added: out.added, shots } : null)
       if (out.added > 0) {
         setTick((t) => t + 1)
         // One line on the job's thread (call 5: a thread line, no push, no email), best-effort.
@@ -344,6 +364,21 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp }: { job: 
               </div>
             ))}
           </section>
+        ) : null}
+
+        {justAdded && !host.tiles.length ? (
+          <JobPhotosAddedLine
+            added={justAdded.added}
+            shots={justAdded.shots}
+            jobLabel={shareLabel}
+            io={shareIo}
+            onShared={(way, went) => {
+              // One line on the job's thread, best-effort: the office reads that photos left and which ones.
+              const line = sharedThreadLine(way, went)
+              if (authUserId && line) void io.thread(job.id, authUserId, line)
+            }}
+            onClose={() => setJustAdded(null)}
+          />
         ) : null}
 
         {failure ? (
