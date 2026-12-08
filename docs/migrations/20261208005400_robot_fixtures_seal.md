@@ -2,7 +2,7 @@
 
 The read rule on the robot's fixtures (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 2, the call the card names *the fixtures in the table*). The robot writes the fixtures it found onto the estimator's own bid, with its unit prices and their total. The Counts tab opened them only at the robot's seal, or by her check. The tables did not hold that rule: whoever may price the bid read both tables from the API while the robot was still working.
 
-**Not applied yet.** It owes one push after its merge, `bash scripts/db-push.sh`, after `20261207200100_robot_fixtures_check.sql`, whose `check_opened_at` it reads. It is armed only when the walker can look right after the push. This line is amended to *Applied* with the ledger's count when the push is read back.
+**Applied 2026-12-08 at 04:30 UTC**, by `bash scripts/db-push.sh` after #11049 merged at 04:29 UTC. The ledger read before the push showed this one migration pending, 1,576 rows against 1,577 files, and the push carried it alone. Read back: the drift check counts 1,577 files and 1,577 ledger rows, fully applied. `sealed_robot_fixture_pull_ids()` answers `uuid[]`, SECURITY DEFINER and STABLE, granted to `authenticated` and `service_role`. One RESTRICTIVE SELECT policy named `robot_fixtures_seal`, for `authenticated`, is on each of `bid_fixture_pulls` and `bid_fixture_pull_rows`. The function answers an empty array to the service role, and the dev seat reads the one read on prod and its six rows as before. The rule's own predicate, run as a count before the push, closed none of the reads on prod that day, so no real row reads differently. The generated types gained the one function.
 
 ## What it changes
 

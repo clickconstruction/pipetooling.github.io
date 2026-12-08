@@ -56916,6 +56916,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string[]
       }
+      sealed_robot_fixture_pull_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       search_bids_for_clock: {
         Args: {
           p_search_text?: string
