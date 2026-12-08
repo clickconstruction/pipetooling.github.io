@@ -101,7 +101,7 @@ describe('a code that works', () => {
     // Three steps, the first one lit.
     const steps = within(screen.getByTestId('signer-steps')).getAllByRole('listitem')
     expect(steps.map((li) => [li.textContent, li.getAttribute('aria-current')])).toEqual([
-      ['1Your name', 'step'],
+      ['1Name', 'step'],
       ['2Read', null],
       ['3Sign', null],
     ])
@@ -126,7 +126,7 @@ describe('a code that works', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Español' }))
     expect(screen.getByRole('heading', { name: 'Acuerdo de confidencialidad' })).toBeTruthy()
     expect(screen.getByTestId('signing-code-asked').textContent).toBe('Morgan le pidió firmar')
-    expect(within(screen.getByTestId('signer-steps')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Su nombre', '2Leer', '3Firmar'])
+    expect(within(screen.getByTestId('signer-steps')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1Nombre', '2Leer', '3Firmar'])
     expect(screen.getByRole('button', { name: 'Leer el documento' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(screen.getByRole('button', { name: 'Read the paper' })).toBeTruthy()

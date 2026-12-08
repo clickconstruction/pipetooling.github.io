@@ -38,7 +38,7 @@ export interface CodePageWords {
   /** The card under the paper's name: how long it reads, when the page knows, and that no account is needed. */
   minutes: (n: number) => string
   noAccount: string
-  /** The three steps, and what a screen reader calls the row. */
+  /** The three steps, one word each so each sits on one line beside its number, and what a screen reader calls the row. */
   steps: readonly [string, string, string]
   stepsLabel: string
   /** The quiet line that opens the company's box. */
@@ -75,6 +75,22 @@ export interface CodePageWords {
   slow: string
 }
 
+
+/**
+ * The narrowest row, in CSS pixels, that holds the three steps side by side with each word on one line beside its
+ * number. *Nombre*, *Leer* and *Firmar* need 272 at the row's own sizes, measured in Chrome at 13px.
+ */
+export const STEPS_ROW_MIN_WIDTH = 280
+
+/**
+ * Whether the row of three steps draws each number over its word. A row narrower than the three words need (a
+ * phone under 375 wide) stacks all three, so no word breaks and the three stay one height. A row not measured yet
+ * draws side by side.
+ */
+export function stepsStack(rowWidth: number | null): boolean {
+  return rowWidth !== null && rowWidth < STEPS_ROW_MIN_WIDTH
+}
+
 export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
   en: {
     other: 'Español',
@@ -87,7 +103,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     first: 'First, say who you are. It goes on the paper.',
     minutes: (n) => (n === 1 ? 'About 1 minute to read.' : `About ${n} minutes to read.`),
     noAccount: 'No account needed.',
-    steps: ['Your name', 'Read', 'Sign'],
+    steps: ['Name', 'Read', 'Sign'],
     stepsLabel: 'The three steps',
     companyAdd: 'Signing for a company? Add it',
     copyAsk: 'Where should your signed copy go?',
@@ -126,7 +142,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     first: 'Primero, diga quién es. Va en el documento.',
     minutes: (n) => (n === 1 ? 'Cerca de 1 minuto de lectura.' : `Cerca de ${n} minutos de lectura.`),
     noAccount: 'No necesita una cuenta.',
-    steps: ['Su nombre', 'Leer', 'Firmar'],
+    steps: ['Nombre', 'Leer', 'Firmar'],
     stepsLabel: 'Los tres pasos',
     companyAdd: '¿Firma por una empresa? Agréguela',
     copyAsk: '¿A dónde enviamos su copia firmada?',

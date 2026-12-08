@@ -299,4 +299,23 @@ describe('the friendlier first page (the owner’s pick of 2026-12-01)', () => {
     const en = CODE_PAGE_WORDS.en
     for (const words of [en.askedNamed('Morgan'), en.minutes(3), en.noAccount, en.companyAdd, en.copyAsk, en.mobileHint, en.lock, SIGN_NAME_WORDS.en.hint]) expect(plainWordsFailures(words), words).toEqual([])
   })
+
+  it('names each of the three steps in one word, in both languages (card #471)', async () => {
+    const { CODE_PAGE_WORDS } = await import('./signingCodePage')
+    expect(CODE_PAGE_WORDS.en.steps).toEqual(['Name', 'Read', 'Sign'])
+    expect(CODE_PAGE_WORDS.es.steps).toEqual(['Nombre', 'Leer', 'Firmar'])
+    // One word each, so no step has a place to break: *Your name* took two lines beside *Read* and *Sign*.
+    for (const lang of ['en', 'es'] as const) for (const step of CODE_PAGE_WORDS[lang].steps) expect(step, `${lang}: ${step}`).toMatch(/^\p{L}+$/u)
+  })
+
+  it('stacks the three steps on a row too narrow for them, and never before the row is measured', async () => {
+    const { STEPS_ROW_MIN_WIDTH, stepsStack } = await import('./signingCodePage')
+    // The page's box is 230 wide on a phone 320 wide, 285 on 375 and 300 on 390.
+    expect(stepsStack(230)).toBe(true)
+    expect(stepsStack(STEPS_ROW_MIN_WIDTH - 0.5)).toBe(true)
+    expect(stepsStack(STEPS_ROW_MIN_WIDTH)).toBe(false)
+    expect(stepsStack(285)).toBe(false)
+    expect(stepsStack(300)).toBe(false)
+    expect(stepsStack(null)).toBe(false)
+  })
 })

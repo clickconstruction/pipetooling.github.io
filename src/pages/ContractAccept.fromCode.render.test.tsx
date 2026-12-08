@@ -90,7 +90,7 @@ describe('a signer sent on by a signing code’s page', () => {
     await open(codeHandOver('Lena Park'))
     const steps = within(screen.getByTestId('signer-steps')).getAllByRole('listitem')
     expect(steps.map((li) => [li.textContent, li.getAttribute('aria-current')])).toEqual([
-      ['1Your name', null],
+      ['1Name', null],
       ['2Read', null],
       ['3Sign', 'step'],
     ])
