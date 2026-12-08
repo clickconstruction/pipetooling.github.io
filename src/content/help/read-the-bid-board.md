@@ -108,7 +108,7 @@ Every live bid says its robot in one line of words under its name. The line answ
 - *Robot 2 picked it up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
 - *Waits on you.* is in amber. It means the robot waits on your check or your answer. The press is in the line.
 - *Scored.* means a robot bid exists and yours has gone out. Press **See it beside yours** for a side by side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
-- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in** to put it back.
+- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in**. A sheet opens with the press that puts the bid back.
 
 A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. You press the words for the robot's sheet.
 

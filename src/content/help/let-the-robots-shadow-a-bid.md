@@ -27,7 +27,7 @@ You don’t have to link the PDF itself. Link the job’s plans folder and the r
 
 ## Keep a bid away from the robots
 
-You tick **Don’t let robots shadow this bid** under the line. The bid leaves the robot queue and the coverage count. The bid on the Bid Board then reads *Left to you. No robot is on this bid.* You untick it any time to put it back. You can also press **Let the robot back in** on that line.
+You tick **Don’t let robots shadow this bid** under the line. The bid leaves the robot queue and the coverage count. The bid on the Bid Board then reads *Left to you. No robot is on this bid.* You untick it any time to put it back. You can also press **Let the robot back in** on that line. A sheet opens. Press {{button:blue|Let the robot back in}} there.
 
 ## Choose how the robot bids a test bid
 
@@ -76,7 +76,7 @@ Each live bid says its robot in one line of words, under the bid's name. Nobody 
 - *Blind. Sealed at 9:40 AM.* means the robot has its number. Nobody sees that number until you send.
 - *Scored.* means you sent the bid and the robot's number was scored against yours. The line says how far off it was. Press **See it beside yours** to compare counts and pricing.
 - *No robot can start. The robots bid plumbing only for now.* shows on a bid of another trade.
-- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in** to put it back.
+- *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in**. A sheet opens with the press that puts the bid back.
 
 Why can't you see the robot's number? The robot bids in secret and seals its price in an envelope. The envelope opens when you send. Close enough often enough earns it first drafts, the first pass at our bids.
 
@@ -92,7 +92,7 @@ You press the words for the sheet. The sheet draws the robot's seven steps as a 
 
 You press {{button:blue|Read the run}} to see every signal the robot sent on this bid, oldest first. You press {{button:gray|Leave this one to me}} to take the bid off the robots. The robot stops within five minutes and sets its copy aside.
 
-After that the bid reads *Left to you. No robot is on this bid.* No robot touches it. You press **Let the robot back in** on the line to put the bid back. The next round may claim it again. You can also press the words to open its sheet, which has the same press. The tick **Don’t let robots shadow this bid** on the bid form gives the same line.
+After that the bid reads *Left to you. No robot is on this bid.* No robot touches it. You press **Let the robot back in** on the line, or the words, to open its sheet. You press {{button:blue|Let the robot back in}} there to put the bid back. The next round may claim it again. The tick **Don’t let robots shadow this bid** on the bid form gives the same line.
 
 A sent bid shows the line too while a robot works on it. A round sometimes shadows a bid you already sent. You press the words to compare its counts and pricing with yours. The window says where the robot is. You press {{button:gray|Read the run}} there to see every signal the robot sent.
 

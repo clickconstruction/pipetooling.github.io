@@ -222,10 +222,8 @@ type BidsBidBoardTabProps = {
     onOpenGrade: (bid: BidWithBuilder) => void
     /** The line of words and the bar of five for this bid; null for a decided bid and a bid with nothing to say. */
     lineFor: (bid: BidWithBuilder) => RobotLine | null
-    /** v2.5751: a press on a left-to-you bid's words — the sheet with Let the robot back in. */
+    /** v2.5751: a press on a left-to-you bid, its words or the line's own press — the sheet with Let the robot back in, whose button writes. */
     onOpenLeft?: (bid: BidWithBuilder) => void
-    /** The line's own press on a bid left to her: the robot is let back in, with no sheet between. */
-    onLetBackIn?: (bid: BidWithBuilder) => void
   }
 }
 
@@ -854,12 +852,12 @@ export function BidsBidBoardTab({
       if (key === 'needs') robotReadiness.onOpenNeeds(bid)
       else if (key === 'check') onOpenBidTab(bid, 'counts')
       else if (key === 'compare' && twin) robotReadiness.onOpenTwinBid(twin, bid)
-      else if (key === 'back-in') robotReadiness.onLetBackIn?.(bid)
+      else if (key === 'back-in') robotReadiness.onOpenLeft?.(bid)
     }
-    const pressDoes = line.press ? (line.press.key === 'compare' ? !!twin : line.press.key === 'back-in' ? !!robotReadiness.onLetBackIn : true) : false
+    const pressDoes = line.press ? (line.press.key === 'compare' ? !!twin : line.press.key === 'back-in' ? !!robotReadiness.onOpenLeft : true) : false
     return (
       <div title={robotLinePlain(line)} style={{ alignSelf: 'stretch', minWidth: 0 }}>
-        <RobotLineView line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} />
+        <RobotLineView line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} thumb={narrowViewport} />
       </div>
     )
   }
