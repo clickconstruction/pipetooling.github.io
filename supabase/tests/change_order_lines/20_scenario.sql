@@ -1,8 +1,9 @@
 -- A Specific Work line remembers its change order (punch list #491 PR 8, migration *_change_order_lines). Rosa, the
 -- assistant, puts a signed change order of two lines on a job that already holds one line. Each new line carries the
 -- change order, the old line carries none, and the job's price moves by the net. A second press adds nothing. A
--- change order with no lines moves the price by its total and makes no line. When a change order is deleted its
--- lines stay on the job and forget it. Everything rolls back. Raises on the first failed assertion; ends with
+-- change order with no lines, put on a second job, moves that job's price by its total and makes no line. (A job
+-- takes one estimate or change order today, estimates_job_ledger_id_unique, so the second goes on a job of its
+-- own.) When a change order is deleted its lines stay on the job and forget it. Everything rolls back. Raises on the first failed assertion; ends with
 -- "change_order_lines PASSED". See scripts/pgtest-change-order-lines.sh. Never against prod.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -18,7 +19,8 @@ INSERT INTO public.users (id, email, name, role, read_only, is_digital_twin) VAL
 INSERT INTO public.service_types (id, name) VALUES ('00000000-0000-0000-0000-0000000c0b01', 'Change Order Lines Plumbing');
 INSERT INTO public.customers (id, master_user_id, name) VALUES ('00000000-0000-0000-0000-0000000c0c01', '00000000-0000-0000-0000-0000000c0a07', 'Dana Whitfield');
 INSERT INTO public.jobs_ledger (id, master_user_id, service_type_id, hcp_number, job_name, customer_name, customer_id, bill_to_party, revenue, payments_made, status) VALUES
-  ('00000000-0000-0000-0000-0000000c0f01', '00000000-0000-0000-0000-0000000c0a07', '00000000-0000-0000-0000-0000000c0b01', '4201', 'Cedar Hollow Bldg C', 'Dana Whitfield', '00000000-0000-0000-0000-0000000c0c01', 'customer', 1000, 0, 'working');
+  ('00000000-0000-0000-0000-0000000c0f01', '00000000-0000-0000-0000-0000000c0a07', '00000000-0000-0000-0000-0000000c0b01', '4201', 'Cedar Hollow Bldg C', 'Dana Whitfield', '00000000-0000-0000-0000-0000000c0c01', 'customer', 1000, 0, 'working'),
+  ('00000000-0000-0000-0000-0000000c0f02', '00000000-0000-0000-0000-0000000c0a07', '00000000-0000-0000-0000-0000000c0b01', '4202', 'Cedar Hollow Bldg D', 'Dana Whitfield', '00000000-0000-0000-0000-0000000c0c01', 'customer', 500, 0, 'working');
 -- The line the job already held.
 INSERT INTO public.jobs_ledger_fixtures (id, job_id, name, count, line_unit_price, sequence_order) VALUES
   ('00000000-0000-0000-0000-0000000c0d01', '00000000-0000-0000-0000-0000000c0f01', 'Rough-in', 1, 1000, 0);
@@ -86,11 +88,11 @@ SELECT col.same('and adds no line', col.lines('00000000-0000-0000-0000-0000000c0
   'Rough-in 1000.00 none · Reroute the main 2840.00 01 · Credit: delete the stub-out -390.00 01');
 SELECT col.same('and moves no price', col.revenue('00000000-0000-0000-0000-0000000c0f01'), '3450.00');
 
--- 4 · A change order with no lines moves the price by its total and makes no line.
-SELECT col.same('Rosa puts change order 2 on the job', col.apply('00000000-0000-0000-0000-0000000c0e02', '00000000-0000-0000-0000-0000000c0f01', '[]'::jsonb), 'job 01');
-SELECT col.same('it made no line', col.lines('00000000-0000-0000-0000-0000000c0f01'),
-  'Rough-in 1000.00 none · Reroute the main 2840.00 01 · Credit: delete the stub-out -390.00 01');
-SELECT col.same('and moved the price by its total', col.revenue('00000000-0000-0000-0000-0000000c0f01'), '3575.00');
+-- 4 · A change order with no lines, on a second job, moves that job's price by its total and makes no line.
+SELECT col.same('Rosa puts change order 2 on the second job', col.apply('00000000-0000-0000-0000-0000000c0e02', '00000000-0000-0000-0000-0000000c0f02', '[]'::jsonb), 'job 02');
+SELECT col.same('it made no line', col.lines('00000000-0000-0000-0000-0000000c0f02'), 'no lines');
+SELECT col.same('and moved the price by its total', col.revenue('00000000-0000-0000-0000-0000000c0f02'), '625.00');
+SELECT col.same('the first job is as it was', col.revenue('00000000-0000-0000-0000-0000000c0f01'), '3450.00');
 
 -- 5 · A deleted change order leaves its line on the job, and the line forgets it.
 RESET ROLE;

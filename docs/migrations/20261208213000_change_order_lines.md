@@ -18,6 +18,7 @@ A Specific Work line remembers the change order it came from ([v2.9555](../recen
 - **`create_job_from_estimate` is left as it was.** A change order made into a job of its own has lines with no source.
 - **A save of the job's form keeps the source.** The form upserts the columns it holds and names no other, as it keeps `trip_id`.
 - **A later file that restates `apply_estimate_to_job` must start from this one**, or the lines forget again. The bed below would catch it only if it names this file, so it names the newest file called `*_change_order_lines.sql`.
+- **A job takes one estimate or change order today.** `estimates_job_ledger_id_unique` refuses a second, and the bed's first run met it: its second change order goes on a job of its own. This file leaves that rule as it is. Whether a job should take several change orders is card #491's call, not this column's.
 - No policy changes. The column is read and written under the row policies `jobs_ledger_fixtures` already has.
 
 ## Safety
@@ -30,11 +31,11 @@ The migration can go before or after any client. Until the client PR that reads 
 
 ## Tested
 
-`npm run test:pg:change-order-lines` (`supabase/tests/change_order_lines/20_scenario.sql`, in `scripts/sql-beds.txt`): the assistant puts a change order of two lines, one a credit, on a job that holds a line. Each new line carries the change order and the old one none. The job's price moves by the net. A second press answers the same job and adds nothing. A change order with no lines moves the price by its total and makes no line. A deleted change order leaves its line on the job with nothing remembered.
+`npm run test:pg:change-order-lines` (`supabase/tests/change_order_lines/20_scenario.sql`, in `scripts/sql-beds.txt`): the assistant puts a change order of two lines, one a credit, on a job that holds a line. Each new line carries the change order and the old one none. The job's price moves by the net. A second press answers the same job and adds nothing. A change order with no lines, put on a second job, moves that job's price by its total and makes no line. A deleted change order leaves its line on the job with nothing remembered.
 
 The function swallows a failed line insert and goes on, so the bed reads the lines back: a misspelled column would otherwise drop every line in silence.
 
-Docker is off on the Mac this was written on, so the bed's first run is CI's.
+Docker is off on the Mac this was written on, so the bed's first run was CI's. That run proved the column and the restated function, and failed on the scenario's own fourth step, which put a second change order on the same job.
 
 ## Applied
 

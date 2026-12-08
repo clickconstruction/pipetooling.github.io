@@ -8,8 +8,8 @@
 # supabase/migrations applied in order, then the column's migration a second time, which must change nothing. The
 # scenario, inside one transaction that rolls back: the assistant puts a signed change order of two lines on a job
 # that already holds a line, and each new line carries the change order while the old one carries none; the job's
-# price moves by the net; a second press adds nothing; a change order with no lines moves the price by its total and
-# makes no line; and a deleted change order leaves its line on the job with nothing remembered. It raises on its
+# price moves by the net; a second press adds nothing; a change order with no lines, on a second job, moves that job's price by
+# its total and makes no line; and a deleted change order leaves its line on the job with nothing remembered. It raises on its
 # first failed assertion and ends with "change_order_lines PASSED". PGTEST_KEEP=1 leaves the container up. Needs
 # docker; the SQL beds workflow runs it from scripts/sql-beds.txt on a ready PR that touches a migration. Never
 # touches prod.
