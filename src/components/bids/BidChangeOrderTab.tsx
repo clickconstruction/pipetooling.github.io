@@ -13,8 +13,15 @@ import { bidDisplayName, formatDateYYMMDD } from '../../lib/bids/bidFormatting'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from '../../lib/bidDocuments/changeOrder'
 import { bridgedChangeOrderRow, buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formNetChangeCents, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
 import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, toBePricedCostLines, toBePricedItemWords } from '../../lib/bidDocuments/changeOrderLines'
-import { summarizeChangeOrderContract, type PriorChangeOrderRow } from '../../lib/bidDocuments/changeOrderContract'
-import { loadPriorChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
+import { summarizeChangeOrderContract } from '../../lib/bidDocuments/changeOrderContract'
+import { loadBidChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
+import { contractChangeOrders, type ChangeOrderPress, type ContractChangeOrderLine, type ContractChangeOrderRow } from '../../lib/changeOrders/contractChangeOrders'
+import { changeOrderGoogleDocCopyUrl, savedChangeOrderDoc } from '../../lib/changeOrders/changeOrderGoogleDoc'
+import { formFromSavedChangeOrder } from '../../lib/changeOrders/changeOrderWriteAgain'
+import { postSendEstimate } from '../../lib/estimates/sendEstimateIo'
+import { ContractChangeOrdersCard } from '../changeOrders/ContractChangeOrdersCard'
+import { changeOrderPressStyle } from '../changeOrders/changeOrderLooks'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { formatLongDate, sanitizeScheduleDaysTyping, scheduleDaysTyped, scheduleDaysWords, scheduleSectionText } from '../../lib/bidDocuments/changeOrderSchedule'
 import { blankChangeOrderForm, clearChangeOrderFormDraft, isUntouchedChangeOrderForm, readChangeOrderFormDraft, writeChangeOrderFormDraft } from '../../lib/bidDocuments/changeOrderFormDraft'
 import { BidChangeOrderCostLines } from './BidChangeOrderCostLines'
@@ -56,6 +63,11 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
   const navigate = useNavigate()
   const { role } = useAuth()
   const { showToast } = useToastContext()
+  const confirmDialog = useConfirmDialog()
+  /** Whether the form is open on a bid that already has change orders. Unset, it is open only on a bid with none. */
+  const [formOpenByBid, setFormOpenByBid] = useState<Record<string, boolean>>({})
+  /** The row of the list whose press is running. */
+  const [rowBusyKey, setRowBusyKey] = useState<string | null>(null)
 
   /**
    * Confirm sheet for the bridge (decision 17, 2026-09-05; J16-2): "Send for
@@ -112,11 +124,13 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
       recordNavClick(authUser.id, role, 'change_order_bridged', num != null ? `/estimates/${num}` : '/estimates')
       showToast(
         netChangeCents === 0
-          ? 'Change order draft created at $0 — add cost lines if the price changes, then send for signature.'
-          : `Change order draft created — net change ${formatSignedDollars(netChangeCents)}. Review the line, then send for signature.`,
+          ? 'Change order draft created at $0. It is in the list on this bid. Press Finish and send to add cost lines and send it.'
+          : `Change order draft created, net change ${formatSignedDollars(netChangeCents)}. It is in the list on this bid. Press Finish and send to review the line and send it.`,
         'success',
       )
-      if (num != null) navigate(`/estimates/${num}`)
+      // The draft shows as a row of the list on this bid (punch list #491): read the list again and fold the form.
+      setFormOpenByBid((prev) => ({ ...prev, [bid.id]: false }))
+      setPriorReadTick((t) => t + 1)
     } catch (e) {
       showToast(formatErrorMessage(e, 'Could not create the change order draft'), 'error')
     } finally {
@@ -134,13 +148,13 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
    * The change orders already written on the selected bid, read once a bid is picked: the contract
    * summary adds the signed ones up, and their count gives this change order its number.
    */
-  const [priorChangeOrders, setPriorChangeOrders] = useState<{ bidId: string; rows: PriorChangeOrderRow[]; failure: string | null } | null>(null)
+  const [priorChangeOrders, setPriorChangeOrders] = useState<{ bidId: string; rows: ContractChangeOrderRow[]; failure: string | null } | null>(null)
   const [priorReadTick, setPriorReadTick] = useState(0)
   const selectedBidId = selectedBid?.id ?? null
   useEffect(() => {
     if (!selectedBidId) return
     let live = true
-    loadPriorChangeOrders(selectedBidId)
+    loadBidChangeOrders(selectedBidId)
       .then((rows) => {
         if (live) setPriorChangeOrders({ bidId: selectedBidId, rows, failure: null })
       })
@@ -239,18 +253,97 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             setTimeout(() => setChangeOrderCopySuccess(false), 2000)
           })
         }
-        const serviceTypeName = bid.service_type?.name ?? 'Plumbing'
-        const now = new Date()
-        const yy = String(now.getFullYear()).slice(-2)
-        const mm = String(now.getMonth() + 1).padStart(2, '0')
-        const dd = String(now.getDate()).padStart(2, '0')
-        const datePart = `${yy}${mm}${dd}`
-        const sanitizedProjectName = (projectNameVal ?? '').replace(/[^a-zA-Z0-9]+/g, ' ').trim() || 'Project'
-        const templateCopyTarget = `ClickChangeOrder ${datePart} ${sanitizedProjectName}`
-        let googleDocsTemplateId = '1Xs76a1fAZfj4GGyIQ-wH_x98rtjnfoB7RVt7cMBmPP8'
-        if (serviceTypeName === 'Electrical') googleDocsTemplateId = '1WO7egdTaavsl3YABBc7cR9va-IwmF9PTdIubxDw7ips'
-        else if (serviceTypeName === 'HVAC') googleDocsTemplateId = '1Xs76a1fAZfj4GGyIQ-wH_x98rtjnfoB7RVt7cMBmPP8'
-        const googleDocsCopyUrl = `https://docs.google.com/document/d/${googleDocsTemplateId}/copy?title=` + encodeURIComponent(templateCopyTarget)
+        const googleDocsCopyUrl = changeOrderGoogleDocCopyUrl({ serviceTypeName: bid.service_type?.name, projectName: projectNameVal })
+
+        // ---- The list of this bid's change orders (punch list #491) ----
+        const savedRows = priorRead ? prior.rows : []
+        const hasSaved = savedRows.length > 0
+        // The form is open on a bid with no change order, as it always was. On a bid with one it waits behind + New change order.
+        const formOpen = formOpenByBid[bid.id] ?? !hasSaved
+        const openForm = () => setFormOpenByBid((prev) => ({ ...prev, [bid.id]: true }))
+        const list = contractChangeOrders({
+          bid,
+          rows: savedRows,
+          // A form typed and not saved shows as a row of its own while the form is folded.
+          device: !formOpen && !formUntouched ? { description: form.detailedDescriptionOfChange, netCents: formNetChangeCents(form), savedAt: formSavedAtIso } : null,
+        })
+        const openChangeOrder = (line: ContractChangeOrderLine) => {
+          if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
+          else openForm()
+        }
+        const remind = async (line: ContractChangeOrderLine) => {
+          if (!line.row || rowBusyKey) return
+          const to = line.row.customer_email?.trim() || 'the customer'
+          const yes = await confirmDialog({
+            title: `Remind ${to}?`,
+            message: `This emails change order ${line.number} to ${to} again. They get the same letter and the same link to sign.`,
+            confirmLabel: 'Send the reminder',
+          })
+          if (!yes) return
+          setRowBusyKey(line.key)
+          try {
+            const post = await postSendEstimate({ estimateId: line.row.id, mode: 'remail' })
+            if (post.kind === 'no-session') {
+              showToast('The reminder did not go: you are not signed in.', 'error')
+            } else if (post.kind !== 'reply' || !post.httpOk || !post.json.ok) {
+              showToast(`The reminder did not go. ${post.kind === 'reply' ? post.json.error || '' : ''}`.trim(), 'error')
+            } else if (post.json.emailed) {
+              showToast(`Reminder sent to ${post.json.sent_to?.trim() || to}, same link.`, 'success')
+            } else {
+              showToast(`The reminder did not go. ${post.json.warning || post.json.email_error || ''}`.trim(), 'error')
+            }
+          } catch (e) {
+            showToast(formatErrorMessage(e, 'The reminder did not go'), 'error')
+          } finally {
+            setRowBusyKey(null)
+          }
+        }
+        const writeAgain = async (line: ContractChangeOrderLine) => {
+          if (!line.row) return
+          if (!formUntouched) {
+            const yes = await confirmDialog({
+              title: 'Replace what is typed in the form?',
+              message: `The form holds a change order you started. Writing change order ${line.number} again puts its words in the form instead.`,
+              confirmLabel: 'Replace the form',
+              danger: true,
+            })
+            if (!yes) return
+          }
+          const next = formFromSavedChangeOrder(line.row, blank)
+          setChangeOrderFormByBid((prev) => ({ ...prev, [bid.id]: next }))
+          keepOnDevice(next)
+          if (clearedForm) setClearedForm(null)
+          openForm()
+          showToast(`The words of change order ${line.number} are in the form. Price it again, then create the draft.`, 'success')
+        }
+        const pressRow = (line: ContractChangeOrderLine, press: ChangeOrderPress) => {
+          switch (press.kind) {
+            case 'keep_writing':
+              openForm()
+              return
+            case 'finish_and_send':
+              if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
+              return
+            case 'put_on_job':
+              // The change order's page opens its Create job window on this mark.
+              if (line.row) navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+              return
+            case 'remind':
+              void remind(line)
+              return
+            case 'write_again':
+              void writeAgain(line)
+              return
+          }
+        }
+        const copySavedDoc = (line: ContractChangeOrderLine) => {
+          if (!line.row) return
+          const doc = savedChangeOrderDoc({ row: line.row, number: line.number, customerName, customerAddress, projectLabel: projectNameVal, projectAddress: projectAddressVal, companyName: 'Click Plumbing and Electrical' })
+          void copyRichHtmlToClipboard(doc.html, doc.text).then(() => {
+            showToast(`Change order ${line.number} is copied. Paste it into the Google Doc that opens.`, 'success')
+            openInExternalBrowser(googleDocsCopyUrl)
+          })
+        }
         return (
           <div
             style={{
@@ -294,6 +387,36 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 ) : null}
               </div>
             </div>
+            {prior === null ? (
+              <div role="status" data-testid="co-list-reading" style={{ marginBottom: '1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>Reading the change orders on this bid…</div>
+            ) : null}
+            {hasSaved ? (
+              <ContractChangeOrdersCard
+                title="Change orders on this bid"
+                list={list}
+                onPress={pressRow}
+                onOpen={openChangeOrder}
+                onCopyDoc={copySavedDoc}
+                busyKey={rowBusyKey}
+                head={
+                  formOpen ? null : (
+                    <button type="button" onClick={openForm} style={changeOrderPressStyle('quiet', narrowViewport640)}>
+                      + New change order
+                    </button>
+                  )
+                }
+              />
+            ) : null}
+            {prior !== null && formOpen ? (
+              <>
+            {hasSaved ? (
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                <h3 style={{ margin: 0, fontSize: '1rem' }}>New change order</h3>
+                <button type="button" onClick={() => setFormOpenByBid((prev) => ({ ...prev, [bid.id]: false }))} style={{ ...changeOrderPressStyle('quiet', narrowViewport640), marginLeft: 'auto' }}>
+                  Close the form
+                </button>
+              </div>
+            ) : null}
             {(() => {
               // The form is kept on this device as it is typed. Say so where it can be seen, with
               // the press that empties it and, right after that press, the one that puts it back.
@@ -359,8 +482,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 <input type="date" value={form.responseRequestDate} onChange={(e) => updateChangeOrderForm({ responseRequestDate: e.target.value })} style={{ flex: 1, maxWidth: 180, padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box' }} />
               </div>
               <div>
-                <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Detailed Description of the Change</label>
-                <textarea value={form.detailedDescriptionOfChange} onChange={(e) => updateChangeOrderForm({ detailedDescriptionOfChange: e.target.value })} rows={6} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                <label htmlFor={`co-description-${bid.id}`} style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Detailed Description of the Change</label>
+                <textarea id={`co-description-${bid.id}`} value={form.detailedDescriptionOfChange} onChange={(e) => updateChangeOrderForm({ detailedDescriptionOfChange: e.target.value })} rows={6} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistDetailedDesc ?? false} onChange={(e) => updateChangeOrderForm({ checklistDetailedDesc: e.target.checked })} style={{ marginTop: 2 }} /><span>A clear, specific explanation of what is being added, deleted, or modified</span></label>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistExactWork ?? false} onChange={(e) => updateChangeOrderForm({ checklistExactWork: e.target.checked })} style={{ marginTop: 2 }} /><span>The exact work involved (e.g., &quot;Replace standard drywall with fire-rated drywall in corridor walls&quot;)</span></label>
@@ -369,8 +492,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 </div>
               </div>
               <div>
-                <label style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Reason for the Change</label>
-                <textarea value={form.reasonForChange} onChange={(e) => updateChangeOrderForm({ reasonForChange: e.target.value })} rows={3} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
+                <label htmlFor={`co-reason-${bid.id}`} style={{ display: 'block', marginBottom: 4, fontWeight: 500, fontSize: '0.875rem' }}>Reason for the Change</label>
+                <textarea id={`co-reason-${bid.id}`} value={form.reasonForChange} onChange={(e) => updateChangeOrderForm({ reasonForChange: e.target.value })} rows={3} style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--border-strong)', borderRadius: 4, fontSize: '0.875rem', boxSizing: 'border-box', resize: 'vertical' }} />
                 <div style={{ marginTop: '0.75rem', padding: '0.75rem', background: 'var(--bg-subtle)', border: '1px solid var(--border)', borderRadius: 4, fontSize: '0.8125rem', color: 'var(--text-600)' }}>
                   <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', cursor: 'pointer' }}><input type="checkbox" checked={form.checklistReasonForChange ?? false} onChange={(e) => updateChangeOrderForm({ checklistReasonForChange: e.target.checked })} style={{ marginTop: 2 }} /><span>Why the change is needed (e.g., unforeseen site conditions, owner-requested upgrade, design error correction, code compliance update, material substitution, or weather delay impact)</span></label>
                 </div>
@@ -477,7 +600,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                   <button
                     type="button"
                     disabled={sendingForSignature}
-                    title="Review what will be created, enter the net change, then a signable change order draft opens in Estimates"
+                    title="Review what will be created and enter the net change. The draft then shows in the list on this bid"
                     onClick={() => openBridgeSheet(bid, form)}
                     style={{ padding: '0.5rem 1rem', background: '#15803d', color: 'white', border: 'none', borderRadius: 4, cursor: sendingForSignature ? 'wait' : 'pointer' }}
                   >
@@ -487,6 +610,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
                 </div>
               </div>
             </div>
+              </>
+            ) : null}
           </div>
         )
       })()}
@@ -522,7 +647,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
             >
               <h3 id="co-bridge-sheet-title" style={{ margin: '0 0 0.35rem', fontSize: '1.0625rem' }}>Create a change order draft in Estimates?</h3>
               <p style={{ margin: '0 0 0.85rem', fontSize: '0.8125rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                Nothing is saved until you confirm. The draft opens in Estimates prefilled from this form and linked to {bidDisplayName(bridgeSheet.bid)}; you can still edit every line there before sending it for signature.
+                Nothing is saved until you confirm. The draft is kept in Estimates, prefilled from this form and linked to {bidDisplayName(bridgeSheet.bid)}. It shows in the list on this bid, where Finish and send opens it. You can still edit every line there before sending it for signature.
               </p>
               <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: '0.75rem', rowGap: '0.4rem', fontSize: '0.8125rem' }}>
                 {rowsShown.map(([k, v]) => (

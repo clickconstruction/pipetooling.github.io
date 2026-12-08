@@ -142,7 +142,7 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 | `cover-letter` | Cover Letter | 2278–2328 | `BidsCoverLetterTab` (2,273) | extracted, regrew | 8 `*ByBid` maps, robot envelope callbacks | high | Yes (rows prop) | [`BIDS_DOCUMENT_TABS_ARCHITECTURE.md`](./BIDS_DOCUMENT_TABS_ARCHITECTURE.md) |
 | `submittals` | Submittals | 2331–2344 | `BidsSubmittalsTab` (2,695) | extracted from birth | reuses `selectedBidForPricing` | low | No | [`BIDS_DOCUMENT_TABS_ARCHITECTURE.md`](./BIDS_DOCUMENT_TABS_ARCHITECTURE.md) |
 | `rfi` | RFI | 2377–2389 | `BidRfiTab` (345) | extracted | selection | low | No | Done |
-| `change-order` | Change Order | 2391–2403 | `BidChangeOrderTab` (603 since v2.9503, with `BidChangeOrderCostLines` and `BidChangeOrderContractSummary`) | extracted | selection | low | No | Done |
+| `change-order` | Change Order | 2391–2403 | `BidChangeOrderTab` (728 since v2.9544, with `BidChangeOrderCostLines`, `BidChangeOrderContractSummary` and the list `ContractChangeOrdersCard`) | extracted | selection | low | No | Done |
 | `lien-release` | Lien Release | 2406–2417 | `BidLienReleaseTab` (310) | extracted | selection | low | No | Done (Edit door fixed v2.3833) |
 
 > Status legend: `extracted` = its own component file; `inline` = JSX/logic still in `Bids.tsx`; "regrew" = the child passed 1,500 lines and now has its own map.

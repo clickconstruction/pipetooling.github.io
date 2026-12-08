@@ -2,7 +2,7 @@
 name: "Change orders: one record, one list, drawn in every place"
 number: 491
 group: ready
-status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · nothing built
+status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PR 1 of nine built the same day (v2.9544), the list on Bids → Change Order
 summary: >
   The change order in Estimates and the one Bids → Change Order makes are already one record, an
   `estimates` row. What does not overlap is the screens: the Bids tab is a form with no list, the
@@ -10,18 +10,27 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: PR 1, the kernel `contractChangeOrders` with its read and tests, and the list above the form on Bids → Change Order.
+next: PR 2, the estimate page, the *This contract* strip with its doors, the live sum and the Google Doc copy. Then a live walk of PR 1 on a ZZ Test bid.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
 
 # Change orders: one record, one list, drawn in every place
 
-A look across the app and a design, run 28, lane `design-co`, 2026-12-08. Nothing is built. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name and figure in both is made up.
+A look across the app and a design, run 28, lane `design-co`, 2026-12-08. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name and figure in both is made up.
 
 ## Where it stands
 
-Designed and decided on 2026-12-08. The owner read the proposal and the mock-up and answered *Take all eight*, so every pick under *The calls, answered* stands. No code, no migration and no claim of a version exists yet. The next act is PR 1 of the train.
+Designed and decided on 2026-12-08. The owner read the proposal and the mock-up and answered *Take all eight*, so every pick under *The calls, answered* stands. The same day the owner said *I like it, build it* and then *build and keep building*.
+
+**PR 1 is built (v2.9544).** Bids → Change Order lists a bid's change orders above the form: the sum, the rows under what needs you, what waits on the customer and what is done, the path, one next press a row and the status window. **Create draft** keeps the person on the bid. What it leaves for later PRs, said in `docs/recent-features/v2.9544.md`:
+
+- **Put on job** opens the change order's page with its Create job window up. One press with the job picked is PR 3.
+- The path stops at *On the job*. *Billed* and **Bill it** wait for PR 8.
+- A declined row shows no day and no reason. The decline is kept on the estimate's events, which the list does not read yet.
+- It was looked at in headless Chrome on a scratch page over made-up rows, never on the live site. The walk on a ZZ Test bid under *How to verify* is owed.
+
+The next act is PR 2 of the train.
 
 ## The ask
 
@@ -140,7 +149,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 
 | # | What | Owes on prod |
 |---|---|---|
-| 1 | The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
+| 1 | **Built, v2.9544.** The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
 | 2 | **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
 | 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
 | 4 | **The job window:** the money line and the Change orders fold | nothing |

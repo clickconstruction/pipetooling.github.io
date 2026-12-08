@@ -1,0 +1,208 @@
+import { useState, type ReactNode } from 'react'
+import { Money } from '../Money'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import {
+  contractSumLines,
+  type ChangeOrderPress,
+  type ContractChangeOrderLine,
+  type ContractChangeOrders,
+} from '../../lib/changeOrders/contractChangeOrders'
+import { ChangeOrderStatusWindow } from './ChangeOrderStatusWindow'
+import { CHANGE_ORDER_DOOR_STYLE, CHANGE_ORDER_TONE_FILL, CHANGE_ORDER_TONE_WORDS, changeOrderPressStyle } from './changeOrderLooks'
+
+export type ContractChangeOrdersCardProps = {
+  /** The card's heading: "Change orders on this bid". */
+  title: string
+  list: ContractChangeOrders
+  /** Amounts show only to a person who reads this contract's money. */
+  showMoney?: boolean
+  /** The row's one next press. */
+  onPress: (line: ContractChangeOrderLine, press: ChangeOrderPress) => void
+  /** A press on the row's name: open the change order. */
+  onOpen: (line: ContractChangeOrderLine) => void
+  /** Copy the saved change order and open the Google Doc template. Left out, the window offers no copy. */
+  onCopyDoc?: (line: ContractChangeOrderLine) => void
+  /** The row whose press is running, so it cannot be pressed twice. */
+  busyKey?: string | null
+  /** The press at the head of the card, + New change order. */
+  head?: ReactNode
+}
+
+/**
+ * A contract's change orders as one card (punch list #491): the sum one fact a line, then the rows under what
+ * needs you, what waits on the customer and what is done. Each row is its name, its place on the path, its amount
+ * and its one next press. A press on the path opens the status window.
+ */
+export function ContractChangeOrdersCard({ title, list, showMoney = true, onPress, onOpen, onCopyDoc, busyKey = null, head }: ContractChangeOrdersCardProps) {
+  const narrow = useNarrowViewport640()
+  const [statusKey, setStatusKey] = useState<string | null>(null)
+  // Done is folded while something still needs a person or waits on the customer.
+  const [doneOpen, setDoneOpen] = useState<boolean | null>(null)
+  const hasLiveGroup = list.groups.some((g) => g.group !== 'done')
+  const showDone = doneOpen ?? !hasLiveGroup
+  const statusLine = statusKey ? (list.lines.find((l) => l.key === statusKey) ?? null) : null
+
+  const pressFor = (line: ContractChangeOrderLine, then?: () => void): ReactNode => {
+    if (!line.press) return null
+    const press = line.press
+    const busy = busyKey === line.key
+    const go = line.group === 'you'
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          then?.()
+          onPress(line, press)
+        }}
+        style={changeOrderPressStyle(go ? 'go' : 'quiet', narrow, busy)}
+      >
+        {busy ? 'Working…' : press.label}
+      </button>
+    )
+  }
+
+  const row = (line: ContractChangeOrderLine) => {
+    const tone = line.path.find((t) => t === 'ours' || t === 'theirs' || t === 'dead') ?? 'done'
+    return (
+      <div
+        key={line.key}
+        data-testid={`co-row-${line.key}`}
+        style={{
+          display: 'grid',
+          gridTemplateColumns: narrow ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr) 7rem 9rem',
+          gridTemplateAreas: narrow ? '"what what" "net next"' : '"what net next"',
+          gap: narrow ? '7px 12px' : '2px 12px',
+          alignItems: 'center',
+          padding: '9px 12px',
+          borderTop: '1px solid var(--border)',
+        }}
+      >
+        <div style={{ gridArea: 'what', minWidth: 0 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 6px' }}>
+            <button type="button" onClick={() => onOpen(line)} title={line.row ? 'Open the change order' : 'Keep writing'} style={{ ...CHANGE_ORDER_DOOR_STYLE, fontSize: 'inherit', fontWeight: 400, color: 'var(--text-strong)', textAlign: 'left', minWidth: 0 }}>
+              <strong style={{ marginRight: 6 }}>CO {line.number}</strong>
+              {line.what}
+            </button>
+            {line.finalCopyUrl ? (
+              <a href={line.finalCopyUrl} target="_blank" rel="noopener noreferrer" style={{ ...CHANGE_ORDER_DOOR_STYLE, fontSize: '0.72rem' }}>
+                ▤ Final copy
+              </a>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusKey(line.key)}
+            aria-label={`Status of change order ${line.number}: ${line.stateWord}`}
+            title="See every step"
+            style={{ display: 'block', width: '100%', minHeight: narrow ? 44 : 24, marginTop: 2, padding: 0, background: 'none', border: 'none', textAlign: 'left', fontFamily: 'inherit', fontSize: '0.8125rem', color: 'var(--text-muted)', cursor: 'pointer' }}
+          >
+            <span aria-hidden="true" style={{ display: 'inline-flex', gap: 2, marginRight: 7, verticalAlign: 1 }}>
+              {line.path.map((t, i) => (
+                <span key={i} style={{ width: 15, height: 6, borderRadius: 3, background: CHANGE_ORDER_TONE_FILL[t] }} />
+              ))}
+            </span>
+            <strong style={{ color: CHANGE_ORDER_TONE_WORDS[tone] }}>{line.stateWord}</strong>
+            {line.detail ? (
+              <>
+                {' '}
+                <ValueSentence text={line.detail} />
+              </>
+            ) : null}
+          </button>
+        </div>
+        <div style={{ gridArea: 'net', textAlign: narrow ? 'left' : 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+          {showMoney && line.netCents !== null ? <Money amount={line.netCents / 100} sign="both" /> : null}
+        </div>
+        <div style={{ gridArea: 'next', textAlign: 'right' }}>{pressFor(line)}</div>
+      </div>
+    )
+  }
+
+  return (
+    <section data-testid="co-list" aria-label={title} style={{ border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', marginBottom: '1rem', overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', padding: '9px 12px', borderBottom: '1px solid var(--border)' }}>
+        <h3 style={{ margin: 0, fontSize: '0.9375rem' }}>
+          {title} <span style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{list.savedCount}</span>
+        </h3>
+        {head ? <span style={{ marginLeft: 'auto' }}>{head}</span> : null}
+      </div>
+      {showMoney ? (
+        <div data-testid="co-list-sum" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 14px', padding: '9px 12px', fontSize: '0.84rem' }}>
+          {contractSumLines(list.sum).map((l) => {
+            const rule = l.total ? { borderTop: '1px solid var(--border-strong)', paddingTop: 3, marginTop: 2 } : null
+            return [
+              <span key={`${l.label}-label`} style={{ ...rule, color: l.quiet ? 'var(--text-muted)' : undefined }}>
+                {l.label}
+              </span>,
+              <span key={`${l.label}-value`} style={{ ...rule, textAlign: 'right', fontWeight: l.quiet ? 500 : 700, color: l.quiet ? 'var(--text-muted)' : 'var(--text-strong)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                <Money amount={l.cents === null ? null : l.cents / 100} sign={l.signed ? 'both' : 'loss'} />
+              </span>,
+            ]
+          })}
+        </div>
+      ) : null}
+      {list.groups.map((g) => {
+        const you = g.group === 'you'
+        const groupHead = { display: 'flex', gap: 8, width: '100%', padding: '5px 12px', background: you ? 'var(--bg-amber-tint)' : 'var(--bg-subtle)', borderTop: '1px solid var(--border)', fontSize: '0.75rem', fontWeight: 700, color: you ? 'var(--text-amber-800)' : 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', boxSizing: 'border-box' } as const
+        if (g.group === 'done') {
+          return (
+            <div key={g.group}>
+              <button
+                type="button"
+                aria-expanded={showDone}
+                onClick={() => setDoneOpen(!showDone)}
+                style={{ ...groupHead, minHeight: narrow ? 44 : undefined, alignItems: 'center', border: 'none', borderTop: '1px solid var(--border)', fontFamily: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+              >
+                <span aria-hidden="true">{showDone ? '▾' : '▸'}</span>
+                {g.label} · {g.lines.length}
+              </button>
+              {showDone ? g.lines.map(row) : null}
+            </div>
+          )
+        }
+        return (
+          <div key={g.group}>
+            <div style={groupHead}>
+              {g.label} · {g.lines.length}
+            </div>
+            {g.lines.map(row)}
+          </div>
+        )
+      })}
+      {statusLine ? (
+        <ChangeOrderStatusWindow
+          line={statusLine}
+          showMoney={showMoney}
+          press={pressFor(statusLine, () => setStatusKey(null))}
+          onClose={() => setStatusKey(null)}
+          foot={
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusKey(null)
+                  onOpen(statusLine)
+                }}
+                style={CHANGE_ORDER_DOOR_STYLE}
+              >
+                {statusLine.row ? 'Open the change order ›' : 'Keep writing ›'}
+              </button>
+              {statusLine.finalCopyUrl ? (
+                <a href={statusLine.finalCopyUrl} target="_blank" rel="noopener noreferrer" style={CHANGE_ORDER_DOOR_STYLE}>
+                  ▤ Final copy ›
+                </a>
+              ) : null}
+              {statusLine.row && onCopyDoc ? (
+                <button type="button" onClick={() => onCopyDoc(statusLine)} style={CHANGE_ORDER_DOOR_STYLE}>
+                  Copy &amp; open Google Doc
+                </button>
+              ) : null}
+            </>
+          }
+        />
+      ) : null}
+    </section>
+  )
+}
