@@ -6,9 +6,9 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { bidDayHasListToKeep, bidDayKeepLabel, bidDayKeptWords, worksOnBids } from '../../lib/clock/bidDay'
 import { saveMyBidDay } from '../../lib/clock/bidDayIo'
+import { bidDayNotKeptReason } from '../../lib/clock/bidDayNotKept'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { fetchWorkingBoardClockBidPicks } from '../../lib/fetchWorkingBoardClockBidPicks'
-import { formatErrorMessage } from '../../utils/errorHandling'
 
 /**
  * The bids of today on My Time, for the person (punch list #469, step 3): the list the clock-out sheet draws, with
@@ -53,7 +53,7 @@ export function MyTimeBidDay({ userId }: { userId: string }) {
       const kept = await saveMyBidDay(bidDay.workDate, bidDay.entries())
       showToast(bidDayKeptWords(kept), 'success')
     } catch (e) {
-      showToast(`Your list was not kept: ${formatErrorMessage(e, 'the save did not go through')}`, 'error')
+      showToast(`Your list was not kept: ${bidDayNotKeptReason(e)}`, 'error')
     } finally {
       setSaving(false)
     }

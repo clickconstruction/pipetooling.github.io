@@ -38,6 +38,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 import { clockOutJob, clockOutPickOf } from '../lib/clock/clockOutJob'
 import { bidDayPressLabel } from '../lib/clock/bidDay'
 import { saveMyBidDay } from '../lib/clock/bidDayIo'
+import { bidDayNotKeptReason } from '../lib/clock/bidDayNotKept'
 import { useClockOutBidDay } from '../hooks/useClockOutBidDay'
 import { useClockBreak } from '../hooks/useClockBreak'
 import { useClockBreakDoor } from '../contexts/ClockBreakDoorContext'
@@ -1373,7 +1374,7 @@ export default function ClockInOutButton({
       // that fails is said: the hours are kept, and the list can be kept again from the next clock out of the day.
       if (bidDayToKeep && bidDayToKeep.entries.length > 0) {
         void saveMyBidDay(bidDayToKeep.workDate, bidDayToKeep.entries).catch((e: unknown) => {
-          showToast(`You are clocked out. Your list of bids was not kept: ${formatErrorMessage(e, 'the save did not go through')}`, 'warning')
+          showToast(`You are clocked out. Your list of bids was not kept: ${bidDayNotKeptReason(e)}`, 'warning')
         })
       }
       setClockOutReviewOpen(false)

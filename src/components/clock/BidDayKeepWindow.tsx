@@ -14,8 +14,8 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { bidDayHasListToKeep } from '../../lib/clock/bidDay'
 import { saveMyBidDay } from '../../lib/clock/bidDayIo'
+import { bidDayNotKeptReason } from '../../lib/clock/bidDayNotKept'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
-import { formatErrorMessage } from '../../utils/errorHandling'
 
 const GREEN = '#15803d'
 const btn: CSSProperties = {
@@ -100,7 +100,7 @@ export function BidDayKeepWindow({ words, bidDay, boardPicks, inPlaceOfList = nu
       onClose()
     } catch (e) {
       // The window stays: the person can press again, or close it and keep the list later.
-      showToast(`${words.notKeptLead}: ${formatErrorMessage(e, 'the save did not go through')}`, 'error')
+      showToast(`${words.notKeptLead}: ${bidDayNotKeptReason(e)}`, 'error')
       setSaving(false)
     }
   }
