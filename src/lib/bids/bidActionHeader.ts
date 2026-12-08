@@ -5,7 +5,9 @@
  * the person who happened to open the tab. A bulk or app-own path sends `x-bid-action: <name>`
  * on each of its calls; PostgREST hands the headers to the database and the trigger stores the
  * tag (`bid_changes.action`) and whether it is one of the app's own actions (`by_app`). The
- * reader (PR 2) groups and captions by it. A write with no tag records null, as before.
+ * reader (PR 2) groups and captions by it. A write with no tag records null, as before, and the
+ * day list (`get_my_bid_day`) counts a null as the person's own change, so a write the page makes
+ * with no press must carry one of the app's own tags (finding 1031).
  *
  * `BID_APP_ACTIONS` mirrors `bid_changes_app_actions()` in the migration;
  * `bidChangesCapture.test.ts` fails CI when the two lists disagree.
@@ -40,12 +42,14 @@ export const BID_ACTIONS = {
   bookSwitch: 'book-switch',
   /** The Pricing tab's Percent row: the row it adds, a rule set or cleared, and each price the Workbench re-writes so a rule row follows its rows. */
   percentRow: 'percent-row',
+  /** What a tab sets up by itself the first time a bid is opened on it (finding 1031): the Default takeoff book saved onto a bid with none picked, the estimate the hours hang on. The app's own. */
+  openSetup: 'open-setup',
 } as const
 
 export type BidAction = (typeof BID_ACTIONS)[keyof typeof BID_ACTIONS]
 
 /** The actions that are the app's own doing, not a person's press. Mirrors `bid_changes_app_actions()`. */
-export const BID_APP_ACTIONS: ReadonlyArray<BidAction> = [BID_ACTIONS.laborSync, BID_ACTIONS.laborRename, BID_ACTIONS.laborPark, BID_ACTIONS.laborTakeBack]
+export const BID_APP_ACTIONS: ReadonlyArray<BidAction> = [BID_ACTIONS.laborSync, BID_ACTIONS.laborRename, BID_ACTIONS.laborPark, BID_ACTIONS.laborTakeBack, BID_ACTIONS.openSetup]
 
 /** A tag is a plain slug, as the trigger accepts it; anything else is dropped there. */
 export const BID_ACTION_SHAPE = /^[a-z][a-z0-9-]{1,40}$/

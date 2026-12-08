@@ -57,6 +57,12 @@ describe('bidActionHeader · the brush and a book switch (punch list #73 PR 5)',
     expect(BID_APP_ACTIONS).not.toContain(BID_ACTIONS.percentRow)
   })
 
+  it('what a tab sets up on a first open is the app’s own (finding 1031)', () => {
+    expect(BID_ACTIONS.openSetup).toBe('open-setup')
+    expect(BID_ACTION_SHAPE.test(BID_ACTIONS.openSetup)).toBe(true)
+    expect(BID_APP_ACTIONS).toContain(BID_ACTIONS.openSetup)
+  })
+
   it('withBidActionIf tags only when there is an action', () => {
     const setHeader = vi.fn()
     const query = { setHeader: (name: string, value: string) => { setHeader(name, value); return query } }

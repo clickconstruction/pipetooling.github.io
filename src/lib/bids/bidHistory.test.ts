@@ -233,6 +233,12 @@ describe('bidHistoryCaption', () => {
     expect(bidHistoryCaption([row({ action: 'labor-sync', byApp: true })])).toBe('Labor matched to the counts')
     expect(bidHistoryCaption([row({ op: 'delete', action: 'counts-clear-all' }), row({ op: 'delete', action: 'counts-clear-all' })])).toBe('Cleared all counts (2 count rows)')
   })
+  it('what a tab set up on a first open, by its tag (finding 1031)', () => {
+    expect(bidHistoryCaption([row({ table: 'bids', op: 'update', label: null, changed: ['selected_takeoff_book_version_id'], action: 'open-setup', byApp: true })])).toBe('Picked the Default takeoff book')
+    expect(bidHistoryCaption([row({ table: 'cost_estimates', op: 'insert', action: 'open-setup', byApp: true })])).toBe('Started the labor estimate')
+    expect(bidHistoryCaption([row({ table: 'bids', op: 'update', action: 'open-setup', byApp: true }), row({ table: 'cost_estimates', op: 'insert', action: 'open-setup', byApp: true })])).toBe('Set the bid up on its first open')
+    expect(bidHistoryWho(row({ table: 'cost_estimates', op: 'insert', action: 'open-setup', byApp: true, changedBy: 'u1', changedByName: 'Wendi' }))).toBe('the app')
+  })
   it('a put back names the value, by its tag', () => {
     const p = () => row({ table: 'bid_count_row_custom_prices', op: 'update', changed: ['unit_price'], action: 'put-back', byApp: false })
     expect(bidHistoryCaption([p()])).toBe('Put back Lav-1 price')
