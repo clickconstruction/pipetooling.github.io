@@ -11,7 +11,7 @@ summary: >
   invented data and wrote, for each, what it waits on and the one or two answers that would move it.
   Those pages now sit beside their cards, so the board links to them. The board's own view is built:
   Waiting on me, every card that waits on a person with its question, one lead picture and one answer.
-next: The owner's look at Waiting on me on the live site, and one at a phone's width. The 18 look cards still unanswered are brought to the user four at a time, on the answer of 2026-11-25 under *Where it stands*. Then draw #426's pictures again with `npm run todo:pictures -- 426`, since its row says they are old.
+next: The owner's look at Waiting on me on the live site. The look at a phone's width passed in the simulator on 2026-12-08. The 18 look cards still unanswered are brought to the user four at a time, on the answer of 2026-11-25 under *Where it stands*. Then draw #426's pictures again with `npm run todo:pictures -- 426`, since its row says they are old.
 ask: owner · look · Open Waiting on me on the Punch list and answer one card on it.
 size: M as a train of three (S · M · S)
 blocker: None. All three PRs are built. The owner's look is left.

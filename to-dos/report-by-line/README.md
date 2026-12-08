@@ -12,9 +12,9 @@ summary: >
   multi-line job: the lines in plan order, each with its own percent, no amounts and no shares
   on the rows, the job's percent derived by the server the way it already is, and the same list
   behind the My Schedule stepper so the fast door stops minting whole-job fifties.
-next: The count's second reading, on or after 2026-12-07 (a month after the first line reports): the share of `job_pct_events` whose percent is exactly 25, 50 or 75, before and after, plus the two counts named under Where it stands; then delete the folder.
+next: The person's word on whether the folder is deleted on a reading that measures nothing. The count's second reading was taken on 2026-12-08: of the manual percent events, 8 of 179 were exactly 25, 50 or 75 before (4.5%) and 2 of 33 after (6.1%), and no percent came from a line report in the month. Two line rows ever got a percent, both before the first reading. 8 of 39 working jobs have two or more priced lines.
 size: XS
-blocker: Time. The walk passed 2026-11-07; the count's second reading waits a month (the first reading was 2026-11-05, the first line reports 2026-11-07).
+blocker: The person's word. The walk passed 2026-11-07 and the count's second reading was taken on 2026-12-08: no crew reported by line in the month, so it cannot say whether the change worked.
 opinion: your call — the code is done; the walk and the count are yours
 mockup: to-dos/report-by-line/mockup.html
 ver: v2.3192 · v2.5661 · v2.5663 · v2.5664 · v2.5665 · v2.5666 · v2.6653

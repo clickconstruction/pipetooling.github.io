@@ -12,7 +12,7 @@ summary: >
   It ranks one city at a time, names the top five, and never says where we are. This card is the
   whole list across the five cities, our row in it, our place on the tab, what the next place up
   would take, and how our place has moved.
-next: A name of ours on Settings → Company, which the owner adds. Until then no place, no pill on the tab and no *Moved* can be read. Then November's row, filled from the permits held so *Moved* reads from day one: the person said yes on 2026-12-07 and it is not started. All four steps are built (v2.9440), and the looks passed on 2026-12-07 as far as they can be read without a name.
+next: A name of ours on Settings → Company, which the owner adds. Until then no place, no pill on the tab and no *Moved* can be read. Then November's row, filled from the permits held so *Moved* reads from day one: the person said yes on 2026-12-07 and it is not started. All four steps are built (v2.9440), and the looks passed on 2026-12-07 as far as they can be read without a name. The row of tabs passed at a phone's width on 2026-12-08.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. All seven calls are answered.
 opinion: build — the permits are already here each morning and the plumbers are already counted, a city at a time, so the page is mostly a wider reading of what is held

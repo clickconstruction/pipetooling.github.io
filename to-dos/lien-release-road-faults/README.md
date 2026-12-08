@@ -12,7 +12,7 @@ summary: >
   the most serious first. Two can mislead on a real lien today. On a job with two liens the
   county's stamp can land on the wrong release. And a release that is only saved already reads
   Released.
-next: The person's call on finding 1007, under *Run 26's walk*: a bank confirmation given for one check counts for the next check on the same lien, so a release reads owed before the second check clears. Nothing is built for it. Then the owner's own look at the refused void. The walker's looks passed on 2026-12-07, and what was not seen is listed in the same section.
+next: The look of finding 1007's mend (v2.9484), under which a bank confirmation counts for the check it was given for. It needs two checks recorded on a ZZ Test lien, and no payment is recorded without the person's typed line. Then the owner's own look at the refused void. The walker's looks passed on 2026-12-07, and what was not seen is listed in the same section.
 ask: owner · look · A look at the refused void on a ZZ Test lien: the window, its Take me there press, and the way back to the affidavit.
 size: L as a train of fourteen (M · M · S · S · S · S · M · M · S · S · XS · S · S · S); left: none to build
 blocker: None to build. Step 8's migration is pushed and step 7 is on main. The looks are left.
