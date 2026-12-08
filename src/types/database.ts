@@ -1278,11 +1278,68 @@ export type Database = {
           },
         ]
       }
+      bid_fixture_missed_rows: {
+        Row: {
+          bid_id: string
+          count: number
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          pull_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id: string
+          count?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          pull_id: string
+        }
+        Update: {
+          bid_id?: string
+          count?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          pull_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_fixture_missed_rows_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_fixture_missed_rows_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_fixture_missed_rows_pull_id_fkey"
+            columns: ["pull_id"]
+            isOneToOne: false
+            referencedRelation: "bid_fixture_pulls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bid_fixture_pull_rows: {
         Row: {
           agreement: string | null
           backing: NonNullable<Json>
           bid_id: string
+          check_answer: string | null
+          check_answered_at: string | null
+          check_answered_by: string | null
+          check_count: number | null
           confidence: number | null
           connections: Json | null
           count: number
@@ -1314,12 +1371,17 @@ export type Database = {
           taken_count: number | null
           taken_version_id: string | null
           unit: string
+          robot_fixture_her_count: number | null
         }
-        ComputedFields: never
+        ComputedFields: "robot_fixture_her_count"
         Insert: {
           agreement?: string | null
           backing?: NonNullable<Json>
           bid_id: string
+          check_answer?: string | null
+          check_answered_at?: string | null
+          check_answered_by?: string | null
+          check_count?: number | null
           confidence?: number | null
           connections?: Json | null
           count?: number
@@ -1356,6 +1418,10 @@ export type Database = {
           agreement?: string | null
           backing?: NonNullable<Json>
           bid_id?: string
+          check_answer?: string | null
+          check_answered_at?: string | null
+          check_answered_by?: string | null
+          check_count?: number | null
           confidence?: number | null
           connections?: Json | null
           count?: number
@@ -1394,6 +1460,13 @@ export type Database = {
             columns: ["bid_id"]
             isOneToOne: false
             referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_fixture_pull_rows_check_answered_by_fkey"
+            columns: ["check_answered_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -1436,7 +1509,10 @@ export type Database = {
       bid_fixture_pulls: {
         Row: {
           bid_id: string
+          check_opened_at: string | null
+          check_opened_by: string | null
           check_summary: NonNullable<Json>
+          checked_at: string | null
           created_at: string
           created_by: string | null
           ct_link: string | null
@@ -1452,7 +1528,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           bid_id: string
+          check_opened_at?: string | null
+          check_opened_by?: string | null
           check_summary?: NonNullable<Json>
+          checked_at?: string | null
           created_at?: string
           created_by?: string | null
           ct_link?: string | null
@@ -1467,7 +1546,10 @@ export type Database = {
         }
         Update: {
           bid_id?: string
+          check_opened_at?: string | null
+          check_opened_by?: string | null
           check_summary?: NonNullable<Json>
+          checked_at?: string | null
           created_at?: string
           created_by?: string | null
           ct_link?: string | null
@@ -1486,6 +1568,13 @@ export type Database = {
             columns: ["bid_id"]
             isOneToOne: false
             referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_fixture_pulls_check_opened_by_fkey"
+            columns: ["check_opened_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -49561,6 +49650,10 @@ export type Database = {
         Args: { p_ended_at?: string; p_minutes: number; p_note: string }
         Returns: Json
       }
+      add_robot_fixture_missed: {
+        Args: { p_count?: number; p_name: string; p_pull_id: string }
+        Returns: string
+      }
       add_task_place_from_the_spot: {
         Args: {
           p_accuracy_m: number
@@ -49647,6 +49740,15 @@ export type Database = {
       answer_invitation: {
         Args: { p_answer: string; p_message_id: string; p_reason?: string }
         Returns: undefined
+      }
+      answer_robot_fixture: {
+        Args: {
+          p_answer: string
+          p_count?: number
+          p_reason?: string
+          p_row_id: string
+        }
+        Returns: Json
       }
       answer_sub_paper_ack: { Args: { p_ack_id: string }; Returns: string }
       answered_from_own_mailbox: {
@@ -55435,6 +55537,7 @@ export type Database = {
         Args: { p_days?: number; p_floor?: string; p_quiet?: boolean }
         Returns: Json
       }
+      open_robot_fixtures_check: { Args: { p_pull_id: string }; Returns: Json }
       owed_by_tail: {
         Args: { p_day: string; p_words: string }
         Returns: string
@@ -56139,6 +56242,10 @@ export type Database = {
         Returns: string
       }
       remove_quick_reply: { Args: { p_id: string }; Returns: undefined }
+      remove_robot_fixture_missed: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       remove_supply_house_payment: {
         Args: { p_payment_id: string; p_reason?: string }
         Returns: string
@@ -56649,6 +56756,15 @@ export type Database = {
         Args: { p_bid_id: string; p_door: string }
         Returns: undefined
       }
+      robot_fixture_her_count: {
+        Args: {
+          p_row: Omit<
+            Database["public"]["Tables"]["bid_fixture_pull_rows"]["Row"],
+            Database["public"]["Tables"]["bid_fixture_pull_rows"]["ComputedFields"]
+          >
+        }
+        Returns: number
+      }
       robot_fixture_land_row: {
         Args: {
           p_bid_version_id: string
@@ -56664,6 +56780,7 @@ export type Database = {
         Args: { p_bid_id: string; p_pull_id: string; p_user: string }
         Returns: string
       }
+      robot_fixtures_check_pull: { Args: { p_bid_id: string }; Returns: Json }
       robot_fixtures_fold_adopt: {
         Args: {
           p_new_version_id: string
@@ -56729,6 +56846,10 @@ export type Database = {
           state: string
           words: string
         }[]
+      }
+      robots_beside_refusal: {
+        Args: { p_bid_id: string; p_user: string }
+        Returns: string
       }
       rotate_legal_portal_link: {
         Args: { p_address?: string; p_link_id: string }
