@@ -95,6 +95,7 @@ import {
   pressIdOfSession,
 } from '../lib/offline/pendingSession'
 import { ClockPressLine } from './clock/ClockPressLine'
+import { clockAsReadOf } from '../lib/offline/clockPressLine'
 import {
   CLOCK_IN_NO_PICKS_HEADLINE,
   clockInNoPicksGuidanceParts,
@@ -2206,6 +2207,10 @@ export default function ClockInOutButton({
     </div>
   )
 
+  // The clock as its last read drew it, for the line beside it (#473, call W5). With no read landed the line keeps
+  // what the queue knows: a press sent before the signal was lost still reads sent.
+  const clockAsRead = loading ? ('reading' as const) : loadFailed || readFailure ? null : clockAsReadOf(openSession?.id ?? null, todaySessions)
+
   return (
     <>
     {topRowContent ? (
@@ -2214,7 +2219,7 @@ export default function ClockInOutButton({
     </div>
     ) : null}
       {/* The line beside the clock flips with the strip (punch list #163 PR 2): waiting, sent, or could not be sent. */}
-      <ClockPressLine style={{ margin: embedded ? '0.25rem 0 0' : '-0.5rem 0 0.75rem' }} />
+      <ClockPressLine style={{ margin: embedded ? '0.25rem 0 0' : '-0.5rem 0 0.75rem' }} clock={clockAsRead} />
       {/* The clock's own read with no signal (v2.6198): its read words, never the write sentence, and it reads again by itself. */}
       <OfflineRetryPanel
         failure={readFailure}
