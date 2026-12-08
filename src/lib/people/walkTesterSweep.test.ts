@@ -92,6 +92,7 @@ describe('the walk tester hides wherever a sample does', () => {
 
   it('names the files it sweeps, so a new one is a decision', () => {
     expect(swept.map((f) => f.path)).toEqual([
+      'src/components/bids/RobotsBesideCard.tsx',
       'src/components/people/PeopleUsersTab.tsx',
       'src/components/personDesk/sections/MergeDuplicateDialog.tsx',
       'src/components/prospects/TeamProspectsTab.tsx',

@@ -11,6 +11,9 @@ import DashboardHeldChecks from './DashboardHeldChecks'
  * The Checks card as a window (punch list #437, piece 3): what Needs you's line opens when more than one check has
  * something to say. It is the same card that sits inside Money in, with every check's own presses, read from the
  * same shared read. Once the last check is dealt with it closes by itself, so it never stands empty.
+ *
+ * The window is the one frame and its heading the one label: the card draws `bare` here, so each check sits straight
+ * in the window's body, where a card with its own border and its own *Checks* read as a window inside the window.
  */
 export type HeldChecksWindowProps = {
   todayYmd: string
@@ -63,7 +66,7 @@ export default function HeldChecksWindow({ todayYmd, role, onClose, onOpenCase, 
           </button>
         </div>
         <div style={{ overflow: 'auto', minHeight: 0, padding: '0.75rem 1rem 1rem' }}>
-          <DashboardHeldChecks inside todayYmd={todayYmd} role={role} onOpenCase={onOpenCase} onOpenPayoffs={onOpenPayoffs} />
+          <DashboardHeldChecks bare todayYmd={todayYmd} role={role} onOpenCase={onOpenCase} onOpenPayoffs={onOpenPayoffs} />
         </div>
       </div>
     </div>

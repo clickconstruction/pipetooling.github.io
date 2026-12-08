@@ -20,3 +20,5 @@ San Antonio's applications are read twice a night (`feedPasses`): by filing day,
 ## Owed after the push
 
 - A `chore(types)` PR: `npm run gen-types:linked`, which also rewrites the edge kernel copy's slim types.
+
+**Applied** to prod by 2026-12-07: `npm run check:migration-drift` read 1,573 local files against 1,573 remote versions, fully applied, this version among them (run in the docs pass after #11028).

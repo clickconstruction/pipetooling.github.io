@@ -22,6 +22,8 @@ vi.mock('../../lib/research/permitResearchIo', () => research)
 vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 vi.mock('../../lib/research/builderAnswersIo', () => answersIo)
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
+// A company's page reads whether we ever called it (punch list #465). Here it reads no lead.
+vi.mock('../../lib/research/builderLastCallIo', () => ({ loadBuilderCalls: vi.fn(async () => ({ leads: 0, calls: 0, last: null })) }))
 
 import { PermitBuilders } from './PermitBuilders'
 
@@ -501,6 +503,9 @@ describe('A company’s profile (punch list #465, step 2)', () => {
     expect(within(page).getByText('Not ours yet')).toBeTruthy()
     expect(within(page).getByText('General contractor')).toBeTruthy()
     expect(within(page).getByText('also files as Sable Creek Const. LLC')).toBeTruthy()
+    // Every spelling the page folded, with its count, the page's own name marked (step 6).
+    const filed = within(page).getByRole('region', { name: 'Filed under' })
+    expect(filed.textContent).toBe('Filed under2 spellings on their permits are folded into this page.Sable Creek Construction · this page’s nameon 4 permitsSable Creek Const. LLCon 1 permitA spelling that is missing here has a page of its own. Search Builders for it.')
     const tile = (key: string) => (page.querySelector(`[data-profile-tile="${key}"]`) as HTMLElement).textContent
     expect(tile('open')).toBe('3jobs open now')
     expect(tile('share')).toBe('70.0%of the dollars declared · 1st45.5% of the permits · 2nd')
@@ -515,7 +520,7 @@ describe('A company’s profile (punch list #465, step 2)', () => {
     expect((now.querySelector('[data-profile-job="far"]') as HTMLElement).textContent).toBe('New commercialNo address on the permit · Austin · applied 9 days agoPassed: too far')
     expect(within(page).getByRole('region', { name: 'Who to ask for' }).textContent).toContain('Dana Whitlock, on 4 of the 5.')
     expect(within(page).getByRole('region', { name: 'Who they use' }).textContent).toBe('Who they useLone Oak Plumbing on 2 of the 2 jobs that name a plumber.')
-    expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and themNo bid in two years.No mark.')
+    expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and themNo bid in two years.Never called.No mark.')
     expect(page.textContent).toContain('Their commercial building permits of the last twelve months in Austin, San Antonio.')
     // Back leaves the page for the list.
     fireEvent.click(within(page).getByRole('button', { name: 'Back to Builders' }))
@@ -531,7 +536,7 @@ describe('A company’s profile (punch list #465, step 2)', () => {
     const page = document.querySelector('[data-builder-profile]') as HTMLElement
     await waitFor(() => expect(page.querySelector('[data-profile-tile="open"]')).not.toBeNull())
     expect(within(page).getByText('Ours')).toBeTruthy()
-    expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and them4 priced, 1 won in two years, the last on Aug 26.Marked Good by Sam: Pays on time.')
+    expect(within(page).getByRole('region', { name: 'Us and them' }).textContent).toBe('Us and them4 priced, 1 won in two years, the last on Aug 26.Never called.Marked Good by Sam: Pays on time.')
     // Builders counts 6 permits and 3 open for the name, and the page's own read holds none of them: the page says the
     // list's counts, never *No permit* or *No plumbing permit* beside a row that counts them (finding 895).
     expect(within(page).getByRole('region', { name: 'Working on now' }).textContent).toBe('Working on nowNo job is listed here. Builders counts 3 permits with no plumbing permit and 3 with one.')

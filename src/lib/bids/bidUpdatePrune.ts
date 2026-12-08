@@ -60,6 +60,8 @@ const FIELD_GROUPS: readonly FieldGroup[] = [
   { keys: ['profit'], dirty: (c, i) => c.profit !== i.profit },
   { keys: ['distance_from_office'], dirty: (c, i) => c.distanceFromOffice !== i.distanceFromOffice },
   { keys: ['robot_opt_out'], dirty: (c, i) => c.robotOptOut !== i.robotOptOut },
+  // Punch list #468: written only when a press changed it, so a save by a person it is not offered to leaves a Beside me bid as it is.
+  { keys: ['robot_way'], dirty: (c, i) => c.robotWay !== i.robotWay },
   { keys: ['notes'], dirty: (c, i) => c.notes !== i.notes },
   { keys: ['service_type_id'], dirty: (c, i) => c.formServiceTypeId !== i.formServiceTypeId },
 ]

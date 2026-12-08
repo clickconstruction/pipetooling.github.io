@@ -37,6 +37,7 @@ function formValues(overrides: Partial<BidEditFormValues> = {}): BidEditFormValu
     profit: '',
     distanceFromOffice: '38.2',
     robotOptOut: false,
+    robotWay: 'blind',
     lastContact: '',
     notes: 'call GC Friday',
     gcCustomerId: 'cust-1',
@@ -320,5 +321,16 @@ describe('the promised schedule (punch list #367)', () => {
     expect(out.held).toEqual([])
     const whole = formValues({ schedule: { start: '2025-07-01', end: '2026-12-31', noEnd: false } })
     expect(holdUnfinishedBidDates({}, whole, initial).saved.schedule).toEqual(whole.schedule)
+  })
+})
+
+describe('the way a robot bids (punch list #468)', () => {
+  it('is written only when a press changed it', () => {
+    const initial = formValues({ robotWay: 'beside' })
+    const payload = { robot_way: 'blind', project_name: 'ZZ Test clinic', notes: 'x' }
+    const untouched = pruneUnchangedBidUpdateFields(payload, { current: formValues({ robotWay: 'beside', projectName: 'Renamed' }), initial, bidDateSent: { current: '', initial: '' } })
+    expect('robot_way' in untouched).toBe(false)
+    const pressed = pruneUnchangedBidUpdateFields(payload, { current: formValues({ robotWay: 'blind' }), initial, bidDateSent: { current: '', initial: '' } })
+    expect(pressed.robot_way).toBe('blind')
   })
 })
