@@ -9,7 +9,7 @@ covers:
   - src/components/bids/BidFormModal.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-08
 ---
 
 > **v2.7279 (after `mapped_at`) — the GC's difficulty chip:** `BidsBidBoardTab.tsx` reads `useGcDifficultyStandings(true)` once and draws `GcDifficultyChip` (*Rated N points*) beside the GC's name in the list row, the opened row's GC/Builder fact and the phone card, *Rate them* on the opened row only since v2.7296 (`docs/recent-features/v2.7279.md`, `v2.7296.md`, punch list #357).
@@ -92,7 +92,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 | B4 | Map focus + hover | `mapHoverStore` 290, `mapFocusBidId`/`mapFocusGen`/`mapRevealSignal` 291–293, `rowHighlightId` 294, effects 295–297 + 308–328, `focusRowFromMap` 298–307 | ~40 | parent deep-link id/gen; B3 uncap; B3's Map pill writes `mapRevealSignal`; `BidBoardMapCard` | `bidBoardHoverStore.test.ts`, `BidBoardMapCard.render.test.tsx`; effects untested | med (timers/rAF) | inline — hook seam |
 | B5 | Row expand + notes-unread engine | `expandedBidBoardBidId` 243, `bidBoardNotesTab` 245, `bidBoardNotesUnreadByBidId` 246, refs 331–333, effects 476–544, `toggleBidBoardRowExpanded` 605–607, `handleBidBoardRowClick` 610–613 | ~85 | B9 badge, B10 panel, B12/B13 rows | `bidBoardNotesUnreadCounts.test.ts`; watermark + effects untested | med (race guard, writes) | inline — hook seam |
 | B6 | Job accounts + bid-flow wiring | `jobAccountBidIds` 369–372, strips 373–374, `missingAccountsNoteFor` 375–376, `showsJobAccounts` 377, `bidFlowIds` 384, `useBidFlowFacts` 385, `useBidFlowReview` 387, `bidFlowDoorAllowed` 388–389, `bidFlowFactsFor` 391–395, `openBidFlowDoor` 397–417 | ~50 | parent strips + door handler; `JobFormModalContext` | `bidBoardJobAccounts.test.ts`, `bidFlow.test.ts`, `bidFlowLanding.test.ts`; hooks + door routing untested | med | inline |
-| B7 | Robot's line + grade mark | `renderRobotLine`, `renderRobotIcon` (a decided bid's grade only) | ~50 | `robotReadiness` bundle (parent R6) | `robotLine.test.ts` (the words, the bar, `robotLineOpens`), `RobotLineView.render.test.tsx` | low | extracted (`robotLine.ts`, `RobotLineView`, `RobotGlyph`); the key is gone |
+| B7 | Robot's line + grade mark | `renderRobotLine`, `renderRobotIcon` (a decided bid's grade only) | ~50 | `robotReadiness` bundle (parent R6) | `robotLine.test.ts` (the words, the bar, `robotLineOpens`), `RobotLineView.render.test.tsx`, `BidRobotLine.render.test.tsx` | low | extracted (`robotLine.ts`, `RobotLineView`, `BidRobotLine`, `RobotGlyph`); the key is gone |
 | B8 | Table head + due legend | `bidBoardTableHead` 546–603, `dueLegendOpen` 254, dialog 1911–1980 | ~130 | B1 colors, B7 key button | `DUE_SOON_WINDOW_DAYS` lives in tested `bidBoardDateCells.ts`; JSX none | low | inline — leaf |
 | B9 | Row cell renderers | `renderBidBoardBidNumberCluster` 650–763, `renderBidBoardLinksCluster` 766–850 (since v2.6169 the plans icon reads `planSetsForBid` over the `planSetsByBid` prop: one set is a link, two or more open `BidPlanSetsModal`), `renderGcSentBadge` 856–877, `renderBidBoardDueChip` 879–951, `renderBidBoardLastContact` 953–980, `renderBidBoardBidValue` 982–1014 | ~365 | B5 unread, B6 flow, B7 robot, 8 props | kernels tested (date cells, job links, budget chips, gcPackets, empty-value alert, formatting, ledger prefixes); JSX none | low–med (money chips) | inline — Stage B leaves |
 | B10 | Expanded details | `renderBidBoardExpandedContent` 1017–1111 | 95 | B5 notes tab; B6 flow doors | `formatBidDueTime`, `bidContactInfo`, `bidFormatting` tests; `BidBoardNotesPanel` none | low | partially extracted (`BidFlowStrip`, `BidBoardNotesPanel`) |
@@ -168,7 +168,7 @@ Regenerate the fact sheet (`npm run map -- <file>`), re-read ranges from it, fli
 
 ### B7 Robot's line + grade mark
 - **Owns:** nothing. The key and its state left with the ring (punch list #468, step 3).
-- **`renderRobotLine`:** `robotReadiness.lineFor(bid)` is the line; `robotLineOpens(state, { sent, hasTwin })` picks what a press on the words opens; the press in the line is mapped by its key (`needs`, `check`, `compare`, `back-in`).
+- **`renderRobotLine`:** since v2.9545 it mounts [`BidRobotLine`](../src/components/bids/BidRobotLine.tsx) with the bundle as its `doors`, the component the Working board's card, the head of the bid's tabs and the Robot Board's row mount too; `doors.lineFor(bid)` is the line; `robotLineOpens(state, { sent, hasTwin })` picks what a press on the words opens; the press in the line is mapped by its key (`needs`, `check`, `compare`, `back-in`).
 - **`renderRobotIcon`:** a decided bid's reference grade and nothing else.
 
 ### B8 Table head + due legend

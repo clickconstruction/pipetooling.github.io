@@ -67,6 +67,7 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 | Detail: draft editor | markup 1204–1641: the customer view, the title editor 1259–1339, the For and Expires slots, the mounts below, the attachment card 1475–1528, Terms, the button row | 438 | `draftTitleEditing` | page smoke | leave |
 | ↳ options | `EstimateOptionsStrip.tsx`, mounted 1437–1453; handlers 493–520 | 254 | no | `estimateOptionsEditor` (19), `EstimateOptionsStrip.render` (8), page smoke | — |
 | ↳ change-order fields | `EstimateChangeOrderFields.tsx` | 79 | no | page smoke | — |
+| ↳ a change order's contract | `EstimateChangeOrderContract.tsx` over `useChangeOrderContract` and `ChangeOrderContractStrip` (`src/components/changeOrders/`), mounted under the title on a draft and a sent row | 82 + 47 + 128 | the hook owns the read and its failure | its render test (7), the strip's (10), `changeOrderContractStrip` (11), page smoke (2) | — |
 | ↳ line items | `EstimateDraftLineItems.tsx`; `updateLine` 1010–1018, `applyFromCatalogEntry` 1028–1048 | 414 | no | `estimateDraftLines`, page smoke | — |
 | ↳ supporting document | `EstimateSupportingDocumentFieldset.tsx` | 160 | no | its render test (5) | — |
 | ↳ delivery | `EstimateDeliverySection.tsx` | 177 | no (two memos) | its render test (5) | — |
@@ -122,7 +123,8 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 - **`EstimateOptionsStrip`** — the cards, ＋ Option and the viewed option's row. `lines` always holds the **viewed** option's lines; `syncedEstimateOptions` re-merges them.
 - **`EstimateChangeOrderFields`** — what is changing, why, the impact on schedule, the response-by day.
 - **`EstimateDraftLineItems`** — the note a bridged change order carries, the heading with the recent picks, the catalog window's mount, the guided added-work and credit presses, the rows, the toolbar, the total.
-- **`EstimateSupportingDocumentFieldset`** — the label, the link, Check link with its answer handed in.
+- **`EstimateSupportingDocumentFieldset`** — the label, the link, Check link with its answer handed in. On a change order it reads *Final copy or supporting document* and its link's box carries an id the strip's **Add the final copy's link** brings the person to.
+- **`EstimateChangeOrderContract`** — the *This contract* strip of a change order, on a draft and after: the doors to the bid, the job and the site, the contract's sum read now, the other change orders as chips, and **Copy & open Google Doc** (punch list #491).
 - **`EstimateDeliverySection`** — who is told on acceptance, the project, the notes; the people and the projects are handed in.
 - **Still inline** (1204–1641): the customer view, the title editor, the For and Expires slots of `AcceptHeaderBrandPicker`, the attachment preview card, Terms, the button row (Save draft · autosave status · Send · Publish to bid room · Delete draft).
 

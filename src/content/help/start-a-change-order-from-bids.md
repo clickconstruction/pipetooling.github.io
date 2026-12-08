@@ -29,7 +29,7 @@ Each row has one press, and it is the next step.
 - {{button:outline|Write it again}} puts the words of a declined change order back in the form. You price it again.
 - {{button:blue|Keep writing}} opens a form you started on this device.
 
-Press the name on a row to open that change order in Estimates.
+Press the name on a row to open that change order in Estimates. Its page names the bid, the job and the site under **This contract**.
 
 :::example One row
 **CO 3** Reroute the main at the footing · **Sent** Dec 1 · waiting 7 days · **+$11,875.00** · {{button:outline|Remind}}
@@ -40,6 +40,8 @@ Press the name on a row to open that change order in Estimates.
 Press the bars on a row. A window lists the steps, each with its day and its person. The steps ahead say in grey what each will do. The step the change order stands on carries the press from its row.
 
 The foot of the window has {{button:outline|Copy & open Google Doc}}. It copies the saved change order and opens the template, so you can make the final copy exact. The lines in the app stay the money of record.
+
+The change order's page in Estimates has the same press, and a place to keep the finished Doc's link. See [the final copy in a Google Doc](/help/write-a-change-order#the-final-copy-in-a-google-doc).
 
 A change order that is on the job stops at that step. The app cannot tell yet whether a bill carries it. On a phone the window is a sheet from the bottom.
 

@@ -8,7 +8,7 @@ covers:
   - src/components/jobs/JobFormModal.tsx
 mapped_at: 6b0b4883a
 audience: Developers, AI Agents
-last_updated: 2026-11-30
+last_updated: 2026-12-08
 ---
 
 ## Overview
@@ -140,7 +140,7 @@ Render regions in JSX order (all line ranges at this re-draw, as of `6b0b4883a`:
 | Billing slice | `persistBillingSlice`, `billingAutosave`, the rebaseline effect: `useJobFormAutosaveEngine`'s since v2.3973 (the shell's call 934–977) | — | `jobs_ledger`, `jobs_ledger_payments`, `jobs_ledger_fixtures`, rpc `log_job_discount_event` | payload kernels, the write sequence (`jobFormSliceWrites`) and the engine tested | Done (order #9) |
 | Party + GC default | GC default effect 845–853, `pickGcCustomerId`/`pickCustomerId` 892–916 | 8 / 3 setters | — | `billToParty`, `billVisibility`, `jobPartyExclusive` tested | Stays |
 | Identity slice | `identityFields` 858–880 (the shell's; handed to the engine); `persistIdentitySlice`, `autoCloseJobDispatchRequests` and the bid-outcome toast are the engine's | — | `jobs_ledger`, `dispatch_requests`, `bids` | payload + `jobDispatchAutoClose` + `bidOutcomeFromJob` tested | Done (order #9) |
-| Property candidates | **`useJobPropertyCandidates`** (v2.3914), called where the effect ran | `propertyCandidates` (the hook's); `customerAddressId` (the shell's, handed in with its setter) | `customer_addresses` | hook render test (5) | Done |
+| Property candidates | **`useJobPropertyCandidates`** (v2.3914; since v2.9526 a link missing from the list is cleared only when its own row, read by id, belongs to neither the customer nor the GC, so a role the read policy closes `customer_addresses` to keeps the link), called where the effect ran | `propertyCandidates` (the hook's); `customerAddressId` (the shell's, handed in with its setter) | `customer_addresses` | hook render test (7) | Done |
 | Materials / team slices | `persistMaterialsSlice`, `persistTeamSlice` (debounce 400): the engine's; the AM-unteam effect 925–930 is the shell's | — | `jobs_ledger_materials`, `jobs_ledger_team_members` | payload / diff tested | Done (order #9) |
 | Undo-to-opened | effect 986–1006, `undoAvailable` 1009–1016, `performUndo` 1018–1051 | 27 setters | — | `jobFormUndo` tested | Stays (27 setters) |
 | Autosave aggregate | `editAutosaveAggregate` = `jobFormAutosaveAggregate(editAutosaveSlices, identityBlocked)` | — | — | `jobFormFooter` tested | Kernel since v2.3908; the shell keeps the one call |

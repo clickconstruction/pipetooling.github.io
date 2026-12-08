@@ -12,6 +12,10 @@ export interface EstimateSupportingDocumentFieldsetProps {
   checkStatus: EstimateAttachmentCheckStatus
   checkMessage: string
   onCheck: () => void
+  /** A change order: the link is also where the finished Google Doc is kept (punch list #491), and the fieldset says so. */
+  changeOrder?: boolean
+  /** The id of the link's box, so a press elsewhere on the page can bring the person to it. */
+  urlInputId?: string
 }
 
 /**
@@ -20,7 +24,7 @@ export interface EstimateSupportingDocumentFieldsetProps {
  * map); the JSX is the page's own. The fieldset sits inside the draft-only editor, so the two branches
  * that drew a sent estimate's document here could never show and did not move.
  */
-export default function EstimateSupportingDocumentFieldset({ label, url, onLabelChange, onUrlChange, checkStatus, checkMessage, onCheck }: EstimateSupportingDocumentFieldsetProps) {
+export default function EstimateSupportingDocumentFieldset({ label, url, onLabelChange, onUrlChange, checkStatus, checkMessage, onCheck, changeOrder = false, urlInputId }: EstimateSupportingDocumentFieldsetProps) {
   const urlIsCheckable = Boolean(normalizeCustomerAttachmentUrl(url))
   return (
     <fieldset
@@ -36,15 +40,20 @@ export default function EstimateSupportingDocumentFieldset({ label, url, onLabel
         boxSizing: 'border-box',
       }}
     >
-      <legend style={{ fontWeight: 500, padding: '0 0.35rem' }}>Supporting document (Optional)</legend>
+      <legend style={{ fontWeight: 500, padding: '0 0.35rem' }}>{changeOrder ? 'Final copy or supporting document (Optional)' : 'Supporting document (Optional)'}</legend>
       <>
+        {changeOrder ? (
+          <p data-testid="final-copy-hint" style={{ margin: '0 0 0.65rem', fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+            Paste the link of the finished Google Doc here. The customer sees it with the change order, and every list of this contract’s change orders shows it as Final copy.
+          </p>
+        ) : null}
         <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 500 }}>
           Label
           <input
             type="text"
             value={label}
             onChange={(e) => onLabelChange(e.target.value)}
-            placeholder="e.g. Floor plan, Scope PDF"
+            placeholder={changeOrder ? 'e.g. Final copy' : 'e.g. Floor plan, Scope PDF'}
             maxLength={200}
             style={{
               ...estInputBase,
@@ -60,6 +69,7 @@ export default function EstimateSupportingDocumentFieldset({ label, url, onLabel
         <label style={{ display: 'block', marginTop: '0.65rem', fontSize: '0.85rem', fontWeight: 500 }}>
           Document URL (https only)
           <input
+            id={urlInputId}
             type="url"
             inputMode="url"
             value={url}

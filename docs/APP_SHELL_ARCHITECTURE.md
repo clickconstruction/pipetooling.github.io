@@ -185,7 +185,7 @@ The shell is everything around a page. `App.tsx` decides which of **69 `<Route>`
 | Gear: Punch list — moved to the Settings rail in v2.4041 (`lib/settingsRailDoors.ts`); also left `PhoneDockMoreSheet` | — | — | — | — | — | — | — | — | — |
 | Phone dock (Dispatch Mode + phone) | — | — | ✓ | ✓ | — | — | — | — | `roleDockDefault` |
 
-**Route guard** (`isPathAllowedForRole`): dev/master/assistant-like reach everything except `/banking`, which needs `canAccessBanking` (so an assistant is refused). Sub-like, estimator, primary and superintendent reach only their allow-lists. A refusal lands estimators on `/bids` and everyone else on `/dashboard` (402).
+**Route guard** (`isPathAllowedForRole`, read by the guard through `layoutLeavesReaderHere` since v2.9541, so an address that is a site's link, `/documents?tab=agreements&site=<id>`, stays where it was opened for every role and the Documents page says its own refusal): dev/master/assistant-like reach everything except `/banking`, which needs `canAccessBanking` (so an assistant is refused). Sub-like, estimator, primary and superintendent reach only their allow-lists. A refusal lands estimators on `/bids` and everyone else on `/dashboard` (402).
 
 ---
 

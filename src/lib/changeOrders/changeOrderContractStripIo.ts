@@ -1,0 +1,52 @@
+import { supabase } from '../supabase'
+import { loadBidChangeOrders } from '../bidDocuments/changeOrderContractIo'
+import type { ContractChangeOrderRow } from './contractChangeOrders'
+import { contractSiteId, type ContractStripBid, type ContractStripJob, type ContractStripSite } from './changeOrderContractStrip'
+
+/** What the *This contract* strip reads for one change order. */
+export type ChangeOrderContractRead = {
+  /** The bid the change order is written on, or null when it names none or this person may not read it. */
+  bid: ContractStripBid | null
+  /** The job the change order is on first, then the jobs made from the bid. */
+  jobs: ContractStripJob[]
+  site: ContractStripSite | null
+  /** Every change order on the bid. Empty when the change order names no bid. */
+  rows: ContractChangeOrderRow[]
+}
+
+const BID_COLUMNS = 'id, bid_number, project_name, service_type_id, agreed_value, bid_value, development_id, address, service_types(name)'
+const JOB_COLUMNS = 'id, hcp_number, click_number, job_name, service_type_id, development_id'
+
+type BidRead = Omit<ContractStripBid, 'service_type_name'> & { service_types: { name: string | null } | null }
+
+/**
+ * The contract a change order sits on (punch list #491, PR 2): its bid, the job it is on and the jobs made
+ * from the bid, the site, and every change order on the bid.
+ *
+ * The change orders are the read that must not fail quietly, so it throws. The bid, the jobs and the site are
+ * doors: a person whose role may not read one gets the strip without that door.
+ */
+export async function loadChangeOrderContract(input: { bidId: string | null; jobLedgerId: string | null }): Promise<ChangeOrderContractRead> {
+  const { bidId, jobLedgerId } = input
+  const [rows, bidRead, ownJobRead, bidJobsRead] = await Promise.all([
+    bidId ? loadBidChangeOrders(bidId) : Promise.resolve([] as ContractChangeOrderRow[]),
+    bidId ? supabase.from('bids').select(BID_COLUMNS).eq('id', bidId).maybeSingle() : Promise.resolve({ data: null }),
+    jobLedgerId ? supabase.from('jobs_ledger').select(JOB_COLUMNS).eq('id', jobLedgerId).maybeSingle() : Promise.resolve({ data: null }),
+    bidId ? supabase.from('jobs_ledger').select(JOB_COLUMNS).eq('bid_id', bidId).order('created_at', { ascending: true }).limit(5) : Promise.resolve({ data: [] }),
+  ])
+  const bidRow = (bidRead.data ?? null) as unknown as BidRead | null
+  const bid: ContractStripBid | null = bidRow ? (({ service_types, ...rest }) => ({ ...rest, service_type_name: service_types?.name ?? null }))(bidRow) : null
+  const jobs: ContractStripJob[] = []
+  const ownJob = (ownJobRead.data ?? null) as unknown as ContractStripJob | null
+  if (ownJob) jobs.push(ownJob)
+  for (const job of ((bidJobsRead.data ?? []) as unknown as ContractStripJob[])) {
+    if (!jobs.some((j) => j.id === job.id)) jobs.push(job)
+  }
+  const siteId = contractSiteId(bid, jobs)
+  let site: ContractStripSite | null = null
+  if (siteId) {
+    const { data } = await supabase.from('developments').select('id, name').eq('id', siteId).maybeSingle()
+    site = (data ?? null) as ContractStripSite | null
+  }
+  return { bid, jobs, site, rows }
+}

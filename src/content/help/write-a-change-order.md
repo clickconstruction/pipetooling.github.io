@@ -2,7 +2,7 @@
 title: write a change order and send it for signature
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab
+keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc
 order: 87
 ---
 1. On **Estimates**, press {{button:outline|New change order}} and pick the customer.
@@ -44,6 +44,37 @@ Credit — delete original stub-out — **−$390.00**
 :::
 
 The **net change** is computed from the lines, so the customer sees exactly how the number was built.
+
+## Whose contract it is
+
+A change order's page has a **This contract** strip under its title.
+
+The strip names the bid, the job and the site. Each name is a door. **Bid** opens the bid on its Change Order tab. **Job** opens the job. **Site** opens the site's page.
+
+Under the doors the strip adds up the contract as it stands today.
+
+- **Contract** is the price on the bid.
+- **Signed change orders** is what the customer already signed.
+- **Now** is the two added together.
+- **Waiting on the customer** is what is sent and not signed yet.
+
+Every change order on the contract is a chip under the sum. The chip that reads *this one* is the page you are on. Press another chip to open that change order.
+
+A change order that names no bid says so. Its strip shows no sum.
+
+:::example The strip on the third change order of a contract
+Bid **BP412 Cedar Hollow Bldg C** · Job **JP2231** · Site **Cedar Hollow Phase 2** · {{chip:green|CO 1 · On the job}} {{chip:gray|CO 3 · this one}}
+:::
+
+## The final copy in a Google Doc
+
+Press {{button:outline|Copy & open Google Doc}} on the strip. The app copies the change order and opens the template. Paste it in, then make the letter exact.
+
+The lines in the app stay the money of record. To change a price, change it in the app and copy again.
+
+You can keep the finished Doc with the change order. On a draft, press {{button:outline|Add the final copy’s link}}. The page takes you to **Final copy or supporting document**. Paste the Doc's link in the box.
+
+The customer sees that link with the change order. Every list of the contract's change orders then shows **Final copy** on its row.
 
 ## Sending it for signature
 
