@@ -4101,6 +4101,7 @@ Guide: *see the email a customer gets with an estimate* → Extend the good-thro
 ### Change order (Estimates)
 A change order is an **estimate flavor** (v2.1826–v2.1835, CO train): a row in `estimates` with **`doc_kind = 'change_order'`**, so it rides the entire estimate lifecycle — draft editor, send email, public accept page, typed signature, accepted notifications, statuses.
 Created via **New change order** on `/estimates`, or from **Bids → Change Order → Send for signature** (prefills from the bids form and links `estimates.bid_id`).
+Since v2.9554 a change order names its job in **`estimates.contract_job_id`**, filled by the trigger `estimates_fill_contract_job`: the job it is on, else the job the field wizard wrote it for, else the bid's job when the bid has exactly one.
 Since v2.9544 (punch list #491) **Bids → Change Order** lists the bid's change orders above the form: the sum (**Contract**, **Signed change orders**, **Now**, **Waiting on the customer**), then the rows under **Needs you**, **Waiting on the customer** and **Done**.
 Each row carries its number on the contract (**CO N**, in the order written), a **path** of five steps (written, sent, signed, on the job, billed) and one next press, which is **Finish and send**, **Remind**, **Put on job**, **Write it again** or **Keep writing**.
 On the path green is done, amber is our move, blue is the customer's and red is stopped.

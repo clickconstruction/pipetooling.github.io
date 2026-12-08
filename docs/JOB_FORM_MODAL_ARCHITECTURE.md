@@ -103,7 +103,7 @@ Render regions in JSX order (all line ranges at this re-draw, as of `6b0b4883a`:
 |---|---|---|---|---|---|---|---|
 | 0 | Shell + lifecycle | `!initDone` loading 2539–2563; overlay + card 2570–2608; `closeForm` 1536–1573 | shell | — | `JobWindowModal.render.test.tsx` (10 `it`, embedded edit only) | — | **Stays** |
 | 1 | Header row | `JobFormHeaderRow` 2612–2635 (Edit-region wrapper 2611–2640, which also holds `GcDifficultyAskLine` 2638 and `AwardBaselineBlock` 2639) | **extracted** (v2.1094) | 15 props incl. `importBlocked`, `carryBidBudget` (new mode, v2.3302) | none | low | Done |
-| 2 | Source-estimate banner | `JobFormSourceEstimateBanner` 2636 | **extracted** (v2.1090) | `jobId`, `onOverlayOpenChange` | none | low | Done |
+| 2 | Source-estimate banner | `JobFormSourceEstimateBanner` 2636 | **extracted** (v2.1090); since v2.9554 it reads every estimate that points at the job and the pick → kernel **`lib/jobs/jobSourceEstimate`** | `jobId`, `onOverlayOpenChange` | `JobFormSourceEstimateBanner.render` (3), `jobSourceEstimate.test` (7) | low | Done |
 | — | Error line | `error &&` 2641–2653 | inline | reads `error` | via window test | — | Stays |
 | 3 | Identity fields | `JobFormIdentityFields` 2659–2684 | **extracted** (v2.1091) | 5 fields + setters (`hcpNumber`, `clickNumber`, `jobName`, `jobAddress`, `formServiceTypeId`), `hideHcpNumberField`, `clickNumberSuggesting`, `serviceTypeOptions`, `tradePill` | render | low | Done |
 | 3a | Stages read-out (edit) | `JobFormStagesGroup` 2691–2698 | **extracted** (Stage Plan PR 4) | `stagePlan`, `stagesGcName`, `onGoToBill` | render | low | Done |
@@ -263,7 +263,7 @@ Edit mode has **no Save button** (v2.1080): four `useJobFormAutosaveSlice` insta
 ### 1–2. Header row + source-estimate banner — extracted
 
 - `JobFormHeaderRow` (v2.1094): title, HCP/C# help popover, Import (new) / Job Detail (edit — `closeForm()` then `jobDetailOpenerBridge.requestOpenJobDetail`), "Link to: Bid | Project" openers, and the new-mode **carry the bid's estimate as budget** toggle (`carryBidBudget`, v2.3302; since v2.6646 only when the form's kind read is not project — a project draws `AwardBaselineBlock` under the banner instead, punch list #234 PR 1a). Import/link modals + their open flags stay shell.
-- `JobFormSourceEstimateBanner` (v2.1090): owns its estimate lookup and the acceptance-record modal; reports `onOverlayOpenChange` → `bannerOverlayOpen` for the Esc gate.
+- `JobFormSourceEstimateBanner` (v2.1090): owns its estimate lookup and the acceptance-record modal; reports `onOverlayOpenChange` → `bannerOverlayOpen` for the Esc gate. A job with a change order on it has two `estimates` rows or more: since v2.9554 the banner shows the estimate the job was made from (`pickJobSourceEstimate`), where one row asked of two had failed and hidden it.
 
 ### 3. Identity fields — extracted
 
