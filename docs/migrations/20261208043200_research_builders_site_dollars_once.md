@@ -56,4 +56,4 @@ Through a read-only query on 2026-12-08: of 1,758 names in the window, 10 read l
 
 ## Applied
 
-Not yet. It is pushed with `bash scripts/db-push.sh` after the merge.
+**Applied 2026-12-08 at 17:28 UTC**, by `bash scripts/db-push.sh` after #11076 merged at 17:27 UTC, on the owner's answer of that day to the pick *as built*. The ledger read before the push showed 1,577 applied with this one file pending. Read back after it: 1,578 applied, newest `20261208043200`; the push script's drift check read 1,578 of 1,578; `research_builders_v2` and `research_builder_contacts` on prod each hold the second step. The generated types and the dev-mcp catalog came back unchanged, so no types PR followed.
