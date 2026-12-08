@@ -8,7 +8,7 @@
  * above this one, and closing either lands back here.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useBidPreview } from '../../contexts/BidPreviewModalContext'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
@@ -32,6 +32,8 @@ import {
   type DevelopmentWindowAsk,
 } from '../../lib/developments/developmentWindow'
 import { fetchDevelopmentPage, type DevelopmentPageData } from '../../lib/developments/fetchDevelopmentPage'
+import { changeOrdersCardMeta } from '../../lib/developments/siteChangeOrders'
+import { canSeeSiteCosts } from '../../lib/developments/siteCosts'
 import { jobHoverCardLookup } from '../../lib/developments/jobHoverCard'
 import type { MemberBid, MemberJob } from '../../lib/developments/overview'
 import { developmentDoorFor, jobDoorClosedWords } from '../../lib/developments/readDoor'
@@ -42,6 +44,7 @@ import { formatBidLedgerNumberLabel, formatJobLedgerNumberLabel, resolveBidLedge
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
 import { telHrefFor } from '../../lib/phoneContact'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
+import { SiteChangeOrdersList } from './SiteChangeOrdersList'
 import { EmptyState } from '../EmptyState'
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import OfflineRetryPanel from '../OfflineRetryPanel'
@@ -66,6 +69,7 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
   const bidPreview = useBidPreview()
   const jobDetail = useJobDetailModal()
   const { showToast } = useToastContext()
+  const navigate = useNavigate()
   const { role, loading: authLoading } = useAuth()
   // The reader's door, as on the page: the office reads every table and the money, an estimator the pieces with no dollar.
   const door = developmentDoorFor(role)
@@ -126,7 +130,9 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
 
   const bidLabel = useCallback((b: MemberBid) => formatBidLedgerNumberLabel(resolveBidLedgerPrefix(b.service_type_id, prefixes), b.bid_number), [prefixes])
   const jobLabel = useCallback((j: MemberJob) => formatJobLedgerNumberLabel(resolveJobLedgerPrefix(j.service_type_id, prefixes), j.hcp_number, j.click_number), [prefixes])
-  const look = useMemo(() => (read.data ? buildDevelopmentLook(read.data, { door, bidLabel, jobLabel, money, shortDay, nowMs, todayYmd: todayYmdInAppTz() }) : null), [read.data, door, bidLabel, jobLabel, nowMs])
+  // A change order's amount is for whoever reads the site's money, as on the page.
+  const seesSiteMoney = canSeeSiteCosts(role)
+  const look = useMemo(() => (read.data ? buildDevelopmentLook(read.data, { door, bidLabel, jobLabel, money, shortDay, nowMs, todayYmd: todayYmdInAppTz(), seesSiteMoney }) : null), [read.data, door, bidLabel, jobLabel, nowMs, seesSiteMoney])
   const moneyShown = door === 'office'
   // The job chips' hover cards, from the rows already read, as on the page: nothing is fetched on a hover.
   const jobCardFor = useMemo(
@@ -279,8 +285,29 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
 
               <div style={{ display: 'grid', gap: 14 }}>
                 <Card title="Jobs & bids" meta="each bid with the job it became">
-                  <DevelopmentPieces rows={look.pieces} shadowBidIds={look.shadowBidIds} bidLabel={bidLabel} jobLabel={jobLabel} names={read.data.names} teamMembers={read.data.teamMembers} openBid={openBid} openJob={openJob} notInIt={NOTHING_NOT_IN_IT} developmentName={look.name} moneyShown={moneyShown} />
+                  <DevelopmentPieces rows={look.pieces} shadowBidIds={look.shadowBidIds} bidLabel={bidLabel} jobLabel={jobLabel} names={read.data.names} teamMembers={read.data.teamMembers} openBid={openBid} openJob={openJob} notInIt={NOTHING_NOT_IN_IT} developmentName={look.name} moneyShown={moneyShown} changeOrderTags={look.changeOrderTags} />
                 </Card>
+                {/* The site's change orders, as the page lists them (punch list #491). No row carries a press here: the window reads, and a row's name opens the change order. */}
+                {look.changeOrders.counts.total > 0 ? (
+                  <Card title="Change orders" meta={changeOrdersCardMeta(look.changeOrders.counts)}>
+                    <div style={{ margin: '-10px -14px' }} data-testid="development-window-change-orders">
+                      <SiteChangeOrdersList
+                        site={look.changeOrders}
+                        showMoney={seesSiteMoney}
+                        onPress={() => {}}
+                        onOpen={(line) => {
+                          if (!line.row) return
+                          onClose()
+                          navigate(`/estimates/${line.row.estimate_number}`)
+                        }}
+                      />
+                    </div>
+                  </Card>
+                ) : look.changeOrdersError ? (
+                  <p role="status" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    The change orders on this site did not come: {look.changeOrdersError} Every other look is here.
+                  </p>
+                ) : null}
                 <Card title="History" meta={developmentHistoryMeta(look.lines.length)}>
                   {look.mailError ? (
                     <p role="status" style={{ margin: '0 0 10px', fontSize: '0.8rem', color: 'var(--text-muted)' }}>

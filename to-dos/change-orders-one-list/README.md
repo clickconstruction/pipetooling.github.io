@@ -167,9 +167,9 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | 2 | **Built, v2.9546.** **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
 | 3 | **Built, v2.9550, but for the column.** **Tie the ends:** **Put on job** with the bid's job picked and **Put it on a bid**. The Estimates list's *For* column follows as its own small PR | nothing |
 | 4 | **The job window:** the money line and the Change orders fold | nothing |
-| 5 | **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
+| 5 | **Built, v2.9549.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
 | 6 | **GC desk rows** in the list on a job and a Development page (call 2) | nothing |
-| 7 | **One typed job column** (`estimates.contract_job_id`), set by the Bids form, the wizard and the dev seat, and the banner's `maybeSingle` mended | a migration push, then one types PR |
+| 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
 | 8 | **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N* and the bill names the change order | a migration push that restates one function, then one types PR |
 | 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
 

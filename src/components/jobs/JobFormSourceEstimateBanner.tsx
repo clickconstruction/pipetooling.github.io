@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { Database } from '../../types/database'
 import CustomerAcceptanceRecordModal from '../estimates/CustomerAcceptanceRecordModal'
+import { pickJobSourceEstimate } from '../../lib/jobs/jobSourceEstimate'
 
 type EstimatesRow = Database['public']['Tables']['estimates']['Row']
 
@@ -11,7 +12,9 @@ type EstimatesRow = Database['public']['Tables']['estimates']['Row']
  * Edit Job "Source estimate" banner: when the job was created from an estimate
  * (estimates.job_ledger_id points at it), show a green banner with a link to
  * the estimate and a "View contract & acceptance" button opening the
- * acceptance-record modal. Owns its own loader keyed on jobId; renders nothing
+ * acceptance-record modal. A job with a change order on it has two rows or
+ * more that point at it: the banner shows the estimate the job was made from
+ * (`pickJobSourceEstimate`). Owns its own loader keyed on jobId; renders nothing
  * in new mode (jobId null) or when no estimate is linked.
  */
 export function JobFormSourceEstimateBanner({
@@ -42,13 +45,15 @@ export function JobFormSourceEstimateBanner({
     setSourceEstimateLoading(true)
     void (async () => {
       try {
-        const est = await withSupabaseRetry(
+        // Every estimate that points at the job: the one it was made from, and each change order put on it since.
+        // One row was asked for until punch list #491 PR 7, and a second row made the read fail and the banner vanish.
+        const rows = await withSupabaseRetry(
           async () =>
-            await supabase.from('estimates').select('*').eq('job_ledger_id', jobId).maybeSingle(),
+            await supabase.from('estimates').select('*').eq('job_ledger_id', jobId).order('created_at', { ascending: true }),
           'load source estimate for job',
         )
         if (cancelled) return
-        setSourceEstimateForJob((est ?? null) as EstimatesRow | null)
+        setSourceEstimateForJob(pickJobSourceEstimate((rows ?? []) as EstimatesRow[]))
       } catch {
         if (!cancelled) setSourceEstimateForJob(null)
       } finally {

@@ -2680,8 +2680,10 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 The fixtures a robot found on a bid's plans, handed over once its run is sealed (twin-mcp `put_fixtures`, v2.6188 / v2.6180, punch list #221): each with its tag, the schedule row, the count per sheet, the plan text that backs it, the robot's check and its price.
 The estimator opens them from **Robot fixtures · N** on the Counts tab — or from the Robot status sheet's **Fixtures ready · N · Review them** (v2.6225) — ticks the ones she wants, and **Add N fixtures** lands them on her count, shaded for the life of the bid (the *From* pill reads **Robot**;
 on the Pricing tab a grey *robot $412* reference sits beside her price and a row her book could not price wears a **robot's price** chip, v2.6225).
-Where the bid stands with the robots is the **stage strip** (v2.6236, `RobotStageStrip.tsx` over `robotStage.ts`): seven stops, Plans filed → Robot read the set → Fixtures ready → Checked → Sealed → Sent → Scored, as the Counts head's pill and atop the Robot status sheet;
-Fixtures ready lights once the run is sealed, the same gate as *Ask the robot to look*.
+Where the bid stands with the robots is the **bid's steps** (v2.9548, punch list #468;
+`RobotStageStrip.tsx` over `robotSteps.ts`): six boxes, Plans, Counts, Takeoff, Labor, Pricing and The number, each with her standing first and the robot's under it, as the Counts head's pill and atop the Robot status sheet.
+The robot's part of a box is the part the line's bar draws for that step (`robotLineBar`), Labor is the one step no robot does, and `robotStage.ts` keeps the facts alone.
+On a bid left blind the robot's fixtures open once the run is sealed, the same gate as *Ask the robot to look*.
 Since v2.9500 (punch list #468, step 2) the two tables hold the page's rule themselves, by the policy `robot_fixtures_seal` (ACCESS_CONTROL → *The read rule*).
 A read on a person's bid stays closed until the bid is sent, she opened her check, the robot's run is sealed, or a row of it is in her count or set aside.
 A row she changes reads *Robot 2 → yours 3*.
@@ -4103,6 +4105,7 @@ Guide: *see the email a customer gets with an estimate* → Extend the good-thro
 ### Change order (Estimates)
 A change order is an **estimate flavor** (v2.1826–v2.1835, CO train): a row in `estimates` with **`doc_kind = 'change_order'`**, so it rides the entire estimate lifecycle — draft editor, send email, public accept page, typed signature, accepted notifications, statuses.
 Created via **New change order** on `/estimates`, or from **Bids → Change Order → Send for signature** (prefills from the bids form and links `estimates.bid_id`).
+Since v2.9554 a change order names its job in **`estimates.contract_job_id`**, filled by the trigger `estimates_fill_contract_job`: the job it is on, else the job the field wizard wrote it for, else the bid's job when the bid has exactly one.
 Since v2.9544 (punch list #491) **Bids → Change Order** lists the bid's change orders above the form: the sum (**Contract**, **Signed change orders**, **Now**, **Waiting on the customer**), then the rows under **Needs you**, **Waiting on the customer** and **Done**.
 Each row carries its number on the contract (**CO N**, in the order written), a **path** of five steps (written, sent, signed, on the job, billed) and one next press, which is **Finish and send**, **Remind**, **Put on job**, **Write it again** or **Keep writing**.
 On the path green is done, amber is our move, blue is the customer's and red is stopped.
@@ -4116,6 +4119,11 @@ The **final copy** is the finished Google Doc of a change order: its link is kep
 Since v2.9550 **Put on job** carries the job's number when the bid has exactly one job (**Put on job JP…**): one press and one confirm put the signed change order on that job through `apply_estimate_to_job`, with no search, from the row on Bids and from the *This contract* strip.
 A bid with no job or with several keeps the window where a person picks or makes the job.
 **Put it on a bid** is the press on the strip of a change order that names no bid: a search by the bid's name or number, a pick and a confirm set `estimates.bid_id`, on a draft or a signed change order and never on a sent or a declined one (`changeOrderOnJob.ts`, `PutOnBidSearch`).
+Since v2.9549 (punch list #491, PR 5) the **Development page** lists a site's change orders in a look named **Change orders**, after Jobs & bids, drawn on a site that has one.
+The rows of every contract on the site sit under **Needs you**, **Waiting on the customer** and **Done**, each row leading with its job, and the sum reads **Signed on this site**, **Signed, not on the job yet** in amber and **Waiting on the customer**.
+A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
+The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
+A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
 Since v2.9503 the Bids form takes **cost lines** of item, quantity and unit price, where a named line with no price reads *To be priced* and stays out of the net, plus **days added or removed** and a **revised completion date**.
 The form's **contract summary** (original price, earlier signed change orders, this change, revised price) is worked out from the bid's agreed value and the `customer_accepted` change orders on that bid.
 The draft the form makes carries the priced lines as estimate lines, the standard terms in `terms_snapshot` and *Change order No. N* in its title, by the kernels `changeOrderLines.ts`, `changeOrderContract.ts`, `changeOrderSchedule.ts`, `changeOrderTerms.ts` and `changeOrderFormDraft.ts` under `src/lib/bidDocuments/`.
@@ -6148,10 +6156,11 @@ A decided bid has no line and keeps the glyph with its reference grade.
 The glyph before the bid number on the human Bid Board (v2.3202;
 one kernel, `src/lib/bids/robotRowState.ts`).
 On the Bid Board a live bid no longer wears it: it says its robot in words (see *Robot's line*), and the glyph before the number is drawn only for a decided bid's reference grade.
-The ring and the states below are still drawn on the robot's status sheet, until the bid's steps reach it, and the Robot Board's row reads the line for a run that is under way.
+The robot's status sheet draws the bid's six steps since v2.9548 (see *bid's steps*), with a plain mark beside its title, and the Robot Board's row reads the line for a run that is under way.
 The key (the **?** beside the Bid # header) is gone with the Bid Board's ring.
-Since v2.5732 (punch list #142) it sits inside a **ring** of seven segments, one per step of the robot's run (`RobotRing`, `src/lib/bids/robotProgress.ts` over `robot_progress()`): the segments fill as the robot's own stamps land, the lit one by the sheets read, full and green once sealed, amber when the robot has gone quiet for ten minutes;
-the tooltip is the kernel's sentence and the status sheet draws the same steps as a bar with *Read the run* and *Leave this one to me*.
+From v2.5732 to v2.9548 it sat inside a **ring** of seven segments, one per step of the robot's run;
+the ring, its component and the guides' block that drew it are gone.
+The status sheet still draws the run's seven steps as a bar (`src/lib/bids/robotProgress.ts` over `robot_progress()`), with *Read the run* and *Leave this one to me*.
 On a live bid it says one of two things: **the robot is on it** — outline = queued for the next batch, solid = working (a shadow run is open or a twin pairing exists), 🔒 = sealed (`twin_shadow_runs.status = locked`), green ✓ = scored after send (the tooltip carries the delta) — or, in amber with a `?` / question count, **the robot needs something**: no plans link, plans the probe couldn't read (`plans_robot_readable = false`), or an open estimator-audience `twin_questions` row about the bid.
 Muted = a non-plumbing division.
 A bid left to a person (the form's opt-out tick, *Leave this one to me*, or that press of the choice of three, see *Beside me*) wears the **left-to-you mark** instead — a dashed ring with *you* in it (`RobotLeftMark`, `src/lib/bids/robotLeftToYou.ts`, v2.5751) whose sheet's one button, *Let the robot back in*, clears `robot_opt_out` so the next round may claim the bid.

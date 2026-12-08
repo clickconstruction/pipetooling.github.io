@@ -5,6 +5,7 @@
  */
 import type { CSSProperties } from 'react'
 import {
+  ROBOT_LINE_PART_FILL,
   ROBOT_LINE_PART_WORDS,
   ROBOT_LINE_STEPS,
   ROBOT_LINE_STEP_WORDS,
@@ -23,15 +24,6 @@ const HEAD_COLOR: Record<RobotLineTone, string> = {
   blue: 'var(--text)',
   amber: 'var(--text-amber-700)',
   green: 'var(--text-green-700)',
-}
-
-/** The bar's fills. Status colours stay literal. The part not reached is the page's own border. */
-const PART_FILL: Record<RobotLinePart, string> = {
-  done: '#15803d',
-  unchecked: '#86efac',
-  waiting: '#d97706',
-  now: '#2563eb',
-  todo: 'var(--border-strong)',
 }
 
 const WORDS_BUTTON: CSSProperties = {
@@ -53,7 +45,7 @@ export function RobotLineBar({ parts }: { parts: readonly RobotLinePart[] }) {
     <span role="img" aria-label={robotLineBarWords(parts)} data-robot-bar style={{ display: 'flex', gap: 2, maxWidth: '11rem' }}>
       {ROBOT_LINE_STEPS.map((key, i) => {
         const part = parts[i] ?? 'todo'
-        return <span key={key} data-part={part} title={`${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[part]}`} style={{ flex: 1, height: 4, borderRadius: 2, background: PART_FILL[part] }} />
+        return <span key={key} data-part={part} title={`${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[part]}`} style={{ flex: 1, height: 4, borderRadius: 2, background: ROBOT_LINE_PART_FILL[part] }} />
       })}
     </span>
   )

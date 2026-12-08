@@ -18,6 +18,7 @@ import { paySpeedPayerIds } from './siteMoney'
 import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling'
 import { addressSearchPattern, memberAddressKeys, splitMembers, type MemberBid, type MemberJob, type MemberRequest, type Members } from './overview'
 import { DEVELOPMENT_NOT_HERE_WORDS, parseDevelopmentOverview, stripBidMoney, type DevelopmentDoor, type DevelopmentOverview } from './readDoor'
+import type { SiteChangeOrderRow } from './siteChangeOrders'
 
 const BID_COLUMNS =
   'id, bid_number, project_name, address, customer_id, estimator_id, account_manager_id, development_id, outcome, outcome_at, bid_value, agreed_value, priced_revenue_usd, bid_date_sent, bid_due_date, estimated_job_start_date, plans_link, design_drawing_plan_date, gc_contact_name, gc_contact_phone, gc_contact_email, created_at, updated_at, working_board_archived_at, working_board_archived_by, service_type_id, last_contact, notes'
@@ -83,6 +84,10 @@ export type DevelopmentPageData = {
   tiedMailError?: string | null
   /** The files on the bids' tied mail (punch list #368), for the press that keeps them as a set of plans; none when the read fails. */
   tiedMailFiles?: TiedMailFileRow[]
+  /** The change orders on the shown bids and jobs (punch list #491), as the reader's own policies give them; none when the read fails, absent on an older read. */
+  changeOrders?: SiteChangeOrderRow[]
+  /** Why the change orders did not come, when their read failed: the page draws without them and says so. */
+  changeOrdersError?: string | null
 }
 
 function fail(label: string, error: { message: string } | null): void {
@@ -291,6 +296,51 @@ export async function readTiedMail(bidIds: readonly string[], jobIds: readonly s
   }
 }
 
+const CHANGE_ORDER_COLUMNS =
+  'id, estimate_number, title, status, total_cents, created_at, created_by, sent_at, acceptor_consented_at, acceptor_printed_name, customer_email, job_ledger_id, bid_id, change_order_fields, customer_attachment_url, field_write_up'
+const CHANGE_ORDER_MAX = 500
+
+type ChangeOrderReadRow = Omit<SiteChangeOrderRow, 'created_by_name' | 'marker_job_id'> & { created_by: string | null; field_write_up: unknown }
+export type SiteChangeOrdersRead = { rows: Array<Omit<SiteChangeOrderRow, 'created_by_name'> & { created_by: string | null }>; error: string | null }
+
+/** The job the field's write-up named on a change order (`field_write_up.job.id`), or null on an office-made one. */
+export function changeOrderMarkerJobId(fieldWriteUp: unknown): string | null {
+  const marker = typeof fieldWriteUp === 'object' && fieldWriteUp !== null && !Array.isArray(fieldWriteUp) ? (fieldWriteUp as { job?: unknown }).job : null
+  const id = typeof marker === 'object' && marker !== null ? (marker as { id?: unknown }).id : null
+  return typeof id === 'string' && id ? id : null
+}
+
+/**
+ * The change orders on the site's bids and jobs (punch list #491): the `estimates` rows of kind `change_order`
+ * found three ways, since a change order names its job three ways until the typed job column lands. The bid it
+ * was written on, the job it was put on, and the job the field's write-up named. The read is the reader's own,
+ * so the policies on `estimates` decide what comes. It fails soft: the page stands without the card and says why.
+ */
+export async function readSiteChangeOrders(bidIds: readonly string[], jobIds: readonly string[]): Promise<SiteChangeOrdersRead> {
+  if (bidIds.length === 0 && jobIds.length === 0) return { rows: [], error: null }
+  try {
+    const reads: Array<Promise<ChangeOrderReadRow[]>> = []
+    for (const [column, ids] of [
+      ['bid_id', bidIds],
+      ['job_ledger_id', jobIds],
+      ['field_write_up->job->>id', jobIds],
+    ] as const) {
+      for (const slice of slices(ids, MAIL_ID_SLICE)) {
+        reads.push(
+          withSupabaseRetry(() => supabase.from('estimates').select(CHANGE_ORDER_COLUMNS).eq('doc_kind', 'change_order').in(column as 'bid_id', slice).limit(CHANGE_ORDER_MAX), 'read change order list').then((data) => (data ?? []) as unknown as ChangeOrderReadRow[]),
+        )
+      }
+    }
+    const byId = new Map<string, SiteChangeOrdersRead['rows'][number]>()
+    for (const { field_write_up, ...row } of (await Promise.all(reads)).flat()) {
+      if (!byId.has(row.id)) byId.set(row.id, { ...row, marker_job_id: changeOrderMarkerJobId(field_write_up) })
+    }
+    return { rows: [...byId.values()], error: null }
+  } catch (e) {
+    return { rows: [], error: formatErrorMessage(e, 'The change orders could not be read.') }
+  }
+}
+
 /** The files on these mails' lines, or none when the read fails: a courtesy to the line's press, never the line's own. */
 async function readTiedMailFiles(messageIds: readonly string[]): Promise<TiedMailFileRow[]> {
   if (messageIds.length === 0) return []
@@ -405,6 +455,9 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
   // The mail tied to the shown bids and jobs (v2.7479) rides the fan-out and never throws.
   const tiedMailP: Promise<TiedMailRead> = opts.mail ? readTiedMail(bidIds, jobIds) : Promise.resolve({ rows: [], contacts: [], files: [], error: null })
 
+  // The change orders on the shown bids and jobs (punch list #491) ride the fan-out and never throw.
+  const changeOrdersP = readSiteChangeOrders(bidIds, jobIds)
+
   const [estReq, dispReq, entriesRes, changesRes, eventsRes, invoicesRes, paymentsRes, notesRes, teamRes, customersRes, bidNotesRes, contactsRes, historyRes, tiedMail] = await Promise.all([
     readRequests('estimators', bidIds, jobIds, developmentId),
     readRequests('dispatch', bidIds, jobIds, developmentId),
@@ -448,6 +501,8 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
   // The entries' table lands with its migration after the client deploys (v2.6042): until then the read fails and the stream goes without them, and the composer's keep names the reason.
   if (historyRes.error) console.warn('development: history entries not read', historyRes.error.message)
   if (tiedMail.error) console.warn('development: tied mail not read', tiedMail.error)
+  const changeOrders = await changeOrdersP
+  if (changeOrders.error) console.warn('development: change orders not read', changeOrders.error)
   fail('team', teamRes.error)
   fail('customers', customersRes.error)
   const statusEvents = office ? ((eventsRes.data ?? []) as DevelopmentPageData['statusEvents']) : overview?.statusEvents ?? []
@@ -473,6 +528,7 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
   for (const h of historyRes.data ?? []) if (h.author_user_id) userIds.add(h.author_user_id)
   for (const t of teamMembers) userIds.add(t.user_id)
   for (const m of tiedMail.rows) if (m.who_user_id) userIds.add(m.who_user_id)
+  for (const c of changeOrders.rows) if (c.created_by) userIds.add(c.created_by)
   // Who sent the bills and booked the payments, named on the Scoreboard's office line (v2.6457).
   for (const i of (invoicesRes.data ?? []) as Array<{ sent_by_user_id?: string | null }>) if (i.sent_by_user_id) userIds.add(i.sent_by_user_id)
   for (const p of (paymentsRes.data ?? []) as Array<{ created_by?: string | null }>) if (p.created_by) userIds.add(p.created_by)
@@ -510,5 +566,7 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
     mailContacts: tiedMail.contacts,
     tiedMailError: tiedMail.error,
     tiedMailFiles: tiedMail.files,
+    changeOrders: changeOrders.rows.map(({ created_by, ...row }) => ({ ...row, created_by_name: created_by ? (names.get(created_by) ?? null) : null })),
+    changeOrdersError: changeOrders.error,
   }
 }

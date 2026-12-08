@@ -2,7 +2,7 @@
 title: see everything on a development in one place
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: development, site, subdivision, development window, bid board house line, pipeline house line, job window house line, open a development from a bid, open a development from a job row, open a development from a job, the proof, make the packet, who signed, show the client, print the packet, download the packet, signed copies, mail tied to a job, email on a bid, tagged email, open in messages, print cost summary, cost summary pdf, print the scoreboard, builder, estimator, no money, history, what the marks mean, icons, legend, keep what happened, email came in, ask a question, ask the estimators, ask dispatch, questions on this job, questions on this bid, pieces, money, plans, questions, photos, gallery, crew photos, house icon, not in it, pair bids with jobs, job number, hover, job card, press and hold, plans by date, sheet count, sheets in hand, how many sheets, bid schedule, schedule start and end, days left on the schedule, drawings over time, sets by date, when did the drawings change, print the plans chart
+keywords: development, site, subdivision, change orders on a site, change order not on the job, signed change order, CO tag, development window, bid board house line, pipeline house line, job window house line, open a development from a bid, open a development from a job row, open a development from a job, the proof, make the packet, who signed, show the client, print the packet, download the packet, signed copies, mail tied to a job, email on a bid, tagged email, open in messages, print cost summary, cost summary pdf, print the scoreboard, builder, estimator, no money, history, what the marks mean, icons, legend, keep what happened, email came in, ask a question, ask the estimators, ask dispatch, questions on this job, questions on this bid, pieces, money, plans, questions, photos, gallery, crew photos, house icon, not in it, pair bids with jobs, job number, hover, job card, press and hold, plans by date, sheet count, sheets in hand, how many sheets, bid schedule, schedule start and end, days left on the schedule, drawings over time, sets by date, when did the drawings change, print the plans chart
 order: 75
 ---
 A development is one site with many bids and jobs on it. The Development page shows the whole site on one screen, in six looks.
@@ -26,7 +26,7 @@ On the Bid Board and the Pipeline, a row in a development has a house line. The 
 
 1. Open [the Bid Board](/bids?tab=bid-board) or [the Pipeline](/jobs?tab=stages).
 2. Find a row with a house line and press the development's name.
-3. Read the window. It shows who is on the site, the counts, Jobs & bids and History.
+3. Read the window. It shows who is on the site, the counts, Jobs & bids, the change orders and History.
 4. Press a bid's number or a job's number to open it. Close it to come back to the window.
 5. Press {{button:blue|Open the Development page ›}} to go on to the whole page.
 
@@ -68,6 +68,8 @@ Bid undecided counts the bids sent or still being worked. An archived bid sits a
 
 On a phone, tap the count. The card opens as a sheet under the counts.
 
+A sixth count named Change orders shows while a change order needs you or waits on the customer. Its card lists them, and each one is a door.
+
 ## Jump between the six looks
 
 A strip under the counts names six looks: History, Jobs & bids, Money, Plans, Questions and Photos. Each look shows its count and what in it waits on you.
@@ -75,6 +77,8 @@ A strip under the counts names six looks: History, Jobs & bids, Money, Plans, Qu
 A site far from the shop, or a site with a trip, has a seventh look named Trips. The guide [keep a trip to a site away from home](/help/keep-a-trip-to-a-far-site) covers it.
 
 A site with a stage ahead has a look named Schedule at the end of the strip. It says where each stage stands. The guide [say what must be true before a stage starts](/help/say-what-must-be-true-before-a-stage#see-every-stage-on-a-site) covers it.
+
+A site with a change order has a look named Change orders after Jobs & bids. The section [See the change orders on a site](#see-the-change-orders-on-a-site) covers it.
 
 1. Press a look's name to jump to it.
 2. Press the chevron on a look's card to fold it. The page remembers your folds on this device.
@@ -154,6 +158,32 @@ Press {{button:outline|Mark the 2 paired bids won}} above the table to set won o
 The paid jobs fold under the table with their sum. Press **Show them** to see them. The archived bids fold the same way above them, with their count and what they bid.
 
 A robot estimator's shadow bid stays in the table with a shadow chip. The counts and the people at the top leave it out.
+
+## See the change orders on a site
+
+A site with a change order has a look named Change orders. It sits after Jobs & bids, on the strip and on the page.
+
+The look lists every change order on the site's bids and jobs. What needs you comes first. Next come the ones waiting on the customer. The finished ones fold under Done.
+
+1. Press **Change orders** on the strip.
+2. Read the lines at the top. They add up what the customer signed on this site.
+3. Watch the amber line. It is work the customer signed that is not on a job yet.
+4. Find a row. It starts with its job, then its number on that contract.
+5. Press the row's button to take its next step.
+
+{{button:blue|Finish and send}} opens a draft so you can send it. {{button:outline|Remind}} emails the customer the same letter and link again. {{button:blue|Put on job}} opens the change order with its job window up.
+
+Press the small bars on a row to see every step. The window names the day and the person for each one.
+
+Press a row's name to open the change order.
+
+A job with a change order carries a small tag under Jobs & bids. It reads {{chip:yellow|2 CO · 1 needs you}}. Press the tag to jump to the look.
+
+History gains a line when a change order is written, sent or signed.
+
+The amounts show to the people who read the site's costs. Everyone else sees each row, where it stands and its days.
+
+The guide [start a change order from Bids](/help/start-a-change-order-from-bids) covers the list on one bid.
 
 ## See what is at the address but not in the development
 

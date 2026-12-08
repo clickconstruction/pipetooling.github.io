@@ -13,6 +13,8 @@ import { CHANGE_ORDER_TONE_FILL, changeOrderPressStyle } from './changeOrderLook
 
 type ChangeOrderStatusWindowProps = {
   line: ContractChangeOrderLine
+  /** The job the change order is on, where the card that opened the window holds more than one contract. */
+  lead?: string | null
   showMoney: boolean
   /** The row's one press, drawn on the step the change order stands on. Null when it has none. */
   press: ReactNode
@@ -28,7 +30,7 @@ const DOT: Record<ChangeOrderStepTone, string> = { done: '✓', dead: '✕', our
  * steps a change order takes, each with its date and its person, and says in grey what each step ahead will do.
  * The step the change order stands on carries the row's one press. A sheet from the bottom on a phone.
  */
-export function ChangeOrderStatusWindow({ line, showMoney, press, foot, onClose }: ChangeOrderStatusWindowProps) {
+export function ChangeOrderStatusWindow({ line, lead = null, showMoney, press, foot, onClose }: ChangeOrderStatusWindowProps) {
   const titleId = useId()
   const narrow = useNarrowViewport640()
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -78,6 +80,8 @@ export function ChangeOrderStatusWindow({ line, showMoney, press, foot, onClose 
               CO {line.number} · {line.what}
             </div>
             <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+              {lead ? <span data-testid="co-status-lead">{lead}</span> : null}
+              {lead && ((showMoney && line.netCents !== null) || line.days !== null) ? ' · ' : null}
               {showMoney && line.netCents !== null ? (
                 <strong style={{ color: 'var(--text-strong)' }}>
                   <Money amount={line.netCents / 100} sign="both" />

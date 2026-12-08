@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+/**
+ * Render smokes for the change orders list across a site (punch list #491, PR 5): the Development page hands it a
+ * site's lines, the site's own sum is drawn above the rows, a job leads each row, and the page draws the frame.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { renderWithProviders } from '../../test/renderSmokeMocks'
+import type { MemberBid, MemberJob, Members } from '../../lib/developments/overview'
+import { buildSiteChangeOrders, type SiteChangeOrderRow } from '../../lib/developments/siteChangeOrders'
+import { SiteChangeOrdersList } from './SiteChangeOrdersList'
+
+const NOW = new Date('2026-12-08T18:00:00Z')
+
+const MEMBERS: Members = {
+  bids: [{ id: 'bid-a', project_name: 'Bldg A plumbing', bid_number: '410' } as MemberBid],
+  jobs: [{ id: 'job-a', job_name: 'Bldg A', bid_id: 'bid-a', hcp_number: '2229' } as MemberJob, { id: 'job-b', job_name: 'Bldg B', bid_id: null, hcp_number: '2230' } as MemberJob],
+}
+
+function row(over: Partial<SiteChangeOrderRow> & { id: string }): SiteChangeOrderRow {
+  return { estimate_number: 300, title: 'Change order', status: 'draft', total_cents: 0, created_at: '2026-11-10T16:00:00Z', sent_at: null, acceptor_consented_at: null, acceptor_printed_name: null, customer_email: null, job_ledger_id: null, bid_id: null, change_order_fields: null, customer_attachment_url: null, ...over }
+}
+
+const ROWS = [
+  row({ id: 'a2', estimate_number: 315, bid_id: 'bid-a', status: 'customer_accepted', total_cents: 465000, created_at: '2026-11-28T16:00:00Z', sent_at: '2026-11-29T16:00:00Z', acceptor_consented_at: '2026-12-03T15:00:00Z', acceptor_printed_name: 'Marla Quist', change_order_fields: { description_of_change: 'Lav faucets to the owner’s pick' } }),
+  row({ id: 'b1', estimate_number: 321, job_ledger_id: 'job-b', status: 'sent', total_cents: 320000, created_at: '2026-12-05T16:00:00Z', sent_at: '2026-12-06T16:00:00Z', customer_email: 'marla@example.com', change_order_fields: { description_of_change: 'Hose bibb at the trash enclosure' } }),
+]
+
+function renderSite(over: { showMoney?: boolean } = {}) {
+  const site = buildSiteChangeOrders({ members: MEMBERS, rows: ROWS, bidLabel: (b) => `B-${b.bid_number}`, jobLabel: (j) => `JP-${j.hcp_number}`, now: NOW })
+  const onPress = vi.fn()
+  const onOpen = vi.fn()
+  renderWithProviders(
+    <SiteChangeOrdersList site={site} showMoney={over.showMoney ?? true} onPress={onPress} onOpen={onOpen} />,
+  )
+  return { onPress, onOpen }
+}
+
+afterEach(cleanup)
+
+describe('SiteChangeOrdersList: the change orders across a site', () => {
+  it('draws the site’s own sum, the signed one not on a job in amber, and no contract line', () => {
+    renderSite()
+    const sum = screen.getByTestId('co-site-sum')
+    expect(screen.queryByTestId('co-list-sum')).toBeNull()
+    expect(sum.textContent).toContain('Signed on this site (1)')
+    expect(sum.textContent).toContain('Signed, not on the job yet (1)')
+    expect(sum.textContent).toContain('Waiting on the customer (1)')
+    expect(sum.textContent).not.toContain('Contract')
+    expect(sum.querySelectorAll('[data-warn="1"]')).toHaveLength(1)
+    expect(sum.textContent).toContain('+$4,650.00')
+  })
+
+  it('leads each row with its job', () => {
+    renderSite()
+    expect(within(screen.getByTestId('co-row-a2')).getByTestId('co-row-lead').textContent).toBe('JP-2229 Bldg A')
+    expect(within(screen.getByTestId('co-row-b1')).getByTestId('co-row-lead').textContent).toBe('JP-2230 Bldg B')
+  })
+
+  it('draws no frame and no heading of its own: the page’s card gives both', () => {
+    renderSite()
+    const list = screen.getByTestId('co-list')
+    expect(within(list).queryByRole('heading')).toBeNull()
+    expect(list.getAttribute('aria-label')).toBe('Change orders on this site')
+    expect(list.style.border).toBe('')
+  })
+
+  it('names the job in the status window a press on the path opens', () => {
+    renderSite()
+    fireEvent.click(screen.getByRole('button', { name: /Status of change order 1: Signed/ }))
+    expect(screen.getByTestId('co-status-lead').textContent).toBe('JP-2229 Bldg A')
+  })
+
+  it('hands the row’s press and its name to the page', () => {
+    const { onPress, onOpen } = renderSite()
+    fireEvent.click(within(screen.getByTestId('co-row-a2')).getByRole('button', { name: 'Put on job' }))
+    expect(onPress.mock.calls[0]?.[1]).toEqual({ kind: 'put_on_job', label: 'Put on job' })
+    fireEvent.click(within(screen.getByTestId('co-row-b1')).getByRole('button', { name: /Hose bibb/ }))
+    expect(onOpen.mock.calls[0]?.[0]?.key).toBe('b1')
+  })
+
+  it('shows the rows and no amount to a reader who does not read the site’s money', () => {
+    renderSite({ showMoney: false })
+    expect(screen.queryByTestId('co-site-sum')).toBeNull()
+    expect(screen.queryByTestId('co-list-sum')).toBeNull()
+    expect(screen.getByTestId('co-list').textContent).not.toContain('$')
+    expect(screen.getByTestId('co-row-a2')).toBeTruthy()
+  })
+})

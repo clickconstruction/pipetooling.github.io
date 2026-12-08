@@ -20,8 +20,8 @@ describe('developmentDoorFor', () => {
 
 describe('countKeysFor', () => {
   it('keeps the two money tiles for the office alone', () => {
-    expect(countKeysFor('office')).toEqual(['waiting', 'bids', 'jobs', 'bidUndecided', 'openOnBills'])
-    expect(countKeysFor('overview')).toEqual(['waiting', 'bids', 'jobs'])
+    expect(countKeysFor('office')).toEqual(['waiting', 'changeOrders', 'bids', 'jobs', 'bidUndecided', 'openOnBills'])
+    expect(countKeysFor('overview')).toEqual(['waiting', 'changeOrders', 'bids', 'jobs'])
   })
 })
 

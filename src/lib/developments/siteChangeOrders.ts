@@ -1,0 +1,298 @@
+/**
+ * A site's change orders as one list (punch list #491, PR 5): the Development page's card, its look on the
+ * strip, the tag on a piece, the count tile with its card, and the lines in History.
+ *
+ * A change order belongs to a contract: the bid it was written on, or the job when it has no bid. This kernel
+ * sorts a site's rows into their contracts, hands each contract to `contractChangeOrders` (the one source of a
+ * row's number, state, path and press) and puts the lines back together by what they wait on, so the site reads
+ * *Needs you*, then *Waiting on the customer*, then *Done*, and each row leads with its job.
+ *
+ * A job's change orders are found three ways until the typed job column lands: the row's own job, the bid the
+ * job came from, and the job the field's write-up named. Pure. The rows come from `fetchDevelopmentPage.ts`.
+ */
+import { pluralNoun } from '../batchWords'
+import {
+  contractChangeOrders,
+  type ChangeOrderGroup,
+  type ChangeOrderState,
+  type ContractChangeOrderLine,
+  type ContractChangeOrderRow,
+  type ContractChangeOrders,
+  type ContractSumLine,
+} from '../changeOrders/contractChangeOrders'
+import { COUNT_CARD_CAP, type CountCard, type CountRow } from './countCards'
+import type { MemberBid, MemberJob, Members } from './overview'
+import type { PieceRow } from './pieces'
+import type { ChangeAbout, ChangeLine } from './whatChanged'
+
+/** One change order as the site reads it: the list's row, with the bid it was written on and the field's job. */
+export type SiteChangeOrderRow = ContractChangeOrderRow & {
+  bid_id: string | null
+  /** The job the field's write-up named (`field_write_up.job.id`), or null. */
+  marker_job_id?: string | null
+}
+
+/** Where a change order sits on the site: its contract's bid, the job it leads with, and the words for both. */
+export type SiteChangeOrderPlace = {
+  bidId: string | null
+  jobId: string | null
+  /** The small tag that leads the row: the job's number and name, or the bid's when no job carries it. */
+  lead: string
+  /** The record a History line is about. */
+  about: ChangeAbout
+}
+
+export type SiteChangeOrderCounts = {
+  total: number
+  /** Drafts, and signed ones not on a job: our move. */
+  needsYou: number
+  drafts: number
+  /** Signed by the customer and not on a job yet. */
+  notOnJob: number
+  notOnJobCents: number
+  /** Sent, with no answer yet. */
+  waiting: number
+  waitingCents: number
+  /** Every one the customer signed, on a job or not. */
+  signed: number
+  signedCents: number
+  done: number
+}
+
+export type SiteChangeOrders = {
+  /** The lines of every contract as one list, in the card's own shape. A line's number is its number on its contract. */
+  list: ContractChangeOrders
+  /** Each line's place, by the line's key. */
+  places: ReadonlyMap<string, SiteChangeOrderPlace>
+  counts: SiteChangeOrderCounts
+}
+
+const LEAD_NAME_MAX = 28
+
+function shortName(name: string | null | undefined): string {
+  const t = (name ?? '').trim()
+  return t.length > LEAD_NAME_MAX ? `${t.slice(0, LEAD_NAME_MAX - 1).trimEnd()}…` : t
+}
+
+/** Within a group the money that waits leads: signed before drafts. After that, the oldest first. */
+const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, declined: 1, replaced: 2 }
+
+function byWaiting(a: ContractChangeOrderLine, b: ContractChangeOrderLine): number {
+  const rank = STATE_RANK[a.state] - STATE_RANK[b.state]
+  if (rank !== 0) return rank
+  const at = a.row?.created_at ?? ''
+  const bt = b.row?.created_at ?? ''
+  if (at !== bt) return at < bt ? -1 : 1
+  return (a.row?.estimate_number ?? 0) - (b.row?.estimate_number ?? 0)
+}
+
+const GROUP_ORDER: ChangeOrderGroup[] = ['you', 'customer', 'done']
+const GROUP_LABELS: Record<ChangeOrderGroup, string> = { you: 'Needs you', customer: 'Waiting on the customer', done: 'Done' }
+
+export function buildSiteChangeOrders(input: {
+  members: Members
+  rows: ReadonlyArray<SiteChangeOrderRow>
+  bidLabel: (bid: MemberBid) => string
+  jobLabel: (job: MemberJob) => string
+  /** No row carries a press: the Development window reads and never writes. */
+  readOnly?: boolean
+  now?: Date
+}): SiteChangeOrders {
+  const bidsById = new Map(input.members.bids.map((b) => [b.id, b]))
+  const jobsById = new Map(input.members.jobs.map((j) => [j.id, j]))
+  const jobsByBid = new Map<string, MemberJob[]>()
+  for (const j of input.members.jobs) {
+    if (!j.bid_id) continue
+    jobsByBid.set(j.bid_id, [...(jobsByBid.get(j.bid_id) ?? []), j])
+  }
+
+  type Contract = { bid: MemberBid | null; rows: SiteChangeOrderRow[] }
+  const contracts = new Map<string, Contract>()
+  const places = new Map<string, SiteChangeOrderPlace>()
+  const seen = new Set<string>()
+  for (const row of input.rows) {
+    // The three reads can bring one row twice.
+    if (seen.has(row.id)) continue
+    seen.add(row.id)
+    const ownJob = (row.job_ledger_id ? jobsById.get(row.job_ledger_id) : null) ?? (row.marker_job_id ? jobsById.get(row.marker_job_id) : null) ?? null
+    const bid = (row.bid_id ? bidsById.get(row.bid_id) : null) ?? (ownJob?.bid_id ? bidsById.get(ownJob.bid_id) : null) ?? null
+    // A row whose bid and job are both off the site is not this site's.
+    if (!bid && !ownJob) continue
+    const key = bid ? `bid:${bid.id}` : `job:${ownJob!.id}`
+    const contract = contracts.get(key) ?? { bid, rows: [] }
+    contract.rows.push(row)
+    contracts.set(key, contract)
+    // The row leads with its job: its own, or the one job its bid became.
+    const bidJobs = bid ? (jobsByBid.get(bid.id) ?? []) : []
+    const job = ownJob ?? (bidJobs.length === 1 ? (bidJobs[0] ?? null) : null)
+    places.set(
+      row.id,
+      job
+        ? { bidId: bid?.id ?? null, jobId: job.id, lead: `${input.jobLabel(job)} ${shortName(job.job_name)}`.trim(), about: { kind: 'job', id: job.id, label: `${input.jobLabel(job)} ${(job.job_name ?? '').trim()}`.trim() } }
+        : { bidId: bid!.id, jobId: null, lead: `${input.bidLabel(bid!)} ${shortName(bid!.project_name)}`.trim(), about: { kind: 'bid', id: bid!.id, label: `${input.bidLabel(bid!)} ${(bid!.project_name ?? '').trim()}`.trim() } },
+    )
+  }
+
+  const lines: ContractChangeOrderLine[] = []
+  for (const contract of contracts.values()) {
+    for (const line of contractChangeOrders({ bid: contract.bid ?? {}, rows: contract.rows, ...(input.now ? { now: input.now } : {}) }).lines) {
+      // Write it again fills the form on Bids, so that press stays on the bid. Here the row's name opens the change order.
+      lines.push(input.readOnly || line.press?.kind === 'write_again' ? { ...line, press: null } : line)
+    }
+  }
+  lines.sort(byWaiting)
+
+  const cents = (ls: ContractChangeOrderLine[]) => ls.reduce((sum, l) => sum + (l.netCents ?? 0), 0)
+  const inState = (...states: ChangeOrderState[]) => lines.filter((l) => states.includes(l.state))
+  const notOnJob = inState('signed')
+  const signed = inState('signed', 'on_job')
+  const waiting = inState('sent')
+  const counts: SiteChangeOrderCounts = {
+    total: lines.length,
+    needsYou: lines.filter((l) => l.group === 'you').length,
+    drafts: inState('draft').length,
+    notOnJob: notOnJob.length,
+    notOnJobCents: cents(notOnJob),
+    waiting: waiting.length,
+    waitingCents: cents(waiting),
+    signed: signed.length,
+    signedCents: cents(signed),
+    done: lines.filter((l) => l.group === 'done').length,
+  }
+
+  const groups = GROUP_ORDER.map((group) => ({ group, label: GROUP_LABELS[group], lines: lines.filter((l) => l.group === group) })).filter((g) => g.lines.length > 0)
+  return {
+    list: {
+      lines,
+      groups,
+      // A site has no one contract price, so the card draws `siteSumLines` in place of a contract's sum.
+      sum: { originalCents: null, signedCents: counts.signedCents, signedCount: counts.signed, nowCents: null, waitingCents: counts.waitingCents, waitingCount: counts.waiting },
+      savedCount: lines.length,
+    },
+    places,
+    counts,
+  }
+}
+
+/** A sum line the card may draw in amber: the one to watch. */
+export type SiteSumLine = ContractSumLine & { warn?: boolean }
+
+/**
+ * The site's sum, one fact a line. The amber line is the work the customer signed that is not on a job yet.
+ * It becomes *signed and not billed yet* once a job's line remembers its change order (PR 8 of the train).
+ */
+export function siteSumLines(counts: SiteChangeOrderCounts): SiteSumLine[] {
+  const lines: SiteSumLine[] = [{ label: `Signed on this site (${counts.signed})`, cents: counts.signedCents, signed: true }]
+  if (counts.notOnJob > 0) lines.push({ label: `Signed, not on the job yet (${counts.notOnJob})`, cents: counts.notOnJobCents, signed: true, warn: true })
+  if (counts.waiting > 0) lines.push({ label: `Waiting on the customer (${counts.waiting})`, cents: counts.waitingCents, signed: true, quiet: true })
+  return lines
+}
+
+const needWords = (n: number): string => `${n} ${n === 1 ? 'needs' : 'need'} you`
+
+/** What the look says of itself on the strip and on its folded card: the count, and in amber what needs a person. */
+export function changeOrdersLookWords(counts: SiteChangeOrderCounts): { n: number; count: string; need: string | null } {
+  return { n: counts.total, count: String(counts.total), need: counts.needsYou > 0 ? needWords(counts.needsYou) : null }
+}
+
+/** What the card says beside its name: *7 on this site*. */
+export function changeOrdersCardMeta(counts: SiteChangeOrderCounts): string {
+  return `${counts.total} on this site`
+}
+
+/** The small tag on a piece: *2 CO · 1 needs you*. It jumps to the card. */
+export type PieceChangeOrderTag = { count: number; needsYou: number; words: string }
+
+/** The tag of each piece that has a change order, by the piece's key. */
+export function pieceChangeOrderTags(site: SiteChangeOrders, pieces: ReadonlyArray<PieceRow>): Map<string, PieceChangeOrderTag> {
+  const tags = new Map<string, PieceChangeOrderTag>()
+  for (const piece of pieces) {
+    let count = 0
+    let needsYou = 0
+    for (const line of site.list.lines) {
+      const place = site.places.get(line.key)
+      if (!place) continue
+      // A row with a job sits on that job's piece. A row with none sits on every piece of its bid.
+      const here = place.jobId ? piece.job?.id === place.jobId : !!place.bidId && piece.bid?.id === place.bidId
+      if (!here) continue
+      count += 1
+      if (line.group === 'you') needsYou += 1
+    }
+    if (count > 0) tags.set(piece.key, { count, needsYou, words: `${count} CO${needsYou > 0 ? ` · ${needWords(needsYou)}` : ''}` })
+  }
+  return tags
+}
+
+/** The count tile, or null on a site where no change order needs a person or waits on the customer. */
+export function changeOrderTileWords(counts: SiteChangeOrderCounts): { cap: string; value: string; sub: string; tone?: 'amber' } | null {
+  if (counts.needsYou === 0 && counts.waiting === 0) return null
+  const withCustomer = counts.waiting > 0 ? `${counts.waiting} with the customer` : null
+  if (counts.needsYou === 0) return { cap: 'Change orders', value: `${counts.waiting} waiting`, sub: 'on the customer' }
+  const sub = [counts.notOnJob > 0 ? `${counts.notOnJob} signed, not on the job` : null, counts.drafts > 0 ? `${counts.drafts} ${pluralNoun('draft', counts.drafts)}` : null, withCustomer].filter((p): p is string => !!p).join(' · ')
+  return { cap: 'Change orders', value: needWords(counts.needsYou), sub, tone: 'amber' }
+}
+
+/** `+$4,650` or `−$1,390`: a change order's amount as words, for a line that is words already. */
+export function signedMoneyWords(cents: number, money: (n: number) => string): string {
+  return `${cents < 0 ? '−' : '+'}${money(Math.abs(cents) / 100)}`
+}
+
+/**
+ * The tile's card: what needs a person, then what waits on the customer, each row a door to its change order.
+ * `money` is null for a reader who does not read the site's money, and the rows then carry no amount.
+ */
+export function changeOrderCountCard(site: SiteChangeOrders, money: ((n: number) => string) | null): CountCard {
+  const { counts } = site
+  const rowOf = (line: ContractChangeOrderLine): CountRow => ({
+    key: line.key,
+    door: line.row ? { kind: 'changeOrder', estimateNumber: line.row.estimate_number } : null,
+    number: `CO ${line.number}`,
+    name: [site.places.get(line.key)?.lead, line.what].filter(Boolean).join(' · '),
+    value: money && line.netCents !== null ? signedMoneyWords(line.netCents, money) : null,
+    meta: line.stateWord,
+    press: null,
+  })
+  let room = COUNT_CARD_CAP
+  let more = 0
+  const groups = site.list.groups
+    .filter((g) => g.group !== 'done')
+    .map((g) => {
+      const shown = g.lines.slice(0, Math.max(0, room))
+      room -= shown.length
+      more += g.lines.length - shown.length
+      return { label: g.label, rows: shown.map(rowOf), state: String(g.lines.length) }
+    })
+    .filter((g) => g.rows.length > 0)
+  const open = counts.needsYou + counts.waiting
+  return {
+    head: counts.needsYou > 0 ? `${counts.needsYou} ${pluralNoun('change order', counts.needsYou)} ${counts.needsYou === 1 ? 'needs' : 'need'} you` : `${counts.waiting} ${pluralNoun('change order', counts.waiting)} waiting on the customer`,
+    headMeta: 'signed first, then the oldest',
+    groups,
+    more,
+    folded: counts.done > 0 ? `${counts.done} done` : null,
+    foot: { door: 'changeOrders', label: 'Go to Change orders ›', note: null },
+    empty: open === 0 ? { lead: 'Nothing waiting on a change order.', rest: 'A draft, a signed one not on its job and one out with the customer show here.' } : null,
+  }
+}
+
+/**
+ * The lines History draws for the site's change orders: written, sent and signed, each at its own time.
+ * `money` is null for a reader who does not read the site's money.
+ */
+export function changeOrderHistoryLines(site: SiteChangeOrders, money: ((n: number) => string) | null): ChangeLine[] {
+  const out: ChangeLine[] = []
+  for (const line of site.list.lines) {
+    const row = line.row
+    const place = site.places.get(line.key)
+    if (!row || !place) continue
+    const amount = money && line.netCents !== null ? signedMoneyWords(line.netCents, money) : null
+    const detail = [`CO ${line.number}`, line.what, amount].filter((p): p is string => !!p).join(' · ')
+    const base = { kind: 'change_order' as const, about: place.about, detail, waitingDays: null }
+    if (row.created_at) out.push({ ...base, id: `co-written:${row.id}`, at: row.created_at, verb: 'Change order written', by: (row.created_by_name ?? '').trim() || null })
+    if (row.sent_at) out.push({ ...base, id: `co-sent:${row.id}`, at: row.sent_at, verb: 'Change order sent', by: null })
+    if (row.acceptor_consented_at && (line.state === 'signed' || line.state === 'on_job')) {
+      out.push({ ...base, id: `co-signed:${row.id}`, at: row.acceptor_consented_at, verb: 'Change order signed', by: (row.acceptor_printed_name ?? '').trim() || null })
+    }
+  }
+  return out
+}
