@@ -4586,6 +4586,7 @@ A removed row has **Put back** too (v2.5079, `restore_bid_removed_row`), for who
 **Undo** (v2.5098) on an action (one line with its own Put back keeps that instead) takes the whole action back in one press: its changed values, its removed rows, and the rows it added, which go to the delete archive and have Put back there.
 It is off, with the reason said, when a later change hangs on a row it added.
 The chip **On the clock** (v2.9288, punch list #469) lists the bid's kept days from `bid_day_entries`, one line a person a day with what was done and the size the app saw, for whoever the row policies hand the rows to (`lib/bids/bidOnTheClock.ts`).
+Since v2.9518 the count under that list counts the days apart from the lines, so a day two people kept reads *1 day kept by 2 people* (`bidOnTheClockCountWords`).
 Since v2.9308 (punch list #475) a kept day's line there carries its hours on the clock, hours clocked straight onto the bid draw as lines of their own, *clocked onto the bid*, and a total stands under the list with a line for the days that are seen time only (`lib/bids/bidHours.ts`, `list_bid_hours`).
 
 **Database**: `bid_changes`, `list_bid_history` · kernel `lib/bids/bidHistory.ts`

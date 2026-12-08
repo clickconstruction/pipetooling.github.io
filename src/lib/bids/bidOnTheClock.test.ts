@@ -50,13 +50,25 @@ describe('bidOnTheClockLines', () => {
 })
 
 describe('bidOnTheClockCountWords', () => {
+  const mon = '2026-12-07'
+  const tue = '2026-12-08'
+  const wed = '2026-12-09'
+
   it('counts the days, and the people once there are two', () => {
-    expect(bidOnTheClockCountWords([{ userId: 'a' }])).toBe('1 day kept')
-    expect(bidOnTheClockCountWords([{ userId: 'a' }, { userId: 'a' }])).toBe('2 days kept')
-    expect(bidOnTheClockCountWords([{ userId: 'a' }, { userId: 'b' }, { userId: 'a' }])).toBe('3 days kept by 2 people')
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon }])).toBe('1 day kept')
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon }, { userId: 'a', workDate: tue }])).toBe('2 days kept')
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon }, { userId: 'b', workDate: tue }, { userId: 'a', workDate: wed }])).toBe('3 days kept by 2 people')
     // Hours clocked straight onto the bid are never counted as kept days.
-    expect(bidOnTheClockCountWords([{ userId: 'a', kind: 'clocked' }])).toBe('1 day clocked onto the bid')
-    expect(bidOnTheClockCountWords([{ userId: 'a', kind: 'changed' }, { userId: 'a', kind: 'opened' }, { userId: 'b', kind: 'clocked' }])).toBe('2 days kept and 1 day clocked onto the bid by 2 people')
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon, kind: 'clocked' }])).toBe('1 day clocked onto the bid')
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon, kind: 'changed' }, { userId: 'a', workDate: tue, kind: 'opened' }, { userId: 'b', workDate: wed, kind: 'clocked' }])).toBe('2 days kept and 1 day clocked onto the bid by 2 people')
+  })
+
+  it('a day two people kept is one day (finding 1028)', () => {
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon }, { userId: 'b', workDate: mon }])).toBe('1 day kept by 2 people')
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon }, { userId: 'b', workDate: mon }, { userId: 'a', workDate: tue }])).toBe('2 days kept by 2 people')
+    // The same day kept by one and clocked by another is a day of each kind.
+    expect(bidOnTheClockCountWords([{ userId: 'a', workDate: mon }, { userId: 'b', workDate: mon, kind: 'clocked' }, { userId: 'c', workDate: mon, kind: 'clocked' }])).toBe('1 day kept and 1 day clocked onto the bid by 3 people')
+    expect(bidOnTheClockCountWords([])).toBe('0 days kept')
   })
 })
 
