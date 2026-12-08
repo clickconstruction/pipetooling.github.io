@@ -23,9 +23,13 @@ export type EstimateListRow = Tables<'estimates'> & {
   bids?: EstimateListForBid | null
 }
 
-/** What the list asks for beside each estimate: its customer, its job and its bid. */
+/**
+ * What the list asks for beside each estimate: its customer, its job and its bid. Each embed of a job or a bid
+ * names its key. `estimates` holds two keys to `jobs_ledger` since v2.9554 (`job_ledger_id` and
+ * `contract_job_id`), and the API refuses an embed that does not say which (finding 1058: the list showed no row).
+ */
 export const ESTIMATE_LIST_SELECT =
-  '*, customers(name, address, contact_info), jobs_ledger(hcp_number, click_number, job_name, service_type_id), bids(id, bid_number, project_name, service_type_id)'
+  '*, customers(name, address, contact_info), jobs_ledger!estimates_job_ledger_id_fkey(hcp_number, click_number, job_name, service_type_id), bids!estimates_bid_id_fkey(id, bid_number, project_name, service_type_id)'
 
 /** The slice of `estimate_customer_events` the Pipeline loads for every sent / declined row (v2.2873). */
 export type EstimateListCustomerEvent = Pick<Tables<'estimate_customer_events'>, 'estimate_id' | 'event_type' | 'occurred_at' | 'client_ip' | 'metadata'>

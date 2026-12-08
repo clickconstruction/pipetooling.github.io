@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ESTIMATE_LIST_FOR_STRAY_WORDS, estimateListFor, estimateListShowsFor, type EstimateListForRow } from './estimateListFor'
 import { buildLedgerPrefixMap } from '../ledgerDisplayPrefixes'
+import { ESTIMATE_LIST_SELECT } from './estimateListRows'
 
 const PREFIXES = buildLedgerPrefixMap([{ id: 'trade-p', ledger_job_prefix: 'JP', ledger_bid_prefix: 'BP' }])
 
@@ -78,5 +79,14 @@ describe('the Estimates list’s For column', () => {
     expect(estimateListShowsFor([])).toBe(false)
     expect(estimateListShowsFor([row({ doc_kind: 'estimate', job_ledger_id: 'job-1' }), row({ doc_kind: 'bid_proposal', bid_id: 'bid-1' })])).toBe(false)
     expect(estimateListShowsFor([row({ doc_kind: 'estimate' }), row()])).toBe(true)
+  })
+})
+
+describe('the list’s read', () => {
+  it('names the key on the job and on the bid, so a second key between the tables cannot take the list down', () => {
+    // Finding 1058: estimates holds two keys to jobs_ledger, and an embed with no key named is refused.
+    expect(ESTIMATE_LIST_SELECT).toContain('jobs_ledger!estimates_job_ledger_id_fkey(hcp_number, click_number, job_name, service_type_id)')
+    expect(ESTIMATE_LIST_SELECT).toContain('bids!estimates_bid_id_fkey(id, bid_number, project_name, service_type_id)')
+    expect(/(^|[^_a-zA-Z!])(jobs_ledger|bids) ?\(/.test(ESTIMATE_LIST_SELECT)).toBe(false)
   })
 })
