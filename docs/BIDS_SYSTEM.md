@@ -5,7 +5,7 @@ file: BIDS_SYSTEM.md
 type: System Documentation
 purpose: Complete documentation of the 14-tab Bids system including workflows, book systems, and integrations
 audience: Developers, Estimators, AI Agents
-last_updated: 2026-12-04
+last_updated: 2026-12-08
 estimated_read_time: 30-40 minutes
 difficulty: Intermediate to Advanced
 
@@ -1723,12 +1723,12 @@ Generate Request for Information (RFI) documents for bids. RFIs formalize questi
 
 ## Change Order Tab
 
-A working change-order document generator — [`src/components/bids/BidChangeOrderTab.tsx`](../src/components/bids/BidChangeOrderTab.tsx) (~285 lines), same pattern as RFI / Lien Release:
+A working change-order document generator — [`src/components/bids/BidChangeOrderTab.tsx`](../src/components/bids/BidChangeOrderTab.tsx) (603 lines since v2.9503, which added cost lines, a contract summary, days and a revised date, and a paper that can be signed), same pattern as RFI / Lien Release:
 
 1. Search and select a bid (project name or GC/Builder)
-2. Form auto-populates customer/project/address from the bid; per-bid form drafts kept in `changeOrderFormByBid`
+2. Form auto-populates customer/project/address from the bid; per-bid form drafts kept in `changeOrderFormByBid`, and since v2.9503 in the device's storage per user and bid too (`changeOrderFormDraft.ts`), with **Clear the form** and **Put it back**
 3. Combined document preview updates live via `buildChangeOrderHtml` / `buildChangeOrderText` in [`src/lib/bidDocuments/changeOrder.ts`](../src/lib/bidDocuments/changeOrder.ts). Under **Impact on Cost** a live readout (`describeCostImpactReadout`, [`changeOrderBridge.ts`](../src/lib/bidDocuments/changeOrderBridge.ts), v2.2911) says what the typed text will become — "Reads as a net change of $2,450.00 — this becomes the draft's total…", or that the confirm sheet will ask when no single figure parses.
-4. Three actions, each captioned with whether it leaves a record (v2.2911, journey-map J16-F1): **Copy to clipboard** (rich HTML via `copyRichHtmlToClipboard`) and **Open in Google Docs** (service-type template copy URL) are *paper copies — nothing is saved*; **Send for signature →** is the only one that creates a record — a confirm sheet (v2.2897) asks for the net change, then inserts a `doc_kind='change_order'` estimate draft with a real `total_cents` and one net-change line (`buildBridgedChangeOrderDraft`), and the CO editor shows the typed cost text above "Impact on cost" (`bridgedCostImpactText`).
+4. Three actions, each captioned with whether it leaves a record (v2.2911, journey-map J16-F1): **Copy to clipboard** (rich HTML via `copyRichHtmlToClipboard`) and **Open in Google Docs** (service-type template copy URL) are *paper copies — nothing is saved*; **Send for signature →** is the only one that creates a record — a confirm sheet (v2.2897) asks for the net change, then inserts a `doc_kind='change_order'` estimate draft with a real `total_cents` and one net-change line (`buildBridgedChangeOrderDraft`; since v2.9503 each priced cost line is a line of the draft and their sum its total, and the one net-change line stands only when no line is priced; since v2.9502 the row is `bridgedChangeOrderRow` in `supabase/functions/_shared/changeOrderBridge.ts`, which the dev seat's `apply_change_order` inserts too), and the CO editor shows the typed cost text above "Impact on cost" (`bridgedCostImpactText`).
 
 ---
 

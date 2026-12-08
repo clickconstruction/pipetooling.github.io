@@ -8,7 +8,7 @@ covers:
   - src/pages/People.tsx
 mapped_at: 0a7f71cff8
 audience: Developers, AI Agents
-last_updated: 2026-12-07
+last_updated: 2026-12-08
 ---
 
 ## Overview
@@ -83,7 +83,7 @@ The strip shows **six group tabs** and a **second row** listing the active group
   - `PeopleHrTab` accepts `?person=<people.id>`.
 - **PR 4 (v2.2717)**: [`PersonNameDoor`](../src/components/personDesk/PersonNameDoor.tsx) (name → Desk, with a `fallback` for non-office viewers) was swept over the Hours grid, `ClockSessionsTable`, My Team, Who worked, the clock strip, Contracts rows and the approvals queue. `PersonDeskOpenArgs.payName` resolves name-keyed surfaces. [`PersonQuickSheet`](../src/components/personDesk/PersonQuickSheet.tsx) binds `/` for office roles.
 - **PR 5 (v2.2713)**: gate widenings (archive/restore + training mode → controller / pay-approved master) and the `person_file_summary_counts` existence RPC.
-- **Assistant view (journey-map J32-F1, verified in code v2.2915):** `PersonDeskBody` derives `viewer.canAccessPay` from `usePeopleAccess`, which is false for an assistant. When it is false, `PersonDeskPaySection` skips all of its loads and returns `null`, so an assistant's Desk fires no wage / stub / offsets query and shows no Pay section. Every section reads only its own person's rows (`usePersonDesk` resolves one `users` / `people` row by id), and the rail loads the roster once.
+- **Assistant view (journey-map J32-F1, verified in code v2.2915):** `PersonDeskBody` derives `viewer.canAccessPay` from `usePeopleAccess`, which is false for an assistant. When it is false, `PersonDeskPaySection` skips all of its loads and returns `null`, so an assistant's Desk fires no wage / stub / offsets query and shows no Pay section. Every section reads only its own person's rows (`usePersonDesk` resolves one `users` / `people` row by id), and the rail loads the roster once. Since v2.9513 (finding 1029) `usePersonDesk` takes the viewer's pay access from `PersonDeskBody` and reads no pay rows without it, and `payConfigNamesForViewer` (`lib/people/personKey.ts`) answers null for such a viewer, so the header draws no *No pay setup* gap and no **Set up pay** for them.
 - **Train**:
   - ~~PR 2 Pay & schedule + End / Start employment flows~~ (shipped).
   - PR 3: Field, Paperwork, Records, Schedule, plus a People → Person tab (the same section registry in a page).
