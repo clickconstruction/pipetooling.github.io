@@ -17,7 +17,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PORT="${PGTEST_PORT:-55999}"
+PORT="${PGTEST_PORT:-55995}"
 NAME="pgtest-site-links"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 WRITES="$(ls supabase/migrations/*_site_links.sql)"
