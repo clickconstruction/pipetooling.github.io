@@ -141,6 +141,7 @@ import { JobFormFixturesSection } from './JobFormFixturesSection'
 import { JobFormPeoplePicker } from './JobFormPeoplePicker'
 import { JOB_TEAM_PICKER_ROLES } from '../../lib/jobs/jobTeam'
 import { JobFormAccountManSection } from './JobFormAccountManSection'
+import { accountManLeftTeam } from '../../lib/jobs/accountMan'
 import { JobFormDeleteMigrateModals } from './JobFormDeleteMigrateModals'
 import { jobDeletedWords } from '../../lib/jobs/jobDeleteWords'
 import { JobFormFooter } from './JobFormFooter'
@@ -949,9 +950,14 @@ export default function JobFormModal({
   // Team: already-incremental diff writes; short debounce batches rapid toggles.
   const [teamMemberIds, setTeamMemberIds] = useState<string[]>([])
   // Mirror of the DB team-removal trigger (v2.1466): un-teaming the Account
-  // Man clears the pick immediately in the open form too.
+  // Man clears the pick immediately in the open form too. Only a person who
+  // was on the team and has left it (finding 1042): a job opened with an
+  // Account Man who is not on its team keeps them, as the database does.
+  const teamBeforeRef = useRef<string[]>([])
   useEffect(() => {
-    if (accountManagerUserId && !teamMemberIds.includes(accountManagerUserId)) {
+    const before = teamBeforeRef.current
+    teamBeforeRef.current = teamMemberIds
+    if (accountManLeftTeam(accountManagerUserId, before, teamMemberIds)) {
       setAccountManagerUserId(null)
       setAccountManagerRelationship(null)
     }
@@ -1702,6 +1708,8 @@ export default function JobFormModal({
     persistedDiscountSnapshotRef.current = discountSnapshot(hydratedFixtures)
     setFixtureScopeExpandedById({})
     setSelectedSegmentIds(new Set())
+    // The team the job opens with is not a change to it: the mirror above compares from here (finding 1042).
+    teamBeforeRef.current = job.team_members.map((t) => t.user_id)
     setTeamMemberIds(job.team_members.map((t) => t.user_id))
     setNewInvoiceAmountInputFocused(false)
     setNewInvoiceAmount(breakOffPrefillAmountStringFromJob(job))
