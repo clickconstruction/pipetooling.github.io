@@ -4,7 +4,7 @@ import { agreementsPickHref } from '../documents/agreementsLedger'
 import { plainSentence } from '../valuesInPlace'
 import { CONSOLE_CHAIN, CONSOLE_READERS, PAPERS_WAITING_PICK } from './consoleChain'
 import { sideKey } from './consoleLoad'
-import { SALES_READERS, SALES_STEPS, callsRead, papersQuietAtIso, papersRead, salesSides, type PapersWaiting, type SalesInput } from './consoleSales'
+import { SALES_READERS, SALES_STEPS, accountsRead, callsRead, papersQuietAtIso, papersRead, salesSides, type PapersWaiting, type SalesInput } from './consoleSales'
 import { READ_FAILED_WORDS } from './onceRead'
 
 const call = (id: string, builderName: string | null, day: string): BidFollowupRow => ({
@@ -87,8 +87,29 @@ describe('the line Sign the paper and its door (finding 886)', () => {
   })
 })
 
+describe('accountsRead', () => {
+  it('counts the won jobs that still owe a house an account, and says how many accounts that is', () => {
+    const read = accountsRead({ jobs: 3, houses: 5 })
+    expect(read.count).toBe(3)
+    expect(words(read.more)).toBe('5 supply-house accounts are still to open.')
+  })
+
+  it('says one account in the singular', () => {
+    expect(words(accountsRead({ jobs: 1, houses: 1 }).more)).toBe('1 supply-house account is still to open.')
+  })
+
+  it('reads no job missing an account as an empty line', () => {
+    expect(accountsRead({ jobs: 0, houses: 0 })).toEqual({ count: 0 })
+  })
+
+  it('opens Job accounts, the lens that lists them', () => {
+    const step = CONSOLE_CHAIN.flatMap((band) => band.steps).find((s) => s.key === SALES_STEPS.job_accounts_missing)
+    expect(step?.people.kind === 'line' ? step.people.door?.to : null).toBe('/bids?tab=job-accounts')
+  })
+})
+
 describe('salesSides', () => {
-  const reading: SalesInput = { calls: { status: 'reading' }, papers: { status: 'reading' } }
+  const reading: SalesInput = { calls: { status: 'reading' }, papers: { status: 'reading' }, accounts: { status: 'reading' } }
 
   it('draws nothing for a read still on its way', () => {
     const sides = salesSides(reading)
@@ -97,15 +118,17 @@ describe('salesSides', () => {
   })
 
   it('puts each answered read on its own step', () => {
-    const sides = salesSides({ calls: { status: 'ok', value: null }, papers: { status: 'ok', value: papers(1, '2026-12-03') } })
+    const sides = salesSides({ calls: { status: 'ok', value: null }, papers: { status: 'ok', value: papers(1, '2026-12-03') }, accounts: { status: 'ok', value: { jobs: 2, houses: 3 } } })
     expect(sides.reads.get(sideKey('sales.chase', 'people'))).toEqual({ count: 0 })
+    expect(sides.reads.get(sideKey('sales.account', 'people'))?.count).toBe(2)
     expect(sides.reads.get(sideKey('sales.sign', 'people'))?.count).toBe(1)
   })
 
   it('says a failed read could not be read, and keeps the other', () => {
-    const sides = salesSides({ calls: { status: 'failed' }, papers: { status: 'ok', value: papers(0) } })
+    const sides = salesSides({ calls: { status: 'failed' }, papers: { status: 'ok', value: papers(0) }, accounts: { status: 'failed' } })
     expect(sides.closed.get('sales.chase')).toBe(READ_FAILED_WORDS)
     expect(sides.reads.has(sideKey('sales.chase', 'people'))).toBe(false)
     expect(sides.reads.get(sideKey('sales.sign', 'people'))).toEqual({ count: 0 })
+    expect(sides.closed.get('sales.account')).toBe(READ_FAILED_WORDS)
   })
 })
