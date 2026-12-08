@@ -104,6 +104,8 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'ok: a person in training makes no link';
 END $$;
 RESET ROLE;
+-- The bed's own writes from here are made with a dev signed in: the statement trigger reads the signed-in person, not the role.
+SELECT sl.sign_in('00000000-0000-0000-0000-0000004390a0');
 SELECT sl.same('one site, one row, in the name of who first made it',
   (SELECT string_agg(address_key || ':' || address || ':' || made_by::text, ' ') FROM public.site_links),
   '118 old quarry trail sampleton tx:118 Old Quarry Trl, Sampleton, TX:00000000-0000-0000-0000-0000004390a1');
@@ -124,6 +126,7 @@ SELECT sl.same('a reader who owes a secret site''s paper is shown nothing of it'
 SELECT sl.sign_in('00000000-0000-0000-0000-0000004390a3');
 SELECT sl.same('a secret site is not told apart for a login without the tab', public.site_link_open((SELECT v FROM sl.kept WHERE k = 'id'))::text, '{"state": "not_yours"}');
 RESET ROLE;
+SELECT sl.sign_in('00000000-0000-0000-0000-0000004390a0');
 UPDATE public.site_secrecy SET turned_off_at = now() WHERE id = '00000000-0000-0000-0000-0000004390e1';
 SELECT sl.sign_in('00000000-0000-0000-0000-0000004390a2');
 SET LOCAL ROLE authenticated;
