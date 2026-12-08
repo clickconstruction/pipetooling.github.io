@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { answerBook } from './builderAnswers'
+import { namesBook } from './builderNames'
 import type { NameAnswerRow } from './nameAnswers'
 import type { BuilderRow } from './permitBuilders'
 import { plainSentence, sentenceParts } from '../valuesInPlace'
@@ -143,6 +144,35 @@ describe('bidCompanies', () => {
     const customers = [{ id: 'c:Aster Ridge Contracting', name: 'Aster Ridge Contracting' }]
     const book = answerBook([tie('asterridgecontractingoftexas', 'c:Aster Ridge Contracting', { answer: 'someone_else', scope: null })], customers)
     expect(bidCompanies({ bids: [bid('Aster Ridge Contracting')], builders: [SAN_ANTONIO], book, todayYmd: TODAY })[0]?.looksLike).toBeNull()
+  })
+})
+
+describe('bidCompanies and a name a person folded on Builders (punch list #465, step 6)', () => {
+  const same = (a: string, b: string) => namesBook([{ id: `n:${a}:${b}`, builder_key: a, other_key: b, answer: 'same', name: a, other_name: b, answered_by: 'u1', answered_at: '2026-11-18T15:00:00Z' }])
+
+  it('counts a folded name’s permits for the company, in every city, and says under which name', () => {
+    const rows = bidCompanies({ bids: [bid('Harbor Fitouts')], builders: [SAN_ANTONIO, AUSTIN], book: null, names: same('harborfitouts', 'asterridgecontractingoftexas'), todayYmd: TODAY })
+    const harbor = rows.find((c) => c.key === 'harborfitouts')
+    expect(harbor?.permits).toBe(11)
+    expect(harbor?.sources).toEqual([
+      { city: 'San Antonio', builderKey: 'harborfitouts', name: 'Harbor Fitouts', permits: 6, tied: false },
+      { city: 'San Antonio', builderKey: 'asterridgecontractingoftexas', name: 'Aster Ridge Contracting of Texas', permits: 3, tied: true },
+      { city: 'Austin', builderKey: 'harborfitouts', name: 'Harbor Fitouts', permits: 2, tied: false },
+    ])
+    // With no book, and with an empty one, the row is as it was.
+    expect(bidCompanies({ bids: [bid('Harbor Fitouts')], builders: [SAN_ANTONIO, AUSTIN], book: null, todayYmd: TODAY }).find((c) => c.key === 'harborfitouts')?.permits).toBe(8)
+  })
+
+  it('gives a company with no permit of its own the permits of the name folded into its key', () => {
+    // The customer's key has no permit. A person folded it with a name that has five.
+    const rows = bidCompanies({ bids: [bid('Larkspur Commercial')], builders: [SAN_ANTONIO], book: null, names: same('larkspurcommercial', 'limebuild'), todayYmd: TODAY })
+    expect(rows.find((c) => c.key === 'larkspurcommercial')).toMatchObject({ permits: 5, looksLike: null })
+  })
+
+  it('leaves a folded name we bid under on its own row, so no permit is counted on two rows', () => {
+    const rows = bidCompanies({ bids: [bid('Harbor Fitouts'), bid('Lime Build')], builders: [SAN_ANTONIO], book: null, names: same('harborfitouts', 'limebuild'), todayYmd: TODAY })
+    expect(rows.find((c) => c.key === 'harborfitouts')?.permits).toBe(6)
+    expect(rows.find((c) => c.key === 'limebuild')?.permits).toBe(5)
   })
 })
 

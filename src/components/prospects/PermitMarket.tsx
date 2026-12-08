@@ -10,6 +10,7 @@ import { WhoHoldsByCompany } from './PermitMarketHolders'
 import { HowMuchIsBuilt, WhoHoldsTheWork } from './PermitMarketShape'
 import type { Researcher } from './PermitSkimDeck'
 import { useBuilderAnswers } from '../../hooks/useBuilderAnswers'
+import { useBuilderNames } from '../../hooks/useBuilderNames'
 import { usePermitMarket } from '../../hooks/usePermitMarket'
 import { usePermitRecordsStart } from '../../hooks/usePermitRecordsStart'
 import { reachDay, reachWords, recordsReach } from '../../lib/research/permitReach'
@@ -18,6 +19,7 @@ import { callChips, callRows, callRowsShowing, callTiles, foldCallAnswers, trend
 import { foldLookups } from '../../lib/research/builderLookups'
 import { builderTies, noValueBandsWords, permitsByKind, permitsByMonth, plumbersByJobs, valueBands, valueBandsWords } from '../../lib/research/permitMarketShape'
 import { withAnsweredBids } from '../../lib/research/builderAnswers'
+import { foldBuilderRows } from '../../lib/research/builderNames'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import type { ResearchPermitRow } from '../../lib/research/permitResearch'
 import {
@@ -122,7 +124,12 @@ export function PermitMarket({
   const [opened, setOpened] = useState<Opened | null>(null)
   const [tying, setTying] = useState<BidCompany | null>(null)
 
-  const companies = useMemo(() => (market.ground ? bidCompanies({ bids: market.ground.bids, builders: market.ground.builders, book: ground?.book ?? null, todayYmd }) : []), [market.ground, ground, todayYmd])
+  // The names a person folded together on Builders (punch list #465, step 6): one company here too.
+  const names = useBuilderNames()
+  const companies = useMemo(
+    () => (market.ground ? bidCompanies({ bids: market.ground.bids, builders: market.ground.builders, book: ground?.book ?? null, names: names.book, todayYmd }) : []),
+    [market.ground, ground, names.book, todayYmd],
+  )
   const counts = useMemo(() => bidCompanyChipCounts(companies), [companies])
   const list = useMemo(() => bidCompaniesShowing(companies, showing), [companies, showing])
   // The city's Builders rows with the bids a tie adds, as Builders shows them.
@@ -131,6 +138,12 @@ export function PermitMarket({
     return ground ? withAnsweredBids(raw, ground.book, ground.bids, todayYmd) : [...raw]
   }, [market.ground, city, ground, todayYmd])
   const namesPlumbers = useMemo(() => cityNamesPlumbers(cityBuilders), [cityBuilders])
+  // The call list offers a company once: its names are one row, added up as Builders adds them.
+  const callBuilders = useMemo(() => {
+    const raw = market.ground?.builders.find((c) => c.city === city)?.rows ?? []
+    const folded = foldBuilderRows(raw, names.book)
+    return ground ? withAnsweredBids(folded, ground.book, ground.bids, todayYmd) : folded
+  }, [market.ground, city, names.book, ground, todayYmd])
   const permits = market.permits
   const clocks = useMemo(() => marketClocks({ city, applications: permits ?? [], rows, namesPlumbers, todayYmd }), [city, permits, rows, namesPlumbers, todayYmd])
   const scale = clockScaleDays(clocks)
@@ -154,7 +167,7 @@ export function PermitMarket({
     if (market.lookupsError) market.reloadLookups()
     if (rowsError) onRetryRows()
   }
-  const callList = useMemo(() => (permits ? callRows({ builders: cityBuilders, permits, rows, standings, lookups, recordsStartYmd: recordsStart, todayYmd }) : []), [permits, cityBuilders, rows, standings, lookups, recordsStart, todayYmd])
+  const callList = useMemo(() => (permits ? callRows({ builders: callBuilders, permits, rows, standings, lookups, recordsStartYmd: recordsStart, todayYmd }) : []), [permits, callBuilders, rows, standings, lookups, recordsStart, todayYmd])
   const chips = useMemo(() => callChips({ trendKnown: known, hasApplications, valuesReliable: reliable }), [known, hasApplications, reliable])
   const board = useMemo(() => plumbersByJobs(rows, todayYmd), [rows, todayYmd])
   const ties = useMemo(() => builderTies(rows, todayYmd), [rows, todayYmd])
@@ -234,7 +247,7 @@ export function PermitMarket({
         isMobile={isMobile}
         list={callList}
         chips={chips}
-        builders={cityBuilders}
+        builders={callBuilders}
         standings={standings}
         rows={rows}
         loading={callLoading}

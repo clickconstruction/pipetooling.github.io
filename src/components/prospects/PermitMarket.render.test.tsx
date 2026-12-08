@@ -23,7 +23,8 @@ vi.mock('../../lib/research/permitResearchIo', () => research)
 vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 vi.mock('../../lib/research/builderAnswersIo', () => answersIo)
 // The names a person folded together (punch list #465, step 6). The table is absent here.
-vi.mock('../../lib/research/builderNamesIo', () => ({ loadBuilderNameAnswers: vi.fn(async () => null), recordBuilderNameAnswers: vi.fn() }))
+const namesIo = vi.hoisted(() => ({ loadBuilderNameAnswers: vi.fn(), recordBuilderNameAnswers: vi.fn() }))
+vi.mock('../../lib/research/builderNamesIo', () => namesIo)
 
 import { PermitMarket } from './PermitMarket'
 
@@ -104,6 +105,7 @@ beforeEach(() => {
   siteIo.loadBuilderKinds.mockReset().mockResolvedValue(new Map())
   siteIo.recordNameAnswer.mockReset().mockResolvedValue(undefined)
   answersIo.loadBuilderAnswersGround.mockReset().mockResolvedValue(ground())
+  namesIo.loadBuilderNameAnswers.mockReset().mockResolvedValue(null)
 })
 afterEach(() => cleanup())
 
@@ -167,6 +169,17 @@ describe('Market, the companies we bid', () => {
     const aster = document.querySelector('[data-market-company="asterridgecontracting"]') as HTMLElement
     expect(within(aster).getByText('Builds, one try')).toBeTruthy()
     expect(within(aster).getByRole('button', { name: 'San Antonio 3, as Aster Ridge Contracting of Texas' })).toBeTruthy()
+  })
+
+  it('counts the permits under a name a person folded into the company’s on Builders (punch list #465, step 6)', async () => {
+    namesIo.loadBuilderNameAnswers.mockResolvedValue([{ id: 'n1', builder_key: 'asterridgecontracting', other_key: 'asterridgecontractingoftexas', answer: 'same', name: 'Aster Ridge Contracting', other_name: 'Aster Ridge Contracting of Texas', answered_by: 'u2', answered_at: '2026-11-18T15:00:00Z' }])
+    draw()
+    const aster = await waitFor(() => {
+      const row = document.querySelector('[data-market-company="asterridgecontracting"]') as HTMLElement
+      expect(within(row).getByRole('button', { name: 'San Antonio 3, as Aster Ridge Contracting of Texas' })).toBeTruthy()
+      return row
+    })
+    expect(within(aster).getByText('Builds, one try')).toBeTruthy()
   })
 
   it('opens the builder’s sheet from a name on a row', async () => {

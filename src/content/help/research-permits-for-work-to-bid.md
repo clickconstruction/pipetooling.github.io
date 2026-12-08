@@ -303,7 +303,7 @@ A city can write one job's value on each of its permits. The same value at the s
 
 A name that is missing there has a page of its own. Press {{button:outline|Fold in another name}} to bring it onto this page. The box offers the names that look like this company. Press **Same company** beside the right one. Press **Not them** beside a wrong one, and it is not offered again. The search finds any other name on the list.
 
-A name you fold in counts on this page and on the Builders list as one company. The box says who folded it in and when. Press **Take back** beside the name to set it apart again.
+A name you fold in counts on this page and on the Builders list as one company. Market's call list offers that company once. The box says who folded it in and when. Press **Take back** beside the name to set it apart again.
 
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 
