@@ -159,7 +159,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | 1 | **Built, v2.9544.** The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
 | 2 | **Built, v2.9546.** **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
 | 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
-| 4 | **The job window:** the money line and the Change orders fold | nothing |
+| 4 | **Built, v2.9551.** **The job window:** on the Bill tab, the money line above Specific Work and the card *Change orders on this job* under it. A job's rows are read three ways until PR 7. What it leaves is in `docs/recent-features/v2.9551.md` | nothing |
 | 5 | **Built, v2.9549.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
 | 6 | **GC desk rows** in the list on a job and a Development page (call 2) | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
