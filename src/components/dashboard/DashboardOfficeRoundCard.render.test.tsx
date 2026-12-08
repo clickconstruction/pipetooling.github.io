@@ -73,6 +73,15 @@ describe("DashboardOfficeRoundCard · the office's round as a week", () => {
     expect(today.getAttribute('aria-label')).toBe('Today: 3 stations looked at, mostly by Dana Whitfield.')
     const doors = [...card.querySelectorAll('[data-round-door]')] as HTMLButtonElement[]
     expect(doors.map((d) => `${d.getAttribute('data-round-door')}:${d.textContent}`)).toEqual(['question:Prospects?', 'open:Billed Awaiting Payment12'])
+    // Finding 1037: the press is a fingertip tall and draws no box, and the chip inside it carries the border, so a
+    // wrapped line of chips does not draw over the next one on a phone.
+    for (const d of doors) {
+      expect(d.style.minHeight).toBe('44px')
+      expect(d.style.borderRadius).toBe('')
+      const chip = d.querySelector('[data-round-chip]') as HTMLElement
+      expect(chip.style.borderRadius).toBe('999px')
+      expect(chip.style.minHeight).toBe('')
+    }
     fireEvent.click(doors[1]!)
     expect(onStation).toHaveBeenCalledWith('billed-awaiting')
     const press = card.querySelector('[data-round-press]') as HTMLButtonElement

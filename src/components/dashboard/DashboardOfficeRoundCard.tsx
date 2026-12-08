@@ -51,6 +51,9 @@ const BAR: CSSProperties = { position: 'relative', height: 26, margin: '3px 0', 
 const ONE_LINE: CSSProperties = { display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
 const CHIP: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-muted)', borderRadius: 999, padding: '1px 0.55rem', fontSize: '0.75rem', whiteSpace: 'nowrap' }
 const QUESTION_CHIP: CSSProperties = { ...CHIP, background: 'var(--bg-amber-tint)', borderColor: 'var(--border-amber)', color: 'var(--text-amber-800)' }
+// Finding 1037: the press stands a fingertip tall and draws nothing, and the chip inside it keeps its own height. The
+// thumb's size spread on the bordered chip itself drew every chip 44 tall, one line of chips over the next.
+const CHIP_PRESS: CSSProperties = { ...thumbInLine(24), flex: 'none', display: 'inline-flex', alignItems: 'center', padding: 0, border: 'none', background: 'none', fontFamily: 'inherit', fontSize: 'inherit', cursor: 'pointer' }
 /** The press, by the card's tone: amber or red when a round was missed, blue when one is simply due, quiet when it only opens the page. */
 const PRESS_FILL: Record<'amber' | 'red' | 'blue', string> = { amber: '#b45309', red: '#dc2626', blue: '#2563eb' }
 
@@ -101,9 +104,11 @@ export function OfficeRoundWeekView({ week, onStart, onQuickfill, onStation }: O
   const press = roundWeekPress(week)
   const left = week.left
   const door = (l: RoundCloseLine, question: boolean) => (
-    <button key={`${question ? 'q' : 'o'}:${l.sectionId}`} type="button" onClick={() => onStation(l.sectionId)} data-round-door={question ? 'question' : 'open'} style={{ ...(question ? QUESTION_CHIP : CHIP), ...thumbInLine(24), fontFamily: 'inherit', cursor: 'pointer' }}>
-      <b style={{ color: question ? 'var(--text-amber-800)' : 'var(--text-strong)' }}>{l.label}</b>
-      {question ? '?' : l.count != null ? <WorkedOutValue>{l.count}</WorkedOutValue> : null}
+    <button key={`${question ? 'q' : 'o'}:${l.sectionId}`} type="button" onClick={() => onStation(l.sectionId)} data-round-door={question ? 'question' : 'open'} style={CHIP_PRESS}>
+      <span data-round-chip style={question ? QUESTION_CHIP : CHIP}>
+        <b style={{ color: question ? 'var(--text-amber-800)' : 'var(--text-strong)' }}>{l.label}</b>
+        {question ? '?' : l.count != null ? <WorkedOutValue>{l.count}</WorkedOutValue> : null}
+      </span>
     </button>
   )
   const pressFill = press === 'quickfill' ? null : PRESS_FILL[week.tone === 'red' ? 'red' : week.tone === 'amber' ? 'amber' : 'blue']
