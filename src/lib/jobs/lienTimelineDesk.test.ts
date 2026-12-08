@@ -67,6 +67,22 @@ describe('an evening instant keeps its day on the timeline (v2.4468)', () => {
     expect(fromCreation('2026-10-01T12:00:00Z')?.key).toBe('notice:2026-10')
   })
 
+  it('reads a notice recorded by hand on the day it was mailed, not the day it was typed (finding 1036)', () => {
+    const wm: JobWorkMonths = { jobId: 'j1', role: 'sub', propertyKind: 'non_residential', months: [month('2026-07', '2026-10-15', 22)], totalHours: 20, sessionCount: 3, pendingSessions: 0, lastMonthKey: '2026-07', affidavitDue: '2026-11-16' }
+    const job = { id: 'j1', created_at: '2026-06-09T14:00:00Z', last_work_date: '2026-07-20' }
+    const base = { workMonths: wm, job, isSub: true, propertyKind: 'non_residential', openBalance: 5_000, todayYmd: TODAY }
+    const stop = (f: ReturnType<typeof filing>) => buildLienTimelineFromWindow({ ...base, filings: [f] })
+    // Mailed Sep 9 to the owner and Sep 10 to the contractor, typed in on Sep 15: the packet left on the 9th.
+    const byHand = filing({ id: 'n', months_covered: ['2026-07'], filed_at: null, created_at: '2026-09-16T00:30:00Z', sends: [{ recipient: 'original_contractor', method: 'hand', sent_on: '2026-09-10' }, { recipient: 'owner', method: 'hand', sent_on: '2026-09-09' }] as never })
+    const t = stop(byHand)
+    expect(t.steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 9')
+    expect(t.steps.find((s) => s.kind === 'affidavit')?.opensOn).toBe('2026-09-09')
+    // The mailed day stands over a filed day too, and a record with no mailed day reads as it did.
+    expect(stop({ ...byHand, filed_at: '2026-09-15' }).steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 9')
+    expect(stop({ ...byHand, sends: [] as never, filed_at: '2026-09-12' }).steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 12')
+    expect(stop({ ...byHand, sends: [{ recipient: 'owner', method: 'hand', sent_on: 'soon' }] as never }).steps.find((s) => s.key === 'notice:2026-07')?.words).toBe('sent Sep 15')
+  })
+
   it('reads a notice with no filed day by the day its row was made, and a release that is only saved as saved (finding 809)', () => {
     const wm: JobWorkMonths = { jobId: 'j1', role: 'sub', propertyKind: 'non_residential', months: [month('2026-07', '2026-10-15', 22)], totalHours: 20, sessionCount: 3, pendingSessions: 0, lastMonthKey: '2026-07', affidavitDue: '2026-11-16' }
     const job = { id: 'j1', created_at: '2026-06-09T14:00:00Z', last_work_date: '2026-07-20' }
