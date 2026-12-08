@@ -4,8 +4,8 @@
  * Permits, the research note (punch list #464, step 4): a robot reads the first band before a person
  * does. For a permit in *We want it*, and in *Acceptable* once the first band is done, the note says
  * what the app already holds about the name on it: its permits of the last year, the plumbers on its
- * jobs, our bids with it, who to ask for and the lot. Each fact says where it came from, and the note
- * says what it could not find. The last band is never read.
+ * jobs, our bids with it and why the lost ones were lost, who to ask for and the lot. Each fact says
+ * where it came from, and the note says what it could not find. The last band is never read.
  *
  * This is the pure half, and it runs twice: on the edge, where `permit-research` writes the note each
  * morning after the pull, and in the browser, which draws what was written. The bands a run reads are
@@ -18,6 +18,7 @@ import type { ParcelFacts } from '../../../permitLookup.ts'
 import type { LatLng } from '../jobTravelEstimate.ts'
 import { val, plainSentence } from '../valuesInPlace.ts'
 import { LOOKUP_FACT_LABELS, lookupValueWords, sourceWords, type BuilderLookup, type LookupStanding } from './builderLookups.ts'
+import { contactLosses, lossWords, type LossTally } from './ourLosses.ts'
 import { TIE_WORDS, plumbersUsed, plumbersUsedWords } from './plumbersUsed.ts'
 import { BAND_WORDS, permitBand, type BandKey, type FitSheet } from './permitBand.ts'
 import { builderName, skimBuilderContext, type BuilderRow } from './permitBuilders.ts'
@@ -101,6 +102,8 @@ export type NoteInput = {
   card: SkimCard
   todayYmd: string
   history: ReadonlyMap<string, ContactHistory>
+  /** Every name's lost bids by its key (`lossesByKey`). Left out, the note says the counts alone. */
+  losses?: ReadonlyMap<string, LossTally>
   /** The name's row on Builders, over every city. */
   builder: BuilderRow | null
   /** The name's permits of the last year, as its profile reads them. */
@@ -143,6 +146,8 @@ function usFact(input: NoteInput): { fact: NoteFact; short: string } {
   }
   const head = `${val('bids', String(record.bids))} ${record.bids === 1 ? 'bid' : 'bids'} in two years, ${record.won === 0 ? 'none won' : `${val('won', String(record.won))} won`}.`
   const out = [head]
+  const lost = lossWords(contactLosses(input.card.row.contact, input.history, input.losses ?? new Map()))
+  if (lost) out.push(lost)
   if (record.lastBidOn) out.push(`The last was ${val('last_bid', shortDay(record.lastBidOn, input.todayYmd))}.`)
   if (record.onDeck) out.push('They are on the calling deck.')
   return { fact: { key: 'us', words: out.join(' '), source: record.onDeck ? 'our bids and the calling deck' : 'our bids' }, short: plainSentence(head) }

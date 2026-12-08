@@ -1,11 +1,13 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { todayYmdInAppTz } from '../_shared/appTimeZone.ts'
+import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../_shared/appTimeZone.ts'
 import { PERMIT_CITY_NAMES } from '../_shared/permitCities.ts'
 import { parcelLookupKey, type ParcelFacts } from '../_shared/permitLookup.ts'
 import { APP_SETTINGS_KEY_MAP_DEFAULT_VIEW_V1, APP_SETTINGS_KEY_OFFICE_ADDRESS_V1 } from '../_shared/gcKernels/lib/appSettingsKeys.ts'
 import { plainSentence } from '../_shared/gcKernels/lib/valuesInPlace.ts'
 import { foldLookups, type BuilderLookup, type LookupCheckRow, type LookupRow } from '../_shared/gcKernels/lib/research/builderLookups.ts'
+import { ourBidsSince } from '../_shared/gcKernels/lib/research/ourBids.ts'
+import { lossesByKey, type LossTally, type LostBid, type LostVersion } from '../_shared/gcKernels/lib/research/ourLosses.ts'
 import type { BuilderRow } from '../_shared/gcKernels/lib/research/permitBuilders.ts'
 import { DEFAULT_VALUE_FLOOR, contactKeys, ymdPlusDays, type ContactHistory, type ResearchPermitRow } from '../_shared/gcKernels/lib/research/permitResearch.ts'
 import { sheetFromChanges, type SheetChangeRow } from '../_shared/gcKernels/lib/research/permitSheet.ts'
@@ -19,7 +21,8 @@ import { noteDeck, noteTargets, officePointOf, researchNote, runSummary, type No
  * could not find (`_shared/gcKernels/lib/research/researchNote.ts`, the kernel the browser draws it with).
  *
  * It reads the database and nothing else: no page outside the building is asked, no outside service is
- * paid, and nothing is sent to anyone. A run is about forty reads and two writes: one row a permit in
+ * paid, and nothing is sent to anyone. Why a bid was lost is read as its bucket alone, never the note's
+ * free words, which are written for the office. A run is about forty-five reads and two writes: one row a permit in
  * `permit_research_notes`, replaced each run, and one row in `permit_research_runs`, error and all.
  *
  * Runs from pg_cron at 11:45 UTC (migration *_permit_research_notes), a quarter hour after `permit-pull`.
@@ -111,15 +114,58 @@ async function skimDecks(admin: SupabaseClient, todayYmd: string): Promise<NoteD
 
 type Facts = {
   builders: Map<string, BuilderRow>
+  losses: Map<string, LossTally>
   permits: Map<string, Array<Pick<ResearchPermitRow, 'plumber' | 'plumber_permit_on'>>>
   lookups: Map<string, BuilderLookup>
   parcels: Map<string, ParcelFacts>
 }
 
+type LostBidRow = { id: string; project_name: string | null; created_at: string | null; customer_id: string | null; loss_category: string | null; gc: { name: string | null } | null }
+
+/**
+ * Every name's lost bids of the last two years, with the bucket each was lost under (`ourLosses.ts`).
+ * Three reads for the whole run: the lost bids, their customers' names, and the lost versions that
+ * carry a bucket, for a bid lost GC by GC. The read starts a day early, since the kernel cuts by the
+ * company calendar's day.
+ */
+async function lostBids(admin: SupabaseClient, todayYmd: string): Promise<Map<string, LossTally>> {
+  const since = ymdPlusDays(ourBidsSince(todayYmd), -1)
+  const rows = await everyRow<LostBidRow>(
+    (from, to) => admin.from('bids').select('id, project_name, created_at, customer_id, loss_category, gc:bids_gc_builders(name)').eq('outcome', 'lost').or(`created_at.is.null,created_at.gte.${since}`).order('id', { ascending: true }).range(from, to),
+    'read the bids we lost',
+  )
+  if (rows.length === 0) return new Map()
+
+  const names = new Map<string, string>()
+  const customerIds = [...new Set(rows.map((r) => r.customer_id).filter((id): id is string => id != null))].sort()
+  for (const part of chunks(customerIds, KEY_CHUNK)) {
+    const { data, error } = await admin.from('customers').select('id, name').in('id', part)
+    if (error) throw new Error(`Could not read who the lost bids were for: ${error.message}`)
+    for (const c of (data ?? []) as Array<{ id: string; name: string | null }>) if (c.name) names.set(c.id, c.name)
+  }
+
+  const versions = await everyRow<{ bid_id: string; customer_id: string | null; loss_category: string | null }>(
+    (from, to) => admin.from('bid_versions').select('bid_id, customer_id, loss_category').eq('outcome', 'lost').not('loss_category', 'is', null).order('id', { ascending: true }).range(from, to),
+    'read why each GC was lost',
+  )
+
+  const bids: LostBid[] = rows.map((r) => ({
+    id: r.id,
+    projectName: r.project_name,
+    bidOn: r.created_at ? calendarYmdInAppTzFromIso(r.created_at) || null : null,
+    customerId: r.customer_id,
+    customerName: r.customer_id ? (names.get(r.customer_id) ?? null) : null,
+    gcName: r.gc?.name ?? null,
+    lossCategory: r.loss_category,
+  }))
+  const lostVersions: LostVersion[] = versions.map((v) => ({ bidId: v.bid_id, customerId: v.customer_id, lossCategory: v.loss_category }))
+  return lossesByKey(bids, lostVersions, todayYmd)
+}
+
 const parcelKeyOf = (t: NoteTarget): string | null => parcelLookupKey(t.card.row.city, t.card.row.address)
 
 /** What the app holds about the names and the lots behind a list of permits. */
-async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], builders: Map<string, BuilderRow>, todayYmd: string): Promise<Facts> {
+async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], builders: Map<string, BuilderRow>, losses: Map<string, LossTally>, todayYmd: string): Promise<Facts> {
   const keys = [...new Set(targets.map((t) => t.card.row.builder_key ?? '').filter((k) => k !== ''))].sort()
   const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
 
@@ -159,7 +205,7 @@ async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], b
     for (const row of (data ?? []) as Array<{ lookup_key: string; facts: ParcelFacts | null }>) if (row.facts) parcels.set(row.lookup_key, row.facts)
   }
 
-  return { builders, permits, lookups: foldLookups(lookupRows, checks), parcels }
+  return { builders, losses, permits, lookups: foldLookups(lookupRows, checks), parcels }
 }
 
 function noteRows(targets: readonly NoteTarget[], facts: Facts, todayYmd: string, readAt: string): NoteRow[] {
@@ -170,6 +216,7 @@ function noteRows(targets: readonly NoteTarget[], facts: Facts, todayYmd: string
       card: t.card,
       todayYmd,
       history: t.ctx.history,
+      losses: facts.losses,
       builder: key ? (facts.builders.get(key) ?? null) : null,
       permits: key ? (facts.permits.get(key) ?? []) : [],
       lookup: key ? (facts.lookups.get(key) ?? null) : null,
@@ -232,13 +279,16 @@ serve(async (req) => {
     const builderRows = await everyRow<BuilderRow>((from, to) => admin.rpc('research_builders_v2', { p_cities: [...PERMIT_CITY_NAMES] }).range(from, to), 'read the builders')
     const builders = new Map(builderRows.map((b) => [b.key, b]))
 
+    // Why each name's lost bids were lost, read once for both bands.
+    const losses = await lostBids(admin, todayYmd)
+
     // The first band whole, then the second while the run's time lasts.
     for (const band of ['want', 'acceptable'] as const) {
       const list = targets[band]
       if (list.length === 0) continue
       if (band === 'acceptable' && Date.now() - started > SECOND_BAND_BY_MS) break
       if (Date.now() - started > BUDGET_MS) break
-      const rows = noteRows(list, await factsFor(admin, list, builders, todayYmd), todayYmd, readAt)
+      const rows = noteRows(list, await factsFor(admin, list, builders, losses, todayYmd), todayYmd, readAt)
       if (!dryRun) await writeNotes(admin, rows)
       if (band === 'want') run.want_read = rows.length
       else run.acceptable_read = rows.length

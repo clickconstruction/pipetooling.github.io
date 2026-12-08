@@ -176,12 +176,14 @@ Lower on the card, **The robot's read** lists each fact. Small grey words after 
 
 **Who plumbs for them** 3 plumbers on their last 9 jobs. They shop around. *plumbing permits on their own permit numbers*
 
-**Us and them** 4 bids in two years, 1 won. *our bids*
+**Us and them** 4 bids in two years, 1 won. 3 lost: 2 the GC lost the project, 1 on price. *our bids*
 
 **Could not find** Who to ask for, and an office phone.
 :::
 
-**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record, once someone has opened the lot at the county.
+**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. It also says why the lost ones were lost. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record, once someone has opened the lot at the county.
+
+The reasons are the ones the office picks when a bid is marked lost. A lost bid with no reason reads *with no reason kept*. A bid lost because the GC lost the project is no mark against the builder.
 
 **Could not find** is the last line. It names what the robot looked for and the app does not hold.
 
