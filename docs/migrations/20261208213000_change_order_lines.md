@@ -39,4 +39,4 @@ Docker is off on the Mac this was written on, so the bed's first run was CI's. T
 
 ## Applied
 
-Not yet. It is pushed with `bash scripts/db-push.sh` after its PR merges, and this section is filled by the types PR that follows.
+Pushed to prod on 2026-12-08 at 21:50 UTC with `bash scripts/db-push.sh`, one minute after #11119 merged. It was the one pending file, and it went after `20261208204800_estimates_contract_job_id`. The ledger then read 1,581 files and 1,581 applied versions (`npm run check:migration-drift`: fully applied), and the types regenerated from prod carry `jobs_ledger_fixtures.source_estimate_id` and its foreign key to `estimates`.
