@@ -86,6 +86,10 @@ export const KEPT_ADDRESS_SOURCES: ReadonlyArray<KeptAddressSource> = [
  * Columns with *address* in their name that hold no street address the map could key on, by `table.column`: an email
  * address, a second address line, a made key. Named here so the test that reads the generated types knows they were
  * looked at and left out, not missed.
+ *
+ * `site_links.address` is a street address and is left out all the same (punch list #439, the link): the table
+ * grants a read to nobody, a dev included, so a count of it would be refused and the rule clears nothing on half an
+ * answer. No screen maps a link's address. Clearing a kept address it alone holds costs one more look-up.
  */
 export const KEPT_ADDRESS_NOT_SOURCES: ReadonlyArray<string> = [
   'company_bank_transfer_details.beneficiary_address',
@@ -97,6 +101,8 @@ export const KEPT_ADDRESS_NOT_SOURCES: ReadonlyArray<string> = [
   'permits.address_key',
   'person_contract_documents.site_address_key',
   'signing_codes.site_address_key',
+  'site_links.address',
+  'site_links.address_key',
   'site_secrecy.address_key',
 ]
 
