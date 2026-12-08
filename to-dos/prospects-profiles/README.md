@@ -12,7 +12,7 @@ summary: >
   own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
   share, none is sorted by the person, and a call is logged against one job. This card gathers
   them into one page a name, one call for every job, and a share for every company.
-next: Nothing left to build that a yes covers. All six steps are built, and the two migrations of 2026-12-07 are on prod. What is owed is walking: step 3's call (v2.9316), its mark on Market's list (v2.9492) and the press that folds a name (v2.9501) each write, so each waits on a ZZ Test permit that nobody can make yet (call 3, not this run). The looks that only read are under *The looks owed*. What the fold does not reach yet is in `docs/recent-features/v2.9506.md`.
+next: Nothing left to build that a yes covers. All six steps are built, and the two migrations of 2026-12-07 are on prod. Finding 1030's fold across a site's units and buildings (v2.9521, `20261208043200`) is pushed after its merge. What is owed is walking: step 3's call (v2.9316), its mark on Market's list (v2.9492) and the press that folds a name (v2.9501) each write, so each waits on a ZZ Test permit that nobody can make yet (call 3, not this run). The looks that only read are under *The looks owed*. What the fold does not reach yet is in `docs/recent-features/v2.9506.md`.
 size: L as a train of six (M · M · M · M · S · M)
 blocker: Nothing. The six calls of 2026-12-07 are answered.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
@@ -211,7 +211,7 @@ Each is read only, on the live site, and belongs to whoever walks.
 
 A local preview reads the live site. Look only. Save no call on a real company.
 
-- After step 1, pick three names and add their permits' declared values by hand from the ledger, a value written twice at one address once (v2.9495, finding 896). Each is the row's number. The dollars' shares of every row add to 100, and so do the permits' shares.
+- After step 1, pick three names and add their permits' declared values by hand from the ledger, a value written twice at one address once (v2.9495, finding 896) and a value written on one day at a site's units and buildings once (v2.9521, finding 1030). Each is the row's number. The dollars' shares of every row add to 100, and so do the permits' shares.
 - A count that reaches back less than twelve months says the day its records start.
 - After step 2, a profile's open jobs are the ones the ledger shows for every name the page says it folded.
 - After step 3, on a ZZ test name, one save leaves one call on the lead and one answer on each job answered, and a job with no answer is where it was.

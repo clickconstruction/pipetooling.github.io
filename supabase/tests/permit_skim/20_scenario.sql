@@ -459,6 +459,36 @@ SELECT ps.same('asked for with every other city, the job still counts once',
   (SELECT declared::text FROM public.research_builders_v2(ARRAY['Skim City', 'San Antonio', 'Elm City', 'Oak City', 'Fern City', 'Hale City']) WHERE key = 'kestrelbuild'),
   '1650000');
 
+-- One job's dollars count once across a site's buildings and units (migration *_research_builders_site_dollars_once,
+-- punch list #465, finding 1030). In Ivy City Lark Build files one job at 40 Pier St: twice at the plain address, and
+-- once each at UNIT DP1, at UNIT DP2 and at BLDG 2 UNIT 7, all on one day with the job's whole value. Those five count
+-- once, on the lowest id. A permit at UNIT DP3 filed on another day counts. So does one at 42 Pier St, another site,
+-- one at STE 5, a tail the rule does not take off, and one at UNIT DP1 with another value. An older permit at UNIT
+-- DP1 with the first value is folded by the first rule, at its own address. Every permit still counts as one that
+-- declares some.
+INSERT INTO public.permits (id, city, source, permit_number, permit_type, kind, stage, residential, work_type, address, address_key, submitted_on, issued_on, contact, builder_key, declared_value) VALUES
+  ('00000000-0000-0000-0000-0000003023a1', 'Ivy City', 'bed', 'IC-1', 'Building Permit', 'building', 'applied', false, 'New commercial', '40 PIER ST', '40 pier st', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a2', 'Ivy City', 'bed', 'IC-2', 'Building Permit', 'building', 'applied', false, 'New commercial', '40 PIER ST', '40 pier st', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a3', 'Ivy City', 'bed', 'IC-3', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP1', '40 pier st unit dp1', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a4', 'Ivy City', 'bed', 'IC-4', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP2', '40 pier st unit dp2', CURRENT_DATE - 8, NULL, 'Bo Finch, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a5', 'Ivy City', 'bed', 'IC-5', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST BLDG 2 UNIT 7', '40 pier st bldg 2 unit 7', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a6', 'Ivy City', 'bed', 'IC-6', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP3', '40 pier st unit dp3', CURRENT_DATE - 3, NULL, 'Bo Finch, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a7', 'Ivy City', 'bed', 'IC-7', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '42 PIER ST UNIT DP1', '42 pier st unit dp1', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a8', 'Ivy City', 'bed', 'IC-8', 'Building Permit', 'building', 'applied', false, 'Commercial remodel', '40 PIER ST STE 5', '40 pier st ste 5', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000),
+  ('00000000-0000-0000-0000-0000003023a9', 'Ivy City', 'bed', 'IC-9', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP1', '40 pier st unit dp1', CURRENT_DATE - 8, NULL, 'Ann Lark, Lark Build', 'larkbuild', 70000),
+  ('00000000-0000-0000-0000-0000003023aa', 'Ivy City', 'bed', 'IC-10', 'Building Permit', 'building', 'applied', false, 'Commercial site work', '40 PIER ST UNIT DP1', '40 pier st unit dp1', CURRENT_DATE - 20, NULL, 'Ann Lark, Lark Build', 'larkbuild', 900000);
+SELECT ps.same('one job''s value at a site''s plain address, two units and a building counts once, and another day, another street number, a suite and another value each count',
+  (SELECT key || ':' || permits || ':' || declared || '/' || declared_permits FROM public.research_builders_v2(ARRAY['Ivy City']) WHERE key = 'larkbuild'),
+  'larkbuild:10:3670000/10');
+SELECT ps.same('across a site the dollars sit on the line the carrying permit was filed under, and the lines add up',
+  (SELECT string_agg((e->>'contact') || ':' || (e->>'permits') || ':' || COALESCE(e->>'declared', 'none') || '/' || (e->>'declared_permits'), ' | ' ORDER BY n)
+          || ' ' || sum((e->>'declared')::numeric) || '/' || sum((e->>'declared_permits')::integer)
+   FROM jsonb_array_elements(public.research_builder_contacts(ARRAY['Ivy City'])->'lines') WITH ORDINALITY AS l(e, n)),
+  'Ann Lark, Lark Build:8:2770000/8 | Bo Finch, Lark Build:2:900000/2 3670000/10');
+SELECT ps.same('the first rule''s own city reads as it did: nothing there ends in a unit or a building',
+  (SELECT declared::text FROM public.research_builders_v2(ARRAY['Hale City', 'Ivy City']) WHERE key = 'kestrelbuild'),
+  '1650000');
+
 -- The fences reached the two new tables, and the new reads are closed to the anon key.
 SELECT ps.same('both tables carry the read-only fence',
   (SELECT count(DISTINCT tablename)::text FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('builders', 'builder_marks') AND permissive = 'RESTRICTIVE'), '2');
