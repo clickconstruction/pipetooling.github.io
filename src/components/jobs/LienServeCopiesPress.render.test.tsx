@@ -183,7 +183,7 @@ describe('LienServeCopiesPress', () => {
   it('says where a missing address is added', () => {
     renderWithProviders(<LienServeCopiesPress filing={filing({ fields: { ...FIELDS, ownerAddress: '' } })} jobId="job-77" jobNumber="77" isSub issuer={issuer} readCopy={readFake()} printRun={printFake()} />)
     expect(screen.getByText('Held: no mailing address for the owner.')).toBeTruthy()
-    expect(screen.getByText('Add it on the property record.')).toBeTruthy()
+    expect(screen.getByText('Add the owner’s mailing address on the property record.')).toBeTruthy()
     expect(screen.queryByRole('textbox', { name: 'Recording number' })).toBeNull()
   })
 
