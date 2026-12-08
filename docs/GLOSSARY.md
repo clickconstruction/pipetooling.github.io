@@ -6121,7 +6121,8 @@ A round's check-in carries how many bids were ready and which it passed over and
 the Rounds card prints that as its **Queue** line, and *N rounds found nothing to do* counts only the rounds that saw no bid to claim.
 
 ### Robot's line (Bid Board)
-One line of words and a bar of five under a live bid's name on the human Bid Board (punch list #468, step 3, with the kernel `src/lib/bids/robotLine.ts` and the view `RobotLineView`).
+One line of words and a bar of five under a live bid's name on the human Bid Board, on its Working board card, at the head of the bid's tabs and on its Robot Board row (punch list #468, step 3, with the kernel `src/lib/bids/robotLine.ts` and the view `RobotLineView`).
+One component mounts the line with its presses wired wherever a person's bid is drawn (`BidRobotLine`), and the head of the bid's tabs reads it from the page through `BidRobotLineContext`.
 The line answers two things in order: has a robot picked the bid up, and if so, where is it.
 A bid no robot has is never blank: it says that the next round picks it up, or that no robot can start, with what stops it and the press that mends it.
 The bar's five parts are Plans, Counts, Takeoff, Pricing and The number, read from the `robot_progress()` row's stamps (`read_at`, `fixtures_at`, `counted_at`, `priced_at`, `locked_at`).
@@ -6136,7 +6137,7 @@ A decided bid has no line and keeps the glyph with its reference grade.
 The glyph before the bid number on the human Bid Board (v2.3202;
 one kernel, `src/lib/bids/robotRowState.ts`).
 On the Bid Board a live bid no longer wears it: it says its robot in words (see *Robot's line*), and the glyph before the number is drawn only for a decided bid's reference grade.
-The ring and the states below are still drawn on the Robot Board's row and the robot's status sheet, until the line reaches them.
+The ring and the states below are still drawn on the robot's status sheet, until the bid's steps reach it, and the Robot Board's row reads the line for a run that is under way.
 The key (the **?** beside the Bid # header) is gone with the Bid Board's ring.
 Since v2.5732 (punch list #142) it sits inside a **ring** of seven segments, one per step of the robot's run (`RobotRing`, `src/lib/bids/robotProgress.ts` over `robot_progress()`): the segments fill as the robot's own stamps land, the lit one by the sheets read, full and green once sealed, amber when the robot has gone quiet for ten minutes;
 the tooltip is the kernel's sentence and the status sheet draws the same steps as a bar with *Read the run* and *Leave this one to me*.
