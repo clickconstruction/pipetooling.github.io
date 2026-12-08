@@ -63,6 +63,8 @@ import { envelopeParamBidNumber } from '../lib/bids/robotLayer'
 import { plumbingServiceTypeIdOf } from '../lib/bids/robotQueue'
 import { useBidRobotLayer } from '../hooks/useBidRobotLayer'
 import { BidsRobotOverlays } from '../components/bids/BidsRobotOverlays'
+import { BidRobotLine, type BidRobotLineDoors } from '../components/bids/BidRobotLine'
+import { BidRobotLineProvider } from '../contexts/BidRobotLineContext'
 import { SealedRobotCopyLine } from '../components/bids/SealedRobotCopyLine'
 import { SEALED_COPY_TABS } from '../lib/bids/robotCopySeal'
 import type { BidFlowDoor, BidFlowStep } from '../lib/bids/bidFlow'
@@ -1799,8 +1801,23 @@ export default function Bids() {
     )
   }
 
+  // Punch list #468, step 3: the robot line of one of our bids, with its presses wired, for the Working board's
+  // cards and the head of the bid's tabs. A robot's own shell has no line.
+  const robotLineDoors: BidRobotLineDoors = {
+    twinBidBySourceId,
+    inputFor: robotRowInputFor,
+    lineFor: robotLineFor,
+    onOpenStatus: setRobotStatusBid,
+    onOpenNeeds: setRobotNeedsBid,
+    onOpenTwinBid: (twin, source) => setRobotComparePair({ source, twin }),
+    onOpenLeft: setRobotLeftBid,
+  }
+  const robotLineSlot = (bidId: string) => {
+    const bid = peopleBids.find((b) => b.id === bidId)
+    return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} /> : null
+  }
   return (
-    <>
+    <BidRobotLineProvider slot={robotLineSlot}>
       <style>{`
         @media (max-width: 768px) {
           .pageWrap {
@@ -2055,6 +2072,7 @@ export default function Bids() {
           // v2.3225: the live bids with no run list too, from the icon's own kernel, with their doors.
           rowStateFor={robotRowStateFor}
           progressFor={robotProgressFor}
+          lineFor={robotLineFor}
           onOpenNeeds={setRobotNeedsBid}
           onPasteThePlans={(bid) => openEditBid(bid, { focus: 'plansLink' })}
           onOpenStatus={setRobotStatusBid}
@@ -2297,6 +2315,7 @@ export default function Bids() {
             }}
             tradeName={serviceTypes.find((st) => st.id === selectedServiceTypeId)?.name ?? null}
             onOpenBidBoard={() => selectBidsTab('bid-board')}
+            robotLineFor={robotLineSlot}
           />
         </div>
       ) : null}
@@ -2977,7 +2996,7 @@ We saw some structural issues with your plans and I wanted to get clarity...
       )}
 
             </div>
-    </>
+    </BidRobotLineProvider>
   )
 }
 

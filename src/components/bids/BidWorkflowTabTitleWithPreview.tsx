@@ -5,6 +5,7 @@ import { formatBidLedgerNumberLabel, resolveBidLedgerPrefix } from '../../lib/le
 import { bidDisplayName, bidWorkflowTabHeading } from '../../lib/bids/bidFormatting'
 import { BidMarkRequestStrip, BidMarkSentStatus, BidMarkTitlePair } from './BidMarkControls'
 import { BidHistoryDoor } from './BidHistoryDoor'
+import { BidRobotLineSlot } from '../../contexts/BidRobotLineContext'
 
 type BidWorkflowTabTitleWithPreviewProps = {
   bid: Bid
@@ -36,7 +37,13 @@ export function BidWorkflowTabTitleWithPreview({ bid, previewEnabled, onOpenPrev
       <BidHistoryDoor bid={{ id: bid.id, label: label + (num ? ` · ${num}` : ''), bidNumber: num || null }} />
     </>
   )
-  const strip = <BidMarkRequestStrip bidId={bid.id} />
+  // The mark someone sent you, then the bid's robot line (punch list #468, step 3): each a sibling of the heading, full width.
+  const strip = (
+    <>
+      <BidMarkRequestStrip bidId={bid.id} />
+      <BidRobotLineSlot bidId={bid.id} />
+    </>
+  )
   if (!previewEnabled || !num) {
     return (
       <>

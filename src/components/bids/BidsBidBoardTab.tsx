@@ -20,9 +20,9 @@ import { compareBidsForBidBoardDueDate, compareBidsForBidBoardPendingRecency } f
 import { shouldShowEmptyBidValueAlert } from '../../lib/bidBoardEmptyBidValueAlert'
 import { robotRowState, type RobotRowInput } from '../../lib/bids/robotRowState'
 import { RobotGlyph } from './RobotGlyph'
-import { RobotLineView } from './RobotLineView'
+import { BidRobotLine } from './BidRobotLine'
 import { RobotLineChips } from './RobotLineChips'
-import { ROBOT_LINE_GROUP_WORDS, robotLineGroupCounts, robotLineOpens, robotLinePlain, type RobotLine, type RobotLineGroup, type RobotLinePressKey } from '../../lib/bids/robotLine'
+import { ROBOT_LINE_GROUP_WORDS, robotLineGroupCounts, type RobotLine, type RobotLineGroup } from '../../lib/bids/robotLine'
 import { BidPlanSetsModal } from './BidPlanSetsModal'
 import { planSetsForBid, planSetsIconCount, planSetsIconTitle, planSetsPress, type BidPlanSetRow } from '../../lib/bids/bidPlanSets'
 import { fetchBidBoardNotesUnreadCounts } from '../../lib/bidBoardNotesUnreadCounts'
@@ -829,37 +829,10 @@ export function BidsBidBoardTab({
     )
   }
 
-  /** The robot's line under the bid's name: has a robot picked it up, and where is it. A press on the words
-      opens what a press on the mark did; the press in the line does its own act. */
+  /** The robot's line under the bid's name: has a robot picked it up, and where is it (`BidRobotLine`). */
   function renderRobotLine(bid: BidWithBuilder) {
     if (!robotReadiness) return null
-    const line = robotReadiness.lineFor(bid)
-    if (!line) return null
-    const state = robotRowState(robotReadiness.inputFor(bid))
-    const twin = robotReadiness.twinBidBySourceId.get(bid.id)
-    const opens = robotLineOpens(state, { sent: !!bid.bid_date_sent, hasTwin: !!twin })
-    const onOpen =
-      opens === 'status'
-        ? () => robotReadiness.onOpenStatus(bid)
-        : opens === 'needs'
-          ? () => robotReadiness.onOpenNeeds(bid)
-          : opens === 'compare' && twin
-            ? () => robotReadiness.onOpenTwinBid(twin, bid)
-            : opens === 'left' && robotReadiness.onOpenLeft
-              ? () => robotReadiness.onOpenLeft!(bid)
-              : undefined
-    const onPress = (key: RobotLinePressKey) => {
-      if (key === 'needs') robotReadiness.onOpenNeeds(bid)
-      else if (key === 'check') onOpenBidTab(bid, 'counts')
-      else if (key === 'compare' && twin) robotReadiness.onOpenTwinBid(twin, bid)
-      else if (key === 'back-in') robotReadiness.onOpenLeft?.(bid)
-    }
-    const pressDoes = line.press ? (line.press.key === 'compare' ? !!twin : line.press.key === 'back-in' ? !!robotReadiness.onOpenLeft : true) : false
-    return (
-      <div title={robotLinePlain(line)} style={{ alignSelf: 'stretch', minWidth: 0 }}>
-        <RobotLineView line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} thumb={narrowViewport} />
-      </div>
-    )
+    return <BidRobotLine bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
   }
 
   /** Counts button · bid number (+ unread-notes badge) · Edit gear. */
