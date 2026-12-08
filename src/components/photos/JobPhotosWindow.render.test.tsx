@@ -169,6 +169,34 @@ describe('JobPhotosWindow', () => {
     expect(document.querySelectorAll('textarea[data-shot-words]')).toHaveLength(0)
   })
 
+  it('after the add the window keeps a line with Share 2 photos, hands the files in hand to the share sheet and tells the job (punch list #501)', async () => {
+    const io = makeIo()
+    const shared: Array<{ names: string[]; text: string }> = []
+    const shareIo = {
+      fileOf: (_url: string, name: string) => Promise.resolve(new File(['x'], name, { type: 'image/jpeg' })),
+      canShare: () => true,
+      share: (files: ReadonlyArray<File>, text: string) => {
+        shared.push({ names: files.map((f) => f.name), text })
+        return Promise.resolve(true)
+      },
+      download: () => undefined,
+    }
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} shareIo={shareIo} />)
+    await screen.findByRole('button', { name: 'Add a photo' })
+    pick([new File([new Uint8Array(4_200_000)], 'a.jpg', { type: 'image/jpeg' }), new File([new Uint8Array(3_800_000)], 'b.jpg', { type: 'image/jpeg' })])
+    await waitFor(() => expect(screen.getByText('Add 2 photos to the job')).toBeTruthy())
+    fireEvent.change(document.querySelectorAll<HTMLTextAreaElement>('textarea[data-shot-words]')[0]!, { target: { value: 'Cleanout by the back fence' } })
+    fireEvent.click(screen.getByText('Add 2 photos to the job'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Share 2 photos' }))
+    await waitFor(() => expect(shared).toHaveLength(1))
+    expect(shared[0]!.names).toHaveLength(2)
+    // The words that travel name the job and the photo, never the address.
+    expect(shared[0]!.text).toContain('Cleanout by the back fence')
+    expect(shared[0]!.text).not.toContain(job.job_address ?? 'no address')
+    await waitFor(() => expect(io.threads).toContain('Shared 2 photos from the phone: Cleanout by the back fence'))
+    expect(await screen.findByText('2 photos handed to your phone. The job’s activity says so.')).toBeTruthy()
+  })
+
   it('a read that fails says why and Retry reads again', async () => {
     const io = makeIo({ rowsAnswer: new TypeError('Failed to fetch') })
     renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} />)
