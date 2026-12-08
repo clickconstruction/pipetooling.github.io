@@ -73,6 +73,17 @@ export type ResolvePersonKeyInput = {
   payConfigNames: readonly string[] | null
 }
 
+/**
+ * The pay names the *No pay setup* gap is judged by, or null when it cannot be judged (finding 1029). A viewer with
+ * no pay access reads none of the pay rows: the table's policies hand them an empty list, not a refusal. The header
+ * then drew *No pay setup* and a live **Set up pay** over a person whose setup had just been saved. An empty list
+ * from such a viewer says nothing, so it is null, as a read that fails is.
+ */
+export function payConfigNamesForViewer(f: { viewerCanAccessPay: boolean; rows: ReadonlyArray<{ person_name: string }> | null | undefined; failed: boolean }): string[] | null {
+  if (!f.viewerCanAccessPay || f.failed) return null
+  return (f.rows ?? []).map((r) => r.person_name)
+}
+
 /** Roles that never carry pay config — a missing row is not a gap for them. */
 const NO_PAY_ROLES = new Set(['primary'])
 const NO_PAY_KINDS = new Set(['primary'])
