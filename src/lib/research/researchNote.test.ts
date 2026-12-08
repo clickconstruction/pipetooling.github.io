@@ -172,6 +172,18 @@ describe('the note (punch list #464, step 4)', () => {
     expect(onDeck?.source).toBe('our bids and the calling deck')
   })
 
+  it('says why the lost bids were lost, between the counts and the last day', () => {
+    const losses = new Map([[won.key, { lost: 3, buckets: { gc_lost: 2, price: 1 }, unsaid: 0 }]])
+    const us = researchNote(input({ losses })).facts.find((f) => f.key === 'us')
+    expect(plain(us?.words ?? '')).toBe('4 bids in two years, 1 won. 3 lost: 2 the GC lost the project, 1 on price. Where the GC lost the project, nobody turned us down. The last was Jun 1.')
+    expect(us?.source).toBe('our bids')
+    // The card's one line keeps to the counts.
+    expect(researchNote(input({ losses })).line).toBe(researchNote(input()).line)
+    // A name with nothing lost, and a run that read no losses, say the counts alone.
+    expect(plain(researchNote(input({ losses: new Map() })).facts.find((f) => f.key === 'us')?.words ?? '')).toBe('4 bids in two years, 1 won. The last was Jun 1.')
+    expect(researchNote(input({ history: new Map(), losses })).facts.find((f) => f.key === 'us')?.words).toBe('No bid of ours in two years.')
+  })
+
   it('says who to ask for from what was looked up, with its page and its day, and that nobody checked it', () => {
     const lookup = foldLookups([lookupRow({}), lookupRow({ id: 'l2', fact: 'phone', value: '(210) 555-0142', detail: '' })], []).get('ridgewaybuilders') ?? null
     const fact = researchNote(input({ lookup })).facts.find((f) => f.key === 'call')
