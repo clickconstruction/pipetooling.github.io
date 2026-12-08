@@ -302,4 +302,5 @@ Made by the browser walker of run 26 on the live site, on a ZZ Test paper and a 
 - **v2.9314, v2.9318 and v2.9319: all a pass.** Words kept on the computer for a paper's Edit form, the save held when the paper was saved again, and the template shelf.
 - **v2.9445, the packet that keeps its templates: a pass.** No copy of the template landed on the person's list, and the Assign packets window said *1 template stays in the library.*
 - **Finding 1000, mended in v2.9459, its look a pass.** **Unassign** on a packet deleted a person's form that was out for signature, and asked nothing. It now keeps every paper that is out and says so.
+- **Finding 1033, mended in v2.9519.** After v2.9508 the **Unassign** window named the paper of words alone while a form's empty copy went beside it: one paper named, two cleared. The window now names every paper that goes, and the press and the toast count them all. Its look is owed.
 - **Asked of the person, not answered yet.** Should Unassign also clear a never-sent paper of words, behind a confirm that names what goes and what stays? The mend's pick is yes, on the person's word, since it deletes more than today.

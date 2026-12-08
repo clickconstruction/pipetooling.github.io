@@ -134,7 +134,7 @@ async function openUnassign() {
 }
 
 describe('People → Contracts: Unassign keeps a paper that is out (finding 1000) and asks before a paper of words goes (mend M3)', () => {
-  it('names the paper of words in a window, does nothing on Cancel, and on the press clears it with the empty copy', async () => {
+  it('names every copy that goes in a window, does nothing on Cancel, and on the press clears and counts both (finding 1033)', async () => {
     renderWithProviders(<PeopleContractsTab people={people} users={[]} canDeletePeopleContracts />)
     await screen.findByText('Pat Lee')
     await settle()
@@ -145,7 +145,7 @@ describe('People → Contracts: Unassign keeps a paper that is out (finding 1000
 
     await openUnassign()
     const ask = await screen.findByRole('alertdialog', { name: 'Unassign New hire from Pat Lee?' })
-    expect(within(ask).getByText(/1 paper that was never sent goes, with its words: Safety rules\./)).toBeTruthy()
+    expect(within(ask).getByText(/2 papers that were never sent go: Safety rules and Tool list\. Safety rules goes with its words\./)).toBeTruthy()
     expect(within(ask).getByText(/1 paper that is out for signature stays with them\./)).toBeTruthy()
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }))
     await settle()
@@ -153,8 +153,8 @@ describe('People → Contracts: Unassign keeps a paper that is out (finding 1000
     expect(io.deletes).toHaveLength(0)
 
     await openUnassign()
-    fireEvent.click(await screen.findByRole('button', { name: 'Unassign and clear 1 paper' }))
-    expect(await screen.findByText('Packet unassigned. 1 paper that was never sent was cleared. 1 paper that is out for signature stays with them.')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Unassign and clear 2 papers' }))
+    expect(await screen.findByText('Packet unassigned. 2 papers that were never sent were cleared. 1 paper that is out for signature stays with them.')).toBeTruthy()
     await waitFor(() => expect(io.deletes.some((d) => d.table === 'person_contract_assignments')).toBe(true))
     const papersGone = io.deletes.filter((d) => d.table === 'person_contract_documents')
     // Two deletes: the empty copy and the paper of words. The form that is out is never asked for. Each asks the database again that the paper never went out.
