@@ -11,7 +11,7 @@ import type { User } from '@supabase/supabase-js'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { bidDisplayName, formatDateYYMMDD } from '../../lib/bids/bidFormatting'
 import { buildChangeOrderHtml, buildChangeOrderText, type ChangeOrderFormData } from '../../lib/bidDocuments/changeOrder'
-import { buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formNetChangeCents, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
+import { bridgedChangeOrderRow, buildBridgedChangeOrderDraft, describeCostImpactReadout, describeCostLinesReadout, formNetChangeCents, formatSignedDollars, parseCostImpact, sanitizeSignedMoneyTyping, signedMoneyToCents } from '../../lib/bidDocuments/changeOrderBridge'
 import { costLinesNetCents, formatCostLineQuantity, pricedCostLines, toBePricedCostLines, toBePricedItemWords } from '../../lib/bidDocuments/changeOrderLines'
 import { summarizeChangeOrderContract, type PriorChangeOrderRow } from '../../lib/bidDocuments/changeOrderContract'
 import { loadPriorChangeOrders } from '../../lib/bidDocuments/changeOrderContractIo'
@@ -93,20 +93,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
       })
       const { data, error } = await supabase
         .from('estimates')
-        .insert({
-          master_user_id: masterUserId,
-          created_by: authUser.id,
-          doc_kind: 'change_order',
-          bid_id: bid.id,
-          customer_id: bid.customers?.id ?? null,
-          title: draft.title,
-          for_address: (bid.address ?? '').trim() || null,
-          line_items_snapshot: draft.line_items_snapshot,
-          terms_snapshot: draft.terms_snapshot,
-          total_cents: draft.total_cents,
-          internal_notes: draft.internal_notes,
-          change_order_fields: draft.change_order_fields,
-        })
+        // The row is the bridge kernel's, which the dev seat's apply_change_order inserts too (v2.9502).
+        .insert(bridgedChangeOrderRow({ bid: { id: bid.id, address: bid.address, customer_id: bid.customers?.id ?? null }, masterUserId, createdBy: authUser.id, draft }))
         .select('estimate_number')
         .single()
       if (error) throw error
