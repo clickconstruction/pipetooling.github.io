@@ -96,7 +96,7 @@ Each of these was a line of small print on the hand-made pages. Each is a call b
 
 Step 1 is built (v2.9358): `buildGcMarginReport` in `src/lib/gcMargin/gcMarginReport.ts`, with the mock-up's five jobs and twenty bids as its first test. The picks it was built on are listed in `docs/recent-features/v2.9358.md`.
 
-Steps 2 to 4 are built (v2.9362): the page at `/customers/:id/margin-report`, its read, its print and the day jobs count from, with the **Margin report** press on the company's page. Its picks are in `docs/recent-features/v2.9362.md`. Left of call 1: the same press on a GC's row where GCs are listed.
+Steps 2 to 4 are built (v2.9362): the page at `/customers/:id/margin-report`, its read, its print and the day jobs count from, with the **Margin report** press on the company's page. Its picks are in `docs/recent-features/v2.9362.md`. The same press on a GC's row, the rest of call 1, is v2.9565: a builder's row in Bids → By builder and a GC's opened row in GC Review.
 
 Finding 951 is mended (v2.9371, 2026-12-05): when the jobs' costs did not read, the page's line ended on two full stops and said *Try again* with nothing to press. The line now draws on the retry panel with one full stop, and **Retry** reads the costs again with no reload. A look on a phone passed for the panel (2026-12-05, the run's iPhone walker, a ZZ TEST GC): four copies opened at once brought up the page's own failed read on the same panel, with one full stop and **Retry**, and one press read the report whole with no reload. The costs' own failed read did not come up and rests on its tests: `docs/recent-features/v2.9371.md`.
 

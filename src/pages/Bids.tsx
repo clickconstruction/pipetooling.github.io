@@ -2288,6 +2288,7 @@ export default function Bids() {
           onNewBid={newBidPress}
           onViewSubmissions={bidsTabOpenFor('submission-followup', myRole) ? handleLastContactClick : undefined}
           canOpenMap={isPathAllowedForRole(myRole, '/map', false)}
+          marginRole={myRole}
           onSetCustomers={setCustomers}
           newCustomerModal={newCustomerModal}
           editCustomerModal={editCustomerModal}
