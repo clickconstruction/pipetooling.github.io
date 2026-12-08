@@ -52,7 +52,7 @@ describe('PutOnBidSearch', () => {
     renderSearch({ search: async () => [] })
     fireEvent.click(screen.getByRole('button', { name: 'Put it on a bid' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
-    expect(await screen.findByText('Nothing found for “zzz”. Try the bid’s number, or fewer letters of its name.')).toBeTruthy()
+    expect(await screen.findByText('No bid holds “zzz”. Try the bid’s number, or fewer letters of its name.')).toBeTruthy()
   })
 
   it('names why a search failed', async () => {

@@ -3,6 +3,7 @@ import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { BidPick } from '../../lib/changeOrders/changeOrderOnJobIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { CHANGE_ORDER_DOOR_STYLE, changeOrderPressStyle } from './changeOrderLooks'
+import { EmptyState } from '../EmptyState'
 
 export type PutOnBidSearchProps = {
   /** Bids whose number or name holds the words typed. */
@@ -89,7 +90,7 @@ export function PutOnBidSearch({ search, bidWords, onPick, busy }: PutOnBidSearc
           The bids could not be searched: {mine.failure}
         </span>
       ) : mine.bids.length === 0 ? (
-        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted)' }}>Nothing found for “{typed}”. Try the bid’s number, or fewer letters of its name.</span>
+        <EmptyState compact main={`No bid holds “${typed}”. Try the bid’s number, or fewer letters of its name.`} />
       ) : (
         <div role="list" aria-label="Bids found" style={{ display: 'grid', gap: 4 }}>
           {mine.bids.map((bid) => (
