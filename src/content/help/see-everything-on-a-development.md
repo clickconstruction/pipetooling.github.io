@@ -183,6 +183,14 @@ History gains a line when a change order is written, sent or signed.
 
 The amounts show to the people who read the site's costs. Everyone else sees each row, where it stands and its days.
 
+A job we build as the GC can have change orders from its owner. They show last, under From the GC desk. You read them here and you change them on the GC desk.
+
+1. Find a row under From the GC desk. It carries a {{chip:gray|GC desk}} chip.
+2. Read where it stands and the days it adds.
+3. Press **GC desk ›** to open it on the GC desk.
+
+These rows add to no sum on this page. Their price shows to the people who see the GC desk's money.
+
 The guide [start a change order from Bids](/help/start-a-change-order-from-bids) covers the list on one bid.
 
 ## See what is at the address but not in the development
