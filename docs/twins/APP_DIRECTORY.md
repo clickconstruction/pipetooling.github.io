@@ -520,6 +520,15 @@ turned off.**, and an unknown or too-big link says so in plain words. A teammate
 office's `?preview=1`, is stamped and not counted. The office makes the link when a file goes on a message.
 Roles: public.
 
+### /ph/:link — A few of a job's photos, sent as one link (public)
+What a link to a job's photos opens (`PhotoSharePage.tsx`, punch list #501), with no sign-in: it asks `photo-share`'s
+open door once, which counts the open, then draws those photos with their own words and a **Save** press each. The
+page carries the job's name, the day the link was made and the day it closes, and never the address or who took a
+photo. A link that was turned off or has ended says **This link was turned off.**, and an unknown link says so in
+plain words. A teammate signed in on the browser, or the office's `?preview=1`, is not counted. A person on the job
+makes the link from the Job photos window.
+Roles: public.
+
 ### /rate — The customer's review (public)
 What a rating ask's link opens (v2.5876; the owner's review ask since v2.5934): the company and
 the job by name, *Dana, how did we do on the water heater?* with five stars, one tap saving the

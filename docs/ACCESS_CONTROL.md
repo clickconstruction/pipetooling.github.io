@@ -698,6 +698,13 @@ the owner or a dev turns it on or off from Settings → Phone and texts → **Re
 **Messages, cut 7a** (v2.5372, `20261013110000_drive_links.sql`): `drive_links` (our own link to one file in a job's Drive folder, by the link's SHA-256) is the office team's to read, `gc_office_team()`, one policy.
 Nobody signed in writes it: the `drive-link` edge function (7b) makes a link as the service role, and the office cuts one off through `cut_drive_link` (a definer function, the office team, never a training account or a twin).
 `drive_link_views` reads the opens back for the office team only, never who opened.
+
+**A link to a few of a job's photos** (v2.9566, `20261208215500_job_photo_shares.sql`, punch list #501): `job_photo_shares` is read by a link's maker and by the office and the estimators, on a job they may open (`can_report_stage_progress`).
+Whoever may add a photo to the job makes one as themselves, of that job's own added photos, counted under their own read of `job_photo_notes`.
+The insert is refused on a job whose site has secrecy on (`job_site_is_secret`).
+The maker, the office and the estimators turn one off, and a signed-in caller can write `cut_at` and nothing else, which a trigger stamps and keeps.
+Anyone with the link opens it through the `photo-share` function, which reads with the service role and answers the job's name and each photo's own words, never the address or the taker.
+`anon` holds nothing, and the four fences apply.
 The new `message_attachments` columns (`sent_as`, `drive_link_id`, `drive_file_id`) are written by the service role only;
 the team still writes only `paper_answer`.
 `public_page_views` takes the surface `drive_link`, written by the function, read by a dev as before.
