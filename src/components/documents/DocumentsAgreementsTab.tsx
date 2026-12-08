@@ -87,6 +87,11 @@ import { SigningCodePress } from '../contracts/SigningCodePress'
 import { PrintCodesSection } from '../contracts/PrintCodesSection'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { PaperSitePicker } from './PaperSitePicker'
+import { SITE_LINK_PARAM, SITE_LINK_WORDS, siteLinkAsked, siteLinkCopiedWords, siteLinkUrl } from '../../lib/documents/siteLink'
+import { makeSiteLink, openSiteLink } from '../../lib/documents/siteLinkIo'
+import { SiteLinkNotice } from './SiteLinkNotice'
+import { siteLinkPressStyle } from './siteLinkPressStyle'
+import { JobPapersWaitingWindow } from '../jobs/JobPapersWaitingWindow'
 import { AddressSortControl, AddressSortSentence } from './DocumentsAddressSort'
 import { PhoneSheet } from '../PhoneSheet'
 import { AGREEMENTS_PHONE_WORDS, AGREEMENTS_SHEET_BODY, agreementsFiltersLabel, agreementsFiltersName, agreementsFiltersOn, agreementsListLine } from '../../lib/documents/agreementsPhoneHeader'
@@ -190,6 +195,11 @@ const jobLink: CSSProperties = { fontWeight: 600, color: 'var(--text-green-700)'
 const stateChip: CSSProperties = { padding: '0.08rem 0.5rem', borderRadius: 999, fontSize: '0.7rem', fontWeight: 600, whiteSpace: 'nowrap' }
 const day: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8125rem', whiteSpace: 'nowrap' }
 const quiet: CSSProperties = { margin: 0, color: 'var(--text-muted)', fontSize: '0.8125rem' }
+/** A site's link (punch list #439): the line after **Copy a link**, amber for a site under a secrecy paper, and the box that shows the link. */
+const linkSaidPlain: CSSProperties = { display: 'grid', gap: '0.35rem', fontSize: '0.8125rem', color: 'var(--text-muted)' }
+const linkSaidAmber: CSSProperties = { display: 'grid', gap: '0.35rem', fontSize: '0.8125rem', padding: '0.45rem 0.65rem', border: '1px solid var(--border-amber)', borderRadius: 6, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)' }
+const linkBox: CSSProperties = { width: '100%', minHeight: 44, padding: '0 0.6rem', border: '1px solid var(--border-strong)', borderRadius: 6, background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '0.8125rem', boxSizing: 'border-box' }
+const secretChip: CSSProperties = { fontSize: '0.6875rem', fontWeight: 700, borderRadius: 999, padding: '0.1rem 0.5rem', background: 'var(--bg-amber-tint)', color: 'var(--text-amber-800)', border: '1px solid var(--border-amber)', whiteSpace: 'nowrap' }
 const doorLink: CSSProperties = { color: 'var(--text-link)', fontWeight: 600 }
 const nameText: CSSProperties = { fontWeight: 600, color: 'var(--text-strong)' }
 /** The second tag on a party's paper that is not an agreement: an outline, since it names the paper and not a group. */
@@ -309,7 +319,61 @@ export function DocumentsAgreementsTab({
   // The pick is kept in the tab for a page opened again, as the red line's Retry opens it (card #439). Leaving the
   // tab inside the app drops it, as before. The Search tab finds by words alone and keeps none.
   const siteKept = useReloadDraft<AgreementsSitePick>(embedded ? null : AGREEMENTS_SITE_KEPT_KEY)
-  const [site, setSite] = useState<AgreementsSitePick | null>(() => agreementsKeptSite(siteKept.read()))
+  /** A site's link (punch list #439): the id the page's address asks for, as it is asked of the database. */
+  const linkAsked = useMemo(() => (embedded ? null : siteLinkAsked(new URLSearchParams(location.search).get(SITE_LINK_PARAM))), [embedded, location.search])
+  // An address that asks for a link starts with no site: nothing of a site is drawn before the database has answered.
+  const [site, setSite] = useState<AgreementsSitePick | null>(() => (linkAsked ? null : agreementsKeptSite(siteKept.read())))
+  /** The link of the site that stands, once it is known: opened by its link, or made by **Copy a link**. */
+  const [link, setLink] = useState<{ id: string; secret: boolean } | null>(null)
+  /** What the asked link did in place of opening: it names no site, it waits on a paper, or the login may not read it. */
+  const [linkHold, setLinkHold] = useState<'none' | 'owes_paper' | 'not_yours' | null>(null)
+  /** The line after **Copy a link**. It stays until the site is cleared or another press is made. */
+  const [linkSaid, setLinkSaid] = useState<{ copied: boolean; secret: boolean; url: string } | null>(null)
+  const [linkBusy, setLinkBusy] = useState(false)
+  const [linkTries, setLinkTries] = useState(0)
+  const [myPapersOpen, setMyPapersOpen] = useState(false)
+  useEffect(() => {
+    if (!linkAsked) {
+      setLinkHold(null)
+      return
+    }
+    let live = true
+    openSiteLink(linkAsked).then(
+      (answer) => {
+        if (!live) return
+        if (answer.state === 'open') {
+          setSite(answer.pick)
+          setLink({ id: linkAsked, secret: answer.secret })
+          setLinkHold(null)
+          setLimit(AGREEMENTS_PAGE)
+          return
+        }
+        setSite(null)
+        setLink(null)
+        setLinkHold(answer.state)
+      },
+      // An ask that fails is no link: the tab draws its list as it does with no pick.
+      () => live && setLinkHold(null),
+    )
+    return () => {
+      live = false
+    }
+  }, [linkAsked, linkTries])
+  /** The address never names a site the reader has left: a hand pick and **Clear the site** take the id off it. */
+  const dropSiteLink = () => {
+    setLink(null)
+    setLinkSaid(null)
+    setLinkHold(null)
+    if (!linkAsked) return
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete(SITE_LINK_PARAM)
+        return next
+      },
+      { replace: true },
+    )
+  }
   useEffect(() => {
     if (site) siteKept.write(site)
     else siteKept.clear()
@@ -473,6 +537,7 @@ export function DocumentsAgreementsTab({
     setKind('all')
     setState('live')
     setSite(null)
+    dropSiteLink()
     setLimit(AGREEMENTS_PAGE)
     dropAddressPick()
     if (embedded) onClearEmbedSearch?.()
@@ -481,6 +546,7 @@ export function DocumentsAgreementsTab({
   /** A site was picked in **Find by site…**, or **Every site**. Two spellings answered Same place are one site. */
   const pickSite = async (picked: PaperSite | null) => {
     if (siteBusy) return
+    dropSiteLink()
     if (!picked || picked.kind !== 'address') {
       setSite(null)
       setSitePicking(false)
@@ -494,6 +560,38 @@ export function DocumentsAgreementsTab({
     setSiteBusy(false)
     setSitePicking(false)
     setLimit(AGREEMENTS_PAGE)
+  }
+
+  /**
+   * **Copy a link** (punch list #439): the site's id is made at the first press and read at every later one, and the
+   * link carries the id alone. A browser that refuses the clipboard is shown the link to select.
+   */
+  const copySiteLink = async () => {
+    if (!site || linkBusy) return
+    setLinkBusy(true)
+    try {
+      let known = link
+      if (!known) {
+        const id = await makeSiteLink(site)
+        // The words differ for a site under a secrecy paper. A read that fails leaves the plain words, which stay true.
+        const answer = await openSiteLink(id).catch(() => null)
+        known = { id, secret: answer?.state === 'owes_paper' || (answer?.state === 'open' && answer.secret) }
+        setLink(known)
+      }
+      const url = siteLinkUrl(window.location.origin, known.id)
+      let copied = true
+      try {
+        await navigator.clipboard.writeText(url)
+      } catch {
+        copied = false
+      }
+      setLinkSaid({ copied, secret: known.secret, url })
+    } catch (e) {
+      setLinkSaid(null)
+      showToast(formatErrorMessage(e, SITE_LINK_WORDS.notMade), 'error')
+    } finally {
+      setLinkBusy(false)
+    }
   }
 
   const open = async (row: AgreementRow) => {
@@ -681,6 +779,47 @@ export function DocumentsAgreementsTab({
     sortLabel: addressSort.on ? BY_ADDRESS_WORDS.byAddress : BY_ADDRESS_WORDS.newest,
   })
 
+  // A site's link that does not open for this reader (punch list #439). Nothing of the site is drawn, and no list.
+  if (!embedded && linkHold === 'owes_paper') {
+    return (
+      <section aria-label="Agreements">
+        <SiteLinkNotice
+          words={SITE_LINK_WORDS.owes}
+          testId="site-link-owes"
+          press={
+            <button type="button" style={siteLinkPressStyle('blue')} onClick={() => setMyPapersOpen(true)}>
+              {SITE_LINK_WORDS.owes.press}
+            </button>
+          }
+        />
+        {myPapersOpen ? (
+          <JobPapersWaitingWindow
+            onClose={() => {
+              // The link opens once the paper is signed: ask again as the window closes.
+              setMyPapersOpen(false)
+              setLinkTries((n) => n + 1)
+            }}
+          />
+        ) : null}
+      </section>
+    )
+  }
+  if (!embedded && linkHold === 'not_yours') {
+    return (
+      <section aria-label="Agreements">
+        <SiteLinkNotice
+          words={SITE_LINK_WORDS.notYours}
+          testId="site-link-not-yours"
+          press={
+            <Link to="/dashboard" style={siteLinkPressStyle('grey')}>
+              {SITE_LINK_WORDS.notYours.press}
+            </Link>
+          }
+        />
+      </section>
+    )
+  }
+
   return (
     <section aria-label="Agreements" style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
       {!embedded && !phoneHeader ? (
@@ -854,9 +993,30 @@ export function DocumentsAgreementsTab({
           <span>
             <ValueSentence text={agreementsSiteSentence(site.address, site.development?.name)} />
           </span>
+          {link?.secret ? (
+            <span style={secretChip} data-testid="documents-agreements-site-secret">
+              {SITE_LINK_WORDS.secretChip}
+            </span>
+          ) : null}
           <button type="button" style={{ ...documentsLinkButton, ...pressFloor }} onClick={() => void pickSite(null)}>
             {AGREEMENTS_SITE_WORDS.clear}
           </button>
+          <button type="button" style={{ ...documentsLinkButton, ...pressFloor }} disabled={linkBusy} onClick={() => void copySiteLink()}>
+            {linkBusy ? SITE_LINK_WORDS.making : SITE_LINK_WORDS.press}
+          </button>
+        </p>
+      ) : null}
+      {!embedded && site && linkSaid ? (
+        <div role="status" style={linkSaid.secret || !linkSaid.copied ? linkSaidAmber : linkSaidPlain} data-testid="documents-agreements-site-link">
+          <span>{siteLinkCopiedWords(linkSaid.copied, linkSaid.secret)}</span>
+          {linkSaid.copied ? null : (
+            <input type="text" readOnly value={linkSaid.url} aria-label="The link" onFocus={(ev) => ev.currentTarget.select()} style={linkBox} />
+          )}
+        </div>
+      ) : null}
+      {!embedded && linkHold === 'none' ? (
+        <p role="status" style={{ ...linkSaidAmber, margin: 0 }} data-testid="documents-agreements-site-link-none">
+          {SITE_LINK_WORDS.none}
         </p>
       ) : null}
       {sitePicking ? (

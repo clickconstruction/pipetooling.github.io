@@ -24,3 +24,16 @@ describe('the sign-in page says a guide is waiting (finding 555)', () => {
     expect(plainWordsFailures(GUIDE_WAITS_WORDS)).toEqual([])
   })
 })
+
+describe('the sign-in page says a link is waiting (punch list #439)', () => {
+  it('one plain line for a site’s link, with nothing of the site in it', () => {
+    expect(signInWaitingLine('/documents?tab=agreements&site=k7q2m9x4t3hd')).toBe('Sign in to open this link.')
+    expect(plainWordsFailures('Sign in to open this link.')).toEqual([])
+  })
+
+  it('says nothing for the Agreements tab with no id, or for another tab', () => {
+    for (const address of ['/documents?tab=agreements', '/documents?tab=agreements&site=', '/documents?tab=jobs&site=k7q2m9x4t3hd', '/jobs?tab=agreements&site=k7q2m9x4t3hd', '//documents?tab=agreements&site=x']) {
+      expect(signInWaitingLine(address), address).toBeNull()
+    }
+  })
+})

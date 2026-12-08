@@ -26,6 +26,10 @@ import { type DocumentsPageTab, documentsTabGroupsFor, parseDocumentsPageTabFrom
 import { canReadSentCopies } from '../lib/sent/sentCopies'
 import { DocumentsAgreementsTab } from '../components/documents/DocumentsAgreementsTab'
 import { AGREEMENTS_KIND_PARAM, AGREEMENTS_STATE_PARAM, canSeeAgreements } from '../lib/documents/agreementsLedger'
+import { SITE_LINK_PARAM, siteLinkRefusedHere } from '../lib/documents/siteLinkAddress'
+import { SITE_LINK_WORDS } from '../lib/documents/siteLink'
+import { SiteLinkNotice } from '../components/documents/SiteLinkNotice'
+import { siteLinkPressStyle } from '../components/documents/siteLinkPressStyle'
 import { canUseDocumentBuilder } from '../lib/documentBuilder/access'
 import { BUILDER_PARAM } from '../lib/documentBuilder/builders'
 import { DocumentsSentLedger } from '../components/documents/DocumentsSentLedger'
@@ -1808,7 +1812,7 @@ const DocumentsBuilderTab = lazy(() => import('../components/documents/Documents
 export default function Documents() {
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { role: documentsAuthRole } = useAuth()
+  const { role: documentsAuthRole, loading: documentsAuthLoading } = useAuth()
   /** Agreements (punch list #376) is the office's, and since punch list #403 an estimator's to read: each table's own row security decides the lines. Hide the tab for other roles. */
   const agreementsTabVisible = canSeeAgreements(documentsAuthRole)
   /** The Document builder (punch list #404) is a dev's for now: hide the tab for every other role. */
@@ -1845,9 +1849,30 @@ export default function Documents() {
     // A link's pick of chips belongs to the Agreements tab it opened (finding 886).
     nextParams.delete(AGREEMENTS_KIND_PARAM)
     nextParams.delete(AGREEMENTS_STATE_PARAM)
+    // So does a site's link (punch list #439): the id leaves the address with the tab.
+    nextParams.delete(SITE_LINK_PARAM)
     // A builder left open belongs to the Document builder tab alone.
     nextParams.delete(BUILDER_PARAM)
     setSearchParams(nextParams, { replace: true })
+  }
+
+  // A site's link opened by a login without the Agreements tab (punch list #439): one page of words in place of the
+  // tabs, the same for every id. Before this such a login was shown Estimates with no word.
+  if (!documentsAuthLoading && siteLinkRefusedHere(location.search, agreementsTabVisible)) {
+    return (
+      <div style={{ padding: '0.35rem 1.25rem 1rem', maxWidth: 1200, margin: '0 auto', width: '100%', minWidth: 0, boxSizing: 'border-box' }}>
+        <h1 style={documentsPageVisuallyHiddenH1Style}>Documents</h1>
+        <SiteLinkNotice
+          words={SITE_LINK_WORDS.notYours}
+          testId="site-link-not-yours"
+          press={
+            <Link to="/dashboard" style={siteLinkPressStyle('grey')}>
+              {SITE_LINK_WORDS.notYours.press}
+            </Link>
+          }
+        />
+      </div>
+    )
   }
 
   return (
