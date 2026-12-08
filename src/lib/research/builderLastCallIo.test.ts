@@ -93,6 +93,18 @@ describe('the calls logged on a company’s leads', () => {
     ])
   })
 
+  it('reads the leads of each name a person folded in too, one read a name, and a lead once', async () => {
+    db.answers.prospects = { data: [{ id: 'lead-1' }] }
+    db.answers.prospect_comments = { data: [] }
+    expect(await loadBuilderCalls('Sable Creek Construction', ['SCC Builders, LLC', ' sable creek construction ', ''])).toEqual({ leads: 1, calls: 0, last: null })
+    expect(asksOf('prospects').map((a) => a.filters[0])).toEqual([
+      ['ilike', 'company_name', 'Sable Creek Construction'],
+      // The comma is escaped the way the page's own call escapes it, and still reads as a comma.
+      ['ilike', 'company_name', 'SCC Builders\\, LLC'],
+    ])
+    expect(asksOf('prospect_comments')[0]?.filters[0]).toEqual(['in', 'prospect_id', ['lead-1']])
+  })
+
   it('is a lead with no call when the leads hold none', async () => {
     db.answers.prospects = { data: [{ id: 'lead-1' }] }
     db.answers.prospect_comments = { data: [] }

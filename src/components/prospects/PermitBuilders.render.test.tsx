@@ -24,6 +24,9 @@ vi.mock('../../lib/research/builderAnswersIo', () => answersIo)
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)
 // A company's page reads whether we ever called it (punch list #465). Here it reads no lead.
 vi.mock('../../lib/research/builderLastCallIo', () => ({ loadBuilderCalls: vi.fn(async () => ({ leads: 0, calls: 0, last: null })) }))
+// The names a person folded together (punch list #465, step 6). The table is absent unless a case says so.
+const namesIo = vi.hoisted(() => ({ loadBuilderNameAnswers: vi.fn(), recordBuilderNameAnswers: vi.fn() }))
+vi.mock('../../lib/research/builderNamesIo', () => namesIo)
 
 import { PermitBuilders } from './PermitBuilders'
 
@@ -86,6 +89,8 @@ beforeEach(() => {
   // Nobody looked any name up unless a test says so.
   marketIo.loadBuilderLookupOf.mockReset().mockResolvedValue({ rows: [], checks: [] })
   marketIo.recordLookupCheck.mockReset().mockResolvedValue(undefined)
+  namesIo.loadBuilderNameAnswers.mockReset().mockResolvedValue(null)
+  namesIo.recordBuilderNameAnswers.mockReset().mockResolvedValue(undefined)
 })
 afterEach(() => cleanup())
 
@@ -574,5 +579,58 @@ describe('A company’s profile (punch list #465, step 2)', () => {
     await waitFor(() => expect(research.loadBuilderStanding).toHaveBeenCalledTimes(2))
     // The page is still the one open behind the sheet.
     expect(document.querySelector('[data-builder-profile]')?.getAttribute('data-builder-profile')).toBe(SABLE)
+  })
+})
+
+describe('Two names a person said are one company (punch list #465, step 6)', () => {
+  const SABLE = 'sablecreek'
+  const SCC = 'sccbuilders'
+  const sable = builder({ key: SABLE, sample_contact: 'Dana Whitlock, Sable Creek Construction', permits: 5, open: 3, declared: 700_000, declared_permits: 4, cities: ['Austin', 'San Antonio'] })
+  const scc = builder({ key: SCC, sample_contact: 'SCC Builders', permits: 2, open: 1, declared: 100_000, declared_permits: 1, cities: ['Seguin'] })
+  const halden = builder({ key: 'haldencommercial', sample_contact: 'Halden Commercial', permits: 6, open: 3, declared: 200_000, declared_permits: 5, cities: ['Austin'] })
+  const SAME = [{ id: 'n1', builder_key: SABLE, other_key: SCC, answer: 'same', name: 'Sable Creek Construction', other_name: 'SCC Builders', answered_by: 'u2', answered_at: '2026-11-10T18:00:00Z' }]
+  const everyCity = (route?: string) => renderWithProviders(<PermitBuilders city="San Antonio" cities={['San Antonio', 'Austin', 'Seguin']} authUserId="u1" todayYmd="2026-11-11" isMobile={false} onChanged={() => {}} />, { route })
+
+  beforeEach(() => {
+    research.loadBuildersOf.mockResolvedValue([sable, halden, scc])
+  })
+
+  it('lists each name on its own before the table is read, and offers no press on a page', async () => {
+    everyCity()
+    expect(await screen.findByRole('button', { name: 'SCC Builders' })).toBeTruthy()
+    await openProfile('Sable Creek Construction')
+    expect(screen.queryByRole('button', { name: 'Fold in another name' })).toBeNull()
+    expect(research.loadBuilderStanding).toHaveBeenCalledWith(['Austin', 'San Antonio'], SABLE, '2026-11-11')
+  })
+
+  it('adds the two rows up as one company on the list', async () => {
+    namesIo.loadBuilderNameAnswers.mockResolvedValue(SAME)
+    everyCity()
+    await screen.findByRole('button', { name: 'Sable Creek Construction' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'SCC Builders' })).toBeNull())
+    expect(namesIo.loadBuilderNameAnswers).toHaveBeenCalledTimes(1)
+  })
+
+  it('opens the company’s page from either name, reads the jobs of both and lists the folded name with Take back', async () => {
+    namesIo.loadBuilderNameAnswers.mockResolvedValue(SAME)
+    everyCity(`/prospects?tab=permits&view=builders&builder=${SCC}`)
+    const page = (await screen.findByRole('heading', { level: 2, name: 'Sable Creek Construction' })).closest('[data-builder-profile]') as HTMLElement
+    expect(page.getAttribute('data-builder-profile')).toBe(SABLE)
+    await waitFor(() => expect(research.loadBuilderStanding).toHaveBeenCalledWith(['Austin', 'San Antonio', 'Seguin'], [SABLE, SCC], '2026-11-11'))
+    const filed = within(page).getByRole('region', { name: 'Filed under' })
+    expect((filed.querySelector(`[data-profile-folded-name="${SCC}"]`) as HTMLElement).textContent).toBe('SCC Builders · 2 permits, 1 open · Folded in by Sam, Nov 10.Take back')
+    expect(within(filed).getByRole('button', { name: 'Fold in another name' })).toBeTruthy()
+  })
+
+  it('reads the names again after a take-back, and the two stand apart', async () => {
+    namesIo.loadBuilderNameAnswers.mockResolvedValue(SAME)
+    everyCity(`/prospects?tab=permits&view=builders&builder=${SABLE}`)
+    fireEvent.click(await screen.findByRole('button', { name: 'Take back SCC Builders' }))
+    namesIo.loadBuilderNameAnswers.mockResolvedValue([...SAME, { ...SAME[0], id: 'n2', answer: 'taken_back', answered_at: '2026-11-11T18:00:00Z' }])
+    fireEvent.click(await within(await screen.findByRole('alertdialog')).findByRole('button', { name: 'Take SCC Builders back' }))
+    await waitFor(() => expect(namesIo.recordBuilderNameAnswers).toHaveBeenCalledWith([{ builderKey: SABLE, otherKey: SCC, answer: 'taken_back', name: 'Sable Creek Construction', otherName: 'SCC Builders' }]))
+    await waitFor(() => expect(namesIo.loadBuilderNameAnswers).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(document.querySelector(`[data-profile-folded-name="${SCC}"]`)).toBeNull())
+    await waitFor(() => expect(research.loadBuilderStanding).toHaveBeenLastCalledWith(['Austin', 'San Antonio'], SABLE, '2026-11-11'))
   })
 })

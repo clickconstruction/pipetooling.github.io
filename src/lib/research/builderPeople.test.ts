@@ -66,6 +66,14 @@ describe('peopleOf', () => {
     expect(dana?.cities).toEqual(['Austin', 'San Antonio'])
     expect(dana?.companies.map((c) => `${c.name}:${c.permits}/${c.open}:${c.ours ? 'ours' : 'not'}:${c.bids}`)).toEqual(['Sable Creek Construction:6/4:not:0', 'Halden Commercial Group:3/1:ours:4', 'Juniper Ridge Partners:2/2:not:0'])
   })
+  it('counts a name a person folded into a company under that company (punch list #465, step 6)', () => {
+    const lines = [line({ key: 'sablecreek', contact: 'Dana Whitlock, Sable Creek Construction', permits: 3, open: 1 }), line({ key: 'sccbuilders', contact: 'Dana Whitlock, SCC Builders', permits: 2, open: 1 })]
+    const apart = peopleOf(lines, [builder({ key: 'sablecreek', name: 'Sable Creek Construction' }), builder({ key: 'sccbuilders', name: 'SCC Builders' })], new Map())
+    expect(apart[0]?.companies.map((c) => `${c.key}:${c.permits}`)).toEqual(['sablecreek:3', 'sccbuilders:2'])
+    const one = peopleOf(lines, [builder({ key: 'sablecreek', name: 'Sable Creek Construction', keys: ['sablecreek', 'sccbuilders'] })], new Map([['sablecreek', { ours: true }]]))
+    expect(one[0]?.companies.map((c) => `${c.key}:${c.name}:${c.permits}/${c.open}:${c.ours}`)).toEqual(['sablecreek:Sable Creek Construction:5/2:true'])
+  })
+
   it('leaves a name that stands alone on its line to the Companies side', () => {
     expect(people().some((p) => p.name === 'Richard Kenly' || p.name === 'Tall Pine Development' || p.name.startsWith('Synergy'))).toBe(false)
   })

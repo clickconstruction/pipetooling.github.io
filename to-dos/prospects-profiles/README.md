@@ -2,7 +2,7 @@
 name: "Prospects: a profile for every company and every person on a permit"
 number: 465
 group: ready
-status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · step 1 built 2026-12-02 in two PRs: the migration (v2.9261, `research_builders_v2`, pushed to prod on 2026-12-03) and the client (v2.9263, the two shares as bars, headings that sort, the three chips, *All five cities*) · step 2's page built 2026-12-02 (v2.9266): a company's profile on an address of its own, opened from a name on Builders · four more ways in built 2026-12-03 (v2.9277): the card of who pulled it, the builder's sheet over Market, the Overview and a tied customer's record, with the search still to build · the press mended 2026-12-03 (v2.9291, finding 870) · the owner's answer 2026-12-03 to call 8: a name opens its sheet first, as built · the search built 2026-12-04 (v2.9312): a company's name in the app's search opens its page, so step 2 is whole · step 3 built 2026-12-04 (v2.9316): one call for every job · step 4 built 2026-12-04: the read (v2.9320, pushed), the People side and a person's page (v2.9322), a person in the search (v2.9323) and *Also files for* (v2.9327) · step 5's box built 2026-12-04 (v2.9325) · finding 895 mended 2026-12-05 (v2.9367) · finding 989 mended 2026-12-07 (v2.9452) · *Never called* built 2026-12-07 (v2.9482) · step 6's list built 2026-12-07 (v2.9483) · six calls answered 2026-12-07, every pick stands · a call answers Market's call list (v2.9492)
+status: asked 2026-12-01 by the owner · what the app holds about a builder read in the code the same day · the card and the mock-up written · the owner's answer the same day: a share is drawn as two bars, dollars and permits · his word the same day, *let's roll with it*, and his question of how a person reaches the view, answered here as six ways in · his word the same day that the build should look like the drawing, so each step is tied to its drawing · calls 2 to 7 answered 2026-12-02, every pick stands · step 1 built 2026-12-02 in two PRs: the migration (v2.9261, `research_builders_v2`, pushed to prod on 2026-12-03) and the client (v2.9263, the two shares as bars, headings that sort, the three chips, *All five cities*) · step 2's page built 2026-12-02 (v2.9266): a company's profile on an address of its own, opened from a name on Builders · four more ways in built 2026-12-03 (v2.9277): the card of who pulled it, the builder's sheet over Market, the Overview and a tied customer's record, with the search still to build · the press mended 2026-12-03 (v2.9291, finding 870) · the owner's answer 2026-12-03 to call 8: a name opens its sheet first, as built · the search built 2026-12-04 (v2.9312): a company's name in the app's search opens its page, so step 2 is whole · step 3 built 2026-12-04 (v2.9316): one call for every job · step 4 built 2026-12-04: the read (v2.9320, pushed), the People side and a person's page (v2.9322), a person in the search (v2.9323) and *Also files for* (v2.9327) · step 5's box built 2026-12-04 (v2.9325) · finding 895 mended 2026-12-05 (v2.9367) · finding 989 mended 2026-12-07 (v2.9452) · *Never called* built 2026-12-07 (v2.9482) · step 6's list built 2026-12-07 (v2.9483) · six calls answered 2026-12-07, every pick stands · a call answers Market's call list (v2.9492) · call 1 built and pushed 2026-12-07 (v2.9495): one job's dollars count once · call 5 built 2026-12-07: the table (v2.9498, pushed) and the press that folds a name, with Take back (v2.9501), so step 6 is whole
 summary: >
   The owner wants to sort permits by GC or by the person who files them, and build a profile for
   each. It serves two ends. When the office calls someone, it should see everything they are
@@ -12,7 +12,7 @@ summary: >
   own sheet and the calling deck. No one screen shows a company whole, none counts dollars or
   share, none is sorted by the person, and a call is logged against one job. This card gathers
   them into one page a name, one call for every job, and a share for every company.
-next: Two builds the owner said yes to on 2026-12-07, each a migration, under *The calls of 2026-12-07*. First call 1, one job's dollars counted once on Builders (finding 896). Then call 5, the press that folds a name a page missed. Step 3's call (v2.9316) and its mark on Market's list (v2.9492) owe a walk on a ZZ Test name that nobody can make yet. The looks owed after a deploy are under *The looks owed*.
+next: Nothing left to build that a yes covers. All six steps are built, and the two migrations of 2026-12-07 are on prod. What is owed is walking: step 3's call (v2.9316), its mark on Market's list (v2.9492) and the press that folds a name (v2.9501) each write, so each waits on a ZZ Test permit that nobody can make yet (call 3, not this run). The looks that only read are under *The looks owed*. What the fold does not reach yet is in `docs/recent-features/v2.9501.md`.
 size: L as a train of six (M · M · M · M · S · M)
 blocker: Nothing. The six calls of 2026-12-07 are answered.
 opinion: build — the facts are already read and kept, a place at a time, and the two things the owner wants are the two things no place does
@@ -186,11 +186,11 @@ Smallest first. Each step is one pull request with its release note and its frag
 
 Put to the owner through the managing session on 2026-12-07, each with a pick. His answer the same day: *Picks stand.*
 
-1. **One job's value on each of its permits (finding 896).** Permits of one name at one address with the same value count their dollars once. A migration to the Builders read. **To build.**
+1. **One job's value on each of its permits (finding 896).** Permits of one name at one address with the same value count their dollars once. A migration to the Builders read. **Built and pushed** (v2.9495, `20261207192634`).
 2. **Should a company's page read history too.** No: it stays as built. Since v2.9367 the page says the difference in words and its numbers add up to the list's.
 3. **A way to make a ZZ Test permit,** so step 3's call can be walked and leave nothing behind. **Not this run.** An earlier yes was for a pair of verbs on the dev seat that makes two test permits and removes them with their answers. It is built when a seat that holds the dev key will make the walk.
 4. **A name of one or two letters is not a person (finding 989, v2.9452).** Kept.
-5. **What the press that folds a name writes (step 6).** A person's word in a table of its own, with Take back, the way a name is tied to a customer. A migration. **To build.**
+5. **What the press that folds a name writes (step 6).** A person's word in a table of its own, with Take back, the way a name is tied to a customer. **Built**: the table (v2.9498, `20261207193526`, pushed) and the press on a company's page (v2.9501). Nothing on the database reads an answer: the browser folds the rows, so Take back needs nothing there.
 6. **Whether a saved call answers the name on Market's call list.** A call with a job *Open to us* marks the name Pursuing there, as Market's own press does, and any other call leaves the list alone. **Built** (v2.9492).
 
 ## The looks owed
@@ -203,6 +203,8 @@ Each is read only, on the live site, and belongs to whoever walks.
 - Step 5: the box **Who holds the work, by company** on Market.
 - *Never called* (v2.9482): the road is in `docs/recent-features/v2.9482.md` under *The look owed*.
 - *Filed under* (v2.9483): the road is in `docs/recent-features/v2.9483.md` under *The look owed*.
+- One job's dollars once (v2.9495): the road is in `docs/recent-features/v2.9495.md`.
+- The press that folds a name (v2.9501) writes, so it is not a look: its walk is in `docs/recent-features/v2.9501.md` and waits on a ZZ Test permit.
 
 ## How to verify
 

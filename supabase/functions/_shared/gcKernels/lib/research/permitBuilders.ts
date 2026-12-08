@@ -204,7 +204,17 @@ export type BuilderRow = {
    * with the customers someone tied it to, by name. Not on the read; `withAnsweredBids` adds it.
    */
   by_word?: { bids: number; won: number; customers: string[] }
+  /**
+   * Every key of the company, the row's own first, when a person said other names on permits are this
+   * company (punch list #465, step 6). Not on the read; `foldBuilderRows` adds it with `folded`.
+   */
+  keys?: string[]
+  /** The company's other names, the most permits first. A name with no permit on the list reads 0. */
+  folded?: FoldedName[]
 }
+
+/** One name a person folded into a company's row. */
+export type FoldedName = { key: string; name: string; permits: number; open: number }
 
 /** What to call a builder: the name the office gave it, else the company on its newest permit, else the line itself. */
 export function builderName(row: Pick<BuilderRow, 'name' | 'sample_contact' | 'key'>): string {

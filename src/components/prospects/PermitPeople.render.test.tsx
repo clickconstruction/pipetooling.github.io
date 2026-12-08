@@ -17,6 +17,9 @@ const siteIo = vi.hoisted(() => ({ loadAllNameAnswers: vi.fn(), loadAllNameConta
 const answersIo = vi.hoisted(() => ({ loadBuilderAnswersGround: vi.fn() }))
 const marketIo = vi.hoisted(() => ({ loadBuilderLookupOf: vi.fn(), recordLookupCheck: vi.fn() }))
 vi.mock('../../lib/research/permitResearchIo', () => research)
+// A company's page reads whether we ever called it and which names a person folded together (punch list #465). Here it reads neither.
+vi.mock('../../lib/research/builderLastCallIo', () => ({ loadBuilderCalls: vi.fn(async () => ({ leads: 0, calls: 0, last: null })) }))
+vi.mock('../../lib/research/builderNamesIo', () => ({ loadBuilderNameAnswers: vi.fn(async () => null), recordBuilderNameAnswers: vi.fn() }))
 vi.mock('../../lib/research/bidSiteIo', () => siteIo)
 vi.mock('../../lib/research/builderAnswersIo', () => answersIo)
 vi.mock('../../lib/research/permitMarketIo', () => marketIo)

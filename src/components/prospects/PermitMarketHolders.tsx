@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useBuilderNames } from '../../hooks/useBuilderNames'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { withAnsweredBids } from '../../lib/research/builderAnswers'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
@@ -6,6 +7,7 @@ import { holderBarPercent, holderBarsLabel, holdersBoard, holdersLongest, holder
 import { builderShares, everyCityWords, shareWords } from '../../lib/research/builderShare'
 import type { BuilderRow } from '../../lib/research/permitBuilders'
 import { RESEARCH_CITIES } from '../../lib/research/permitResearch'
+import { foldBuilderRows } from '../../lib/research/builderNames'
 import { loadBuildersOf } from '../../lib/research/permitResearchIo'
 import { formatErrorMessage } from '../../utils/errorHandling'
 
@@ -64,10 +66,15 @@ export function WhoHoldsByCompany({
     }
   }, [asked])
 
+  // The names a person said are one company (punch list #465, step 6) hold the work as one, as on Builders.
+  const names = useBuilderNames()
   const board = useMemo(() => {
-    const all = ground ? withAnsweredBids(rows ?? [], ground.book, ground.bids, todayYmd) : (rows ?? [])
-    return holdersBoard(all, builderShares(all, new Set(ground ? ground.book.tied.keys() : [])))
-  }, [rows, ground, todayYmd])
+    const companies = foldBuilderRows(rows ?? [], names.book)
+    const all = ground ? withAnsweredBids(companies, ground.book, ground.bids, todayYmd) : companies
+    const tied = new Set(ground ? ground.book.tied.keys() : [])
+    for (const r of all) if (r.keys?.some((k) => tied.has(k))) tied.add(r.key)
+    return holdersBoard(all, builderShares(all, tied))
+  }, [rows, ground, todayYmd, names.book])
   const longest = holdersLongest(board)
   const cities = everyCityWords(RESEARCH_CITIES.length).toLowerCase()
 

@@ -28,7 +28,9 @@ import { historyAsk, historyDoneWords, permitsColumnWords, reachWords, recordsRe
 import { usePermitRecordsStarts } from '../../hooks/usePermitRecordsStart'
 import { usePermitLookAlikes } from '../../hooks/usePermitLookAlikes'
 import { useBuilderAnswers } from '../../hooks/useBuilderAnswers'
+import { useBuilderNames } from '../../hooks/useBuilderNames'
 import { byWordWords, openLookAlikes, throughWords, withAnsweredBids } from '../../lib/research/builderAnswers'
+import { foldBuilderRows, rowOfKey } from '../../lib/research/builderNames'
 import type { BuilderAnswersGround } from '../../lib/research/builderAnswersIo'
 import { BuilderNameTies } from './BuilderNameTies'
 import { PermitLookAlikes } from './PermitLookAlikes'
@@ -171,7 +173,10 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
   // The answers on names (punch list #307): a name someone tied to a customer counts that customer's bids as ours with it.
   const answers = useBuilderAnswers()
   const ground = answers.ground
-  const all = useMemo(() => (ground ? withAnsweredBids(rows ?? [], ground.book, ground.bids, todayYmd) : (rows ?? [])), [rows, ground, todayYmd])
+  // The names a person said are one company (punch list #465, step 6): their rows are added up before anything counts them.
+  const names = useBuilderNames()
+  const companies = useMemo(() => foldBuilderRows(rows ?? [], names.book), [rows, names.book])
+  const all = useMemo(() => (ground ? withAnsweredBids(companies, ground.book, ground.bids, todayYmd) : companies), [companies, ground, todayYmd])
   // Names that may be one of our customers (punch list #307): a chip with its count, and the list behind it.
   // The worklist is one city's: over every city the chip is not drawn, and a city picked brings it back.
   const lookAlikes = usePermitLookAlikes(city, everyCity ? NO_ROWS : all)
@@ -186,7 +191,12 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
   }
   const counts = useMemo(() => builderChipCounts(all), [all])
   // The two shares are parts of the whole list, whatever is drawn, so every name's shares add up to the whole (punch list #465).
-  const tiedKeys = useMemo(() => new Set(ground ? ground.book.tied.keys() : []), [ground])
+  // A company is ours when any of its names is tied to a customer.
+  const tiedKeys = useMemo(() => {
+    const tied = new Set(ground ? ground.book.tied.keys() : [])
+    for (const r of all) if (r.keys?.some((k) => tied.has(k))) tied.add(r.key)
+    return tied
+  }, [ground, all])
   const shares = useMemo(() => builderShares(all, tiedKeys), [all, tiedKeys])
   const found = useMemo(() => buildersShowing(all, showing, search), [all, showing, search])
   const oursOf = useMemo(() => oursCounts(found, shares), [found, shares])
@@ -199,7 +209,8 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
   const open = useMemo(() => all.find((r) => r.key === openKey) ?? null, [all, openKey])
   // A company's profile rides the address, so it has a link of its own and the browser's Back leaves it.
   const profileKey = readPermitsLink(searchParams).builder
-  const profile = useMemo(() => (profileKey ? (all.find((r) => r.key === profileKey) ?? null) : null), [all, profileKey])
+  // A name a person folded into a company opens the company's page.
+  const profile = useMemo(() => (profileKey ? rowOfKey(all, profileKey) : null), [all, profileKey])
   const openProfile = (key: string) => setSearchParams(permitsLinkWithBuilder(searchParams, key))
   const closeProfile = () => setSearchParams(permitsLinkWithBuilder(searchParams, null))
   const [sheetKept, setSheetKept] = useState(0)
@@ -256,7 +267,7 @@ export function PermitBuilders({ city, cities, authUserId, todayYmd, isMobile, o
     return (
       <>
         {profile ? (
-          <PermitBuilderProfile row={profile} share={shareOf(profile)} city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} ground={ground} readAgain={sheetKept} onBack={closeProfile} onOpenSheet={() => setOpenKey(profile.key)}
+          <PermitBuilderProfile row={profile} share={shareOf(profile)} city={city} authUserId={authUserId} todayYmd={todayYmd} isMobile={isMobile} ground={ground} readAgain={sheetKept} rows={all} names={names} onBack={closeProfile} onOpenSheet={() => setOpenKey(profile.key)}
             onCalled={() => {
               void load()
               onChanged()

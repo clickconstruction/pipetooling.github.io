@@ -198,7 +198,7 @@ describe('Us and them says whether we ever called (punch list #465, step 3’s l
   it('says Never called for a company with no lead, read by the name on the page', async () => {
     draw()
     await waitFor(() => expect(lastCall()).toBe('Never called.'))
-    expect(lastCallIo.loadBuilderCalls).toHaveBeenCalledWith('Sable Creek Construction')
+    expect(lastCallIo.loadBuilderCalls).toHaveBeenCalledWith('Sable Creek Construction', [])
   })
 
   it('says the last call and how many were logged', async () => {

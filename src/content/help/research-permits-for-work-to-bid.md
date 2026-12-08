@@ -299,7 +299,11 @@ A city can write one job's value on each of its permits. The same value at the s
 
 **Who to ask for** shows what a lookup found about the company. It also names who files their permits. A person there may file for other companies too. The line under their name then says **Also files for 2 other companies**. Press the line to open the person's page. **Who they use** names their plumbers. Where no permit names one, it counts the jobs with a plumbing permit. That count agrees with the list. **Us and them** has our bids and our mark. It says when we last called them and how the call went. A company with no call logged reads **Never called**. It also names each customer a person tied the company to. Press a customer's name there to open its **Permits** tab.
 
-**Filed under** shows when the company's permits spell its name more than one way. It lists every spelling with the number of permits under it. The page's own name is marked. A spelling that is missing there has a page of its own. Search Builders for it.
+**Filed under** lists every spelling of the name on the company's permits. Each spelling has the number of permits under it. The page's own name is marked.
+
+A name that is missing there has a page of its own. Press {{button:outline|Fold in another name}} to bring it onto this page. The box offers the names that look like this company. Press **Same company** beside the right one. Press **Not them** beside a wrong one, and it is not offered again. The search finds any other name on the list.
+
+A name you fold in counts on this page and on the Builders list as one company. The box says who folded it in and when. Press **Take back** beside the name to set it apart again.
 
 The page has an address of its own. Copy the address to send the page to a teammate. Press **Back to Builders** to return to the list. Picking a city in the picker returns to that city's list too.
 

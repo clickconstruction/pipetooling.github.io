@@ -111,15 +111,20 @@ export type AnsweredBids = { bids: number; won: number; lastBidOn: string | null
  * company. The hint, `research_builders`, counts by the same rule, so the two parts add up to
  * what Market's table of companies counts.
  */
-export function answeredBids(builderKey: string, book: AnswerBook, bids: readonly CountedBid[], todayYmd: string): AnsweredBids {
+export function answeredBids(builderKey: string | readonly string[], book: AnswerBook, bids: readonly CountedBid[], todayYmd: string): AnsweredBids {
   const out: AnsweredBids = { bids: 0, won: 0, lastBidOn: null, customers: [] }
+  // A company a person folded from several names (punch list #465, step 6) counts a customer tied to two of them once.
+  const keys = typeof builderKey === 'string' ? [builderKey] : [...builderKey]
+  const groups: CustomerGroup[] = []
+  for (const k of keys) for (const g of book.tied.get(k) ?? []) if (!groups.some((x) => x.key === g.key)) groups.push(g)
   const seen = new Set<string>()
-  for (const g of book.tied.get(builderKey) ?? []) {
-    if (g.key === builderKey || bidPartyKey(g.name) == null) continue
+  for (const g of groups) {
+    if (keys.includes(g.key) || bidPartyKey(g.name) == null) continue
     const ids = new Set(g.ids)
     let counted = 0
     for (const b of bids) {
-      if (!ids.has(b.customerId) || seen.has(b.id) || !bidCounts(b, todayYmd) || nameKey(b.legacyGcName) === builderKey) continue
+      const legacy = nameKey(b.legacyGcName)
+      if (!ids.has(b.customerId) || seen.has(b.id) || !bidCounts(b, todayYmd) || (legacy != null && keys.includes(legacy))) continue
       seen.add(b.id)
       counted += 1
       out.bids += 1
@@ -139,7 +144,7 @@ export function answeredBids(builderKey: string, book: AnswerBook, bids: readonl
 export function withAnsweredBids(rows: readonly BuilderRow[], book: AnswerBook, bids: readonly CountedBid[], todayYmd: string): BuilderRow[] {
   if (book.tied.size === 0) return [...rows]
   return rows.map((r) => {
-    const add = answeredBids(r.key, book, bids, todayYmd)
+    const add = answeredBids(r.keys && r.keys.length > 1 ? r.keys : r.key, book, bids, todayYmd)
     if (add.bids === 0) return r
     const last = [r.last_bid_on, add.lastBidOn].filter((d): d is string => Boolean(d)).sort()
     return { ...r, bids: r.bids + add.bids, won: r.won + add.won, last_bid_on: last[last.length - 1] ?? null, by_word: { bids: add.bids, won: add.won, customers: add.customers } }
