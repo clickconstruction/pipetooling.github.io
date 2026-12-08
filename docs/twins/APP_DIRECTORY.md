@@ -314,7 +314,7 @@ only (no Pricing / Cover Letter / Submission); no subs/helpers.
 - `?tab=rfi` — the selected bid's **RFI queue** (draft → approve with a per-GC pick →
   mark sent → record answer; "Paste RFI flags" imports CountTooling `RFI:` notes) above
   the RFI letter composer. Twins: DRAFT ONLY — approving/sending is human.
-- `?tab=change-order` / `?tab=lien-release` — bid-scoped paperwork tools; `?tab=lien-release` keeps every waiver that goes out on the bid (**Already on this bid**, v2.5958), and a held assistant or estimator gets **Sign with his code** for the leader at the screen (`/help?g=make-a-lien-waiver-from-a-bid`).
+- `?tab=change-order` / `?tab=lien-release` — bid-scoped paperwork tools; `?tab=change-order` lists the bid's change orders above its form, each with its step and one next press (v2.9544); `?tab=lien-release` keeps every waiver that goes out on the bid (**Already on this bid**, v2.5958), and a held assistant or estimator gets **Sign with his code** for the leader at the screen (`/help?g=make-a-lien-waiver-from-a-bid`).
 
 ### /jobs — Jobs (the operations hub)
 Tabs via `?tab=`. Roles: dev, master, assistant, controller; primary = Reports only, and only the reports

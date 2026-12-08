@@ -2,9 +2,46 @@
 title: start a change order from Bids
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, bids change order tab, send for signature, confirm sheet, create draft, net change to contract, impact on cost, cost lines, add a cost line, to be priced, not yet priced, contract summary, revised contract price, days added or removed, revised completion date, change order number, terms, signature block, clear the form, copy to clipboard, google docs, paper copy, GC, signature
+keywords: change order, CO, bids change order tab, list of change orders, needs you, waiting on the customer, finish and send, remind, put on job, write it again, keep writing, new change order, status, steps, path, send for signature, confirm sheet, create draft, net change to contract, impact on cost, cost lines, add a cost line, to be priced, not yet priced, contract summary, revised contract price, days added or removed, revised completion date, change order number, terms, signature block, clear the form, copy to clipboard, google docs, paper copy, GC, signature
 ---
-The change order form on Bids makes a paper copy, or a tracked change order the GC signs online. You press Send for signature and confirm, and a draft opens in Estimates. You send it from there.
+The change order form on Bids makes a paper copy, or a tracked change order the GC signs online. A bid that already has change orders lists them above the form. You press Send for signature and confirm, and the draft joins that list.
+
+## The change orders already on the bid
+
+Pick a bid on the **Change Order** tab. A bid with change orders opens on a list of them. The form waits behind {{button:outline|+ New change order}}. A bid with none opens on the form, as it always did.
+
+The top of the list adds up the contract.
+
+- **Contract** is the price on the bid.
+- **Signed change orders** is what the customer already signed.
+- **Now** is the two added together.
+- **Waiting on the customer** is what is sent and not signed yet.
+
+The rows sit under three headings. **Needs you** comes first. **Waiting on the customer** comes next. **Done** is folded, and a press opens it.
+
+Each row shows five small bars. They are the five steps: written, sent, signed, on the job and billed. Green is done. Amber is your move. Blue is the customer's move. Red means it stopped.
+
+Each row has one press, and it is the next step.
+
+- {{button:blue|Finish and send}} opens a draft in Estimates. You send it from there.
+- {{button:outline|Remind}} emails the customer the same letter and the same link again.
+- {{button:blue|Put on job}} opens the signed change order with its Create job window up.
+- {{button:outline|Write it again}} puts the words of a declined change order back in the form. You price it again.
+- {{button:blue|Keep writing}} opens a form you started on this device.
+
+Press the name on a row to open that change order in Estimates.
+
+:::example One row
+**CO 3** Reroute the main at the footing · **Sent** Dec 1 · waiting 7 days · **+$11,875.00** · {{button:outline|Remind}}
+:::
+
+## See every step of one change order
+
+Press the bars on a row. A window lists the steps, each with its day and its person. The steps ahead say in grey what each will do. The step the change order stands on carries the press from its row.
+
+The foot of the window has {{button:outline|Copy & open Google Doc}}. It copies the saved change order and opens the template, so you can make the final copy exact. The lines in the app stay the money of record.
+
+A change order that is on the job stops at that step. The app cannot tell yet whether a bill carries it. On a phone the window is a sheet from the bottom.
 
 ## Starting from Bids
 
@@ -24,7 +61,7 @@ Your text may have several figures and no "Net …" line. Then the line says the
 **Create a change order draft in Estimates?** · the description, reason, schedule impact, response-by date and your cost text, as they'll land · **Net change to contract ($)** — prefilled when your cost text has one clear number or a "Net …" line; type it otherwise (credits negative, blank = $0 for schedule-only changes) · {{button:outline|Cancel}} creates nothing · {{button:green|Create draft →}}
 :::
 
-You confirm, and the draft opens in Estimates, prefilled from the form and linked to the bid. The net change lands as a **real cost line**, not $0 with the money hidden in a note. Your typed breakdown becomes the line's description. Above **Impact on cost** the draft shows *From the Bids form — Impact on Cost as typed:* with your exact text. So you don't have to scroll to the internal notes to remember the breakdown. You adjust the lines there if you want the breakdown itemized. Then you send it like any change order.
+You confirm, and the draft is kept in Estimates, prefilled from the form and linked to the bid. You stay on the bid. The draft shows in the list with {{button:blue|Finish and send}}, which opens it. The net change lands as a **real cost line**, not $0 with the money hidden in a note. Your typed breakdown becomes the line's description. Above **Impact on cost** the draft shows *From the Bids form — Impact on Cost as typed:* with your exact text. So you don't have to scroll to the internal notes to remember the breakdown. You adjust the lines there if you want the breakdown itemized. Then you send it like any change order.
 
 ## Breaking the cost into lines
 
@@ -66,6 +103,8 @@ The document opens with its number, such as *Change Order No. 2*, and the day it
 ## Your typing is kept
 
 The form is kept on this device as you type. Close the page and come back, and your work is still there. {{button:outline|Clear the form}} empties it. {{button:outline|Put it back}} undoes that press. Creating the draft clears the kept copy, because the work now lives in Estimates. Another phone or computer does not see it.
+
+On a bid with a list, a form you started and closed shows as a row that reads *On this device*. {{button:blue|Keep writing}} opens it again.
 
 ## More on change orders
 
