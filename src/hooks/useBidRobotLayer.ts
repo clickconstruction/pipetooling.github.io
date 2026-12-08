@@ -40,6 +40,8 @@ import { useRobotsBeside } from './useRobotsBeside'
 import { useRobotFixturesChecked } from './useRobotFixturesChecked'
 import { robotLine, robotLineTime, type RobotLine } from '../lib/bids/robotLine'
 import type { RobotStageRow } from '../lib/bids/robotStage'
+import { robotSteps, robotStepsYou, type RobotSteps } from '../lib/bids/robotSteps'
+import type { BidFlowFacts } from '../lib/bids/bidFlow'
 import { APP_CALENDAR_TZ } from '../utils/dateUtils'
 import { useIsDigitalTwin } from './useIsDigitalTwin'
 import { formatErrorMessage } from '../utils/errorHandling'
@@ -296,6 +298,26 @@ export function useBidRobotLayer(input: {
     },
     [robotProgressRowFor, robotProgressFor, robotRowInputFor, robotBesideFor, robotFixturesCheckedByBid],
   )
+  // The bid's six steps with the robot under each, for the robot's sheet. The same row, the same way and the
+  // same check as the line, so the two never disagree. `facts` is her standing a step, null while it is read.
+  const robotStepsFor = useCallback(
+    (bid: BidWithBuilder, facts: BidFlowFacts | null | undefined): RobotSteps | null => {
+      const row: RobotStageRow | null = robotProgressRowFor(bid.id)
+      if (!row || row.run_status === 'void') return null
+      const nowMs = Date.now()
+      return robotSteps({
+        row,
+        beside: robotBesideFor(bid),
+        sent: !!bid.bid_date_sent,
+        fixturesCheckedAt: robotFixturesCheckedByBid.get(bid.id) ?? null,
+        fixturesOpen: !!row.fixtures_at && !!row.locked_at,
+        you: robotStepsYou(bid, facts),
+        quiet: !!ringProgressFor(robotProgressFor(bid.id), bid)?.quiet,
+        fmtTime: (iso) => robotLineTime(iso, nowMs, APP_CALENDAR_TZ),
+      })
+    },
+    [robotProgressRowFor, robotProgressFor, robotBesideFor, robotFixturesCheckedByBid],
+  )
   const setRobotWay = useCallback(async (bid: BidWithBuilder, way: RobotWayColumn) => {
     const before = robotWayColumnOf(bid as { robot_way?: string | null })
     if (before === way) return
@@ -461,6 +483,7 @@ export function useBidRobotLayer(input: {
     robotWayChoiceFor,
     setRobotWay,
     robotLineFor,
+    robotStepsFor,
   }
 }
 

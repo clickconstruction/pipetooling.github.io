@@ -7,7 +7,9 @@ import { RobotStageStrip } from './RobotStageStrip'
 import { useRobotRunSignals } from '../../hooks/useRobotProgress'
 import { heartbeatDetailWords, heartbeatWords } from '../../../supabase/functions/_shared/twinHeartbeat'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
-import { RobotRing } from './RobotRing'
+import { ROBOT_ICON_PATH } from './RobotGlyph'
+import type { RobotSteps } from '../../lib/bids/robotSteps'
+import { CHECK_OPEN_LABEL, checkMinutes } from '../../lib/bids/robotFixturesCheck'
 import { ROBOT_WAY_CHANGE_LABEL, ROBOT_WAY_HEADING, ROBOT_WAY_WORDS, type RobotWay, type RobotWayColumn } from '../../lib/bids/robotWay'
 import { RobotWayChoice } from './RobotWayChoice'
 
@@ -33,6 +35,10 @@ type RobotStatusSheetProps = {
   /** Robot fixtures (punch list #221, PR 3b): the bid's standing with the robots; the door to the fixtures opens once sealed. */
   stage?: RobotStage | null
   onOpenFixtures?: (bid: Bid) => void
+  /** Punch list #468, step 3: the bid's six steps with the robot under each, drawn at the top of the sheet. */
+  robotSteps?: RobotSteps | null
+  /** The step that waits on her: the bid on Counts, where the check is. */
+  onOpenCheck?: (bid: Bid) => void
   /**
    * Punch list #468, step 2: the choice of three, where Leave this one to me is, for a bid this person may set
    * Beside me. Null or absent, the sheet reads as it did. Leave this one to me goes through `onLeaveToMe`.
@@ -60,7 +66,7 @@ function fmtWhen(iso: string | null): string | null {
  * timeline. Blind-safe — the sealed number is never read here. Once the bid
  * is sent and scored, the comparison door opens from the same sheet.
  * v2.5732: with a progress row the second step opens into the seven-step bar
- * (the same steps the ring on the icon fills), the last word and the Mac it
+ * (the run's own seven steps, as the robot reports them), the last word and the Mac it
  * came from, the first-visit fold about what the robot touches, Read the run
  * and Leave this one to me.
  */
@@ -69,7 +75,7 @@ export function RobotStatusSheet(props: RobotStatusSheetProps) {
   return <RobotStatusSheetBody {...props} input={props.input} />
 }
 
-function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
   const { bid } = input
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
@@ -127,7 +133,11 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
         style={{ background: 'var(--surface)', borderRadius: 8, maxWidth: 560, width: '100%', padding: '1.1rem 1.25rem', boxShadow: '0 10px 40px rgba(0,0,0,0.15)', maxHeight: 'min(85vh, 100%)', overflowY: 'auto' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.9rem' }}>
-          <RobotRing state={state} progress={showProgress ? progress : null} size={34} />
+          <span aria-hidden="true" data-testid="robot-status-mark" style={{ display: 'inline-flex', flex: '0 0 auto', color: 'var(--text-muted)' }}>
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={26} height={26} fill="none" stroke="currentColor" strokeWidth={34}>
+              <path d={ROBOT_ICON_PATH} />
+            </svg>
+          </span>
           <div style={{ minWidth: 0 }}>
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{subtitle}</div>
@@ -135,7 +145,14 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
-        {stage && !stage.void ? <RobotStageStrip stage={stage} variant="full" /> : null}
+        {robotSteps && stage && !stage.void ? (
+          <RobotStageStrip
+            steps={robotSteps}
+            assisted={stage.assisted}
+            variant="full"
+            // The sheet's own buttons below open the check and the fixtures, so the line under the boxes shows no second press.
+          />
+        ) : null}
 
         <ol style={{ listStyle: 'none', margin: '0 0 1rem', padding: '0 0 0 0.6rem', borderLeft: '2px solid var(--border)', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
           {steps.map((s, i) => {
@@ -199,7 +216,15 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
         ) : null}
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '0.75rem', alignItems: 'center' }}>
-          {stage?.fixturesOpen && onOpenFixtures && !bid.bid_date_sent ? (
+          {robotSteps?.waiting && onOpenCheck && stage ? (
+            <span style={{ display: 'inline-flex', alignItems: 'baseline', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <button type="button" onClick={() => onOpenCheck(bid)} data-testid="robot-status-check" style={{ ...btn(true), background: '#2563eb', color: '#fff', borderColor: '#2563eb' }} title="On the Counts tab, where you check the robot's fixtures a row at a time">
+                {CHECK_OPEN_LABEL}
+              </button>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>About {checkMinutes(stage.fixturesFound)} {checkMinutes(stage.fixturesFound) === 1 ? 'minute' : 'minutes'}</span>
+            </span>
+          ) : null}
+          {!robotSteps?.waiting && stage?.fixturesOpen && onOpenFixtures && !bid.bid_date_sent ? (
             <button type="button" onClick={() => onOpenFixtures(bid)} data-testid="robot-status-fixtures" style={{ ...btn(true), background: '#2563eb', color: '#fff', borderColor: '#2563eb' }} title="The fixtures the robot found on this bid's plans, on the Counts tab">
               {stage.fixturesTaken > 0 ? `${stage.fixturesTaken} of ${stage.fixturesFound} fixtures on your count · Review` : `Fixtures ready · ${stage.fixturesFound} · Review them`}
             </button>
