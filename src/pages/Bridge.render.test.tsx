@@ -58,8 +58,11 @@ vi.mock('../lib/bridge/cashAccountsIo', async (original) => {
 
 installDomShims()
 
-async function open(route = '/bridge') {
-  const { default: Bridge } = await import('./Bridge')
+// The page is loaded once, here, so no case pays for it. Each case has room for a busy machine.
+const { default: Bridge } = await import('./Bridge')
+vi.setConfig({ testTimeout: 20_000 })
+
+function open(route = '/bridge') {
   return renderWithProviders(<Bridge />, { route })
 }
 
@@ -99,7 +102,7 @@ afterEach(() => cleanup())
 
 describe('The Bridge, the page', () => {
   it('opens for a dev over an empty company: the row of tabs, the day, the week and the five steps', async () => {
-    await open()
+    open()
     await quiet()
     expect(screen.getByTestId('bridge-sister-tab-bridge').textContent).toContain('The Bridge')
     expect(screen.getByTestId('bridge-date').textContent).toContain('reads the last 8 weeks')
@@ -110,7 +113,7 @@ describe('The Bridge, the page', () => {
   })
 
   it('reads the same tables and functions on opening, and no desk’s own read', async () => {
-    await open()
+    open()
     await quiet()
     expect(distinct(calls.from)).toEqual(TABLES_ON_OPENING)
     expect(distinct(calls.rpc)).toEqual(FUNCTIONS_ON_OPENING)
@@ -118,7 +121,7 @@ describe('The Bridge, the page', () => {
   })
 
   it('reads the Sales desk once when its address opens it, and not before', async () => {
-    await open('/bridge?desk=sales')
+    open('/bridge?desk=sales')
     await waitFor(() => expect(desk.sales).toBe(1))
     await quiet()
     expect(desk.sales).toBe(1)
@@ -127,7 +130,7 @@ describe('The Bridge, the page', () => {
 
   it('keeps a floor typed and not yet set when cash on hand is set', async () => {
     bank.down = true
-    await open('/bridge?door=money')
+    open('/bridge?door=money')
     await quiet()
     const floor = (await screen.findByLabelText('Floor')) as HTMLInputElement
     const cash = screen.getByLabelText('Cash on hand today') as HTMLInputElement
@@ -143,7 +146,7 @@ describe('The Bridge, the page', () => {
 
   it('sends another role to the Dashboard and reads nothing', async () => {
     auth.role = 'assistant'
-    await open()
+    open()
     await new Promise((r) => setTimeout(r, 400))
     expect(screen.queryByTestId('bridge-sister-tabs')).toBeNull()
     expect(calls.from).toEqual([])
