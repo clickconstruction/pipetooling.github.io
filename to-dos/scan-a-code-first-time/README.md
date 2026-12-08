@@ -273,3 +273,12 @@ page, sign once, end the code and read the ended page.
   each show **Call the office**. With the **Signing code** window open, View as in a second tab
   ends the code (finding 798). What only the owner's own phone can prove is under *How to
   verify*. This card is retired when the owner's own scan is in.
+- **2026-12-08 (UTC), the owner's own scan, and the close.** At 18:01 UTC the owner scanned a ZZ
+  Test signing code with their own phone's camera. A real camera read the code with the mark in it
+  on a screen and reached the code's page on the first scan, with no sign-in page and no blank
+  page. Not made: the scan of a printed Letter sheet, the scan on an older phone, and a scan in
+  the minute of a deploy. The owner closed the card on the screen scan, in these words: "I scanned
+  the QR code and it brought me to this page which means we can close the card, but I don't like
+  how your name raps and the others don't. How can we make that more visually attractive? Just
+  that bro. Help me make that change." The change is v2.9538, in the PR that
+  retires this card: the first step reads *Name*, and each of the three steps is one line.
