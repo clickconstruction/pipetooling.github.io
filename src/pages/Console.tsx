@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { useConsoleBillReads } from '../hooks/useConsoleBillReads'
 import { useConsoleBuildReads } from '../hooks/useConsoleBuildReads'
 import { useConsoleCollectReads } from '../hooks/useConsoleCollectReads'
 import { useConsoleMarketReads } from '../hooks/useConsoleMarketReads'
@@ -22,6 +23,7 @@ import { ConsoleChart } from '../components/console/ConsoleChart'
 import type { ConsoleBandKey } from '../lib/console/consoleChain'
 import { FUNNEL_READERS, funnelSides } from '../lib/console/consoleFunnels'
 import { countSaid, peopleTileWords, robotsTileWords } from '../lib/console/consoleLoad'
+import { BILL_READERS, billSides } from '../lib/console/consoleBill'
 import { BUILD_READERS, buildSides } from '../lib/console/consoleBuild'
 import { COLLECT_READERS, collectSides } from '../lib/console/consoleCollect'
 import { MARKET_READERS, marketSides } from '../lib/console/consoleMarket'
@@ -35,7 +37,7 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  *
  * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
  * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), and
- * two lines each of the Market and Build bands and three each of the Sales and Collect bands, each through the
+ * two lines each of the Market and Build bands, three each of the Sales and Collect bands and one of the Bill band, each through the
  * read its own page makes (the `useConsole…Reads` hooks), so no two pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *
@@ -43,7 +45,7 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  * desk's top line, the rest of the people's side, the robots' side, and the tab in the Bridge's row.
  */
 
-const WIRED: ReadonlySet<string> = new Set<string>([...FUNNEL_READERS, ...MARKET_READERS, ...SALES_READERS, ...BUILD_READERS, ...COLLECT_READERS])
+const WIRED: ReadonlySet<string> = new Set<string>([...FUNNEL_READERS, ...MARKET_READERS, ...SALES_READERS, ...BUILD_READERS, ...BILL_READERS, ...COLLECT_READERS])
 
 const tile: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', minWidth: 0 }
 const tileLabel: CSSProperties = { fontSize: '0.625rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' }
@@ -105,30 +107,33 @@ export default function Console() {
 
   const snapshot = useFunnelCounts()
   const failedParts = useMemo(() => FUNNEL_PARTS.filter((part) => partsHeld.includes(part) && snapshot.parts[part].failure != null), [snapshot, partsHeld])
-  // The Market, Sales, Build and Collect bands' own reads: one of each on opening, through the read each line's own page makes.
+  // The Market, Sales, Build, Bill and Collect bands' own reads: one of each on opening, through the read each line's own page makes.
   const market = useConsoleMarketReads(allowed)
   const sales = useConsoleSalesReads(allowed)
   const build = useConsoleBuildReads(allowed)
+  const bill = useConsoleBillReads(allowed)
   const collect = useConsoleCollectReads(allowed, hideZz, userId)
-  const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure ?? build.failure ?? collect.failure
+  const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure ?? build.failure ?? bill.failure ?? collect.failure
   const retryMarket = market.retry
   const retrySales = sales.retry
   const retryBuild = build.retry
+  const retryBill = bill.retry
   const retryCollect = collect.retry
   const retry = useCallback(() => {
     retryMarket()
     retrySales()
     retryBuild()
+    retryBill()
     retryCollect()
     if (!userId) return
     for (const part of failedParts) void readFunnelPart(part, { userId, hideZz })
-  }, [failedParts, userId, hideZz, retryMarket, retrySales, retryBuild, retryCollect])
+  }, [failedParts, userId, hideZz, retryMarket, retrySales, retryBuild, retryBill, retryCollect])
 
   const view = useMemo(() => {
     const sides = funnelSides(snapshot.counts, doors, Date.now(), new Set(failedParts))
-    const bands = [sides, marketSides(market.input), salesSides(sales.input), buildSides(build.input), collectSides(collect.input)]
+    const bands = [sides, marketSides(market.input), salesSides(sales.input), buildSides(build.input), billSides(bill.input), collectSides(collect.input)]
     return consoleView({ reads: new Map(bands.flatMap((b) => [...b.reads])), wired: WIRED, ratios: sides.ratios, closed: new Map(bands.flatMap((b) => [...b.closed])) })
-  }, [snapshot.counts, doors, failedParts, market.input, sales.input, build.input, collect.input])
+  }, [snapshot.counts, doors, failedParts, market.input, sales.input, build.input, bill.input, collect.input])
 
   const [folded, setFolded] = useState<ConsoleBandKey[]>(readFolded)
   const keep = useCallback((next: ConsoleBandKey[]) => {
