@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLienTimelineFromDesk, buildLienTimelineFromWindow, lienTimelineMonthsFromDesk, lienTimelineMonthsWithNoticeRecords, lienWindowDeskAffidavit, lienWindowDeskNotice } from './lienTimelineDesk'
+import { buildLienTimelineFromDesk, buildLienTimelineFromWindow, lienTimelineMonthsFromDesk, lienTimelineMonthsWithNoticeRecords, lienAffidavitDraftStands, lienWindowDeskAffidavit, lienWindowDeskNotice } from './lienTimelineDesk'
 import type { LienAffidavitEntry, LienAffidavitGateKey } from './lienDeskAffidavits'
 import { buildLienDeskQueue, type LienDeskItemRow, type LienNoticeMonthRow } from './lienDesk'
 import { filingDeadlineForMonth, type JobLienFilingRow } from './lienDeadlines'
@@ -178,6 +178,28 @@ describe('the Lien window’s header names the desk’s step on an affidavit in 
     expect(t.waitingOn).toEqual({ who: 'ours', words: 'the affidavit to be filed' })
     expect(affidavitStep(t).words).toBe('54 days')
     expect(buildLienTimelineFromWindow({ ...src, deskAffidavit: null }).next.words).toBe(t.next.words)
+  })
+
+  // Finding 1022: the desk said *Send for approval* over a drafted paper the window still called *Draft*.
+  it('a draft that stands and is not sent reads Send the affidavit for approval, in the window and on the desk’s own strip', () => {
+    const drafted = { ...entry('to_draft'), item: { status: 'drafted', voided_at: null, hold_until: null } } as unknown as LienAffidavitEntry
+    expect(lienAffidavitDraftStands(drafted)).toBe(true)
+    expect(lienWindowDeskAffidavit(drafted)).toEqual({ state: 'to_draft', missing: [], holdUntil: null, drafted: true })
+    const t = buildLienTimelineFromWindow({ ...src, deskAffidavit: lienWindowDeskAffidavit(drafted) })
+    expect(t.next).toMatchObject({ kind: 'affidavit', words: 'Send the affidavit for approval — 54 days.', affidavitState: 'to_draft', daysLeft: 54 })
+    expect(t.waitingOn).toEqual({ who: 'ours', words: 'the affidavit to be sent for approval' })
+    expect(affidavitStep(t).words).toBe('54 days · to send for approval')
+  })
+
+  it('nothing drafted, a voided draft, and a draft a fact holds each keep their own words', () => {
+    expect(lienAffidavitDraftStands(entry('to_draft'))).toBe(false)
+    expect(lienWindowDeskAffidavit(entry('to_draft'))).toEqual({ state: 'to_draft', missing: [], holdUntil: null })
+    const voided = { ...entry('to_draft'), item: { status: 'drafted', voided_at: '2026-09-01T00:00:00Z', hold_until: null } } as unknown as LienAffidavitEntry
+    expect(lienAffidavitDraftStands(voided)).toBe(false)
+    expect(buildLienTimelineFromWindow({ ...src, deskAffidavit: lienWindowDeskAffidavit(voided) }).next.words).toBe('Draft the affidavit — 54 days.')
+    const held = { ...entry('needs_property', ['owner']), item: { status: 'drafted', voided_at: null, hold_until: null } } as unknown as LienAffidavitEntry
+    expect(lienAffidavitDraftStands(held)).toBe(false)
+    expect(lienWindowDeskAffidavit(held)).toEqual({ state: 'needs_property', missing: ['owner'], holdUntil: null })
   })
 
   it.each([

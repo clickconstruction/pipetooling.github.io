@@ -116,6 +116,8 @@ export type LienWindowDeskAffidavit = {
   /** The gates still closed, by key, sorted: the header names the one fact that holds the paper. */
   missing: LienAffidavitGateKey[]
   holdUntil: string | null
+  /** A draft stands and is not sent yet (finding 1022); absent while nothing is drafted. */
+  drafted?: boolean
 }
 
 function affidavitStateOf(entry: Pick<LienAffidavitEntry, 'pile' | 'item'> | null | undefined): LienTimelineAffidavitState {
@@ -137,6 +139,15 @@ function affidavitStateOf(entry: Pick<LienAffidavitEntry, 'pile' | 'item'> | nul
 }
 
 /**
+ * A draft of the affidavit stands on the desk and is not sent yet (finding 1022): a live paper the pane saved, in the
+ * pile that is ready to send. The header then reads *Send the affidavit for approval*, the desk's own press, and
+ * *Draft the affidavit* only while nothing is drafted. A paper a fact holds keeps the fact's words, drafted or not.
+ */
+export function lienAffidavitDraftStands(entry: Pick<LienAffidavitEntry, 'pile' | 'item'> | null | undefined): boolean {
+  return entry?.pile === 'to_draft' && entry.item != null && entry.item.voided_at == null && entry.item.status === 'drafted'
+}
+
+/**
  * The desk's word on a job's affidavit for the Lien window (v2.7187, punch list #335, row 2), as `lienWindowDeskNotice` is
  * for its notice. The window builds its path from the job's filings and cannot see an affidavit that is not drafted,
  * waits on approval or is held by a fact, so its header read *File the affidavit* over a row that read *Draft the
@@ -148,7 +159,7 @@ export function lienWindowDeskAffidavit(entry: Pick<LienAffidavitEntry, 'pile' |
   const state = affidavitStateOf(entry)
   if (!entry || !state) return null
   const missing = state === 'needs_property' ? entry.gates.filter((g) => !g.ok).map((g) => g.key).sort() : []
-  return { state, missing, holdUntil: entry.item?.hold_until ?? null }
+  return { state, missing, holdUntil: entry.item?.hold_until ?? null, ...(state === 'to_draft' && lienAffidavitDraftStands(entry) ? { drafted: true } : null) }
 }
 
 export function lienTimelineMonthsFromDesk(jobId: string, rows: ReadonlyArray<LienNoticeMonthRow>, items: ReadonlyArray<LienDeskItemRow>, todayYmd: string, propertyKind = ''): LienTimelineMonth[] {
@@ -284,6 +295,7 @@ export function buildLienTimelineFromDesk(jobId: string, src: LienTimelineDeskSo
           missingGates: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => GATE_SHORT[g.key] ?? g.key),
           // Where the paper stands on the desk (v2.7187, punch list #335, row 2), so the desk's own timeline names the step too.
           state: affidavitFiling ? '' : affidavitStateOf(src.affidavit),
+          drafted: !affidavitFiling && affidavitStateOf(src.affidavit) === 'to_draft' && lienAffidavitDraftStands(src.affidavit),
           missingKeys: (src.affidavit?.gates ?? []).filter((g) => !g.ok).map((g) => g.key),
           // Where the job's notice stands while the notice gate is closed, so the band's press names what the notice still needs.
           noticeStanding: src.affidavit ? lienAffidavitNoticeStanding(src.affidavit, src.entry) : null,
@@ -464,7 +476,7 @@ export function buildLienTimelineFromWindow(src: {
       ? { deadline: '', filedAt: affidavitFiling.filed_at, recordingNumber: affidavitFiling.recording_number, county: affidavitFiling.county, servedAt: affidavitFiling.served_at, serveDue: affidavitFiling.serve_due, serveStage: affidavitFiling.served_at ? null : lienServeStage(affidavitFiling, src.servePrinted), missingGates: [] }
       : src.deskAffidavit?.state
         ? // No filing yet: the desk's word alone. The last day stays the window's own (`deadline: ''` reads the last month's).
-          { deadline: '', filedAt: null, recordingNumber: '', county: '', servedAt: null, serveDue: null, missingGates: src.deskAffidavit.missing.map((k) => GATE_SHORT[k] ?? k), state: src.deskAffidavit.state, missingKeys: src.deskAffidavit.missing, holdUntil: src.deskAffidavit.holdUntil, noticeStanding: src.deskAffidavit.missing.includes('notice') ? lienAffidavitNoticeStandingOnDesk(src.deskNotice?.state) : null }
+          { deadline: '', filedAt: null, recordingNumber: '', county: '', servedAt: null, serveDue: null, missingGates: src.deskAffidavit.missing.map((k) => GATE_SHORT[k] ?? k), state: src.deskAffidavit.state, drafted: src.deskAffidavit.drafted === true, missingKeys: src.deskAffidavit.missing, holdUntil: src.deskAffidavit.holdUntil, noticeStanding: src.deskAffidavit.missing.includes('notice') ? lienAffidavitNoticeStandingOnDesk(src.deskNotice?.state) : null }
         : null,
     originalContractCompletedOn: null,
     releasedAt: releaseStanding.recordedYmd || null,
