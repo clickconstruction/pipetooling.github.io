@@ -21,7 +21,7 @@ import { SITE_SECRECY_ANCHOR, SITE_SECRECY_WORDS } from '../lib/addresses/siteSe
 import { DevelopmentJumpStrip, DEVELOPMENT_JUMP_ANCHOR, DEVELOPMENT_PHONE_QUERY, type DevelopmentJumpKey, type DevelopmentLook } from '../components/developments/DevelopmentJumpStrip'
 import { DevelopmentPieces } from '../components/developments/DevelopmentPieces'
 import { SiteChangeOrdersList } from '../components/developments/SiteChangeOrdersList'
-import { useRemindChangeOrder } from '../components/changeOrders/useRemindChangeOrder'
+import { useChangeOrderRemind } from '../components/changeOrders/useChangeOrderRemind'
 import type { ChangeOrderPress, ContractChangeOrderLine } from '../lib/changeOrders/contractChangeOrders'
 import { buildSiteChangeOrders, changeOrderCountCard, changeOrderHistoryLines, changeOrderTileWords, changeOrdersCardMeta, changeOrdersLookWords, pieceChangeOrderTags } from '../lib/developments/siteChangeOrders'
 import type { PairingProps } from '../components/developments/DevelopmentPairCells'
@@ -648,7 +648,7 @@ export default function DevelopmentPage() {
   const changeOrderMoney = canSeeSiteCosts(role)
   const changeOrderLines = useMemo(() => changeOrderHistoryLines(siteChangeOrders, changeOrderMoney ? money : null), [siteChangeOrders, changeOrderMoney])
   const changeOrderTags = useMemo(() => pieceChangeOrderTags(siteChangeOrders, pieces), [siteChangeOrders, pieces])
-  const changeOrderRemind = useRemindChangeOrder()
+  const changeOrderRemind = useChangeOrderRemind()
   const feed = useMemo<ChangeLine[]>(
     () =>
       shown && data

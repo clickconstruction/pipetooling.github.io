@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react'
-import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
+import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { postSendEstimate } from '../../lib/estimates/sendEstimateIo'
-import type { ContractChangeOrderLine } from '../../lib/changeOrders/contractChangeOrders'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import type { ContractChangeOrderLine } from '../../lib/changeOrders/contractChangeOrders'
 
 /**
- * A row's **Remind** press, for a place that draws the change orders list outside Bids (punch list #491): the
- * Development page's card. It asks first, then emails the same letter and the same link to sign again, as the
- * Bids tab's own press does. `busyKey` is the row whose reminder is going out, so it cannot be pressed twice.
+ * **Remind** on a sent change order, for any place that draws the list (punch list #491): a confirm that
+ * names who gets it, then the stored letter mailed again with the same link to sign. The same words and the
+ * same send as the press on Bids → Change Order. `busyKey` is the row being sent, so it cannot be pressed twice.
  */
-export function useRemindChangeOrder(): { busyKey: string | null; remind: (line: ContractChangeOrderLine) => Promise<void> } {
+export function useChangeOrderRemind(): { busyKey: string | null; remind: (line: ContractChangeOrderLine) => Promise<void> } {
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
   const [busyKey, setBusyKey] = useState<string | null>(null)
