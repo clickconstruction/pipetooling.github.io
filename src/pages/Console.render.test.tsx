@@ -11,7 +11,7 @@ import { CONSOLE_FOLDED_KEY } from '../lib/console/consoleView'
 import { resetFunnelCounts } from '../lib/prospects/funnelCountsStore'
 
 const { auth, bill, build, collect, io, market, sales } = vi.hoisted(() => ({
-  bill: { fetchGcReviewWeekStatus: vi.fn() },
+  bill: { fetchGcReviewWeekStatus: vi.fn(), loadHeld: vi.fn() },
   collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
   market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
@@ -38,6 +38,7 @@ vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadB
 vi.mock('../lib/documents/agreementsLedgerIo', () => ({ countAgreementsWaitingOrThrow: sales.countAgreementsWaitingOrThrow, readAgreementsWaitingAge: sales.readAgreementsWaitingAge }))
 vi.mock('../lib/bids/bidJobAccountsIo', () => ({ loadJobAccountsMissing: sales.loadJobAccountsMissing }))
 vi.mock('../lib/gcReviewCertifications', () => ({ fetchGcReviewWeekStatus: bill.fetchGcReviewWeekStatus }))
+vi.mock('../lib/materials/lines/heldBillsIo', () => ({ supabaseHeldBillsIo: () => ({ load: () => bill.loadHeld() }) }))
 
 installDomShims()
 
@@ -47,6 +48,18 @@ async function open() {
 }
 
 const text = (testId: string) => screen.getByTestId(testId).textContent ?? ''
+
+/** Three made-up supply-house bills: two whose paper does not add up, which a person can act on, and one that reads clean. */
+const heldData = () => ({
+  invoices: ['i1', 'i2', 'i3'].map((id) => ({ id, supplyHouseId: 'h1', number: id.toUpperCase(), dateYmd: '2026-12-01', amountCents: 1000, link: 'https://example.com/bill.pdf' })),
+  papers: [
+    { id: 'p1', invoiceId: 'i1', checkState: 'off', checkNote: 'The lines read do not add up.' },
+    { id: 'p2', invoiceId: 'i2', checkState: 'off', checkNote: 'The lines read do not add up.' },
+    { id: 'p3', invoiceId: 'i3', checkState: 'ok', checkNote: '' },
+  ],
+  holds: [],
+  houseNames: new Map([['h1', 'Acme Supply']]),
+})
 
 /** Every part the reader holds has answered and is on screen, so no count lands after a test ends. */
 async function settled(hiring = true, skim = '46') {
@@ -93,6 +106,7 @@ beforeEach(() => {
   sales.readAgreementsWaitingAge.mockResolvedValue({ oldestDay: '2026-11-03', quiet: 1 })
   sales.loadJobAccountsMissing.mockResolvedValue({ jobs: 3, houses: 5 })
   bill.fetchGcReviewWeekStatus.mockResolvedValue({ gcs_outstanding: 7, gcs_certified: 3, gcs_sent: 2 })
+  bill.loadHeld.mockResolvedValue(heldData())
 })
 
 describe('The Console', () => {
@@ -110,8 +124,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('171 waiting')
-    expect(text('console-tile-people')).toContain('Across 18 steps')
+    expect(text('console-tile-people')).toContain('173 waiting')
+    expect(text('console-tile-people')).toContain('Across 19 steps')
     // Finding 887: GCs to call and others state no day, so the tile says which lines its oldest is among.
     expect(text('console-tile-people')).toContain('Of the lines that say how long, the oldest has waited')
 
@@ -144,8 +158,33 @@ describe('The Console', () => {
     expect(text('console-people-bill.gc_review')).toContain('GCs waiting on this week’s review')
     expect(text('console-people-bill.gc_review')).toContain('3 of 7 GCs certified this week.')
     expect(screen.getByTestId('console-people-bill.gc_review').querySelector('a')?.getAttribute('href')).toBe('/jobs?tab=stages&gcReview=1')
-    expect(text('console-band-bill-people')).toBe('4 waiting')
+    expect(text('console-band-bill-people')).toBe('6 waiting')
     expect(bill.fetchGcReviewWeekStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it('reads the held supply-house bills once, through Supply houses’ own reads and kernel', async () => {
+    await open()
+    await settled()
+    await waitFor(() => expect(text('console-people-bill.supply-count')).toBe('2'))
+    expect(text('console-people-bill.supply')).toContain('bills held for a person')
+    expect(text('console-people-bill.supply')).toContain('Of 3 supply-house bills on file.')
+    expect(screen.getByTestId('console-people-bill.supply').querySelector('a')?.getAttribute('href')).toBe('/materials?tab=supply-houses')
+    expect(bill.loadHeld).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves the held bills unread while the Bill band is folded, reads them once when it opens, and never again', async () => {
+    window.localStorage.setItem(CONSOLE_FOLDED_KEY, JSON.stringify(['bill']))
+    await open()
+    await settled()
+    expect(bill.fetchGcReviewWeekStatus).toHaveBeenCalledTimes(1)
+    expect(bill.loadHeld).not.toHaveBeenCalled()
+    const press = () => fireEvent.click(screen.getByTestId('console-band-bill'))
+    press()
+    await waitFor(() => expect(text('console-people-bill.supply-count')).toBe('2'))
+    press()
+    press()
+    await waitFor(() => expect(text('console-people-bill.supply-count')).toBe('2'))
+    expect(bill.loadHeld).toHaveBeenCalledTimes(1)
   })
 
   it('says the GC review could not be read when its status comes back with no counts', async () => {
@@ -219,7 +258,7 @@ describe('The Console', () => {
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('18 of the chain’s')
+    expect(text('console-read-here')).toContain('19 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })
@@ -229,7 +268,7 @@ describe('The Console', () => {
     await open()
     await settled(true, '1,246')
     expect(text('console-band-prospects-people')).toBe('1,304 waiting')
-    expect(text('console-tile-people')).toContain('1,371 waiting')
+    expect(text('console-tile-people')).toContain('1,373 waiting')
   })
 
   it('folds a band to its bar with its two totals, and the device remembers', async () => {
