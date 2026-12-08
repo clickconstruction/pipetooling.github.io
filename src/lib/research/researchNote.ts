@@ -2,7 +2,7 @@
  * Permits, the research note (punch list #464, step 4): a robot reads the first band before a person
  * does. For a permit in *We want it*, and in *Acceptable* once the first band is done, the note says
  * what the app already holds about the name on it: its permits of the last year, the plumbers on its
- * jobs, our bids with it and why the lost ones were lost, who to ask for and the lot. Each fact says
+ * jobs, our bids with it and why the lost ones were lost, how it pays, who to ask for and the lot. Each fact says
  * where it came from, and the note says what it could not find. The last band is never read.
  *
  * This is the pure half, and it runs twice: on the edge, where `permit-research` writes the note each
@@ -15,6 +15,7 @@
 import type { ParcelFacts } from '../../../supabase/functions/_shared/permitLookup'
 import type { LatLng } from '../jobTravelEstimate'
 import { val, plainSentence } from '../valuesInPlace'
+import { PAY_NOT_FOUND, PAY_SOURCE, payWords, type PayRead } from './howTheyPay'
 import { LOOKUP_FACT_LABELS, lookupValueWords, sourceWords, type BuilderLookup, type LookupStanding } from './builderLookups'
 import { contactLosses, lossWords, type LossTally } from './ourLosses'
 import { TIE_WORDS, plumbersUsed, plumbersUsedWords } from './plumbersUsed'
@@ -83,11 +84,11 @@ export function officePointOf(officeText: string | null | undefined, mapViewText
 
 // ---------- the note ----------
 
-export type NoteFactKey = 'builder' | 'plumbers' | 'us' | 'call' | 'lot'
+export type NoteFactKey = 'builder' | 'plumbers' | 'us' | 'pay' | 'call' | 'lot'
 
 /** The facts in the order the note lists them, each with its label. */
-export const NOTE_FACTS: readonly NoteFactKey[] = ['builder', 'plumbers', 'us', 'call', 'lot']
-export const NOTE_FACT_LABELS: Record<NoteFactKey, string> = { builder: 'The builder', plumbers: 'Who plumbs for them', us: 'Us and them', call: 'Who to call', lot: 'The lot' }
+export const NOTE_FACTS: readonly NoteFactKey[] = ['builder', 'plumbers', 'us', 'pay', 'call', 'lot']
+export const NOTE_FACT_LABELS: Record<NoteFactKey, string> = { builder: 'The builder', plumbers: 'Who plumbs for them', us: 'Us and them', pay: 'How they pay', call: 'Who to call', lot: 'The lot' }
 
 /** One fact: its words, with each value marked (`val`), and where it came from. */
 export type NoteFact = { key: NoteFactKey; words: string; source: string }
@@ -102,6 +103,8 @@ export type NoteInput = {
   history: ReadonlyMap<string, ContactHistory>
   /** Every name's lost bids by its key (`lossesByKey`). Left out, the note says the counts alone. */
   losses?: ReadonlyMap<string, LossTally>
+  /** The name's payers that have a pace of their own (`payRead`). Left out, the note says nothing of how they pay. */
+  pay?: PayRead | null
   /** The name's row on Builders, over every city. */
   builder: BuilderRow | null
   /** The name's permits of the last year, as its profile reads them. */
@@ -151,6 +154,11 @@ function usFact(input: NoteInput): { fact: NoteFact; short: string } {
   return { fact: { key: 'us', words: out.join(' '), source: record.onDeck ? 'our bids and the calling deck' : 'our bids' }, short: plainSentence(head) }
 }
 
+function payFact(read: PayRead | null | undefined): NoteFact | null {
+  const words = payWords(read)
+  return words == null ? null : { key: 'pay', words, source: PAY_SOURCE }
+}
+
 /** A looked-up fact a note may say: it stands, and nobody marked it wrong. */
 const says = (s: LookupStanding | null): s is LookupStanding => s != null && s.state !== 'wrong'
 
@@ -187,7 +195,8 @@ export const NOTE_LINE_HEAD = "The robot's read."
 
 /**
  * One permit's note. A fact the app does not hold is left off and named under *Could not find*, in the
- * order the facts are listed. Our bids are always said: no bid in two years is a fact too.
+ * order the facts are listed. Our bids are always said: no bid in two years is a fact too. How a name
+ * pays is said only from a payment of its own.
  */
 export function researchNote(input: NoteInput): ResearchNote {
   const facts: NoteFact[] = []
@@ -210,6 +219,11 @@ export function researchNote(input: NoteInput): ResearchNote {
     const us = usFact(input)
     facts.push(us.fact)
     short.push(us.short)
+    if (input.pay !== undefined) {
+      const pay = payFact(input.pay)
+      if (pay) facts.push(pay)
+      else couldNotFind.push(PAY_NOT_FOUND)
+    }
   }
 
   const call = callFact(input.lookup, input.todayYmd)

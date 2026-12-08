@@ -12,7 +12,7 @@ import { builderKeyOf, contactParts, nameKey } from '../../../supabase/functions
 import { shortDay } from './permitResearch'
 import { nameLikeness, nameWords } from './nameLikeness'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
-import type { Chip } from './bidSitePanel'
+import type { Chip } from './chipTypes'
 
 export type NameAnswer = 'works_for' | 'someone_else' | 'not_sure' | 'taken_back'
 export type AnswerScope = 'all' | 'this_permit'
