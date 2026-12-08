@@ -403,5 +403,5 @@ Made by the browser walker of run 26 on the live site, on a ZZ Test job, a ZZ Te
 
 ## Run 27: a full code's page says full as it opens
 
-A person who scanned a full code typed a name before the page said the code was full. The person's answer on 2026-12-07: the pick stands. Built as v2.9493: the first page's read carries `full`, and the page says so as it opens. The name box stays, with one line for someone mid-paper: *Type your name the same way to get back to your paper.* An ended code names nobody, as before. It owes one deploy of `signing-code-open` after its merge, and one look: a ZZ Test code at its limit, opened fresh, and opened again by a name that already started a paper.
+A person who scanned a full code typed a name before the page said the code was full. The person's answer on 2026-12-07: the pick stands. Built as v2.9493: the first page's read carries `full`, and the page says so as it opens. The name box stays, with one line for someone mid-paper: *Type your name the same way to get back to your paper.* An ended code names nobody, as before. `signing-code-open` was deployed after its merge (#11039, version 5 on prod, 2026-12-08 UTC). It owes one look: a ZZ Test code at its limit, opened fresh, and opened again by a name that already started a paper.
 

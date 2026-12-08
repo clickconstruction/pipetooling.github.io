@@ -2,6 +2,8 @@
 
 Jobs, Activity: a *removed from crew* line carries the time of the removal ([v2.9511](../recent-features/v2.9511.md), run 27's mend D1). One function replaced. No table, column, policy or trigger changes.
 
+**Applied** to prod by 2026-12-08: `node scripts/check-migration-drift.mjs` read 1,576 local files against 1,576 remote versions, fully applied, this version among them (run at 04:00 UTC in the docs pass after #11051).
+
 ## Why
 
 `jobs_ledger_team_members_to_activity()` writes both crew lines on a job's Activity: *added to crew* when a row is inserted and *removed from crew* when one is deleted ([`20260608010000_job_activity_events.sql`](../../supabase/migrations/20260608010000_job_activity_events.sql), guarded in `20260619120000_guard_activity_events_on_job_delete.sql`). It stamped both with `coalesce(r.created_at, now())`. On a delete `r` is the old row, and its `created_at` is the day the person was added. So a removal made today landed on the feed beside the add, days or months back.
