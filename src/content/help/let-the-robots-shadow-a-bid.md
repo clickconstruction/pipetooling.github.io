@@ -80,6 +80,8 @@ Each live bid says its robot in one line of words, under the bid's name. Nobody 
 
 Why can't you see the robot's number? The robot bids in secret and seals its price in an envelope. The envelope opens when you send. Close enough often enough earns it first drafts, the first pass at our bids.
 
+A row of chips over the board counts the bids in each state. **Not picked up** says how many bids no robot has. Press a chip to see only those bids. Press it again to see every bid.
+
 A sent or decided bid has no line. It wears a small robot mark beside its number, with a letter from A to X. Press the mark to read the grade.
 
 ## See where the robot is
