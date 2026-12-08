@@ -24,7 +24,7 @@ import {
   type CodePageFacts,
 } from './signingCodePage'
 
-const FACTS: CodePageFacts = { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: 'Acuerdo de confidencialidad', asksTitle: false }
+const FACTS: CodePageFacts = { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: 'Acuerdo de confidencialidad', asksTitle: false, full: false }
 const TOKEN = 'b'.repeat(64)
 
 describe('the page’s address', () => {
@@ -58,15 +58,20 @@ describe('the first read', () => {
   it('lands on the boxes with our company, who shows the code and the paper', () => {
     expect(codeLoad(200, { company: ' Sample Plumbing ', shown_by: 'Morgan  Hale', document_name: 'Site secrecy agreement', document_name_es: null })).toEqual({
       kind: 'facts',
-      facts: { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false },
+      facts: { company: 'Sample Plumbing', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false, full: false },
     })
+    // A code that has made every paper it may says so as the page opens (punch list #458).
+    expect(codePageFacts({ document_name: 'Vendor NDA', full: true })?.full).toBe(true)
+    expect(codePageFacts({ document_name: 'Vendor NDA', full: 'yes' })?.full).toBe(false)
+    expect(plainWordsFailures(CODE_PAGE_WORDS.en.fullBack)).toEqual([])
+    expect(CODE_PAGE_WORDS.en.fullBack).toBe('Type your name the same way to get back to your paper.')
     expect(codePageFacts({ document_name: 'Vendor NDA', asks_title: true })?.asksTitle).toBe(true)
     expect(codePageFacts({ document_name: 'Vendor NDA', asks_title: 'yes' })?.asksTitle).toBe(false)
   })
 
-  it('reads nothing but those four from the answer', () => {
+  it('reads nothing but those from the answer', () => {
     const facts = codePageFacts({ company: 'Sample Plumbing', shown_by: 'Morgan Hale', document_name: 'Vendor NDA', site_address: '118 Old Quarry Trl', job: 'J-1' })
-    expect(Object.keys(facts ?? {}).sort()).toEqual(['asksTitle', 'company', 'documentName', 'documentNameEs', 'shownBy'])
+    expect(Object.keys(facts ?? {}).sort()).toEqual(['asksTitle', 'company', 'documentName', 'documentNameEs', 'full', 'shownBy'])
   })
 
   it('lands on ended for a code that does not work, whatever the answer says', () => {
@@ -220,7 +225,7 @@ describe('a mark after its box is typed in (finding 737)', () => {
 })
 
 describe('the friendlier first page (the owner’s pick of 2026-12-01)', () => {
-  const FACTS = { company: 'Click Plumbing and Electrical', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false }
+  const FACTS = { company: 'Click Plumbing and Electrical', shownBy: 'Morgan Hale', documentName: 'Site secrecy agreement', documentNameEs: null, asksTitle: false, full: false }
 
   it('says who asked by first name, true of a code on a screen and of a printed one', async () => {
     const { codeAskedLine, firstNameOf } = await import('./signingCodePage')

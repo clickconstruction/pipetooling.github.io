@@ -12,8 +12,8 @@ import { withOfficePhoneWhenEnded } from '../_shared/officePhone.ts'
  * A signing code, opened by whoever scanned it (punch list #458, step 4). Public: the code's token is the only key,
  * and the page that calls it has no session.
  *
- *   - `GET ?token=<token>` answers the first page: `{ company, shown_by, document_name, document_name_es }`. It writes
- *     nothing.
+ *   - `GET ?token=<token>` answers the first page: `{ company, shown_by, document_name, document_name_es }`, with
+ *     `full: true` when the code has made every paper it may (punch list #458, v2.9493). It writes nothing.
  *   - `POST { token, name, title?, company?, email?, mobile?, public_origin? }` answers `{ ok, accept_url }`: the
  *     walk-up's own signing link, on the paper they started off this code or a new one.
  *

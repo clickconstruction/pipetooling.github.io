@@ -189,6 +189,21 @@ describe('a code that works', () => {
     expect(reads).toEqual([])
   })
 
+  it('says the code is full as the page opens, and keeps the name box for someone mid-paper (punch list #458)', async () => {
+    readReply = { status: 200, json: { ...FACTS, full: true } }
+    mount()
+    await screen.findByTestId('signing-code-form')
+    expect(screen.getByTestId('signing-code-full').textContent).toBe('This code has made every paper it can. Ask Morgan Hale for a new one. Type your name the same way to get back to your paper.')
+    expect(screen.getByLabelText('Your full name')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Read the paper' })).toBeTruthy()
+  })
+
+  it('draws no full line on a code with room', async () => {
+    mount()
+    await screen.findByTestId('signing-code-form')
+    expect(screen.queryByTestId('signing-code-full')).toBeNull()
+  })
+
   it('asks for a title when the paper prints one, and sends it', async () => {
     readReply = { status: 200, json: { ...FACTS, asks_title: true } }
     mount()

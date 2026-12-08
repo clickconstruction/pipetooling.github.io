@@ -377,6 +377,8 @@ describe('a walk-up types who they are', () => {
   })
 
   it('gets no paper off a code that has made every one it may', async () => {
+    // The first page says full as it opens (punch list #458), and names nothing more than a live code's page does.
+    expect((await readSigningCodeFacts(fakeAdmin(world((q) => (q.table === 'signing_codes' ? { data: code({ papers_made: 25 }) } : undefined))), deps(), TOKEN)).body).toMatchObject({ document_name: 'Site secrecy agreement', full: true })
     const admin = fakeAdmin(world((q) => (q.table === 'signing_codes' ? { data: code({ papers_made: 25 }) } : undefined)), seatAndPlace)
     expect(await open(admin)).toEqual({ status: 409, body: { code: 'full', error: SIGNING_CODE_WORDS.full } })
     expect(admin.calls).toEqual([])

@@ -68,6 +68,8 @@ export interface CodePageWords {
   full: string
   /** The same, naming who to ask, on a page that already names them (finding 1016). */
   fullNamed: (who: string) => string
+  /** Under the full line on a page that opens full: someone mid-paper still gets back to it (punch list #458). */
+  fullBack: string
   alreadySigned: string
   notReady: string
   slow: string
@@ -108,6 +110,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     box: { name: SIGNING_CODE_WORDS.name, reach: SIGNING_CODE_WORDS.reach, email: SIGNING_CODE_WORDS.email, mobile: SIGNING_CODE_WORDS.mobile, title: SIGNING_CODE_WORDS.title },
     full: SIGNING_CODE_WORDS.full,
     fullNamed: (who) => `This code has made every paper it can. Ask ${who} for a new one.`,
+    fullBack: 'Type your name the same way to get back to your paper.',
     alreadySigned: SIGNING_CODE_WORDS.alreadySigned,
     notReady: 'This paper cannot be signed right now. Tell the person who showed you the code.',
     slow: 'Too many tries. Wait a minute and try again.',
@@ -151,6 +154,7 @@ export const CODE_PAGE_WORDS: Record<CodeLang, CodePageWords> = {
     },
     full: 'Este código ya hizo todos los documentos que puede. Pida uno nuevo a la persona que se lo mostró.',
     fullNamed: (who) => `Este código ya hizo todos los documentos que puede. Pida uno nuevo a ${who}.`,
+    fullBack: 'Escriba su nombre de la misma manera para volver a su documento.',
     alreadySigned: 'Usted ya firmó este documento. No se necesita nada más de usted.',
     notReady: 'Este documento no se puede firmar ahora. Avísele a la persona que le mostró el código.',
     slow: 'Demasiados intentos. Espere un minuto y vuelva a intentar.',
@@ -193,6 +197,8 @@ export interface CodePageFacts {
   documentNameEs: string | null
   /** True when the paper prints the signer's title: the page then asks for one. */
   asksTitle: boolean
+  /** True when the code has made every paper it may (punch list #458): the page says so as it opens and keeps the name box. */
+  full: boolean
 }
 
 const word = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
@@ -202,7 +208,7 @@ export function codePageFacts(json: unknown): CodePageFacts | null {
   const bag = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>
   const documentName = word(bag.document_name)
   if (!documentName) return null
-  return { company: word(bag.company), shownBy: word(bag.shown_by) || null, documentName, documentNameEs: word(bag.document_name_es) || null, asksTitle: bag.asks_title === true }
+  return { company: word(bag.company), shownBy: word(bag.shown_by) || null, documentName, documentNameEs: word(bag.document_name_es) || null, asksTitle: bag.asks_title === true, full: bag.full === true }
 }
 
 /** The paper's name in the page's language: its Spanish name when the library keeps one. */
