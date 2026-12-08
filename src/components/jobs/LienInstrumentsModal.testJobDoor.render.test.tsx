@@ -70,6 +70,8 @@ describe('LienInstrumentsModal · a ZZ test job the Lien desk leaves out (findin
     const onOpenLienDesk = vi.fn()
     const el = await band(jobOf({ job_name: 'ZZ Test Tarrow Rd (HCP 4102)', customer_name: 'ZZ Test Rilvo' }), onOpenLienDesk)
     expect(el.querySelector('[data-lien-window-next-step-test-job]')?.textContent).toBe('This step is worked on the Lien desk. The desk leaves test jobs out.')
+    // Finding 1038: the sentence may shrink, so it wraps inside the box on a phone.
+    expect((el.querySelector('[data-lien-window-next-step-test-job]') as HTMLElement).style.flexShrink).toBe('1')
     expect(document.querySelector('[data-lien-window-next-step-button]')).toBeNull()
     expect([...document.querySelectorAll('button')].filter((b) => /Lien desk/.test(b.textContent ?? ''))).toEqual([])
     expect(onOpenLienDesk).not.toHaveBeenCalled()

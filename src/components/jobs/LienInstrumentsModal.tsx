@@ -1364,13 +1364,16 @@ export default function LienInstrumentsModal({
   const nextStep = timeline ? lienWindowNextStep(timeline.next, timeline.waitingOn, serveStageNow) : null
   const nextDoor = nextStep?.button?.door ?? null
   const nextPress = lienWindowNextPress(nextStep, Boolean(onOpenLienDesk))
+  // Finding 1038: a sentence in the press's place wraps inside the box. With `flexShrink: 0`, a press's own rule, it stayed on one
+  // line and ran off a phone's screen.
+  const NEXT_STEP_SENTENCE: CSSProperties = { flexShrink: 1, minWidth: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
   const nextStepButton =
     nextPress === 'office' && !isStagesOfficeRole(authRole) ? (
-      <span data-lien-window-next-step-office style={{ flexShrink: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+      <span data-lien-window-next-step-office style={NEXT_STEP_SENTENCE}>
         {LIEN_WINDOW_DESK_STEP_IS_THE_OFFICES}
       </span>
     ) : nextPress === 'office' && deskHidesJob ? (
-      <span data-lien-window-next-step-test-job style={{ flexShrink: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+      <span data-lien-window-next-step-test-job style={NEXT_STEP_SENTENCE}>
         {LIEN_WINDOW_DESK_HIDES_TEST_JOBS}
       </span>
     ) : nextStep?.button && nextDoor && nextPress === 'press' ? (
