@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback, Suspense, Fragment, type CSSProperties } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore, Suspense, Fragment, type CSSProperties } from 'react'
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { activeUsersQuery } from '../lib/people/fetchActiveUsers'
@@ -70,7 +70,7 @@ import { useDailyGoalsGate } from '../contexts/DailyGoalsGateContext'
 import { useAppActivityHeartbeat } from '../hooks/useAppActivityHeartbeat'
 import { useBidActivityBeat } from '../hooks/useBidActivityBeat'
 import { appActivityPageKey } from '../lib/appActivityPage'
-import { bidInFrontFromLocation, bidInFrontKey } from '../lib/bids/bidInFront'
+import { bidInFrontKey, bidInFrontOf, bidWindowInFront, subscribeBidWindowInFront } from '../lib/bids/bidInFront'
 import { hardReloadFromRoot } from '../lib/hardReload'
 import { ReloadingScreen } from './ReloadingScreen'
 import { askReloadOverWords } from '../lib/reloadOverWords'
@@ -203,7 +203,9 @@ export default function Layout() {
   const { theme, override: themeOverride, setOverride: setThemeOverride } = useTheme()
   useAppActivityHeartbeat(authUser?.id, appActivityPageKey(location.pathname, location.search))
   // The bids of the day (punch list #445): the bid in the Bids page's address, while the person is at work on it.
-  const bidInFront = bidInFrontFromLocation(location.pathname, location.search)
+  // A bid open in the Bid window on the Bid Board or Followup counts too (#469, call W1): the page reports it.
+  const bidWindowFront = useSyncExternalStore(subscribeBidWindowInFront, bidWindowInFront, bidWindowInFront)
+  const bidInFront = bidInFrontOf(location.pathname, location.search, bidWindowFront)
   useBidActivityBeat(authUser?.id, bidInFront, bidInFrontKey(bidInFront))
   // T5-08 (X16): alert dismissals follow the person — mirror saves to the server, seed this device at sign-in.
   useEffect(() => {

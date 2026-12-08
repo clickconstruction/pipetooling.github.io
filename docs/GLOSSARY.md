@@ -4600,6 +4600,7 @@ With a bid on the list the note is **Anything else?** and may stay empty, the pr
 A read that fails shows no list, and the sheet asks for the note as it always has.
 A **beat** is up to 60 seconds added to `user_bid_activity` for the bid in front, in a five-minute bucket, only while the person is at work on it.
 The **bid in front** is the bid in the Bids page's address (`/bids?tab=pricing&bidId=…`) on a visible tab, read by `bidInFrontFromLocation`.
+Since **v2.9490** a bid open in the Bid window on the Bid Board or Followup is in front too: the Bids page reports it (`setBidWindowInFront`) and `bidInFrontOf` reads the address first (punch list #469's call W1).
 **At work** is a press, a key or a scroll in the last five minutes, so a tab left in front on a second screen stops counting.
 The **kept list** is the list as the person left it at clock out, in `bid_day_entries`: each bid kept or taken off, read by the app or added by the person.
 A size on the list is rough and is never a figure to bill by.
