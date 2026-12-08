@@ -27,7 +27,7 @@ export function changeOrderGoogleDocCopyUrl(input: { serviceTypeName: string | n
 /** A saved change order as a document to copy: the same sections the customer signs, from the saved lines. */
 export function savedChangeOrderDoc(input: {
   row: { change_order_fields: unknown; line_items_snapshot?: unknown }
-  number: number
+  number: number | null
   customerName: string
   customerAddress: string
   projectLabel: string

@@ -423,6 +423,26 @@ describe('Estimates — the draft’s engine', () => {
     expect(screen.queryByRole('button', { name: 'Save draft' })).toBeNull()
     expect(window.sessionStorage.getItem('estimate_accept_url:e-1')).toBe('https://app.example/estimate/accept?t=fresh-token')
   })
+
+  it('draws This contract under a change order’s title, and its press brings the person to the box the final copy goes in', async () => {
+    renderAt('/estimates/101', [estimate({ doc_kind: 'change_order', title: 'ZZ change order' })])
+    const strip = await screen.findByTestId('co-contract-strip')
+    await within(strip).findByText('This change order names no bid, so its contract cannot be added up here.')
+    expect(within(strip).getByRole('button', { name: 'Copy & open Google Doc' })).toBeTruthy()
+    fireEvent.click(within(strip).getByRole('button', { name: 'Add the final copy’s link' }))
+    // The box is named Final copy when it had no name, and the cursor is in the link's box.
+    expect(await screen.findByDisplayValue('Final copy')).toBeTruthy()
+    expect(document.activeElement?.id).toBe('estimate-supporting-document-url')
+    expect(screen.getByText('Final copy or supporting document (Optional)')).toBeTruthy()
+  })
+
+  it('draws no This contract strip on an estimate', async () => {
+    renderAt('/estimates/101', [estimate()])
+    await screen.findByRole('button', { name: 'Send to customer' })
+    await settle()
+    expect(screen.queryByTestId('co-contract-strip')).toBeNull()
+    expect(screen.getByText('Supporting document (Optional)')).toBeTruthy()
+  })
 })
 
 describe('Estimates — a save keeps the page up', () => {
