@@ -16,7 +16,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55999}"
 NAME="pgtest-crew-removed-time"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_crew_removed_time.sql)"
+WRITES="$(ls supabase/migrations/*_crew_removed_carries_its_time.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
