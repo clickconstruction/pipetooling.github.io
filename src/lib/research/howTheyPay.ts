@@ -8,7 +8,8 @@
  *   newest tie first.
  * - **Only a payer's own pace is a fact about them.** The Collect desk borrows a pace for a payer with
  *   no payment (`paceFor`: the GC pace, the segment's, the company's). The note does not: a name with
- *   no payment of its own is named under *Could not find*.
+ *   no payment of its own is named under *Could not find*, and only when we know the name: it is a
+ *   customer of ours, or we have a bid with it. A name we never dealt with says nothing of how it pays.
  * - **How all our payers pay** is said beside it, so the days can be read against something.
  *
  * Runs twice, as the note does: on the edge, where `permit-research` makes the reads, and in the
@@ -22,8 +23,12 @@ import type { NameAnswerRow } from './nameAnswers'
 /** One payer behind a name: a customer of the name itself, or one a person tied it to. */
 export type NamePayer = { name: string; sameName: boolean; days: number; payments: number }
 
-/** What the note reads *How they pay* from: the name's payers that have a pace of their own, and how all our payers pay. */
-export type PayRead = { payers: NamePayer[]; everyone: PaySpeedStat | null }
+/**
+ * What the note reads *How they pay* from: the name's payers that have a pace of their own, how all our
+ * payers pay, and whether the name is a customer of ours at all, by its own name or by a tie. A note
+ * kept before v2.9542 has no `customer`.
+ */
+export type PayRead = { payers: NamePayer[]; everyone: PaySpeedStat | null; customer?: boolean }
 
 /** How many payers a note names. */
 export const PAYERS_SAID = 2
@@ -59,7 +64,7 @@ export function payRead(keys: readonly string[], book: Pick<AnswerBook, 'groups'
     const pace = ownPace(group, paySpeeds)
     if (pace) payers.push({ name: group.name, sameName, days: pace.medianDays, payments: pace.samples })
   }
-  return { payers, everyone: paySpeeds?.company && paySpeeds.company.samples > 0 ? paySpeeds.company : null }
+  return { payers, everyone: paySpeeds?.company && paySpeeds.company.samples > 0 ? paySpeeds.company : null, customer: groups.length > 0 }
 }
 
 const days = (n: number): string => (n === 1 ? 'day' : 'days')
