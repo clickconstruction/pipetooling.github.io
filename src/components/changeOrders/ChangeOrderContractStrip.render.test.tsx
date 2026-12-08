@@ -144,6 +144,14 @@ describe('ChangeOrderContractStrip', () => {
     expect(within(band).getByRole('button', { name: 'Put on job JP2231' })).toBeTruthy()
   })
 
+  it('draws a billed change order’s standing as a quiet line with the door to its bill, and no amber band', () => {
+    renderStrip({ standing: { words: 'Billed on bill 2.', press: <button type="button">Open bill 2</button> } })
+    const line = screen.getByTestId('co-contract-standing')
+    expect(line.textContent).toContain('Billed on bill 2.')
+    expect(within(line).getByRole('button', { name: 'Open bill 2' })).toBeTruthy()
+    expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
+  })
+
   it('draws the no-bid press beside the words that say it names none, and never on a change order with a bid', () => {
     renderStrip({ hasBid: false, doors: [], list: null, chips: [], noBidPress: <button type="button">Put it on a bid</button> })
     expect(within(screen.getByTestId('co-contract-doors')).getByRole('button', { name: 'Put it on a bid' })).toBeTruthy()
