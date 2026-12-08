@@ -63,6 +63,8 @@ describe('LienInstrumentsModal · a role the Lien desk does not let in (finding 
       return el!
     })
     expect(band.querySelector('[data-lien-window-next-step-office]')?.textContent).toBe('The office does this step on the Lien desk.')
+    // Finding 1038: the sentence may shrink, so it wraps inside the box on a phone.
+    expect((band.querySelector('[data-lien-window-next-step-office]') as HTMLElement).style.flexShrink).toBe('1')
     expect(document.querySelector('[data-lien-window-next-step-button]')).toBeNull()
     // No other door of the window goes to the desk either.
     expect([...document.querySelectorAll('button')].filter((b) => /Lien desk/.test(b.textContent ?? ''))).toEqual([])
