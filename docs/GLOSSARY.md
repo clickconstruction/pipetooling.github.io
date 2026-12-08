@@ -6149,6 +6149,8 @@ A bid no robot has is never blank: it says that the next round picks it up, or t
 The bar's five parts are Plans, Counts, Takeoff, Pricing and The number, read from the `robot_progress()` row's stamps (`read_at`, `fixtures_at`, `counted_at`, `priced_at`, `locked_at`).
 What waits on her is said first and in amber: on a bid set *Beside me*, fixtures found and not yet checked read *Waits on you*, with the press *Check them to see them*.
 Her finished check is `bid_fixture_pulls.checked_at`, read for the bids set Beside me alone (`useRobotFixturesChecked`).
+Since v2.9552 the same question puts one line on the Dashboard's **Needs you** for the bid's own estimator (`robotFixturesWaiting` over `useRobotFixturesWaiting`, source `robotFixturesWait`, key `robot-fixtures-wait`), whose press opens the bid on Counts.
+The shut side of a check carries three sentences and the guide's link until her first check is done (`useRobotFirstCheckDone`, `bid_fixture_pulls.check_opened_by`).
 A press on the words opens what the mark opened (`robotLineOpens`): the status sheet, the needs sheet, the comparison, or the sheet of a bid left to her.
 The line takes the place of the ring of seven and its key on the Bid Board, the owner's answer of 2026-12-01.
 Chips over the board count the bids in each of the line's six states and narrow the board to one (`RobotLineChips`, `robotLineGroupCounts`): *Not picked up*, *Robot working*, *Waits on you*, *Done*, *Blind*, *Left to you*.

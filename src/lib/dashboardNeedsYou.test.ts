@@ -1613,6 +1613,19 @@ describe('robot-asleep and robot-blocked (v2.5734, punch list #142)', () => {
     expect(two.title).toBe('The robot is blocked on 2 bids')
     expect(buildNeedsYouItems(inputs({ robotBlockedEnabled: true, robotBlocked: { count: 0, first: null } })).some((i) => i.key === 'robot-blocked')).toBe(false)
   })
+  it('the robot’s fixtures that wait on her check: one bid names it, several count them, Counts is the door', () => {
+    const first = { bidId: 'b-9001', bidNumber: '9001', project: 'ZZ Test Ridgeway medical office', found: 8, foundAt: '2026-12-08T15:14:00Z' }
+    const one = buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: true, robotFixturesWait: { count: 1, first } })).find((i) => i.key === 'robot-fixtures-wait')!
+    expect(one.title).toBe('The robot found 8 fixtures on ZZ Test Ridgeway medical office')
+    expect(one.detail).toBe('Check them to see them. About 3 minutes.')
+    expect(one.actionLabel).toBe('Check them')
+    expect(one.figure).toBe('1')
+    expect(one.severity).toBe('amber')
+    const two = buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: true, robotFixturesWait: { count: 2, first } })).find((i) => i.key === 'robot-fixtures-wait')!
+    expect(two.title).toBe('The robot found fixtures on 2 bids')
+    expect(buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: true, robotFixturesWait: null })).some((i) => i.key === 'robot-fixtures-wait')).toBe(false)
+    expect(buildNeedsYouItems(inputs({ robotFixturesWaitEnabled: false, robotFixturesWait: { count: 1, first } })).some((i) => i.key === 'robot-fixtures-wait')).toBe(false)
+  })
 })
 
 describe('robot-answered (v2.5737, punch list #142)', () => {
