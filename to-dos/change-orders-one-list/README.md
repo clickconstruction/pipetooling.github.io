@@ -102,13 +102,28 @@ The owner took all eight picks on 2026-12-08, in the words *Take all eight*. Eac
 7. **The Bids form: keep it long, or make it a starter?** *Pick: keep it.* It gained cost lines, days and terms two releases ago (v2.9502, v2.9503). Cost: none. A later card can ask whether the draft should be kept on the database from the first keystroke.
 8. **A punch-list card?** *Pick: yes, one card with this proposal and the mock-up, one docs PR.* This card is it.
 
+## The Google Doc copy stays
+
+Asked by the owner on 2026-12-08, after the picks:
+
+> Oftentimes when in bids, we will want to be able to export to Google Docs to make the final copy of the change order just perfect to our exact letter and spacing.
+
+**Decided: nothing in this train takes it away.** The Bids form keeps **Copy** and **Copy & open Google Doc** exactly as they are (`BidChangeOrderTab.tsx`, the document from `buildChangeOrderHtml`, the template picked by the bid's service type). The mock-up draws both presses on the proposed screen.
+
+**What is thin today, and the pick for it (the owner's word on these two is not in yet):**
+
+- The copy is offered only while the words are in the form. **Create draft** empties the form, and the draft's page in Estimates has no Google Doc press. So a change order that is already a draft, sent or signed cannot be copied out again. *Pick: every row of the list, and the change order's page in Estimates, offer the same **Copy & open Google Doc**, built from the saved change order.* Estimates already holds a builder with the same layout (`buildEstimateChangeOrderDocHtml`, `src/lib/estimateChangeOrder.ts`). Cost: part of PRs 1 and 2, nothing on prod.
+- The finished Google Doc lives only in Drive. Nothing on the change order points at it. *Pick: the link to the final copy is kept on the change order, in the attached-document field the estimate page already has (`customer_attachment_url`, `EstimateSupportingDocumentFieldset.tsx`), and the row shows **Final copy** as a door.* Cost: one press in PR 2, nothing on prod.
+
+One rule either way: **the app's lines are the money of record.** The Google Doc is the letter. A figure changed in the Doc and not in the app is not what the customer signs on the accept page, so the row's copy is always built from the saved lines.
+
 ## The train
 
 Small PRs, each one screen. *Owes on prod* is what a person must run after the merge.
 
 | # | What | Owes on prod |
 |---|---|---|
-| 1 | The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form | nothing |
+| 1 | The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
 | 2 | **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum | nothing |
 | 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
 | 4 | **The job window:** the money line and the Change orders fold | nothing |
