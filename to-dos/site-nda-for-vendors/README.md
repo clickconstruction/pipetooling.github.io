@@ -280,6 +280,7 @@ The owner answered on 2026-12-07: build the picks.
    The drawing shows the press **Copy a link** on the site's line, the link itself, and what each reader sees: one who may read the site, one signed in who may not, one not signed in, and a site under a secrecy paper.
    Nine calls are left open on it, each with a pick, and none is answered.
    Nothing of it is built until a word by name.
+   The person answered the nine calls on 2026-12-07 with *Picks stand*, and the table and its two functions are written as v2.9516 (`20261208011100_site_links`), with the press to follow.
 2. **A site with no paper says so.** Built in v2.9426 (#10956): *No paper is on file for this site.* with **Clear the site**.
 
 Both owe one look on the live build.

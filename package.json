@@ -230,6 +230,7 @@
     "test:pg:permit-policies": "bash scripts/pgtest-permit-policies.sh",
     "test:pg:builder-name-answers": "bash scripts/pgtest-builder-name-answers.sh",
     "test:pg:crew-removed-time": "bash scripts/pgtest-crew-removed-time.sh",
+    "test:pg:site-links": "bash scripts/pgtest-site-links.sh",
     "test:pg:permit-name-contacts": "bash scripts/pgtest-permit-name-contacts.sh",
     "test:pg:permit-hint-decks": "bash scripts/pgtest-permit-hint-decks.sh",
     "test:pg:bid-site-permits": "bash scripts/pgtest-bid-site-permits.sh",
