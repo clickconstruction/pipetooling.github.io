@@ -2,7 +2,7 @@
 title: write a change order and send it for signature
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc
+keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, put on job, put it on a bid
 order: 87
 ---
 1. On **Estimates**, press {{button:outline|New change order}} and pick the customer.
@@ -62,6 +62,10 @@ Every change order on the contract is a chip under the sum. The chip that reads 
 
 A change order that names no bid says so. Its strip shows no sum.
 
+Press {{button:outline|Put it on a bid}} to give it one. Type part of the bid's name or number. Pick the bid, then confirm with {{button:blue|Put on this bid}}. The change order joins that bid's list.
+
+You can do this on a draft or on a signed change order. A sent one can take a bid once the customer signs it.
+
 :::example The strip on the third change order of a contract
 Bid **BP412 Cedar Hollow Bldg C** · Job **JP2231** · Site **Cedar Hollow Phase 2** · {{chip:green|CO 1 · On the job}} {{chip:gray|CO 3 · this one}}
 :::
@@ -82,7 +86,13 @@ The customer sees that link with the change order. Every list of the contract's 
 
 ## After the customer signs
 
-An accepted change order's money needs to land on a job. On the accepted row or the detail page, you tap {{button:outline|Apply to job}}:
+An accepted change order's money needs to land on a job.
+
+When its bid has one job, the **This contract** strip reads *Signed and not on JP2231 yet*. Press {{button:blue|Put on job JP2231}}. A window says how many lines join the job and what the job price moves by. Confirm, and the change order is on that job. You search for nothing.
+
+When the bid has no job yet, or has several, the strip's press reads {{button:blue|Put on job}}. It opens the window below.
+
+A change order with no bid has no such press. On the accepted row or the detail page, you tap {{button:outline|Apply to job}}:
 
 - **Add to an existing job**: the usual case. You search for the job. Any job the search finds will do. It does not have to be a job you made. The preview shows exactly what will happen. The preview shows how many lines join the job's Specific Work. The preview also shows the job total before → after, moved by the **net change**. Credits subtract. You tap **Apply to job** and the job's activity feed gets a note. The note reads *"Change order #52 applied: +$2,450.00 — …"*, so the office sees the change in Pipeline and Job Detail.
 - **Create a new job**: for change-order work you want billed on its own job number. This choice works exactly like creating a job from an estimate. The lines carry over as Specific Work.

@@ -740,6 +740,17 @@ describe('Estimates — an accepted estimate', () => {
     expect(screen.queryByTestId('estimate-resend-link-panel')).toBeNull()
   })
 
+  it('a signed change order on no job says so under This contract, and its Put on job opens the Create job window', async () => {
+    renderAt('/estimates/103', [acceptedRow({ doc_kind: 'change_order', title: 'ZZ change order' })])
+    const band = await screen.findByTestId('co-contract-needs-you')
+    expect(band.textContent).toContain('Signed and not on a job yet.')
+    // A signed change order with no bid can still take one.
+    expect(within(screen.getByTestId('co-contract-strip')).getByRole('button', { name: 'Put it on a bid' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(within(band).getByRole('button', { name: 'Put on job' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
   it('Unlink job asks first, then clears the link on an accepted row only', async () => {
     renderAt('/estimates/103', [acceptedRow({ job_ledger_id: 'job-9', jobs_ledger: { hcp_number: 'ZZ-900' } })])
     const unlink = await screen.findByRole('button', { name: 'Remove job link from this estimate' })

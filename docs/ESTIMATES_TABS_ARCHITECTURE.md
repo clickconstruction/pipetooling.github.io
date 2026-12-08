@@ -124,7 +124,7 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 - **`EstimateChangeOrderFields`** — what is changing, why, the impact on schedule, the response-by day.
 - **`EstimateDraftLineItems`** — the note a bridged change order carries, the heading with the recent picks, the catalog window's mount, the guided added-work and credit presses, the rows, the toolbar, the total.
 - **`EstimateSupportingDocumentFieldset`** — the label, the link, Check link with its answer handed in. On a change order it reads *Final copy or supporting document* and its link's box carries an id the strip's **Add the final copy's link** brings the person to.
-- **`EstimateChangeOrderContract`** — the *This contract* strip of a change order, on a draft and after: the doors to the bid, the job and the site, the contract's sum read now, the other change orders as chips, and **Copy & open Google Doc** (punch list #491).
+- **`EstimateChangeOrderContract`** — the *This contract* strip of a change order, on a draft and after: the doors to the bid, the job and the site, the contract's sum read now, the other change orders as chips, **Copy & open Google Doc**, **Put on job** in one press on a signed change order whose bid has one job, and **Put it on a bid** on one that names no bid (punch list #491).
 - **`EstimateDeliverySection`** — who is told on acceptance, the project, the notes; the people and the projects are handed in.
 - **Still inline** (1204–1641): the customer view, the title editor, the For and Expires slots of `AcceptHeaderBrandPicker`, the attachment preview card, Terms, the button row (Save draft · autosave status · Send · Publish to bid room · Delete draft).
 

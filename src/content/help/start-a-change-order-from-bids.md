@@ -25,7 +25,7 @@ Each row has one press, and it is the next step.
 
 - {{button:blue|Finish and send}} opens a draft in Estimates. You send it from there.
 - {{button:outline|Remind}} emails the customer the same letter and the same link again.
-- {{button:blue|Put on job}} opens the signed change order with its Create job window up.
+- {{button:blue|Put on job JP2231}} puts a signed change order on the bid's job. A window first says what the job price moves by. A bid with no job, or with several, shows **Put on job**. That press opens the change order's page.
 - {{button:outline|Write it again}} puts the words of a declined change order back in the form. You price it again.
 - {{button:blue|Keep writing}} opens a form you started on this device.
 

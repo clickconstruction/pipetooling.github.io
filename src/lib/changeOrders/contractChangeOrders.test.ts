@@ -241,3 +241,22 @@ describe('changeOrderStatusSteps', () => {
     expect(plainSentence(first?.detail ?? '')).toBe('Kept on this device. It is not saved to the app yet. · not sent yet')
   })
 })
+
+describe('the one job a signed change order goes on', () => {
+  const SIGNED_OFF_JOB = row({ id: 's', estimate_number: 340, status: 'customer_accepted', total_cents: 50000, acceptor_consented_at: '2026-12-03T15:00:00Z', acceptor_printed_name: 'Marla Quist' })
+
+  it('is named on the signed row and in its status step, and on no other row', () => {
+    const list = contractChangeOrders({ bid: BID, rows: [SIGNED_OFF_JOB, ON_JOB, row({ id: 'dr', estimate_number: 341 })], jobWords: 'JP2231', now: NOW })
+    const signed = list.lines.find((l) => l.key === 's')!
+    expect(signed.jobWords).toBe('JP2231')
+    expect(plainSentence(signed.detail)).toContain('not on JP2231 yet')
+    expect(plainSentence(changeOrderStatusSteps(signed)[2]!.detail)).toContain('not on JP2231 yet, so no bill can carry it')
+    expect(list.lines.filter((l) => l.key !== 's').map((l) => l.jobWords)).toEqual([null, null])
+  })
+
+  it('reads as the job when the bid has no one job', () => {
+    const list = contractChangeOrders({ bid: BID, rows: [SIGNED_OFF_JOB], now: NOW })
+    expect(list.lines[0]!.jobWords).toBeNull()
+    expect(plainSentence(list.lines[0]!.detail)).toContain('not on the job yet')
+  })
+})
