@@ -80,6 +80,28 @@
   .fold { padding:8px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); }
   .paper { font-size:11.5px; font-weight:700; color:var(--link); margin-left:6px; white-space:nowrap; }
 
+  /* The status window: a press on a row's path opens it. */
+  .scrim { background:rgba(17,24,39,.5); padding:22px; }
+  .phone .scrim { padding:70px 0 0; }
+  .win { background:var(--surface); border:1px solid var(--border-strong); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.3); overflow:hidden; }
+  .phone .win { border-radius:18px 18px 0 0; border-width:1px 0 0; }
+  .win .head { display:flex; gap:10px; align-items:flex-start; padding:12px 14px 8px; }
+  .win .head > div > b { display:block; font-size:16px; color:var(--strong); } .win .head span b { color:var(--strong); } .win .head span { font-size:12.5px; color:var(--muted); }
+  .win .head .x { margin-left:auto; font-size:18px; color:var(--muted); line-height:1; }
+  .big { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; padding:4px 14px 12px; font-size:11.5px; color:var(--muted); text-align:center; }
+  .big i { display:block; height:8px; border-radius:4px; background:var(--track); margin-bottom:4px; }
+  .big .f i { background:var(--green); } .big .ours i { background:var(--amber-line); } .big .theirs i { background:var(--link); } .big .dead i { background:var(--red); }
+  .big .f, .big .ours, .big .theirs, .big .dead { color:var(--strong); font-weight:700; }
+  .step { display:grid; grid-template-columns:20px minmax(0,1fr) auto; gap:2px 10px; align-items:start; padding:10px 14px; border-top:1px solid var(--border); }
+  .step .dot { width:16px; height:16px; margin-top:2px; border-radius:50%; border:2px solid var(--track); font-size:10px; line-height:12px; text-align:center; color:#fff; font-weight:700; }
+  .step.f .dot { background:var(--green); border-color:var(--green); } .step.theirs .dot { background:var(--link); border-color:var(--link); }
+  .step.ours .dot { background:var(--amber-line); border-color:var(--amber-line); } .step.dead .dot { background:var(--red); border-color:var(--red); }
+  .step .h { font-weight:700; color:var(--strong); } .step .d { display:block; font-size:12.5px; color:var(--muted); font-weight:400; } .step .d b { color:var(--strong); }
+  .step.todo .h { color:var(--muted); font-weight:600; }
+  .step.theirs, .step.ours { background:var(--subtle); }
+  .step .act { text-align:right; display:flex; flex-direction:column; gap:5px; align-items:flex-end; }
+  .foot { display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px 14px; border-top:1px solid var(--border); background:var(--subtle); }
+
   .flow { display:grid; grid-template-columns:190px minmax(0,680px); gap:10px 16px; align-items:center; margin-top:12px; }
   .flow .cap { font-weight:700; font-size:14px; } .flow .cap span { display:block; font-weight:400; color:#6b7280; font-size:12.5px; }
   .flow .app .sect { margin:0; border:0; border-radius:0; }
@@ -170,7 +192,22 @@
   <div class="app"><div class="sect"><div class="co"><span class="what"><span class="t"><span class="n">CO 3</span>Reroute 4-inch main at the footing</span><span class="s"><span class="trk"><i class="f"></i><i class="dead"></i><i></i><i></i><i></i></span><b class="dead">Declined</b> Dec 9 · “Too much for a reroute”</span></span><span class="net m">+$11,875<i>.00</i></span><span class="next"><span class="press quiet">Write it again</span></span></div></div></div>
 </div>
 
-<h2 class="sec">3. The Development page's card, second pass</h2>
+<h2 class="sec">3. Press the path: the status window</h2>
+<p class="lead">Yes. A press on the five bars opens this window, in every place the row is drawn. It says what happened at each step, with its date and its person, and what the next step will do. The step it stands on carries the same one press as the row. The row's name still opens the whole change order.</p>
+<div class="strip">
+  <figure class="wide"><figcaption>Sent, the customer's move <span>The steps ahead say what each will do, in grey.</span></figcaption><div class="app" id="win-sent"><div class="scrim"><div class="win"><div class="head"><div><b>CO 3 · Reroute 4-inch main at the footing</b><span>JP-2231 Bldg C · <b class="m">+$11,875<i>.00</i></b> · +5 days</span></div><span class="x">×</span></div><div class="big"><span class="f"><i></i>Written</span><span class="theirs"><i></i>Sent</span><span class=""><i></i>Signed</span><span class=""><i></i>On the job</span><span class=""><i></i>Billed</span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Written</span><span class="d"><b>Dec 1</b> by <b>Theo Marsh</b> · from Bids → Change Order · Est. 318</span></span><span class="act"></span></div><div class="step theirs"><span class="dot"></span><span><span class="h">Sent · waiting on the customer</span><span class="d"><b>Dec 1</b> to <b>Marla Quist</b> · opened <b>twice</b>, last on <b>Dec 6</b> · respond by <b>Dec 15</b></span></span><span class="act"><span class="press go">Remind</span><span class="press quiet">Record a decline</span></span></div><div class="step todo"><span class="dot"></span><span><span class="h">Signed</span><span class="d">When they sign, this window asks you to put it on <b>JP-2231</b>.</span></span><span class="act"></span></div><div class="step todo"><span class="dot"></span><span><span class="h">On the job</span><span class="d">Adds its lines to the job. The contract goes from <b>$190,740.00</b> to <b>$202,615.00</b>.</span></span><span class="act"></span></div><div class="step todo"><span class="dot"></span><span><span class="h">Billed</span><span class="d">Names the bill it goes on.</span></span><span class="act"></span></div><div class="foot"><span class="door">Open the change order ›</span><span class="door">▤ Final copy ›</span><span class="door">Copy &amp; open Google Doc</span></div></div></div></div>
+    <ul class="why good">
+      <li>The press target is the row's whole second line, bars and words, not the bars alone. Five bars 6 pixels tall are too small for a thumb.</li>
+      <li>The window never leaves the page you are on. The three doors at the foot are how you go further.</li>
+    </ul></figure>
+  <figure class="wide"><figcaption>Signed, your move <span>The press names the act and the job.</span></figcaption><div class="app"><div class="scrim"><div class="win"><div class="head"><div><b>CO 2 · Lav faucets to the owner's pick</b><span>JP-2229 Bldg A · <b class="m">+$4,650<i>.00</i></b></span></div><span class="x">×</span></div><div class="big"><span class="f"><i></i>Written</span><span class="f"><i></i>Sent</span><span class="ours"><i></i>Signed</span><span class=""><i></i>On the job</span><span class=""><i></i>Billed</span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Written</span><span class="d"><b>Nov 28</b> by <b>Theo Marsh</b> · from the field's Make change order</span></span><span class="act"></span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Sent</span><span class="d"><b>Nov 29</b> to <b>Marla Quist</b> · opened <b>once</b></span></span><span class="act"></span></div><div class="step ours"><span class="dot"></span><span><span class="h">Signed · needs you</span><span class="d"><b>Dec 3</b> by <b>Marla Quist</b>, typed signature · not on the job yet, so no bill can carry it</span></span><span class="act"><span class="press go">Put on job JP-2229</span></span></div><div class="step todo"><span class="dot"></span><span><span class="h">On the job</span><span class="d">Adds its lines to the job. The contract goes from <b>$96,150.00</b> to <b>$100,800.00</b>.</span></span><span class="act"></span></div><div class="step todo"><span class="dot"></span><span><span class="h">Billed</span><span class="d">Names the bill it goes on.</span></span><span class="act"></span></div><div class="foot"><span class="door">Open the change order ›</span><span class="door">▤ Final copy ›</span><span class="door">Copy &amp; open Google Doc</span></div></div></div></div></figure>
+</div>
+<div class="strip">
+  <figure class="wide"><figcaption>Declined <span>The path stops, so the steps after it are not drawn.</span></figcaption><div class="app"><div class="scrim"><div class="win"><div class="head"><div><b>CO 2 · Upgrade to tankless heaters</b><span>JP-2231 Bldg C · <b class="m">+$9,300<i>.00</i></b></span></div><span class="x">×</span></div><div class="big"><span class="f"><i></i>Written</span><span class="dead"><i></i>Declined</span><span class=""><i></i>Signed</span><span class=""><i></i>On the job</span><span class=""><i></i>Billed</span></div><div class="step f"><span class="dot">✓</span><span><span class="h">Written</span><span class="d"><b>Nov 14</b> by <b>Theo Marsh</b> · from Bids → Change Order · Est. 309</span></span><span class="act"></span></div><div class="step dead"><span class="dot">✕</span><span><span class="h">Declined</span><span class="d">Sent <b>Nov 14</b> · declined <b>Nov 20</b> by <b>Marla Quist</b> · “Owner keeps the tanks”</span></span><span class="act"><span class="press">Write it again</span></span></div><div class="foot"><span class="door">Open the change order ›</span><span class="door">▤ Final copy ›</span><span class="door">Copy &amp; open Google Doc</span></div></div></div></div></figure>
+  <figure><figcaption>At a phone's width <span>The same window as a sheet from the bottom.</span></figcaption><div class="app phone" data-clone="win-sent"></div></figure>
+</div>
+
+<h2 class="sec">4. The Development page's card, second pass</h2>
 <div class="strip">
   <figure class="wide">
     <figcaption>At desk width <span>Across a site the job leads the row, and what needs you leads the card.</span></figcaption>
@@ -201,10 +238,11 @@
   <figure><figcaption>At a phone's width</figcaption><div class="app phone" data-clone="site2"></div></figure>
 </div>
 
-<h2 class="sec">4. In the dark theme</h2>
+<h2 class="sec">5. In the dark theme</h2>
 <div class="strip dark">
   <figure class="wide"><figcaption>Bids · second pass</figcaption><div class="app" data-clone="bids2"></div></figure>
   <figure><figcaption>Development · second pass, phone</figcaption><div class="app phone" data-clone="site2"></div></figure>
+  <figure><figcaption>The status window, phone</figcaption><div class="app phone" data-clone="win-sent"></div></figure>
 </div>
 
 <script>
