@@ -198,7 +198,7 @@ export const NOTE_LINE_HEAD = "The robot's read."
 /**
  * One permit's note. A fact the app does not hold is left off and named under *Could not find*, in the
  * order the facts are listed. Our bids are always said: no bid in two years is a fact too. How a name
- * pays is said only from a payment of its own.
+ * pays is said only from a payment of its own, and missed only for a name we have dealt with.
  */
 export function researchNote(input: NoteInput): ResearchNote {
   const facts: NoteFact[] = []
@@ -224,7 +224,8 @@ export function researchNote(input: NoteInput): ResearchNote {
     if (input.pay !== undefined) {
       const pay = payFact(input.pay)
       if (pay) facts.push(pay)
-      else couldNotFind.push(PAY_NOT_FOUND)
+      // A name we never dealt with has no pace to miss: say it only for a customer of ours, or a name we have bid with.
+      else if (input.pay?.customer === true || contactRecord(input.card.row.contact, input.history).bids > 0) couldNotFind.push(PAY_NOT_FOUND)
     }
   }
 
