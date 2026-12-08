@@ -27,6 +27,9 @@ READER="supabase/migrations/20261009060000_list_bid_history.sql"
 CELLS="supabase/migrations/20261009090000_latest_bid_cell_history.sql"
 PUTBACK="supabase/migrations/20261009110000_put_back_bid_change.sql"
 REMOVED="supabase/migrations/20261010017000_bid_removed_rows.sql"
+# Finding 1031 (v2.9504): the app's own tags with open-setup. It redefines bid_changes_app_actions(), which
+# UNMATCHED's re-run puts back to its four, so it is re-run last.
+OPENSETUP="supabase/migrations/20261208002400_bid_changes_open_setup.sql"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -44,7 +47,7 @@ psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql
 
 pgtest_migrate
 # A second run of each must change nothing (and the triggers file must take no lock doing so).
-for f in "$LEDGER" "$TRIGGERS" "$TAG" "$TEXTS" "$UNMATCHED" "$READER" "$CELLS" "$PUTBACK" "$REMOVED"; do
+for f in "$LEDGER" "$TRIGGERS" "$TAG" "$TEXTS" "$UNMATCHED" "$READER" "$CELLS" "$PUTBACK" "$REMOVED" "$OPENSETUP"; do
   psql_as postgres -f - < "$f" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $f"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 done
 out="$(psql_as postgres -f - < supabase/tests/bid_changes/20_scenario.sql 2>&1 || true)"
