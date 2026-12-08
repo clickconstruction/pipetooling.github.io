@@ -5,23 +5,36 @@
  * box is for is said in small words under the label.
  */
 import type { CSSProperties } from 'react'
+import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
+import { stepsStack } from '../../lib/contracts/signingCodePage'
 
-const row: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.4rem' }
+/** Three columns of one width, and none narrower than its own word: a long word takes its room from its neighbours. */
+const row: CSSProperties = { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(max-content, 1fr))', gap: '0.4rem' }
+/** The row on a narrow phone: three columns of one width, each number over its word. */
+const rowStacked: CSSProperties = { ...row, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }
 const step: CSSProperties = { display: 'flex', alignItems: 'center', gap: '0.4rem', minWidth: 0, padding: '0.4rem 0.5rem', border: '1px solid var(--border)', borderRadius: 8, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)', background: 'var(--surface)' }
 const stepLit: CSSProperties = { ...step, border: '1px solid #2563eb', color: 'var(--text-strong)' }
+const stacked: CSSProperties = { flexDirection: 'column', gap: '0.2rem', padding: '0.4rem 0.25rem' }
 const dot: CSSProperties = { flex: '0 0 auto', display: 'grid', placeContent: 'center', width: 22, height: 22, borderRadius: 999, fontSize: '0.75rem', fontWeight: 700, background: 'var(--bg-muted)', color: 'var(--text-700)' }
 const dotLit: CSSProperties = { ...dot, background: '#2563eb', color: 'white' }
+/** A step's word never breaks: every word is one line. */
+const word: CSSProperties = { minWidth: 0, whiteSpace: 'nowrap' }
 
-/** The three steps in a row, one of them lit. `current` counts from 0. */
+/**
+ * The three steps in a row, one of them lit. `current` counts from 0. Each word sits on one line beside its number.
+ * On a row too narrow for that (`stepsStack`), all three draw the number over the word, so the three read alike.
+ */
 export function SignerSteps({ steps, current, label }: { steps: readonly [string, string, string]; current: 0 | 1 | 2; label: string }) {
+  const [rowRef, rowWidth] = useMeasuredWidth<HTMLOListElement>()
+  const stack = stepsStack(rowWidth)
   return (
-    <ol aria-label={label} data-testid="signer-steps" style={row}>
+    <ol ref={rowRef} aria-label={label} data-testid="signer-steps" data-stacked={stack ? 'true' : 'false'} style={stack ? rowStacked : row}>
       {steps.map((words, at) => (
-        <li key={words} aria-current={at === current ? 'step' : undefined} data-lit={at === current ? 'true' : 'false'} style={at === current ? stepLit : step}>
+        <li key={words} aria-current={at === current ? 'step' : undefined} data-lit={at === current ? 'true' : 'false'} style={{ ...(at === current ? stepLit : step), ...(stack ? stacked : null) }}>
           <span aria-hidden="true" style={at === current ? dotLit : dot}>
             {at + 1}
           </span>
-          <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{words}</span>
+          <span style={word}>{words}</span>
         </li>
       ))}
     </ol>

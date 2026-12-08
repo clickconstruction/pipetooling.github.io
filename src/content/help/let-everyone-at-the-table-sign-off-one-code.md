@@ -44,7 +44,7 @@ The code has our mark in the middle. The camera shows the address *prts.co* befo
 
 The page a signer sees names our company and the paper. It reads *Morgan asked you to sign*, with your first name. The page never names the site.
 
-Three steps run across the page: **Your name**, **Read** and **Sign**. The step the person is on is lit.
+Three steps run across the page: **Name**, **Read** and **Sign**. The step the person is on is lit. On a narrow phone each number sits over its word.
 
 On the signing page the person types their name again. That typed name is the signature. The page shows the name as they gave it, under the box.
 
