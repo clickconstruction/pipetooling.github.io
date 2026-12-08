@@ -150,6 +150,11 @@ export function robotLineBar(row: RobotStageRow | null, opts: { sealed: boolean;
   })
 }
 
+/** The bar's words for a screen reader: *Plans: Done. Counts: Done, and waiting on your check.* */
+export function robotLineBarWords(parts: readonly RobotLinePart[]): string {
+  return ROBOT_LINE_STEPS.map((key, i) => `${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[parts[i] ?? 'todo']}.`).join(' ')
+}
+
 /** *Robot 2 picked it up at 9:02.* With no row, the plain sentence. */
 function pickedUpWords(input: RobotLineInput): string {
   const row = input.row
