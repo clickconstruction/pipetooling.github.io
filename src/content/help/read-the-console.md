@@ -52,7 +52,7 @@ A side with no number says why in words.
 - *Not read here yet* means another page counts this line. The press still opens that page.
 - *Reading…* means the count is on its way.
 
-Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines each of the Market and Build bands. The Sales and Collect bands have three lines read each. The Bill band has two. A line above the chart says how many lines are read so far.
+Today the Console reads the Prospects, Hires and Subs bands. The Console also reads two lines each of the Market and Build bands. The Sales and Collect bands have three lines read each. The Bill band has two. Eleven more lines are counted by the Bridge's own desks. A line above the chart says how many lines are read so far.
 
 ## The Market, Sales, Build and Collect lines
 
@@ -69,6 +69,22 @@ Today the Console reads the Prospects, Hires and Subs bands. The Console also re
 - **Payments with no job** counts the bank payments with money still to set against a bill. The count follows your own bank filter.
 - **Returned checks to answer** counts the open cases of a check that came back. The line also says how long the oldest has waited.
 - **Releases owed** counts the lien releases to issue now that the money has landed. The line also says how many jobs they are on.
+
+## The lines the Bridge's desks count
+
+Eleven lines are numbers a desk on The Bridge already works out. The Console and that desk read the books the same way. A desk's rows are read only while its band is open.
+
+- **Bids past their answer day** counts the bids out longer than their asker usually takes to answer. The line also says how many calls the Sales desk names this week.
+- **Estimates sent with no answer** is the count on the Sales desk's row for the estimates.
+- **Jobs with nobody on them** is the Build desk's Stalled count. These jobs had no field hours in 14 days.
+- **Jobs waiting with a reason** is the Build desk's count of quiet jobs that someone marked as waiting.
+- **Jobs with no percent** counts the open jobs with a contract and no percent. **Set the percents** opens the list.
+- **Jobs with hours and no price** counts the Bill desk's leaks where a job has hours and no price.
+- **Jobs with work not billed** counts the finished jobs with nothing billed. It also counts the jobs with a remainder behind a part bill.
+- **Bills marked billed with no send on file** counts the hand-marked bills the Bill desk asks about.
+- **Payers whose next move is a statement** counts the payers on the Collect desk's sheet who get a statement alone.
+- **Payers to call** counts the payers on that sheet whose move is a call. A statement followed by a call counts here.
+- **Broken promises** counts the bills past the day the payer named.
 
 A count that could not be read says so. Press **Retry** above the chart to read the count again.
 
