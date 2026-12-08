@@ -35,7 +35,7 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  *
  * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
  * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), and
- * two lines each of the Market, Sales and Build bands and three of the Collect band, each through the
+ * two lines each of the Market and Build bands and three each of the Sales and Collect bands, each through the
  * read its own page makes (the `useConsole…Reads` hooks), so no two pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *

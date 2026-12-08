@@ -79,6 +79,16 @@ export function countBidsMissingAccounts(bidIds: readonly string[], byBid: Reado
   return n
 }
 
+/** What the Console's line reads (punch list #463): the bids `countBidsMissingAccounts` counts, and the houses still missing on their jobs. */
+export type JobAccountsMissing = { jobs: number; houses: number }
+
+/** The won bids whose job still owes a house an account, with how many accounts that is in all. `jobs` is `countBidsMissingAccounts`. */
+export function jobAccountsMissing(bidIds: readonly string[], byBid: ReadonlyMap<string, BidJobAccountRow[]>): JobAccountsMissing {
+  let houses = 0
+  for (const id of bidIds) houses += missingHouses(byBid.get(id) ?? []).length
+  return { jobs: countBidsMissingAccounts(bidIds, byBid), houses }
+}
+
 export function missingAccountsHeaderNote(count: number): string | null {
   if (count <= 0) return null
   return `${count} missing job account${count === 1 ? '' : 's'}`

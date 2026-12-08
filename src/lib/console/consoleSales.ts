@@ -8,9 +8,14 @@
  *   a signature**, through that chip's own count (`countAgreementsWaiting`), and the line's door opens the tab on
  *   those two chips (finding 886). Until v2.9357 it was the contract watch's live jobs, a number no page showed.
  *   The line's second sentence is how many of them went out seven days ago or more.
+ * - *Won jobs with no account* is the won and started bids whose job still owes a supply house an account: the
+ *   count Bids → Job accounts shows with the trade pill cleared, through the Bid Board's own function and kernel
+ *   (`loadJobAccountsMissing` over `countBidsMissingAccounts`). With a trade picked the board counts that trade
+ *   alone. The line's second sentence is how many accounts are still to open on those jobs.
  *
  * No React, no Supabase. A read that has not answered leaves its line reading. A read that failed says so.
  */
+import type { JobAccountsMissing } from '../bids/bidBoardJobAccounts'
 import type { BidFollowupsDue } from '../bids/bidFollowupsDue'
 import { CONTRACT_STALE_DAYS } from '../jobs/jobContractNudge'
 import { val } from '../valuesInPlace'
@@ -19,11 +24,11 @@ import type { SideRead } from './consoleLoad'
 import { putPeopleRead, type BandSides, type OnceRead } from './onceRead'
 
 /** The readers this file answers. The page counts these as wired. */
-export const SALES_READERS = ['gcs_to_call', 'papers_unsigned'] as const satisfies readonly ConsoleReader[]
+export const SALES_READERS = ['gcs_to_call', 'papers_unsigned', 'job_accounts_missing'] as const satisfies readonly ConsoleReader[]
 export type SalesReader = (typeof SALES_READERS)[number]
 
 /** The step each of them is the people's side of. */
-export const SALES_STEPS: Record<SalesReader, string> = { gcs_to_call: 'sales.chase', papers_unsigned: 'sales.sign' }
+export const SALES_STEPS: Record<SalesReader, string> = { gcs_to_call: 'sales.chase', papers_unsigned: 'sales.sign', job_accounts_missing: 'sales.account' }
 
 /** What Agreements counts under Job contracts and Waiting on a signature, with how long they have waited where that was read. */
 export type PapersWaiting = { count: number; oldestDay: string | null; quiet: number | null }
@@ -36,6 +41,8 @@ export type SalesInput = {
   calls: OnceRead<BidFollowupsDue | null>
   /** The job contracts waiting on a signature, as Agreements counts them. */
   papers: OnceRead<PapersWaiting>
+  /** The won bids whose job still owes a supply house an account, as the Bid Board counts them in every trade. */
+  accounts: OnceRead<JobAccountsMissing>
 }
 
 const n = (count: number): string => val('n', count.toLocaleString('en-US'))
@@ -60,10 +67,18 @@ export function papersRead(papers: PapersWaiting): SideRead {
   }
 }
 
+/** The won jobs that still owe a supply house an account, with how many accounts are still to open on them. */
+export function accountsRead(missing: JobAccountsMissing): SideRead {
+  if (missing.jobs <= 0) return { count: 0 }
+  const houses = missing.houses
+  return { count: missing.jobs, more: houses > 0 ? `${n(houses)} supply-house ${houses === 1 ? 'account is' : 'accounts are'} still to open.` : null }
+}
+
 /** What the Sales band draws for the lines the page reads. */
 export function salesSides(input: SalesInput): BandSides {
   const sides: BandSides = { reads: new Map(), closed: new Map() }
   putPeopleRead(sides, SALES_STEPS.gcs_to_call, input.calls, callsRead)
   putPeopleRead(sides, SALES_STEPS.papers_unsigned, input.papers, papersRead)
+  putPeopleRead(sides, SALES_STEPS.job_accounts_missing, input.accounts, accountsRead)
   return sides
 }

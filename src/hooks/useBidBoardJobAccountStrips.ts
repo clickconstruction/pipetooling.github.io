@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { supabase } from '../lib/supabase'
 import { JOB_CREATED_FROM_BID_EVENT } from '../lib/bids/wonMomentActions'
 import { groupStripRowsByBid } from '../lib/bids/bidBoardJobAccounts'
+import { loadBidJobAccountStripRows } from '../lib/bids/bidJobAccountsIo'
 import type { BidJobAccountRow } from './useBidJobAccountStrip'
 
 /**
@@ -29,11 +29,13 @@ export function useBidBoardJobAccountStrips(bidIds: readonly string[], enabled =
       return
     }
     let cancelled = false
-    void supabase.rpc('list_bid_job_account_strip', { p_bid_ids: key.split(',') }).then(({ data, error }) => {
+    const land = (next: BidJobAccountRow[]) => {
       if (cancelled) return
-      setRows(error ? [] : ((data ?? []) as BidJobAccountRow[]))
+      setRows(next)
       setLoaded(true)
-    })
+    }
+    // The read itself throws (`loadBidJobAccountStripRows`, which the Console reads through too); here a failure is no rows.
+    void loadBidJobAccountStripRows(key.split(',')).then(land, () => land([]))
     return () => {
       cancelled = true
     }

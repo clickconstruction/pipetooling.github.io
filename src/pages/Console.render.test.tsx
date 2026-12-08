@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Render smoke for The Console (punch list #463, step 3): the page at `/console`. The chain is drawn whole, the
- * Prospects, Hires and Subs bands read through the Overview's own readers, two lines each of the Market and Sales bands read
+ * Prospects, Hires and Subs bands read through the Overview's own readers, lines of the Market, Sales, Build and Collect bands read
  * through their own pages' reads, and a band folds to its bar. Every count here is made up.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,7 +14,7 @@ const { auth, build, collect, io, market, sales } = vi.hoisted(() => ({
   collect: { loadLienReleasesOwed: vi.fn(), loadArBankUnallocatedCount: vi.fn(), loadOpenArReturnCases: vi.fn() },
   build: { loadPendingHoursApprovals: vi.fn(), loadSubmittalNudgeOrThrow: vi.fn() },
   market: { loadPriceRequestsLate: vi.fn(), loadBidAuditsPending: vi.fn() },
-  sales: { loadBidFollowupRows: vi.fn(), countAgreementsWaitingOrThrow: vi.fn(), readAgreementsWaitingAge: vi.fn() },
+  sales: { loadBidFollowupRows: vi.fn(), countAgreementsWaitingOrThrow: vi.fn(), readAgreementsWaitingAge: vi.fn(), loadJobAccountsMissing: vi.fn() },
   auth: { role: 'dev' as string, teamProspectsAccess: true },
   io: { loadPermitCounts: vi.fn(), loadDeckCounts: vi.fn(), loadRollCounts: vi.fn(), loadHiringCounts: vi.fn(), loadPermitBandCounts: vi.fn() },
 }))
@@ -35,6 +35,7 @@ vi.mock('../hooks/usePriceRequestsLateNudge', () => ({ loadPriceRequestsLate: ma
 vi.mock('../hooks/useBidAuditsPendingCount', () => ({ loadBidAuditsPending: market.loadBidAuditsPending }))
 vi.mock('../hooks/useBidFollowupsDue', () => ({ loadBidFollowupRows: sales.loadBidFollowupRows }))
 vi.mock('../lib/documents/agreementsLedgerIo', () => ({ countAgreementsWaitingOrThrow: sales.countAgreementsWaitingOrThrow, readAgreementsWaitingAge: sales.readAgreementsWaitingAge }))
+vi.mock('../lib/bids/bidJobAccountsIo', () => ({ loadJobAccountsMissing: sales.loadJobAccountsMissing }))
 
 installDomShims()
 
@@ -88,6 +89,7 @@ beforeEach(() => {
   sales.loadBidFollowupRows.mockResolvedValue([call('a', 'Acme Builders'), call('b', 'Acme Builders'), call('c', 'Birch Homes')])
   sales.countAgreementsWaitingOrThrow.mockResolvedValue(2)
   sales.readAgreementsWaitingAge.mockResolvedValue({ oldestDay: '2026-11-03', quiet: 1 })
+  sales.loadJobAccountsMissing.mockResolvedValue({ jobs: 3, houses: 5 })
 })
 
 describe('The Console', () => {
@@ -105,8 +107,8 @@ describe('The Console', () => {
     expect(text('console-people-subs.decide-count')).toBe('9')
     expect(text('console-people-hires.contact-count')).toBe('3')
     expect(text('console-band-prospects-people')).toBe('104 waiting')
-    expect(text('console-tile-people')).toContain('164 waiting')
-    expect(text('console-tile-people')).toContain('Across 16 steps')
+    expect(text('console-tile-people')).toContain('167 waiting')
+    expect(text('console-tile-people')).toContain('Across 17 steps')
     // Finding 887: GCs to call and others state no day, so the tile says which lines its oldest is among.
     expect(text('console-tile-people')).toContain('Of the lines that say how long, the oldest has waited')
 
@@ -132,7 +134,7 @@ describe('The Console', () => {
     expect(market.loadBidAuditsPending).toHaveBeenCalledTimes(1)
   })
 
-  it('reads two lines of the Sales band once each, through their own pages’ reads', async () => {
+  it('reads three lines of the Sales band once each, through their own pages’ reads', async () => {
     await open()
     await settled()
     expect(text('console-people-sales.chase')).toContain('GCs to call')
@@ -141,13 +143,18 @@ describe('The Console', () => {
     expect(text('console-people-sales.sign-count')).toBe('2')
     expect(text('console-people-sales.sign')).toContain('papers waiting on a signature')
     expect(text('console-people-sales.sign')).toContain('1 sent 7 days ago or more.')
-    expect(text('console-band-sales-people')).toBe('4 waiting')
+    expect(text('console-people-sales.account-count')).toBe('3')
+    expect(text('console-people-sales.account')).toContain('won jobs with no account')
+    expect(text('console-people-sales.account')).toContain('5 supply-house accounts are still to open.')
+    expect(screen.getByTestId('console-people-sales.account').querySelector('a')?.getAttribute('href')).toBe('/bids?tab=job-accounts')
+    expect(text('console-band-sales-people')).toBe('7 waiting')
     // Finding 886: the line reads the count of Agreements' own two chips, and its door opens the tab on them.
     expect(screen.getByTestId('console-people-sales.sign').querySelector('a')?.getAttribute('href')).toBe('/documents?tab=agreements&kind=jobs&state=waiting')
     expect(sales.countAgreementsWaitingOrThrow).toHaveBeenCalledWith('jobs')
     expect(sales.readAgreementsWaitingAge).toHaveBeenCalledWith('jobs', expect.any(String))
     expect(sales.loadBidFollowupRows).toHaveBeenCalledTimes(1)
     expect(sales.countAgreementsWaitingOrThrow).toHaveBeenCalledTimes(1)
+    expect(sales.loadJobAccountsMissing).toHaveBeenCalledTimes(1)
   })
 
   it('says a count could not be read, keeps the other lines, and reads the failed one again on Retry', async () => {
@@ -191,7 +198,7 @@ describe('The Console', () => {
     expect(text('console-robots-market.plans')).toContain('Not read yet')
     expect(text('console-robots-prospects.contact')).toBe('Nothing here for a robot')
     expect(text('console-people-prospects.ours')).toContain('No count yet')
-    expect(text('console-read-here')).toContain('16 of the chain’s')
+    expect(text('console-read-here')).toContain('17 of the chain’s')
     expect(within(screen.getByTestId('console-tile-stuck')).getByRole('link').getAttribute('href')).toBe('/bridge')
     expect(screen.getByTestId('console-people-prospects.identify').querySelector('a')?.getAttribute('href')).toBe('/prospects?tab=permits')
   })
@@ -201,7 +208,7 @@ describe('The Console', () => {
     await open()
     await settled(true, '1,246')
     expect(text('console-band-prospects-people')).toBe('1,304 waiting')
-    expect(text('console-tile-people')).toContain('1,364 waiting')
+    expect(text('console-tile-people')).toContain('1,367 waiting')
   })
 
   it('folds a band to its bar with its two totals, and the device remembers', async () => {
