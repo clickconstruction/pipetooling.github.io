@@ -4121,6 +4121,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 **Auth**: `X-Cron-Secret` = `CRON_SECRET` (pg_cron `permit-research`, 11:45 UTC, migration `20261207064514`), or a signed-in researcher: the function checks `user_can_research_permits()` under the caller's JWT. `verify_jwt = false` in `config.toml`. **Body**: `{ dry_run?: boolean }`; a dry run writes nothing and answers three notes in plain words. **Answer**: `{ ok, dryRun, ran_at, want, want_read, acceptable, acceptable_read, not_fit, ms, error, summary, sample? }`. **Switch the timer off**: `SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'permit-research';`. **Deploy**: `supabase functions deploy permit-research` after the migration is pushed.
 
+**Deployed** 2026-12-08 at 19:33 UTC, version 6 on prod, after #11105 merged at 19:03 UTC, the last of v2.9530, v2.9532 and v2.9542. `supabase functions list` read it active the same day.
+
 ### license-roll-pull
 
 **Purpose** (v2.8164, punch list #411): read one of the Texas State Board of Plumbing Examiners' free licensee files and bring the kept roll (`license_roll`) up to date. The board's files say what is true today and keep no history, so the pull compares each file with the rows the last pull kept and writes what changed to `license_roll_changes`. The rule is [`_shared/licenseRoll.ts`](../supabase/functions/_shared/licenseRoll.ts) (`tsbpeRows` reads a file into rows, `planRollPull` says what to add, patch, mark gone and take off), tested from `src/lib/licenseRoll/licenseRoll.test.ts`.
