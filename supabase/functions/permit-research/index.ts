@@ -5,9 +5,13 @@ import { PERMIT_CITY_NAMES } from '../_shared/permitCities.ts'
 import { parcelLookupKey, type ParcelFacts } from '../_shared/permitLookup.ts'
 import { APP_SETTINGS_KEY_MAP_DEFAULT_VIEW_V1, APP_SETTINGS_KEY_OFFICE_ADDRESS_V1 } from '../_shared/gcKernels/lib/appSettingsKeys.ts'
 import { plainSentence } from '../_shared/gcKernels/lib/valuesInPlace.ts'
+import { parsePaySpeedsRpc, type PaySpeedData } from '../_shared/gcKernels/lib/jobs/billedExpectedPay.ts'
+import type { AnswerBook, CustomerName } from '../_shared/gcKernels/lib/research/builderAnswers.ts'
 import { foldLookups, type BuilderLookup, type LookupCheckRow, type LookupRow } from '../_shared/gcKernels/lib/research/builderLookups.ts'
 import { ourBidsSince } from '../_shared/gcKernels/lib/research/ourBids.ts'
 import { lossesByKey, type LossTally, type LostBid, type LostVersion } from '../_shared/gcKernels/lib/research/ourLosses.ts'
+import { payBook, payRead } from '../_shared/gcKernels/lib/research/howTheyPay.ts'
+import type { NameAnswerRow } from '../_shared/gcKernels/lib/research/nameAnswers.ts'
 import type { BuilderRow } from '../_shared/gcKernels/lib/research/permitBuilders.ts'
 import { DEFAULT_VALUE_FLOOR, contactKeys, ymdPlusDays, type ContactHistory, type ResearchPermitRow } from '../_shared/gcKernels/lib/research/permitResearch.ts'
 import { sheetFromChanges, type SheetChangeRow } from '../_shared/gcKernels/lib/research/permitSheet.ts'
@@ -22,7 +26,8 @@ import { noteDeck, noteTargets, officePointOf, researchNote, runSummary, type No
  *
  * It reads the database and nothing else: no page outside the building is asked, no outside service is
  * paid, and nothing is sent to anyone. Why a bid was lost is read as its bucket alone, never the note's
- * free words, which are written for the office. A run is about forty-five reads and two writes: one row a permit in
+ * free words, which are written for the office. How a name pays is the Collect desk's own pace for the customers it
+ * is, or was tied to on Builders. A run is about fifty reads and two writes: one row a permit in
  * `permit_research_notes`, replaced each run, and one row in `permit_research_runs`, error and all.
  *
  * Runs from pg_cron at 11:45 UTC (migration *_permit_research_notes), a quarter hour after `permit-pull`.
@@ -115,6 +120,7 @@ async function skimDecks(admin: SupabaseClient, todayYmd: string): Promise<NoteD
 type Facts = {
   builders: Map<string, BuilderRow>
   losses: Map<string, LossTally>
+  pay: PayGround
   permits: Map<string, Array<Pick<ResearchPermitRow, 'plumber' | 'plumber_permit_on'>>>
   lookups: Map<string, BuilderLookup>
   parcels: Map<string, ParcelFacts>
@@ -162,10 +168,32 @@ async function lostBids(admin: SupabaseClient, todayYmd: string): Promise<Map<st
   return lossesByKey(bids, lostVersions, todayYmd)
 }
 
+/** What *How they pay* is read from: every customer by name with the ties on names, and the Collect desk's pace. */
+type PayGround = { book: AnswerBook; paySpeeds: PaySpeedData }
+
+/**
+ * The ground for how a name pays (`howTheyPay.ts`), read once for both bands: our customers by name,
+ * the answers that tie a name to a customer, and the pace of every billed customer. The pace read
+ * answers NULL to a caller it does not know, and that is a failure here, never an empty pace.
+ */
+async function payGround(admin: SupabaseClient): Promise<PayGround> {
+  const customers = await everyRow<{ id: string; name: string | null }>((from, to) => admin.from('customers').select('id, name').order('id', { ascending: true }).range(from, to), 'read the customers')
+  const answers = await everyRow<NameAnswerRow>(
+    (from, to) => admin.from('builder_customer_answers').select('id, builder_key, customer_id, answer, scope, permit_id, name, answered_by, answered_at').order('answered_at', { ascending: true }).order('id', { ascending: true }).range(from, to),
+    'read the answers on names',
+  )
+  const named: CustomerName[] = customers.filter((c): c is { id: string; name: string } => (c.name ?? '').trim() !== '')
+  const { data, error } = await admin.rpc('get_billed_customer_pay_speeds')
+  if (error) throw new Error(`Could not read how our payers pay: ${error.message}`)
+  const paySpeeds = parsePaySpeedsRpc(data)
+  if (!paySpeeds) throw new Error('Could not read how our payers pay: the read answered nothing to this caller.')
+  return { book: payBook(answers, named), paySpeeds }
+}
+
 const parcelKeyOf = (t: NoteTarget): string | null => parcelLookupKey(t.card.row.city, t.card.row.address)
 
 /** What the app holds about the names and the lots behind a list of permits. */
-async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], builders: Map<string, BuilderRow>, losses: Map<string, LossTally>, todayYmd: string): Promise<Facts> {
+async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], builders: Map<string, BuilderRow>, losses: Map<string, LossTally>, pay: PayGround, todayYmd: string): Promise<Facts> {
   const keys = [...new Set(targets.map((t) => t.card.row.builder_key ?? '').filter((k) => k !== ''))].sort()
   const since = ymdPlusDays(todayYmd, -BUILDER_PERMIT_DAYS)
 
@@ -205,7 +233,7 @@ async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], b
     for (const row of (data ?? []) as Array<{ lookup_key: string; facts: ParcelFacts | null }>) if (row.facts) parcels.set(row.lookup_key, row.facts)
   }
 
-  return { builders, losses, permits, lookups: foldLookups(lookupRows, checks), parcels }
+  return { builders, losses, pay, permits, lookups: foldLookups(lookupRows, checks), parcels }
 }
 
 function noteRows(targets: readonly NoteTarget[], facts: Facts, todayYmd: string, readAt: string): NoteRow[] {
@@ -217,6 +245,7 @@ function noteRows(targets: readonly NoteTarget[], facts: Facts, todayYmd: string
       todayYmd,
       history: t.ctx.history,
       losses: facts.losses,
+      pay: payRead(key ? [key] : contactKeys(t.card.row.contact), facts.pay.book, facts.pay.paySpeeds),
       builder: key ? (facts.builders.get(key) ?? null) : null,
       permits: key ? (facts.permits.get(key) ?? []) : [],
       lookup: key ? (facts.lookups.get(key) ?? null) : null,
@@ -282,13 +311,16 @@ serve(async (req) => {
     // Why each name's lost bids were lost, read once for both bands.
     const losses = await lostBids(admin, todayYmd)
 
+    // How our payers pay, and which customers a name is tied to, read once for both bands.
+    const pay = await payGround(admin)
+
     // The first band whole, then the second while the run's time lasts.
     for (const band of ['want', 'acceptable'] as const) {
       const list = targets[band]
       if (list.length === 0) continue
       if (band === 'acceptable' && Date.now() - started > SECOND_BAND_BY_MS) break
       if (Date.now() - started > BUDGET_MS) break
-      const rows = noteRows(list, await factsFor(admin, list, builders, losses, todayYmd), todayYmd, readAt)
+      const rows = noteRows(list, await factsFor(admin, list, builders, losses, pay, todayYmd), todayYmd, readAt)
       if (!dryRun) await writeNotes(admin, rows)
       if (band === 'want') run.want_read = rows.length
       else run.acceptable_read = rows.length

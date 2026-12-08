@@ -178,12 +178,16 @@ Lower on the card, **The robot's read** lists each fact. Small grey words after 
 
 **Us and them** 4 bids in two years, 1 won. 3 lost: 2 the GC lost the project, 1 on price. *our bids*
 
+**How they pay** They pay in about 41 days, over 3 payments. All our payers together pay in about 30 days. *the Collect desk*
+
 **Could not find** Who to ask for, and an office phone.
 :::
 
-**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. It also says why the lost ones were lost. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record, once someone has opened the lot at the county.
+**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. It also says why the lost ones were lost. **How they pay** says how many days they take to pay a bill. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record, once someone has opened the lot at the county.
 
 The reasons are the ones the office picks when a bid is marked lost. A lost bid with no reason reads *with no reason kept*. A bid lost because the GC lost the project is no mark against the builder.
+
+**How they pay** counts only payments the builder made to us. A builder tied to one of our customers on **Builders** reads with that customer's pace. A builder who never paid us has no such line.
 
 **Could not find** is the last line. It names what the robot looked for and the app does not hold.
 
