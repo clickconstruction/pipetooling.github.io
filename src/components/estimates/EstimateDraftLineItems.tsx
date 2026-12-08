@@ -9,6 +9,7 @@ import {
 } from '../../lib/estimates/estimateDraftLines'
 import { formatSignedCentsUsd } from '../../lib/estimateChangeOrder'
 import { bridgedCostImpactText } from '../../lib/bidDocuments/changeOrderBridge'
+import { bridgedCostCarry, bridgedCostCarryHint } from '../../lib/bidDocuments/bridgedCostCarry'
 import { isCoCreditLine, type CoCostPromptMode } from '../../lib/coCostLinePrompt'
 import type { EstimateCatalogLineItem } from '../../lib/estimateLineItemCatalog'
 import {
@@ -114,9 +115,7 @@ export default function EstimateDraftLineItems({
             <span style={{ fontWeight: 600, color: 'var(--text-amber-800)' }}>From the Bids form — Impact on Cost as typed:</span>{' '}
             <span style={{ whiteSpace: 'pre-wrap' }}>{bridged}</span>
             <span style={{ display: 'block', marginTop: '0.2rem', color: 'var(--text-muted)' }}>
-              {totalCents === 0
-                ? 'The draft was created at $0 — add the cost lines below if the price changes.'
-                : <MoneyText text={`Carried below as one net-change line (${formatSignedCentsUsd(totalCents)}). Split it into itemized lines if the customer wants the breakdown.`} />}
+              <MoneyText text={bridgedCostCarryHint(bridgedCostCarry({ lines, totalCents }), formatSignedCentsUsd(totalCents))} />
             </span>
           </div>
         )
