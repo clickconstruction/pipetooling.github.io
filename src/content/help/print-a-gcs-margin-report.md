@@ -2,7 +2,7 @@
 title: print what we made on a general contractor's work
 category: Office
 roles: dev, master_technician
-keywords: margin report, gc margin, general contractor, builder, margin, profit, unpaid jobs, what we made, print a report, gc report, 20 percent, margin we aim for, every job, ledger
+keywords: margin report, gc margin, general contractor, builder, margin, profit, unpaid jobs, what we made, crew wages, pay of the day, print a report, gc report, 20 percent, margin we aim for, every job, ledger
 order: 131
 ---
 The **Margin report** says what we made on one general contractor's work. Its first line is our margin on their jobs. It prints on two sheets. The owner and a dev can open it.
@@ -32,6 +32,20 @@ With nothing unpaid, the two are one margin. **How we get there** shows the sum 
 
 **Unpaid jobs** lists each job with money unpaid, our cost on it and where it stands. A job that is part paid counts its share of our cost.
 
+## Our crew's wages
+
+Both margins count our own crew's wages on the jobs. The wages are their own line in **How we get there**, right under the profit the app shows.
+
+Each clocked hour costs what that person was paid on the day it was clocked. A raise changes the hours after it and none before it.
+
+A small line under the first sentence gives the old figure. It is what the margins read before the wages were counted. Each tile says it too.
+
+**Our crew on their jobs** lists each job with its clocked hours, its wages and its profit before and after. The second sheet gains **Crew wages** and **After crew** for every job.
+
+Some hours are on no pay report yet. They cost the person's wage today, and the sheet says how many. An hour with no pay on file counts as an hour and costs nothing. The sheet says how many of those too.
+
+The wages show only when your account reads pay. That is a dev, and an owner approved for pay. For anyone else the sheet counts no wage and says so.
+
 ## The second sheet
 
 **Every job** is a ledger, largest price first, in two groups. In the first group the company is the customer. In the second, the job names the company as its GC and bills someone else.
@@ -42,7 +56,7 @@ With nothing unpaid, the two are one margin. **How we get there** shows the sum 
 
 The sheet names these itself, under **What these figures leave out**.
 
-- Our own crew's wages on the jobs are not counted.
+- Our crew's wages are pay only. No payroll tax, burden or overhead is counted.
 - The cost of bidding their work is not counted yet.
 - A job with no cost entered lifts the margin. A job with no price sinks it. The sheet counts both.
 

@@ -15,7 +15,7 @@ const COMPANY = '11111111-2222-4333-8444-555555555555'
 
 const { auth, io, costs } = vi.hoisted(() => ({
   auth: { role: 'dev' as string },
-  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn() },
+  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn(), fetchGcMarginCrew: vi.fn() },
   costs: { read: undefined as unknown, attempts: [] as number[], readFor: null as null | ((attempt: number) => unknown) },
 }))
 
@@ -25,6 +25,7 @@ vi.mock('../hooks/useAuth', async () => {
   return { useAuth, useOptionalAuth: useAuth }
 })
 vi.mock('../lib/gcMargin/fetchGcMarginJobs', () => ({ fetchGcMarginJobs: io.fetchGcMarginJobs, fetchGcChoices: io.fetchGcChoices, fetchInKindCostByJob: io.fetchInKindCostByJob }))
+vi.mock('../lib/gcMargin/fetchGcMarginCrew', () => ({ fetchGcMarginCrew: io.fetchGcMarginCrew }))
 vi.mock('../hooks/useSiteCosts', () => ({
   useSiteCosts: (ids: string[], enabled: boolean, attempt = 0) => {
     if (!enabled || !ids.length) return undefined
@@ -94,6 +95,8 @@ beforeEach(() => {
   costs.readFor = null
   io.fetchGcMarginJobs.mockReset().mockResolvedValue({ company: { id: COMPANY, name: 'Made-up Builders' }, jobs: JOBS })
   io.fetchInKindCostByJob.mockReset().mockResolvedValue(new Map())
+  // An account that does not read pay, unless a test says otherwise: no wage is counted.
+  io.fetchGcMarginCrew.mockReset().mockResolvedValue({ payAccess: false })
   io.fetchGcChoices.mockReset().mockResolvedValue([{ id: COMPANY, name: 'Made-up Builders' }, { id: '99999999-2222-4333-8444-555555555555', name: 'Made-up Homes' }])
 })
 
@@ -155,6 +158,46 @@ describe('a GC’s margin report', () => {
     open()
     await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
     expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the in-kind read did not finish')
+    expect(screen.queryByTestId('gmr-summary')).toBeNull()
+  })
+
+  it('takes our crew’s wages off both margins as their own line, with the old figure beside the new one', async () => {
+    const crew = (hours: number, wages: number) => ({ hours, wages, hoursAtTodaysWage: 0, hoursNoPay: 0 })
+    io.fetchGcMarginCrew.mockResolvedValue({ payAccess: true, byJob: new Map([['j1', crew(60, 1500)], ['j2', crew(40, 1000)], ['j3', crew(30, 750)], ['j4', crew(20, 500)], ['j5', { ...crew(10, 250), hoursAtTodaysWage: 10 }]]) })
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    // 30,000 of profit less 4,000 of wages: 20.0% and 16.0%, where they read 24.0% and 20.0% before.
+    expect(screen.getByTestId('gmr-at-cost').textContent).toBe('20.0%')
+    expect(screen.getByTestId('gmr-in-full').textContent).toBe('16.0%')
+    expect(screen.getByTestId('gmr-before-crew').textContent).toBe('Both count our crew’s wages on the jobs. Before the wages were counted they read 24.0% and 20.0%.'.replace('’', "'"))
+    expect(screen.getByTestId('gmr-crew-row').textContent).toContain('160.0 clocked hours at the pay of the day')
+    expect(screen.getByTestId('gmr-crew-row').textContent).toContain('$4,000')
+    expect(screen.getByTestId('gmr-before-crew-row').textContent).toContain('24.0%')
+    // The table by job, and the hours no pay report prices yet.
+    expect(screen.getByTestId('gmr-crew-j1').textContent).toContain('$10,500')
+    expect(screen.getByTestId('gmr-crew-gap').textContent).toContain('10.0 of the hours are on no pay report yet')
+    // The ledger gains the wages and what is left after them.
+    expect(screen.getByTestId('gmr-job-j2').textContent).toContain('40.0 h')
+    expect(screen.getByTestId('gmr-job-j2').textContent).toContain('$8,000')
+    // With those two columns on the sheet the open bill's own column gives way, and the words carry its day.
+    expect(within(screen.getByTestId('gmr-ledger')).queryByText('Open bill')).toBeNull()
+    expect(within(screen.getByTestId('gmr-job-j4')).getByText('Bill open since Sep 14, 2026')).toBeTruthy()
+    expect(screen.queryByTestId('gmr-crew-left-out')).toBeNull()
+  })
+
+  it('counts no wage for an account that does not read pay, and says why', async () => {
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    expect(screen.queryByTestId('gmr-crew-row')).toBeNull()
+    expect(screen.queryByTestId('gmr-crew')).toBeNull()
+    expect(screen.getByTestId('gmr-crew-left-out').textContent).toContain('Your account does not read pay')
+  })
+
+  it('draws no margin when our crew’s wages do not read', async () => {
+    io.fetchGcMarginCrew.mockRejectedValue(new Error('the pay read did not finish'))
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the pay read did not finish')
     expect(screen.queryByTestId('gmr-summary')).toBeNull()
   })
 

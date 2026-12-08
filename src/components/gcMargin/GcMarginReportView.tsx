@@ -16,8 +16,11 @@ import { formatCurrency } from '../../lib/format'
 import {
   NO_MARGIN_WITHOUT_WORDS,
   aimShortWords,
+  crewPayGapWords,
+  hoursWords,
   jobsWords,
   leftOutPullWords,
+  marginBeforeCrewWords,
   marginLeadWords,
   marginNotCountedWords,
   outcomeWords,
@@ -47,6 +50,8 @@ export type GcMarginReportViewProps = {
   onFrom: (ymd: string) => void
   onAim: (pct: number) => void
   onPrint: () => void
+  /** False when the reader's account does not read pay: the page says why our crew's wages are not on it. */
+  payAccess?: boolean
 }
 
 export const GC_MARGIN_PRINT_CSS = `
@@ -116,25 +121,43 @@ function Less({ amount }: { amount: number }) {
   )
 }
 
-function TotalsCells({ t }: { t: MarginTotals }) {
+/** What is left of a figure once another is taken off, to the cent. */
+const less = (a: number, b: number): number => Math.round((a - b) * 100) / 100
+
+/** A job's crew in the ledger: the wages, with the clocked hours under them, then what is left after them. */
+function CrewCells({ hours, wages, left }: { hours: number; wages: number; left: number }) {
+  const after = less(left, wages)
+  return (
+    <>
+      <td className="num">
+        <Money amount={wages} />
+        <div className="gmr-by">{hoursWords(hours)} h</div>
+      </td>
+      <td className="num"><span className={after < 0 ? 'gmr-neg' : undefined}><Money amount={after} /></span></td>
+    </>
+  )
+}
+
+function TotalsCells({ t, crew }: { t: MarginTotals; crew: boolean }) {
   return (
     <>
       <td className="num"><Money amount={t.price} /></td>
       <td className="num"><Money amount={t.subLabor} /></td>
       <td className="num"><Money amount={t.parts} /></td>
       <td className="num"><Money amount={t.left} /></td>
+      {crew ? <CrewCells hours={t.crewHours} wages={t.crewWages} left={t.left} /> : null}
       <td className="num"><Money amount={t.paid} /></td>
       <td className="num"><Money amount={t.unpaid} /></td>
     </>
   )
 }
 
-function LedgerRows({ title, lines, totals, day }: { title: string; lines: ReadonlyArray<MarginLedgerLine>; totals: MarginTotals; day: (ymd: string) => string }) {
+function LedgerRows({ title, lines, totals, day, crew }: { title: string; lines: ReadonlyArray<MarginLedgerLine>; totals: MarginTotals; day: (ymd: string) => string; crew: boolean }) {
   if (lines.length === 0) return null
   return (
     <>
       <tr className="grp">
-        <td colSpan={10}>
+        <td colSpan={crew ? 11 : 10}>
           {title}, {jobsWords(lines.length)}
         </td>
       </tr>
@@ -149,26 +172,30 @@ function LedgerRows({ title, lines, totals, day }: { title: string; lines: Reado
           <td className="num"><Money amount={l.subLabor} /></td>
           <td className="num"><Money amount={l.parts} /></td>
           <td className="num"><span className={l.left < 0 ? 'gmr-neg' : undefined}><Money amount={l.left} /></span></td>
+          {crew ? <CrewCells hours={l.crewHours ?? 0} wages={l.crewWages ?? 0} left={l.left} /> : null}
           <td className="num"><Money amount={l.paid} /></td>
           <td className="num"><span className={l.unpaid > 0 ? 'gmr-neg' : undefined}><Money amount={l.unpaid} /></span></td>
-          <td style={{ whiteSpace: 'nowrap' }}>{l.openBillOn ? day(l.openBillOn) : ''}</td>
-          {/* The bill's day is the column beside this one, so the words do not say it again. */}
-          <td>{standingWords({ ...l, openBillOn: null }, day)}</td>
+          {/* The bill's day is the column beside this one, so the words do not say it again. With our crew's two
+              columns on the sheet that column gives way, and the words carry the day. */}
+          {crew ? null : <td style={{ whiteSpace: 'nowrap' }}>{l.openBillOn ? day(l.openBillOn) : ''}</td>}
+          <td>{standingWords(crew ? l : { ...l, openBillOn: null }, day)}</td>
         </tr>
       ))}
       <tr className="soft">
         <td>{jobsWords(totals.jobs)}</td>
         <td />
-        <TotalsCells t={totals} />
-        <td />
+        <TotalsCells t={totals} crew={crew} />
+        {crew ? null : <td />}
         <td />
       </tr>
     </>
   )
 }
 
-export function GcMarginReportView({ companyId, companyName, report, day, readOn, companies, onCompany, onFrom, onAim, onPrint }: GcMarginReportViewProps) {
+export function GcMarginReportView({ companyId, companyName, report, day, readOn, companies, onCompany, onFrom, onAim, onPrint, payAccess = true }: GcMarginReportViewProps) {
   const r = report
+  const crew = r.crew
+  const beforeCrew = marginBeforeCrewWords(r)
   const aim = `${trimPct(r.aimPct)}%`
   const fromWords = r.fromYmd ? day(r.fromYmd) : 'the start'
   const choices = companies && companies.length > 0 ? (companies.some((c) => c.id === companyId) ? companies : [{ id: companyId, name: companyName }, ...companies]) : null
@@ -242,6 +269,11 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
             <p className="gmr-lead" data-testid="gmr-lead">
               <ValueSentence text={marginLeadWords(r)} />
             </p>
+            {beforeCrew ? (
+              <p className="gmr-small" style={{ margin: '-4px 0 9px' }} data-testid="gmr-before-crew">
+                <ValueSentence text={beforeCrew} />
+              </p>
+            ) : null}
 
             {hasMargin ? (
               <>
@@ -250,11 +282,13 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                     <div className="label">Margin, unpaid jobs counted at our cost</div>
                     <div className="big" data-testid="gmr-at-cost"><Pct pct={r.atCost.marginPct} /></div>
                     <div className="note"><Money amount={r.atCost.left} /> left of <Money amount={r.all.price} /> billed</div>
+                    {crew ? <div className="note">Before crew wages: <WorkedOutValue><Pct pct={crew.before.atCost.marginPct} /></WorkedOutValue></div> : null}
                   </div>
                   <div className={`gmr-tile main${met(r.inFull) ? ' met' : ''}`}>
                     <div className="label">Margin, unpaid money counted in full</div>
                     <div className="big" data-testid="gmr-in-full"><Pct pct={r.inFull.marginPct} /></div>
                     <div className="note"><Money amount={r.inFull.left} /> left of <Money amount={r.all.price} /> billed</div>
+                    {crew ? <div className="note">Before crew wages: <WorkedOutValue><Pct pct={crew.before.inFull.marginPct} /></WorkedOutValue></div> : null}
                   </div>
                   <div className="gmr-tile">
                     <div className="label">A {aim} margin would leave</div>
@@ -263,6 +297,11 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                   </div>
                 </div>
                 <p className="gmr-small">
+                  {crew ? (
+                    <>
+                      Both figures count our own crew’s wages on the jobs: <WorkedOutValue>{hoursWords(crew.hours)}</WorkedOutValue> clocked hours, <b><Money amount={crew.wages} /></b> at the pay of the day.{' '}
+                    </>
+                  ) : null}
                   {marginNotCountedWords(r)}
                   {r.bidding?.countedIsEstimate ? ' The bidding line is an estimate, and is marked.' : ''}
                 </p>
@@ -281,6 +320,15 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                         <td className="num"><Money amount={r.all.left} /></td>
                         <td className="num"><Money amount={r.all.left} /></td>
                       </tr>
+                      {crew ? (
+                        <tr data-testid="gmr-crew-row">
+                          <td>
+                            Our crew’s wages on the {jobsWords(counted)}, <WorkedOutValue>{hoursWords(crew.hours)}</WorkedOutValue> clocked hours at the pay of the day
+                          </td>
+                          <td className="num"><Less amount={crew.wages} /></td>
+                          <td className="num"><Less amount={crew.wages} /></td>
+                        </tr>
+                      ) : null}
                       <tr>
                         <td>{unpaidRowWords(r)}</td>
                         <td className="num"><Less amount={r.atCost.lessUnpaid} /></td>
@@ -310,6 +358,13 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                         <td className="num"><Money amount={r.atCost.short} /></td>
                         <td className="num"><Money amount={r.inFull.short} /></td>
                       </tr>
+                      {crew ? (
+                        <tr className="soft" data-testid="gmr-before-crew-row">
+                          <td>Before crew wages were counted, the old figure</td>
+                          <td className="num"><Money amount={crew.before.atCost.left} /> · <Pct pct={crew.before.atCost.marginPct} /></td>
+                          <td className="num"><Money amount={crew.before.inFull.left} /> · <Pct pct={crew.before.inFull.marginPct} /></td>
+                        </tr>
+                      ) : null}
                       {r.measuredOnly ? (
                         <tr className="soft">
                           <td>Counting only the <Money amount={r.measuredOnly.wages} /> of bidding wages the app can show</td>
@@ -330,7 +385,15 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                   <tbody>
                     <tr><td>Billed</td><td className="num"><Money amount={r.all.price} /></td></tr>
                     <tr><td>Cost, sub labor and parts</td><td className="num"><Money amount={r.all.cost} /></td></tr>
-                    <tr className="total"><td>Profit</td><td className="num"><Money amount={r.all.left} /></td></tr>
+                    {crew ? (
+                      <>
+                        <tr className="total"><td>Profit the app shows · <Pct pct={r.appMarginPct} /></td><td className="num"><Money amount={r.all.left} /></td></tr>
+                        <tr><td>Our crew’s wages, <WorkedOutValue>{hoursWords(crew.hours)}</WorkedOutValue> hours</td><td className="num"><Less amount={crew.wages} /></td></tr>
+                        <tr className="total"><td>Profit after crew wages · <Pct pct={crew.marginPct} /></td><td className="num"><Money amount={crew.left} /></td></tr>
+                      </>
+                    ) : (
+                      <tr className="total"><td>Profit</td><td className="num"><Money amount={r.all.left} /></td></tr>
+                    )}
                     <tr className="soft"><td>Paid so far</td><td className="num"><Money amount={r.all.paid} /></td></tr>
                     <tr className="soft"><td>Unpaid</td><td className="num"><Money amount={r.all.unpaid} /></td></tr>
                   </tbody>
@@ -364,6 +427,54 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                 )}
               </div>
             </div>
+
+            {crew ? (
+              <div data-testid="gmr-crew">
+                <h2>Our crew on their jobs</h2>
+                <div className="gmr-cols">
+                  {crew.lines.length === 0 ? (
+                    <p className="gmr-small" style={{ marginTop: 6 }}>Nobody of our own crew has clocked hours on these jobs, so no wage comes off the margin.</p>
+                  ) : (
+                    <div className="gmr-scroll">
+                      <table>
+                        <tbody>
+                          <tr><th>Job</th><th className="num">Clocked hours</th><th className="num">Wages</th><th className="num">Profit before</th><th className="num">Profit after</th></tr>
+                          {crew.lines.map((l) => (
+                            <tr key={l.id} data-testid={`gmr-crew-${l.id}`}>
+                              <td title={l.name ?? undefined} style={{ whiteSpace: 'nowrap' }}>{l.number}</td>
+                              <td className="num">{hoursWords(l.hours)}</td>
+                              <td className="num"><Money amount={l.wages} /></td>
+                              <td className="num"><Money amount={l.before} /></td>
+                              <td className="num"><span className={l.after < 0 ? 'gmr-neg' : undefined}><Money amount={l.after} /></span></td>
+                            </tr>
+                          ))}
+                          <tr className="total">
+                            <td style={{ whiteSpace: 'nowrap' }}>All {jobsWords(counted)}</td>
+                            <td className="num">{hoursWords(crew.hours)}</td>
+                            <td className="num"><Money amount={crew.wages} /></td>
+                            <td className="num"><Money amount={r.all.left} /></td>
+                            <td className="num"><Money amount={crew.left} /></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                  <div>
+                    <p className="gmr-small" style={{ marginTop: 0 }}>
+                      <b>Clocked hours at the pay of the day.</b> Each hour costs what that person was paid on the day it was clocked. A raise changes the hours after it and none before it.
+                    </p>
+                    {crewPayGapWords(crew) ? (
+                      <p className="gmr-small" data-testid="gmr-crew-gap">
+                        <ValueSentence text={crewPayGapWords(crew)} />
+                      </p>
+                    ) : null}
+                    <p className="gmr-small">
+                      <b>Who sees this.</b> The wages show as one total for each job. This page opens for the owner and a dev alone.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             <h2>Bidding their work</h2>
             {r.bidding ? (
@@ -399,10 +510,16 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
 
             <h2>What these figures leave out</h2>
             <ul className="gmr-out">
-              <li>
-                <b>Crew wages.</b> The app’s profit is the price less sub labor and parts.
-                {r.leftOut.crewHours != null ? <> <WorkedOutValue>{r.leftOut.crewHours.toFixed(1)}</WorkedOutValue> crew hours sit on these jobs with no cost counted.</> : ' Our own crew’s hours on these jobs are not costed here.'}
-              </li>
+              {crew ? (
+                <li>
+                  <b>Crew wages are pay only.</b> Payroll tax, burden and overhead are not stored, so none is counted.
+                </li>
+              ) : (
+                <li data-testid="gmr-crew-left-out">
+                  <b>Crew wages.</b> The app’s profit is the price less sub labor and parts.
+                  {payAccess ? ' Our own crew’s hours on these jobs are not costed here.' : ' Your account does not read pay, so our crew’s wages are not on this page.'}
+                </li>
+              )}
               <li>
                 <b>Price against bills.</b> A job’s price is not the sum of the bills sent.
                 {r.leftOut.neverInvoiced > 0 ? <> <Money amount={r.leftOut.neverInvoiced} /> of the unpaid money has never been on a bill.</> : ' All of the unpaid money here has been on a bill.'}
@@ -451,22 +568,25 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
               <table className="gmr-ledger">
                 <tbody>
                   <tr>
-                    <th>Job</th><th>Started</th><th className="num">Price</th><th className="num">Sub labor</th><th className="num">Parts</th><th className="num">Left</th><th className="num">Paid</th><th className="num">Unpaid</th><th>Open bill</th><th>Where it stands</th>
+                    <th>Job</th><th>Started</th><th className="num">Price</th><th className="num">Sub labor</th><th className="num">Parts</th><th className="num">Left</th>{crew ? <><th className="num">Crew wages</th><th className="num">After crew</th></> : null}<th className="num">Paid</th><th className="num">Unpaid</th>{crew ? null : <th>Open bill</th>}<th>Where it stands</th>
                   </tr>
-                  <LedgerRows title="This company is the customer" lines={r.customer.lines} totals={r.customer.totals} day={day} />
-                  <LedgerRows title="This company is the GC only" lines={r.gcOnly.lines} totals={r.gcOnly.totals} day={day} />
+                  <LedgerRows title="This company is the customer" lines={r.customer.lines} totals={r.customer.totals} day={day} crew={!!crew} />
+                  <LedgerRows title="This company is the GC only" lines={r.gcOnly.lines} totals={r.gcOnly.totals} day={day} crew={!!crew} />
                   <tr className="total">
                     <td>All {jobsWords(counted)}</td>
                     <td />
-                    <TotalsCells t={r.all} />
-                    <td />
+                    <TotalsCells t={r.all} crew={!!crew} />
+                    {crew ? null : <td />}
                     <td />
                   </tr>
                 </tbody>
               </table>
             </div>
             <p className="gmr-small">
-              Left is the price less sub labor and parts. It counts no crew wages. Open bill is the day of the oldest bill still open. Started is the first clocked day. A job nobody clocked on reads its first bill’s day, and a job with no bill reads the day it was added. Those two are marked.
+              {crew
+                ? 'Left is the price less sub labor and parts, the app’s own figure. Crew wages is the job’s clocked hours at the pay of the day. After crew is what is left once they are taken off.'
+                : 'Left is the price less sub labor and parts. It counts no crew wages. Open bill is the day of the oldest bill still open.'}{' '}
+              Started is the first clocked day. A job nobody clocked on reads its first bill’s day, and a job with no bill reads the day it was added. Those two are marked.
             </p>
             {footer}
           </div>

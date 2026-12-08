@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mock-up: a GC's margin report, printed on command (punch list #485)</title>
 <style>
   /* Every name and figure on this page is made up. ZZ Test Builders is not a real company. */
@@ -50,7 +51,8 @@
   tr.soft td { color: #5b6470; border-bottom: none; }
   tr.grp td { font-weight: 700; background: #f4f5f7; }
   .neg { color: #a12622; }
-  .ledger td:nth-child(-n+2), .ledger td:nth-child(9) { white-space: nowrap; }
+  .ledger td:nth-child(-n+2), .ledger td:nth-child(11) { white-space: nowrap; }
+  .ledger { font-size: 8.5pt; } .ledger th, .ledger td { padding: 2px 4px; }
   .ledger tr.total td:first-child, .ledger tr.soft td:first-child { white-space: nowrap; }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
   .small { font-size: 8.5pt; color: #3d4551; margin: 4px 0 0; }
@@ -58,6 +60,13 @@
   ul li { break-inside: avoid; }
   li { margin: 0 0 2px; }
   footer { margin-top: 8px; padding-top: 4px; border-top: 1px solid #d5d9df; font-size: 8pt; color: #5b6470; }
+  .cents { font-size: .7em; }
+  .new { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: 0 5px; border-radius: 8px; background: #dbeafe; color: #1e40af; }
+  tr.crew td { background: #f5f9ff; }
+  .crewjobs td:first-child, .crewjobs th:first-child { white-space: nowrap; }
+  @media screen and (max-width: 880px) { .how td:first-child { min-width: 118px; } .how th.num, .how tr.soft td.num { white-space: normal; } .how th, .how td { padding: 2px 4px; } }
+  .by { font-size: 7.5pt; color: #5b6470; }
+  @media print { .new { display: none; } tr.crew td { background: none; } }
   .tag { display: inline-block; font-size: 7.5pt; font-weight: 600; padding: 0 5px; border-radius: 8px; background: #eef0f3; color: #3d4551; }
 </style>
 </head>
@@ -74,45 +83,50 @@
     <input type="text" value="20%" size="4">
   </label>
   <button type="button">Print this report</button>
-  <span class="hint">This bar is the ask: pick a GC, pick the date, print. It does not print. Every name and figure below is made up.</span>
+  <span class="hint">This bar is the ask: pick a GC, pick the date, print. It does not print. Every name and figure below is made up. Lines marked <span class="new">new</span> draw call 3, our crew's wages.</span>
 </div>
 
 <div class="sheet">
   <h1>ZZ Test Builders: our margin on their work</h1>
-  <p class="sub">All 5 jobs started on or after 1 April 2026, with their unpaid jobs and the cost of bidding. Read from the app on the day it is printed.</p>
+  <p class="sub">All 5 jobs started on or after 1 April 2026, with our crew's wages, their unpaid jobs and the cost of bidding. Read from the app on the day it is printed.</p>
 
-  <p class="lead">Our margin on this GC's work is <b>19.0%</b>, or <b>15.0%</b> if the unpaid bills are counted in full. Both are under the 20% we aim for.</p>
+  <p class="lead">Our margin on this GC's work is <b>15.0%</b>, or <b>11.0%</b> if the unpaid bills are counted in full. Both are under the 20% we aim for.</p>
+  <p class="small" style="margin:-3px 0 8px">Both count our crew's wages on the jobs. Before the wages were counted they read <b>19.0%</b> and <b>15.0%</b>. <span class="new">new</span></p>
 
   <div class="tiles">
     <div class="tile main">
       <div class="label">Margin, unpaid jobs counted at our cost</div>
-      <div class="big">19.0%</div>
-      <div class="note">$19,000.00 left of $100,000.00 billed</div>
+      <div class="big">15.0%</div>
+      <div class="note">$15,000.00 left of $100,000.00 billed</div>
+      <div class="note">Before crew wages: <b>19.0%</b> <span class="new">new</span></div>
     </div>
     <div class="tile main">
       <div class="label">Margin, unpaid bills counted in full</div>
-      <div class="big">15.0%</div>
-      <div class="note">$15,000.00 left of $100,000.00 billed</div>
+      <div class="big">11.0%</div>
+      <div class="note">$11,000.00 left of $100,000.00 billed</div>
+      <div class="note">Before crew wages: <b>15.0%</b> <span class="new">new</span></div>
     </div>
     <div class="tile">
       <div class="label">A 20% margin would leave</div>
       <div class="big">$20,000.00</div>
-      <div class="note">We are short by $1,000.00 to $5,000.00</div>
+      <div class="note">We are short by $5,000.00 to $9,000.00</div>
     </div>
   </div>
-  <p class="small">Neither figure counts our own crew's wages on the jobs. Lines marked <span class="tag">estimate</span> are not measured.</p>
+  <p class="small">Both figures count our own crew's wages on the jobs: <b>160.0</b> clocked hours, <b>$4,000.00</b> at the pay of the day. Lines marked <span class="tag">estimate</span> are not measured.</p>
 
   <h2>How we get there</h2>
   <div class="scroll">
-  <table>
+  <table class="how">
     <tr><th></th><th class="num">Unpaid jobs counted at our cost</th><th class="num">Unpaid bills counted in full</th></tr>
     <tr><td>Profit the app shows on the 5 jobs, a 30.0% margin</td><td class="num">$30,000.00</td><td class="num">$30,000.00</td></tr>
+    <tr class="crew"><td>Our crew's wages on the 5 jobs, 160.0 clocked hours at the pay of the day <span class="new">new</span></td><td class="num neg">− $4,000.00</td><td class="num neg">− $4,000.00</td></tr>
     <tr><td>Two jobs with nothing paid</td><td class="num neg">− $6,000.00</td><td class="num neg">− $10,000.00</td></tr>
     <tr><td>Bidding all 20 of their bids <span class="tag">estimate</span></td><td class="num neg">− $5,000.00</td><td class="num neg">− $5,000.00</td></tr>
-    <tr class="total"><td>What is left</td><td class="num">$19,000.00</td><td class="num">$15,000.00</td></tr>
-    <tr class="key"><td>Margin on $100,000.00 billed</td><td class="num">19.0%</td><td class="num">15.0%</td></tr>
-    <tr class="soft"><td>Short of a 20% margin by</td><td class="num">$1,000.00</td><td class="num">$5,000.00</td></tr>
-    <tr class="soft"><td>Counting only the $2,000.00 of bidding wages the app can show</td><td class="num">$22,000.00 · 22.0%</td><td class="num">$18,000.00 · 18.0%</td></tr>
+    <tr class="total"><td>What is left</td><td class="num">$15,000.00</td><td class="num">$11,000.00</td></tr>
+    <tr class="key"><td>Margin on $100,000.00 billed</td><td class="num">15.0%</td><td class="num">11.0%</td></tr>
+    <tr class="soft"><td>Short of a 20% margin by</td><td class="num">$5,000.00</td><td class="num">$9,000.00</td></tr>
+    <tr class="soft crew"><td>Before crew wages were counted, the old figure <span class="new">new</span></td><td class="num">$19,000.00 · 19.0%</td><td class="num">$15,000.00 · 15.0%</td></tr>
+    <tr class="soft"><td>Counting only the $2,000.00 of bidding wages the app can show</td><td class="num">$18,000.00 · 18.0%</td><td class="num">$14,000.00 · 14.0%</td></tr>
   </table>
   </div>
 
@@ -122,7 +136,9 @@
       <table>
         <tr><td>Billed</td><td class="num">$100,000.00</td></tr>
         <tr><td>Cost, sub labor and parts</td><td class="num">$70,000.00</td></tr>
-        <tr class="total"><td>Profit</td><td class="num">$30,000.00</td></tr>
+        <tr class="total"><td>Profit the app shows · 30.0%</td><td class="num">$30,000.00</td></tr>
+        <tr class="crew"><td>Our crew's wages, 160.0 hours <span class="new">new</span></td><td class="num neg">− $4,000.00</td></tr>
+        <tr class="total"><td>Profit after crew wages · 26.0%</td><td class="num">$26,000.00</td></tr>
         <tr class="soft"><td>Paid so far</td><td class="num">$90,000.00</td></tr>
         <tr class="soft"><td>Unpaid</td><td class="num">$10,000.00</td></tr>
       </table>
@@ -137,6 +153,26 @@
         <tr class="total"><td>Total</td><td class="num">$10,000.00</td><td class="num">$6,000.00</td></tr>
       </table>
       <p class="small">Each line carries what the job's own notes say, such as a lien filed or a bill past due.</p>
+    </div>
+  </div>
+
+  <h2>Our crew on their jobs <span class="new">new</span></h2>
+  <div class="cols">
+    <div class="scroll">
+    <table class="crewjobs">
+      <tr><th>Job</th><th class="num">Clocked hours</th><th class="num">Wages</th><th class="num">Profit before</th><th class="num">Profit after</th></tr>
+      <tr><td>ZZ101, Plumbing</td><td class="num">60.0</td><td class="num">$1,500.00</td><td class="num">$12,000.00</td><td class="num">$10,500.00</td></tr>
+      <tr><td>ZZ102, Plumbing</td><td class="num">40.0</td><td class="num">$1,000.00</td><td class="num">$9,000.00</td><td class="num">$8,000.00</td></tr>
+      <tr><td>ZZ103, Electrical</td><td class="num">30.0</td><td class="num">$750.00</td><td class="num">$5,000.00</td><td class="num">$4,250.00</td></tr>
+      <tr><td>ZZ104, Plumbing</td><td class="num">20.0</td><td class="num">$500.00</td><td class="num">$2,000.00</td><td class="num">$1,500.00</td></tr>
+      <tr><td>ZZ105, Electrical</td><td class="num">10.0</td><td class="num">$250.00</td><td class="num">$2,000.00</td><td class="num">$1,750.00</td></tr>
+      <tr class="total"><td>All 5 jobs</td><td class="num">160.0</td><td class="num">$4,000.00</td><td class="num">$30,000.00</td><td class="num">$26,000.00</td></tr>
+    </table>
+    </div>
+    <div>
+      <p class="small" style="margin-top:0"><b>Clocked hours at the pay of the day.</b> Each hour costs what that person was paid on the day it was clocked. A raise changes the hours after it and none before it.</p>
+      <p class="small"><b>Wages are pay only.</b> No payroll tax, burden or overhead is stored.</p>
+      <p class="small"><b>Who sees this.</b> The wages show as one total for each job. The report opens for the owner and the dev seat alone.</p>
     </div>
   </div>
 
@@ -159,7 +195,7 @@
 
   <h2>What these figures leave out</h2>
   <ul>
-    <li><b>Crew wages.</b> The app's profit is the bill less sub labor and parts. The report says how many crew hours sit on the jobs with no cost counted.</li>
+    <li><b>Crew hours with no pay set.</b> An hour clocked on a day with no pay on file is counted as an hour and costs nothing here. The report says how many. <span class="new">new</span></li>
     <li><b>Jobs with no cost or no price entered.</b> The report counts them and says what the profit is without them.</li>
     <li><b>Jobs that lost money,</b> each by its number and its loss.</li>
     <li><b>Bidding is wages only.</b> No payroll tax, burden or overhead is stored.</li>
@@ -174,23 +210,40 @@
 
   <div class="scroll">
   <table class="ledger">
-    <tr><th>Job</th><th>Started</th><th class="num">Price</th><th class="num">Sub labor</th><th class="num">Parts</th><th class="num">Left</th><th class="num">Paid</th><th class="num">Unpaid</th><th>Open bill</th><th>What the notes say</th></tr>
-    <tr class="grp"><td colspan="10">This company is the customer, 3 jobs</td></tr>
-    <tr><td>ZZ101</td><td>6 Apr</td><td class="num">40,000.00</td><td class="num">16,000.00</td><td class="num">12,000.00</td><td class="num">12,000.00</td><td class="num">40,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
-    <tr><td>ZZ102</td><td>18 May</td><td class="num">30,000.00</td><td class="num">12,000.00</td><td class="num">9,000.00</td><td class="num">9,000.00</td><td class="num">30,000.00</td><td class="num">0.00</td><td></td><td>Paid in full. About 40 crew hours</td></tr>
-    <tr><td>ZZ104</td><td>9 Jul</td><td class="num">6,000.00</td><td class="num">2,500.00</td><td class="num">1,500.00</td><td class="num">2,000.00</td><td class="num">0.00</td><td class="num neg">6,000.00</td><td>14 Sep</td><td>Past due. Lien notice sent</td></tr>
-    <tr class="soft"><td>3 jobs</td><td></td><td class="num">76,000.00</td><td class="num">30,500.00</td><td class="num">22,500.00</td><td class="num">23,000.00</td><td class="num">70,000.00</td><td class="num">6,000.00</td><td></td><td></td></tr>
-    <tr class="grp"><td colspan="10">This company is the GC only, 2 jobs</td></tr>
-    <tr><td>ZZ103</td><td>2 Jun</td><td class="num">20,000.00</td><td class="num">8,000.00</td><td class="num">7,000.00</td><td class="num">5,000.00</td><td class="num">20,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
-    <tr><td>ZZ105</td><td>3 Aug</td><td class="num">4,000.00</td><td class="num">1,500.00</td><td class="num">500.00</td><td class="num">2,000.00</td><td class="num">0.00</td><td class="num neg">4,000.00</td><td></td><td>Never invoiced, 90% complete</td></tr>
-    <tr class="soft"><td>2 jobs</td><td></td><td class="num">24,000.00</td><td class="num">9,500.00</td><td class="num">7,500.00</td><td class="num">7,000.00</td><td class="num">20,000.00</td><td class="num">4,000.00</td><td></td><td></td></tr>
-    <tr class="total"><td>All 5 jobs</td><td></td><td class="num">100,000.00</td><td class="num">40,000.00</td><td class="num">30,000.00</td><td class="num">30,000.00</td><td class="num">90,000.00</td><td class="num">10,000.00</td><td></td><td></td></tr>
+    <tr><th>Job</th><th>Started</th><th class="num">Price</th><th class="num">Sub labor</th><th class="num">Parts</th><th class="num">Left</th><th class="num">Crew wages <span class="new">new</span></th><th class="num">After crew</th><th class="num">Paid</th><th class="num">Unpaid</th><th>Open bill</th><th>What the notes say</th></tr>
+    <tr class="grp"><td colspan="12">This company is the customer, 3 jobs</td></tr>
+    <tr><td>ZZ101</td><td>6 Apr</td><td class="num">40,000.00</td><td class="num">16,000.00</td><td class="num">12,000.00</td><td class="num">12,000.00</td><td class="num">1,500.00<div class="by">60.0 h</div></td><td class="num">10,500.00</td><td class="num">40,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
+    <tr><td>ZZ102</td><td>18 May</td><td class="num">30,000.00</td><td class="num">12,000.00</td><td class="num">9,000.00</td><td class="num">9,000.00</td><td class="num">1,000.00<div class="by">40.0 h</div></td><td class="num">8,000.00</td><td class="num">30,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
+    <tr><td>ZZ104</td><td>9 Jul</td><td class="num">6,000.00</td><td class="num">2,500.00</td><td class="num">1,500.00</td><td class="num">2,000.00</td><td class="num">500.00<div class="by">20.0 h</div></td><td class="num">1,500.00</td><td class="num">0.00</td><td class="num neg">6,000.00</td><td>14 Sep</td><td>Past due. Lien notice sent</td></tr>
+    <tr class="soft"><td>3 jobs</td><td></td><td class="num">76,000.00</td><td class="num">30,500.00</td><td class="num">22,500.00</td><td class="num">23,000.00</td><td class="num">3,000.00<div class="by">120.0 h</div></td><td class="num">20,000.00</td><td class="num">70,000.00</td><td class="num">6,000.00</td><td></td><td></td></tr>
+    <tr class="grp"><td colspan="12">This company is the GC only, 2 jobs</td></tr>
+    <tr><td>ZZ103</td><td>2 Jun</td><td class="num">20,000.00</td><td class="num">8,000.00</td><td class="num">7,000.00</td><td class="num">5,000.00</td><td class="num">750.00<div class="by">30.0 h</div></td><td class="num">4,250.00</td><td class="num">20,000.00</td><td class="num">0.00</td><td></td><td>Paid in full</td></tr>
+    <tr><td>ZZ105</td><td>3 Aug</td><td class="num">4,000.00</td><td class="num">1,500.00</td><td class="num">500.00</td><td class="num">2,000.00</td><td class="num">250.00<div class="by">10.0 h</div></td><td class="num">1,750.00</td><td class="num">0.00</td><td class="num neg">4,000.00</td><td></td><td>Never invoiced, 90% complete</td></tr>
+    <tr class="soft"><td>2 jobs</td><td></td><td class="num">24,000.00</td><td class="num">9,500.00</td><td class="num">7,500.00</td><td class="num">7,000.00</td><td class="num">1,000.00<div class="by">40.0 h</div></td><td class="num">6,000.00</td><td class="num">20,000.00</td><td class="num">4,000.00</td><td></td><td></td></tr>
+    <tr class="total"><td>All 5 jobs</td><td></td><td class="num">100,000.00</td><td class="num">40,000.00</td><td class="num">30,000.00</td><td class="num">30,000.00</td><td class="num">4,000.00<div class="by">160.0 h</div></td><td class="num">26,000.00</td><td class="num">90,000.00</td><td class="num">10,000.00</td><td></td><td></td></tr>
   </table>
   </div>
-  <p class="small">"Left" is the price less sub labor and parts. It counts no crew wages. "Open bill" is the date of the invoice still open. "Started" is the date the report's rule gives the job, and the card's second call is what that rule is.</p>
+  <p class="small">"Left" is the price less sub labor and parts, the app's own figure. "Crew wages" is the job's clocked hours at the pay of the day, and "After crew" is what is left once they are taken off. "Open bill" is the date of the invoice still open. "Started" is the date the report's rule gives the job, and the card's second call is what that rule is.</p>
 
   <footer>Read from the app's own records and not checked against the bank or the books. Every name and figure on this mock-up is made up.</footer>
 </div>
+
+<script>
+  // The live page draws an amount's cents smaller than its dollars. The mock-up does the same.
+  (function () {
+    var walk = document.createTreeWalker(document.querySelector('body'), NodeFilter.SHOW_TEXT);
+    var nodes = [], n;
+    while ((n = walk.nextNode())) if (/\d\.\d\d(?!\d)/.test(n.nodeValue) && !n.parentNode.closest('script, style, select, .bar')) nodes.push(n);
+    nodes.forEach(function (node) {
+      var parts = node.nodeValue.split(/(?<=\d)(\.\d\d)(?!\d)/), frag = document.createDocumentFragment();
+      parts.forEach(function (part, i) {
+        if (i % 2) { var c = document.createElement('span'); c.className = 'cents'; c.textContent = part; frag.appendChild(c); }
+        else frag.appendChild(document.createTextNode(part));
+      });
+      node.parentNode.replaceChild(frag, node);
+    });
+  })();
+</script>
 
 </body>
 </html>

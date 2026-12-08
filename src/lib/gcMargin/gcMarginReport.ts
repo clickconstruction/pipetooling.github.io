@@ -60,6 +60,10 @@ export type MarginJobRow = {
   crewHours?: number | null
   /** What those hours cost at the pay of the day. Null or absent: not read. */
   crewWages?: number | null
+  /** The part of those hours on a day no pay report holds yet, costed at the person's wage today. */
+  crewHoursAtTodaysWage?: number | null
+  /** The part of those hours with no pay on file at all: counted as hours, costing nothing. */
+  crewHoursNoPay?: number | null
 }
 
 export type MarginBidOutcome = 'won' | 'lost' | 'open'
@@ -129,6 +133,8 @@ export type MarginLedgerLine = {
   standing: MarginStanding
   pctComplete: number | null
   crewHours: number | null
+  /** What the job's crew hours cost at the pay of the day. Null when pay was not read. `left` never counts it. */
+  crewWages: number | null
 }
 
 export type MarginStanding = 'uncollectible' | 'collections' | 'no_price' | 'paid_in_full' | 'never_invoiced' | 'bill_open' | 'part_invoiced'
@@ -142,6 +148,9 @@ export type MarginTotals = {
   left: number
   paid: number
   unpaid: number
+  /** Our own crew's hours and wages on these jobs. Zero when they were not read: `GcMarginReport.crew` says which. */
+  crewHours: number
+  crewWages: number
 }
 
 export type MarginUnpaidLine = {
@@ -164,6 +173,26 @@ export type MarginColumn = {
   marginPct: number | null
   /** How far `left` is under what the aim would leave. Zero when it meets the aim. */
   short: number
+}
+
+/**
+ * Our own crew's wages on the counted jobs (the card's call 3): clocked hours at the pay of the day, taken off
+ * both margins as their own line, with the figures from before them kept beside the new ones.
+ */
+export type MarginCrew = {
+  hours: number
+  wages: number
+  /** The hours on a day no pay report holds yet. They cost the person's wage today. */
+  hoursAtTodaysWage: number
+  /** The hours with no pay on file at all. They are counted as hours and cost nothing. */
+  hoursNoPay: number
+  /** The app's profit with the wages taken off, and its share of the prices. */
+  left: number
+  marginPct: number | null
+  /** The two margins as they read before the wages were counted: the old figure. */
+  before: { atCost: { left: number; marginPct: number | null }; inFull: { left: number; marginPct: number | null } }
+  /** The jobs with crew hours, largest wages first. `before` is the app's profit on the job, `after` is it less the wages. */
+  lines: Array<{ id: string; number: string; name: string | null; hours: number; wages: number; before: number; after: number }>
 }
 
 export type MarginBidding = {
@@ -199,6 +228,8 @@ export type GcMarginReport = {
   /** The profit the app shows as a share of the prices. */
   appMarginPct: number | null
   unpaid: { lines: MarginUnpaidLine[]; unpaid: number; ourCost: number; nothingPaid: number }
+  /** Null: pay was not read, and neither margin counts our crew's wages. */
+  crew: MarginCrew | null
   /** Null: the cost of bidding was not read, and the bottom line says so. */
   bidding: MarginBidding | null
   atCost: MarginColumn
@@ -252,11 +283,11 @@ function standingOf(job: MarginJobRow, priceC: number, unpaidC: number): MarginS
 }
 
 function emptyTotals(): MarginTotals {
-  return { jobs: 0, price: 0, subLabor: 0, parts: 0, cost: 0, left: 0, paid: 0, unpaid: 0 }
+  return { jobs: 0, price: 0, subLabor: 0, parts: 0, cost: 0, left: 0, paid: 0, unpaid: 0, crewHours: 0, crewWages: 0 }
 }
 
 function totalsOf(lines: ReadonlyArray<MarginLedgerLine>): MarginTotals {
-  const t = { jobs: lines.length, price: 0, subLabor: 0, parts: 0, left: 0, paid: 0, unpaid: 0 }
+  const t = { jobs: lines.length, price: 0, subLabor: 0, parts: 0, left: 0, paid: 0, unpaid: 0, crewHours: 0, crewWages: 0 }
   for (const l of lines) {
     t.price += cents(l.price)
     t.subLabor += cents(l.subLabor)
@@ -264,6 +295,8 @@ function totalsOf(lines: ReadonlyArray<MarginLedgerLine>): MarginTotals {
     t.left += cents(l.left)
     t.paid += cents(l.paid)
     t.unpaid += cents(l.unpaid)
+    t.crewHours += cents(l.crewHours)
+    t.crewWages += cents(l.crewWages)
   }
   return {
     jobs: t.jobs,
@@ -274,6 +307,8 @@ function totalsOf(lines: ReadonlyArray<MarginLedgerLine>): MarginTotals {
     left: dollars(t.left),
     paid: dollars(t.paid),
     unpaid: dollars(t.unpaid),
+    crewHours: dollars(t.crewHours),
+    crewWages: dollars(t.crewWages),
   }
 }
 
@@ -354,6 +389,9 @@ export function buildGcMarginReport(input: GcMarginInput): GcMarginReport {
   let neverInvoicedC = 0
   let crewHoursC: number | null = null
   let crewWagesC: number | null = null
+  let crewTodayC = 0
+  let crewNoPayC = 0
+  const crewLines: Array<{ id: string; number: string; name: string | null; hoursC: number; wagesC: number; leftC: number }> = []
   const noCost = { jobs: 0, priceC: 0, leftC: 0 }
   const noPrice = { jobs: 0, costC: 0, leftC: 0 }
   const lost: Array<{ id: string; number: string; lossC: number }> = []
@@ -394,7 +432,13 @@ export function buildGcMarginReport(input: GcMarginInput): GcMarginReport {
       standing,
       pctComplete,
       crewHours: job.crewHours ?? null,
+      crewWages: job.crewWages ?? null,
     })
+    if (job.crewWages != null) {
+      crewTodayC += cents(job.crewHoursAtTodaysWage)
+      crewNoPayC += cents(job.crewHoursNoPay)
+      if (cents(job.crewHours) > 0 || cents(job.crewWages) > 0) crewLines.push({ id: job.id, number: job.number, name, hoursC: cents(job.crewHours), wagesC: cents(job.crewWages), leftC })
+    }
     if (unpaidC > 0) {
       // All of our cost when nothing is paid, its share when part is: a job half paid has half its cost still out.
       const ourCostC = Math.round((costC * unpaidC) / priceC)
@@ -430,8 +474,11 @@ export function buildGcMarginReport(input: GcMarginInput): GcMarginReport {
   const priceTotalC = cents(all.price)
   const unpaidC = cents(all.unpaid)
   const aimLeavesC = Math.round((priceTotalC * aimPct) / 100)
+  // Our crew's wages come off both columns whole, on their own line. The unpaid line keeps counting a job's
+  // sub labor and parts alone, so no wage is counted twice.
+  const crewC = crewWagesC ?? 0
   const column = (lessUnpaidC: number, biddingC: number): MarginColumn => {
-    const leftC = profitC - lessUnpaidC - biddingC
+    const leftC = profitC - crewC - lessUnpaidC - biddingC
     return { lessUnpaid: dollars(lessUnpaidC), left: dollars(leftC), marginPct: marginPct(leftC, priceTotalC), short: dollars(Math.max(0, aimLeavesC - leftC)) }
   }
   const biddingC = bidding ? cents(bidding.counted) : 0
@@ -442,10 +489,28 @@ export function buildGcMarginReport(input: GcMarginInput): GcMarginReport {
     bidding && bidding.countedIsEstimate
       ? {
           wages: bidding.wages,
-          atCost: { left: dollars(profitC - unpaidCostC - measuredC), marginPct: marginPct(profitC - unpaidCostC - measuredC, priceTotalC) },
-          inFull: { left: dollars(profitC - unpaidC - measuredC), marginPct: marginPct(profitC - unpaidC - measuredC, priceTotalC) },
+          atCost: { left: dollars(profitC - crewC - unpaidCostC - measuredC), marginPct: marginPct(profitC - crewC - unpaidCostC - measuredC, priceTotalC) },
+          inFull: { left: dollars(profitC - crewC - unpaidC - measuredC), marginPct: marginPct(profitC - crewC - unpaidC - measuredC, priceTotalC) },
         }
       : null
+  const crew: MarginCrew | null =
+    crewWagesC == null
+      ? null
+      : {
+          hours: dollars(crewHoursC ?? 0),
+          wages: dollars(crewWagesC),
+          hoursAtTodaysWage: dollars(crewTodayC),
+          hoursNoPay: dollars(crewNoPayC),
+          left: dollars(profitC - crewC),
+          marginPct: marginPct(profitC - crewC, priceTotalC),
+          before: {
+            atCost: { left: dollars(profitC - unpaidCostC - biddingC), marginPct: marginPct(profitC - unpaidCostC - biddingC, priceTotalC) },
+            inFull: { left: dollars(profitC - unpaidC - biddingC), marginPct: marginPct(profitC - unpaidC - biddingC, priceTotalC) },
+          },
+          lines: crewLines
+            .sort((a, b) => b.wagesC - a.wagesC || b.hoursC - a.hoursC || a.number.localeCompare(b.number))
+            .map((l) => ({ id: l.id, number: l.number, name: l.name, hours: dollars(l.hoursC), wages: dollars(l.wagesC), before: dollars(l.leftC), after: dollars(l.leftC - l.wagesC) })),
+        }
 
   const withoutLeftC = profitC - noCost.leftC - noPrice.leftC
   const withoutPriceC = priceTotalC - noCost.priceC
@@ -464,6 +529,7 @@ export function buildGcMarginReport(input: GcMarginInput): GcMarginReport {
       ourCost: dollars(unpaidCostC),
       nothingPaid,
     },
+    crew,
     bidding,
     atCost,
     inFull,
@@ -539,8 +605,36 @@ export function aimShortWords(report: GcMarginReport, money: (n: number) => stri
 
 /** What the page's small print says the bottom line does not count. */
 export function marginNotCountedWords(report: GcMarginReport): string {
+  if (report.crew) return report.bidding ? '' : 'Neither figure counts the cost of bidding their work.'
   if (!report.bidding) return "Neither figure counts our own crew's wages on the jobs or the cost of bidding their work."
   return "Neither figure counts our own crew's wages on the jobs."
+}
+
+/**
+ * The old figure under the bottom line (the card's call 3): what the margins read before our crew's wages were
+ * counted, each marked so the page draws it apart. Empty when pay was not read or nothing is priced.
+ */
+export function marginBeforeCrewWords(report: GcMarginReport): string {
+  const c = report.crew
+  if (!c || c.before.atCost.marginPct == null || c.before.inFull.marginPct == null) return ''
+  if (report.unpaid.lines.length === 0) return `It counts our crew's wages on the jobs. Before the wages were counted it read ${val('pct', pctWords(c.before.atCost.marginPct))}.`
+  return `Both count our crew's wages on the jobs. Before the wages were counted they read ${val('pct', pctWords(c.before.atCost.marginPct))} and ${val('pct', pctWords(c.before.inFull.marginPct))}.`
+}
+
+/** A count of hours as the page says it: one decimal, always. */
+export function hoursWords(hours: number): string {
+  return hours.toFixed(1)
+}
+
+/**
+ * What the crew's line says of the hours no pay report holds, one sentence a fact. Empty when every hour is on a
+ * pay report. An hour with no pay on file is counted as an hour and costs nothing, and the page says how many.
+ */
+export function crewPayGapWords(crew: Pick<MarginCrew, 'hoursAtTodaysWage' | 'hoursNoPay'>): string {
+  const out: string[] = []
+  if (crew.hoursAtTodaysWage > 0) out.push(`${val('hours', hoursWords(crew.hoursAtTodaysWage))} of the hours are on no pay report yet and cost the person's wage today.`)
+  if (crew.hoursNoPay > 0) out.push(`${val('hours', hoursWords(crew.hoursNoPay))} of the hours have no pay on file. They are counted as hours and cost nothing here.`)
+  return out.join(' ')
 }
 
 /** Where a job stands, in the ledger's last column. `day` says a day the way the page says days. */

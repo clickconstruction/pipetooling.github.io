@@ -19,6 +19,7 @@ import type { InKindCostLine } from '../inKind/inKindCost'
 import { money2 } from '../inKind/inKindLedger'
 import { jobNumberLabel } from '../jobs/jobContractCovers'
 import { isZzTestJob, isZzTestName } from '../jobs/zzTestJobSweep'
+import type { MarginJobCrew } from './gcMarginCrew'
 import type { MarginJobRow } from './gcMarginReport'
 
 /** One `jobs_ledger` row with its bills and payments, as `fetchGcMarginJobs` selects it. */
@@ -78,6 +79,7 @@ function firstBillYmd(invoices: ReadonlyArray<ProfileInvoice>): string | null {
  * The company's jobs as the kernel's rows. `costs` is the costs read by job; a job it has no row for counts no
  * cost, and the page says the costs did not read before it draws a figure. `todayYmd` only ages the open bill.
  * `inKind` is what partners gave on each job (`inKindCostByJob`), counted with the job's parts.
+ * `crew` is our own crew's hours and wages by job (`crewWagesByJob`). Null: pay was not read, and no job carries a wage.
  */
 export function marginJobRows(
   jobs: ReadonlyArray<MarginLedgerJob>,
@@ -85,12 +87,14 @@ export function marginJobRows(
   costs: ReadonlyMap<string, MarginJobCost>,
   todayYmd: string,
   inKind: ReadonlyMap<string, number> = new Map(),
+  crew: ReadonlyMap<string, MarginJobCrew> | null = null,
 ): MarginJobRow[] {
   return jobs.map((job) => {
     const invoices = job.invoices ?? []
     const payments = job.payments ?? []
     const cost = costs.get(job.id)
     const subLabor = cost?.subLabor ?? 0
+    const ours = crew ? (crew.get(job.id) ?? { hours: 0, wages: 0, hoursAtTodaysWage: 0, hoursNoPay: 0 }) : null
     const money = profileJobRowMoney({ id: job.id, status: job.status, revenue: job.revenue, payments_made: job.payments_made, in_kind_arrangement_id: job.in_kind_arrangement_id, invoices, payments }, todayYmd)
     return {
       id: job.id,
@@ -109,6 +113,10 @@ export function marginJobRows(
       pctComplete: job.pct_complete,
       inCollections: jobIsInCollections(job),
       uncollectible: jobIsUncollectible(job),
+      crewHours: ours ? money2(ours.hours) : null,
+      crewWages: ours ? money2(ours.wages) : null,
+      crewHoursAtTodaysWage: ours ? money2(ours.hoursAtTodaysWage) : null,
+      crewHoursNoPay: ours ? money2(ours.hoursNoPay) : null,
     }
   })
 }
