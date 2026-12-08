@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   AFFIDAVIT_DESK_LEAD_DAYS,
+  AFFIDAVIT_DESK_STARTED_DAYS,
   AFFIDAVIT_DRAFT_JOB_COLS,
   AFFIDAVIT_DRAFT_VERBS,
   AFFIDAVIT_DRAFT_WINDOW_DAYS,
@@ -21,6 +22,7 @@ import {
 } from '../../../supabase/functions/_shared/devMcpAffidavitDraft'
 import { WRITE_VERBS, isWriteVerb, planHash, planVerbFor, writeRpcBody } from '../../../supabase/functions/_shared/devMcpWrites'
 import { LIEN_DESK_LEAD_DAYS } from '../jobs/lienDesk'
+import { LIEN_DESK_STARTED_READ_DAYS } from '../jobs/lienDeskStarted'
 import { LIEN_DESK_SIGNATURE_CLEAR } from '../jobs/lienNoticeSignature'
 import { buildLienNoticeFieldsForJob } from '../jobs/lienNoticeJobFields'
 import type { LienAffidavitRow } from '../jobs/lienDeskAffidavits'
@@ -121,6 +123,7 @@ describe('the verbs — in the table, on the server, in the docs', () => {
     expect(SERVER).toContain("await restRows(session, 'PATCH', 'job_lien_desk_items', `id=eq.${dry.write.itemId}&kind=eq.affidavit&status=eq.drafted`, dry.write.patch)")
     for (const f of ['lienDeskAffidavits', 'lienAffidavitNotices', 'lienAffidavitNoticeCheck', 'lienClaimCorrection', 'lienProperty', 'lienAffidavitForm']) expect(KERNELS).toContain(`'lib/jobs/${f}.ts': { values: [], types: [] },`)
     expect(AFFIDAVIT_DESK_LEAD_DAYS).toBe(LIEN_DESK_LEAD_DAYS)
+    expect(AFFIDAVIT_DESK_STARTED_DAYS).toBe(LIEN_DESK_STARTED_READ_DAYS)
     expect(AFFIDAVIT_DRAFT_WINDOW_DAYS).toBeGreaterThan(LIEN_DESK_LEAD_DAYS)
     for (const col of ['first_work_date', 'last_work_date', 'lien_last_work_on', 'customer_address_id', 'gc_customer_id', 'master_user_id']) expect(AFFIDAVIT_DRAFT_JOB_COLS).toContain(col)
   })
@@ -214,10 +217,21 @@ describe('affidavitDraftDryRun — the pane’s draft, and what the seat refuses
     expect(paper.original_contractor).toBe('ZZ Test Builders')
     expect(paper.signer).toBe('Sam Sample, Master Plumber')
     expect(dry.reply.desk).toEqual({ pile: 'To send', last_work_month: '2026-09', last_work_month_from: 'the last day of work set by hand', file_by: '2026-12-15', days_left: 31 })
-    // Thirty-one days out is one past what the desk shows.
-    expect(String(dry.reply.not_on_the_desk_yet)).toContain('due in 31')
+    // Thirty-one days out is one past the desk's lead for a paper nobody started. A draft is a started paper, so the
+    // desk lists it at once (v2.7261). The plan said it would show only near its day (finding 1021).
+    expect(dry.reply.not_on_the_desk_yet).toBeUndefined()
+    expect(String(dry.reply.on_the_desk_once_drafted)).toContain('due in 31 days')
+    expect(String(dry.reply.on_the_desk_once_drafted)).toContain('shows under Affidavits at once')
     // No copy to the original contractor is on record: the desk's own line for the attorney.
     expect(dry.reply.ask_the_attorney_before_this_is_filed).toEqual(expect.arrayContaining([expect.stringContaining('original contractor')]))
+  })
+
+  it('a paper due further out than the desk reads for a started paper is not on the desk yet, and the plan says when it will be', () => {
+    // 213 days out: past the 180 the desk reads (`LIEN_DESK_STARTED_READ_DAYS`), inside the seat's own 400.
+    const far = planned(world({ row: windowRow({ deadline: '2027-06-15' }) }))
+    expect(String(far.reply.not_on_the_desk_yet)).toContain('due in 213')
+    expect(String(far.reply.not_on_the_desk_yet)).toContain('within 180 days')
+    expect(far.reply.on_the_desk_once_drafted).toBeUndefined()
   })
 
   it('a claim set by hand comes off, a job made with no hours says so, and a paper with no month in its span says the blank', () => {
@@ -229,6 +243,7 @@ describe('affidavitDraftDryRun — the pane’s draft, and what the seat refuses
     expect(insertedFields(made.write).monthsDatedFromCreation).toBe(true)
     expect((made.reply.desk as Record<string, unknown>).last_work_month_from).toContain('the month the job was made')
     expect(made.reply.not_on_the_desk_yet).toBeUndefined()
+    expect(made.reply.on_the_desk_once_drafted).toBeUndefined()
     // A job with no hours and a bill is dated from the bill (v2.7224): the draft carries the same mark, and the plan says which.
     const billed = planned(world({ row: windowRow({ month_source: 'bill', last_month: '2026-08', deadline: '2026-11-16' }), job: { ...world().job!, first_work_date: null, last_work_date: null, lien_last_work_on: null } }))
     expect(insertedFields(billed.write).monthsDatedFromCreation).toBe(true)
