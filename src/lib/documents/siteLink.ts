@@ -12,9 +12,9 @@
  *   - An answer this file cannot read is an id that names no site. It never opens a site on a guess.
  */
 import { AGREEMENTS_SITE_KEYS_MAX, type AgreementsSitePick } from './agreementsLedger'
+import { SITE_LINK_PARAM, SITE_LINK_SIGN_IN_WORDS } from './siteLinkAddress'
 
-/** The id's place in the page's address: `/documents?tab=agreements&site=k7q2m9x4t3hd`. */
-export const SITE_LINK_PARAM = 'site'
+export { SITE_LINK_PARAM, addressIsASiteLink, searchAsksASiteLink, siteLinkRefusedHere } from './siteLinkAddress'
 
 /** The longest value the page asks the database about. An id is twelve characters. */
 export const SITE_LINK_ASK_MAX = 64
@@ -66,6 +66,12 @@ export const SITE_LINK_WORDS = {
   /** The browser refused the clipboard: the link is drawn in a box to select. */
   shown: 'The browser would not copy the link. Select it below. It holds no address and no name.',
   shownSecret: 'The browser would not copy the link. Select it below. It holds no address and no name. Send nothing else about the site with it.',
+  /** The chip on the site's line while a secrecy paper is on for the site. */
+  secretChip: 'Secrecy on this site',
+  /** The press while the link is being made. */
+  making: 'Making the link…',
+  /** The link was not made, and the database gave no reason of its own. */
+  notMade: 'The link was not made.',
   /** A reader with the tab, and the id names no site. */
   none: 'This link names no site. It may have been cut short in the message. Ask whoever sent it to copy it again.',
   /** A reader without the tab. The same words for every id. */
@@ -83,7 +89,7 @@ export const SITE_LINK_WORDS = {
     press: 'Open my paper',
   },
   /** On the sign-in page, for a reader who is not signed in. */
-  signIn: 'Sign in to open this link.',
+  signIn: SITE_LINK_SIGN_IN_WORDS,
 } as const
 
 /** The line after the press: copied, or shown in a box when the browser refused the clipboard. */

@@ -413,6 +413,34 @@ A paper that names a site always says so on its line. The line reads *for the si
 
 An estimator can find by site as well.
 
+## Send someone a link to a site's papers
+
+A site's papers can be sent as a link. The link holds no address and no name.
+
+1. Pick the site, as above.
+2. Press **Copy a link**, beside **Clear the site**.
+3. Paste the link into a message.
+
+The line under the site then reads *Link copied.* The same site gives the same link every time.
+
+Some browsers will not copy. The line then shows the link in a box. Select the link there and copy it by hand.
+
+The link opens for a person who is signed in and has the Agreements tab. The tab opens with the site picked. Each person still reads only the papers their own login may read.
+
+A person who is not signed in lands on the sign-in page. The page reads *Sign in to open this link.* The link opens after they sign in.
+
+A person without the Agreements tab reads *This link is not for your login*. Nothing is opened. **Go to my day** takes them to their own page.
+
+A link that was cut short reads *This link names no site.* Ask whoever sent the link to copy it again.
+
+The link's id stays in the page's address while the site is picked. **Clear the site** takes the id off.
+
+A site can be under a secrecy paper. After the press the site's line carries {{chip:yellow|Secrecy on this site}}. The words under the line end with *Send nothing else about the site with it.* The link is safe to send. The words you type around the link may not be.
+
+A person who has not signed that site's paper reads *This link waits on a paper of yours*. Nothing of the site shows. **Open my paper** opens the paper to read and sign. The link opens once they have signed.
+
+A person in training can copy a link that someone already made. A site with no link yet gives a person in training a reason in red.
+
 ## Add someone to a list
 
 A paper sent to someone you typed in reads **Not on a list**. Its line carries **Add to a list**, signed or not.

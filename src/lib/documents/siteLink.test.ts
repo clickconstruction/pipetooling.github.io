@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AGREEMENTS_SITE_KEYS_MAX } from './agreementsLedger'
-import { SITE_LINK_ASK_MAX, SITE_LINK_WORDS, siteLinkAnswer, siteLinkAsked, siteLinkCopiedWords, siteLinkUrl } from './siteLink'
+import { SITE_LINK_ASK_MAX, SITE_LINK_WORDS, addressIsASiteLink, searchAsksASiteLink, siteLinkAnswer, siteLinkAsked, siteLinkCopiedWords, siteLinkRefusedHere, siteLinkUrl } from './siteLink'
 
 describe('the link itself', () => {
   it('is the page, the tab and the id, and nothing of the site', () => {
@@ -55,5 +55,25 @@ describe('the words', () => {
   it('gives nothing away to a reader without the tab', () => {
     const all = Object.values(SITE_LINK_WORDS.notYours).join(' ')
     expect(all).not.toMatch(/site|address|secre/i)
+  })
+})
+
+describe('a site’s link, read off an address alone', () => {
+  it('the link the press makes is one the address kernel knows', () => {
+    const url = new URL(siteLinkUrl('https://app.example.com', 'k7q2m9x4t3hd'))
+    expect(addressIsASiteLink(url.pathname + url.search)).toBe(true)
+    expect(searchAsksASiteLink(url.search)).toBe(true)
+  })
+
+  it('a login without the tab is refused on the page, whatever the id, and a login with it is not', () => {
+    expect(siteLinkRefusedHere('?tab=agreements&site=k7q2m9x4t3hd', false)).toBe(true)
+    expect(siteLinkRefusedHere('?tab=agreements&site=not-an-id', false)).toBe(true)
+    expect(siteLinkRefusedHere('?tab=agreements&site=k7q2m9x4t3hd', true)).toBe(false)
+  })
+
+  it('an Agreements address with no id is not a link: such a login is shown the page as before', () => {
+    expect(siteLinkRefusedHere('?tab=agreements', false)).toBe(false)
+    expect(siteLinkRefusedHere('?tab=agreements&site=%20', false)).toBe(false)
+    expect(siteLinkRefusedHere('?tab=jobs&site=k7q2m9x4t3hd', false)).toBe(false)
   })
 })

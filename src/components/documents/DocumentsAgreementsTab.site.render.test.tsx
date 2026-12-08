@@ -160,7 +160,7 @@ describe('Documents → Agreements · the site', () => {
     fireEvent.click(await screen.findByRole('button', { name: /^118 Old Quarry Trl, Sampleton, TX/ }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Which site is it for?' })).toBeNull())
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
-    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the site`)
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the siteCopy a link`)
     await waitFor(() => expect(screen.getAllByTestId('documents-agreements-row')).toHaveLength(1))
     fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
@@ -208,7 +208,7 @@ describe('Documents → Agreements · the site', () => {
     await pickQuarry()
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY]))
     expect(io.developmentAsks).toEqual(['', DEV_RANCH])
-    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}, and for its development Old Quarry Ranch.Clear the site`)
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}, and for its development Old Quarry Ranch.Clear the siteCopy a link`)
     // Cleared, the next read asks for no site and no development.
     fireEvent.click(screen.getByRole('button', { name: 'Clear the site' }))
     await waitFor(() => expect(io.asks).toEqual(['every', KEY_QUARRY, 'every']))
@@ -287,7 +287,7 @@ describe('Documents → Agreements · the site lives through a page opened again
     writeDraft(sessionStorage, AGREEMENTS_SITE_KEPT_KEY, { address: QUARRY, keys: [KEY_QUARRY], development: null }, Date.now())
     renderWithProviders(<DocumentsAgreementsTab />)
     await waitFor(() => expect(io.asks).toEqual([KEY_QUARRY]))
-    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the site`)
+    expect(screen.getByTestId('documents-agreements-site').textContent).toBe(`Papers for the site at ${QUARRY}.Clear the siteCopy a link`)
   })
 
   it('keeps a pick while the tab stands, drops it on Clear the site, and drops it when the tab is left', async () => {
