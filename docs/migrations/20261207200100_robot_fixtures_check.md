@@ -2,7 +2,7 @@
 
 The ground under the fixtures check (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 2). On a bid set *Beside me* the estimator sees the robot's fixtures by answering every row. The migration alone, before the window that calls it.
 
-**Not applied yet.** It owes one push after its merge, `bash scripts/db-push.sh`, after `20261207190819_bids_robot_way.sql`, whose column it reads. This line is amended to *Applied* with the ledger's count when the push is read back. `twin-mcp` is deployed after the push.
+**Applied 2026-12-08 at 00:48 UTC**, by `bash scripts/db-push.sh` after #11047 merged. The ledger read before the push showed this one migration pending, and the push carried it alone. Read back: the drift check counts 1574 files and 1574 ledger rows, fully applied, and the types generated from prod carry the answer columns, `bid_fixture_missed_rows` and the doors. `twin-mcp` was deployed right after, at 00:48 UTC, and `check:edge-drift` read all 207 functions current.
 
 ## What it changes
 
