@@ -334,8 +334,8 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                         <td className="num"><Less amount={r.atCost.lessUnpaid} /></td>
                         <td className="num"><Less amount={r.inFull.lessUnpaid} /></td>
                       </tr>
-                      {r.bidding ? (
-                        <tr>
+                      {r.bidding && r.bidding.bids > 0 ? (
+                        <tr data-testid="gmr-bidding-row">
                           <td>
                             Bidding all {r.bidding.bids} of their bids{r.bidding.countedIsEstimate ? ', an estimate' : ''}
                           </td>
@@ -477,7 +477,9 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
             ) : null}
 
             <h2>Bidding their work</h2>
-            {r.bidding ? (
+            {r.bidding && r.bidding.bids === 0 ? (
+              <p className="gmr-small" style={{ marginTop: 6 }} data-testid="gmr-no-bids">This company has no bid on file from that day on, so bidding their work costs nothing here.</p>
+            ) : r.bidding ? (
               <>
                 <div className="gmr-cols">
                   <table>
@@ -505,7 +507,9 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                 ) : null}
               </>
             ) : (
-              <p className="gmr-small" style={{ marginTop: 6 }}>The cost of bidding their work is not on this page yet. Neither margin counts it.</p>
+              <p className="gmr-small" style={{ marginTop: 6 }} data-testid="gmr-bidding-not-read">
+                {payAccess ? 'The cost of bidding their work is not on this page yet. Neither margin counts it.' : 'Your account does not read pay, so the cost of bidding their work is not on this page. Neither margin counts it.'}
+              </p>
             )}
 
             <h2>What these figures leave out</h2>

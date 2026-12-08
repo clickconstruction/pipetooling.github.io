@@ -2,7 +2,7 @@
 title: print what we made on a general contractor's work
 category: Office
 roles: dev, master_technician
-keywords: margin report, gc margin, general contractor, builder, margin, profit, unpaid jobs, what we made, crew wages, pay of the day, print a report, gc report, 20 percent, margin we aim for, every job, ledger
+keywords: margin report, gc margin, general contractor, builder, margin, profit, unpaid jobs, what we made, crew wages, pay of the day, cost of bidding, bids, estimate, print a report, gc report, 20 percent, margin we aim for, every job, ledger
 order: 131
 ---
 The **Margin report** says what we made on one general contractor's work. Its first line is our margin on their jobs. It prints on two sheets. The owner and a dev can open it.
@@ -46,6 +46,18 @@ Some hours are on no pay report yet. They cost the person's wage today, and the 
 
 The wages show only when your account reads pay. That is a dev, and an owner approved for pay. For anyone else the sheet counts no wage and says so.
 
+## The cost of bidding
+
+Both margins count what it cost us to bid their work. It is the line **Bidding all of their bids** in **How we get there**.
+
+The wages on bids with clocked time are measured. Some bids have no time on them. Then the sheet stretches the average across every bid and marks the line as an estimate.
+
+A row under the margins shows both again, counting only the measured wages. **Bidding their work** splits the bids by trade and by outcome.
+
+Bids count from the same day jobs do. A bid's day is the day it was sent. A bid never sent reads the day it was added.
+
+This line is pay too. It shows only when your account reads pay.
+
 ## The second sheet
 
 **Every job** is a ledger, largest price first, in two groups. In the first group the company is the customer. In the second, the job names the company as its GC and bills someone else.
@@ -57,7 +69,7 @@ The wages show only when your account reads pay. That is a dev, and an owner app
 The sheet names these itself, under **What these figures leave out**.
 
 - Our crew's wages are pay only. No payroll tax, burden or overhead is counted.
-- The cost of bidding their work is not counted yet.
+- Bidding is wages only, and part of it can be an estimate.
 - A job with no cost entered lifts the margin. A job with no price sinks it. The sheet counts both.
 
 The figures are the app's own records. They are not checked against the bank or the books.
