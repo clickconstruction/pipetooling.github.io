@@ -668,6 +668,13 @@ describe('LienInstrumentsModal · demand letter reads the bill', () => {
       fireEvent.click(document.querySelector('[data-lien-window-next-step-button]') as HTMLElement)
       expect(onOpenLienDesk).toHaveBeenCalledWith(expect.any(String), 'affidavit')
       second.unmount()
+      // Finding 1035: a draft that stands reads in the window as it does on History and the desk.
+      const third = renderWithProviders(<LienInstrumentsModal {...baseProps} job={direct()} deskAffidavit={{ state: 'to_draft', missing: [], holdUntil: null, drafted: true }} />)
+      await settle()
+      const sendCard = await verdict(/Send the affidavit for approval/)
+      expect(sendCard.textContent).toContain('the affidavit to be sent for approval')
+      expect(sendCard.textContent).not.toMatch(/Draft the affidavit/)
+      third.unmount()
       renderWithProviders(<LienInstrumentsModal {...baseProps} job={direct()} deskAffidavit={{ state: 'needs_property', missing: ['homestead_answer'], holdUntil: null }} />)
       await settle()
       const held = await verdict(/Answer the homestead question, then file the affidavit/)

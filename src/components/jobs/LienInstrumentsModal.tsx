@@ -997,6 +997,8 @@ export default function LienInstrumentsModal({
   const deskAffidavitState = deskAffidavit?.state ?? ''
   const deskAffidavitMissing = (deskAffidavit?.missing ?? []).join('|')
   const deskAffidavitHoldUntil = deskAffidavit?.holdUntil ?? null
+  // Finding 1035: a draft that stands reaches the window's own timeline, so its step reads *Send the affidavit for approval* as History's does.
+  const deskAffidavitDrafted = deskAffidavit?.drafted === true
   // Who a paper sent for approval waits on (punch list #335, `lienApprovalWait.ts`), by value: the row's name, or *your* for the leader himself.
   const approver = lienApproverFor({ leaderName: deskLeader, masterUserId: job?.master_user_id, viewerUserId: authUser?.id, role: authRole })
   const approverName = approver.name ?? ''
@@ -1035,11 +1037,11 @@ export default function LienInstrumentsModal({
             demandLetters: historyRows,
             courtesy: courtesyRows,
             deskNotice: deskNoticeState ? { state: deskNoticeState, holdUntil: deskHoldUntil } : null,
-            deskAffidavit: deskAffidavitState ? { state: deskAffidavitState, missing: (deskAffidavitMissing ? deskAffidavitMissing.split('|') : []) as LienAffidavitGateKey[], holdUntil: deskAffidavitHoldUntil } : null,
+            deskAffidavit: deskAffidavitState ? { state: deskAffidavitState, missing: (deskAffidavitMissing ? deskAffidavitMissing.split('|') : []) as LienAffidavitGateKey[], holdUntil: deskAffidavitHoldUntil, ...(deskAffidavitDrafted ? { drafted: true } : null) } : null,
             approver: { name: approverName, yours: approverYours },
           })
         : null,
-    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, approverName, approverYours, releaseWaitsYmd, headNoPayment],
+    [job, property, billedOpen, lastWorkJob, contractFacts, windowWorkMonths, filings, isSub, propertyKind, historyRows, courtesyRows, deskNoticeState, deskHoldUntil, deskAffidavitState, deskAffidavitMissing, deskAffidavitHoldUntil, deskAffidavitDrafted, approverName, approverYours, releaseWaitsYmd, headNoPayment],
   )
   // The period the affidavit tab swears (v2.6061): the tab gets the fresh last-day read (a day set by hand reaches the paper the moment it is
   // saved) and the window's months, and fills the paper by the desk's own recipe (v2.6809); a job with no sessions swears its creation month.
