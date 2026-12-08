@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change orders: one list</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:24px; background:#e9edf3; color:#111827; font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  h2.sec { font-size:18px; margin:34px 0 2px; }
+  p.lead { margin:2px 0 0; max-width:900px; color:#374151; }
+  .key { display:inline-block; border:2px dashed #2563eb; border-radius:6px; padding:0 6px; font-size:13px; font-weight:600; color:#1d4ed8; background:#fff; }
+  .strip { display:flex; gap:22px; align-items:flex-start; flex-wrap:wrap; padding:14px 0 6px; }
+  .strip.dark { background:#0b1220; padding:18px; border-radius:16px; margin-top:10px; }
+  .strip.dark figcaption { color:#e5e7eb; }
+  .strip.dark figcaption span { color:#9ca3af; }
+  figure { margin:0; flex:none; width:380px; max-width:100%; }
+  figure.wide { width:680px; }
+  figcaption { font-weight:700; font-size:14px; margin:0 0 8px; }
+  figcaption span { display:block; font-weight:400; color:#6b7280; }
+  ul.miss, ul.gain { margin:8px 0 0; padding:0 0 0 18px; font-size:13px; }
+  ul.miss { color:#991b1b; } ul.gain { color:#166534; }
+  .dark ul.miss { color:#fca5a5; } .dark ul.gain { color:#86efac; }
+
+  /* The app's own tokens, light then dark (src/index.css). */
+  .app { --page:#f0f2f5; --surface:#ffffff; --subtle:#f9fafb; --strong:#111827; --base:#374151; --muted:#6b7280; --border:#cfd4db; --border-strong:#aab2bd;
+         --link:#2563eb; --tint:#eff6ff; --amber:#92400e; --amber-bg:#fffbeb; --amber-line:#f59e0b; --green:#15803d; --green-bg:#f0fdf4; --red:#b91c1c; --red-bg:#fef2f2; --mark:#2563eb;
+         background:var(--page); color:var(--base); border:1px solid #9aa3af; border-radius:14px; overflow:hidden; font-size:14px; }
+  .dark .app { --page:#111827; --surface:#1f2937; --subtle:#18212f; --strong:#f9fafb; --base:#d1d5db; --muted:#9ca3af; --border:#374151; --border-strong:#4b5563;
+         --link:#60a5fa; --tint:#1e3358; --amber:#fcd34d; --amber-bg:#3a2f11; --amber-line:#d97706; --green:#4ade80; --green-bg:#12301f; --red:#fca5a5; --red-bg:#3b1414; --mark:#60a5fa; border-color:#4b5563; }
+  .app.phone { width:380px; max-width:100%; border-radius:26px; }
+  .pad { padding:14px; } .phone .pad { padding:10px; }
+  .bar { display:flex; align-items:center; gap:8px; padding:8px 14px; background:var(--surface); border-bottom:1px solid var(--border); font-size:13px; color:var(--muted); }
+  .bar b { color:var(--strong); }
+  .bar .where { margin-left:auto; font-family:ui-monospace,Menlo,monospace; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tabs { display:flex; gap:4px; padding:0 14px; background:var(--surface); border-bottom:1px solid var(--border); font-size:13px; overflow:hidden; white-space:nowrap; }
+  .tabs span { padding:7px 8px; color:var(--muted); } .tabs span.on { color:var(--link); font-weight:700; box-shadow:inset 0 -2px 0 var(--link); }
+  .phone .tabs { padding:0 8px; }
+  .ttl { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px; }
+  .ttl h3 { margin:0; font-size:17px; color:var(--strong); }
+  .ttl .sub { color:var(--muted); font-size:13px; }
+  .ttl .right { margin-left:auto; display:flex; gap:6px; }
+  .press { display:inline-block; padding:5px 10px; border:1px solid var(--border-strong); border-radius:6px; background:var(--surface); color:var(--base); font-size:13px; font-weight:600; white-space:nowrap; }
+  .press.go { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .press.small { padding:2px 8px; font-size:12px; }
+  .door { color:var(--link); font-weight:600; white-space:nowrap; }
+  .sect { background:var(--surface); border:1px solid var(--border); border-radius:10px; margin:0 0 12px; }
+  .sect > h4 { display:flex; align-items:center; gap:8px; margin:0; padding:9px 12px; border-bottom:1px solid var(--border); font-size:15px; color:var(--strong); }
+  .sect > h4 small { font-weight:600; font-size:12px; color:var(--muted); }
+  .sect > h4 .right { margin-left:auto; }
+  .body { padding:10px 12px; }
+  .new { outline:2px dashed var(--mark); outline-offset:2px; }
+  .field { display:grid; grid-template-columns:170px minmax(0,1fr); gap:4px 10px; align-items:center; margin:0 0 7px; font-size:13px; }
+  .phone .field { grid-template-columns:1fr; }
+  .in { border:1px solid var(--border-strong); border-radius:5px; background:var(--surface); padding:5px 8px; color:var(--strong); min-height:30px; }
+  .in.ghost { color:var(--muted); } .in.tall { min-height:54px; }
+  .kept { display:flex; gap:8px; align-items:center; padding:6px 10px; margin:0 0 10px; border:1px solid var(--border); border-radius:6px; background:var(--subtle); font-size:12.5px; color:var(--muted); }
+  .kept .press { margin-left:auto; }
+
+  /* Values in place: one fact a line, the values in a column. */
+  .vl { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 14px; font-size:13.5px; }
+  .vl .v { text-align:right; font-weight:700; color:var(--strong); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .vl .t, .vl .t + .v { border-top:1px solid var(--border-strong); padding-top:4px; margin-top:2px; }
+  .vl .w { color:var(--amber); }
+  .m i { font-style:normal; font-size:.78em; font-weight:600; opacity:.85; }
+  .neg { color:var(--red); }
+
+  /* The sum band over a list. */
+  .sum { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-bottom:1px solid var(--border); }
+  .sum div { padding:8px 12px; border-left:1px solid var(--border); font-size:12px; color:var(--muted); }
+  .sum div:first-child { border-left:0; }
+  .sum b { display:block; font-size:16px; color:var(--strong); font-variant-numeric:tabular-nums; }
+  .sum .wait { background:var(--amber-bg); } .sum .wait b { color:var(--amber); }
+  .phone .sum { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .phone .sum div:nth-child(3) { border-left:0; }
+  .phone .sum div:nth-child(n+3) { border-top:1px solid var(--border); }
+
+  /* One change order's row: the same piece in every place. */
+  .co { display:grid; grid-template-columns:44px minmax(0,1fr) 104px 40px 104px; grid-template-areas:"no what net days door"; gap:2px 10px; align-items:center; padding:8px 12px; border-top:1px solid var(--border); }
+  .co:first-child { border-top:0; }
+  .co .no { grid-area:no; font-weight:700; color:var(--strong); white-space:nowrap; }
+  .co .what { grid-area:what; min-width:0; }
+  .co .what b { display:block; color:var(--strong); font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .co .what .st { display:block; font-size:12.5px; line-height:22px; color:var(--muted); margin-top:1px; }
+  .co .what .st .chip, .co .what .st .on { margin-right:5px; }
+  .co .net { grid-area:net; text-align:right; font-weight:700; color:var(--strong); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .co .days { grid-area:days; text-align:right; font-size:12.5px; color:var(--muted); white-space:nowrap; }
+  .co .go { grid-area:door; text-align:right; font-size:12.5px; }
+  .co .on { font-size:12px; color:var(--muted); }
+  .phone .co { grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"no what what" ". net door"; row-gap:6px; }
+  .phone .co .net { text-align:left; } .phone .co .days { display:none; }
+  .grp { padding:5px 12px; background:var(--subtle); border-top:1px solid var(--border); font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; }
+  .grp:first-child { border-top:0; }
+  .fold { padding:8px 12px; border-top:1px solid var(--border); font-size:13px; color:var(--muted); }
+  .empty { padding:14px 12px; font-size:13.5px; color:var(--muted); }
+  .empty b { color:var(--strong); }
+
+  .chip { display:inline-block; padding:0 8px; border-radius:999px; border:1px solid var(--border-strong); font-size:11.5px; font-weight:700; line-height:19px; white-space:nowrap; color:var(--base); background:var(--surface); }
+  .chip.draft { color:var(--muted); border-style:dashed; }
+  .chip.sent { color:var(--link); border-color:var(--link); background:var(--tint); }
+  .chip.signed { color:var(--amber); border-color:var(--amber-line); background:var(--amber-bg); }
+  .chip.onjob { color:var(--green); border-color:var(--green); }
+  .chip.billed { color:var(--green); border-color:var(--green); background:var(--green-bg); }
+  .chip.no { color:var(--red); border-color:var(--red); background:var(--red-bg); }
+  .chip.kind { color:var(--amber); border-color:var(--amber-line); background:var(--amber-bg); }
+  .chip.here { color:var(--strong); border-color:var(--strong); }
+  .chip.gc { color:var(--base); background:var(--subtle); }
+  .tag { display:inline-block; padding:0 5px; border-radius:4px; background:var(--amber-bg); color:var(--amber); border:1px solid var(--amber-line); font-size:10.5px; font-weight:700; line-height:16px; vertical-align:1px; }
+
+  .tiles { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; margin:0 0 10px; }
+  .tiles.six { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .phone .tiles, .phone .tiles.six { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .tile { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:7px 9px; font-size:11.5px; color:var(--muted); min-width:0; }
+  .tile b { display:block; font-size:15px; color:var(--strong); }
+  .tiles.six .tile b { font-size:14px; }
+  .tile.amber { background:var(--amber-bg); border-color:var(--amber-line); } .tile.amber b { color:var(--amber); }
+  .jump { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 10px; font-size:12.5px; }
+  .jump span { padding:2px 9px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--base); }
+  .line { display:grid; grid-template-columns:44px 118px minmax(0,1fr) auto; gap:8px; padding:5px 12px; border-top:1px solid var(--border); font-size:13px; align-items:baseline; }
+  .line:first-child { border-top:0; }
+  .line .d { color:var(--muted); font-size:12px; } .line .k { font-weight:700; color:var(--strong); }
+  .line .a { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .line .v { font-weight:700; color:var(--strong); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .phone .line { grid-template-columns:44px minmax(0,1fr) auto; grid-template-areas:"d k v" ". a a"; row-gap:1px; }
+  .phone .line .d { grid-area:d; } .phone .line .k { grid-area:k; } .phone .line .a { grid-area:a; white-space:normal; } .phone .line .v { grid-area:v; }
+  .piece { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; padding:7px 12px; border-top:1px solid var(--border); font-size:13px; align-items:baseline; }
+  .piece:first-child { border-top:0; }
+  .piece b { color:var(--strong); } .piece .s { color:var(--muted); font-size:12px; }
+  .piece .cos { grid-column:1 / -1; font-size:12.5px; line-height:22px; color:var(--muted); }
+  .piece .cos .tag { margin-right:4px; }
+  .work { display:grid; grid-template-columns:minmax(0,1fr) 110px 110px; gap:8px; padding:6px 12px; border-top:1px solid var(--border); font-size:13px; align-items:baseline; }
+  .work:first-child { border-top:0; }
+  .work span:nth-child(2), .work span:nth-child(3) { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .work span:nth-child(3) { font-weight:700; color:var(--strong); }
+  .work.tot { background:var(--subtle); font-weight:700; color:var(--strong); }
+  .phone .work { grid-template-columns:minmax(0,1fr) auto; } .phone .work span:nth-child(2) { display:none; }
+  .moneyline { display:flex; flex-wrap:wrap; gap:4px 14px; padding:8px 12px; margin:0 0 12px; background:var(--surface); border:1px solid var(--border); border-radius:10px; font-size:13px; color:var(--muted); }
+  .moneyline b { color:var(--strong); font-variant-numeric:tabular-nums; } .moneyline .w b { color:var(--amber); }
+  .doc { font-size:13px; } .doc p { margin:0 0 6px; } .doc .lbl { font-weight:700; color:var(--strong); }
+  .doors { display:flex; flex-wrap:wrap; gap:4px 16px; margin:0 0 8px; font-size:13px; }
+  .sibs { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .states { display:grid; grid-template-columns:150px minmax(0,680px); gap:10px 16px; align-items:center; margin-top:12px; }
+  .states .cap { font-weight:700; font-size:14px; } .states .cap span { display:block; font-weight:400; color:#6b7280; font-size:12.5px; }
+  @media (max-width:880px) { .states { grid-template-columns:1fr; } figure.wide { width:100%; } }
+</style>
+</head>
+<body>
+
+<h1>Change orders: one list, drawn in every place</h1>
+<p class="lead">Today a change order is one row in Estimates, and each screen sees a different slice of it or none. The proposal keeps the row and adds one list. Each pair below is the same moment on the same bid: <b>Ridgeway Builders</b>, <b>Cedar Hollow Phase 2</b>, Building C, with four change orders written. Every name and figure is made up. <span class="key">dashed blue</span> marks what is new.</p>
+
+<!-- ───────────────────────── 1. Bids ───────────────────────── -->
+<h2 class="sec">1. Bids → Change Order</h2>
+<div class="strip">
+  <figure class="wide">
+    <figcaption>Today <span>A form, and one figure about the bid's other change orders.</span></figcaption>
+    <div class="app" id="bids-today">
+      <div class="bar"><b>Bids</b><span class="where">/bids?tab=change-order&amp;bidId=…</span></div>
+      <div class="tabs"><span>Bid Board</span><span>Counts</span><span>Pricing</span><span>Cover Letter</span><span>RFI</span><span class="on">Change Order</span><span>Lien Release</span></div>
+      <div class="pad">
+        <div class="ttl"><h3>B-412 · Cedar Hollow Bldg C plumbing</h3><span class="right"><span class="press">Edit bid</span></span></div>
+        <div class="sect"><div class="body">
+          <div class="field"><span>The bid was submitted to</span><span class="in">Ridgeway Builders</span></div>
+          <div class="field"><span>Project Lead Contact</span><span class="in">Theo Marsh</span></div>
+          <div class="field"><span>Response request date</span><span class="in">Dec 15, 2026</span></div>
+          <div class="field"><span>Detailed Description of the Change</span><span class="in tall ghost">What is changing…</span></div>
+          <div class="field"><span>Impact on Cost</span><span class="in ghost">Item · quantity · unit price</span></div>
+          <div class="vl" style="margin:10px 0 0">
+            <span>Original contract price</span><span class="v m">$184,500<i>.00</i></span>
+            <span>Earlier signed change orders (1)</span><span class="v m">$6,240<i>.00</i></span>
+            <span>This change order</span><span class="v">—</span>
+            <span class="t">Revised contract price</span><span class="v">—</span>
+          </div>
+        </div></div>
+        <span class="press">Copy</span> <span class="press">Copy &amp; open Google Doc</span> <span class="press go">Send for signature →</span>
+      </div>
+    </div>
+    <ul class="miss">
+      <li>CO 3 has been with the customer for 7 days. It is not on this screen.</li>
+      <li>CO 4 is a draft in Estimates. The tab offers a blank form, so a second copy is one press away.</li>
+      <li>The one declined is nowhere.</li>
+    </ul>
+  </figure>
+
+  <figure class="wide">
+    <figcaption>Proposed <span>The bid's change orders first, then the form for the next one.</span></figcaption>
+    <div class="app" id="bids-new">
+      <div class="bar"><b>Bids</b><span class="where">/bids?tab=change-order&amp;bidId=…</span></div>
+      <div class="tabs"><span>Bid Board</span><span>Counts</span><span>Pricing</span><span>Cover Letter</span><span>RFI</span><span class="on">Change Order</span><span>Lien Release</span></div>
+      <div class="pad">
+        <div class="ttl"><h3>B-412 · Cedar Hollow Bldg C plumbing</h3><span class="sub">Job <span class="door">JP-2231 ›</span></span><span class="right"><span class="press">Edit bid</span></span></div>
+        <div class="sect new" id="co-list">
+          <h4>Change orders on this bid <small>4</small></h4>
+          <div class="sum">
+            <div>Contract<b class="m">$184,500<i>.00</i></b></div>
+            <div>Signed (1)<b class="m">+$6,240<i>.00</i></b></div>
+            <div>Now<b class="m">$190,740<i>.00</i></b></div>
+            <div class="wait">Waiting (1)<b class="m">+$11,875<i>.00</i></b></div>
+          </div>
+          <div class="co"><span class="no">CO 1</span><span class="what"><b>Add floor drains, mech room</b><span class="st"><span class="chip billed">Billed</span> bill 3 · signed Nov 12 by Marla Quist</span></span><span class="net m">+$6,240<i>.00</i></span><span class="days">+2 d</span><span class="go door">Est. 301 ›</span></div>
+          <div class="co"><span class="no">CO 2</span><span class="what"><b>Upgrade to tankless heaters</b><span class="st"><span class="chip no">Declined</span> Nov 20 · “Owner keeps the tanks”</span></span><span class="net m">+$9,300<i>.00</i></span><span class="days">0 d</span><span class="go door">Est. 309 ›</span></div>
+          <div class="co"><span class="no">CO 3</span><span class="what"><b>Reroute 4-inch main at the footing</b><span class="st"><span class="chip sent">Sent</span> 7 days ago · opened twice</span></span><span class="net m">+$11,875<i>.00</i></span><span class="days">+5 d</span><span class="go door">Est. 318 ›</span></div>
+          <div class="co"><span class="no">CO 4</span><span class="what"><b>Delete rooftop hose bibbs</b><span class="st"><span class="chip draft">Draft</span> kept Dec 6</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press small">Keep writing</span></span></div>
+        </div>
+        <div class="sect">
+          <h4>New change order <small>CO 5 · as the form is today</small></h4>
+          <div class="body">
+            <div class="field"><span>Detailed Description of the Change</span><span class="in tall ghost">What is changing…</span></div>
+            <div class="field"><span>Impact on Cost</span><span class="in ghost">Item · quantity · unit price</span></div>
+          </div>
+        </div>
+        <span class="press">Copy</span> <span class="press">Copy &amp; open Google Doc</span> <span class="press go">Send for signature →</span>
+      </div>
+    </div>
+    <ul class="gain">
+      <li>Each row opens the same change order in Estimates. A draft says <b>Keep writing</b>.</li>
+      <li>The sum is worked out from the rows, never typed.</li>
+      <li><b>Copy</b> and <b>Copy &amp; open Google Doc</b> stay, for the final copy to the exact letter and spacing.</li>
+    </ul>
+  </figure>
+</div>
+
+<!-- ───────────────────────── 2. Estimate ───────────────────────── -->
+<h2 class="sec">2. The change order's page in Estimates</h2>
+<div class="strip">
+  <figure class="wide">
+    <figcaption>Today <span>It names a customer. It does not name the bid or the job.</span></figcaption>
+    <div class="app" id="est-today">
+      <div class="bar"><b>Estimates</b><span class="where">/estimates/318</span></div>
+      <div class="pad">
+        <div class="ttl"><span class="sub"># 318</span><span class="chip kind">Change order</span><h3>Change order No. 3 — Cedar Hollow Bldg C plumbing</h3></div>
+        <div class="kept"><span class="chip sent">Sent</span> Dec 1 to Marla Quist · opened twice <span class="press small">Resend link</span></div>
+        <div class="sect"><div class="body doc">
+          <p><span class="lbl">Customer</span> · Ridgeway Builders · 410 Cedar Hollow Dr, Bldg C</p>
+          <p><span class="lbl">What is changing</span> · Reroute the 4-inch main around the new footing at grid C4.</p>
+          <p><span class="lbl">Schedule</span> · +5 working days · respond by Dec 15</p>
+          <div class="vl" style="margin-top:8px"><span class="t">Net change to contract</span><span class="v m">+$11,875<i>.00</i></span></div>
+        </div></div>
+        <div class="sect"><h4>Internal notes</h4><div class="body doc"><p>Contract when drafted: original $184,500.00, earlier signed change orders (1) $6,240.00, this change order $11,875.00, revised $202,615.00.</p></div></div>
+      </div>
+    </div>
+    <ul class="miss">
+      <li>No door to the bid, the job or the site.</li>
+      <li>The contract sum is a sentence frozen on the day of the draft.</li>
+      <li>It cannot say it is the third of four.</li>
+    </ul>
+  </figure>
+
+  <figure class="wide">
+    <figcaption>Proposed <span>One strip under the title says whose contract this is and where it stands.</span></figcaption>
+    <div class="app" id="est-new">
+      <div class="bar"><b>Estimates</b><span class="where">/estimates/318</span></div>
+      <div class="pad">
+        <div class="ttl"><span class="sub"># 318</span><span class="chip kind">Change order</span><h3>Change order No. 3 — Cedar Hollow Bldg C plumbing</h3></div>
+        <div class="kept"><span class="chip sent">Sent</span> Dec 1 to Marla Quist · opened twice <span class="press small">Resend link</span></div>
+        <div class="sect new">
+          <h4>This contract</h4>
+          <div class="body">
+            <div class="doors"><span>Bid <span class="door">B-412 ›</span></span><span>Job <span class="door">JP-2231 ›</span></span><span>Site <span class="door">⌂ Cedar Hollow Phase 2 ›</span></span></div>
+            <div class="vl">
+              <span>Original contract</span><span class="v m">$184,500<i>.00</i></span>
+              <span>Signed change orders (1)</span><span class="v m">+$6,240<i>.00</i></span>
+              <span class="w">This change order, waiting</span><span class="v m w">+$11,875<i>.00</i></span>
+              <span class="t">Revised, if signed</span><span class="v m">$202,615<i>.00</i></span>
+            </div>
+            <div class="sibs"><span class="chip billed">CO 1 · Billed</span><span class="chip no">CO 2 · Declined</span><span class="chip here">CO 3 · this one</span><span class="chip draft">CO 4 · Draft</span></div>
+          </div>
+        </div>
+        <div class="sect"><div class="body doc">
+          <p><span class="lbl">Customer</span> · Ridgeway Builders · 410 Cedar Hollow Dr, Bldg C</p>
+          <p><span class="lbl">What is changing</span> · Reroute the 4-inch main around the new footing at grid C4.</p>
+          <p><span class="lbl">Schedule</span> · +5 working days · respond by Dec 15</p>
+          <div class="vl" style="margin-top:8px"><span class="t">Net change to contract</span><span class="v m">+$11,875<i>.00</i></span></div>
+        </div></div>
+      </div>
+    </div>
+    <ul class="gain">
+      <li>Three doors. The sum is live. Each chip opens a sibling.</li>
+      <li>Once signed, the strip offers <b>Put on job</b> with JP-2231 already picked. No search.</li>
+    </ul>
+  </figure>
+</div>
+
+<!-- ───────────────────────── 3. Job ───────────────────────── -->
+<h2 class="sec">3. The job's window</h2>
+<div class="strip">
+  <figure class="wide">
+    <figcaption>Today <span>A signed change order becomes lines among the job's lines, and a note.</span></figcaption>
+    <div class="app" id="job-today">
+      <div class="bar"><b>Job</b><span class="where">JP-2231</span></div>
+      <div class="tabs"><span class="on">Details</span><span>Stages</span><span>Bill</span><span>Documents</span><span>Activity</span></div>
+      <div class="pad">
+        <div class="ttl"><h3>JP-2231 · Cedar Hollow Bldg C plumbing</h3><span class="sub">Ridgeway Builders</span></div>
+        <div class="sect"><h4>Specific Work</h4>
+          <div class="work"><span>Rough-in, 24 units</span><span>24 × $4,900.00</span><span class="m">$117,600<i>.00</i></span></div>
+          <div class="work"><span>Top-out and trim, 24 units</span><span>24 × $2,787.50</span><span class="m">$66,900<i>.00</i></span></div>
+          <div class="work"><span>Floor drain, mech room</span><span>4 × $1,310.00</span><span class="m">$5,240<i>.00</i></span></div>
+          <div class="work"><span>Trap primer and piping</span><span>1 × $1,000.00</span><span class="m">$1,000<i>.00</i></span></div>
+          <div class="work tot"><span>Total</span><span></span><span class="m">$190,740<i>.00</i></span></div>
+        </div>
+        <div class="sect"><h4>Notes</h4><div class="body doc"><p>Nov 12 · Change order #301 applied: +$6,240.00 — Add floor drains, mech room</p></div></div>
+      </div>
+    </div>
+    <ul class="miss">
+      <li>The price it was signed at is gone. The total is all there is.</li>
+      <li>Which lines were the change order? The window cannot say.</li>
+      <li>$11,875.00 is out for signature on this job. Nothing here says so.</li>
+    </ul>
+  </figure>
+
+  <figure class="wide">
+    <figcaption>Proposed <span>One money line, the same list, and a mark on the lines a change order added.</span></figcaption>
+    <div class="app" id="job-new">
+      <div class="bar"><b>Job</b><span class="where">JP-2231</span></div>
+      <div class="tabs"><span class="on">Details</span><span>Stages</span><span>Bill</span><span>Documents</span><span>Activity</span></div>
+      <div class="pad">
+        <div class="ttl"><h3>JP-2231 · Cedar Hollow Bldg C plumbing</h3><span class="sub">Ridgeway Builders</span></div>
+        <div class="moneyline new"><span>Contract <b class="m">$184,500<i>.00</i></b></span><span>1 change order <b class="m">+$6,240<i>.00</i></b></span><span>Now <b class="m">$190,740<i>.00</i></b></span><span class="w">1 waiting <b class="m">+$11,875<i>.00</i></b></span></div>
+        <div class="sect"><h4>Specific Work</h4>
+          <div class="work"><span>Rough-in, 24 units</span><span>24 × $4,900.00</span><span class="m">$117,600<i>.00</i></span></div>
+          <div class="work"><span>Top-out and trim, 24 units</span><span>24 × $2,787.50</span><span class="m">$66,900<i>.00</i></span></div>
+          <div class="work"><span>Floor drain, mech room <span class="tag">CO 1</span></span><span>4 × $1,310.00</span><span class="m">$5,240<i>.00</i></span></div>
+          <div class="work"><span>Trap primer and piping <span class="tag">CO 1</span></span><span>1 × $1,000.00</span><span class="m">$1,000<i>.00</i></span></div>
+          <div class="work tot"><span>Total</span><span></span><span class="m">$190,740<i>.00</i></span></div>
+        </div>
+        <div class="sect new">
+          <h4>Change orders <small>4</small><span class="right"><span class="press small">Make change order</span></span></h4>
+          <div class="co"><span class="no">CO 3</span><span class="what"><b>Reroute 4-inch main at the footing</b><span class="st"><span class="chip sent">Sent</span> 7 days ago · opened twice</span></span><span class="net m">+$11,875<i>.00</i></span><span class="days">+5 d</span><span class="go door">Est. 318 ›</span></div>
+          <div class="co"><span class="no">CO 4</span><span class="what"><b>Delete rooftop hose bibbs</b><span class="st"><span class="chip draft">Draft</span> kept Dec 6</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press small">Keep writing</span></span></div>
+          <div class="co"><span class="no">CO 1</span><span class="what"><b>Add floor drains, mech room</b><span class="st"><span class="chip billed">Billed</span> bill 3 · signed Nov 12 by Marla Quist</span></span><span class="net m">+$6,240<i>.00</i></span><span class="days">+2 d</span><span class="go door">Est. 301 ›</span></div>
+          <div class="fold">▸ 1 declined</div>
+        </div>
+      </div>
+    </div>
+    <ul class="gain">
+      <li>On a job the open ones lead, since the job's people act on those.</li>
+      <li>The tags and <i>Billed</i> need the line to remember its change order. That is the one step that owes a migration.</li>
+    </ul>
+  </figure>
+</div>
+
+<!-- ───────────────────────── 4. Development ───────────────────────── -->
+<h2 class="sec">4. The Development page</h2>
+<div class="strip">
+  <figure class="wide">
+    <figcaption>Today <span>Three jobs on this site have change orders moving. The page shows none.</span></figcaption>
+    <div class="app" id="dev-today">
+      <div class="bar"><b>Development</b><span class="where">/developments/…</span></div>
+      <div class="pad">
+        <div class="ttl"><h3>⌂ Cedar Hollow Phase 2</h3><span class="sub">Ridgeway Builders · 410 Cedar Hollow Dr</span></div>
+        <div class="tiles">
+          <div class="tile amber">Waiting<b>2 questions</b>oldest 6 days</div>
+          <div class="tile">Bids<b>4</b>3 sent · 1 undecided</div>
+          <div class="tile">Jobs<b>3</b>3 open · 2 working</div>
+          <div class="tile">Bid, undecided<b>$212,000</b>1 bid</div>
+          <div class="tile amber">Open on bills<b>$48,310</b>2 bills</div>
+        </div>
+        <div class="jump"><span>What changed</span><span>Pieces</span><span>Money</span><span>Plans</span><span>Questions</span><span>Photos</span><span>Trips</span></div>
+        <div class="sect"><h4>What changed</h4>
+          <div class="line"><span class="d">Dec 6</span><span class="k">Billed</span><span class="a">JP-2231 Bldg C plumbing</span><span class="v m">$31,200<i>.00</i></span></div>
+          <div class="line"><span class="d">Dec 4</span><span class="k">Note</span><span class="a">JP-2229 Bldg A · Inspector moved to Thursday</span><span></span></div>
+          <div class="line"><span class="d">Dec 2</span><span class="k">Asked</span><span class="a">B-415 Clubhouse · waiting on Dispatch</span><span></span></div>
+        </div>
+        <div class="sect"><h4>Pieces</h4>
+          <div class="piece"><span><b>B-410</b> Bldg A plumbing</span><span><b>JP-2229</b> Top-out</span><span class="s">—</span></div>
+          <div class="piece"><span><b>B-411</b> Bldg B plumbing</span><span><b>JP-2230</b> Rough-in</span><span class="s">—</span></div>
+          <div class="piece"><span><b>B-412</b> Bldg C plumbing</span><span><b>JP-2231</b> Rough-in</span><span class="s">payment · 2 d</span></div>
+          <div class="piece"><span><b>B-415</b> Clubhouse</span><span class="s">no job yet</span><span class="s">answer · 9 d</span></div>
+        </div>
+      </div>
+    </div>
+    <ul class="miss">
+      <li>$15,075.00 waits on the customer across two jobs.</li>
+      <li>One is signed and not on its job, so it will not be billed.</li>
+      <li>None of that is on the page, in the counts or in What changed.</li>
+    </ul>
+  </figure>
+
+  <figure class="wide">
+    <figcaption>Proposed <span>A tile when one waits, a line on each piece, lines in What changed, and a card.</span></figcaption>
+    <div class="app" id="dev-new">
+      <div class="bar"><b>Development</b><span class="where">/developments/…</span></div>
+      <div class="pad">
+        <div class="ttl"><h3>⌂ Cedar Hollow Phase 2</h3><span class="sub">Ridgeway Builders · 410 Cedar Hollow Dr</span></div>
+        <div class="tiles six">
+          <div class="tile amber">Waiting<b>2 questions</b>oldest 6 days</div>
+          <div class="tile amber new">Change orders<b>2 waiting</b>+$15,075 · 1 not on its job</div>
+          <div class="tile">Bids<b>4</b>3 sent · 1 undecided</div>
+          <div class="tile">Jobs<b>3</b>3 open · 2 working</div>
+          <div class="tile">Bid, undecided<b>$212,000</b>1 bid</div>
+          <div class="tile amber">Open on bills<b>$48,310</b>2 bills</div>
+        </div>
+        <div class="jump"><span>What changed</span><span>Pieces</span><span class="new">Change orders</span><span>Money</span><span>Plans</span><span>Questions</span><span>Photos</span><span>Trips</span></div>
+        <div class="sect"><h4>What changed</h4>
+          <div class="line"><span class="d">Dec 6</span><span class="k">Billed</span><span class="a">JP-2231 Bldg C plumbing</span><span class="v m">$31,200<i>.00</i></span></div>
+          <div class="line new"><span class="d">Dec 6</span><span class="k">Change order sent</span><span class="a">CO 1 · JP-2230 Bldg B · Hose bibb at the trash enclosure</span><span class="v m">+$3,200<i>.00</i></span></div>
+          <div class="line"><span class="d">Dec 4</span><span class="k">Note</span><span class="a">JP-2229 Bldg A · Inspector moved to Thursday</span><span></span></div>
+          <div class="line new"><span class="d">Dec 3</span><span class="k">Change order signed</span><span class="a">CO 2 · JP-2229 Bldg A · by Marla Quist</span><span class="v m">+$4,650<i>.00</i></span></div>
+          <div class="line"><span class="d">Dec 2</span><span class="k">Asked</span><span class="a">B-415 Clubhouse · waiting on Dispatch</span><span></span></div>
+        </div>
+        <div class="sect"><h4>Pieces</h4>
+          <div class="piece"><span><b>B-410</b> Bldg A plumbing</span><span><b>JP-2229</b> Top-out</span><span class="s">—</span><span class="cos new"><span class="tag">2 CO</span> +$2,150.00 on the job · <span class="chip signed">Signed, not on the job</span> +$4,650.00</span></div>
+          <div class="piece"><span><b>B-411</b> Bldg B plumbing</span><span><b>JP-2230</b> Rough-in</span><span class="s">—</span><span class="cos new"><span class="tag">1 CO</span> <span class="chip sent">Sent</span> +$3,200.00 · 2 days</span></div>
+          <div class="piece"><span><b>B-412</b> Bldg C plumbing</span><span><b>JP-2231</b> Rough-in</span><span class="s">payment · 2 d</span><span class="cos new"><span class="tag">4 CO</span> +$6,240.00 on the job · <span class="chip sent">Sent</span> +$11,875.00 · 7 days</span></div>
+          <div class="piece"><span><b>B-415</b> Clubhouse</span><span class="s">no job yet</span><span class="s">answer · 9 d</span></div>
+        </div>
+        <div class="sect new" id="dev-card">
+          <h4>Change orders <small>7 on this site</small></h4>
+          <div class="sum">
+            <div>Signed (3)<b class="m">+$13,040<i>.00</i></b></div>
+            <div class="wait">Waiting (2)<b class="m">+$15,075<i>.00</i></b></div>
+            <div class="wait">Signed, not on a job (1)<b class="m">+$4,650<i>.00</i></b></div>
+            <div>Drafts (1)<b class="m neg">−$1,390<i>.00</i></b></div>
+          </div>
+          <div class="grp">Waiting on the customer</div>
+          <div class="co"><span class="no">CO 3</span><span class="what"><b>Reroute 4-inch main at the footing</b><span class="st"><span class="on">JP-2231 Bldg C</span><span class="chip sent">Sent</span> 7 days ago · opened twice</span></span><span class="net m">+$11,875<i>.00</i></span><span class="days">+5 d</span><span class="go door">Est. 318 ›</span></div>
+          <div class="co"><span class="no">CO 1</span><span class="what"><b>Hose bibb at the trash enclosure</b><span class="st"><span class="on">JP-2230 Bldg B</span><span class="chip sent">Sent</span> 2 days ago · not opened</span></span><span class="net m">+$3,200<i>.00</i></span><span class="days">0 d</span><span class="go door">Est. 321 ›</span></div>
+          <div class="grp">Signed, not on the job</div>
+          <div class="co"><span class="no">CO 2</span><span class="what"><b>Lav faucets to the owner's pick</b><span class="st"><span class="on">JP-2229 Bldg A</span><span class="chip signed">Signed</span> Dec 3 by Marla Quist</span></span><span class="net m">+$4,650<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press small go">Put on job</span></span></div>
+          <div class="grp">Drafts</div>
+          <div class="co"><span class="no">CO 4</span><span class="what"><b>Delete rooftop hose bibbs</b><span class="st"><span class="on">JP-2231 Bldg C</span><span class="chip draft">Draft</span> kept Dec 6</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press small">Keep writing</span></span></div>
+          <div class="fold">▸ Done (3): 2 on the job · 1 declined</div>
+        </div>
+      </div>
+    </div>
+    <ul class="gain">
+      <li>Across a site the list is read by what it waits on, not by number.</li>
+      <li>The same card rides in the Development window on the Bids and Jobs pages.</li>
+    </ul>
+  </figure>
+</div>
+
+<!-- ───────────────────────── 5. States ───────────────────────── -->
+<h2 class="sec">5. One row, every state</h2>
+<p class="lead">The same row is drawn in all four places. Your words on the left, the app's words on the chip.</p>
+<div class="states">
+  <div class="cap">None yet <span>the empty list names the next press</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="empty">No change orders on this bid yet. <b>Send for signature</b> below makes the first one.</div></div></div>
+
+  <div class="cap">A draft <span>not counted in any sum</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 4</span><span class="what"><b>Delete rooftop hose bibbs</b><span class="st"><span class="chip draft">Draft</span> kept Dec 6 · with Dispatch when the field wrote it</span></span><span class="net m neg">−$1,390<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press small">Keep writing</span></span></div></div></div>
+
+  <div class="cap">Sent <span>counted as waiting</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 3</span><span class="what"><b>Reroute 4-inch main at the footing</b><span class="st"><span class="chip sent">Sent</span> 7 days ago · opened twice · respond by Dec 15</span></span><span class="net m">+$11,875<i>.00</i></span><span class="days">+5 d</span><span class="go door">Est. 318 ›</span></div></div></div>
+
+  <div class="cap">Approved <span>signed, and not yet on the job: amber until it is</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 2</span><span class="what"><b>Lav faucets to the owner's pick</b><span class="st"><span class="chip signed">Signed</span> Dec 3 by Marla Quist · not on job JP-2229</span></span><span class="net m">+$4,650<i>.00</i></span><span class="days">0 d</span><span class="go"><span class="press small go">Put on job</span></span></div></div></div>
+
+  <div class="cap">Approved, on the job <span>its lines are the job's lines</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 1</span><span class="what"><b>Swap two water heaters</b><span class="st"><span class="chip onjob">On the job</span> since Nov 26 · not billed yet</span></span><span class="net m">+$2,150<i>.00</i></span><span class="days">0 d</span><span class="go door">Est. 305 ›</span></div></div></div>
+
+  <div class="cap">Billed <span>needs the line to remember its change order</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 1</span><span class="what"><b>Add floor drains, mech room</b><span class="st"><span class="chip billed">Billed</span> bill 3 · Dec 6 · signed Nov 12 by Marla Quist</span></span><span class="net m">+$6,240<i>.00</i></span><span class="days">+2 d</span><span class="go door">Est. 301 ›</span></div></div></div>
+
+  <div class="cap">Refused <span>kept, folded, never summed</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 2</span><span class="what"><b>Upgrade to tankless heaters</b><span class="st"><span class="chip no">Declined</span> Nov 20 · “Owner keeps the tanks”</span></span><span class="net m">+$9,300<i>.00</i></span><span class="days">0 d</span><span class="go door">Est. 309 ›</span></div></div></div>
+
+  <div class="cap">From the GC desk <span>call 2: read only, a door to the GC desk</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 2</span><span class="what"><b>Owner adds a dog wash station</b><span class="st"><span class="chip gc">GC desk</span><span class="chip sent">Sent</span> 3 days ago · signs in the portal</span></span><span class="net m">+$18,400<i>.00</i></span><span class="days">+6 d</span><span class="go door">GC desk ›</span></div></div></div>
+
+  <div class="cap">Without the money <span>call 5: a role that does not read the site's money</span></div>
+  <div class="app"><div class="sect" style="margin:0;border:0;border-radius:0"><div class="co"><span class="no">CO 3</span><span class="what"><b>Reroute 4-inch main at the footing</b><span class="st"><span class="chip sent">Sent</span> 7 days ago</span></span><span class="net"></span><span class="days">+5 d</span><span class="go"></span></div></div></div>
+</div>
+
+<!-- ───────────────────────── 6. Phone ───────────────────────── -->
+<h2 class="sec">6. At a phone's width</h2>
+<p class="lead">The same markup at 380 pixels: the row folds to two lines, the sum to two by two.</p>
+<div class="strip">
+  <figure><figcaption>Bids · today</figcaption><div class="app phone" data-clone="bids-today"></div></figure>
+  <figure><figcaption>Bids · proposed</figcaption><div class="app phone" data-clone="bids-new"></div></figure>
+  <figure><figcaption>Estimates · today</figcaption><div class="app phone" data-clone="est-today"></div></figure>
+  <figure><figcaption>Estimates · proposed</figcaption><div class="app phone" data-clone="est-new"></div></figure>
+</div>
+<div class="strip">
+  <figure><figcaption>Job · today</figcaption><div class="app phone" data-clone="job-today"></div></figure>
+  <figure><figcaption>Job · proposed</figcaption><div class="app phone" data-clone="job-new"></div></figure>
+  <figure><figcaption>Development · today</figcaption><div class="app phone" data-clone="dev-today"></div></figure>
+  <figure><figcaption>Development · proposed</figcaption><div class="app phone" data-clone="dev-new"></div></figure>
+</div>
+
+<!-- ───────────────────────── 7. Dark ───────────────────────── -->
+<h2 class="sec">7. In the dark theme</h2>
+<div class="strip dark">
+  <figure class="wide"><figcaption>Bids · proposed</figcaption><div class="app" data-clone="bids-new"></div></figure>
+  <figure><figcaption>Development · proposed, phone</figcaption><div class="app phone" data-clone="dev-new"></div></figure>
+</div>
+
+<script>
+  // The phone and dark frames are the desk frames' own markup, so the three cannot drift.
+  document.querySelectorAll('[data-clone]').forEach(function (el) {
+    var src = document.getElementById(el.getAttribute('data-clone'));
+    if (!src) return;
+    el.innerHTML = src.innerHTML;
+    el.querySelectorAll('[id]').forEach(function (n) { n.removeAttribute('id'); });
+  });
+</script>
+</body>
+</html>
