@@ -5,7 +5,8 @@ import { useClockOutBidDay, type BidDayPick } from '../../hooks/useClockOutBidDa
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { bidDayHasListToKeep, bidDayKeepLabel, bidDayKeptWords, worksOnBids } from '../../lib/clock/bidDay'
-import { bidDayNotKeptReason, saveMyBidDay } from '../../lib/clock/bidDayIo'
+import { saveMyBidDay } from '../../lib/clock/bidDayIo'
+import { bidDayNotKeptReason } from '../../lib/clock/bidDayNotKept'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { fetchWorkingBoardClockBidPicks } from '../../lib/fetchWorkingBoardClockBidPicks'
 

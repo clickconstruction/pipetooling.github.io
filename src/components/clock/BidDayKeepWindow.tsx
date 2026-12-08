@@ -13,7 +13,8 @@ import type { BidDayPick, ClockOutBidDay as BidDay } from '../../hooks/useClockO
 import { useToastContext } from '../../contexts/ToastContext'
 import { useModalStackEntry } from '../../hooks/useModalStackEntry'
 import { bidDayHasListToKeep } from '../../lib/clock/bidDay'
-import { bidDayNotKeptReason, saveMyBidDay } from '../../lib/clock/bidDayIo'
+import { saveMyBidDay } from '../../lib/clock/bidDayIo'
+import { bidDayNotKeptReason } from '../../lib/clock/bidDayNotKept'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 
 const GREEN = '#15803d'

@@ -4,7 +4,8 @@ import type { BidDayEntry } from './bidDay'
 const h = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock('../supabase', () => ({ supabase: { rpc: h.rpc } }))
 
-import { bidDayNotKeptReason, saveMyBidDay } from './bidDayIo'
+import { saveMyBidDay } from './bidDayIo'
+import { bidDayNotKeptReason } from './bidDayNotKept'
 
 const entry = (bid_id: string, state: BidDayEntry['state']): BidDayEntry => ({ bid_id, state, source: 'app', seen_seconds: 120, tabs: ['Counts'], changes: 0, seen: [], said_seconds: null })
 
