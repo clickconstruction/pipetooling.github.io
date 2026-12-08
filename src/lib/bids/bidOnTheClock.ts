@@ -132,10 +132,14 @@ export function bidOnTheClockLines(
 /**
  * The count under the chip's list: '1 day kept', '4 days kept by 2 people', and with hours clocked straight onto
  * the bid '2 days kept and 1 day clocked onto the bid by 2 people'. A clocked line is never counted as a kept day.
+ *
+ * A line is one person on one day, so the days are counted apart from the lines (finding 1028): two people who kept
+ * the same day are '1 day kept by 2 people', never two days.
  */
-export function bidOnTheClockCountWords(lines: ReadonlyArray<Pick<BidOnTheClockLine, 'userId'> & { kind?: BidOnTheClockKind }>): string {
-  const clocked = lines.filter((l) => l.kind === 'clocked').length
-  const kept = lines.length - clocked
+export function bidOnTheClockCountWords(lines: ReadonlyArray<Pick<BidOnTheClockLine, 'userId' | 'workDate'> & { kind?: BidOnTheClockKind }>): string {
+  const daysOf = (of: (kind: BidOnTheClockKind | undefined) => boolean) => new Set(lines.filter((l) => of(l.kind)).map((l) => l.workDate)).size
+  const clocked = daysOf((kind) => kind === 'clocked')
+  const kept = daysOf((kind) => kind !== 'clocked')
   const people = new Set(lines.map((l) => l.userId)).size
   const count = (n: number, what: string) => `${n.toLocaleString('en-US')} ${n === 1 ? 'day' : 'days'} ${what}`
   const days = [kept > 0 || clocked === 0 ? count(kept, 'kept') : '', clocked > 0 ? count(clocked, BID_ON_THE_CLOCK_CLOCKED_DID) : ''].filter(Boolean).join(' and ')
