@@ -2688,6 +2688,7 @@ A training-mode account cannot sign, since starting a paper is a write.
   portal/compliance the sub-portal RPC gates.
   Locked rows stay visible with a `dev only` tag.
   A viewer in training mode sees a banner and no live buttons.
+  The header's *No pay setup* gap is judged only for a viewer with pay access (`canAccessPay`, v2.9513, finding 1029): anyone else reads no pay rows, so the header draws no pay gap and no **Set up pay** for them.
 - **People → HR** (`?tab=hr`, dev-only, v2.2221;
   the person file since v2.6392): per-person HR files — curated Summary/Narrative (`person_files`, devs manage;
   since v2.6608 written through the dev-only definer `dev_person_doc_write`, the People → HR editor's Save since v2.6610) + named documents (`documents` + `document_revisions`, v2.6613 as `person_documents` / `person_document_revisions`, the old names kept as views since v2.6716 made it the one documents table for people and matters: on a person's rows dev SELECT/INSERT/UPDATE, **no DELETE** — `archived_at` retires a row;

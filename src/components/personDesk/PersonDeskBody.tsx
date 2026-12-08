@@ -50,7 +50,8 @@ export function PersonDeskBody({
 }) {
   const { user: authUser, role, readOnly } = useAuth()
   const access = usePeopleAccess(authUser?.id)
-  const { key, user, person, loading, error } = usePersonDesk(payload, changeKey)
+  // A viewer with no pay access reads no pay rows, so the header draws no pay gap for them (finding 1029).
+  const { key, user, person, loading, error } = usePersonDesk(payload, changeKey, access.canAccessPay)
   const [serviceTypeNames, setServiceTypeNames] = useState<Map<string, string>>(() => new Map())
   const [flow, setFlow] = useState<'start' | 'end' | 'bring_back' | null>(null)
   // A phone's drawer has one scrolling box for the head and the sections, with the name's row pinned over it

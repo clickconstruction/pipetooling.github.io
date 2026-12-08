@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { resolvePersonKey, type PersonKey, type PersonKeyPersonRow, type PersonKeyUserRow } from '../lib/people/personKey'
+import { payConfigNamesForViewer, resolvePersonKey, type PersonKey, type PersonKeyPersonRow, type PersonKeyUserRow } from '../lib/people/personKey'
 import { formatErrorMessage } from '../utils/errorHandling'
 
 export type PersonDeskUserRow = PersonKeyUserRow & {
@@ -35,11 +35,13 @@ const PERSON_SELECT = 'id, name, email, kind, archived_at, account_user_id, star
  * Resolve a Person Desk key from whichever id the opener had (v2.2701):
  * the account row, its linked roster row (or an email-matched unlinked one,
  * reported as a gap, never auto-linked), and whether a pay-config row exists
- * under the pay name. `changeKey` refetches after a section writes.
+ * under the pay name. `changeKey` refetches after a section writes. `viewerCanAccessPay` says whether the viewer
+ * reads pay rows at all (finding 1029): without it the pay rows are not read and no pay gap is drawn.
  */
 export function usePersonDesk(
   args: { userId?: string | null; personId?: string | null; payName?: string | null } | null,
   changeKey: number,
+  viewerCanAccessPay: boolean,
 ): PersonDeskData {
   const [user, setUser] = useState<PersonDeskUserRow | null>(null)
   const [person, setPerson] = useState<PersonKeyPersonRow | null>(null)
@@ -119,10 +121,11 @@ export function usePersonDesk(
 
         const names = Array.from(new Set([u?.name?.trim(), p?.name?.trim()].filter((n): n is string => Boolean(n))))
         let payConfigNames: string[] | null = null
-        if (names.length > 0) {
+        // A viewer with no pay access is handed an empty list, not a refusal, so the rows are not read for them (finding 1029).
+        if (names.length > 0 && viewerCanAccessPay) {
           const { data, error: e } = await supabase.from('people_pay_config').select('person_name').in('person_name', names)
-          // A role that cannot read the table gets no gap rather than a false one.
-          payConfigNames = e ? null : ((data ?? []) as Array<{ person_name: string }>).map((r) => r.person_name)
+          // A read that fails gets no gap rather than a false one.
+          payConfigNames = payConfigNamesForViewer({ viewerCanAccessPay, rows: data as Array<{ person_name: string }> | null, failed: Boolean(e) })
         }
 
         if (cancelled) return
@@ -139,7 +142,7 @@ export function usePersonDesk(
     return () => {
       cancelled = true
     }
-  }, [userId, personId, payName, changeKey, localBump])
+  }, [userId, personId, payName, changeKey, localBump, viewerCanAccessPay])
 
   return { key, user, person, loading, error, reload }
 }
