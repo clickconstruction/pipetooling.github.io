@@ -2,7 +2,7 @@
 
 Finding 1031 (punch lists #468 and #469): what a tab sets up by itself on a first open is the app's own write.
 
-**Not applied yet.** It is pushed with `bash scripts/db-push.sh` after its PR merges, on the managing session's word.
+**Applied 2026-12-08 at 01:52 UTC**, by `bash scripts/db-push.sh` after #11056 merged, alone. The ledger read 1,575 of 1,575 after it, and the generated types did not change. Read back through the dev seat on 2026-12-08 at 04:00 UTC: `SELECT public.bid_changes_app_actions()` answers five tags, the fifth `open-setup`.
 
 ## What it changes
 
