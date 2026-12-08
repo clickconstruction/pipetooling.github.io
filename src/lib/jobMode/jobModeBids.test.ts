@@ -110,6 +110,7 @@ describe('the window’s words', () => {
     expect(jobModeBidsKeepLabel(0)).toBe('Keep my list')
     expect(jobModeBidsKeepLabel(2)).toBe('Keep my list · 2 bids')
     expect(jobModeBidsKeptToast(1)).toBe('Your list for today is kept: 1 bid.')
+    expect(jobModeBidsKeptToast(0)).toBe('Your list for today is kept: no bid is on it.')
     expect(jobModeBidsKeptToast(4)).toBe('Your list for today is kept: 4 bids.')
   })
 })

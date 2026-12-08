@@ -33,6 +33,7 @@ describe('the words', () => {
 
   it('says how many were kept', () => {
     expect(doneListKeptToast(1)).toBe('Your list for today is kept: 1 bid.')
+    expect(doneListKeptToast(0)).toBe('Your list for today is kept: no bid is on it.')
     expect(doneListKeptToast(2)).toBe('Your list for today is kept: 2 bids.')
   })
 

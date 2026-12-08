@@ -1,4 +1,4 @@
-import { bidDayPressLabel, worksOnBids } from './bidDay'
+import { bidDayKeptWords, bidDayPressLabel, worksOnBids } from './bidDay'
 
 /**
  * Done for the day, for a person whose clock out keeps the day's bids (punch list #473, step 4). The list of the
@@ -51,7 +51,8 @@ export function doneListLaterWords(role: string | null | undefined): string {
 }
 
 export function doneListKeptToast(kept: number): string {
-  return kept === 1 ? 'Your list for today is kept: 1 bid.' : `Your list for today is kept: ${kept} bids.`
+  // The words of the My Time card's keep, so a list kept with every bid taken off says *no bid is on it* here too (finding 1027).
+  return bidDayKeptWords(kept)
 }
 
 export const DONE_LIST_NOT_KEPT_LEAD = 'Your list was not kept'

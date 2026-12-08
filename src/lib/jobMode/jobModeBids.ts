@@ -1,4 +1,4 @@
-import { bidDayMarksFromKept, bidDayPressLabel, buildBidDayList, readBidDay, worksOnBids, type BidDayPayload } from '../clock/bidDay'
+import { bidDayKeptWords, bidDayMarksFromKept, bidDayPressLabel, buildBidDayList, readBidDay, worksOnBids, type BidDayPayload } from '../clock/bidDay'
 import { bidDayJobWords } from '../clock/bidDayLabels'
 
 /**
@@ -85,5 +85,6 @@ export function jobModeBidsKeepLabel(kept: number): string {
 }
 
 export function jobModeBidsKeptToast(kept: number): string {
-  return kept === 1 ? 'Your list for today is kept: 1 bid.' : `Your list for today is kept: ${kept} bids.`
+  // The words of the My Time card's keep, so a list kept with every bid taken off says *no bid is on it* here too (finding 1027).
+  return bidDayKeptWords(kept)
 }
