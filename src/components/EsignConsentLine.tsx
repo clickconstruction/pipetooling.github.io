@@ -1,6 +1,6 @@
 /**
  * The quiet electronic-signature consent (v2.3100): one muted sentence with
- * "How electronic signing works" at its end, two paragraphs that open beneath
+ * "How electronic signing works" running on at its end, two paragraphs that open beneath
  * it, and — when the surface wants one — the five-word consent checkbox.
  * Words come from `lib/esignConsent.ts` (versioned); this file is only the
  * shape. Same size and colour as the disclosure sentence the signing pages
@@ -32,27 +32,35 @@ export function EsignConsentLine({ text, checkbox, checkboxAlign = 'center', dis
       <p style={{ ...MUTED, margin: 0 }}>
         {lead?.trim() ? `${lead.trim()} ` : ''}
         {text.line}{' '}
-        <button
-          type="button"
+        {/*
+          The link runs on in the sentence and wraps with its words (v2.9539). A button is a box on its line: where
+          the box did not fit after the last sentence, the whole of it began a line of its own.
+        */}
+        <span
+          role="button"
+          tabIndex={disabled ? -1 : 0}
           aria-expanded={open}
           aria-controls={panelId}
-          disabled={disabled}
-          onClick={() => setOpen((v) => !v)}
+          aria-disabled={disabled || undefined}
+          data-testid="esign-how-link"
+          onClick={() => {
+            if (!disabled) setOpen((v) => !v)
+          }}
+          onKeyDown={(e) => {
+            if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return
+            e.preventDefault()
+            setOpen((v) => !v)
+          }}
           style={{
-            font: 'inherit',
             color: open ? 'var(--text-muted)' : 'var(--text-link)',
-            background: 'none',
-            border: 0,
-            padding: 0,
             ...INLINE_THUMB_PAD,
             cursor: disabled ? 'default' : 'pointer',
             textDecoration: 'underline',
             textUnderlineOffset: 2,
-            whiteSpace: 'nowrap',
           }}
         >
-          {text.howLabel} {open ? '▾' : '▸'}
-        </button>
+          {text.howLabel}&nbsp;{open ? '▾' : '▸'}
+        </span>
       </p>
       <div id={panelId} hidden={!open} style={{ ...MUTED, margin: '0.5rem 0 0', padding: '0.4rem 0 0.2rem 0.65rem', borderLeft: '2px solid var(--border)' }}>
         <p style={{ margin: 0 }}>{text.paragraphs[0]}</p>

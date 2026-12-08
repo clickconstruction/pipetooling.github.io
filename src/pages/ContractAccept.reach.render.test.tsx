@@ -93,6 +93,30 @@ describe('a paper off a signing code that holds no email and no mobile', () => {
     expect(after(box, screen.getByRole('button', { name: 'Submit signature' }))).toBe(true)
   })
 
+  it('centres the question and its two presses, and keeps the box\'s label at the left (finding 1048)', async () => {
+    await open()
+    const ask = screen.getByTestId('signer-reach-ask')
+    expect(ask.style.justifyContent).toBe('center')
+    const question = screen.getByText('Where should your signed copy go?')
+    // The question takes the whole line, centred, so the two presses stand under it, centred too.
+    expect([question.style.flex, question.style.textAlign]).toEqual(['0 0 100%', 'center'])
+    const presses = screen.getByRole('radiogroup', { name: 'Where should your signed copy go?' })
+    expect(presses.parentElement).toBe(ask)
+    expect([presses.style.justifyContent, presses.style.flexWrap]).toEqual(['center', 'wrap'])
+    // The box's own label stays at the left over its box, as Your full name does.
+    expect(screen.getByTestId('signer-reach-box').style.textAlign).toBe('left')
+    const label = screen.getByText('Your email')
+    expect(label.tagName).toBe('LABEL')
+    expect(ask.contains(label)).toBe(false)
+  })
+
+  it('draws the typed signature\'s date on a line of its own at the right (finding 1047)', async () => {
+    await open()
+    const date = document.querySelector('[data-signature-date]') as HTMLElement
+    expect(date.getAttribute('data-signature-date')).toBe('own-line')
+    expect([date.style.flex, date.style.textAlign]).toEqual(['0 0 100%', 'right'])
+  })
+
   it('holds the signing until one of the two is typed, and marks the box', async () => {
     await open()
     sign()
@@ -115,6 +139,21 @@ describe('a paper off a signing code that holds no email and no mobile', () => {
     expect(posts[0]).toMatchObject({ token: 'tok-9', printedName: 'Lena Park', signerEmail: 'lena@example.com' })
     expect(posts[0]).not.toHaveProperty('signerMobile')
     expect(document.body.textContent).toContain('We emailed you a signed copy.')
+  })
+
+  it('opens the Thank you card with the card\'s own padding over the heading and none added (finding 1051)', async () => {
+    await open()
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your email' }), { target: { value: 'lena@example.com' } })
+    sign()
+    const heading = await screen.findByText('Thank you')
+    const card = screen.getByTestId('customer-thank-you')
+    expect(card.contains(heading)).toBe(true)
+    // The white card around it keeps 1.5rem over its first line, as the signing page's card does. This adds none.
+    expect(card.style.paddingTop).toBe('0px')
+    expect([card.style.paddingLeft, card.style.paddingBottom]).toEqual(['2rem', '2rem'])
+    // Nothing is drawn over the heading inside the card.
+    expect(card.firstElementChild?.firstElementChild).toBe(heading)
+    expect(card.parentElement?.firstElementChild).toBe(card)
   })
 
   it('takes a mobile in the email’s place, says a mobile gets no copy, and sends the mobile alone', async () => {

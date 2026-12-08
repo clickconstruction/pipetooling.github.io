@@ -60,6 +60,8 @@ export type ContractAcceptSignatureFormProps = {
    * page has marked its own box. Left out, nothing is asked.
    */
   beforeSubmit?: () => boolean
+  /** The typed signature's date keeps a line of its own under the name, at the right edge (v2.9539). */
+  dateOnOwnLine?: boolean
 }
 
 export function ContractAcceptSignatureForm({
@@ -80,6 +82,7 @@ export function ContractAcceptSignatureForm({
   nameField,
   afterSignature,
   beforeSubmit,
+  dateOnOwnLine,
 }: ContractAcceptSignatureFormProps) {
   const s = signatureFormStrings(lang ?? consent?.lang)
   const [acceptMode, setAcceptMode] = useState<SignatureMode>(lockMode ?? 'type')
@@ -232,6 +235,7 @@ export function ContractAcceptSignatureForm({
         disabled={submitting}
         lang={lang ?? (consent?.lang === 'es' ? 'es' : 'en')}
         align="center"
+        dateOnOwnLine={dateOnOwnLine}
       />
       {afterSignature ? <div style={{ marginTop: '0.9rem', width: '100%', maxWidth: 400 }}>{afterSignature}</div> : null}
       </div>

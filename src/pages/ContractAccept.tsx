@@ -489,6 +489,8 @@ export default function ContractAccept() {
               title={thankYouTitle}
               body={thankYouBody}
               footerImageSrc={`${import.meta.env.BASE_URL}pup.jpg`}
+              // The card's own padding stands over the heading, and nothing is added to it (finding 1051).
+              flushTop
             />
             <div style={{ textAlign: 'center', padding: '0 1rem 1.5rem' }}>
               {nextPerson ? (
@@ -726,6 +728,8 @@ export default function ContractAccept() {
             formError={paperChanged ? CLAUSE_SIGN_WORDS[paperLang].changed : (error ?? signFailed?.message ?? null)}
             submitting={submitting}
             onSubmit={(p) => void submitAccept(p)}
+            // The date under the typed signature keeps a line of its own, at the right edge (v2.9539, finding 1047).
+            dateOnOwnLine
             {...(payload.asks_reach
               ? {
                   afterSignature: (

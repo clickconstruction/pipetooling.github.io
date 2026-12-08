@@ -43,6 +43,49 @@ describe('ContractAcceptSignatureForm with the e-sign consent (v2.3118)', () => 
     expect(boxes[1]?.closest('label')?.textContent).toBe('I have read and agree to this contract.')
   })
 
+  it('runs the link on in its sentence, where it wraps with the words, and opens under the paragraph (finding 1049)', () => {
+    render(<Harness lang="en" onSubmit={() => undefined} />)
+    const how = screen.getByRole('button', { name: /How electronic signing works/ })
+    const para = screen.getByText(/Your typed or drawn signature has the same legal effect as one in ink/)
+    // In the sentence's own paragraph, after its last word, and no box on the line: a button is one, and where it
+    // did not fit after the last sentence the whole of it began a line of its own.
+    expect(how.parentElement).toBe(para)
+    expect(para.lastElementChild).toBe(how)
+    expect(how.tagName).toBe('SPAN')
+    expect(how.style.whiteSpace).toBe('')
+    expect(how.style.display).toBe('')
+    // It keeps its look as a link, and a keyboard reaches it and presses it.
+    expect(how.style.textDecoration).toBe('underline')
+    expect(how.getAttribute('tabindex')).toBe('0')
+    const panel = document.getElementById(how.getAttribute('aria-controls') ?? '')
+    expect(panel?.previousElementSibling).toBe(para)
+    fireEvent.keyDown(how, { key: 'Enter' })
+    expect(how.getAttribute('aria-expanded')).toBe('true')
+    expect(panel?.hidden).toBe(false)
+    fireEvent.keyDown(how, { key: ' ' })
+    expect(how.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.keyDown(how, { key: 'a' })
+    expect(how.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('keeps the typed signature at the left and gives its date a line of its own at the right, when asked (finding 1047)', () => {
+    const { unmount } = render(<Harness lang="en" onSubmit={() => undefined} />)
+    // A form that does not ask draws the date as before, beside the name where the two fit.
+    const beside = document.querySelector('[data-signature-date]') as HTMLElement
+    expect(beside.getAttribute('data-signature-date')).toBe('beside')
+    expect(beside.style.flex).not.toBe('0 0 100%')
+    unmount()
+    render(<ContractAcceptSignatureForm printedName="Pat Sample" agreed={false} onPrintedNameChange={() => undefined} onAgreedChange={() => undefined} formError={null} submitting={false} onSubmit={() => undefined} dateOnOwnLine />)
+    const date = document.querySelector('[data-signature-date]') as HTMLElement
+    expect(date.getAttribute('data-signature-date')).toBe('own-line')
+    // As wide as the block, so it never stands beside the name, with its words ending at the right edge.
+    expect(date.style.flex).toBe('0 0 100%')
+    expect(date.style.textAlign).toBe('right')
+    const name = date.previousElementSibling as HTMLElement
+    expect(name.textContent).toBe('Pat Sample')
+    expect(name.style.textAlign).toBe('')
+  })
+
   it('refuses to submit until the consent box is ticked, then sends the consent payload', () => {
     const onSubmit = vi.fn()
     render(<Harness lang="en" onSubmit={onSubmit} />)

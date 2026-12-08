@@ -13,7 +13,8 @@ import { codeBoxIsMarked, type CodePageWords, type CodeReach, type WalkUpBox } f
  *
  * What was typed in the box not shown is kept, and is not sent. A refusal marks its box in red with its own line, and
  * the pair's refusal, *give one of the two*, marks whichever box shows. Each box has a label of its own, tied by id
- * (finding 721).
+ * (finding 721). The question and its two presses are centred in the block; a box's label stays at the left, over its
+ * box (v2.9539).
  */
 
 /** One side of the Email or Mobile switch. */
@@ -45,11 +46,12 @@ export function SignerReachBox({ ids, words, reach, onReach, email, mobile, onTy
   const reachMarked = codeBoxIsMarked(marked, reach)
   return (
     <div style={{ display: 'grid', gap: '0.4rem', textAlign: 'left' }} data-testid="signer-reach-box">
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <span id={`${ids}-copy-ask`} style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-strong)' }}>
+      {/* The question over its two presses, each centred in the block as the form's heading and Type and Draw are (v2.9539). */}
+      <div data-testid="signer-reach-ask" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <span id={`${ids}-copy-ask`} style={{ flex: '0 0 100%', textAlign: 'center', fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-strong)' }}>
           {words.copyAsk}
         </span>
-        <div role="radiogroup" aria-labelledby={`${ids}-copy-ask`} data-testid="signing-code-reach" style={{ display: 'flex', gap: '0.35rem' }}>
+        <div role="radiogroup" aria-labelledby={`${ids}-copy-ask`} data-testid="signing-code-reach" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '0.35rem' }}>
           {(['email', 'mobile'] as const).map((way) => (
             <button key={way} type="button" role="radio" aria-checked={reach === way} disabled={disabled} style={side(reach === way)} onClick={() => onReach(way)}>
               {way === 'email' ? words.byEmail : words.byMobile}
