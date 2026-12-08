@@ -91,6 +91,8 @@ export type RobotLineInput = {
   /** When she finished her check of the fixtures, where the screen knows it. */
   fixturesCheckedAt?: string | null
   sent: boolean
+  /** Now, where the screen knows it: a wait that has run out is said as the next round, not as a time gone by. */
+  nowMs?: number
   /** A stamp as the screen says a time: *9:02*, or *Thu 9:02* on another day. */
   fmtTime: (iso: string) => string
 }
@@ -105,6 +107,9 @@ export const ROBOT_LINE_WORDS = {
   waitsOnYou: 'Waits on you.',
   waitsForAnswer: 'It waits for your answer.',
   check: 'Check them to see them',
+  goesOnNextRound: 'The robot goes on without your check at its next round.',
+  goesOnFromCheck: 'You checked its fixtures. It goes on from your check at its next round.',
+  stoppedAtFixtures: 'It stopped after its fixtures and goes on at its next round.',
   pickedUp: 'A robot picked it up.',
   working: 'It is working.',
   wentQuiet: 'The robot went quiet. Another round picks it up within ten minutes.',
@@ -150,12 +155,28 @@ export function robotLineStepsDone(row: RobotStageRow): number {
   return 0
 }
 
-/** The bar's five parts for a run. `countsWaiting` draws Counts as waiting on her check. */
+/**
+ * A run in steps (punch list #468, step 4): the robot stopped after its fixtures, for her check, and has not gone
+ * on. It is on no step while it is stopped.
+ */
+export function robotStoppedForCheck(row: RobotStageRow | null | undefined): boolean {
+  return !!row?.fixtures_wait_until && !row.went_on_at && !row.locked_at
+}
+
+/**
+ * The bar's five parts for a run. `countsWaiting` draws Counts as waiting on her check. A run that went on when
+ * its wait ran out draws Counts as done without her check, and a stopped run is on no step.
+ */
 export function robotLineBar(row: RobotStageRow | null, opts: { sealed: boolean; countsWaiting: boolean }): RobotLinePart[] {
   const done = opts.sealed ? ROBOT_LINE_STEPS.length : row ? robotLineStepsDone(row) : 0
+  const stopped = !opts.sealed && robotStoppedForCheck(row)
   return ROBOT_LINE_STEPS.map((key, i) => {
-    if (i < done) return key === 'counts' && opts.countsWaiting ? 'waiting' : 'done'
-    return i === done ? 'now' : 'todo'
+    if (i < done) {
+      if (key !== 'counts') return 'done'
+      if (opts.countsWaiting) return 'waiting'
+      return row?.went_on_kind === 'unchecked' ? 'unchecked' : 'done'
+    }
+    return i === done && !stopped ? 'now' : 'todo'
   })
 }
 
@@ -180,9 +201,24 @@ function fixturesFoundWords(row: RobotStageRow, fmtTime: (iso: string) => string
   return `${ROBOT_LINE_STEP_WORDS.counts}: ${val('found', String(found))} ${noun} found at ${val('time', fmtTime(row.fixtures_at as string))}.`
 }
 
-/** Fixtures found on a bid beside her, her check not finished, the bid not sent: they wait on her. */
+/**
+ * Fixtures found on a bid beside her, her check not finished, the bid not sent: they wait on her. They stop
+ * waiting when the robot has gone on without her check (punch list #468, step 4): a check she finishes then still
+ * teaches, and nothing waits on it.
+ */
 export function robotFixturesWait(input: Pick<RobotLineInput, 'beside' | 'sent' | 'row' | 'fixturesCheckedAt'>): boolean {
-  return input.beside && !input.sent && !!input.row?.fixtures_at && !input.fixturesCheckedAt
+  return input.beside && !input.sent && !!input.row?.fixtures_at && !input.fixturesCheckedAt && input.row.went_on_kind !== 'unchecked'
+}
+
+/**
+ * When a waiting robot goes on without her check: *The robot goes on without your check at 1:14 PM.* Empty on a
+ * run that does not wait. A wait that has run out reads as the next round.
+ */
+export function robotWaitEndWords(row: RobotStageRow | null | undefined, fmtTime: (iso: string) => string, nowMs?: number): string {
+  if (!row || !robotStoppedForCheck(row)) return ''
+  const until = Date.parse(row.fixtures_wait_until as string)
+  if (!Number.isFinite(until) || (nowMs != null && nowMs >= until)) return ROBOT_LINE_WORDS.goesOnNextRound
+  return `The robot goes on without your check at ${val('time', fmtTime(row.fixtures_wait_until as string))}.`
 }
 
 /**
@@ -233,7 +269,7 @@ export function robotLine(input: RobotLineInput): RobotLine | null {
       group: 'waits',
       tone: 'amber',
       head: ROBOT_LINE_WORDS.waitsOnYou,
-      line: fixturesFoundWords(row as RobotStageRow, fmtTime),
+      line: [fixturesFoundWords(row as RobotStageRow, fmtTime), robotWaitEndWords(row, fmtTime, input.nowMs)].filter(Boolean).join(' '),
       press: { key: 'check', label: ROBOT_LINE_WORDS.check },
       bar: robotLineBar(row, { sealed, countsWaiting: true }),
     }
@@ -253,6 +289,11 @@ export function robotLine(input: RobotLineInput): RobotLine | null {
 
   const bar = robotLineBar(row, { sealed: false, countsWaiting: false })
   const head = pickedUpWords(input)
+  // Stopped after its fixtures and nothing waits on her: it is not quiet, it goes on at its next round.
+  if (robotStoppedForCheck(row)) {
+    const line = input.beside && input.fixturesCheckedAt ? ROBOT_LINE_WORDS.goesOnFromCheck : ROBOT_LINE_WORDS.stoppedAtFixtures
+    return { group: 'working', tone: 'blue', head, line, press: null, bar }
+  }
   if (progress?.quiet) {
     return { group: 'working', tone: 'amber', head, line: ROBOT_LINE_WORDS.wentQuiet, press: null, bar }
   }

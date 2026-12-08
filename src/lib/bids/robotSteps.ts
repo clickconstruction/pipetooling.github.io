@@ -12,7 +12,7 @@
 import { val } from '../valuesInPlace'
 import type { BidFlowFacts } from './bidFlow'
 import { CHECK_OPEN_LABEL, checkCostWords } from './robotFixturesCheck'
-import { ROBOT_LINE_STEPS, ROBOT_LINE_STEP_WORDS, robotFixturesWait, robotLineBar, type RobotLinePart, type RobotLineStep } from './robotLine'
+import { ROBOT_LINE_STEPS, ROBOT_LINE_STEP_WORDS, robotFixturesWait, robotLineBar, robotStoppedForCheck, robotWaitEndWords, type RobotLinePart, type RobotLineStep } from './robotLine'
 import type { RobotStageRow } from './robotStage'
 
 export const ROBOT_STEPS = ['plans', 'counts', 'takeoff', 'labor', 'pricing', 'number'] as const
@@ -43,6 +43,9 @@ export const ROBOT_STEPS_WORDS = {
   findingFixtures: 'Finding the fixtures.',
   noFixturesList: 'Done, with no fixtures list.',
   check: 'Check them to see them.',
+  goesOnFromCheck: 'It goes on from your check at its next round.',
+  goesOnNextRound: 'It goes on at its next round.',
+  wentOnNote: 'The robot went on without your check. A check you finish now still teaches it.',
   onItNow: 'On it now.',
   done: 'Done.',
   wentQuiet: 'Went quiet. Another round picks it up within ten minutes.',
@@ -122,6 +125,8 @@ export type RobotStepsInput = {
   fixturesOpen?: boolean
   /** The robot has said nothing for ten minutes (`RobotProgress.quiet`). */
   quiet?: boolean
+  /** Now, where the screen knows it, for a wait that has run out. */
+  nowMs?: number
   /** A stamp as the screen says a time: *9:02 AM*. */
   fmtTime: (iso: string) => string
 }
@@ -143,6 +148,8 @@ export function robotSteps(input: RobotStepsInput): RobotSteps {
   const checkedAt = input.fixturesCheckedAt && row.fixtures_at && Date.parse(input.fixturesCheckedAt) >= Date.parse(row.fixtures_at) ? input.fixturesCheckedAt : null
   const waiting = robotFixturesWait({ beside: input.beside, sent: input.sent, row, fixturesCheckedAt: checkedAt })
   const bar = robotLineBar(row, { sealed, countsWaiting: waiting })
+  // A run in steps: stopped after its fixtures, so it is on no step and is not quiet.
+  const stopped = !sealed && robotStoppedForCheck(row)
   const partOf = (key: RobotLineStep): RobotLinePart => bar[ROBOT_LINE_STEPS.indexOf(key)] ?? 'todo'
   const now = (words: string) => (input.quiet ? ROBOT_STEPS_WORDS.wentQuiet : words)
   const waitsOn = (key: RobotLineStep) => `Waits on ${ROBOT_LINE_STEP_WORDS[key]}.`
@@ -157,7 +164,10 @@ export function robotSteps(input: RobotStepsInput): RobotSteps {
         if (part === 'todo') return waitsOn('plans')
         if (part === 'now') return now(ROBOT_STEPS_WORDS.findingFixtures)
         if (!row.fixtures_at) return ROBOT_STEPS_WORDS.noFixturesList
-        if (part === 'waiting') return `${fixturesWords(row, fmtTime)} ${ROBOT_STEPS_WORDS.check}`
+        if (part === 'waiting') return [fixturesWords(row, fmtTime), ROBOT_STEPS_WORDS.check, robotWaitEndWords(row, fmtTime, input.nowMs)].filter(Boolean).join(' ')
+        if (row.went_on_kind === 'unchecked' && row.went_on_at) return `${fixturesWords(row, fmtTime)} Went on without your check at ${val('time', fmtTime(row.went_on_at))}.`
+        if (row.went_on_kind === 'checked' && row.went_on_at) return `${fixturesWords(row, fmtTime)} Went on from your check at ${val('time', fmtTime(row.went_on_at))}.`
+        if (stopped) return `${fixturesWords(row, fmtTime)} ${checkedAt && input.beside ? ROBOT_STEPS_WORDS.goesOnFromCheck : ROBOT_STEPS_WORDS.goesOnNextRound}`
         return checkedAt && input.beside ? `${fixturesWords(row, fmtTime)} Checked by you at ${val('time', fmtTime(checkedAt))}.` : fixturesWords(row, fmtTime)
       case 'takeoff':
         if (part === 'todo') return waitsOn('counts')
@@ -189,6 +199,7 @@ export function robotSteps(input: RobotStepsInput): RobotSteps {
   else if (sealed && input.sent) inline = 'sent, score pending'
   else if (sealed && row.fixtures_at) inline = taken > 0 ? `${taken} of ${found} fixtures on your count` : `fixtures ready · ${found}`
   else if (sealed) inline = 'sealed, no fixtures list'
+  else if (stopped) inline = 'goes on at its next round'
   else if (input.quiet) inline = 'went quiet'
   else if (onLine === 'plans' && !row.plans_filed) inline = 'waiting for plans'
   else inline = onLine ? `on ${ROBOT_STEP_WORDS[onLine]}` : 'working'
@@ -196,6 +207,9 @@ export function robotSteps(input: RobotStepsInput): RobotSteps {
   const setAside = n(row.fixtures_set_aside)
   let note: RobotStepsNote | null = null
   if (waiting) note = { words: checkCostWords(found), press: CHECK_OPEN_LABEL }
+  else if (input.beside && !input.sent && !sealed && !checkedAt && !!row.fixtures_at && row.went_on_kind === 'unchecked') {
+    note = { words: ROBOT_STEPS_WORDS.wentOnNote, press: CHECK_OPEN_LABEL }
+  }
   else if (input.fixturesOpen && !input.sent && taken > 0) {
     const aside = setAside === 0 ? '' : setAside === 1 ? ' 1 is set aside.' : ` ${val('count', String(setAside))} are set aside.`
     note = { words: `You took ${val('count', String(taken))} of the robot’s ${val('found', String(found))} fixtures.${aside}`, press: ROBOT_STEPS_WORDS.openList }

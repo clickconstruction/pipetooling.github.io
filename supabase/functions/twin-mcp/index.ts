@@ -11,7 +11,7 @@ import { backtestRunLabelOwner, isBacktestLockNote } from '../_shared/twinBackte
 import { referenceWhole, referenceWholeLabel } from '../_shared/referenceWhole.ts'
 import { checkEstimatorQuestionShape, matchRecommended, normalizeTwinQuestionChoices, questionTouchesSealedShadow, scrubMoney, type SealedShadow } from '../_shared/twinQuestionShape.ts'
 import { HEARTBEAT_STATES, HEARTBEAT_STEPS, normalizeHeartbeatProgress, type HeartbeatHeld, type HeartbeatProgress } from '../_shared/twinHeartbeat.ts'
-import { bidRef, buildShadowQueue, HELD_ON_CHECK_IN, isShadowShellName, shadowHold, shellHold, shellHoldWords, type ShadowCandidateBid, type ShadowHoldReason, type ShadowQueue, type ShadowRunStatus } from '../_shared/shadowEligibility.ts'
+import { bidRef, buildShadowQueue, HELD_ON_CHECK_IN, isShadowShellName, shadowHold, shellHold, shellHoldWords, type ShellStepInput, type ShadowCandidateBid, type ShadowHoldReason, type ShadowQueue, type ShadowRunStatus } from '../_shared/shadowEligibility.ts'
 import { PLANS_ASK_DEFAULT_CHOICES, PLANS_ASK_DEFAULT_RECOMMENDED, answerRequestsRerun, classifyTwinQuestionKind, effectiveTwinQuestionKind, isTwinQuestionKind } from '../_shared/twinQuestionKind.ts'
 import { shapeTwinSheet, twinSheetSaved } from '../_shared/priceSheetRows.ts'
 import { filedPlansSetRow, filedPlansTargets, filedPlansWords, planLinkKey, type FiledPlansJob, type FiledPlansPart } from '../_shared/devMcpPlanSets.ts'
@@ -624,7 +624,7 @@ const TOOLS = [
   {
     name: 'put_fixtures',
     description:
-      "STG-5b (v1.9.0, punch list #221, Robot fixtures PR 1): the fixtures you found, written down once after paste_counts and before lock_shadow (right after it is fine when you missed it) so the estimator's window can offer them row by row — one entry per fixture tag: tag, the name you priced it as (book_entry, a 🤖 Robot Default entry; unit_price fills from the book when you leave it out), the schedule row (description, manufacturer, model, connections), count and unit, per_sheet [{sheet, page, count, pins: [{x, y}] 0..1 of the page}], backing [{kind: schedule|note|legend|callout, sheet, page, text, flags: []}] — every line of plan text that names the tag, with its flag (exclusion, scope, by_others, existing, coordination) — scope_flag ('by_others' | 'existing' | 'alternate' when the plans give the fixture away), confidence 0..1, agreement ('agree' | 'conflict' | 'unverifiable': schedule vs drawn vs riser), remark (one sentence in your words), ct_pin_ids. Lands under the HUMAN bid your shell is paired to; replaces your earlier write unless a person has taken or set aside a row of it (then this is a later read). At most 400 fixtures. Never a total on the ledger line. Since v1.12.1 (punch list #468, step 2): once the estimator has opened her check of a read on the bid, that read is the record of the step. A later call saves nothing and answers saved: false with kept_earlier_read: true, and the run goes on to its lock.",
+      "A RUN IN STEPS (v1.13.0, punch list #468, step 4): on a bid BESIDE its estimator this is your FIRST write after the plans, before you trace pipe or price. It seals your fixtures as they stand and answers stop: true with wait_until. Then you stop: heartbeat blocked, report, end the session with the shell open. A second put_fixtures on a sealed run saves nothing. On every other bid it is as before. STG-5b (v1.9.0, punch list #221, Robot fixtures PR 1): the fixtures you found, written down once after paste_counts and before lock_shadow (right after it is fine when you missed it) so the estimator's window can offer them row by row — one entry per fixture tag: tag, the name you priced it as (book_entry, a 🤖 Robot Default entry; unit_price fills from the book when you leave it out), the schedule row (description, manufacturer, model, connections), count and unit, per_sheet [{sheet, page, count, pins: [{x, y}] 0..1 of the page}], backing [{kind: schedule|note|legend|callout, sheet, page, text, flags: []}] — every line of plan text that names the tag, with its flag (exclusion, scope, by_others, existing, coordination) — scope_flag ('by_others' | 'existing' | 'alternate' when the plans give the fixture away), confidence 0..1, agreement ('agree' | 'conflict' | 'unverifiable': schedule vs drawn vs riser), remark (one sentence in your words), ct_pin_ids. Lands under the HUMAN bid your shell is paired to; replaces your earlier write unless a person has taken or set aside a row of it (then this is a later read). At most 400 fixtures. Never a total on the ledger line. Since v1.12.1 (punch list #468, step 2): once the estimator has opened her check of a read on the bid, that read is the record of the step. A later call saves nothing and answers saved: false with kept_earlier_read: true, and the run goes on to its lock.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -720,9 +720,21 @@ const TOOLS = [
     },
   },
   {
+    name: 'get_fixtures_check',
+    description:
+      "A run in steps (v1.13.0, punch list #468, step 4): ask whether a run that stopped after its fixtures may go on. Answers wait (she has not finished her check and your wait has not run out: leave the shell open and end the session), or go_on with kind checked and her check (her answer on each of YOUR rows and the fixtures she says you missed, the only thing of hers you ever read on a shadow), or go_on with kind unchecked and no check (your wait ran out: go on from your own fixtures), or closed (the bid went out: void the shell). Own shells only. The first go_on stamps the run, and asking again reads the same answer.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        bid: { type: 'string', description: "YOUR shadow shell (e.g. 'b2041' or uuid)" },
+      },
+      required: ['bid'],
+    },
+  },
+  {
     name: 'next_shadow',
     description:
-      "The auto-shadow dispatcher (v2.2936): FIRST (v1.3.17) hands back one of YOUR own unlocked shells whose plans ask a person answered 'Attached — rerun' (resumed: true — redo STG-2 with the new set and lock; the ask is consumed once); otherwise claim the next live bid under THE ONE RULE (v1.8.0, `_shared/shadowEligibility.ts`): the list the Console's Queue shows, in its order — human-requested bids first (oldest ask, no age limit), then ready bids by due date. The claim is the shadow shell itself, so parallel agents never share a bid; a voided shell does not block a re-claim. done: true carries `ready: 0` and `held` — every live bid with plans the rule passed over, each with its reason in plain words (the round's check-in heartbeat carries the same list). The whole point (LEARNING_PLAN.md): a shadow costs the estimator zero minutes, locks blind before her number exists, and auto-scores when she sends — run agents on this verb until it says done. Never call it again while your current shadow is unlocked.",
+      "The auto-shadow dispatcher (v2.2936): FIRST (v1.13.0) hands back one of YOUR own shells that stopped after its fixtures on a bid beside its estimator, once she has checked or your wait has run out (resumed: true, reason: 'fixtures_checked' or 'wait_ran_out', with her check when there is one: go on from it and lock); THEN (v1.3.17) hands back one of YOUR own unlocked shells whose plans ask a person answered 'Attached — rerun' (resumed: true — redo STG-2 with the new set and lock; the ask is consumed once); otherwise claim the next live bid under THE ONE RULE (v1.8.0, `_shared/shadowEligibility.ts`): the list the Console's Queue shows, in its order — human-requested bids first (oldest ask, no age limit), then ready bids by due date. The claim is the shadow shell itself, so parallel agents never share a bid; a voided shell does not block a re-claim. done: true carries `ready: 0` and `held` — every live bid with plans the rule passed over, each with its reason in plain words (the round's check-in heartbeat carries the same list). The whole point (LEARNING_PLAN.md): a shadow costs the estimator zero minutes, locks blind before her number exists, and auto-scores when she sends — run agents on this verb until it says done. Never call it again while your current shadow is unlocked.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -1043,6 +1055,80 @@ async function resolvePricerHouse(
 // claim door now checks the reference's service type against Plumbing.
 // ---------------------------------------------------------------------------
 let plumbingServiceTypeCache: string | null = null
+// ---------------------------------------------------------------------------
+// A run in steps (punch list #468, step 4). On a bid beside its estimator the robot writes its fixtures first,
+// stops, and goes on from her check or, when its wait runs out, from its own step. The rule is the database's
+// (robot_run_hold, robot_fixtures_stop, robot_fixtures_go_on); these are its words. Each read fails open: before
+// the migration lands, and on any error, a run goes to its seal in one stretch as it always did.
+// ---------------------------------------------------------------------------
+
+/** Why this shell may not measure, price or seal yet, in words; null when it may. */
+async function runHoldRefusal(admin: SupabaseClient, shellId: string, verb: string): Promise<string | null> {
+  try {
+    const { data, error } = await admin.rpc('robot_run_hold', { p_shell_bid_id: shellId })
+    if (error) return null
+    if (data === 'fixtures_first') {
+      return `${verb} refused: this bid is beside its estimator, so your fixtures come first. Count the fixtures, call put_fixtures(bid, fixtures), and stop when it answers stop: true. You measure and price after her check.`
+    }
+    if (data === 'waiting') {
+      return `${verb} refused: this run stopped after its fixtures and waits on the estimator's check. Call get_fixtures_check(bid). It says wait, or it hands you her check to go on from.`
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+/** True when the bid behind this fresh shell is beside its estimator, so the claim's `next` says fixtures first. */
+async function runIsBeside(admin: SupabaseClient, shellId: string): Promise<boolean> {
+  try {
+    const { data, error } = await admin.rpc('robot_run_hold', { p_shell_bid_id: shellId })
+    return !error && data === 'fixtures_first'
+  } catch {
+    return false
+  }
+}
+
+const BESIDE_NEXT = 'This bid is BESIDE its estimator, so the run is cut in two. First: plans, substrate, count the fixtures, put_fixtures(bid, fixtures). It answers stop: true: heartbeat blocked with waiting_on "you: your check of the fixtures", report, and end the session with the shell open and unlocked. Do not trace pipe, ct_finish_takeoff, paste_counts or lock before that. next_shadow hands the shell back when she has checked or the wait has run out, with her check to go on from.'
+
+type GoOnAnswer = { state?: string; kind?: string | null; first?: boolean; wait_until?: string | null; check_opened?: boolean; went_on_at?: string | null; why?: string; check?: unknown }
+
+/** What `robot_fixtures_go_on` answered, as the words a robot acts on. */
+function goOnWords(a: GoOnAnswer): { go: boolean; body: Record<string, unknown> } {
+  if (a.state === 'go_on' && a.kind === 'checked') {
+    return {
+      go: true,
+      body: {
+        go_on: true, kind: 'checked', check: a.check ?? null,
+        rule: 'Her check is the ONLY thing of hers you read. Each row carries your_count, her answer and the count to go on from: right keeps yours, wrong_count gives hers, set_aside means the fixture is out. missed are fixtures she says you did not find.',
+        next: 'Go on from her check. Drop every set_aside fixture from the takeoff and the prices. Use her count on every wrong_count row. Add each missed fixture at her count, traced and priced as your own. Then finish the takeoff (ct_finish_takeoff), paste_counts and lock_shadow. Do not call put_fixtures again: your fixtures are sealed as they stood.',
+      },
+    }
+  }
+  if (a.state === 'go_on') {
+    return {
+      go: true,
+      body: {
+        go_on: true, kind: 'unchecked', check: null,
+        next: 'Your wait ran out before she finished her check. Go on from your own fixtures, as you would on a blind bid: finish the takeoff (ct_finish_takeoff), paste_counts and lock_shadow. Do not call put_fixtures again: your fixtures are sealed as they stood.',
+      },
+    }
+  }
+  if (a.state === 'wait') {
+    return {
+      go: false,
+      body: {
+        go_on: false, wait: true, wait_until: a.wait_until ?? null, check_opened: !!a.check_opened,
+        next: 'Wait. She has not finished her check and your wait has not run out. Leave the shell open and unlocked, heartbeat blocked with waiting_on "you: your check of the fixtures", and end the session. next_shadow hands it back.',
+      },
+    }
+  }
+  if (a.state === 'closed') {
+    return { go: false, body: { go_on: false, closed: true, why: 'The bid went out while you waited, so this run can never seal blind.', next: 'void_shadow(bid, reason) and move on.' } }
+  }
+  return { go: false, body: { go_on: false, stopped: false, next: 'This run never stopped for a check. Carry on to your seal as on any blind bid.' } }
+}
+
 async function plumbingServiceTypeId(admin: SupabaseClient): Promise<string | null> {
   if (plumbingServiceTypeCache) return plumbingServiceTypeCache
   const { data } = await admin.from('service_types').select('id').ilike('name', 'plumbing').limit(1).maybeSingle()
@@ -2348,6 +2434,25 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       try {
         const shellIds = (bids as Array<{ id: string }>).map((b) => b.id)
         const { data: runs } = await admin.from('twin_shadow_runs').select('shadow_bid_id, reference_bid_id, status, created_at').in('shadow_bid_id', shellIds).order('created_at', { ascending: false })
+        // A run in steps (punch list #468, step 4): the stop after the fixtures, read apart so a column that has
+        // not landed yet leaves the rest of this block as it was.
+        const stepByShell = new Map<string, ShellStepInput>()
+        try {
+          const { data: steps, error: stepsErr } = await admin.from('twin_shadow_runs').select('shadow_bid_id, reference_bid_id, fixtures_sealed_at, fixtures_wait_until, went_on_at').in('shadow_bid_id', shellIds).eq('status', 'open').not('fixtures_sealed_at', 'is', null)
+          const stepRows = stepsErr ? [] : ((steps ?? []) as Array<{ shadow_bid_id: string; reference_bid_id: string; fixtures_sealed_at: string | null; fixtures_wait_until: string | null; went_on_at: string | null }>)
+          if (stepRows.length) {
+            const { data: pulls } = await admin.from('bid_fixture_pulls').select('bid_id, read_at, checked_at').in('bid_id', stepRows.map((r) => r.reference_bid_id)).order('read_at', { ascending: false })
+            const checkedByBid = new Map<string, string | null>()
+            for (const pl of (pulls ?? []) as Array<{ bid_id: string; checked_at: string | null }>) {
+              if (!checkedByBid.has(pl.bid_id)) checkedByBid.set(pl.bid_id, pl.checked_at)
+            }
+            for (const r of stepRows) {
+              stepByShell.set(r.shadow_bid_id, { sealedAt: r.fixtures_sealed_at, waitUntil: r.fixtures_wait_until, wentOnAt: r.went_on_at, checkedAt: checkedByBid.get(r.reference_bid_id) ?? null })
+            }
+          }
+        } catch {
+          /* the step is extra */
+        }
         const runByShell = new Map<string, { reference_bid_id: string; status: ShadowRunStatus }>()
         for (const r of (runs ?? []) as Array<{ shadow_bid_id: string; reference_bid_id: string; status: ShadowRunStatus }>) {
           if (!runByShell.has(r.shadow_bid_id)) runByShell.set(r.shadow_bid_id, r)
@@ -2389,13 +2494,15 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
                 .filter((t) => Number.isFinite(t))
               lastWordAt = times.length ? new Date(Math.max(...times)).toISOString() : null
             }
-            const hold = shellHold({ status: run.status, referenceSent, parked, lastWordAt }, nowMs)
+            const step = stepByShell.get(shellId) ?? null
+            const hold = shellHold({ status: run.status, referenceSent, parked, lastWordAt, step }, nowMs)
             return {
               status: run.status,
               reference: ref ? bidRef(ref.bid_number) : null,
               reference_sent: referenceSent,
               parked,
               last_word_at: lastWordAt,
+              ...(step?.sealedAt && !step.wentOnAt ? { wait_until: step.waitUntil } : {}),
               hold,
               words: hold ? shellHoldWords(hold) : null,
             }
@@ -2409,7 +2516,7 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       }
       return textContent(JSON.stringify({
         assignments: rows,
-        round_rule: 'A shell\'s shadow.hold decides step 1 of a round: orphaned is your first job (resume it, no new claim); in_hand, parked and closed you leave alone. No shell orphaned or in hand: go on to next_shadow.',
+        round_rule: 'A shell\'s shadow.hold decides step 1 of a round: orphaned is your first job (resume it, no new claim); go_on is your first job too (get_fixtures_check, then go on from it); in_hand, parked, waiting and closed you leave alone. No shell orphaned, go_on or in hand: go on to next_shadow.',
       }, null, 2))
     }
     case 'get_plan_brief':
@@ -3100,6 +3207,8 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       if (bid.estimator_id !== twin.twinUserId && bid.created_by !== twin.twinUserId) {
         return textContent(`Bid ${ref} is not yours (assigned/created) — takeoffs land only on your own bids.`, true)
       }
+      const takeoffHold = await runHoldRefusal(admin, bid.id, 'ct_finish_takeoff')
+      if (takeoffHold) return textContent(takeoffHold, true)
       const bidTag = `b${bid.bid_number}`
 
       // 1. Mint a CT session server-side: per-twin token first, fleet secret fallback
@@ -3263,6 +3372,8 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       if (bid.created_by !== twin.twinUserId && bid.estimator_id !== twin.twinUserId) {
         return textContent(`Bid ${ref} is not yours (assigned/created) — counts land only on your own bids.`, true)
       }
+      const pasteHold = await runHoldRefusal(admin, bid.id, 'paste_counts')
+      if (pasteHold) return textContent(pasteHold, true)
       // The 🤖 Robot Default book for this bid's service type (global: bid_id null, is_robot).
       const { data: robotVer } = await admin.from('price_book_versions')
         .select('id, name').eq('is_robot', true).is('bid_id', null).eq('service_type_id', bid.service_type_id).maybeSingle()
@@ -3537,6 +3648,19 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       const targetBidId = (shell as { twin_source_bid_id?: string | null }).twin_source_bid_id ?? shell.id
       // The live run on this shell; a voided run never carries a pull.
       const { data: run } = await admin.from('twin_shadow_runs').select('id').eq('shadow_bid_id', shell.id).neq('status', 'void').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      // A run in steps (punch list #468, step 4): fixtures sealed for her check are kept as they stood. The read
+      // is its own, so a missing column (the migration not pushed yet) reads as no seal.
+      const { data: sealRow } = await admin.from('twin_shadow_runs').select('fixtures_sealed_at, fixtures_wait_until, went_on_at').eq('shadow_bid_id', shell.id).eq('status', 'open').order('created_at', { ascending: false }).limit(1).maybeSingle()
+      const seal = sealRow as { fixtures_sealed_at?: string | null; fixtures_wait_until?: string | null; went_on_at?: string | null } | null
+      if (seal?.fixtures_sealed_at) {
+        return textContent(JSON.stringify({
+          ok: true, bid: `b${shell.bid_number}`, saved: false, sealed: true, sealed_at: seal.fixtures_sealed_at,
+          why: 'Your fixtures on this run were sealed as they stood when you first put them, for the estimator to check. A step is kept as it was, so this write was not saved.',
+          next: seal.went_on_at
+            ? 'You have gone on already: finish the takeoff, paste_counts and lock_shadow.'
+            : 'get_fixtures_check(bid): it says wait, or hands you her check to go on from.',
+        }))
+      }
       // The 🤖 Robot Default book prices a row the robot did not price itself (paste_counts' lookup).
       const entryPrice = new Map<string, number>()
       const { data: robotVer } = await admin.from('price_book_versions').select('id').eq('is_robot', true).is('bid_id', null).eq('service_type_id', shell.service_type_id).maybeSingle()
@@ -3642,12 +3766,64 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
         bid_id: shell.id,
         notes: `[pipeline STG-5b] ${rows.length} fixture${rows.length === 1 ? '' : 's'} handed to the estimator (${sure} sure, ${rows.length - sure} to look at, ${priced} priced${replaced ? '; an earlier read replaced' : ''}) via twin-mcp put_fixtures — the window offers them once this shell seals.`,
       }).then(() => {}, () => {})
+      // A run in steps (punch list #468, step 4): on a bid beside its estimator the fixtures are sealed here and
+      // the run stops for her check. Every other run is answered stop false and goes on to its seal.
+      let stop: { stop?: boolean; wait_until?: string | null; sealed_at?: string | null } | null = null
+      try {
+        const { data: stopped, error: stopErr } = await admin.rpc('robot_fixtures_stop', { p_shell_bid_id: shell.id })
+        if (!stopErr) stop = stopped as typeof stop
+      } catch {
+        /* the rule has not landed: the run goes on as it did */
+      }
+      if (stop?.stop) {
+        await admin.from('bids_submission_entries').insert({
+          bid_id: shell.id,
+          notes: `[pipeline STOP] fixtures sealed for the estimator's check. The run waits until ${stop.wait_until ?? 'its wait runs out'}, then goes on from her check or from its own step.`,
+        }).then(() => {}, () => {})
+        return textContent(JSON.stringify({
+          ok: true, bid: `b${shell.bid_number}`, pull_id: pull.id, fixtures: rows.length, sure, priced, sheet_count: sheetCount,
+          landed_on: targetBidId === shell.id ? 'this shell' : 'the human bid this shell shadows',
+          replaced_earlier_read: replaced > 0,
+          stop: true, sealed_at: stop.sealed_at ?? null, wait_until: stop.wait_until ?? null,
+          next: 'STOP. This bid is beside its estimator, and your fixtures are sealed for her check. Do not trace pipe, ct_finish_takeoff, paste_counts or lock_shadow. Heartbeat blocked with waiting_on "you: your check of the fixtures", submit_report, and end the session with the shell open and unlocked. next_shadow hands the shell back when she has checked or your wait has run out.',
+        }))
+      }
       return textContent(JSON.stringify({
         ok: true, bid: `b${shell.bid_number}`, pull_id: pull.id, fixtures: rows.length, sure, priced, sheet_count: sheetCount,
         landed_on: targetBidId === shell.id ? 'this shell' : 'the human bid this shell shadows',
         replaced_earlier_read: replaced > 0,
         next: 'add_bid_note [STG-3..5 + LOCK], then lock_shadow',
       }))
+    }
+    case 'get_fixtures_check': {
+      // A run in steps (punch list #468, step 4): the one read of hers a robot makes on a shadow. Her answers on
+      // the robot's own rows and the rows she says it missed, and only once she has finished her check.
+      const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+      const ref = String(args.bid ?? '').trim()
+      if (!ref) return textContent('get_fixtures_check needs bid (your shadow shell)', true)
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+      let bq = admin.from('bids').select('id, bid_number, created_by, estimator_id')
+      bq = uuidRe.test(ref) ? bq.eq('id', ref) : bq.eq('bid_number', ref.replace(/^(bp|b)/i, ''))
+      const { data: shell } = await bq.maybeSingle()
+      if (!shell) return textContent(`No bid found for "${ref}"`, true)
+      if (shell.created_by !== twin.twinUserId && shell.estimator_id !== twin.twinUserId) {
+        return textContent(`Bid ${ref} is not yours (assigned/created). A check is read only through your own shell.`, true)
+      }
+      const { data: answer, error: goErr } = await admin.rpc('robot_fixtures_go_on', { p_shell_bid_id: shell.id })
+      if (goErr) return textContent(`get_fixtures_check failed: ${goErr.message}`, true)
+      const a = (answer ?? {}) as GoOnAnswer
+      const words = goOnWords(a)
+      if (words.go && a.first) {
+        await admin.from('bids_submission_entries').insert({
+          bid_id: shell.id,
+          notes: a.kind === 'checked'
+            ? '[pipeline GO ON] the estimator finished her check of the fixtures. The run goes on from her check.'
+            : '[pipeline GO ON] the wait ran out with no finished check. The run goes on from its own fixtures, unchecked.',
+        }).then(() => {}, () => {})
+      }
+      return textContent(JSON.stringify({ ok: true, bid: `b${shell.bid_number}`, ...words.body }, null, 2))
     }
     case 'next_plan_question': {
       const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
@@ -3886,9 +4062,11 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       }
       const r = await createShadowShell(admin, twin, refBid as ShadowRefBid, String(args.axis ?? '').trim() || null)
       if ('error' in r) return textContent(r.error, true)
+      const openedBeside = await runIsBeside(admin, r.id)
       return textContent(JSON.stringify({
         ok: true, reused: false, shadow_bid: `b${r.bid_number}`, shadow_bid_id: r.id,
         reference: `b${refBid.bid_number}`, axis: String(args.axis ?? '') || null,
+        ...(openedBeside ? { beside: true, beside_rule: BESIDE_NEXT } : {}),
         next: 'Estimate like a backtest (census -> counts -> pricing), then lock_shadow(bid, total).',
       }, null, 2))
     }
@@ -3908,6 +4086,44 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       // v2.5753: both, and every other gate, live in the one rule (`shadowBoardNow`).
       const claimPlumbingId = await plumbingServiceTypeId(admin)
       if (!claimPlumbingId) return textContent('No Plumbing service type found — cannot scope claims to the twin\'s discipline', true)
+      // v1.13.0 (punch list #468, step 4): a shell of this twin's that stopped after its fixtures is handed back
+      // before anything else, once she has checked or the wait has run out. The database decides and stamps.
+      try {
+        const { data: stopped, error: stoppedErr } = await admin.from('twin_shadow_runs')
+          .select('shadow_bid_id, reference_bid_id, fixtures_sealed_at')
+          .eq('twin_user_id', twin.twinUserId).eq('status', 'open').not('fixtures_sealed_at', 'is', null).is('went_on_at', null)
+          .order('fixtures_sealed_at', { ascending: true }).limit(10)
+        if (!stoppedErr) {
+          for (const st of (stopped ?? []) as Array<{ shadow_bid_id: string; reference_bid_id: string }>) {
+            const { data: answer, error: goErr } = await admin.rpc('robot_fixtures_go_on', { p_shell_bid_id: st.shadow_bid_id })
+            if (goErr) continue
+            const a = (answer ?? {}) as GoOnAnswer
+            const words = goOnWords(a)
+            if (!words.go) continue // still waiting, or closed by the send: not this round's
+            const [{ data: sh }, { data: rf }] = await Promise.all([
+              admin.from('bids').select('bid_number, project_name').eq('id', st.shadow_bid_id).maybeSingle(),
+              admin.from('bids').select('bid_number, project_name').eq('id', st.reference_bid_id).maybeSingle(),
+            ])
+            if (a.first) {
+              await admin.from('bids_submission_entries').insert({
+                bid_id: st.shadow_bid_id,
+                notes: a.kind === 'checked'
+                  ? '[pipeline GO ON] the estimator finished her check of the fixtures. The run goes on from her check.'
+                  : '[pipeline GO ON] the wait ran out with no finished check. The run goes on from its own fixtures, unchecked.',
+              }).then(() => {}, () => {})
+            }
+            return textContent(JSON.stringify({
+              ok: true, resumed: true, reason: a.kind === 'checked' ? 'fixtures_checked' : 'wait_ran_out',
+              shadow_bid: `b${(sh as { bid_number?: string } | null)?.bid_number}`, shadow_bid_id: st.shadow_bid_id,
+              reference: rf ? `b${(rf as { bid_number: string }).bid_number}` : null,
+              project: (rf as { project_name?: string | null } | null)?.project_name ?? (sh as { project_name?: string | null } | null)?.project_name ?? null,
+              ...words.body,
+            }, null, 2))
+          }
+        }
+      } catch (_) {
+        // The hand-back is best-effort; the plans resume and a normal claim follow.
+      }
       // v2.3229 / v1.3.17: an answered plans ask ("Attached — rerun") against a shell
       // this twin still holds UNLOCKED is handed back before any new claim — the rerun
       // the estimator's tap promised, without relying on the robot to remember. Each
@@ -3992,12 +4208,14 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
           await admin.from('bids').delete().eq('id', r.id).then(() => {}, () => {})
           continue
         }
+        const beside = await runIsBeside(admin, r.id)
         return textContent(JSON.stringify({
           ok: true, shadow_bid: `b${r.bid_number}`, shadow_bid_id: r.id,
           reference: `b${refBid.bid_number}`, project: refBid.project_name, axis,
           requested: !!refBid.robot_requested_at,
           remaining_unshadowed: candidates.length - 1,
           ...(held.length ? { held } : {}),
+          ...(beside ? { beside: true, beside_rule: BESIDE_NEXT } : {}),
           next: 'This shadow is yours alone. Estimate like a backtest (substrate -> takeoff -> paste_counts) and lock_shadow BEFORE the human number exists. Do not call next_shadow again until this one is locked.',
         }, null, 2))
       }
@@ -4043,6 +4261,8 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
       if (runErr || !run) return textContent(`No shadow run for b${bid.bid_number}`, true)
       if (run.twin_user_id !== twin.twinUserId) return textContent('Not your shadow run', true)
       if (run.status === 'scored') return textContent('Run already scored — locking refused', true)
+      const lockHold = await runHoldRefusal(admin, bid.id, 'lock_shadow')
+      if (lockHold) return textContent(lockHold, true)
       const { data: refBid } = await admin.from('bids').select('bid_number, bid_date_sent').eq('id', run.reference_bid_id).maybeSingle()
       if (refBid?.bid_date_sent) {
         return textContent(`Reference b${refBid.bid_number} was SENT before you locked — this run is contaminated. Marking nothing; flag it in the ledger and drop the run.`, true)
@@ -4134,7 +4354,7 @@ async function handleRpc(req: Request, msg: { jsonrpc?: string; id?: unknown; me
       return rpcResult(id, {
         protocolVersion: version,
         capabilities: { tools: {} },
-        serverInfo: { name: 'pipetooling-twin-mcp', version: '1.12.1' },
+        serverInfo: { name: 'pipetooling-twin-mcp', version: '1.13.0' },
         instructions:
           "PipeTooling digital-twin seat (estimator-only). Call get_brief first, then get_directory; mint_session gives you a signed-in browser link to the real apps — PipeTooling by default, CountTooling (the PDF-takeoff tool) with app: 'counttooling'. The work happens there. Every call needs your per-twin token (X-Twin-Token or Bearer).",
       })

@@ -30,6 +30,9 @@ const base: RobotStageRow = {
 const fmtTime = (iso: string) => iso.slice(11, 16)
 const found: RobotStageRow = { ...base, read_at: '2026-10-30T19:08:00Z', fixtures_at: '2026-10-30T19:14:00Z', fixtures_found: 8, fixtures_sure: 7 }
 const sealedRow: RobotStageRow = { ...found, counted_at: '2026-10-30T19:30:00Z', priced_at: '2026-10-30T19:40:00Z', locked_at: '2026-10-30T19:41:00Z' }
+const stoppedRow: RobotStageRow = { ...found, fixtures_wait_until: '2026-10-30T23:14:00Z' }
+const wentOnChecked: RobotStageRow = { ...stoppedRow, went_on_at: '2026-10-30T19:40:00Z', went_on_kind: 'checked' }
+const wentOnUnchecked: RobotStageRow = { ...stoppedRow, went_on_at: '2026-10-30T23:20:00Z', went_on_kind: 'unchecked' }
 const you = { plans: true, counts: true, takeoff: false, pricing: false, number: false, sent: false }
 const build = (over: Partial<RobotStepsInput>) => robotSteps({ row: base, beside: false, sent: false, you, fmtTime, ...over })
 const robotOf = (s: ReturnType<typeof robotSteps>, key: string) => plainSentence(s.steps.find((x) => x.key === key)!.robot)
@@ -141,7 +144,7 @@ describe('a bid’s steps, with the robot under each', () => {
   })
 
   it('every sentence reads plain', () => {
-    const rows = [base, { ...base, plans_filed: false }, found, sealedRow, { ...sealedRow, fixtures_taken: 5, fixtures_set_aside: 1 }, { ...sealedRow, scored_at: '2026-11-04T16:00:00Z' }]
+    const rows = [base, { ...base, plans_filed: false }, found, sealedRow, { ...sealedRow, fixtures_taken: 5, fixtures_set_aside: 1 }, { ...sealedRow, scored_at: '2026-11-04T16:00:00Z' }, stoppedRow, wentOnChecked, wentOnUnchecked]
     for (const row of rows) {
       for (const beside of [true, false]) {
         for (const sent of [true, false]) {
@@ -154,5 +157,44 @@ describe('a bid’s steps, with the robot under each', () => {
         }
       }
     }
+  })
+})
+
+describe('a run in steps (punch list #468, step 4)', () => {
+  const NOW = Date.parse('2026-10-30T19:20:00Z')
+
+  it('a waiting robot says when it goes on, and the takeoff waits on Counts', () => {
+    const s = build({ row: stoppedRow, beside: true, nowMs: NOW })
+    expect(s.waiting).toBe(true)
+    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. Check them to see them. The robot goes on without your check at 23:14.')
+    expect(robotOf(s, 'takeoff')).toBe('Waits on Counts.')
+    expect(s.steps.find((x) => x.key === 'takeoff')!.part).toBe('todo')
+    expect(s.inline).toBe('Robot · 8 fixtures to check')
+  })
+
+  it('her check finished and the robot not yet back: it goes on from her check at its next round, and is not quiet', () => {
+    const s = build({ row: stoppedRow, beside: true, fixturesCheckedAt: '2026-10-30T19:31:00Z', quiet: true, nowMs: NOW })
+    expect(s.waiting).toBe(false)
+    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. It goes on from your check at its next round.')
+    expect(robotOf(s, 'takeoff')).toBe('Waits on Counts.')
+    expect(s.inline).toBe('Robot · goes on at its next round')
+    expect(s.on).toBeNull()
+  })
+
+  it('gone on from her check: Counts says so, and the takeoff is under way', () => {
+    const s = build({ row: wentOnChecked, beside: true, fixturesCheckedAt: '2026-10-30T19:31:00Z', nowMs: NOW })
+    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. Went on from your check at 19:40.')
+    expect(robotOf(s, 'takeoff')).toBe('On it now.')
+    expect(s.steps.find((x) => x.key === 'counts')!.part).toBe('done')
+  })
+
+  it('gone on without her check: nothing waits on her, Counts is unchecked, and a check now still teaches', () => {
+    const s = build({ row: wentOnUnchecked, beside: true, nowMs: NOW })
+    expect(s.waiting).toBe(false)
+    expect(robotOf(s, 'counts')).toBe('Found 8 fixtures at 19:14. Went on without your check at 23:20.')
+    expect(s.steps.find((x) => x.key === 'counts')!.part).toBe('unchecked')
+    expect(s.note).toEqual({ words: 'The robot went on without your check. A check you finish now still teaches it.', press: 'Check the robot’s fixtures' })
+    expect(build({ row: wentOnUnchecked, beside: true, fixturesCheckedAt: '2026-10-30T23:40:00Z', nowMs: NOW }).note).toBeNull()
+    expect(build({ row: wentOnUnchecked, beside: false, nowMs: NOW }).note).toBeNull()
   })
 })
