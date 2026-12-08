@@ -117,6 +117,21 @@ Asked by the owner on 2026-12-08, after the picks:
 
 One rule either way: **the app's lines are the money of record.** The Google Doc is the letter. A figure changed in the Doc and not in the app is not what the customer signs on the accept page, so the row's copy is always built from the saved lines.
 
+## A second pass, waiting on the owner's word
+
+On 2026-12-08 the owner asked of the first mock-up: *Is this the best we can do visually? And is this the right flow?* The honest answer was no to both. The first pass was a ledger: it showed every change order and left the reader to work out the next act. [`second-pass.html`](second-pass.html) draws the answer beside the first pass. None of it is decided yet.
+
+1. **One next press on each row.** Draft: **Finish and send**. Sent: **Remind**. Signed: **Put on job**. On the job: **Bill it**. Billed: a door to the bill. Declined: **Write it again**. The row's name opens the change order.
+2. **A path on each row** in place of a state chip: written, sent, signed, on the job, billed. Amber is our move, blue is the customer's, green is done.
+3. **One drawing of the sum**, one fact a line with the values in a column. The first pass drew it three ways.
+4. **What needs you comes first**: *Needs you*, then *Waiting on the customer*, then *Done* folded. On a site's card the job leads the row.
+5. **The days show only when they change.** The column goes.
+6. **On Bids the form sits behind + New change order** once a bid has a change order. A form typed and not yet saved shows as a row, *On this device*.
+7. **Create draft keeps you on the bid.** Today it sends you to Estimates. The new row appears with **Finish and send**.
+8. **A lighter Development page:** a piece keeps a small tag that jumps to the card, and the card's amber line is *Signed and not billed yet*.
+
+If taken, 1 to 6 are how PRs 1 to 5 draw the card, 7 is a change in PR 1, and **Bill it** rides with PR 8.
+
 ## The train
 
 Small PRs, each one screen. *Owes on prod* is what a person must run after the merge.
