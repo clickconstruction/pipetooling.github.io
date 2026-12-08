@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paperIsEmptyCopy, paperIsOut, paperIsUnsentWordsCopy, unassignConfirm, unassignPlan, unassignedWords, type UnassignPaper } from './personPaperUnassign'
+import { paperIsEmptyCopy, paperIsOut, paperIsUnsentWordsCopy, unassignClears, unassignConfirm, unassignPlan, unassignedWords, type UnassignPaper } from './personPaperUnassign'
 
 /** A copy as an assign makes it: unsent, with nothing on it. Every name here is made up. */
 const copy = (over: Partial<UnassignPaper> = {}): UnassignPaper => ({
@@ -46,8 +46,8 @@ describe('which papers an Unassign clears (finding 1000)', () => {
 
   it('plans the press: the empty copies go, and the papers that are out are counted', () => {
     const papers = [copy({ id: 'empty' }), copy({ id: 'out', status: 'sent', sent_at: '2026-12-07T09:00:00Z' }), copy({ id: 'words', signing_body_html: '<p>Words.</p>' }), copy({ id: 'signed', status: 'signed', signed_at: '2026-12-01T00:00:00Z' })]
-    expect(unassignPlan(papers)).toEqual({ remove: ['empty'], words: [], keptOut: 1 })
-    expect(unassignPlan([])).toEqual({ remove: [], words: [], keptOut: 0 })
+    expect(unassignPlan(papers)).toMatchObject({ remove: ['empty'], words: [], keptOut: 1 })
+    expect(unassignPlan([])).toEqual({ remove: [], empty: [], words: [], keptOut: 0 })
   })
 
   it('says what was cleared beside what stayed', () => {
@@ -88,7 +88,7 @@ describe('an Unassign also clears a never-sent copy of words the packet made, be
 
   it('plans them apart from the empty copies, by name', () => {
     const papers = [copy({ id: 'empty' }), words({ id: 'w1' }), words({ id: 'w2', document_name: '  ', applied_contract_template_document_id: 't2' }), words({ id: 'out', status: 'sent', sent_at: '2026-12-07T09:00:00Z' })]
-    expect(unassignPlan(papers, PACKET)).toEqual({ remove: ['empty'], words: [{ id: 'w1', name: 'Safety Rules' }, { id: 'w2', name: 'A paper with no name' }], keptOut: 1 })
+    expect(unassignPlan(papers, PACKET)).toMatchObject({ remove: ['empty'], words: [{ id: 'w1', name: 'Safety Rules' }, { id: 'w2', name: 'A paper with no name' }], keptOut: 1 })
     // With no packet named, no copy of words goes: the rule before the pick.
     expect(unassignPlan(papers).words).toEqual([])
   })
@@ -98,15 +98,30 @@ describe('an Unassign also clears a never-sent copy of words the packet made, be
   })
 
   it('names what goes and what stays, and the press names the act', () => {
-    const one = unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan: { remove: [], words: [{ id: 'w1', name: 'Safety Rules' }], keptOut: 0 } })
+    const one = unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan: { remove: [], empty: [], words: [{ id: 'w1', name: 'Safety Rules' }], keptOut: 0 } })
     expect(one).toEqual({
       title: 'Unassign New Hire from Sam Sample?',
       message: '1 paper that was never sent goes, with its words: Safety Rules.\nA change made to the words on their copy goes with it.',
       confirmLabel: 'Unassign and clear 1 paper',
       danger: true,
     })
-    const many = unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan: { remove: ['e'], words: [{ id: 'w1', name: 'Safety Rules' }, { id: 'w2', name: 'Tool Policy' }, { id: 'w3', name: 'Handbook' }], keptOut: 1 } })
+    const many = unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan: { remove: [], empty: [], words: [{ id: 'w1', name: 'Safety Rules' }, { id: 'w2', name: 'Tool Policy' }, { id: 'w3', name: 'Handbook' }], keptOut: 1 } })
     expect(many?.message).toBe('3 papers that were never sent go, with their words: Safety Rules, Tool Policy and Handbook.\nA change made to the words on their copies goes with them.\n1 paper that is out for signature stays with them.')
     expect(many?.confirmLabel).toBe('Unassign and clear 3 papers')
+  })
+
+  it('names and counts the empty copies that go beside a copy of words (finding 1033)', () => {
+    const plan = unassignPlan([copy({ id: 'e1', document_name: 'Tool List' }), words({ id: 'w1' }), copy({ id: 'out', status: 'sent', sent_at: '2026-12-07T09:00:00Z' })], PACKET)
+    expect(plan.empty).toEqual([{ id: 'e1', name: 'Tool List' }])
+    expect(unassignClears(plan)).toBe(2)
+    const one = unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan })
+    expect(one?.message).toBe('2 papers that were never sent go: Safety Rules and Tool List. Safety Rules goes with its words.\nA change made to the words on their copy goes with it.\n1 paper that is out for signature stays with them.')
+    expect(one?.confirmLabel).toBe('Unassign and clear 2 papers')
+    const two = unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan: { remove: ['e1', 'e2'], empty: [{ id: 'e1', name: 'Tool List' }, { id: 'e2', name: 'W-4' }], words: [{ id: 'w1', name: 'Safety Rules' }, { id: 'w2', name: 'Handbook' }], keptOut: 0 } })
+    expect(two?.message).toBe('4 papers that were never sent go: Safety Rules, Handbook, Tool List and W-4. Safety Rules and Handbook go with their words.\nA change made to the words on their copies goes with them.')
+    expect(two?.confirmLabel).toBe('Unassign and clear 4 papers')
+    // Empty copies alone still ask nothing, and the toast counts them.
+    expect(unassignConfirm({ packetName: 'New Hire', personName: 'Sam Sample', plan: unassignPlan([copy({ id: 'e1' }), copy({ id: 'e2' })], PACKET) })).toBeNull()
+    expect(unassignedWords(0, 2)).toBe('Packet unassigned. 2 papers that were never sent were cleared.')
   })
 })

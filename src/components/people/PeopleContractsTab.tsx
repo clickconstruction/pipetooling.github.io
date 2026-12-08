@@ -1729,23 +1729,25 @@ export default function PeopleContractsTab({ people, users, archived = NO_ARCHIV
           'clear applied contract template pin on unassign',
         )
       }
-      // The delete asks the database the same thing again, so a paper sent since this list was read stays too.
+      // The delete asks the database the same thing again, so a paper sent since this list was read stays too. Each
+      // delete answers with the row it took, so the toast counts every copy that went, empty or of words (finding 1033).
+      let cleared = 0
       for (const id of plan.remove) {
-        await withSupabaseRetry(
-          () => supabase.from('person_contract_documents').delete().eq('id', id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null),
+        const took = await withSupabaseRetry(
+          () => supabase.from('person_contract_documents').delete().eq('id', id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null).select('id'),
           'remove empty person contract document after unassign',
         )
+        cleared += Array.isArray(took) ? took.length : 0
       }
-      // The copies of words the confirm named. Each delete answers with the row it took, so the toast counts what went.
-      let clearedWords = 0
+      // The copies of words the confirm named.
       for (const w of plan.words) {
         const took = await withSupabaseRetry(
           () => supabase.from('person_contract_documents').delete().eq('id', w.id).eq('status', 'unsent').is('sent_at', null).is('signer_last_viewed_at', null).is('form_values', null).select('id'),
           'remove never-sent person contract document after unassign',
         )
-        clearedWords += Array.isArray(took) ? took.length : 0
+        cleared += Array.isArray(took) ? took.length : 0
       }
-      showToast(unassignedWords(plan.keptOut, clearedWords), 'success')
+      showToast(unassignedWords(plan.keptOut, cleared), 'success')
       await loadContracts()
     } catch (e) {
       setContractsError(formatErrorMessage(e, 'Failed to unassign packet'))
