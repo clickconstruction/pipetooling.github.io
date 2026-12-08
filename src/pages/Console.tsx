@@ -37,7 +37,7 @@ import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords,
  *
  * The page reads and never writes. Step 3 gives the chain's lines their reads a band at a time. Today it reads
  * the Prospects, Hires and Subs bands, through the counts Prospects → Overview holds (`funnelCountsStore`), and
- * two lines each of the Market and Build bands, three each of the Sales and Collect bands and one of the Bill band, each through the
+ * two lines each of the Market and Build bands, three each of the Sales and Collect bands and two of the Bill band, each through the
  * read its own page makes (the `useConsole…Reads` hooks), so no two pages can disagree. A line it does not read yet says so and keeps its press. The owner and a
  * dev open it, as they open the Bridge. The rules are `lib/console`.
  *
@@ -105,13 +105,16 @@ export default function Console() {
     for (const part of partsHeld) ensureFunnelPart(part, { userId, hideZz })
   }, [allowed, userId, hideZz, partsHeld])
 
+  // What the reader folded, kept on the device. It stands above the band reads, since the Bill band's heavy read waits for its band to be open.
+  const [folded, setFolded] = useState<ConsoleBandKey[]>(readFolded)
+
   const snapshot = useFunnelCounts()
   const failedParts = useMemo(() => FUNNEL_PARTS.filter((part) => partsHeld.includes(part) && snapshot.parts[part].failure != null), [snapshot, partsHeld])
   // The Market, Sales, Build, Bill and Collect bands' own reads: one of each on opening, through the read each line's own page makes.
   const market = useConsoleMarketReads(allowed)
   const sales = useConsoleSalesReads(allowed)
   const build = useConsoleBuildReads(allowed)
-  const bill = useConsoleBillReads(allowed)
+  const bill = useConsoleBillReads(allowed, !folded.includes('bill'))
   const collect = useConsoleCollectReads(allowed, hideZz, userId)
   const failure = (failedParts.length > 0 ? snapshot.parts[failedParts[0]!].failure : null) ?? market.failure ?? sales.failure ?? build.failure ?? bill.failure ?? collect.failure
   const retryMarket = market.retry
@@ -135,7 +138,6 @@ export default function Console() {
     return consoleView({ reads: new Map(bands.flatMap((b) => [...b.reads])), wired: WIRED, ratios: sides.ratios, closed: new Map(bands.flatMap((b) => [...b.closed])) })
   }, [snapshot.counts, doors, failedParts, market.input, sales.input, build.input, bill.input, collect.input])
 
-  const [folded, setFolded] = useState<ConsoleBandKey[]>(readFolded)
   const keep = useCallback((next: ConsoleBandKey[]) => {
     setFolded(next)
     try {
