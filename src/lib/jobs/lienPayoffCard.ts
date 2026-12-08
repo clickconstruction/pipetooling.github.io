@@ -24,7 +24,7 @@ import { val } from '../valuesInPlace'
 import { formatYmdMonthDay } from './billedExpectedPay'
 import { EARLY_ON_CHECK_ROLES, canActBeforeCheckClears, type CheckAnswer } from './checkCleared'
 import type { LienPayoffRow, LienPayoffStepKey } from './lienPayoff'
-import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
+import { fundsConfirmedNow, fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
 
 /** A release is owed within ten days of a written request (Tex. Prop. Code § 53.152(a)). */
 export const RELEASE_DUE_DAYS = 10
@@ -90,7 +90,7 @@ export type LienPayoffCard = {
   clearsYmd: string | null
   /** True once the money has cleared or the funds are confirmed: the clearing day is past. */
   cleared: boolean
-  /** The confirmation on record, or null. */
+  /** The confirmation on record that counts for a lien's last payment, or null (finding 1007). */
   funds: FundsConfirmed | null
   /** Offer the funds press: a lien waits for the bank on a check that has not come back, and none is confirmed. */
   offerFunds: boolean
@@ -293,4 +293,15 @@ export function lienPayoffCard(rows: ReadonlyArray<LienPayoffRow>, todayYmd: str
     fundsRows: bank,
     copiesRows,
   }
+}
+
+/**
+ * What **Confirm the funds** writes (finding 1007): one confirmation for each payment the liens wait on, each naming
+ * its payment, with the liens it goes to. Two liens on one job share a payment and a write. Two jobs at one place
+ * are two checks' rows, so each lien's word names its own.
+ */
+export function fundsWrites(rows: ReadonlyArray<LienPayoffRow>, who: { id: string; name: string }, note: string, atIso: string): Array<{ rows: LienPayoffRow[]; funds: FundsConfirmed }> {
+  const byPayment = new Map<string, LienPayoffRow[]>()
+  for (const r of rows) byPayment.set(r.paymentId ?? '', [...(byPayment.get(r.paymentId ?? '') ?? []), r])
+  return [...byPayment.entries()].map(([paymentId, group]) => ({ rows: group, funds: fundsConfirmedNow(who, note, atIso, paymentId || null) }))
 }

@@ -241,6 +241,10 @@ Walked by `walking-3` on a ZZ Test job of its own with two filed liens, on the l
 - Finding 985: a payment was recorded, a release was saved on one lien, and the payment was taken off. The lien's own tab held the release, as v2.9222 built it. Payoffs still said to sign it and record it, the place's line counted the lien as paid, and the Board kept its chip in **Paid awaiting release**.
 - The person answered it on 2026-12-07 (UTC), question 5 below. Mended as v2.9423, on main and live: Payoffs, the place’s line, the Board’s chip and the day’s run read one rule with the tab. Read on prod first: no lien on file moved. Its look needs a payment recorded and taken off, so it is owed on the person’s own line.
 
+## Run 27: a bank confirmation names its payment (finding 1007)
+
+Found by run 26's walk on this card's ground. **The bank confirmed the funds** was kept on the lien and named no payment, so the bank's word about one check let the release go on the next. The person's answer on 2026-12-07: the pick stands. Built as v2.9484: the confirmation names the payment it was given for and counts for that payment alone. An older confirmation, with no payment named, counts only for a payment dated on or before the day it was given. It changes what a real lien with an older confirmation shows, so its PR waits unarmed for a count on prod, which needs the dev seat. Its look, once merged: a ZZ Test lien paid by a check, the funds confirmed, the payment taken off and another recorded. The lien should wait for the bank again and offer the press.
+
 ## Run 24's questions, answered
 
 The owner answered questions 1 to 4 on 2026-12-07: build the picks. Question 5 had its own answer the same day.

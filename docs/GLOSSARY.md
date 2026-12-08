@@ -7313,6 +7313,7 @@ Since v2.9269 (punch list #479 step 9) the desk's path reads the same **hold** o
 Since **v2.8632** (punch list #435, piece 4) each open place carries the **payoff card**: five **stops**, *Money recorded*, *Check clears*, *Releases*, *Recorded at the county* and *Copies sent*, each done, now, later or in red, over one line that says what to do today (`lienPayoffCard.ts`).
 **Asked for a release in writing** is the day of a payer's written request, kept on each lien's affidavit row (`fields.releaseAskedYmd`) and changed where it sits, and **Release due** is ten days after it.
 **The bank confirmed the funds** is a leader's, a controller's or a dev's word, with a note, that a check not yet cleared is good (`fields.fundsConfirmed`, `lienPayoffFields.ts`).
+Since **v2.9484** the word names the payment it was given for (`paymentId`) and counts for that payment alone, and a word kept before then counts only for a payment dated on or before its day (`fundsForPayment`).
 A lien with that word owes its release before the bank's day, and the release saved then carries it (`fields.releasedOnConfirmedFunds`).
 *Copies sent* has no fact on record until piece 5.
 Since **v2.8639** (punch list #435, piece 6) a check that came back says where the release of each filed lien on its jobs stands, in a box named **Liens on this money** in Accounts Receivable's case (`payoffReturned.ts`).

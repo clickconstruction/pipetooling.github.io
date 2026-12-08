@@ -39,7 +39,7 @@ import { formatYmdMonthDay } from './billedExpectedPay'
 import { BANK_CHECK_WINDOW_DAYS, bankCheckForPayment, canActBeforeCheckClears, checkAnswerWords, checkName, paymentCheckAnswer, paymentCheckNumber, type BankCheck, type CheckAnswer } from './checkCleared'
 import { isCheckPayment } from './checkClearing'
 import { lastPayment, payWayWords, releaseForAffidavit, releaseHeldShort, releaseHeldShortWords, releaseOwnInstrument, type LienPayoffAffidavit, type LienPayoffPayment, type LienPayoffRelease } from './lienPayoff'
-import { fundsConfirmedWords, type FundsConfirmed } from './lienPayoffFields'
+import { fundsConfirmedWords, fundsForPayment, type FundsConfirmed } from './lienPayoffFields'
 import { releaseByYmd, releaseFacts, releasePaperChangedSincePrint, type ReleaseMoneyBackMark, type ReleasePaperKey } from './lienReleaseFacts'
 import { releaseMarkHolds, releaseMarkWords, releaseOnReturnedCheck } from './payoffReturned'
 import { RELEASE_OVERRIDE_FIELD, type ReleaseOverrideRecord } from './lienReleaseOverride'
@@ -245,7 +245,9 @@ export function releaseMoneyGate(input: {
   const answer = paymentCheckAnswer(paid, input.bank ?? [], input.todayYmd)
   if (answer.cleared) return { hold: false, tone: 'green', say: said, why: null, anyway: null }
   // The bank confirmed the funds, on a leader's, a controller's or a dev's word (#435, piece 4): the release may go, unless the check came back.
-  if (input.funds && answer.state !== 'came_back' && answer.state !== 'unread') return { hold: false, tone: 'green', say: `${said} ${fundsConfirmedWords(input.funds)}`, why: null, anyway: null }
+  // The word counts for the payment it was given for and no other (finding 1007).
+  const funds = fundsForPayment(input.funds, paid)
+  if (funds && answer.state !== 'came_back' && answer.state !== 'unread') return { hold: false, tone: 'green', say: `${said} ${fundsConfirmedWords(funds)}`, why: null, anyway: null }
   const words = checkAnswerWords(answer, checkName(paymentCheckNumber(paid, answer.check)))
   return held(words.say, `The release waits ${words.wait}.`, words.tone === 'red' ? 'red' : 'amber', releasePressWhy(answer), words.wait === 'until then' ? answer.clearsYmd : null)
 }
@@ -261,7 +263,7 @@ function lastCheckWaits(input: { open: number; payments: ReadonlyArray<LienPayof
   if (!input.bank && releaseNeedsBank(input.open, input.payments, input.todayYmd)) return true
   const answer = paymentCheckAnswer(paid, input.bank ?? [], input.todayYmd)
   if (answer.cleared) return false
-  return !(input.funds && answer.state !== 'came_back' && answer.state !== 'unread')
+  return !(fundsForPayment(input.funds, paid) && answer.state !== 'came_back' && answer.state !== 'unread')
 }
 
 /** Under the dead presses while a check holds the release (v2.9092): when they open, in one sentence. */
@@ -335,7 +337,7 @@ export function releaseSaveFields(paper: Record<string, unknown>, affidavitId: s
     releasesFilingId: affidavitId,
     ...(reason && why ? { [why === 'check' ? 'releasedBeforeClearedReason' : 'releasedUnpaidReason']: reason } : {}),
     ...(override && why === 'open' ? { [RELEASE_OVERRIDE_FIELD]: override } : {}),
-    ...(funds ? { releasedOnConfirmedFunds: { by: funds.by, name: funds.name, at: funds.at, note: funds.note } } : {}),
+    ...(funds ? { releasedOnConfirmedFunds: { by: funds.by, name: funds.name, at: funds.at, note: funds.note, ...(funds.paymentId ? { paymentId: funds.paymentId } : {}) } } : {}),
   }
 }
 

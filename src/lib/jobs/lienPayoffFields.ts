@@ -6,6 +6,9 @@
  * a written request and a release are per lien in the Code (§ 53.152), and the check is already named by the
  * payment rows' number, day and note. A later piece may lift them into columns. No migration.
  *
+ * Since v2.9484 (finding 1007) a confirmation names the payment it was given for and counts for that payment alone:
+ * `fundsForPayment` is the one rule, and every reader asks it against the job's last payment.
+ *
  * Pure; tested beside it. The writes are `lienPayoffCardIo.ts`, the readers `lienPayoff.ts`, `lienPayoffCard.ts`
  * and `lienReleaseOfRecord.ts`.
  */
@@ -13,8 +16,12 @@ import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { val } from '../valuesInPlace'
 import { formatYmdMonthDay } from './billedExpectedPay'
 
-/** Who said the bank confirmed the funds, when, and what the bank said. */
-export type FundsConfirmed = { by: string; name: string; at: string; note: string }
+/**
+ * Who said the bank confirmed the funds, when, and what the bank said. `paymentId` names the payment the word was
+ * given for (finding 1007): the bank spoke of one check, so the word counts for that payment and no other. A
+ * confirmation kept before the payment was named carries none (`fundsForPayment`).
+ */
+export type FundsConfirmed = { by: string; name: string; at: string; note: string; paymentId?: string }
 
 export const PAYOFF_FIELD_KEYS = { asked: 'releaseAskedYmd', funds: 'fundsConfirmed' } as const
 
@@ -34,7 +41,22 @@ export function readFundsConfirmed(raw: unknown): FundsConfirmed | null {
   const f = raw as Record<string, unknown>
   const at = typeof f.at === 'string' ? f.at : ''
   if (!at) return null
-  return { by: typeof f.by === 'string' ? f.by : '', name: typeof f.name === 'string' ? f.name.trim() : '', at, note: typeof f.note === 'string' ? f.note.trim() : '' }
+  const paymentId = typeof f.paymentId === 'string' ? f.paymentId.trim() : ''
+  return { by: typeof f.by === 'string' ? f.by : '', name: typeof f.name === 'string' ? f.name.trim() : '', at, note: typeof f.note === 'string' ? f.note.trim() : '', ...(paymentId ? { paymentId } : {}) }
+}
+
+/**
+ * The confirmation, when it counts for this payment, or null (finding 1007). The bank's word was about one check.
+ * So a confirmation that names its payment counts for that payment alone: once the payment is off the job, or a
+ * later one is the job's last, it says nothing. A confirmation kept before the payment was named counts only for a
+ * payment dated on or before the day the word was given, since the bank cannot have spoken of a later check.
+ */
+export function fundsForPayment(funds: FundsConfirmed | null | undefined, payment: { id?: string | null; paid_on: string | null } | null | undefined): FundsConfirmed | null {
+  if (!funds || !payment) return null
+  if (funds.paymentId) return payment.id === funds.paymentId ? funds : null
+  const paidYmd = (payment.paid_on ?? '').slice(0, 10)
+  if (!isYmd(paidYmd)) return null
+  return paidYmd <= calendarYmdInAppTzFromIso(funds.at) ? funds : null
 }
 
 /** The two facts off an affidavit row's `fields`. */
@@ -60,15 +82,15 @@ export function payoffFieldsPatch(fields: unknown, change: PayoffFieldsChange): 
     else delete out[PAYOFF_FIELD_KEYS.asked]
   }
   if (change.funds !== undefined) {
-    if (change.funds) out[PAYOFF_FIELD_KEYS.funds] = { by: change.funds.by, name: change.funds.name, at: change.funds.at, note: change.funds.note }
+    if (change.funds) out[PAYOFF_FIELD_KEYS.funds] = { by: change.funds.by, name: change.funds.name, at: change.funds.at, note: change.funds.note, ...(change.funds.paymentId ? { paymentId: change.funds.paymentId } : {}) }
     else delete out[PAYOFF_FIELD_KEYS.funds]
   }
   return out
 }
 
-/** A confirmation as the press makes it: who pressed, when, and what the bank said. */
-export function fundsConfirmedNow(who: { id: string; name: string }, note: string, atIso: string): FundsConfirmed {
-  return { by: who.id, name: who.name.trim(), at: atIso, note: note.trim() }
+/** A confirmation as the press makes it: who pressed, when, what the bank said, and the payment it was said of. */
+export function fundsConfirmedNow(who: { id: string; name: string }, note: string, atIso: string, paymentId: string | null = null): FundsConfirmed {
+  return { by: who.id, name: who.name.trim(), at: atIso, note: note.trim(), ...(paymentId ? { paymentId } : {}) }
 }
 
 /** *Alex Rivera confirmed the funds Nov 26.*, with its values marked. The name falls back to *A leader*. */
