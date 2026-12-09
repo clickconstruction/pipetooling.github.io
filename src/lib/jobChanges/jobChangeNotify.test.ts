@@ -168,6 +168,26 @@ describe('notifyJobChange', () => {
     expect(rows.find((r) => r.recipient_user_id === 'u-lee')).toMatchObject({ channel: 'held', template_type: 'job_change_order_signed' })
   })
 
+  it('pushes nobody at 9 PM who set no hours: each is held with a row, back at 6 AM', async () => {
+    const night = new Date(Date.UTC(2026, 11, 9, 3, 0))
+    const { admin, inserted } = fakeAdmin()
+    const { sendTo, sent } = fakeSender()
+    const result = await notifyJobChange(admin, { jobId: JOB, facts, now: night, log: quiet }, sendTo)
+    expect(result).toMatchObject({ people: ['u-lee', 'u-dana'], sent: [], held: ['u-lee', 'u-dana'], devices: 0 })
+    expect(sent).toEqual([])
+    expect(inserted.flatMap((i) => i.rows).map((r) => [r.recipient_user_id, r.channel])).toEqual([
+      ['u-lee', 'held'],
+      ['u-dana', 'held'],
+    ])
+  })
+
+  it('pushes a person at 9 PM whose own hours run that late', async () => {
+    const night = new Date(Date.UTC(2026, 11, 9, 3, 0))
+    const { admin } = fakeAdmin({ ...TABLES, user_push_hours: [{ user_id: 'u-lee', days: [0, 1, 2, 3, 4, 5, 6], opens: '06:00', closes: '23:00' }] })
+    const result = await notifyJobChange(admin, { jobId: JOB, facts, now: night, log: quiet }, fakeSender().sendTo)
+    expect(result).toMatchObject({ sent: ['u-lee'], held: ['u-dana'] })
+  })
+
   it('leaves out a person who still owes the job a paper, and tells the rest', async () => {
     const { admin } = fakeAdmin(TABLES, ['u-dana'])
     const { sendTo, sent } = fakeSender()

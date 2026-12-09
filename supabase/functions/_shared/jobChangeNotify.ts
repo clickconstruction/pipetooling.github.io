@@ -3,7 +3,8 @@
  * crew: it reads the job's team, this week's schedule blocks and the accounts they name with the service key, asks
  * `onTheJob` who to tell and `changePushWords` what each reads (both from the mirrored copy, so the screens count the
  * same people), leaves out anyone who still owes the job a paper (`recipientsNotShut`), and pushes through each
- * person's **Push me** hours (`sendPushHonouringHours`), which writes the sent and the held rows.
+ * person's **Push me** hours (`sendPushHonouringHours`), which writes the sent and the held rows. A person who set no
+ * hours is read as 6 AM to 8 PM (`quietHours.ts`), so no change pushes a phone at night.
  *
  * The first event is a change order the customer signed: `accept-estimate` calls `notifyChangeOrderSigned` after the
  * signature is kept. Best effort by design: a failed read is logged and tells nobody, and it never fails the caller,
@@ -14,6 +15,7 @@
 import { todayYmdInAppTz } from './appTimeZone.ts'
 import { changePushes, type ChangeOrderSignedFacts, type JobChangeFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
 import { onTheJob, onTheJobWeek, type OnTheJobLeftOut } from './gcKernels/lib/jobChanges/onTheJob.ts'
+import { withQuietHours } from './gcKernels/lib/jobChanges/quietHours.ts'
 import { recipientsNotShut } from './jobPapersLock.ts'
 import { loadPushHours, sendPushHonouringHours, type PushToPerson } from './pushHoursSend.ts'
 
@@ -102,7 +104,8 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
     const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut }
     if (pushes.length === 0) return result
 
-    const hours = await loadPushHours(admin, log)
+    // Nothing between 8 pm and 6 am: a person who set no Push me hours is read as 6 AM to 8 PM for a change.
+    const hours = withQuietHours(await loadPushHours(admin, log), result.people)
     for (const push of pushes) {
       // Papers before a job opens: the push names the job, so a person who still owes it a paper is left out.
       const userIds = await recipientsNotShut(admin, args.jobId, push.userIds)

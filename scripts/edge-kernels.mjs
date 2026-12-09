@@ -212,6 +212,7 @@ export const ENTRIES = {
   // `_shared/jobChangeNotify.ts`, so the sender tells the people the screens will count.
   'lib/jobChanges/onTheJob.ts': { values: [], types: [] },
   'lib/jobChanges/changePushWords.ts': { values: [], types: [] },
+  'lib/jobChanges/quietHours.ts': { values: [], types: [] },
   'lib/messages/notifyPlan.ts': { values: [], types: [] },
   // The texts switch, Settings → Phone and texts → Send texts (v2.5440).
   'lib/quo/textsSwitch.ts': { values: [], types: [] },
