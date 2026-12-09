@@ -2,7 +2,7 @@
 name: "Bid Board Health: press a person's card and see the bids and the rules behind its numbers"
 number: 509
 group: ready
-status: asked 2026-12-08 (UTC) by an estimator, with a picture of the People cards · studied the same day from the code, read only · the person said "Yes, picks stand" to the window and the seven picks · the card and a mock-up written · PR 1 and PR 2, the kernel and the window with the press, are one change, v2.9575 (2026-12-09) · PR 3 goes as three small changes, and the first, by size against the company with the two columns, is v2.9585 (2026-12-09) · left: by GC, the weeks with Copy the link, the first look on the live site, PR 4
+status: asked 2026-12-08 (UTC) by an estimator, with a picture of the People cards · studied the same day from the code, read only · the person said "Yes, picks stand" to the window and the seven picks · the card and a mock-up written · PR 1 and PR 2, the kernel and the window with the press, are one change, v2.9575 (2026-12-09) · PR 3 goes as three small changes, and the first, by size against the company with the two columns, is v2.9585 (2026-12-09) · the second, by GC against the company, is v2.9587 (2026-12-09) · left: the weeks with Copy the link, the first look on the live site, PR 4
 summary: >
   An estimator wants to press her card in the Bid Board's Health section and see a breakdown.
   Today only the W, L and waiting chips are presses, and the card itself does nothing. The
@@ -11,8 +11,8 @@ summary: >
   with its own address. The window lists the person's bids behind every number in four groups,
   states the rule beside each figure, and sets their win rate by bid size and by GC against the
   company's. It reads the bids the board already holds, so there is no migration.
-next: PR 3's second part, the window draws by GC against the company. Then the weeks with Copy the link. The kernel already answers both. The window's first look on the live site is being made beside them.
-size: L as a train of four (S · M · M · S); left: two parts of PR 3 (S · S) and PR 4 (S)
+next: PR 3's third part, the window draws the weeks with a press on a week, and the foot's Copy the link. The kernel already answers the weeks. The window's first look on the live site is being made beside it.
+size: L as a train of four (S · M · M · S); left: one part of PR 3 (S) and PR 4 (S)
 blocker: None. PR 2 and PR 3 write the Pulse section's file on Bids, so they go one at a time, behind any other lane writing that file.
 opinion: build — client only, no migration, and the kernel stands alone
 mockup: "`mockup.html` in this folder. The card with its press, then the breakdown it opens, at desk width and at 375 px. `?theme=light` draws it in light. Every name and figure on it is made up."
@@ -127,7 +127,8 @@ Three things differ from the mock-up, each for a reason:
 Left:
 
 - **PR 3** goes as three small changes, one a comparison. The first is built, v2.9585: the window draws `sizes` as *By the size of the bid, against the company*, and on a desk it is two columns, 1080 px wide at most. It differs from the mock-up in one thing: the gap reads `+12 pts`, not `+12`, so a phone with no hover can tell what the figure is.
-- **PR 3, left**: the window draws `gcs`, then `weeks` with a press on a week and the foot's **Copy the link**. The kernel already answers both.
+- The second is built too, v2.9587: the window draws `gcs` as *By GC, against the company*, the five busiest listed and the rest added up in one row that opens them. A GC lists the person's bids with it in the board's own *Sent bids* list. A small sample is marked with a star, where the mock-up said it in a line under the table alone.
+- **PR 3, left**: the window draws `weeks` with a press on a week, and the foot's **Copy the link**. The kernel already answers the weeks.
 - **The first look on the live site**, as a dev and through View as an estimator, at desk width and at 375 px, in light and in dark. Nothing in this change was opened in a browser.
 - **PR 4** is smaller than planned: the guide's roles and the Glossary went with v2.9575. What is left is the mock-up's retirement once the looks hold.
 

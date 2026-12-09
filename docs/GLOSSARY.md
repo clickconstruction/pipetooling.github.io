@@ -3907,6 +3907,7 @@ Bid Board is the first tab showing all bids in a list.
 Its **Health** section, at the foot, is the estimating record: the stat cards, the weekly bars, the field of won rates and one **People** card per person (`BidBoardEstimatingPulseSection.tsx`, `estimatingPulse.ts`).
 **A person's breakdown** (v2.9575, punch list #509) is the window a People card's **Breakdown** press opens: the card's figures each with its rule, and the bids behind them in four groups (`BidBoardPersonBreakdownModal.tsx`, `pulsePersonBreakdown.ts`, `pulseBreakdownWords.ts`).
 Since v2.9585 the window also sets the person's won rate by the size of the bid against the company's, a bar and a mark a size (`BidBoardPersonBreakdownBySize.tsx`).
+Since v2.9587 it sets the rate by GC too, by count, the five busiest GCs listed and the rest added up in one row, and a GC lists the person's bids with it (`BidBoardPersonBreakdownByGc.tsx`, `foldPulseGcRows`).
 Its address is `person=<id>` beside `tab=bid-board`.
 
 **Database**: `bids` table
