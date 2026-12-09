@@ -168,6 +168,8 @@ type BidsBidBoardTabProps = {
   jobDoorsByBid?: ReadonlyMap<string, BidJobDoor> | null
   /** The photos window added a photo: the page reads the counts again. */
   onBidPhotosChanged?: () => void
+  /** The Job photos window added a photo to a bid's job: the page reads the job doors again, for the J camera's count. */
+  onJobPhotosChanged?: () => void
   /** The Files window set a link, added a set of plans or made the folder: the page reads the bids and their plan sets again. */
   onBidFilesChanged?: () => void
   /** Link a value-matched job to its bid and snapshot the estimate (`snapshot_job_budget_from_bid`); resolves true when it landed. */
@@ -315,6 +317,7 @@ export function BidsBidBoardTab({
   photoCountsByBid,
   jobDoorsByBid,
   onBidPhotosChanged,
+  onJobPhotosChanged,
   onBidFilesChanged,
   onLinkJobToBid,
   jobAccountStrips: pageJobAccountStrips,
@@ -2455,7 +2458,7 @@ export function BidsBidBoardTab({
             )
           })()
         : null}
-      {jobPhotosDoor ? <JobPhotosWindow job={{ id: jobPhotosDoor.jobId, hcp_number: jobPhotosDoor.hcpNumber, google_drive_link: jobPhotosDoor.driveLink }} onClose={() => setJobPhotosDoor(null)} /> : null}
+      {jobPhotosDoor ? <JobPhotosWindow job={{ id: jobPhotosDoor.jobId, hcp_number: jobPhotosDoor.hcpNumber, google_drive_link: jobPhotosDoor.driveLink }} onClose={() => setJobPhotosDoor(null)} onChanged={onJobPhotosChanged} /> : null}
       {planSetsModalBid ? (
         <BidPlanSetsModal
           bid={planSetsModalBid}

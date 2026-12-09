@@ -112,7 +112,7 @@ const stageChip: CSSProperties = { minHeight: 48, padding: '0 0.9rem', borderRad
 const stageChipOn: CSSProperties = { ...stageChip, border: '2px solid #2563eb', background: 'var(--surface)', color: 'var(--text-blue-700)' }
 const deadPress: CSSProperties = { ...S.hereBtn, background: 'var(--bg-200)', color: 'var(--text-muted)', cursor: 'not-allowed' }
 
-export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo }) {
+export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; /** An Add press landed photos on the job: a host that counts them reads again (finding 1071). */ onChanged?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosWindowIo(), [ioProp])
   const navigate = useNavigate()
   const { showToast } = useToastContext()
@@ -231,6 +231,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
         } else if (outcome.kind === 'landed') {
           host.clear(host.tiles.map((t) => t.id))
           setTick((t) => t + 1)
+          onChanged?.()
         } else {
           showToast(outcome.kind === 'refused' ? outcome.message : formatErrorMessage(outcome.error, 'The photos did not add.'), 'warning')
         }
@@ -257,6 +258,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
       setJustAdded(out.added > 0 ? { added: out.added, shots } : null)
       if (out.added > 0) {
         setTick((t) => t + 1)
+        onChanged?.()
         // One line on the job's thread (call 5: a thread line, no push, no email), best-effort.
         const line = threadLineWords(writes.filter((w) => !failed.has(w.id)))
         if (authUserId && line) void io.thread(job.id, authUserId, line)
