@@ -72,12 +72,12 @@ describe('what a link carries', () => {
 })
 
 describe('the presses', () => {
-  it('the first names the act and its count, and is dead while it runs, with nothing ready and at a secret site', () => {
-    expect(linkMakePress({ ready: 2, busy: false, secret: false })).toEqual({ label: 'Make a link to 2 photos', dead: false })
-    expect(linkMakePress({ ready: 1, busy: false, secret: false })).toEqual({ label: 'Make a link to 1 photo', dead: false })
-    expect(linkMakePress({ ready: 2, busy: true, secret: false })).toEqual({ label: 'Making the link…', dead: true })
-    expect(linkMakePress({ ready: 0, busy: false, secret: false }).dead).toBe(true)
-    expect(linkMakePress({ ready: 2, busy: false, secret: true }).dead).toBe(true)
+  it('the first names the act and its count, and is dead while it runs, with nothing ready and while it is held', () => {
+    expect(linkMakePress({ ready: 2, busy: false, held: false })).toEqual({ label: 'Make a link to 2 photos', dead: false })
+    expect(linkMakePress({ ready: 1, busy: false, held: false })).toEqual({ label: 'Make a link to 1 photo', dead: false })
+    expect(linkMakePress({ ready: 2, busy: true, held: false })).toEqual({ label: 'Making the link…', dead: true })
+    expect(linkMakePress({ ready: 0, busy: false, held: false }).dead).toBe(true)
+    expect(linkMakePress({ ready: 2, busy: false, held: true }).dead).toBe(true)
   })
 
   it('the second shares on a phone and copies at a desk', () => {

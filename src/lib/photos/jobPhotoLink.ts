@@ -54,10 +54,13 @@ export function linkRow(input: { tokenHash: string; jobId: string; photoIds: Rea
   return { token_hash: input.tokenHash, job_id: input.jobId, photo_ids: [...input.photoIds], made_by: input.userId }
 }
 
-/** The first press: *Make a link to 2 photos*; dead while it runs, when nothing is ready and when the site is secret. */
-export function linkMakePress(input: { ready: number; busy: boolean; secret: boolean }): { label: string; dead: boolean } {
+/**
+ * The first press: *Make a link to 2 photos*. It keeps its count while it is dead, and it is dead while it runs, with
+ * nothing ready, and while it is held: at a secret site, or until the site has been checked.
+ */
+export function linkMakePress(input: { ready: number; busy: boolean; held: boolean }): { label: string; dead: boolean } {
   if (input.busy) return { label: 'Making the link…', dead: true }
-  return { label: countedLabel('Make a link to', input.ready, 'photo'), dead: input.ready <= 0 || input.secret }
+  return { label: countedLabel('Make a link to', input.ready, 'photo'), dead: input.ready <= 0 || input.held }
 }
 
 /** The second press, with the link in hand: the phone's share sheet, or the clipboard at a desk. */
@@ -164,6 +167,8 @@ export const JOB_PHOTO_LINK_WORDS = {
   cut: 'Turn the link off',
   cutConfirmTitle: 'Turn this link off?',
   cutConfirmBody: 'Anyone who has the link sees a page that says it was turned off. A link turned off stays off.',
+  /** Under a link just made. The table keeps its hash, so nobody can read the link back later. */
+  shownOnce: 'This link is shown once. Share it or copy it now.',
   /** Only the person who made a link has it: the table keeps its hash. */
   noCopyWords: 'The link was shown once, when it was made. To send these photos again, make a new link.',
   notCopied: 'The link did not copy. Press and hold it to copy it yourself.',
