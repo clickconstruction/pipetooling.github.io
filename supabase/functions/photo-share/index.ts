@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { googleAccessToken } from '../_shared/driveUpload.ts'
 import { driveMedia } from '../_shared/driveJobFolder.ts'
+import { driveNodeReader, jobPhotoLinks, jobPhotoPlace } from '../_shared/jobPhotoPlace.ts'
 import { publicViewDecision } from '../_shared/publicViewCounting.ts'
 import { sha256Hex } from '../_shared/gcTradeLink.ts'
 import {
@@ -11,6 +12,7 @@ import {
   photoShareFileName,
   photoShareNotesInOrder,
   photoShareOff,
+  photoShareOwnBucketPath,
   photoShareTokenShape,
   type PhotoShareNote,
   type PhotoShareRow,
@@ -27,6 +29,11 @@ import {
  *                             not counted, as on the portals.
  *   GET ?t=<link>&p=<photo> → that photo's bytes, for a photo the link holds: from the job's Drive folder once the
  *                             sweep has filed it, else from the private bucket. Streamed, never held whole.
+ *
+ * A filed photo is answered only when its Drive file is a picture inside the job's own photo folders, the two the Job
+ * photos window reads (`jobPhotoPlace`: the job's pictures folder, Team only › Photos under the job's folder, and the
+ * same under a second folder of the job's name beside it). A bucket copy is answered only from the object named by
+ * the photo's own id. Anything else answers as unknown.
  *
  * The answer carries the job's name and each photo's own words. Never the address, the taker, the stage or where a
  * photo was taken. A link on a site whose secrecy is on (#439) answers as turned off while it is on.
@@ -77,6 +84,25 @@ function photoHeaders(index: number, type: string, length: string | null): Heade
   }
 }
 
+/** The filed photo from Drive, when its file is a picture inside the job's own photo folders; null when it is not, or Drive did not hand it over. */
+async function drivePhoto(admin: SupabaseClient, saJson: string, row: PhotoShareRow, fileId: string, index: number): Promise<Response | null> {
+  const token = await googleAccessToken(saJson)
+  const { data: job } = await admin.from('jobs_ledger').select('job_pictures_link, google_drive_link').eq('id', row.job_id).maybeSingle()
+  const place = await jobPhotoPlace(driveNodeReader(token), jobPhotoLinks(job as { job_pictures_link?: string | null; google_drive_link?: string | null } | null), fileId).catch(() => null)
+  if (!place) return null
+  const file = await driveMedia(token, fileId)
+  if (!file.ok || !file.body) {
+    void file.body?.cancel().catch(() => {})
+    return null
+  }
+  const length = file.headers.get('Content-Length')
+  if (length && Number(length) > PHOTO_SHARE_STREAM_CAP_BYTES) {
+    void file.body.cancel().catch(() => {})
+    return off('unknown')
+  }
+  return new Response(file.body, { status: 200, headers: photoHeaders(index, place.mime, length) })
+}
+
 async function streamPhoto(admin: SupabaseClient, row: PhotoShareRow, photoId: string): Promise<Response> {
   const notes = photoShareNotesInOrder(row.photo_ids, await readNotes(admin, row))
   const index = notes.findIndex((n) => n.id === photoId)
@@ -85,20 +111,13 @@ async function streamPhoto(admin: SupabaseClient, row: PhotoShareRow, photoId: s
   if (note.drive_file_id) {
     const saJson = Deno.env.get('GOOGLE_SERVICE_ACCOUNT_JSON')
     if (!saJson) return json({ error: 'failed' }, 500)
-    const file = await driveMedia(await googleAccessToken(saJson), note.drive_file_id)
-    if (file.ok && file.body) {
-      const length = file.headers.get('Content-Length')
-      if (length && Number(length) > PHOTO_SHARE_STREAM_CAP_BYTES) {
-        void file.body.cancel().catch(() => {})
-        return off('unknown')
-      }
-      return new Response(file.body, { status: 200, headers: photoHeaders(index, file.headers.get('Content-Type') ?? 'image/jpeg', length) })
-    }
-    // Drive did not hand it over: the bucket copy, when the sweep has not let it go yet.
-    void file.body?.cancel().catch(() => {})
+    const filed = await drivePhoto(admin, saJson, row, note.drive_file_id, index)
+    if (filed) return filed
+    // Drive did not answer for it: the bucket copy, when the sweep has not let it go yet.
   }
-  if (!note.storage_path) return off('unknown')
-  const { data: blob } = await admin.storage.from(BUCKET).download(note.storage_path)
+  const ownPath = photoShareOwnBucketPath(note)
+  if (!ownPath) return off('unknown')
+  const { data: blob } = await admin.storage.from(BUCKET).download(ownPath)
   if (!blob) return off('unknown')
   return new Response(blob.stream(), { status: 200, headers: photoHeaders(index, blob.type || 'image/jpeg', String(blob.size)) })
 }
