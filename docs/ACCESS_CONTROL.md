@@ -2289,7 +2289,7 @@ The signer never sees office boxes;
 
 **The database lock** closes a job to a helper, a subcontractor, a superintendent or an estimator who still owes it a paper.
 `job_shut_to_me(job)` is true for them and false for the prompt-only roles (`job_papers_prompt_only()`: dev, master technician, assistant, controller, primary), who meet the prompt alone.
-The restrictive policy `job_papers_fence` (`TO authenticated`, every command) sits on `jobs_ledger`, `jobs_ledger_thread_notes`, `jobs_tally_parts`, `job_stage_windows`, `file_index`, `messages`, `painted_maps` and `step_commitments`.
+The restrictive policy `job_papers_fence` (`TO authenticated`, every command) sits on `jobs_ledger`, `jobs_ledger_thread_notes`, `jobs_tally_parts`, `job_stage_windows`, `file_index`, `messages`, `painted_maps`, `step_commitments` and, since v2.9604, `job_change_receipts`.
 `helper_on_job`, `subcontractor_can_read_jobs_ledger_row`, `can_report_stage_progress`, `on_site_can_touch_job`, `superintendent_report_job_anchor_allowed` and `superintendent_can_touch_job_thread` answer false for a job shut to the caller.
 `job_schedule_blocks` and `jobs_ledger_team_members` stay readable, so a locked person's list can show the job's number and a lock.
 Since v2.8692 (punch list #439, piece 4, `20261127052337_site_secrecy.sql`) a required paper may be one a site wrote (`job_required_papers.site_secrecy_id`), and for such a row one signature a person covers every job of the site, and a subcontractor's login is neither asked nor shut out (`site_paper_covers_user`).
@@ -2355,6 +2355,17 @@ Only the office or the service role makes one for someone else.
 `job_papers_for_person` and `job_paper_job_number` run for the service role alone.
 The policies on `person_contract_documents` are unchanged: a person never reads their own paper's row, only the functions' answers and the signing page.
 A training-mode account cannot sign, since starting a paper is a write.
+
+### A change on a job: the receipts (v2.9604, `20261209190000_job_change_receipts.sql`, punch list #494)
+
+`job_change_receipts` holds one row for each person a change on a job was for: the words they were told, what became of the push, and when they pressed **I saw it**.
+A person reads their own rows.
+The office and the estimators read every row (`is_office_or_estimator`), which is the office's line of who was told and who has seen it.
+A primary and a superintendent read their own rows alone.
+The one write a signed-in caller has is `seen_at` on their own row, and a trigger stamps it with the database's time and keeps the first press.
+Every other write is the sender's, with the service role.
+The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign.
+`anon` holds nothing, and the four fences apply.
 
 ### Contract documents: type/expiry/identity columns (v2.1213, `20260801200000_contract_doc_types_expiry.sql`)
 - `person_contract_documents` gains `doc_type` (agreement|coi|w9|license|other, default agreement), `expires_at`, and `person_id` (FK `people`, resolver backfill + `contract_docs_set_person_id` trigger).

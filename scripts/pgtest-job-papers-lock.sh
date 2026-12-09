@@ -6,7 +6,7 @@
 #
 # The same bed as scripts/pgtest-job-required-papers.sh: the Supabase Postgres image with every file in
 # supabase/migrations applied in order, then its migration a second time, which must change nothing. The scenario,
-# inside one transaction that rolls back: the fence sits on the job's row and on seven tables, restrictive, for
+# inside one transaction that rolls back: the fence sits on the job's row and on eight tables, restrictive, for
 # signed-in users alone; while no job requires a paper a helper, a sub, a superintendent, an estimator, a primary and
 # the office reach what they reached before, and the lock never reads a person's papers; a paper on a job closes its
 # row, its notes and every helper the crew's access runs through to those who owe it, and closes nothing of another
