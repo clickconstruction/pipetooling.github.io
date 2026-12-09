@@ -1307,7 +1307,8 @@ export function BidsCountsTab({
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
               {/* v2.2385 (Wendi): Import on the right, Edit Bid retired — the bid title link already opens the bid. Old/New pills retired v2.2707. */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', flex: '0 0 auto' }}>
+              {/* Finding 1057: the title's group takes the room Import leaves and wraps inside it. It never shrank, so a robot line widened the page. */}
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', flex: '1 1 0', minWidth: 0 }}>
                 <BidWorkflowTabTitleWithPreview
                   bid={selectedBidForCounts}
                   previewEnabled={bidPreview != null}

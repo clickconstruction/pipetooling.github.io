@@ -8796,3 +8796,21 @@ button.lienBoardTile:hover, button.lienBoardTile:focus-visible { border-color: #
   outline-offset: -3px !important;
   box-shadow: 0 0 0 5px rgba(249, 115, 22, 0.3) !important;
 }
+
+/*
+ * The robot line at the head of a bid's tabs (punch list #468, finding 1057). Its host is the title's own row,
+ * a wrapping flex row on every tab. The box takes a line of its own, last, under the title and what sits beside
+ * it. The cap is on the words inside: on the box it let the line sit beside the title, and the row grew past
+ * the page. A bid with no line draws an empty box, which takes no room.
+ */
+[data-bid-head-robot-line] {
+  flex-basis: 100%;
+  order: 1;
+  min-width: 0;
+}
+[data-bid-head-robot-line] > * {
+  max-width: 34rem;
+}
+[data-bid-head-robot-line]:empty {
+  display: none;
+}
