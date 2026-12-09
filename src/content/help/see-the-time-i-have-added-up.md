@@ -2,7 +2,7 @@
 title: see the time I have added up
 category: Field Work
 roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
-keywords: my time, your bids today, keep my list, bids of the day, time this week, today, hours this week, last week, eight weeks, days, on the clock, clock stopped at midnight, forgot to clock out, how many hours
+keywords: my time, your bids today, keep my list, bids of the day, likely time, seen and likely, time this week, today, hours this week, last week, eight weeks, days, on the clock, clock stopped at midnight, forgot to clock out, how many hours
 order: 43
 where: /dashboard
 ---
@@ -34,6 +34,8 @@ The list is the same one you see when you clock out. The strip shows where each 
 Press {{button:green|Keep my list · 2 bids}} to keep the list. The office reads the list you keep beside your hours.
 
 Open a day that kept a list, and its bids show above the day's hours. Each bid is a label that says what was done. Press a label to read more.
+
+A day on the office job sizes all of its time over your bids. A label says two times, like {{chip:gray|seen 25 min · likely 2 h 22 m}}. *Seen* is the time the app saw the bid open. *Likely* adds the quiet time before you opened it. On the bar a thin lighter band is likely time. Your pay and your hours do not change. See [approve my team's hours](/help/approve-my-teams-hours#the-whole-session-over-its-bids).
 
 You can keep the list more than once a day. If you are on salary and never clock out, keep the list here before you stop. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
 

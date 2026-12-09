@@ -15144,6 +15144,75 @@ export type Database = {
           },
         ]
       }
+      gc_company_change_receipts: {
+        Row: {
+          change_id: string
+          change_kind: string
+          company_id: string
+          created_at: string
+          email_send_log_id: string | null
+          id: string
+          project_id: string
+          seen_at: string | null
+          told_by: string | null
+          told_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_id: string
+          change_kind: string
+          company_id: string
+          created_at?: string
+          email_send_log_id?: string | null
+          id?: string
+          project_id: string
+          seen_at?: string | null
+          told_by?: string | null
+          told_on: string
+        }
+        Update: {
+          change_id?: string
+          change_kind?: string
+          company_id?: string
+          created_at?: string
+          email_send_log_id?: string | null
+          id?: string
+          project_id?: string
+          seen_at?: string | null
+          told_by?: string | null
+          told_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gc_company_change_receipts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "gc_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_company_change_receipts_email_send_log_id_fkey"
+            columns: ["email_send_log_id"]
+            isOneToOne: false
+            referencedRelation: "email_send_log"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_company_change_receipts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "gc_projects"
+            referencedColumns: ["project_id"]
+          },
+          {
+            foreignKeyName: "gc_company_change_receipts_told_by_fkey"
+            columns: ["told_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gc_company_contacts: {
         Row: {
           by_name: string
@@ -51968,6 +52037,15 @@ export type Database = {
         }
         Returns: string
       }
+      gc_record_change_tells: {
+        Args: {
+          p_company_id: string
+          p_email_send_log_id: string
+          p_project_id: string
+          p_tells: Json
+        }
+        Returns: number
+      }
       gc_record_company_coi: {
         Args: { p_company_id: string; p_expires_on: string; p_url: string }
         Returns: string
@@ -52464,6 +52542,10 @@ export type Database = {
           p_sheets?: string[]
         }
         Returns: string
+      }
+      gc_trade_saw_change: {
+        Args: { p_company_id: string; p_receipt_id: string }
+        Returns: undefined
       }
       gc_trade_say_late: {
         Args: {
