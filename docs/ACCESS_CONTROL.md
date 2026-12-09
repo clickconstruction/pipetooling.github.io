@@ -711,8 +711,13 @@ Since v2.9573 the Job photos window offers **Make a link to 2 photos** to whoeve
 At a secret site the window offers neither that press nor **Share 2 photos**, and it offers neither until the site has been read.
 Since v2.9596 **Select** offers the same two presses on photos picked in the grid, to whoever can open the window, under the same hold at a secret site and the table's same insert rule.
 Since v2.9606 the window offers **Send 2 photos to a contact…** to the office team alone (`sendOffered` over `jobBoxOffered`, the client's copy of `gc_office_team()`), the people `quo-send` and `messages-email` let send, and to the job's customer alone.
-Neither function checks a site's secrecy, so the window does: the press is not drawn at a secret site or when the site could not be read, and it is dead until the site has been read.
-A text's link is a `job_photo_shares` row the sender inserts as themselves under the table's same insert rule, and an email reads each filed photo from the job's Drive folder as any Drive file on a message is read.
+The window holds a secret site: the press is not drawn at a secret site or when the site could not be read, and it is dead until the site has been read.
+`quo-send` does not check a site's secrecy, so for a text the window's hold is the only one.
+A text's link is a `job_photo_shares` row the sender inserts as themselves under the table's same insert rule.
+Since v2.9608 an email carries a job photo as the `jobPhoto` file source of `messages-email`, which reads the photo's `job_photo_notes` row and its picture with the service role, behind the function's own caller gate.
+The function takes a job photo only on an email tied to a Pipeline job, and only a row of that job with `added_at` set, so a guessed id of another job's photo is answered as a photo that is not there.
+For that source alone the function refuses a job whose site has secrecy on (`job_site_secret_core`, asked as the service role), in the window's own words, and refuses when that read fails.
+The function's other file sources do not check a site's secrecy.
 The new `message_attachments` columns (`sent_as`, `drive_link_id`, `drive_file_id`) are written by the service role only;
 the team still writes only `paper_answer`.
 `public_page_views` takes the surface `drive_link`, written by the function, read by a dev as before.

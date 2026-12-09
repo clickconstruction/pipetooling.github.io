@@ -1,16 +1,21 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { emailFileAsk } from '../documents/emailFileAsks'
 import { waysOut } from '../documents/outgoing'
 import { textToSend } from '../messages/textOut'
 import { parseEmailFiles } from '../../../supabase/functions/_shared/messagesEmailFiles'
+import { parseEmailAsks } from '../../../supabase/functions/_shared/messagesEmailJobPhoto'
 import { parseQuoSendBody } from '../quo/rows'
 import { JOB_PHOTO_LINK_SECRET_WORDS } from './jobPhotoLink'
 import { JOB_PHOTO_SHARE_MAX, type AddedShot } from './jobPhotoShare'
 import {
+  EMAIL_FILES_NOT_TAKEN,
   JOB_PHOTO_SEND_WORDS,
-  emailHold,
+  emailCarries,
   sendDoneWords,
   sendEmailHeldWords,
+  sendEmailRefusalWords,
   sendEmailSet,
   sendEmailStop,
   sendOffered,
@@ -21,11 +26,15 @@ import {
   sendTextLink,
   sendTextNote,
   sendWords,
-  type SendFiledRow,
+  type SendKeptRow,
 } from './jobPhotoSend'
 
+const JOB = '5d0e7a3c-91b2-4f6e-8a47-2c3b4d5e6f70'
+const [A, B, C, D] = ['1a2b3c4d-0001-4a1b-8c2d-000000000001', '1a2b3c4d-0002-4a1b-8c2d-000000000002', '1a2b3c4d-0003-4a1b-8c2d-000000000003', '1a2b3c4d-0004-4a1b-8c2d-000000000004'] as const
+
 const shot = (id: string, description = '', shrunk = true): AddedShot => ({ id, description, shrunk })
-const filed = (id: string, over: Partial<SendFiledRow> = {}): SendFiledRow => ({ id, drive_file_id: `1DriveFileOf${id}AbCdEf`, bytes: 310_000, fail_why: null, ...over })
+/** A photo added a moment ago: in its own bucket, not in Drive yet. */
+const kept = (id: string, over: Partial<SendKeptRow> = {}): SendKeptRow => ({ id, storage_path: `${JOB}/${id}.jpg`, drive_file_id: null, bytes: 310_000, ...over })
 
 describe('who is offered the press', () => {
   it('is the office team, the people the send functions let send', () => {
@@ -96,70 +105,112 @@ describe('a text’s link', () => {
 })
 
 describe('what an email carries', () => {
-  it('holds a photo not filed yet, one with a failed filing and one of no known size, each for its reason', () => {
-    expect(emailHold(filed('a'))).toBeNull()
-    expect(emailHold(undefined)).toBe('filing')
-    expect(emailHold(filed('a', { drive_file_id: null }))).toBe('filing')
-    expect(emailHold(filed('a', { drive_file_id: null, fail_why: 'Drive answered 403' }))).toBe('stuck')
-    expect(emailHold(filed('a', { bytes: 0 }))).toBe('stuck')
-    expect(emailHold(filed('a', { bytes: null }))).toBe('stuck')
+  it('carries a photo not filed yet, a filed one and one whose filing failed, and holds one with no picture or no known size', () => {
+    // Added a moment ago: its picture is in the photo's own bucket.
+    expect(emailCarries(kept('a'))).toBe(true)
+    // Filed, and the sweep let the bucket copy go: the function reads it from Drive by the row.
+    expect(emailCarries(kept('a', { storage_path: null, drive_file_id: '1DriveFileOfaAbCdEf' }))).toBe(true)
+    // Filed, with the bucket's path still on the row, as the sweep leaves it.
+    expect(emailCarries(kept('a', { drive_file_id: '1DriveFileOfaAbCdEf' }))).toBe(true)
+    expect(emailCarries(undefined)).toBe(false)
+    expect(emailCarries(kept('a', { storage_path: null }))).toBe(false)
+    expect(emailCarries(kept('a', { bytes: 0 }))).toBe(false)
+    expect(emailCarries(kept('a', { bytes: null }))).toBe(false)
   })
 
-  it('sends what is ready by its Drive id under a plain name, and counts what it leaves off', () => {
+  it('sends every photo by its row under a plain name, filed or not, and counts what it leaves off', () => {
     const set = sendEmailSet({
       jobLabel: 'ZZ Test Job 2417',
-      shots: [shot('a'), shot('b'), shot('c'), shot('d')],
-      filed: [filed('a'), filed('b', { drive_file_id: null }), filed('c'), filed('d', { drive_file_id: null, fail_why: 'Drive answered 403' })],
+      shots: [shot(A), shot(B), shot(C), shot(D)],
+      kept: [kept(A), kept(B, { storage_path: null }), kept(C, { storage_path: null, drive_file_id: '1DriveFileOfcAbCdEf' })],
     })
-    expect(set.filing).toBe(1)
-    expect(set.stuck).toBe(1)
+    // B has no picture kept, and D's row was not read.
+    expect(set.stuck).toBe(2)
     expect(set.files.map((f) => f.draft)).toEqual([
-      { key: 'drive:1DriveFileOfaAbCdEf', name: 'zz-test-job-2417-photo-1.jpg', bytes: 310_000, kind: 'image', from: 'job', planSet: false, portalPage: null },
-      { key: 'drive:1DriveFileOfcAbCdEf', name: 'zz-test-job-2417-photo-2.jpg', bytes: 310_000, kind: 'image', from: 'job', planSet: false, portalPage: null },
+      { key: `jobphoto:${A}`, name: 'zz-test-job-2417-photo-1.jpg', bytes: 310_000, kind: 'image', from: 'job', planSet: false, portalPage: null },
+      { key: `jobphoto:${C}`, name: 'zz-test-job-2417-photo-2.jpg', bytes: 310_000, kind: 'image', from: 'job', planSet: false, portalPage: null },
     ])
     // Never the bytes from this device, which the function would file in the job's Drive a second time.
     expect(set.files.every((f) => f.device === null && f.job === null)).toBe(true)
+    // Never a Drive id: the function reads the row, so the photo goes whichever side of the sweep it is on.
+    expect(JSON.stringify(set.files)).not.toContain('1DriveFileOf')
   })
 
-  it('reaches the function as a drive ask that carries the file, with the plain name and no bytes', () => {
-    const set = sendEmailSet({ jobLabel: 'ZZ Test Job 2417', shots: [shot('a'), shot('b')], filed: [filed('a'), filed('b')] })
+  it('reaches the function as a job photo ask that carries the file, with the plain name and no bytes', () => {
+    const set = sendEmailSet({ jobLabel: 'ZZ Test Job 2417', shots: [shot(A), shot(B)], kept: [kept(A), kept(B)] })
     const ways = waysOut(
       set.files.map((f) => f.draft),
       'email',
     )
     const asks = ways.map((w) => emailFileAsk(w, { audience: 'customer', hasPortal: false, job: null, device: null }))
     expect(asks).toEqual([
-      { key: 'drive:1DriveFileOfaAbCdEf', name: 'zz-test-job-2417-photo-1.jpg', way: 'file', page: null, source: 'drive', ref: '1DriveFileOfaAbCdEf', path: null, mime: '' },
-      { key: 'drive:1DriveFileOfbAbCdEf', name: 'zz-test-job-2417-photo-2.jpg', way: 'file', page: null, source: 'drive', ref: '1DriveFileOfbAbCdEf', path: null, mime: '' },
+      { key: `jobphoto:${A}`, name: 'zz-test-job-2417-photo-1.jpg', way: 'file', page: null, source: 'jobPhoto', ref: A, path: null, mime: '' },
+      { key: `jobphoto:${B}`, name: 'zz-test-job-2417-photo-2.jpg', way: 'file', page: null, source: 'jobPhoto', ref: B, path: null, mime: '' },
     ])
     // The function's own reader takes the list, and keeps the name the app gave.
-    const parsed = parseEmailFiles(asks)
+    const parsed = parseEmailAsks(asks)
     expect(parsed?.map((a) => [a.source, a.ref, a.name, a.way, a.base64])).toEqual([
-      ['drive', '1DriveFileOfaAbCdEf', 'zz-test-job-2417-photo-1.jpg', 'file', null],
-      ['drive', '1DriveFileOfbAbCdEf', 'zz-test-job-2417-photo-2.jpg', 'file', null],
+      ['jobPhoto', A, 'zz-test-job-2417-photo-1.jpg', 'file', null],
+      ['jobPhoto', B, 'zz-test-job-2417-photo-2.jpg', 'file', null],
     ])
+  })
+
+  it('carries ten photos at the bucket’s own cap as files, none turned into a link it cannot make', () => {
+    // The bucket takes 2 MB a photo and a send takes ten, which is the 20 MB one email carries, to the byte.
+    const ids = Array.from({ length: JOB_PHOTO_SHARE_MAX }, (_, i) => `1a2b3c4d-00${String(i).padStart(2, '0')}-4a1b-8c2d-000000000000`)
+    const set = sendEmailSet({ jobLabel: 'ZZ Test Job', shots: ids.map((id) => shot(id)), kept: ids.map((id) => kept(id, { bytes: 2_097_152 })) })
+    const ways = waysOut(
+      set.files.map((f) => f.draft),
+      'email',
+    )
+    expect(ways.map((w) => w.way)).toEqual(ids.map(() => 'file'))
+    expect(parseEmailAsks(ways.map((w) => emailFileAsk(w, { audience: 'customer', hasPortal: false, job: null, device: null })))).toHaveLength(JOB_PHOTO_SHARE_MAX)
   })
 
   it('names one photo plainly, with no number', () => {
-    expect(sendEmailSet({ jobLabel: 'ZZ Test Job 2417', shots: [shot('a')], filed: [filed('a')] }).files[0]?.draft.name).toBe('zz-test-job-2417-photo.jpg')
+    expect(sendEmailSet({ jobLabel: 'ZZ Test Job 2417', shots: [shot(A)], kept: [kept(A)] }).files[0]?.draft.name).toBe('zz-test-job-2417-photo.jpg')
   })
 
-  it('says what is left off, one line a reason', () => {
-    expect(sendEmailHeldWords({ filing: 0, stuck: 0 })).toEqual([])
-    expect(sendEmailHeldWords({ filing: 1, stuck: 0 })).toEqual(['1 photo is still being filed, so it is left off this email. It is ready within about five minutes.'])
-    expect(sendEmailHeldWords({ filing: 2, stuck: 1 })).toEqual([
-      '2 photos are still being filed, so they are left off this email. They are ready within about five minutes.',
-      '1 photo is left off this email, since the app cannot attach it from Drive. A text carries it by the link.',
-    ])
-    expect(sendEmailHeldWords({ filing: 0, stuck: 3 })).toEqual(['3 photos are left off this email, since the app cannot attach them from Drive. A text carries them by the link.'])
+  it('says what is left off, with its reason', () => {
+    expect(sendEmailHeldWords({ stuck: 0 })).toEqual([])
+    expect(sendEmailHeldWords({ stuck: 1 })).toEqual(['1 photo is left off this email, since the app has no picture of it to attach. A text carries it by the link.'])
+    expect(sendEmailHeldWords({ stuck: 3 })).toEqual(['3 photos are left off this email, since the app has no picture of them to attach. A text carries them by the link.'])
   })
 
   it('stops an email that would carry no photo, and lets one with a photo go', () => {
-    const none = sendEmailSet({ jobLabel: 'ZZ Test Job', shots: [shot('a'), shot('b')], filed: [] })
+    const none = sendEmailSet({ jobLabel: 'ZZ Test Job', shots: [shot(A), shot(B)], kept: [] })
     expect(none.files).toEqual([])
-    expect(none.filing).toBe(2)
+    expect(none.stuck).toBe(2)
     expect(sendEmailStop(none)).toBe('No photo can go on this email, so it is not sent. Send a text, which carries every photo by the link.')
-    expect(sendEmailStop(sendEmailSet({ jobLabel: 'ZZ Test Job', shots: [shot('a'), shot('b')], filed: [filed('a')] }))).toBeNull()
+    expect(sendEmailStop(sendEmailSet({ jobLabel: 'ZZ Test Job', shots: [shot(A), shot(B)], kept: [kept(A)] }))).toBeNull()
+  })
+})
+
+describe('between the merge and the function’s deploy', () => {
+  const asks = () => {
+    const set = sendEmailSet({ jobLabel: 'ZZ Test Job 2417', shots: [shot(A)], kept: [kept(A)] })
+    return waysOut(
+      set.files.map((f) => f.draft),
+      'email',
+    ).map((w) => emailFileAsk(w, { audience: 'customer', hasPortal: false, job: null, device: null }))
+  }
+
+  it('the function as deployed before step 6b refuses the list whole, in the words the window maps', () => {
+    // The old reader is `parseEmailFiles` alone, which this change leaves as it was: a source it does not know is no list.
+    expect(parseEmailFiles(asks())).toBeNull()
+    // What it then answers, read from the function itself: a 400 before any line is written.
+    const source = readFileSync(resolve(process.cwd(), 'supabase/functions/messages-email/index.ts'), 'utf8')
+    expect(source).toContain(`if (!asks) return refuse('badRequest', '${EMAIL_FILES_NOT_TAKEN}', 400)`)
+    const refused = source.indexOf(`'${EMAIL_FILES_NOT_TAKEN}'`)
+    const written = source.indexOf('.insert(')
+    expect(refused).toBeGreaterThan(0)
+    expect(written).toBeGreaterThan(refused)
+  })
+
+  it('says that refusal with a press this window has, and every other refusal as the function said it', () => {
+    expect(sendEmailRefusalWords(EMAIL_FILES_NOT_TAKEN)).toBe('The email could not take the photos just now, so nothing went. Send a text, which carries every photo by the link, or try the email again in a few minutes.')
+    expect(sendEmailRefusalWords('That address is not one of theirs.')).toBe('That address is not one of theirs.')
+    expect(sendEmailRefusalWords('')).toBe('')
   })
 })
 

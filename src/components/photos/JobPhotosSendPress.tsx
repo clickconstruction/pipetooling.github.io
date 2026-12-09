@@ -1,12 +1,13 @@
 /**
- * The office's press under the link press of the Job photos window (punch list #501, step 6a): *Send 2 photos to a
+ * The office's press under the link press of the Job photos window (punch list #501, steps 6a and 6b): *Send 2 photos to a
  * contact…*. It opens the send window the office already uses in Messages (`SendWindow`), to the job's customer and
  * tied to the job. The rules and the words are `lib/photos/jobPhotoSend.ts`.
  *
  * Nothing goes in this press: the send window is the confirm. A text carries one link to the photos, and the link's
- * row is written inside that window's send press, never before. An email carries each photo already filed in Drive,
- * under a plain name; a photo not filed yet is left off with its reason. **Change it** in the window comes back here,
- * where the words can be changed before the press is used again.
+ * row is written inside that window's send press, never before. An email carries every photo by its row, under a plain
+ * name: `messages-email` reads the picture where it is kept, so a photo added a moment ago goes too. A photo with no
+ * picture the app can attach is left off with its reason. **Change it** in the window comes back here, where the words
+ * can be changed before the press is used again.
  */
 import { useMemo, useRef, useState, type CSSProperties } from 'react'
 import * as S from '../jobMode/sheetStyles'
@@ -26,6 +27,7 @@ import {
   JOB_PHOTO_SEND_WORDS,
   sendDoneWords,
   sendEmailHeldWords,
+  sendEmailRefusalWords,
   sendEmailSet,
   sendEmailStop,
   sendOpensOn,
@@ -35,7 +37,7 @@ import {
   sendTextLink,
   sendTextNote,
   sendWords,
-  type SendFiledRow,
+  type SendKeptRow,
   type SendSite,
 } from '../../lib/photos/jobPhotoSend'
 import { supabaseJobPhotoSendIo, type JobPhotoSendIo } from '../../lib/photos/jobPhotoSendIo'
@@ -49,11 +51,11 @@ const dead: CSSProperties = { ...S.secondaryBtn, background: DEAD_PRESS_FILL, co
 const label: CSSProperties = { ...small, fontWeight: 600, color: 'var(--text-strong)' }
 const box: CSSProperties = { width: '100%', minHeight: 56, padding: '0.5rem 0.65rem', borderRadius: 6, border: '1px solid var(--border-strong)', fontSize: '0.9375rem', fontFamily: 'inherit', boxSizing: 'border-box', resize: 'vertical', background: 'var(--surface)', color: 'var(--text-base)' }
 
-/** The job's customer as the press last read them, with where each photo stood in Drive at that press. */
+/** The job's customer as the press last read them, with where each photo's picture was kept at that press. */
 interface Opened {
   contact: Contact
   boxes: BoxSettings | null
-  filed: SendFiledRow[]
+  kept: SendKeptRow[]
 }
 
 export function JobPhotosSendPress({
@@ -83,7 +85,22 @@ export function JobPhotosSendPress({
   /** A text's link was made: the window writes the job's thread line and reads the Shared list again. */
   onMade: (shots: ReadonlyArray<AddedShot>) => void
 }) {
-  const replyIo = useMemo(() => replyIoGiven ?? supabaseReplyIo(), [replyIoGiven])
+  const replyIo = useMemo<ReplyIo>(() => {
+    const io = replyIoGiven ?? supabaseReplyIo()
+    return {
+      ...io,
+      // A refused email says the function's own words, but for the one that names a press this window does not have.
+      sendEmail: async (input) => {
+        try {
+          return await io.sendEmail(input)
+        } catch (e) {
+          const said = formatErrorMessage(e, '')
+          const ours = sendEmailRefusalWords(said)
+          throw ours === said ? e : new Error(ours)
+        }
+      },
+    }
+  }, [replyIoGiven])
   const [busy, setBusy] = useState(false)
   const [why, setWhy] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -100,7 +117,7 @@ export function JobPhotosSendPress({
   const words = typed ?? sendWords({ jobLabel, shots: set })
   const blank = !words.trim()
   const press = sendPress({ ready: set.length, busy, held: site !== 'open' || !userId || blank })
-  const email = sendEmailSet({ jobLabel, shots: set, filed: opened?.filed ?? [] })
+  const email = sendEmailSet({ jobLabel, shots: set, kept: opened?.kept ?? [] })
 
   if (!sendShown({ role, site }) || set.length === 0) return null
 
@@ -121,15 +138,15 @@ export function JobPhotosSendPress({
         // Unread, the from line keeps the words that name no box, as the reply box has it.
         ;[contact, boxes] = await Promise.all([io.contact(customerId), io.boxes().catch(() => null)])
       }
-      // Read at every press, so a photo the sweep filed since the last one goes on the email.
-      const filed = await io.filed(ids)
+      // Read at every press. The function reads each picture again as the email goes, wherever the sweep has it by then.
+      const kept = await io.kept(ids)
       setToken((t) => t ?? linkToken(linkIo.randomBytes(JOB_PHOTO_LINK_BYTES)))
-      setOpened({ contact, boxes, filed })
+      setOpened({ contact, boxes, kept })
       setSending(
         sendOpensOn({
           hasNumber: contact.channels.some((ch) => ch.kind === 'phone'),
           hasEmail: contact.channels.some((ch) => ch.kind === 'email'),
-          emailReady: sendEmailSet({ jobLabel, shots: set, filed }).files.length,
+          emailReady: sendEmailSet({ jobLabel, shots: set, kept }).files.length,
         }),
       )
     } catch (e) {
