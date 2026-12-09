@@ -2,7 +2,7 @@
 title: see what changed on my job
 category: Field Work
 roles: primary, helpers, subcontractor, superintendent, master_technician, assistant
-keywords: change, change order, the work changed, I saw it, on this job now, job mode, what's happening, push, notice, signed by the customer, crew, team, schedule
+keywords: change, change order, the work changed, I saw it, on this job now, job mode, what's happening, push, notice, signed by the customer, accepted by the office, question answered, rfi, crew, team, schedule
 where: /dashboard
 order: 24
 ---
@@ -15,6 +15,8 @@ The app tells the job's team. It also tells anyone on the job's schedule this we
 ## The notice on your phone
 
 Your phone gets a notice with the job's name and the words *the work changed*. It says what is changing. It says your next day on the job when you have one this week.
+
+An answered question about the plans sends a notice too. That notice reads *a question is answered*, or *your question is answered* when you asked.
 
 The notice comes inside your **Push me** hours. A change made outside them sends no notice. It is still on the job the next time you look.
 

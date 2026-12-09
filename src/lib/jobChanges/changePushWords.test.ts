@@ -121,6 +121,12 @@ describe('changeWordsFor, a signed change order', () => {
     expect(changeWordsFor({ ...SIGNED, what: '  ', scheduleImpact: null }, JOB, SAM, TODAY)!.body).toBe('The customer signed a change order.')
   })
 
+  it('says the office accepted it when the office recorded the signed copy', () => {
+    expect(changeWordsFor({ ...SIGNED, by: 'office' }, JOB, SAM, TODAY)!.body).toBe('Add two hose bibs at the east wall. Accepted by the office. Schedule: +1 working day.')
+    expect(changeWordsFor({ ...SIGNED, by: 'office', what: '', scheduleImpact: null }, JOB, SAM, TODAY)!.body).toBe('The office accepted a change order.')
+    expect(changeWordsFor({ ...SIGNED, by: 'customer' }, JOB, SAM, TODAY)!.body).toBe(changeWordsFor(SIGNED, JOB, SAM, TODAY)!.body)
+  })
+
   it('stands a job with no name in', () => {
     expect(changeWordsFor(SIGNED, { id: 'job-1', name: ' ' }, SAM, TODAY)!.title).toBe('A job · the work changed')
   })

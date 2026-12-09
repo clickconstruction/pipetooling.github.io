@@ -5,14 +5,16 @@
 // `_shared/jobChangeNotify.ts`), so a caller can never push a crew words of their own. It refuses a caller whose role
 // does not make that kind of change, and a record that is not in the state the press leaves it in.
 //
-// Kinds: `change_order_signed`, a signed change order the office just put on a job (**Put on job**). The people on
-// that job are told once: a job already told of the paper, when the customer signed, is told nothing again.
+// Kinds: `change_order_signed`, a signed change order the office just put on a job (**Put on job**);
+// `gc_change_order_signed`, the owner's change order the GC desk just recorded as signed; `rfi_answered`, an RFI the
+// GC desk just recorded the answer to. The two GC kinds tell the people on the project's Pipeline job. Each job is
+// told once of a change: a job already told of it is told nothing again.
 //
 // The push goes through each person's Push me hours (`_shared/pushHoursSend.ts`), a person who set none reads as
 // 6 AM to 8 PM, and everyone the change is for keeps a row of `job_change_receipts`. Answers counts, never a name.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { doorAskOf, doorRoleMay, tellOfChangeOrderOnJob } from '../_shared/jobChangeDoor.ts'
+import { doorAskOf, doorRoleMay, tellOfChange } from '../_shared/jobChangeDoor.ts'
 import { webPushSender } from '../_shared/webPushSend.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 
@@ -52,7 +54,7 @@ serve(async (req) => {
     const { data: caller } = await admin.from('users').select('role').eq('id', user.id).maybeSingle()
     if (!doorRoleMay(caller?.role, ask.kind)) return json({ error: 'Your role does not make this change' }, 403)
 
-    const answer = await tellOfChangeOrderOnJob(admin, ask.id, user.id, webPushSender(admin, 'notify-job-change'))
+    const answer = await tellOfChange(admin, ask, user.id, webPushSender(admin, 'notify-job-change'))
     if ('error' in answer) return json({ error: answer.error }, answer.status)
     return json(answer)
   } catch (error) {
