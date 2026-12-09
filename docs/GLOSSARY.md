@@ -6396,6 +6396,9 @@ the desk's plain window and Job Mode's details card follow the same rule), and o
 The crew reads the job's row before a first clock-in since v2.7375 (`ACCESS_CONTROL.md` → *The job's own row*).
 Help: *move between a job's Job, Edit, Bill, and Costs tabs*;
 the crew's *clock in and out with Job Mode* → The job window on a phone.
+Since v2.9611 (punch list #494) a change on the job the reader was told of and has not seen is held at the top of **What's happening** until they press **I saw it** (`JobChangeHeldRows`, their own rows of `job_change_receipts`);
+it stays a line of the thread tagged *Change*, and the Job Mode card reads *On this job now · 2 changes* with **Open** under the job's name (`JobModeChangesLine`).
+Help: *see what changed on my job*.
 
 ### Pipeline on a phone (Jobs → Pipeline, ≤ 640 px with Mobile cards)
 v2.3762 (punch list #30, PR 2a).
