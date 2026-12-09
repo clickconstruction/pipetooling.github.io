@@ -35524,6 +35524,9 @@ export type Database = {
           acceptable_read: number
           error: string | null
           id: string
+          lots_asked: number
+          lots_found: number
+          lots_waiting: number
           ms: number
           not_fit: number
           ran_at: string
@@ -35536,6 +35539,9 @@ export type Database = {
           acceptable_read?: number
           error?: string | null
           id?: string
+          lots_asked?: number
+          lots_found?: number
+          lots_waiting?: number
           ms?: number
           not_fit?: number
           ran_at?: string
@@ -35547,6 +35553,9 @@ export type Database = {
           acceptable_read?: number
           error?: string | null
           id?: string
+          lots_asked?: number
+          lots_found?: number
+          lots_waiting?: number
           ms?: number
           not_fit?: number
           ran_at?: string
