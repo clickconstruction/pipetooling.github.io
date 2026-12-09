@@ -16,8 +16,13 @@
  * A job won from a bid lists the bid's photos too, each marked *From the bid* (punch list #306, PR 9): the view's rows
  * for the job's bid, read under the bid's own gate, so a reader who cannot read the bid sees the job's photos alone.
  * A bid's photo is looked at here and changed on the bid (`lib/photos/jobPhotosFromBid.ts`).
+ *
+ * **Select** turns ticks on in the grid (punch list #501, step 4): a press on a tile picks it, and the window's foot
+ * becomes the bar with the share press and the link press of the kept line, on the picked photos. A picked photo's
+ * picture is read as its tick lands, so the share press hands over files already in hand. An open photo's
+ * **Share this photo** turns the ticks on with that photo picked. The rules are `lib/photos/jobPhotoPick.ts`.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 import * as S from '../jobMode/sheetStyles'
@@ -72,6 +77,7 @@ import { JobPhotosLinkPress, type JobPhotoSite } from './JobPhotosLinkPress'
 import { JobPhotosSharedList } from './JobPhotosSharedList'
 import { browserJobPhotoLinkIo, type JobPhotoLinkIo } from '../../lib/photos/jobPhotoLinkIo'
 import { linkCutThreadLine, linkThreadLine } from '../../lib/photos/jobPhotoLink'
+import { JOB_PHOTO_PICK_WORDS, PICK_FULL_WORDS, pickHead, pickHold, pickHoldWords, pickHolds, pickReadWords, pickStanding, pickTileLabel, pickToggle, pickedShots } from '../../lib/photos/jobPhotoPick'
 
 export interface JobPhotosWindowJob {
   id: string
@@ -111,6 +117,16 @@ const ask: CSSProperties = { padding: '0.6rem 0.7rem', borderRadius: 10, backgro
 const stageChip: CSSProperties = { minHeight: 48, padding: '0 0.9rem', borderRadius: 10, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)', fontWeight: 700, fontSize: '0.9375rem', cursor: 'pointer', fontFamily: 'inherit' }
 const stageChipOn: CSSProperties = { ...stageChip, border: '2px solid #2563eb', background: 'var(--surface)', color: 'var(--text-blue-700)' }
 const deadPress: CSSProperties = { ...S.hereBtn, background: 'var(--bg-200)', color: 'var(--text-muted)', cursor: 'not-allowed' }
+/** While the ticks are on (#501, step 4): a tile that takes none, the frame that holds a tick, and the tick itself. */
+const tileHeld: CSSProperties = { ...tileBtn, opacity: 0.4, cursor: 'not-allowed' }
+const tileFrame: CSSProperties = { position: 'relative', display: 'block', width: TILE, borderRadius: 8 }
+const tileFramePicked: CSSProperties = { ...tileFrame, outline: '3px solid #2563eb', outlineOffset: 1 }
+const tickOff: CSSProperties = { position: 'absolute', top: 6, left: 6, width: 24, height: 24, borderRadius: 999, boxSizing: 'border-box', border: '2px solid var(--border-strong)', background: 'var(--surface)', display: 'grid', placeItems: 'center', fontSize: '0.875rem', fontWeight: 700, lineHeight: 1 }
+const tickOn: CSSProperties = { ...tickOff, border: '2px solid white', background: '#2563eb', color: 'white' }
+const findRow: CSSProperties = { display: 'flex', gap: '0.5rem', alignItems: 'center' }
+const selectBtn: CSSProperties = { ...chip, minHeight: 44, flex: 'none' }
+const selectBtnOn: CSSProperties = { ...chipOn, minHeight: 44, flex: 'none' }
+const holdLine: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }
 
 export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosWindowIo(), [ioProp])
@@ -159,7 +175,17 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
   // Whether anything may leave this job's site (#439), read once the kept line shows. Until it is read, and when the
   // read fails, neither the share press nor the link press is offered.
   const [site, setSite] = useState<JobPhotoSite>('reading')
-  const lineShown = justAdded != null
+  // The ticks (#501, step 4): whether they are on, the photos picked in the order picked, whether the last tick was
+  // refused for room, and each picked photo's picture once it is read (null when it did not read).
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const [pickFull, setPickFull] = useState(false)
+  const [pickFiles, setPickFiles] = useState<Record<string, File | null>>({})
+  const pickReading = useRef<Set<string>>(new Set())
+  // The picks as the last press left them, so two quick presses each read the other's tick.
+  const pickedNow = useRef<string[]>([])
+  // The site is read for the kept line and for the bar of picked photos alike: both offer what leaves the job.
+  const lineShown = justAdded != null || selecting
   useEffect(() => {
     if (!lineShown) return
     let live = true
@@ -203,6 +229,63 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
   const jobLabel = [jobShortLabel(job), (job.job_address ?? '').trim()].filter(Boolean).join(' · ')
   // What a shared photo is named by, outside the app: the job's name, never its address.
   const shareLabel = (job.job_name ?? '').trim() || jobShortLabel(job)
+
+  // A pick stands while its photo is on the job's list and still takes a tick, whatever the search box shows.
+  const standing = useMemo(() => (selecting ? pickStanding(picked, items) : []), [selecting, picked, items])
+  const canPick = useMemo(() => pickHolds(items).pickable > 0, [items])
+  // A picked photo's picture is read as its tick lands, so the share press has its file in hand before it is pressed.
+  useEffect(() => {
+    if (!selecting) return
+    for (const id of standing) {
+      if (id in pickFiles || pickReading.current.has(id)) continue
+      const row = items.find((it) => it.row.id === id)?.row
+      if (!row) continue
+      pickReading.current.add(id)
+      void (async () => {
+        let file: File | null = null
+        try {
+          const url = await io.photos.full(row)
+          if (url) {
+            file = await shareIo.fileOf(url, 'photo.jpg')
+            if (url.startsWith('blob:')) URL.revokeObjectURL(url)
+          }
+        } catch {
+          file = null
+        }
+        pickReading.current.delete(id)
+        setPickFiles((prev) => ({ ...prev, [id]: file }))
+      })()
+    }
+  }, [selecting, standing, pickFiles, items, io, shareIo])
+  const barShots: AddedShotFile[] = useMemo(() => {
+    const shots = pickedShots(standing, items)
+    return shots.map((s, i) => {
+      const f = pickFiles[s.id]
+      return { ...s, file: f ? new File([f], shareFileName(shareLabel, i, shots.length), { type: f.type || 'image/jpeg' }) : null }
+    })
+  }, [standing, items, pickFiles, shareLabel])
+
+  function setPicks(next: string[]) {
+    pickedNow.current = next
+    setPicked(next)
+  }
+  function startPicking(first?: string) {
+    setJustAdded(null)
+    setPicks(first ? [first] : [])
+    setPickFull(false)
+    setSelecting(true)
+  }
+  function donePicking() {
+    setSelecting(false)
+    setPicks([])
+    setPickFull(false)
+    setPickFiles({})
+  }
+  function togglePick(id: string) {
+    const next = pickToggle(pickStanding(pickedNow.current, items), id)
+    setPicks(next.picked)
+    setPickFull(next.full)
+  }
 
   const close = useCallback(() => {
     if (host.tiles.length) host.drop()
@@ -299,7 +382,47 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
     },
   })
 
-  const footer = host.tiles.length ? (
+  const pickBar = selecting ? (
+    <JobPhotosAddedLine
+      // A changed pick is a new set: what the last press said of the old one is let go.
+      key={standing.join(' ')}
+      added={standing.length}
+      shots={barShots}
+      jobLabel={shareLabel}
+      io={shareIo}
+      onShared={(way, went) => {
+        const line = sharedThreadLine(way, went)
+        if (authUserId && line) void io.thread(job.id, authUserId, line)
+      }}
+      onClose={donePicking}
+      held={site !== 'open'}
+      reasonFirst={site === 'secret' || site === 'unread'}
+      picked={{
+        head: pickHead(standing.length),
+        notes: [...(pickFull ? [PICK_FULL_WORDS] : []), ...pickReadWords({ reading: standing.filter((id) => !(id in pickFiles)).length, notRead: standing.filter((id) => pickFiles[id] === null).length })],
+        closeLabel: JOB_PHOTO_PICK_WORDS.done,
+      }}
+    >
+      <JobPhotosLinkPress
+        shots={barShots}
+        jobId={job.id}
+        jobLabel={shareLabel}
+        userId={authUserId ?? null}
+        site={site}
+        io={linkIo}
+        short
+        onMade={(carried) => {
+          setLinkTick((t) => t + 1)
+          const line = linkThreadLine(carried)
+          if (authUserId && line) void io.thread(job.id, authUserId, line)
+        }}
+      />
+    </JobPhotosAddedLine>
+  ) : null
+
+  const footer = pickBar ? (
+    pickBar
+  ) : host.tiles.length ? (
     <div style={{ ...S.footerRow, alignItems: 'center' }}>
       <button type="button" style={S.quietLink} onClick={() => host.openCamera()}>
         {cameraFirst ? JOB_PHOTO_WORDS.takeAnother : JOB_PHOTO_WORDS.another}
@@ -388,7 +511,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
           </section>
         ) : null}
 
-        {justAdded && !host.tiles.length ? (
+        {justAdded && !host.tiles.length && !selecting ? (
           <JobPhotosAddedLine
             added={justAdded.added}
             shots={justAdded.shots}
@@ -426,7 +549,16 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
           <p style={sub}>Reading the photos…</p>
         ) : (
           <>
-            {items.length > 0 ? <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Find a photo on this job: words, a person, a stage" aria-label="Find a photo on this job" style={search} /> : null}
+            {items.length > 0 ? (
+              <div style={findRow}>
+                <input type="search" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Find a photo on this job: words, a person, a stage" aria-label="Find a photo on this job" style={search} />
+                {canPick && !host.tiles.length ? (
+                  <button type="button" style={selecting ? selectBtnOn : selectBtn} aria-pressed={selecting} onClick={() => (selecting ? donePicking() : startPicking())} data-job-photos-select={selecting ? 'on' : 'off'}>
+                    {selecting ? JOB_PHOTO_PICK_WORDS.done : JOB_PHOTO_PICK_WORDS.select}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             {chips.length > 0 ? (
               <div style={chipRow} role="group" aria-label="Which photos">
                 {chips.map((c) => (
@@ -436,6 +568,13 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
                 ))}
               </div>
             ) : null}
+            {selecting
+              ? pickHoldWords(pickHolds(shown)).map((w) => (
+                  <p key={w} style={holdLine}>
+                    {w}
+                  </p>
+                ))
+              : null}
             {shown.length === 0 ? (
               narrowed ? (
                 <EmptyState {...emptyFilter} compact />
@@ -450,7 +589,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
                 <section key={g.ymd || `none-${gi}`} aria-label={g.label} style={{ display: 'grid', gap: '0.5rem' }}>
                   <p style={dayLabel}>{g.label}</p>
                   <div style={grid}>
-                    {gi === 0 && !narrowed && !host.tiles.length ? (
+                    {gi === 0 && !narrowed && !host.tiles.length && !selecting ? (
                       <button type="button" style={addTile} onClick={() => host.openCamera()} data-job-photos-add-tile="">
                         <CameraGlyph size={26} />
                         {addTileWords}
@@ -460,9 +599,29 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
                       const it = byId.get(row.id) as JobPhotoGridItem
                       const words = gridTileWords(it)
                       const index = shown.findIndex((x) => x.row.id === row.id)
+                      // While the ticks are on, a press picks the photo in place of opening it, and a tile that takes
+                      // no tick is dead with its reason over the grid.
+                      const hold = selecting ? pickHold(it) : null
+                      const isPicked = selecting && standing.includes(row.id)
                       return (
-                        <button key={row.id} type="button" style={tileBtn} onClick={() => setOpen(index)} aria-label={`${words.text} · ${words.who}: open the photo`} data-job-photo-tile={row.id}>
-                          <UploadedPhotoTile row={row} io={io.photos} size={TILE} />
+                        <button
+                          key={row.id}
+                          type="button"
+                          style={hold ? tileHeld : tileBtn}
+                          disabled={hold != null}
+                          onClick={() => (selecting ? togglePick(row.id) : setOpen(index))}
+                          aria-label={selecting ? pickTileLabel({ words: words.text, who: words.who, picked: isPicked, hold }) : `${words.text} · ${words.who}: open the photo`}
+                          aria-pressed={selecting && !hold ? isPicked : undefined}
+                          data-job-photo-tile={row.id}
+                        >
+                          <span style={isPicked ? tileFramePicked : tileFrame}>
+                            <UploadedPhotoTile row={row} io={io.photos} size={TILE} />
+                            {selecting && !hold ? (
+                              <span aria-hidden="true" style={isPicked ? tickOn : tickOff}>
+                                {isPicked ? '✓' : ''}
+                              </span>
+                            ) : null}
+                          </span>
                           <span style={words.none ? tileNone : tileWordsStyle}>{words.text}</span>
                           <span style={tileWho}>{[words.who, timeWords(row.taken_at)].filter(Boolean).join(' · ')}</span>
                         </button>
@@ -519,6 +678,14 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
             setTyped(name)
           }}
           titleOf={(row) => captionWords(row)}
+          onShare={
+            shown[open] && pickHold(shown[open]) === null && !host.tiles.length
+              ? (row) => {
+                  setOpen(null)
+                  startPicking(row.id)
+                }
+              : null
+          }
           onEditWords={
             shown[open]?.hand || !canEditJobPhotoWords({ role, byUserId: shown[open]?.row.by_user_id ?? null, authUserId })
               ? null

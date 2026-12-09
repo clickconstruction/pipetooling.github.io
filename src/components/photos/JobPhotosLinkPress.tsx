@@ -35,7 +35,7 @@ const linkText: CSSProperties = { ...small, fontWeight: 600, overflowWrap: 'anyw
 /** What the window read of the job's site: nothing leaves a secret one, and nothing is offered until it is read. */
 export type JobPhotoSite = 'reading' | 'open' | 'secret' | 'unread'
 
-export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, site, io, onMade }: { shots: ReadonlyArray<AddedShot>; jobId: string; jobLabel: string; userId: string | null; site: JobPhotoSite; io: JobPhotoLinkIo; onMade: (shots: ReadonlyArray<AddedShot>) => void }) {
+export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, site, io, onMade, short = false }: { shots: ReadonlyArray<AddedShot>; jobId: string; jobLabel: string; userId: string | null; site: JobPhotoSite; io: JobPhotoLinkIo; onMade: (shots: ReadonlyArray<AddedShot>) => void; /** True on the bar of picked photos (step 4), the window's foot: the press stands without the line that says what a link is. */ short?: boolean }) {
   const [busy, setBusy] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
   const [handed, setHanded] = useState<string | null>(null)
@@ -105,7 +105,7 @@ export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, site, io, o
         </>
       ) : site === 'secret' ? null : (
         <>
-          <p style={small}>{linkWayWords(set.ids.length)}</p>
+          {short ? null : <p style={small}>{linkWayWords(set.ids.length)}</p>}
           {linkHeldWords(set.heldOver).map((w) => (
             <p key={w} style={held}>
               {w}

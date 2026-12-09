@@ -2,7 +2,7 @@
 name: "Share the photos you just added: the pictures by the phone's share sheet, and one link to a small page"
 number: 501
 group: ready
-status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573
+status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573 · step 4, Select in the grid with both presses on its bar and Share this photo on an open photo, is v2.9596
 summary: >
   A person adds photos to a job and then wants someone else to see them, by a text or an email.
   Today the Job photos window says the photos were added and offers nothing next. The app's own
@@ -10,9 +10,9 @@ summary: >
   adds two presses where the toast is today. Share 2 photos hands the pictures to the phone's own
   share sheet. Share a link to 2 photos makes one link to a small page that shows only those
   photos, with no sign-in, ends in 30 days and can be turned off. Both write a line on the job.
-next: Step 3 merged and looked at live: make a link on a ZZ Test job, open it with no sign-in, turn it off. A look at step 1's share sheet on a real phone. Then step 4, Select in the grid.
+next: Step 4 looked at live: Select on a ZZ Test job, pick two photos, download them, make a link. A look at the share sheet on a real phone, for step 1 and step 4. Then step 5, the link's card in a text, which owes a Worker deploy.
 size: L as a train of six (S the share sheet's press · M the link's table, function and page · S the link's press and the Shared list · S Select in the grid · S the link's card in a text · M the office's send to a contact)
-blocker: none for step 1; step 2 waits on a yes for its push and its deploy
+blocker: none for steps 1 to 4; step 5 waits on a yes for its Worker deploy
 opinion: ship the share sheet's press first, since it needs nothing on prod. The link is the better road for a customer, since the job then knows a link went and whether it was opened.
 mockup: to-dos/share-job-photos/mockup.html
 ---
@@ -82,6 +82,9 @@ Drawn in `mockup.html` (the share sheet and the later steps) and `mockup-link.ht
 5. **A subcontractor.** The same presses, on the jobs they can already open.
 6. **Who may make a link.** Whoever may add a photo to the job. The office may turn any link off.
    The maker may turn off their own.
+7. **Which photos take a tick in the grid (step 4).** The photos added through the window alone, so both
+   presses act on one set. A report's photo could go by the share press with no change on prod. By a
+   link it needs the table's insert rule and the function to read a report's photos too.
 
 ## The plan
 
@@ -103,4 +106,9 @@ The job window's own files are not touched. The Documents tab only opens the win
   press reads **Download 2 photos** and two files land in Downloads.
 - **Step 2 and 3.** Make a link on a ZZ Test job, open it in a window with no sign-in, and read
   that it shows those photos alone. Turn it off and read that the page says so.
+- **Step 4.** Open a ZZ Test job's photos at a desk. Press **Select**, pick two photos, and read the
+  bar: *2 photos picked. Up to 10 go at once.* Press **Download 2 photos** and read the job's
+  activity for the line. Press **Make a link to 2 photos**, copy the link, and open it with no
+  sign-in. A report's photo shows dim with the reason over the grid. Open one photo and press
+  **Share this photo**: the ticks turn on with that photo picked.
 - Several photos on the share sheet were not tried on a real phone when this card was written.

@@ -2,7 +2,7 @@
 title: add a photo to a job and find it later
 category: Jobs & Scheduling
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent, helpers, subcontractor
-keywords: photo, photos, share, share photos, send photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
+keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
 where: /jobs?tab=stages
 order: 31
 ---
@@ -86,6 +86,26 @@ A link works for 30 days. One link carries ten photos at most.
 The job's activity gets one line when a link is made. The line names the photos and never the link.
 
 A job at a secret site offers no link and no share. The line says why.
+
+## Share photos that are already on the job
+
+You can share photos added on an earlier day. Open the job's photos.
+
+1. Press {{button:outline|Select}} beside the search box. A tick circle shows on each photo you can pick.
+2. Press each photo you want. Its tick turns blue.
+3. The bar at the bottom counts them. It reads *3 photos picked*.
+4. Press {{button:blue|Share 3 photos}} on a phone. At a desk the press reads {{button:blue|Download 3 photos}}.
+5. Or press {{button:outline|Make a link to 3 photos}} for one link.
+
+Press **Done picking** to turn the ticks off.
+
+Ten photos go at once. The bar says so when it is full. Untick one to pick another.
+
+Some photos show dim and take no tick. A line over the photos says why. A photo from a report, a text or a bid cannot be picked. A file put in the Drive folder by hand cannot be picked.
+
+The bar reads each picked photo before it offers the share. It says *Reading 2 photos…* for a moment.
+
+You can start from one photo too. Open the photo and press {{button:outline|Share this photo}}. The ticks turn on with that photo picked.
 
 ## Turn a link off
 
