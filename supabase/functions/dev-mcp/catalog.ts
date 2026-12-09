@@ -2388,6 +2388,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "permit-research",
   "person-paper-pdf",
   "photo-save",
+  "photo-share",
   "plan-fetch",
   "plan-set-files",
   "preview-stripe-invoice",

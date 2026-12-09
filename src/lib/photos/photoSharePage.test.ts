@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 import { photoSharePath, photoShareRequestUrl, photoShareTokenShape, photoShareView, readPhotoShareAnswer } from './photoSharePage'
 import { PHOTO_SHARE_MAX, isUuid, photoShareAnswer, photoShareFileName, photoShareNotesInOrder, photoShareOff, photoShareStreamUrl, photoShareToken, photoShareTokenShape as edgeTokenShape, type PhotoShareNote, type PhotoShareRow } from '../../../supabase/functions/_shared/photoShare'
 
@@ -73,7 +74,7 @@ describe('a link to a few of a job’s photos (punch list #501)', () => {
       { kind: 'photos', job: 'ZZ Test Job', sentAt: row.made_at, endsAt: row.ends_at, photos: [{ id: 'a', words: 'Cleanout by the back fence', url: 'https://x/a' }, { id: 'b', words: '', url: 'https://x/b' }] },
       'en',
       'ZZ Test Plumbing',
-      'America/Chicago',
+      APP_CALENDAR_TZ,
     )
     expect(view).toEqual({
       step: 'photos',
@@ -89,9 +90,9 @@ describe('a link to a few of a job’s photos (punch list #501)', () => {
   })
 
   it('a link that opens nothing says so, and a read that failed offers another try', () => {
-    expect(photoShareView({ kind: 'off', why: 'cut' }, 'en', 'ZZ Test Plumbing', 'America/Chicago')).toEqual({ step: 'off', lines: ['This link was turned off.', 'Ask ZZ Test Plumbing for a new one.'] })
-    expect(photoShareView({ kind: 'off', why: 'ended' }, 'en', 'ZZ Test Plumbing', 'America/Chicago')).toEqual({ step: 'off', lines: ['This link was turned off.', 'Ask ZZ Test Plumbing for a new one.'] })
-    expect(photoShareView({ kind: 'off', why: 'unknown' }, 'en', 'ZZ Test Plumbing', 'America/Chicago')).toEqual({ step: 'off', lines: ['This link does not open any photos. Check that it was copied whole.'] })
-    expect(photoShareView(null, 'en', 'ZZ Test Plumbing', 'America/Chicago')).toEqual({ step: 'failed', lines: ['The photos did not open. Try again in a minute.'], retry: 'Try again' })
+    expect(photoShareView({ kind: 'off', why: 'cut' }, 'en', 'ZZ Test Plumbing', APP_CALENDAR_TZ)).toEqual({ step: 'off', lines: ['This link was turned off.', 'Ask ZZ Test Plumbing for a new one.'] })
+    expect(photoShareView({ kind: 'off', why: 'ended' }, 'en', 'ZZ Test Plumbing', APP_CALENDAR_TZ)).toEqual({ step: 'off', lines: ['This link was turned off.', 'Ask ZZ Test Plumbing for a new one.'] })
+    expect(photoShareView({ kind: 'off', why: 'unknown' }, 'en', 'ZZ Test Plumbing', APP_CALENDAR_TZ)).toEqual({ step: 'off', lines: ['This link does not open any photos. Check that it was copied whole.'] })
+    expect(photoShareView(null, 'en', 'ZZ Test Plumbing', APP_CALENDAR_TZ)).toEqual({ step: 'failed', lines: ['The photos did not open. Try again in a minute.'], retry: 'Try again' })
   })
 })
