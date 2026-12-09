@@ -2366,6 +2366,7 @@ The one write a signed-in caller has is `seen_at` on their own row, and a trigge
 Every other write is the sender's, with the service role.
 Since v2.9622 the office and the estimators may ask the sender to tell a job's people of a signed change order they just put on a job (`notify-job-change`, which reads the record itself and takes no words).
 Since v2.9625 the same people may ask it of an owner's change order they recorded as signed and of an RFI's answer they recorded on the GC desk, and the people told are the ones on the project's Pipeline job.
+Since v2.9629 anyone signed in may ask it to tell the people a move of theirs on the schedule changes a day for, and the function tells only of a move the schedule's own ledger holds under the caller's name.
 The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign.
 `anon` holds nothing, and the four fences apply.
 

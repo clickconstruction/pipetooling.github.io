@@ -314,6 +314,39 @@ describe('notifyJobChange', () => {
   })
 })
 
+describe('a moved day', () => {
+  // Ruth is on no block of this week and on no team: her Thursday here was her only day, and it went to Sam, who is
+  // on another job's team alone. Neither is on this job by the team or by this week's schedule.
+  const facts = {
+    kind: 'day_moved' as const,
+    changeId: 'block-7',
+    moves: [
+      { userId: 'u-ruth', was: '2026-12-10', now: null },
+      { userId: 'u-else', was: null, now: '2026-12-14' },
+    ],
+  }
+
+  it('tells the people it moves, on the team or not, and nobody else on the job', async () => {
+    const { admin, upserted } = fakeAdmin()
+    const { sendTo, sent } = fakeSender()
+    const result = await notifyJobChange(admin, { jobId: JOB, facts, now: NOW, log: quiet }, sendTo)
+    expect(sent.map((p) => p.userId).sort()).toEqual(['u-else', 'u-ruth'])
+    expect(result.receipts).toBe(2)
+    expect(Object.fromEntries(sent.map((p) => [p.userId, [p.payload.title, p.payload.body]]))).toEqual({
+      'u-ruth': ['Cedar Hollow Lofts · your day moved', 'You are off this job Thursday.'],
+      'u-else': ['Cedar Hollow Lofts · your day moved', 'You are now on this job Monday.'],
+    })
+    expect(upserted.flatMap((u) => u.rows).map((r) => r.user_id).sort()).toEqual(['u-else', 'u-ruth'])
+  })
+
+  it('leaves out the person who made the move, and a person moved who has left', async () => {
+    const { admin } = fakeAdmin()
+    const { sendTo, sent } = fakeSender()
+    await notifyJobChange(admin, { jobId: JOB, facts: { ...facts, moves: [...facts.moves, { userId: 'u-noel', was: '2026-12-09', now: null }] }, madeBy: 'u-else', now: NOW, log: quiet }, sendTo)
+    expect(sent.map((p) => p.userId)).toEqual(['u-ruth'])
+  })
+})
+
 describe('the receipt of a change', () => {
   const facts = { kind: 'change_order_signed' as const, changeId: 'co-4', what: 'Add two hose bibs at the east wall', scheduleImpact: null }
 

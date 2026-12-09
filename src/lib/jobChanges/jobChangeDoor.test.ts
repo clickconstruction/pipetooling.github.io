@@ -482,6 +482,19 @@ describe('a moved day, the tell', () => {
     expect(words.map((w) => w.body)).toEqual(['You are now on this job Thursday.'])
   })
 
+  it('tells a person the move puts on the job next week, who is on no team and no block of this week', async () => {
+    const { admin } = fakeAdmin(
+      moved({
+        jobs_ledger_team_members: [],
+        job_schedule_blocks: [block({ assignee_user_id: 'u-dana', work_date: '2026-12-14' })],
+        schedule_block_events: [event(1, 'reassigned', lee('2026-12-21'), dana('2026-12-14'))],
+      }),
+    )
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfDayMoved(admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1, pushed: 1 })
+    expect(words.map((w) => [w.userId, w.body])).toEqual([['u-dana', 'You are now on this job Monday.']])
+  })
+
   it('takes a linked group’s id and tells for each of its blocks', async () => {
     const second = '66666666-6666-4666-8666-666666666666'
     const { admin } = fakeAdmin(

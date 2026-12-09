@@ -139,7 +139,10 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
     }
     const team = (teamRead.data ?? []) as { user_id: string | null }[]
     const blocks = (blocksRead.data ?? []) as { assignee_user_id: string | null; work_date: string | null }[]
-    const ids = [...new Set([...team.map((m) => m.user_id), ...blocks.map((b) => b.assignee_user_id)].filter((id): id is string => typeof id === 'string' && id !== ''))]
+    // A moved day is for the people it moves, on the team or not: one who lost their only day here is on no block of
+    // this week, and one who gained a day next week is on none yet.
+    const moved = args.facts.kind === 'day_moved' ? args.facts.moves.map((m) => m.userId) : []
+    const ids = [...new Set([...team.map((m) => m.user_id), ...blocks.map((b) => b.assignee_user_id), ...moved].filter((id): id is string => typeof id === 'string' && id !== ''))]
     if (ids.length === 0) return { ...EMPTY }
     const usersRead = await admin.from('users').select('id, name, role, archived_at, is_digital_twin').in('id', ids)
     if (usersRead.error) {
@@ -147,7 +150,7 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
       return { ...EMPTY }
     }
 
-    const { people, leftOut } = onTheJob({ team, blocks, users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
+    const { people, leftOut } = onTheJob({ team: [...team, ...moved.map((user_id) => ({ user_id }))], blocks, users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
     const pushes = changePushes(args.facts, { id: args.jobId, name: jobRead.data.job_name ?? null }, people, todayYmd)
     const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut, receipts: 0 }
     if (pushes.length === 0) return result
