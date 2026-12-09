@@ -183,15 +183,17 @@ Lower on the card, **The robot's read** lists each fact. Small grey words after 
 **Could not find** Who to ask for, and an office phone.
 :::
 
-**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. It also says why the lost ones were lost. **How they pay** says how many days they take to pay a bill. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record, once someone has opened the lot at the county.
+**The builder** counts the permits the name pulled in the last year. **Who plumbs for them** names the plumbers on their jobs. **Us and them** counts our bids with them and how many we won. It also says why the lost ones were lost. **How they pay** says how many days they take to pay a bill. **Who to call** gives the person and the office phone that were looked up. **The lot** names the owner of record at the county.
 
 The reasons are the ones the office picks when a bid is marked lost. A lost bid with no reason reads *with no reason kept*. A bid lost because the GC lost the project is no mark against the builder.
 
 **How they pay** counts only payments the builder made to us. A builder tied to one of our customers on **Builders** reads with that customer's pace. A builder who never paid us has no such line. **Could not find** says so only for a builder we have bid with or billed.
 
-**Could not find** is the last line. It names what the robot looked for and the app does not hold.
+The robot asks the county for the lot before it writes. It asks the lots nobody has opened, with {{chip:green|We want it}} first. It asks each lot once, and up to 60 lots a morning. A lot you opened yourself is not asked again.
 
-The robot reads only what the app already holds. It asks no page outside the app. It sends nothing to anyone.
+**Could not find** is the last line. It names what the robot looked for and the app does not hold. A lot the county does not hold reads *The county holds no parcel at this address*. A lot the robot has not reached yet reads *Nobody has opened it at the county yet*.
+
+The robot asks one thing outside the app. It is the county's public record of the lot. Everything else it reads is what the app already holds. It sends nothing to anyone.
 
 A line under the three bands says how many permits the robot read. It counts every city, so its numbers can be larger than the presses over it. It also says how many wait for the next run.
 

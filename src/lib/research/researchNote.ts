@@ -8,8 +8,9 @@
  * This is the pure half, and it runs twice: on the edge, where `permit-research` writes the note each
  * morning after the pull, and in the browser, which draws what was written. The bands a run reads are
  * the skim's own (`skimDeck`, `permitBand`), so the robot and the screen never disagree on a band.
- * The first form reads nothing outside the building: the lot is the county's record as a person's
- * press last kept it, and the builder's own website is a later part.
+ * The note itself reads nothing outside the building. The lot is the county's record as it was last
+ * kept, by a person's press or by the morning's robot, which asks the county for the lots nobody has
+ * opened before it writes (`lotsAhead.ts`). The builder's own website is a later part.
  * Pure: no React, no Supabase, no browser.
  */
 import type { ParcelFacts } from '../../../supabase/functions/_shared/permitLookup'
@@ -111,8 +112,10 @@ export type NoteInput = {
   permits: readonly Pick<ResearchPermitRow, 'plumber' | 'plumber_permit_on'>[]
   /** What was looked up about the name. */
   lookup: BuilderLookup | null
-  /** The county's record of the lot, where a person's press has read it. */
+  /** The county's record of the lot, where a person's press or the morning's robot has read it. */
   parcel: ParcelFacts | null
+  /** True when the county was asked for the lot and holds no parcel at the address. Left out, an unread lot reads as not opened yet. */
+  noParcel?: boolean
 }
 
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
@@ -179,6 +182,11 @@ function callFact(lookup: BuilderLookup | null, todayYmd: string): NoteFact | nu
   return { key: 'call', words: out.join(' '), source: `${sourceWords(newest.row.source_url)}, read ${shortDay(newest.row.looked_up_on, todayYmd)}` }
 }
 
+/** A lot nobody has asked the county for yet: the morning's robot has not reached it. */
+export const LOT_NOT_OPENED = 'Who owns the lot. Nobody has opened it at the county yet.'
+/** A lot the county was asked for and does not hold: asking again would say the same. */
+export const LOT_NOT_HELD = 'Who owns the lot. The county holds no parcel at this address.'
+
 function lotFact(parcel: ParcelFacts | null): NoteFact | null {
   const owner = (parcel?.owner ?? '').trim()
   if (!parcel || owner === '') return null
@@ -233,7 +241,7 @@ export function researchNote(input: NoteInput): ResearchNote {
 
   const lot = lotFact(input.parcel)
   if (lot) facts.push(lot)
-  else couldNotFind.push('Who owns the lot. Nobody has opened it at the county yet.')
+  else couldNotFind.push(input.noParcel === true ? LOT_NOT_HELD : LOT_NOT_OPENED)
 
   return { facts, couldNotFind, line: short.join(' ') }
 }
@@ -282,6 +290,10 @@ export type RunRow = {
   not_fit: number
   ms: number
   error: string | null
+  /** The lots the run asked the county for, how many of them the county held, and how many wait for the next run (`lotsAhead.ts`). Absent on a row kept before the lots were read ahead. */
+  lots_asked?: number
+  lots_found?: number
+  lots_waiting?: number
 }
 
 /** How many of each band a run leaves for the next one. */
