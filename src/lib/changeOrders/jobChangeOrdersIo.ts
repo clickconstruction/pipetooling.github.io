@@ -3,28 +3,27 @@ import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { JobChangeOrderReadRow, JobChangeOrdersJob } from './jobChangeOrders'
 
 const COLUMNS =
-  'id, estimate_number, title, status, total_cents, created_at, created_by, sent_at, acceptor_consented_at, acceptor_printed_name, customer_email, job_ledger_id, bid_id, field_write_up, change_order_fields, customer_attachment_url, line_items_snapshot'
+  'id, estimate_number, title, status, total_cents, created_at, created_by, sent_at, acceptor_consented_at, acceptor_printed_name, customer_email, job_ledger_id, contract_job_id, bid_id, change_order_fields, customer_attachment_url, line_items_snapshot'
 
 type ReadRow = Omit<JobChangeOrderReadRow, 'created_by_name'> & { created_by: string | null }
 
 /**
- * Every change order that could be a job's (punch list #491, PR 4). Until the typed job column lands a row
- * names its job three ways, so this is three reads: the rows on the job (`job_ledger_id`), the rows on the
- * bid the job came from, and the rows the field wizard wrote for the job (its marker in `field_write_up`).
- * The bid's rows come back whole, so each change order keeps its number on the contract. The kernel
- * `jobChangeOrders` drops the repeats and the rows that are another job's.
+ * Every change order that could be a job's (punch list #491, and #511 for the typed column). A change order
+ * names its job in `estimates.contract_job_id`, so the job's own rows are one read. The rows on the bid the job
+ * came from are a second: they come back whole, so each change order keeps its number on the contract, and a
+ * row the column does not name still shows. The kernel `jobChangeOrders` drops the repeats and the rows that
+ * are another job's.
  * The writers' names are one more read that may come back empty: a row then says when it was written and not by whom.
  */
 export async function loadJobChangeOrders(job: JobChangeOrdersJob): Promise<JobChangeOrderReadRow[]> {
   const read = (label: string, filter: (q: ReturnType<typeof base>) => ReturnType<typeof base>) =>
     withSupabaseRetry(() => filter(base()), label).then((rows) => (rows ?? []) as unknown as ReadRow[])
-  const [onJob, onBid, written] = await Promise.all([
-    read('load the change orders on this job', (q) => q.eq('job_ledger_id', job.id)),
+  const [forJob, onBid] = await Promise.all([
+    read('load the change orders on this job', (q) => q.eq('contract_job_id', job.id)),
     job.bidId ? read("load the change orders on this job's bid", (q) => q.eq('bid_id', job.bidId as string)) : Promise.resolve([] as ReadRow[]),
-    read('load the change orders written for this job', (q) => q.eq('field_write_up->job->>id', job.id)),
   ])
   const byId = new Map<string, ReadRow>()
-  for (const row of [...onJob, ...onBid, ...written]) if (!byId.has(row.id)) byId.set(row.id, row)
+  for (const row of [...forJob, ...onBid]) if (!byId.has(row.id)) byId.set(row.id, row)
   const rows = [...byId.values()]
 
   const writerIds = [...new Set(rows.map((r) => r.created_by).filter((id): id is string => Boolean(id)))]
