@@ -1682,13 +1682,24 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
                 Publish to bid room
               </button>
             ) : null}
-            <button type="button" onClick={() => void deleteDraft()} style={estDangerOutlineButton()}>
-              Delete draft
-            </button>
+            {/* With no customer picked this press stands under the veil's close, where it can be pressed (walker finding 1065). */}
+            {!draftNeedsCustomer ? (
+              <button type="button" onClick={() => void deleteDraft()} style={estDangerOutlineButton()}>
+                Delete draft
+              </button>
+            ) : null}
           </div>
         </>
       )}
       </EstimateDraftCustomerGate>
+      {/* A draft with no customer can still be deleted from its own page: the veil above takes every press on what it covers. */}
+      {draftNeedsCustomer ? (
+        <div data-testid="estimate-delete-draft-outside-veil" style={{ display: 'flex', justifyContent: 'center', marginTop: '0.5rem' }}>
+          <button type="button" onClick={() => void deleteDraft()} style={estDangerOutlineButton()}>
+            Delete draft
+          </button>
+        </div>
+      ) : null}
 
       {!isDraft && (
         <EstimateSentView
