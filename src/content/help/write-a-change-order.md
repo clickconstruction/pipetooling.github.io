@@ -74,7 +74,7 @@ Bid **BP412 Cedar Hollow Bldg C** · Job **JP2231** · Site **Cedar Hollow Phase
 
 ## The final copy in a Google Doc
 
-Press {{button:outline|Copy & open Google Doc}} on the strip. The app copies the change order and opens the template. Paste it in, then make the letter exact.
+Press {{button:outline|Copy & open Google Doc}} on the strip. The app copies the change order and opens the template. The copy carries the date issued, the contract summary and the terms. Paste it in, then make the letter exact.
 
 The lines in the app stay the money of record. To change a price, change it in the app and copy again.
 

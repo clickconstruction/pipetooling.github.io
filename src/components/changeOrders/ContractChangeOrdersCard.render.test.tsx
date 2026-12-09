@@ -64,6 +64,17 @@ describe('ContractChangeOrdersCard', () => {
     expect(screen.getByRole('heading', { name: /Change orders on this bid/ }).textContent).toContain('4')
   })
 
+  it('counts in its heading what its bands count, the form kept on this device included', () => {
+    const list = contractChangeOrders({ bid: { agreed_value: 184500 }, rows: ROWS.filter((r) => r.status === 'draft').slice(0, 1), device: { description: 'Add a hose bibb at the east wall', netCents: 45000, savedAt: '2026-12-08T17:00:00Z' }, now: NOW })
+    renderWithProviders(<ContractChangeOrdersCard title="Change orders on this bid" list={list} onPress={vi.fn()} onOpen={vi.fn()} onCopyDoc={vi.fn()} />)
+    // One saved draft and the form on this device: the heading no longer reads 1 beside Needs you · 2.
+    expect(list.savedCount).toBe(1)
+    expect(screen.getByTestId('co-list').textContent).toContain('Needs you · 2')
+    expect(screen.getByTestId('co-list-count').textContent).toBe('2')
+    const bands = list.groups.reduce((sum, g) => sum + g.lines.length, 0)
+    expect(screen.getByTestId('co-list-count').textContent).toBe(String(bands))
+  })
+
   it('puts what needs you first with its one press, and folds what is done', () => {
     const { onPress, onOpen } = renderCard()
     const text = screen.getByTestId('co-list').textContent ?? ''
