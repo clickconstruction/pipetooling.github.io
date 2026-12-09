@@ -2231,7 +2231,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   Until the first judged bid is awarded the card reads the **ramp**, *N of M* priced bids that can be judged.
 - **Can’t be scored** (`scoreReadiness.ts`;
   `bidScoreReadiness` is the tab's own hold, `estimateHoldWords`): a bid with a priced margin is held when hours sit on fewer than nine labor rows in ten (a sub's row aside), or when priced revenue sits on a row with no cost.
-  Said, never enforced: the line `BidScoreHoldLine.tsx` under the Workbench's priced-margin line (with **Open Labor** while the bid is on the desk), at the top of **Share with a teammate** and under the Cover Letter's **Mark sent today**, and the chip `BidScoreHoldChip.tsx` beside the GC on the Bid Board, for every priced bid that is not lost.
+  Said, never enforced: the line `BidScoreHoldLine.tsx` under the Workbench's priced-margin line (with the press `scoreHoldDoor` names while the bid is on the desk, **Open Labor** for hours and **Open Takeoffs** for a takeoff cost), at the top of **Share with a teammate** and under the Cover Letter's **Mark sent today**, and the chip `BidScoreHoldChip.tsx` beside the GC on the Bid Board, for every priced bid that is not lost.
   A sent bid whose stamp carries the labor count is judged by that count (*Labor not estimated when it went out: 1 of 10 rows had hours.*);
   a bid still on the desk, and a stamp older than v2.7370, by the Labor tab as it stands.
 - **Read on the server**: the edge function `team-scores` makes the reads as the service role and answers hours and dollars by job, never a wage (`EDGE_FUNCTIONS.md` → team-scores;
