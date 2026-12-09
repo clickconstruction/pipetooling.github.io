@@ -102,6 +102,8 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
   }
 
   const bidWordsOf = useCallback((bid: BidPick) => bidDoorWords(bid, prefixes), [prefixes])
+  // A number typed as the rows print it (`BP651`) finds its bid: the search reads the trade's prefix (finding 1072).
+  const searchBids = useCallback((query: string) => searchBidsToPutOn(query, prefixes), [prefixes])
   const putOnBid = async (bid: BidPick) => {
     if (busy) return
     const words = putOnBidConfirmWords({ bidWords: bidWordsOf(bid), onJob: Boolean(row.job_ledger_id) })
@@ -197,7 +199,7 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
 
   const heldOffBid = putOnBidHeldWords(row.status)
   const noBidPress = row.bid_id ? null : canPutOnBid(row.status) ? (
-    <PutOnBidSearch search={searchBidsToPutOn} bidWords={bidWordsOf} onPick={(bid) => void putOnBid(bid)} busy={busy} />
+    <PutOnBidSearch search={searchBids} bidWords={bidWordsOf} onPick={(bid) => void putOnBid(bid)} busy={busy} />
   ) : heldOffBid ? (
     <span style={{ color: 'var(--text-muted)' }}>{heldOffBid}</span>
   ) : null

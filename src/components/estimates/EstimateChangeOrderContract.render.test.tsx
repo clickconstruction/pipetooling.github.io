@@ -303,6 +303,8 @@ describe('EstimateChangeOrderContract', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Put it on a bid' }))
       fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'quarry' } })
       fireEvent.click(await screen.findByRole('button', { name: /430 Quarry Lofts/ }))
+      // Finding 1072: the read is handed the trades' prefixes, so a number typed as it is printed finds its bid.
+      expect(h.searchBids).toHaveBeenCalledWith('quarry', expect.any(Object))
       const dialog = await screen.findByRole('alertdialog')
       expect(dialog.textContent).toContain('Put this change order on B430 Quarry Lofts?')
       expect(dialog.textContent).toContain('takes its number on the contract')

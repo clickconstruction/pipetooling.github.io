@@ -3,6 +3,8 @@ import { withSupabaseRetry } from '../../utils/errorHandling'
 import { escapeLike } from '../../utils/unifiedJobBidSearch'
 import type { Json } from '../../types/database'
 import { putOnJobPayload } from './changeOrderOnJob'
+import { PUT_ON_BID_LIST, PUT_ON_BID_READ_WITH_NUMBER, putOnBidAsk, putOnBidRows } from './putOnBidSearch'
+import type { LedgerPrefixMap } from '../ledgerDisplayPrefixes'
 import type { ContractStripJob } from './changeOrderContractStrip'
 
 const JOB_COLUMNS = 'id, hcp_number, click_number, job_name, service_type_id, development_id'
@@ -29,22 +31,28 @@ export async function putChangeOrderOnJob(input: { estimate: { id: string; line_
 /** A bid as the *Put it on a bid* search lists it. */
 export type BidPick = { id: string; bid_number: string | null; project_name: string | null; service_type_id: string | null; address: string | null }
 
-/** Bids whose number or name holds the words typed, the newest first. */
-export async function searchBidsToPutOn(query: string): Promise<BidPick[]> {
-  const q = query.trim()
-  if (q.length < 2) return []
-  const like = `%${escapeLike(q)}%`
+/**
+ * Bids whose number or name holds the words typed, the newest first. A number typed as it is printed (`BP651`,
+ * finding 1072) is also asked for bare, and `putOnBidRows` keeps the rows that carry the prefix typed.
+ */
+export async function searchBidsToPutOn(query: string, prefixes: LedgerPrefixMap = {}): Promise<BidPick[]> {
+  const ask = putOnBidAsk(query, prefixes)
+  if (!ask) return []
+  const like = `%${escapeLike(ask.words)}%`
+  const asked = [`project_name.ilike.${like}`, `bid_number.ilike.${like}`]
+  if (ask.number) asked.push(`bid_number.ilike.%${escapeLike(ask.number)}%`)
   const rows = await withSupabaseRetry(
     async () =>
       await supabase
         .from('bids')
         .select('id, bid_number, project_name, service_type_id, address')
-        .or(`project_name.ilike.${like},bid_number.ilike.${like}`)
+        .or(asked.join(','))
         .order('created_at', { ascending: false })
-        .limit(8),
+        .limit(ask.number ? PUT_ON_BID_READ_WITH_NUMBER : PUT_ON_BID_LIST),
     'search the bids',
   )
-  return (rows ?? []) as unknown as BidPick[]
+  const found = (rows ?? []) as unknown as BidPick[]
+  return ask.number ? putOnBidRows(found, ask, prefixes) : found
 }
 
 /**
