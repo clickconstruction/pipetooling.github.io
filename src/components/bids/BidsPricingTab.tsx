@@ -150,6 +150,10 @@ import type {
 import { Money, MoneyText } from '../Money'
 
 /** "Tue 4:12 PM" for a restored solve from this week; adds the date once it's older (v2.2373). */
+/** #508: how far the price cards and the summary strip reach out over the tab card's side padding on a phone.
+ *  The card keeps its 2rem, which clears the × floated in its corner, so 0.6rem stays between them and its edge. */
+const PHONE_BLEED = '-1.4rem'
+
 function formatRestoredStamp(at: number): string {
   const d = new Date(at)
   const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -2365,8 +2369,7 @@ export function BidsPricingTab({
             style={{
               border: '1px solid var(--border)',
               borderRadius: 8,
-              // #508: three boxes sit inside one another here, and on a phone their side padding took a third of the screen.
-              padding: narrowViewport640 ? '0.75rem 0.5rem' : '1.5rem 2rem',
+              padding: '1.5rem 2rem',
               background: 'var(--surface)',
               marginBottom: '1.5rem',
               ...(narrowViewport640 ? { position: 'relative' } : {}),
@@ -2777,6 +2780,8 @@ export function BidsPricingTab({
                 return (
                   <>
                     {cardsMode !== 'none' ? (
+                      // #508: on a phone the price cards and the strip under them reach out over the card's side padding (PHONE_BLEED).
+                      <div data-testid="workbench-cards-bleed" style={narrowViewport640 ? { marginLeft: PHONE_BLEED, marginRight: PHONE_BLEED } : undefined}>
                       <PricingCardsRow
                         mode={cardsMode}
                         scenarios={cardScenarios}
@@ -2820,6 +2825,7 @@ export function BidsPricingTab({
                           if (selectedBidForPricing) onNavigateBidToTab(selectedBidForPricing, 'takeoffs')
                         }}
                       />
+                      </div>
                     ) : null}
                     <div
                       data-tour="workbench-summary"
@@ -2829,6 +2835,7 @@ export function BidsPricingTab({
                         border: wbPreview && previewCount + vetoCount > 0 ? '1px dashed #8b5cf6' : '1px solid var(--border)',
                         borderRadius: 10,
                         boxShadow: '0 4px 14px rgba(0,0,0,0.08)', marginBottom: '0.9rem', padding: narrowViewport640 ? '0.5rem 0.45rem' : '0.5rem 0.9rem',
+                        ...(narrowViewport640 ? { marginLeft: PHONE_BLEED, marginRight: PHONE_BLEED } : {}),
                       }}
                     >
                       {/* v2.2203 (1B): the stats and the solver share one line that wraps; Apply/Discard join it on preview. */}

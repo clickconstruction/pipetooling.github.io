@@ -459,7 +459,7 @@ describe('BidsPricingTab render smoke', () => {
     expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull()
   })
 
-  it('on a phone the three boxes around the solver give their side padding back (punch list #508)', async () => {
+  it('on a phone the price cards and the strip reach out over the card\'s padding, and the strip and the ring take less of their own (punch list #508)', async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps({ narrowViewport640: true })} />)
     await settle()
     const door = within(strip()).queryByRole('button', { name: /Solver ›/ })
@@ -467,7 +467,9 @@ describe('BidsPricingTab render smoke', () => {
     const ring = screen.getByTestId('workbench-solver-ring')
     expect(ring.style.padding).toBe('0.3rem 0.4rem')
     expect(strip().style.padding).toBe('0.5rem 0.45rem')
-    expect((strip().parentElement?.closest('div[style*="padding: 0.75rem 0.5rem"]')) != null).toBe(true)
+    // The tab's card keeps its padding, which clears the × in its corner. The price cards and the strip reach out over it.
+    expect([strip().style.marginLeft, strip().style.marginRight]).toEqual(['-1.4rem', '-1.4rem'])
+    expect(screen.getByTestId('workbench-cards-bleed').style.marginLeft).toBe('-1.4rem')
   })
 
   it('a total typed in "or total" stands after she leaves the field, and Solve lands on it (punch list #508)', async () => {
