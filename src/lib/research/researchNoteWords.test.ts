@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import type { RunRow } from './researchNote'
-import { COULD_NOT_FIND_LABEL, NOTE_CHIP_HEAD, couldNotFindWords, noteChipWords, noteIdsToAsk, notesAsked, runLine } from './researchNoteWords'
+import { COULD_NOT_FIND_LABEL, NOTE_CHIP_HEAD, couldNotFindWords, lotsWords, noteChipWords, noteIdsToAsk, notesAsked, runLine } from './researchNoteWords'
 
 // Every count and time here is made up. 12:12 UTC on 2026-12-07 is 6:12 AM in the company's zone.
 const run = (over: Partial<RunRow> = {}): RunRow => ({ ran_at: '2026-12-07T11:45:20Z', want: 12, want_read: 12, acceptable: 41, acceptable_read: 30, not_fit: 9, ms: 4200, error: null, ...over })
@@ -41,6 +41,18 @@ describe('the research note on the card (punch list #464, step 4)', () => {
       expect(plainSentence(line.words)).toBe('A robot read 12 of 12 in We want it and 30 of 41 in Acceptable. 11 wait for the next run.')
       expect(line.tail).toBe('Every city, today at 5:45 AM.')
       expect(line.failed).toBe(false)
+    })
+    it('ends with what the run did at the county, and says nothing of lots for a run that asked none', () => {
+      expect(plainSentence(runLine(run({ lots_asked: 40, lots_found: 40, lots_waiting: 402 }), '2026-12-07').words)).toBe('A robot read 12 of 12 in We want it and 30 of 41 in Acceptable. 11 wait for the next run. 40 lots read at the county. 402 lots wait.')
+      expect(plainSentence(runLine(run({ lots_asked: 0, lots_found: 0, lots_waiting: 0 }), '2026-12-07').words)).toBe('A robot read 12 of 12 in We want it and 30 of 41 in Acceptable. 11 wait for the next run.')
+      expect(plainSentence(runLine(run({ error: 'boom', lots_asked: 40, lots_found: 40, lots_waiting: 2 }), '2026-12-07').words)).toBe("The robot's last read did not finish: boom.")
+    })
+    it('says the lots in every form', () => {
+      expect(lotsWords({})).toBe('')
+      expect(plainSentence(lotsWords({ lots_asked: 40, lots_found: 38, lots_waiting: 0 }))).toBe('38 of 40 lots read at the county.')
+      expect(plainSentence(lotsWords({ lots_asked: 1, lots_found: 1, lots_waiting: 1 }))).toBe('1 lot read at the county. 1 lot waits.')
+      expect(plainSentence(lotsWords({ lots_asked: 0, lots_found: 0, lots_waiting: 7 }))).toBe('7 lots wait.')
+      expect(plainSentence(lotsWords({ lots_asked: 3, lots_found: 9, lots_waiting: -2 }))).toBe('3 lots read at the county.')
     })
     it('names the day of a run that was not today', () => {
       expect(runLine(run({ ran_at: '2026-12-06T11:45:20Z' }), '2026-12-07').tail).toBe('Every city, Dec 6 at 5:45 AM.')

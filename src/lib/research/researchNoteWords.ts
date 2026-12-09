@@ -6,6 +6,7 @@
  * Pure: no React, no Supabase, no browser.
  */
 import { APP_CALENDAR_TZ, calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
+import { val } from '../valuesInPlace'
 import { shortDay } from './permitResearch'
 import { runWords, type RunRow } from './researchNote'
 
@@ -39,8 +40,24 @@ export function couldNotFindWords(couldNotFind: readonly string[]): string | nul
 }
 
 /**
+ * What the run did at the county (`lotsAhead.ts`): *38 lots read at the county. 402 lots wait.* A run
+ * the county could not answer every time says *38 of 40*. Nothing for a run that asked for no lot and
+ * leaves none waiting, which is every run kept before the lots were read ahead.
+ */
+export function lotsWords(run: Pick<RunRow, 'lots_asked' | 'lots_found' | 'lots_waiting'>): string {
+  const count = (n: unknown): number => (typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0)
+  const asked = count(run.lots_asked)
+  const found = Math.min(count(run.lots_found), asked)
+  const waiting = count(run.lots_waiting)
+  const out: string[] = []
+  if (asked > 0) out.push(`${found === asked ? val('lots_found', String(found)) : `${val('lots_found', String(found))} of ${val('lots_asked', String(asked))}`} ${asked === 1 ? 'lot' : 'lots'} read at the county.`)
+  if (waiting > 0) out.push(`${val('lots_waiting', String(waiting))} ${waiting === 1 ? 'lot waits' : 'lots wait'}.`)
+  return out.join(' ')
+}
+
+/**
  * The count on the page, in two parts: the run's own words with each number marked, and a quiet tail that
- * says what the numbers cover and when. The bands' presses over the deck count one city, and a run reads
+ * says what the numbers cover and when. Since v2.9612 the words end with what the run did at the county. The bands' presses over the deck count one city, and a run reads
  * every city, so the tail says so. A run that failed says its reason and has the same tail.
  */
 export function runLine(run: RunRow, todayYmd: string): { words: string; tail: string; failed: boolean } {
@@ -48,7 +65,8 @@ export function runLine(run: RunRow, todayYmd: string): { words: string; tail: s
   const clock = clockWords(run.ran_at)
   const when = day === '' ? '' : day === todayYmd ? `today at ${clock}` : `${shortDay(day, todayYmd)} at ${clock}`
   const failed = run.error != null
-  const words = failed ? `${runWords(run).replace(/[.\s]+$/, '')}.` : runWords(run)
+  const lots = failed ? '' : lotsWords(run)
+  const words = failed ? `${runWords(run).replace(/[.\s]+$/, '')}.` : [runWords(run), lots].filter(Boolean).join(' ')
   return { words, tail: when === '' ? 'Every city.' : `Every city, ${when}.`, failed }
 }
 
