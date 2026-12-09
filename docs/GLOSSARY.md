@@ -4135,6 +4135,7 @@ The rows of every contract on the site sit under **Needs you**, **Waiting on the
 A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
 The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
 A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
+Since v2.9579 a row on a job says there where its money stands (`readSiteChangeOrderBilling`), one with a line on no bill sits under **Needs you** with **Bill it**, and the amber line reads **Signed, not billed yet** while a row says so.
 Since v2.9556 (punch list #491, PR 6) the **GC desk's change orders** on a job join that list as a group named **From the GC desk**, in the Development page's Change orders look and window.
 Since v2.9569 (PR 6b) the same group shows on the job window's Bill tab, under **Change orders on this job**, in a frame of its own (`JobGcDeskChangeOrders`).
 A row there is read only, with a *GC desk* chip, where it stands, its days and the door **GC desk ›**, and it adds to no sum, tile, tag or History line.
