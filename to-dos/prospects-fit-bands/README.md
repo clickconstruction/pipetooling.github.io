@@ -13,9 +13,9 @@ summary: >
   permit into three bands with what fits, what is missing and what to watch for, lets one press
   pass the last band, has a robot research the first band before a person looks, and lets a
   person's answers correct the sheet. A person still gives every answer.
-next: The look at a kept note that says a loss. The lot read ahead at the county is built (v2.9607): after its push and its deploys, the first morning's run is read back by counts, and the skim's line says the lots (v2.9612), which owes a look after that run. Then the builder's own website, which needs a plan and the owner's picks before a build. The sheet's two lines that read nothing come after.
+next: The look at a kept note that says a loss. The lot read ahead at the county is built (v2.9607): after its push and its deploys, the first morning's run is read back by counts, and the skim's line says the lots (v2.9612), which owes a look after that run. Then the builder's own website: its plan is written below with seven calls, W1 to W7, and nothing of it is built before the owner's picks. The sheet's two lines that read nothing come after.
 size: L as a train of six (S · M · S · L · M · M)
-blocker: Nothing. All seven calls are answered.
+blocker: Nothing for what is built or ready. The builder's own website waits on the owner's picks, W1 to W7, under *The builder's own website, the plan*.
 opinion: build — steps 1 to 3 use nothing the app does not hold today, and they give the office back the time it spends answering permits nobody would pursue
 ---
 
@@ -206,11 +206,83 @@ Kept current by whoever builds. Read this first.
 - **Step 4, the parts that read outside the building: the owner said yes on 2026-12-08.** His answer on 2026-12-07 was *not yet*. On 2026-12-08 he asked for them built, in the order picked: the lot read ahead at the county first, since it is one public record a press already reads (`permit-lookup`, kind `parcel`, kept in `permit_lookups`), then the builder's own website.
 - **The lot read ahead at the county: built** (v2.9607, 2026-12-09). Before it writes, `permit-research` asks the county for the lots nobody has opened, *We want it* first, each lot once, 60 a run at most and inside 45 seconds (`lotsAhead.ts`), with the press's own question, which moved to `_shared/permitParcelAsk.ts` so both ask one way. Each answer is kept in `permit_lookups` with nobody named as the one who looked. A lot the county does not hold reads *The county holds no parcel at this address* under *Could not find*. The run's log keeps three counts, `lots_asked`, `lots_found` and `lots_waiting`. Four calls went to the person with the build's pick on each: the cap, a failed lot asked again the next morning and a no-parcel lot left to a person's press, where the count is said, and the new sentence. It owes a push, then the deploy of `permit-research` and `permit-lookup` and what `check:edge-drift` names. Its proof is the first run after the deploy, read back by counts: no county's server was asked in a test.
 - **The count of lots on the skim's line: built** (v2.9612, 2026-12-09). The line under the three bands ends with what the run did at the county, *38 lots read at the county. 402 lots wait.*, from the run's three counts (`lotsWords` in `researchNoteWords.ts`). A run the county could not answer every time says *38 of 40*. A run that asked for no lot and leaves none waiting says nothing of lots. Its look is the skim after the first morning's run.
-- **The builder's own website: not built, and a design question first.** How a site is found, what is read, whether a model reads it and what it costs. Write that plan here and get his picks before a build.
+- **The builder's own website: the plan is written, and nothing is built.** It is the section *The builder's own website, the plan* below, with seven calls, W1 to W7, each with a pick. They went to the person on 2026-12-09. Build nothing of it before the answers.
+- **The lot read ahead, proved by a dry run** (2026-12-09, 21:01 UTC, as a signed-in dev on the live site): 321 lots would wait and none was asked. The first run that asks the county is the next morning's, read back by counts.
 - **What a builder of the note should know.** A new fact needs its key in `NOTE_FACTS` and its label in `NOTE_FACT_LABELS`, and the card draws it by its label. `researchNote.ts` is in the functions' copy of the kernels: run `npm run gen:edge-kernels`, deploy what `check:edge-drift` names after the merge, and post a dry run. The copy refuses a type taken from a file that runs code, so such a type gets a types file (`chipTypes.ts` is one).
 - **Step 6, the call sheet: not built.**
 - **Step 5, the answers teach the sheet: the count and the patterns are built** (v2.9332, 2026-12-04). Under the sheet, how many times the answers of the last 30 days and the sheet disagreed, and one paragraph a pattern with its count (`sheetLessons.ts`, `sheetLessonsIo.ts`, `PermitSheetLessons`). It reads only, the skim's own read asked for the rows that hold an answer. Five small picks nobody was asked about are in its fragment, each with its undo. The first look on the live site is owed.
 - **Step 5, the offered change: built, and waiting on three calls** (v2.9333, 2026-12-04, `sheetOffers.ts`, `sheetOfferMemory.ts`). Past five disagreements of one pattern the sheet offers the one number that would have agreed with them, as a press named for the change beside *Leave it*. Nobody was asked three things, and the build picks each in one place: five make a handful (`OFFER_HANDFUL`), the number offered is the round number just past the pattern's own permits (`candidate`), and *Leave it* is remembered on the device until the pattern grows (`sheetOfferMemory.ts`). Its press writes the sheet, so its first look is a walk that ends on **Undo**.
+
+## The builder's own website, the plan
+
+Written 2026-12-09. Nothing here is built. The owner said yes to this part on 2026-12-08, and the card asks for a plan and his picks first. The calls are W1 to W7 at the end, each with a pick.
+
+### What it is for
+
+Most notes end with *Could not find: Who to ask for, and an office phone.* That fact has a home already. `builder_lookups` keeps three facts about a name, each with the page it came from: what kind of company it is, its office phone, and the person to ask for. Today a row gets there only when an agent session looks a name up, and a person then says **Right** or **Wrong** on Builders. A builder's own website usually says all three. The robot could read it each morning, as it now reads the lot.
+
+### How a site is found
+
+Cheapest first, and the first one that answers is used.
+
+1. **A site we already hold.** The company lookup a person pressed on a card keeps a website (`permit_lookups`, kind `company`). An earlier lookup keeps its page (`builder_lookups.source_url`). Free.
+2. **The email on the permit.** A contact's email names a domain, and a domain that is not a shared mail service is the company's own (`contactDomainOf`, `SHARED_DOMAINS`). Free.
+3. **The company lookup, asked by the robot.** The same Google question the card's press asks, kept a month as the press keeps it. Google charges for each call.
+
+A name with no site by any of the three is said under *Could not find*, as *Their website. None is known.*
+
+### What is read
+
+- The home page, and up to two more pages of the same site whose link reads like contact, about, team or staff.
+- A plain read of a public page. No form is filled, no login is tried, no file is downloaded, and no other site is followed.
+- The reader names itself and obeys the site's own rules for robots. One site at a time, a few seconds apart.
+- A page's text is cut at a set length. A site that does not answer in a few seconds is passed by and tried again another day.
+
+### Who reads the pages
+
+A model, the small one, with the key Settings already holds for reading suppliers' bills. It is given the pages' text and asked three questions only: what kind of company, the office phone, and the person to ask for with their title. It is told to answer *not on the site* when the pages do not say.
+
+**No fact is kept on the model's word alone.** A kernel checks each answer against the page's own text. A phone is kept only if its digits are on the page. A person is kept only if the name is on the page. An answer that fails is dropped and counted.
+
+### What is kept, and how it shows
+
+- Each fact is a row of `builder_lookups` with its page, marked as looked up by an agent, as today's rows are.
+- On Builders and in the note it reads as found by a robot and not yet checked, until a person presses **Right** or **Wrong**. That is how an agent's fact reads today, so no new screen is needed for the check.
+- The note's *Who to call* reads the rows at the next run.
+- Every read is kept in a ledger with its pages, its tokens and its cost in cents, as a bill's read is.
+
+### The cap and the cost
+
+- The names of *We want it* first, then *Acceptable*. Each name once, and again after 90 days or when a person says a fact is wrong.
+- So many names a morning. The last run held about 285 names in the two bands, so 25 a morning reads the backlog in about twelve mornings. After that only new names are read.
+- Two things cost money: Google's call for a name with no site known, and the model's read of a name's pages. This plan does not guess the dollars. The trial in W6 measures them on ten names before anything is switched on, and the ledger says them every morning after.
+- A ceiling a month, set by the owner. When the month's ledger reaches it the reading stops until the next month, and the line under the bands says so.
+
+### What it never does
+
+- It sends nothing to anyone and fills no form.
+- It reads no page about a person outside the company's own site: no social page, no directory of people.
+- It keeps a name, a title and an office phone that a company publishes about its own staff, and nothing else about a person.
+- It writes nothing to People, to HR or to a customer's record.
+
+### The train, if the picks stand
+
+1. **Finding the site and picking the pages (S).** A kernel, tested on made-up pages. No call outside.
+2. **The reader (M).** The function, the check against the page, the ledger and its table. A migration, a deploy.
+3. **The timed slot (S).** The cap a morning, the ceiling, the count on the skim's line.
+4. **How a robot's fact shows (S).** Builders and the note, *found by a robot, not checked*.
+
+### The calls
+
+The first choice on each line is the pick.
+
+- **W1. How a site is found.** A site we already hold, then the email's domain, then Google's company lookup asked by the robot · or never the paid lookup, only the first two.
+- **W2. What is read.** The home page and up to two more of the same site · or the home page alone.
+- **W3. Whether a model reads it.** Yes, the small model, three questions only, and each fact checked against the page's own text · or no model, phone numbers found by their pattern alone.
+- **W4. How a robot's fact shows.** As found by a robot and not checked, until a person presses **Right** or **Wrong** · or as checked from the start.
+- **W5. How many, and the ceiling.** 25 names a morning, each name again after 90 days, and a ceiling of 20 dollars a month · or another count and another ceiling, in the owner's numbers.
+- **W6. A trial first.** Ten names read as a dry run that keeps nothing, with what it found and what it cost shown to the owner before the timer is switched on · or straight to the timer.
+- **W7. Which facts.** The three Builders keeps today · or also what they build, a new fact the sheet's kinds of work could read later.
 
 ## How we will know
 
