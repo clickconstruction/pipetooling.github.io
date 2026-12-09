@@ -35,7 +35,7 @@ import { fetchDevelopmentPage, type DevelopmentPageData } from '../../lib/develo
 import { changeOrdersCardMeta } from '../../lib/developments/siteChangeOrders'
 import { canSeeSiteCosts } from '../../lib/developments/siteCosts'
 import { jobHoverCardLookup } from '../../lib/developments/jobHoverCard'
-import type { MemberBid, MemberJob } from '../../lib/developments/overview'
+import { NOBODY_ON_SITE_WORDS, onSiteNames, type MemberBid, type MemberJob } from '../../lib/developments/overview'
 import { developmentDoorFor, jobDoorClosedWords } from '../../lib/developments/readDoor'
 import type { ChangeLine } from '../../lib/developments/whatChanged'
 import { canOpenMessages } from '../../lib/gc/access'
@@ -273,7 +273,7 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
                   <span style={capStyle}>On site</span>{' '}
                   {look.people.onSite ? (
                     <>
-                      <strong style={{ color: 'var(--text-strong)' }}>{look.people.onSite.names.length ? look.people.onSite.names.join(', ') : 'a crew'}</strong>
+                      {onSiteNames(look.people.onSite) ? <strong style={{ color: 'var(--text-strong)' }}>{onSiteNames(look.people.onSite)}</strong> : <span data-testid="on-site-nobody" style={{ color: 'var(--text-faint)' }}>{NOBODY_ON_SITE_WORDS}</span>}
                       <span style={{ color: 'var(--text-muted)' }}> on {look.people.onSite.jobWords}</span>
                       {look.people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(look.people.onSite.since)}</span> : null}
                     </>
