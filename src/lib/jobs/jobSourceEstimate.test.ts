@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickJobSourceEstimate } from './jobSourceEstimate'
+import { pickJobMadeFromEstimate, pickJobSourceEstimate } from './jobSourceEstimate'
 
 const est = { id: 'e', doc_kind: 'estimate', created_at: '2026-11-01T15:00:00Z', estimate_number: 300 }
 const co1 = { id: 'c1', doc_kind: 'change_order', created_at: '2026-11-10T15:00:00Z', estimate_number: 301 }
@@ -36,5 +36,32 @@ describe('pickJobSourceEstimate', () => {
 
   it('reads a row with no kind as an estimate', () => {
     expect(pickJobSourceEstimate([co1, { id: 'old', created_at: '2026-12-02T15:00:00Z' }])?.id).toBe('old')
+  })
+})
+
+describe('pickJobMadeFromEstimate (finding 1079: the banner named a change order as the source estimate)', () => {
+  it('is null on a job with change orders alone: it was made from no estimate', () => {
+    expect(pickJobMadeFromEstimate([co2, co1])).toBeNull()
+    expect(pickJobMadeFromEstimate([co1])).toBeNull()
+  })
+
+  it('is null when no estimate points at the job', () => {
+    expect(pickJobMadeFromEstimate([])).toBeNull()
+    expect(pickJobMadeFromEstimate(null)).toBeNull()
+    expect(pickJobMadeFromEstimate(undefined)).toBeNull()
+  })
+
+  it('is the estimate, in any order the rows come, and the oldest of two', () => {
+    expect(pickJobMadeFromEstimate([co2, est, co1])?.id).toBe('e')
+    const second = { id: 'e2', doc_kind: 'estimate', created_at: '2026-10-01T15:00:00Z', estimate_number: 280 }
+    expect(pickJobMadeFromEstimate([co1, est, second])?.id).toBe('e2')
+  })
+
+  it('reads a row with no kind as an estimate', () => {
+    expect(pickJobMadeFromEstimate([co1, { id: 'old', created_at: '2026-12-02T15:00:00Z' }])?.id).toBe('old')
+  })
+
+  it('never answers a change order, whatever the rows', () => {
+    for (const rows of [[co1], [co1, co2], [co2, est], [est]]) expect(pickJobMadeFromEstimate(rows)?.doc_kind).not.toBe('change_order')
   })
 })
