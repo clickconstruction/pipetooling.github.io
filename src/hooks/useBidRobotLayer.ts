@@ -293,6 +293,7 @@ export function useBidRobotLayer(input: {
         // Her check counts for the fixtures on the bid now: a newer read than her check waits on her again.
         fixturesCheckedAt: checkedAt && row?.fixtures_at && Date.parse(checkedAt) >= Date.parse(row.fixtures_at) ? checkedAt : null,
         sent: !!bid.bid_date_sent,
+        nowMs,
         fmtTime: (iso) => robotLineTime(iso, nowMs, APP_CALENDAR_TZ),
       })
     },
@@ -313,6 +314,7 @@ export function useBidRobotLayer(input: {
         fixturesOpen: !!row.fixtures_at && !!row.locked_at,
         you: robotStepsYou(bid, facts),
         quiet: !!ringProgressFor(robotProgressFor(bid.id), bid)?.quiet,
+        nowMs,
         fmtTime: (iso) => robotLineTime(iso, nowMs, APP_CALENDAR_TZ),
       })
     },

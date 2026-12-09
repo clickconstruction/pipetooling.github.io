@@ -370,6 +370,7 @@ export function BidsCountsTab({
           fixturesOpen: robotFixturesOpen && !!robotPull,
           you: robotStepsYou(selectedBidForCounts, bidFlowFactsByBid[selectedBidForCounts.id]),
           quiet: !!robotProgress.byBid.get(selectedBidForCounts.id)?.quiet,
+          nowMs: Date.now(),
           fmtTime: (iso) => robotLineTime(iso, Date.now(), APP_CALENDAR_TZ),
         })
       : null

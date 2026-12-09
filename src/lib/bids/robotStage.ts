@@ -17,6 +17,11 @@ export type RobotStageRow = RobotProgressRow & {
   fixtures_taken?: number | string | null
   fixtures_set_aside?: number | string | null
   assisted_at?: string | null
+  /** A run in steps (punch list #468, step 4): the end of the robot's wait for her check of its fixtures. */
+  fixtures_wait_until?: string | null
+  /** When the robot went on after its fixtures, and how: from her check, or without it. */
+  went_on_at?: string | null
+  went_on_kind?: string | null
 }
 
 export type RobotStage = {

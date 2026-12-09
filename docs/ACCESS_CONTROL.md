@@ -1891,6 +1891,11 @@ A tech reads only their own row;
   It refuses a bid set *Blind*, a bid left to a person, a digital twin, a person listed off in `app_settings` `robots_beside_v1`, and a bid that is not a ZZ bid while that row's `liveBids` is off.
   Opening the check stamps the bid's runs `assisted_at`, as taking a fixture does, so the run leaves the gate from the first look.
   All four appliers run on the new table.
+- **A run in steps** (v2.9580, `20261209021500_robot_run_in_steps.sql`, punch list #468 step 4): a robot's run on a bid set *Beside me* stops after its fixtures and goes on from her check or from its own step.
+  The three doors `robot_fixtures_stop(p_shell_bid_id)`, `robot_fixtures_go_on(p_shell_bid_id)` and `robot_run_hold(p_shell_bid_id)` are SECURITY DEFINER and granted to `service_role` alone, so only `twin-mcp` runs them.
+  `robot_check_wait()` answers the wait and is granted to `authenticated` and `service_role`.
+  Going on from her check hands the robot her answer to each of its own rows and the rows she says it missed, and no count row, takeoff or price of hers.
+  Which bids are stopped is `robots_beside_refusal(p_bid_id, p_user)` answering null for the bid's own estimator.
 - **The read rule** (v2.9500, `20261208005400_robot_fixtures_seal.sql`, punch list #468 step 2): the restrictive `SELECT` policy `robot_fixtures_seal` on `bid_fixture_pulls` and `bid_fixture_pull_rows` holds back a read the function `sealed_robot_fixture_pull_ids()` names.
   A read on a person's bid is closed to a signed-in caller until the bid is sent, she opened her check of it, the robot's run is sealed, or a row of it is in her count or set aside.
   The seal is read from the run that wrote the read, from a run on the read's shell, and from the bid's newest run, so the table is never more closed than the Counts tab's own gate.

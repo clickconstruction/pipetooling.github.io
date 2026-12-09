@@ -14,6 +14,8 @@ import {
   robotLinePlain,
   robotLineStepsDone,
   robotLineTime,
+  robotStoppedForCheck,
+  robotWaitEndWords,
   type RobotLineInput,
 } from './robotLine'
 import type { RobotRowState } from './robotRowState'
@@ -299,5 +301,59 @@ describe('robotLineOpens: a press on the words opens what a press on the mark di
     expect(robotLineOpens({ kind: 'off', reason: 'opt-out', title: '' }, { sent: false, hasTwin: false })).toBe('left')
     expect(robotLineOpens({ kind: 'off', reason: 'division', title: '' }, { sent: false, hasTwin: false })).toBeNull()
     expect(robotLineOpens({ kind: 'none', title: '' }, { sent: false, hasTwin: false })).toBeNull()
+  })
+})
+
+describe('robotLine: a run in steps (punch list #468, step 4)', () => {
+  const found = row({ read_at: '2026-12-08T15:05:00Z', fixtures_at: '2026-12-08T15:14:00Z', fixtures_found: 8 })
+  const stopped = row({ ...found, fixtures_wait_until: '2026-12-08T19:14:00Z' })
+
+  it('a waiting robot says when it goes on without her check, and is on no step', () => {
+    const l = line({ state: WORKING, row: stopped, beside: true, nowMs: NOW })!
+    expect(l).toMatchObject({ group: 'waits', tone: 'amber', head: 'Waits on you.' })
+    expect(plainSentence(l.line)).toBe('Counts: 8 fixtures found at 15:14. The robot goes on without your check at 19:14.')
+    expect(l.bar).toEqual(['done', 'waiting', 'todo', 'todo', 'todo'])
+  })
+
+  it('a wait that has run out reads as the next round, not as a time gone by', () => {
+    const l = line({ state: WORKING, row: stopped, beside: true, nowMs: Date.parse('2026-12-08T19:20:00Z') })!
+    expect(plainSentence(l.line)).toBe('Counts: 8 fixtures found at 15:14. The robot goes on without your check at its next round.')
+    expect(robotWaitEndWords(stopped, fmtTime)).toContain('19:14')
+    expect(robotWaitEndWords(found, fmtTime)).toBe('')
+  })
+
+  it('her check finished and the robot not yet back: it is not quiet, it goes on from her check', () => {
+    const silent = { ...stopped, heartbeat_at: '2026-12-08T14:00:00Z', key_last_seen_at: '2026-12-08T14:00:00Z' }
+    const l = line({ state: WORKING, row: silent, beside: true, fixturesCheckedAt: '2026-12-08T15:31:00Z', nowMs: NOW })!
+    expect(l).toMatchObject({ group: 'working', tone: 'blue', line: ROBOT_LINE_WORDS.goesOnFromCheck, press: null })
+    expect(l.bar).toEqual(['done', 'done', 'todo', 'todo', 'todo'])
+  })
+
+  it('once it has gone on from her check it is on the next step', () => {
+    const on = row({ ...stopped, went_on_at: '2026-12-08T15:40:00Z', went_on_kind: 'checked' })
+    const l = line({ state: WORKING, row: on, beside: true, fixturesCheckedAt: '2026-12-08T15:31:00Z', nowMs: NOW })!
+    expect(l.group).toBe('working')
+    expect(l.bar).toEqual(['done', 'done', 'now', 'todo', 'todo'])
+    expect(robotStoppedForCheck(on)).toBe(false)
+  })
+
+  it('gone on without her check: nothing waits on her, and Counts is drawn as unchecked to the seal and after', () => {
+    const on = row({ ...stopped, went_on_at: '2026-12-08T19:20:00Z', went_on_kind: 'unchecked' })
+    const l = line({ state: WORKING, row: on, beside: true, nowMs: NOW })!
+    expect(l.group).toBe('working')
+    expect(l.bar).toEqual(['done', 'unchecked', 'now', 'todo', 'todo'])
+    expect(robotLineBar({ ...on, locked_at: '2026-12-08T20:00:00Z' }, { sealed: true, countsWaiting: false })).toEqual(['done', 'unchecked', 'done', 'done', 'done'])
+  })
+
+  it('a run that never stopped, and a sealed one, are not stopped', () => {
+    expect(robotStoppedForCheck(found)).toBe(false)
+    expect(robotStoppedForCheck(null)).toBe(false)
+    expect(robotStoppedForCheck({ ...stopped, locked_at: '2026-12-08T16:40:00Z' })).toBe(false)
+    expect(robotStoppedForCheck(stopped)).toBe(true)
+  })
+
+  it('a stopped run on a bid no longer beside her says it stopped, in plain words', () => {
+    const l = line({ state: WORKING, row: stopped, beside: false, nowMs: NOW })!
+    expect(l).toMatchObject({ group: 'working', line: ROBOT_LINE_WORDS.stoppedAtFixtures })
   })
 })
