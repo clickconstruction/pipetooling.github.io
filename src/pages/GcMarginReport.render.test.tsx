@@ -130,6 +130,10 @@ describe('a GC’s margin report', () => {
     expect(summary.textContent).toContain('All 3 jobs started on or after Jun 1, 2026.')
     expect(summary.textContent).toContain('2 jobs started before it and are left off.')
     expect(summary.textContent).toContain('A 25% margin would leave')
+    // Finding 1074: the amount under the aim's figure reads with its dollar sign, the cents smaller.
+    const short = /short by (\S+)/.exec(summary.textContent ?? '')
+    expect(short?.[1]).toMatch(/^\$[\d,]+\.\d{2}$/)
+    expect(summary.textContent).not.toMatch(/short by \d/)
   })
 
   it('offers to count every job when none started on or after the day', async () => {

@@ -12,7 +12,6 @@ import { EmptyState } from '../EmptyState'
 import { Money, MoneyText } from '../Money'
 import { ChangeableValue, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
-import { formatCurrency } from '../../lib/format'
 import {
   NO_MARGIN_WITHOUT_WORDS,
   aimShortWords,
@@ -293,7 +292,7 @@ export function GcMarginReportView({ companyId, companyName, report, day, readOn
                   <div className="gmr-tile">
                     <div className="label">A {aim} margin would leave</div>
                     <div className="big"><Money amount={r.aimLeaves} /></div>
-                    <div className="note"><ValueSentence text={aimShortWords(r, formatCurrency)} values={{ money: (t) => <b><MoneyText text={t} /></b> }} /></div>
+                    <div className="note"><ValueSentence text={aimShortWords(r)} values={{ money: (t) => <b><MoneyText text={t} /></b> }} /></div>
                   </div>
                 </div>
                 <p className="gmr-small">

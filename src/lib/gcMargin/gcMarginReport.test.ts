@@ -263,6 +263,12 @@ describe('the corners', () => {
     expect(plainSentence(aimShortWords(r, money))).toBe('One margin meets it. The other is short by $2,000.00')
     expect(plainSentence(aimShortWords(buildGcMarginReport({ jobs: MOCK_JOBS, aimPct: 10 }), money))).toBe('Both margins meet it')
   })
+  // Finding 1074: the tile read *The other is short by 200.00*, the amount with no dollar sign.
+  it('writes the amounts with their dollar sign when no formatter is handed in', () => {
+    expect(plainSentence(aimShortWords(buildGcMarginReport({ jobs: MOCK_JOBS, aimPct: 22 })))).toBe('One margin meets it. The other is short by $2,000.00')
+    const both = aimShortWords(buildGcMarginReport({ jobs: MOCK_JOBS, aimPct: 30 }))
+    expect(plainSentence(both)).toMatch(/^We are short by \$[\d,]+\.\d{2}( to \$[\d,]+\.\d{2})?$/)
+  })
 })
 
 describe('bidding', () => {
