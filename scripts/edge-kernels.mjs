@@ -43,6 +43,7 @@ export const OUT_DIR = 'supabase/functions/_shared/gcKernels'
  */
 export const IMPORTERS = [
   'accept-contract',
+  'accept-estimate',
   'ar-returned-checks',
   'box-read',
   'bridge-weekly-sheet',
@@ -207,6 +208,10 @@ export const ENTRIES = {
   // holds a reply's push for whoever is off, the planner splitting each push with pushDecision.
   'lib/messages/handedPush.ts': { values: [], types: [] },
   'lib/messages/pushHours.ts': { values: [], types: [] },
+  // A change on a job reaches its people (punch list #494, PR 2): who is on the job and the words of the push, read by
+  // `_shared/jobChangeNotify.ts`, so the sender tells the people the screens will count.
+  'lib/jobChanges/onTheJob.ts': { values: [], types: [] },
+  'lib/jobChanges/changePushWords.ts': { values: [], types: [] },
   'lib/messages/notifyPlan.ts': { values: [], types: [] },
   // The texts switch, Settings → Phone and texts → Send texts (v2.5440).
   'lib/quo/textsSwitch.ts': { values: [], types: [] },

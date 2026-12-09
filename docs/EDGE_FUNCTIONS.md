@@ -5,7 +5,7 @@ file: EDGE_FUNCTIONS.md
 type: API Reference
 purpose: Complete API documentation for all 206 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 estimated_read_time: 20-25 minutes
 difficulty: Intermediate
 
@@ -3408,6 +3408,8 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 ---
 
 ### accept-estimate
+
+> **v2.9592 — a signed change order tells the people on its job** (punch list #494 PR 2): after the staff notice, `notifyChangeOrderSigned` (`_shared/jobChangeNotify.ts`) reads the row again and, for a `doc_kind = 'change_order'` row with a `job_ledger_id`, pushes the job's team and whoever is on its schedule this week. The people come from `onTheJob` and the words from `changePushes` (the mirrored `lib/jobChanges/`, so the function is in `IMPORTERS`). A person who still owes the job a paper is left out (`recipientsNotShut`), and each push goes through that person's **Push me** hours (`sendPushHonouringHours`, `template_type = 'job_change_order_signed'`), which writes the sent and the held rows. An estimate, or a change order on no job, tells nobody. Best effort: a failed read is logged and the accept still answers 200. It reads the VAPID secrets `webPushSender` reads, and with none set nobody is pushed.
 
 > **v2.6677 — a wrong link counts, and 20 in an hour lock the source** (punch list #281 PR 2): a lookup that finds no hash is a miss against the caller's address (the first hop of `x-forwarded-for`, kept only as a SHA-256) through the `estimate_link_miss` RPC (migration `20261108053000_estimate_short_codes`, table `estimate_link_misses` by the hour), from `_shared/estimateLinkMisses.ts` (`recordEstimateLinkMiss`); past 20 misses in the hour the function answers **429** `{ error, code: 'locked' }` instead of its 404, and every miss logs one `estimate_link_miss` line. The lock is on misses only, so a working link from the same address still opens. A bump that fails (the RPC not yet pushed, a lost signal) is no lock. The same migration makes `share_estimate_link` mint a ten-letter code in place of 32 base64url characters; the lookup hashes whatever it is given, so nothing here changed for that. **Redeploy required**, after the push.
 

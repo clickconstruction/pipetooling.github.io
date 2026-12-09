@@ -1,0 +1,143 @@
+/**
+ * A change on a job tells the job's people (punch list #494, PR 2). The one sender behind every change that reaches a
+ * crew: it reads the job's team, this week's schedule blocks and the accounts they name with the service key, asks
+ * `onTheJob` who to tell and `changePushWords` what each reads (both from the mirrored copy, so the screens count the
+ * same people), leaves out anyone who still owes the job a paper (`recipientsNotShut`), and pushes through each
+ * person's **Push me** hours (`sendPushHonouringHours`), which writes the sent and the held rows.
+ *
+ * The first event is a change order the customer signed: `accept-estimate` calls `notifyChangeOrderSigned` after the
+ * signature is kept. Best effort by design: a failed read is logged and tells nobody, and it never fails the caller,
+ * since the signature is the act. The sender is handed in (`webPushSender` in `webPushSend.ts`), so this file imports
+ * no `web-push` and `src/lib/jobChanges/jobChangeNotify.test.ts` runs it.
+ */
+// deno-lint-ignore-file no-explicit-any
+import { todayYmdInAppTz } from './appTimeZone.ts'
+import { changePushes, type ChangeOrderSignedFacts, type JobChangeFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
+import { onTheJob, onTheJobWeek, type OnTheJobLeftOut } from './gcKernels/lib/jobChanges/onTheJob.ts'
+import { recipientsNotShut } from './jobPapersLock.ts'
+import { loadPushHours, sendPushHonouringHours, type PushToPerson } from './pushHoursSend.ts'
+
+export interface JobChangeNotifyArgs {
+  jobId: string
+  facts: JobChangeFacts
+  /** The person of ours who made the change, when one did: they are not told. */
+  madeBy?: string | null
+  /** The instant it is read at; now when not given. */
+  now?: Date
+  /** Where a failed read is said; `console.error` when not given. */
+  log?: (message: string) => void
+}
+
+export interface JobChangeNotifyResult {
+  /** The people on the job the change is for, before the papers lock and the hours. */
+  people: string[]
+  /** The people whose devices took the push, at least one each. */
+  sent: string[]
+  /** The people held for their hours: a row each, no push. */
+  held: string[]
+  /** The people on with no device that took it. */
+  noDevice: string[]
+  /** The people left out because they still owe the job a paper. */
+  papersOwed: string[]
+  /** The names on the job that were not told, each with why. */
+  leftOut: OnTheJobLeftOut[]
+  /** Pushes delivered, one a device. */
+  devices: number
+}
+
+const EMPTY: JobChangeNotifyResult = { people: [], sent: [], held: [], noDevice: [], papersOwed: [], leftOut: [], devices: 0 }
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
+
+/**
+ * The facts of a signed change order off its `estimates` row: what changed is the title, else the first line of the
+ * description; the schedule words are the row's own. Null for a row that is not a change order or is on no job.
+ */
+export function changeOrderSignedFacts(row: { id?: unknown; doc_kind?: unknown; job_ledger_id?: unknown; title?: unknown; change_order_fields?: unknown } | null | undefined): { jobId: string; facts: ChangeOrderSignedFacts } | null {
+  if (!row || row.doc_kind !== 'change_order') return null
+  const id = text(row.id)
+  const jobId = text(row.job_ledger_id)
+  if (!id || !jobId) return null
+  const fields = row.change_order_fields && typeof row.change_order_fields === 'object' && !Array.isArray(row.change_order_fields) ? (row.change_order_fields as Record<string, unknown>) : {}
+  const firstLine = text(fields.description_of_change).split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? ''
+  return { jobId, facts: { kind: 'change_order_signed', changeId: id, what: text(row.title) || firstLine, scheduleImpact: text(fields.impact_on_schedule) || null } }
+}
+
+/** Tells the job's people of one change. Resolves to who was told and who was not; never throws. */
+export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sendTo: PushToPerson | null): Promise<JobChangeNotifyResult> {
+  const log = args.log ?? console.error
+  try {
+    const now = args.now ?? new Date()
+    const todayYmd = todayYmdInAppTz(now)
+    const week = onTheJobWeek(todayYmd)
+    const [jobRead, teamRead, blocksRead] = await Promise.all([
+      admin.from('jobs_ledger').select('id, job_name').eq('id', args.jobId).maybeSingle(),
+      admin.from('jobs_ledger_team_members').select('user_id, created_at').eq('job_id', args.jobId).order('created_at', { ascending: true }),
+      week
+        ? admin.from('job_schedule_blocks').select('assignee_user_id, work_date').eq('job_id', args.jobId).gte('work_date', week.firstDay).lte('work_date', week.lastDay)
+        : Promise.resolve({ data: [], error: null }),
+    ])
+    for (const [name, read] of [['jobs_ledger', jobRead], ['jobs_ledger_team_members', teamRead], ['job_schedule_blocks', blocksRead]] as const) {
+      if (read.error) {
+        log(`jobChangeNotify: ${name} read error, nobody told: ${read.error.message}`)
+        return { ...EMPTY }
+      }
+    }
+    if (!jobRead.data) {
+      log(`jobChangeNotify: job ${args.jobId} not found, nobody told`)
+      return { ...EMPTY }
+    }
+    const team = (teamRead.data ?? []) as { user_id: string | null }[]
+    const blocks = (blocksRead.data ?? []) as { assignee_user_id: string | null; work_date: string | null }[]
+    const ids = [...new Set([...team.map((m) => m.user_id), ...blocks.map((b) => b.assignee_user_id)].filter((id): id is string => typeof id === 'string' && id !== ''))]
+    if (ids.length === 0) return { ...EMPTY }
+    const usersRead = await admin.from('users').select('id, name, role, archived_at, is_digital_twin').in('id', ids)
+    if (usersRead.error) {
+      log(`jobChangeNotify: users read error, nobody told: ${usersRead.error.message}`)
+      return { ...EMPTY }
+    }
+
+    const { people, leftOut } = onTheJob({ team, blocks, users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
+    const pushes = changePushes(args.facts, { id: args.jobId, name: jobRead.data.job_name ?? null }, people, todayYmd)
+    const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut }
+    if (pushes.length === 0) return result
+
+    const hours = await loadPushHours(admin, log)
+    for (const push of pushes) {
+      // Papers before a job opens: the push names the job, so a person who still owes it a paper is left out.
+      const userIds = await recipientsNotShut(admin, args.jobId, push.userIds)
+      result.papersOwed.push(...push.userIds.filter((id) => !userIds.includes(id)))
+      if (userIds.length === 0) continue
+      const went = await sendPushHonouringHours(admin, { ...push, userIds }, sendTo, { now: now.toISOString(), hours, log })
+      result.sent.push(...went.sent)
+      result.held.push(...went.held.map((h) => h.userId))
+      result.noDevice.push(...went.noDevice)
+      result.devices += went.devices
+    }
+    return result
+  } catch (e) {
+    log(`jobChangeNotify: failed, nobody told: ${e instanceof Error ? e.message : String(e)}`)
+    return { ...EMPTY }
+  }
+}
+
+/**
+ * A change order the customer just signed: reads its row and tells the people on its job. Null when the row is not a
+ * change order or is on no job, and then nobody is told.
+ */
+export async function notifyChangeOrderSigned(admin: any, estimateId: string, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void } = {}): Promise<JobChangeNotifyResult | null> {
+  const log = opts.log ?? console.error
+  try {
+    const { data, error } = await admin.from('estimates').select('id, doc_kind, job_ledger_id, title, change_order_fields').eq('id', estimateId).maybeSingle()
+    if (error) {
+      log(`jobChangeNotify: estimates read error, nobody told: ${error.message}`)
+      return null
+    }
+    const signed = changeOrderSignedFacts(data)
+    if (!signed) return null
+    return await notifyJobChange(admin, { jobId: signed.jobId, facts: signed.facts, now: opts.now, log }, sendTo)
+  } catch (e) {
+    log(`jobChangeNotify: failed, nobody told: ${e instanceof Error ? e.message : String(e)}`)
+    return null
+  }
+}
