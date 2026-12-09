@@ -181,8 +181,8 @@ SELECT jcr.same('the time is the table''s, not the one he sent',
 SELECT jcr.same('his other change is still unseen', (SELECT count(*)::text FROM public.job_change_receipts WHERE seen_at IS NULL), '1');
 SELECT jcr.same('a second press runs', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = '2002-02-02T00:00:00Z' WHERE user_id = auth.uid() AND change_id = 'co-1'$q$), '1');
 SELECT jcr.same('and keeps the first time', (SELECT (seen_at = now())::text FROM public.job_change_receipts WHERE user_id = auth.uid() AND change_id = 'co-1'), 'true');
-SELECT jcr.same('a press cannot be taken back', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = NULL WHERE user_id = auth.uid() AND change_id = 'co-1'$q$)
-  || '|' || (SELECT (seen_at IS NOT NULL)::text FROM public.job_change_receipts WHERE user_id = auth.uid() AND change_id = 'co-1'), '1|true');
+SELECT jcr.same('a press to take it back runs', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = NULL WHERE user_id = auth.uid() AND change_id = 'co-1'$q$), '1');
+SELECT jcr.same('and takes nothing back', (SELECT (seen_at = now())::text FROM public.job_change_receipts WHERE user_id = auth.uid() AND change_id = 'co-1'), 'true');
 SELECT jcr.same('he presses for nobody else', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = now() WHERE user_id <> auth.uid()$q$), '0');
 SELECT jcr.refused('he cannot change the words he was told', $q$UPDATE public.job_change_receipts SET body = 'Nothing changed.' WHERE user_id = auth.uid()$q$, 'permission denied');
 SELECT jcr.refused('he cannot say what became of his push', $q$UPDATE public.job_change_receipts SET push = 'sent' WHERE user_id = auth.uid()$q$, 'permission denied');
@@ -192,9 +192,9 @@ SELECT jcr.refused('he cannot delete one', 'DELETE FROM public.job_change_receip
 RESET ROLE;
 SELECT jcr.as_user(jcr.id('01'));
 SET LOCAL ROLE authenticated;
-SELECT jcr.same('the office presses for nobody: Otis is still unseen',
-  jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = now() WHERE user_id = '00000000-0000-0000-0000-000000494005'$q$)
-  || '|' || (SELECT (seen_at IS NULL)::text FROM public.job_change_receipts WHERE user_id = jcr.id('05')), '0|true');
+SELECT jcr.same('the office presses for nobody',
+  jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = now() WHERE user_id = '00000000-0000-0000-0000-000000494005'$q$), '0');
+SELECT jcr.same('Otis is still unseen', (SELECT (seen_at IS NULL)::text FROM public.job_change_receipts WHERE user_id = jcr.id('05')), 'true');
 SELECT jcr.same('the office reads who has seen it: one of four', (SELECT count(*) FILTER (WHERE seen_at IS NOT NULL)::text || ' of ' || count(*)::text FROM public.job_change_receipts WHERE job_id = jcr.id('41')), '1 of 4');
 RESET ROLE;
 
@@ -212,9 +212,11 @@ SELECT jcr.same('and her row is still unseen', (SELECT (seen_at IS NULL)::text F
 -- 5 · The sender, with the service key, may write a time itself: the stamp is for signed-in callers.
 SELECT jcr.signed_out();
 SET LOCAL ROLE service_role;
-SELECT jcr.same('the service key writes the time it is handed',
-  jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = '2026-12-09T20:13:00Z' WHERE user_id = '00000000-0000-0000-0000-000000494006'$q$)
-  || '|' || (SELECT (seen_at = '2026-12-09T20:13:00Z'::timestamptz)::text FROM public.job_change_receipts WHERE user_id = jcr.id('06')), '1|true');
+-- The write and its read are two statements: a read inside the statement that writes sees the row as it was.
+SELECT jcr.same('the service key writes a time',
+  jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = '2026-12-09T20:13:00Z' WHERE user_id = '00000000-0000-0000-0000-000000494006'$q$), '1');
+SELECT jcr.same('and it is the time it was handed',
+  (SELECT (seen_at = '2026-12-09T20:13:00Z'::timestamptz)::text FROM public.job_change_receipts WHERE user_id = jcr.id('06')), 'true');
 RESET ROLE;
 
 -- 6 · Papers before a job opens. Dana requires a paper on the job. Otis owes it: his row waits unread and unpressed
@@ -235,11 +237,13 @@ UPDATE public.person_contract_documents SET status = 'signed', signed_at = publi
 SELECT jcr.as_user(jcr.id('05'));
 SET LOCAL ROLE authenticated;
 SELECT jcr.same('signed, Otis reads his row again, still unseen', public.job_shut_to_me(jcr.id('41'))::text || '|' || jcr.reads(jcr.id('41')) || '|' || (SELECT (seen_at IS NULL)::text FROM public.job_change_receipts), 'false|1|Otis Helper Jcr|true');
-SELECT jcr.same('and presses I saw it', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = now() WHERE user_id = auth.uid()$q$)
-  || '|' || (SELECT (seen_at = now())::text FROM public.job_change_receipts), '1|true');
+SELECT jcr.same('and presses I saw it', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = now() WHERE user_id = auth.uid()$q$), '1');
+SELECT jcr.same('with the table''s own time', (SELECT (seen_at = now())::text FROM public.job_change_receipts), 'true');
 RESET ROLE;
 
--- 7 · A person who left reads nothing, their own rows included.
+-- 7 · A person who left reads nothing, their own rows included. The archive is written with no sign-in, as the
+--     archive flow writes it: the guard on users refuses the column to a signed-in caller.
+SELECT jcr.signed_out();
 UPDATE public.users SET archived_at = now() WHERE id = jcr.id('05');
 SELECT jcr.as_user(jcr.id('05'));
 SET LOCAL ROLE authenticated;
