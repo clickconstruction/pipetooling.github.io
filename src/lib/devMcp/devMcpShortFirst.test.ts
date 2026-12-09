@@ -214,7 +214,7 @@ describe('get_person_file, short first', () => {
 
 describe('short first, the seat\'s wiring', () => {
   it('the three verbs take detail, and the handlers answer through the kernel', () => {
-    expect(SERVER).toContain("const SERVER_VERSION = '0.143.0'")
+    expect(SERVER).toContain("const SERVER_VERSION = '0.144.0'")
     expect(SERVER).toContain("const ask = shortFirstAsk('get_bid', args, BID_PARTS)")
     expect(SERVER).toContain("return composite('refused' in out || ask.detail ? out : bidShortReply(out, ask.parts), 'bids')")
     expect(SERVER).toContain("const ask = shortFirstAsk('get_case_brief', args, CASE_BRIEF_PARTS)")

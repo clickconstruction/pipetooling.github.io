@@ -12,6 +12,7 @@ import {
   changeOrdersLookWords,
   pieceChangeOrderTags,
   signedMoneyWords,
+  siteChangeOrderJobId,
   siteGcDeskLines,
   siteSumLines,
   type SiteChangeOrderRow,
@@ -67,8 +68,8 @@ const ROWS: SiteChangeOrderRow[] = [
   // Bldg A: one on the job, one signed and not on it, both written on the bid.
   row({ id: 'a1', estimate_number: 301, bid_id: 'bid-a', status: 'customer_accepted', total_cents: 215000, created_at: '2026-11-10T16:00:00Z', sent_at: '2026-11-11T16:00:00Z', acceptor_consented_at: '2026-11-26T15:00:00Z', acceptor_printed_name: 'Marla Quist', job_ledger_id: 'job-a', created_by_name: 'Theo Marsh', change_order_fields: { description_of_change: 'Swap two water heaters' } }),
   row({ id: 'a2', estimate_number: 315, bid_id: 'bid-a', status: 'customer_accepted', total_cents: 465000, created_at: '2026-11-28T16:00:00Z', sent_at: '2026-11-29T16:00:00Z', acceptor_consented_at: '2026-12-03T15:00:00Z', acceptor_printed_name: 'Marla Quist', change_order_fields: { description_of_change: 'Lav faucets to the owner’s pick' } }),
-  // Bldg B: the field's write-up named the job, and nothing else ties it.
-  row({ id: 'b1', estimate_number: 321, marker_job_id: 'job-b', status: 'sent', total_cents: 320000, created_at: '2026-12-05T16:00:00Z', sent_at: '2026-12-06T16:00:00Z', customer_email: 'marla@example.com', change_order_fields: { description_of_change: 'Hose bibb at the trash enclosure' } }),
+  // Bldg B: the field's write-up named the job, so the typed column names it, and nothing else ties it.
+  row({ id: 'b1', estimate_number: 321, contract_job_id: 'job-b', status: 'sent', total_cents: 320000, created_at: '2026-12-05T16:00:00Z', sent_at: '2026-12-06T16:00:00Z', customer_email: 'marla@example.com', change_order_fields: { description_of_change: 'Hose bibb at the trash enclosure' } }),
   // Bldg C: a draft and a declined one on a bid with no job.
   row({ id: 'c1', estimate_number: 322, bid_id: 'bid-c', status: 'draft', total_cents: -139000, created_at: '2026-12-06T16:00:00Z', change_order_fields: { description_of_change: 'Delete rooftop hose bibbs' } }),
   row({ id: 'c0', estimate_number: 309, bid_id: 'bid-c', status: 'declined', total_cents: 930000, created_at: '2026-11-14T16:00:00Z', sent_at: '2026-11-14T18:00:00Z', change_order_fields: { description_of_change: 'Upgrade to tankless heaters' } }),
@@ -114,6 +115,39 @@ describe('buildSiteChangeOrders', () => {
     const site = build([...ROWS, row({ id: 'a3', estimate_number: 330, job_ledger_id: 'job-a', status: 'draft', created_at: '2026-12-07T16:00:00Z' })])
     expect(site.list.lines.find((l) => l.key === 'a3')?.number).toBe(3)
     expect(site.places.get('a3')).toMatchObject({ bidId: 'bid-a', jobId: 'job-a' })
+  })
+
+  it('reads the job a row names off the typed column, and off the job it is on for a row read before the column', () => {
+    expect(siteChangeOrderJobId({ contract_job_id: 'job-a', job_ledger_id: null })).toBe('job-a')
+    expect(siteChangeOrderJobId({ job_ledger_id: 'job-a' })).toBe('job-a')
+    expect(siteChangeOrderJobId({ contract_job_id: null, job_ledger_id: null })).toBeNull()
+  })
+
+  it('lands a row the typed column names where the row with no name landed: on its bid’s contract, led by the job', () => {
+    // Written on the bid while the bid had one job, so the database named that job. Same contract, same number, same lead.
+    const named = ROWS.map((r) => (r.id === 'a2' ? { ...r, contract_job_id: 'job-a' } : r))
+    const site = build(named)
+    expect(site.places.get('a2')).toMatchObject({ jobId: 'job-a', bidId: 'bid-a', lead: 'JP-a Bldg A' })
+    expect(Object.fromEntries(site.list.lines.map((l) => [l.key, l.number]))).toEqual(Object.fromEntries(build().list.lines.map((l) => [l.key, l.number])))
+    expect(site.counts).toEqual(build().counts)
+  })
+
+  it('shows a row written on a bid off the site once the job it names is on the site', () => {
+    // The bid never joined the site and its one job did: the job's window lists the change order, so the site does.
+    const site = build([...ROWS, row({ id: 'b2', estimate_number: 340, bid_id: 'bid-elsewhere', contract_job_id: 'job-b', status: 'draft', created_at: '2026-12-07T16:00:00Z' })])
+    expect(site.counts.total).toBe(6)
+    expect(site.places.get('b2')).toMatchObject({ jobId: 'job-b', bidId: null, lead: 'JP-b Bldg B', about: { kind: 'job', id: 'job-b' } })
+    // It is numbered on the job's contract, after the one the field wrote.
+    expect(site.list.lines.find((l) => l.key === 'b2')?.number).toBe(2)
+  })
+
+  it('leads a row that names a job off the site with its bid: it is that job’s alone and borrows no other job', () => {
+    // Bid A became two jobs and one is on another site. A change order for that one stays on the bid's contract here.
+    const site = build([...ROWS, row({ id: 'a4', estimate_number: 341, bid_id: 'bid-a', contract_job_id: 'job-elsewhere', job_ledger_id: 'job-elsewhere', status: 'customer_accepted', created_at: '2026-12-07T16:00:00Z' })])
+    expect(site.places.get('a4')).toMatchObject({ jobId: null, bidId: 'bid-a', lead: 'B-a Bldg A plumbing', about: { kind: 'bid', id: 'bid-a' } })
+    expect(site.list.lines.find((l) => l.key === 'a4')?.number).toBe(3)
+    // A row on the same bid that names no job still leads with the bid's one job on the site.
+    expect(site.places.get('a2')).toMatchObject({ jobId: 'job-a' })
   })
 
   it('leaves out a row whose bid and job are off the site, and counts a row once when two reads bring it', () => {
