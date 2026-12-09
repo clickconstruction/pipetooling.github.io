@@ -107,6 +107,8 @@ import { scenarioPricingRows } from '../../lib/bids/scenarioPricingRows'
 import { getPricingTapeSink, setPricingTapeOpen } from '../../lib/bids/pricingTapeBridge'
 import { TAPE_DRAG_TYPE, parseTapeLine } from '../../lib/bids/tapeDrag'
 import { moneyText } from '../../test/moneyText'
+import { supabase } from '../../lib/supabase'
+import { BID_HISTORY_PUT_BACK_EVENT } from '../../lib/bids/bidHistoryPutBack'
 
 type Props = Parameters<typeof BidsPricingTab>[0]
 type Bid = NonNullable<Props['selectedBidForPricing']>
@@ -470,6 +472,74 @@ describe('BidsPricingTab render smoke', () => {
     await waitFor(() => expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')).toEqual([{ table: 'bid_count_row_custom_prices', op: 'update', payload: { unit_price: 900 } }]))
     await waitFor(() => expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull())
     expect(screen.getByTestId('workbench-price-stands').textContent).toContain('This price is $6,800.00')
+  })
+
+  describe('the kept margin after History puts a price back (finding 1069)', () => {
+    /** Every stamp the tab sends, answered as the database answers a write that took. */
+    function watchStamps() {
+      const sent: Array<Record<string, unknown>> = []
+      // The typed client's `rpc` is too deep for the compiler to spy on (TS2589), so it is read loosely.
+      const loose = supabase as unknown as { rpc: (name: string, args?: Record<string, unknown>) => unknown }
+      const real = loose.rpc.bind(loose)
+      const spy = vi.spyOn(loose, 'rpc').mockImplementation((name, args) => {
+        if (name !== 'stamp_bid_priced_margin') return real(name, args)
+        sent.push(args ?? {})
+        return Promise.resolve({ data: { ok: true, margin_pct: 0, priced_at: '2026-12-09T12:00:00Z' }, error: null })
+      })
+      return { sent, restore: () => spy.mockRestore() }
+    }
+    /** The water closets back at $900, as the page hands them once it has read the bid again: $7,400 in all. */
+    const putBackPrices = [
+      { id: 'cp-wc', bid_id: 'bid-1', count_row_id: 'cr-wc', price_book_version_id: PRICING_ID, unit_price: 900 },
+      { id: 'cp-lav', bid_id: 'bid-1', count_row_id: 'cr-lav', price_book_version_id: PRICING_ID, unit_price: 500 },
+    ] as unknown as Props['bidCountRowCustomPrices']
+    const afterPutBack = () => <BidsPricingTab {...pricedProps({ bidCountRowCustomPrices: putBackPrices, pricingRowsForGrid: gridRows({ customPrices: putBackPrices }) })} />
+    const tick = async (ms: number) => {
+      await act(async () => {
+        vi.advanceTimersByTime(ms)
+        await Promise.resolve()
+      })
+    }
+
+    it('the stamp follows the prices the page reads after the put back, however late they land', async () => {
+      const stamps = watchStamps()
+      const view = renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+      await settle()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        act(() => {
+          window.dispatchEvent(new CustomEvent(BID_HISTORY_PUT_BACK_EVENT, { detail: { bidId: 'bid-1', table: 'bid_count_row_custom_prices' } }))
+        })
+        // The stamp's own wait passes before the page has read the bid again: what it reads is the old price.
+        await tick(700)
+        expect(stamps.sent.map((a) => a.p_revenue_usd)).toEqual([6800])
+        view.rerender(afterPutBack())
+        await tick(700)
+        expect(stamps.sent.map((a) => a.p_revenue_usd)).toEqual([6800, 7400])
+        expect(stamps.sent[1]).toMatchObject({ p_bid_id: 'bid-1' })
+      } finally {
+        vi.useRealTimers()
+        stamps.restore()
+      }
+    })
+
+    it('a put back on another bid arms nothing, and new prices with no put back heard are not stamped', async () => {
+      const stamps = watchStamps()
+      const view = renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+      await settle()
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      try {
+        act(() => {
+          window.dispatchEvent(new CustomEvent(BID_HISTORY_PUT_BACK_EVENT, { detail: { bidId: 'bid-other', table: 'bid_count_row_custom_prices' } }))
+        })
+        view.rerender(afterPutBack())
+        await tick(700)
+        expect(stamps.sent).toEqual([])
+      } finally {
+        vi.useRealTimers()
+        stamps.restore()
+      }
+    })
   })
 
   it('the way back is not offered before an Apply, when nothing would change, or on a sent bid (punch list #508)', async () => {

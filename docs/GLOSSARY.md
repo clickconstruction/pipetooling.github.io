@@ -4827,7 +4827,7 @@ guide `price-a-bid-with-the-workbench`.
 **Priced margin** (v2.5043): the Workbench strip's margin kept on the bid (`bids.priced_*`, with the revenue, our cost, the revenue on rows with no cost and whether a labor rate was set;
 since v2.7301 the difficulty lines' cost apart, `priced_difficulty_usd`;
 since v2.7370 the count of the bid's labor rows that are not a sub's and of those with hours, `priced_labor_rows_total` and `priced_labor_rows_with_hours`, by which the *Scores* judge a sent bid).
-The workbench stamps it when its own price writes land, for the ★ price of the bid's own GC, and it freezes at send: the margin the bid went out at.
+The workbench stamps it when its own price writes land and, since v2.9595, when History puts a value back on the bid open on it, for the ★ price of the bid's own GC, and it freezes at send: the margin the bid went out at.
 The job's Costs verdict and Bids → Bid Costs → Bid vs actual read it beside the job's burn.
 
 **GC difficulty rating** (punch list #357, v2.7275 the criteria, v2.7279 the rating, v2.7296 Paying from the bills, v2.7301 the price list and the lines, v2.7358 the master's sheet and the ask, v2.7360 the site scale and what the rating did, v2.7397 the fixes from the walk at every width): one rating per GC, on its record, in sentences a person picks from, read by every new bid to them and turned into cost lines on the estimate by a price list the office owns, never a multiple on the total and never margin points (the owner's call of 2026-11-14).
