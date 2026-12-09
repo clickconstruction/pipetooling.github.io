@@ -123,12 +123,20 @@
   .site a.proof { color:#0d6efd; text-decoration:underline; } .site .held { color:#9ca3af; }
   .site .held small { color:#6b7280; }
   h2.sec.pass { margin-top:26px; }
+  figure.mid { width:440px; }
+  table.t { border-collapse:collapse; font-size:13.5px; max-width:900px; margin:8px 0 0; }
+  table.t th, table.t td { border:1px solid #cfd4db; padding:5px 9px; text-align:left; vertical-align:top; background:#fff; }
+  table.t th { background:#f3f4f6; font-size:12.5px; }
+  .tabs span.new { margin:4px 2px; padding:3px 6px; color:var(--link); font-weight:700; }
+  .tabs.dock { border-top:1px solid var(--border); border-bottom:0; justify-content:space-around; }
+  figcaption code { font-size:11.5px; color:#6b7280; font-weight:400; }
+  .seat { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#1d4ed8; }
 </style>
 </head>
 <body>
 <h1>The site's ledger says what is running low</h1>
 <p class="lead">The site promises automated inventory management. The app keeps a ledger of what is in every cage and box. It counts what is there and never says what is about to run out.</p>
-<p class="lead small">Punch list #503. <span class="key">dashed blue</span> marks what is new. Every name, place and figure here is made up. <b>Today</b> is drawn from the app's own guides and code, not from a screenshot.</p>
+<p class="lead small">Punch list #503. <span class="key">dashed blue</span> marks what is new. Every name, place and figure here is made up. <b>Today</b> is drawn from the app's own guides and code, not from a screenshot. Where each piece lives, by person, is <a href="map.html">the map</a>.</p>
 <div class="strip">
 <figure class="wide">
 <figcaption>Today <span>A site's materials, By part</span></figcaption>
@@ -160,10 +168,10 @@
       <div class="tile"><div class="t">Missing this week</div><div class="v">$212</div></div>
       <div class="tile new"><div class="t">Running low</div><div class="v">2</div><div class="s">under a week left</div></div>
     </div>
-    <div class="sect new"><h4>Running low <small>at the pace of the last two weeks</small> <span class="right"><span class="press go small">Raise a purchase order for 2 parts</span></span></h4>
-      <div class="row"><span class="grow"><b>No-hub coupling 4"</b><span class="sub">2 on hand · 3 used a week · cage C2</span></span><span class="chip red">about 4 days left</span><span class="num">order 6</span></div>
-      <div class="row"><span class="grow"><b>2" 90 PVC</b><span class="sub">6 on hand · 9 used a week · boxes A1, B7</span></span><span class="chip amber">about 5 days left</span><span class="num">order 18</span></div>
-      <div class="row"><span class="grow muted small">An order covers two more weeks at this pace. Change a count on the purchase order.</span></div>
+    <div class="sect new"><h4>Running low <small>at the pace of the last two weeks</small> </h4>
+      <div class="row"><span class="grow"><b>No-hub coupling 4"</b><span class="sub">2 on hand · 3 used a week · cage C2</span></span><span class="chip red">about 4 days left</span><span class="press go small">Ask for 6 more</span></div>
+      <div class="row"><span class="grow"><b>2" 90 PVC</b><span class="sub">6 on hand · 9 used a week · boxes A1, B7</span></span><span class="chip amber">about 5 days left</span><span class="press go small">Ask for 18 more</span></div>
+      <div class="row"><span class="grow muted small">Ask for more is the press a part already has. The count covers two more weeks at this pace. It files the request and drafts the order, and a person sends it.</span></div>
     </div>
     <div class="sect"><h4>By part</h4>
       <div class="row"><span class="grow"><b>3/4" copper tee</b><span class="sub">box A3 · 5 used a week</span></span><span class="num">41</span></div>

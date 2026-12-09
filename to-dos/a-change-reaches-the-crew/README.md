@@ -2,7 +2,7 @@
 name: "A change reaches the job's people"
 number: 494
 group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
 summary: >
   The site says change orders, RFIs and schedule shifts reach the whole crew in seconds. Today each one is saved,
   and nobody on the job is told. This card pushes a signed change order, an answered RFI and a moved bar to the
@@ -10,13 +10,13 @@ summary: >
   the office that names who has not seen it.
 next: The owner's three picks, then PR 1, the job's people and the push's words as kernels.
 ask: owner · decide · A change pushes to the job's team and whoever is scheduled on it this week. Are those the right people?
-size: M as a train of four (S · S · M · S)
+size: M as a train of five (S · S · M · S · S)
 blocker: The three calls. PR 2 owes one function deploy and PR 3 one migration push.
 ---
 
 # A change reaches the job's people
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +31,10 @@ This card is one of the eleven claims named there.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
 ## The claim it backs
 
@@ -47,9 +51,10 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 - A customer signs a change order in their portal. The office sees it when it next opens the job. The crew learns of it by a call, or not at all.
 - An RFI is answered and its hold lifts (`gc_rfis`, `gc_rfi_holds`). The person who asked is not told.
-- A bar moves and the move is kept with its reason (`gc_schedule_moves`). The trades are told by **Tell the trades**, a press the office makes. The crew is not.
+- A bar moves and the move is kept with its reason (`gc_schedule_moves`). A trade partner is told by **Tell the trades**, a press the office makes, and reads its portal. Our own crew is not told.
 - Push exists and works: `supabase/functions/_shared/webPushSend.ts` (`vapidReady()`, `webPushSender`). Senders exist for dispatch, reports, checklists, note tags, replies, signed papers, reminders, bid marks and a lien's approval. None is for a signed change order, an answered RFI or a moved bar.
 - Nobody can say who knows.
+- Our own crew already reads the job's thread, on the Job Mode card and under **What's happening** in the job's window. A change is not a line of it.
 
 ## The decision
 
@@ -57,9 +62,11 @@ Drawn to these picks. None is the owner's yet.
 
 1. **A push says what it changes for the reader.** *Your Friday is now a day longer*, not *CO-004 signed*.
 2. **A moved bar pushes only to the people whose own days change.** A push for every moved bar to everyone would be muted within a week.
-3. **I saw it.** The job shows *Changed today* with one press a row. Without a receipt the app could say it sent a change and never that it reached anyone.
+3. **I saw it.** A change is a line of the job's own thread, held at the top of **What's happening** until the person presses. Without a receipt the app could say it sent a change and never that it reached anyone.
 4. **The office reads one line:** *Told 5 on this job at 2:13 pm. 4 have seen it.* It names the one who has not, with **Call** beside the name.
 5. **A person who missed the push still finds it on the job.**
+6. **The Job Mode card gains one line,** *On this job now · 2 changes*, under the job's name. Cards 502, 503 and 507 write on the same line.
+7. **A trade partner is told the way it is told today.** **Tell the trades** (built) also sends a signed change order and an answered question. The trade's portal holds it under *Changed since you last opened* until the company presses **We saw it**.
 
 ## The calls
 
@@ -68,6 +75,7 @@ Each has a pick the mock-up is drawn to. The owner answers them before a build s
 1. **Who are the job's people?** Pick: the job's team and whoever is scheduled on it this week.
 2. **Which changes push?** Pick: a signed change order, an answered RFI, and a moved bar that changes that person's own days.
 3. **Quiet hours?** Pick: nothing between 8 pm and 6 am. It waits for the morning.
+4. **One line on the Job Mode card for every card, or a section each?** Pick: one line, shared with cards 502, 503 and 507.
 
 ## The mock-up, and its second pass
 
@@ -80,11 +88,45 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - Added **I saw it** and the office's count. Without a receipt the app could say it sent a change, and never that it reached anyone.
 - The office's line names the one person who has not seen it, with the call beside the name.
 
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+Two kinds of people work a job. Our own crew holds a phone with the app on it. A trade partner reads a portal by a link. A change reaches each on the screen they already use.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| A helper or a sub on the job | The Job Mode card (`/dashboard`) | One line under the job's name. It is the same line cards 502, 503 and 507 write on. | **Open** |
+| The same person | The job's window, What's happening (`Job details`) | A change is a line of the job's own thread, held at the top until the person presses. | **I saw it** |
+| The office | The change order's own page (`/developments/:id, Change orders`) | One line that says who was told and who has seen it, with the call beside the one name it missed. | **Call Dana** |
+| The office | Schedule and Dispatch, after a block moves (`/schedule-dispatch`) | The move says who it told. Only a person whose own day changed is told. | none |
+| A trade partner | Its portal, a project's look-ahead (`the portal's link`) | Tell the trades, which exists, also sends a signed change order and an answered question. The portal holds it until the company presses. | **We saw it** |
+
+**The new presses, and where each lives.**
+
+- **Open**: the Job Mode card's line under the job's name. For our crew.
+- **I saw it**: a change's line in the job's window, under What's happening. For our crew.
+- **We saw it**: the trade's portal, on a change since its last visit. For a trade partner.
+- **Call Dana**: the change order's page, beside the one who has not seen it. For the office.
+
+**Who does not meet it.**
+
+- Anyone not on the job. The list is the job's team and whoever is on it this week. Nobody else is told.
+- The customer. The customer made the change. They are told nothing by this card.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The card drew one list of people for two different seats. Our crew gets a push and the job's window. A trade partner signs in nowhere, so it is told by **Tell the trades**, which exists, and by its portal.
+- The card drew a new *Changed today* section. A crew already reads the job's thread on the card and in the window. A change is now a line of that thread, held at the top until seen. No second list.
+- The Job Mode card gains one line, not one for each card. Cards 502, 503 and 507 write on the same line.
+
 ## Where it plugs in
 
-**Exists.** The push sender in `_shared/webPushSend.ts`. The job's team in `jobs_ledger_team_members`. The schedule's days a person is on a job. The records that change: `estimates` with `doc_kind = 'change_order'`, `gc_change_orders`, `gc_rfis`, `gc_schedule_moves`.
+**Exists.** The push sender in `_shared/webPushSend.ts`. The job's team in `jobs_ledger_team_members`. The schedule's days a person is on a job. The job's thread, which a crew on the job already reads (`jobs_ledger_thread_notes`, v2.5526). **Tell the trades** and the trade's portal. The records that change: `estimates` with `doc_kind = 'change_order'`, `gc_change_orders`, `gc_rfis`, `gc_schedule_moves`.
 
-**New.** A kernel, *the job's people*: a job in, the people out, with why each is on the list. A kernel for the push's words. One edge function that sends. One table of receipts: who was told of which change, when, and when they pressed **I saw it**. The *Changed today* card on the job and the office's line on the change.
+**New.** A kernel, *the job's people*: a job in, the people out, with why each is on the list. A kernel for the push's words. One edge function that sends. One table of receipts: who was told of which change, when, and when they pressed **I saw it**. The change as a line of the job's thread, the Job Mode card's one line, and the office's line on the change. The two new kinds in Tell the trades, and *Changed since you last opened* on the portal.
 
 *The job's people* is shared. #498 and #502 send to the same list.
 
@@ -92,8 +134,9 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 
 1. **The two kernels** (S). The job's people, and the words of each push, with unit tests. Owes nothing on prod.
 2. **The sender, and the first event** (S). One edge function over `webPushSender`. A signed change order fires it. One function deploy, and its section in `docs/EDGE_FUNCTIONS.md`.
-3. **The receipt** (M). One migration: the receipts table with the four fences. *Changed today* on the job with **I saw it**. The office's line with **Call**. An answered RFI joins.
-4. **A moved bar, and quiet hours** (S). Only to people whose own days change. A guide.
+3. **The receipt** (M). One migration: the receipts table with the four fences. The change as a line of the job's thread, held under **What's happening** with **I saw it**. The Job Mode card's line. The office's line with **Call**. An answered RFI joins.
+4. **A moved block, and quiet hours** (S). Only to people whose own days change. A guide.
+5. **The trade's side** (S). Tell the trades sends a signed change order and an answered question. *Changed since you last opened* on the portal, with **We saw it**.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
@@ -105,6 +148,7 @@ On a ZZ Test job with two test people on its team:
 2. Press **I saw it** on one phone. The office's line reads *2 told, 1 has seen it* and names the other.
 3. Move a bar that touches one person's days. Only that person's phone gets it.
 4. Sign one at 9 pm. Nothing arrives until the morning.
+5. As a test trade company, open its portal after a told change. It is under *Changed since you last opened*. Press **We saw it**, and the office's line counts it.
 
 ## What it rests on
 

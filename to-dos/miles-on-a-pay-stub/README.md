@@ -2,7 +2,7 @@
 name: "Miles on a contractor's pay stub"
 number: 500
 group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
 summary: >
   The site says the pay stub carries the miles reported. The standalone pay tool does, and the app's own pay
   report has no miles line. This card has a contractor report their own miles once a week on the portal they
@@ -16,7 +16,7 @@ blocker: The four calls. PR 1 owes one migration push.
 
 # Miles on a contractor's pay stub
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +31,10 @@ This card is one of the *smallest builds that back the most claims*.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
 ## The claim it backs
 
@@ -55,6 +59,7 @@ Drawn to these picks. None is the owner's yet.
 3. **The stub prints one line:** *Miles reported for the company 212 mi. Reported by the contractor on Dec 6. Not part of pay. For your own tax records.*
 4. **No rate and no dollar worth.** A dollar figure on a pay report reads as pay, and the rate changes each January.
 5. **The pay week never waits on it.** With no report, the stub prints *No miles reported*.
+6. **The pay week says who has not reported,** as one line for the controller. It informs and holds nothing.
 
 ## The calls
 
@@ -75,6 +80,36 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - Now the contractor's portal asks once a week, with their trips already counted.
 - The first drawing printed a rate and a dollar worth under the pay. Both are gone, and the line now says it is not part of pay.
 - Added what happens when nobody reports, so the pay week never waits on it.
+
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+The contractor reports where they already read their pay. The controller reads it where the stub is made.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| A contractor | Their portal, under their statements (`the sub's portal link`) | One card a week, with the trips already counted. | **Report 212 miles** |
+| The same person, signed in | My statement (`/my-statement`) | The same card for a contractor who signs in. | **Report** |
+| The controller | People, Pay stubs, a stub (`/people`) | One line on the stub. No rate and no dollar worth. | none |
+| The controller | The pay week (`/people, the pay week's run`) | The run says who has not reported, and holds nothing. | none |
+
+**The new presses, and where each lives.**
+
+- **Report 212 miles**: Miles this week, on the contractor's portal and on My statement. For a contractor.
+- **No miles this week**: the same card. For a contractor.
+
+**Who does not meet it.**
+
+- An assistant. Pay is not theirs to read, so neither is this line.
+- An employee. An employee in a company vehicle reports none.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The map changed little here. It checked that the ask sits where a contractor already reads their pay, by link or signed in.
+- Added one line for the controller on the pay week: who has not reported. It informs and holds nothing.
 
 ## Where it plugs in
 

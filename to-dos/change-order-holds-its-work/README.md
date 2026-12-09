@@ -2,7 +2,7 @@
 name: "A change order holds its work"
 number: 507
 group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · it waits on the change order train of card 491
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · it waits on the change order train of card 491 · mapped by person and read a third time on 2026-12-08
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
@@ -16,7 +16,7 @@ blocker: Card 491's train, which is rebuilding the change order's screens. Then 
 
 # A change order holds its work
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +31,10 @@ This card is one of the eleven claims named there.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
 ## The claim it backs
 
@@ -55,7 +59,8 @@ Drawn to these picks. None is the owner's yet.
 2. **The row counts the days left before the hold stops a crew.** *3 days until it stops the crew.* Age is not what matters.
 3. **Two presses on the row:** **Remind the customer**, and **Let it start**, which asks why and keeps the reason and the name.
 4. **Whose move it is, always:** the customer's when sent, ours when a draft.
-5. **The crew's look-ahead says it in plain words,** and names only the added work: *Waits on the customer's signature for the two added hose bibs. Do not start the added work.* No dollar figure. A hold on two hose bibs does not stop a whole wall.
+5. **The look-ahead says it in plain words,** and names only the added work: *Waits on the customer's signature for the two added hose bibs. Do not start the added work.* No dollar figure. The look-ahead is the trade partner's, on its portal. Our own crew reads the same words on the Job Mode card's one line.
+6. **The customer is told what waits on them.** The change order they are asked to sign reads *This work waits on your signature. It is planned for Mon Dec 14.*
 
 ## The calls
 
@@ -65,6 +70,7 @@ Each has a pick the mock-up is drawn to. The owner answers them before a build s
 2. **Does a draft hold, or only a sent one?** Pick: both. A draft says *not sent yet, our move*.
 3. **Can the office let the work start unsigned?** Pick: yes, with a reason kept, as a move is.
 4. **Does the hold cover the whole bar or only the added work?** Pick: the words say the added work. The bar is hatched so nobody misses it.
+5. **Our own jobs too?** A change order written from the field on one of our jobs has no schedule bar. Pick: yes, as the same words on that job's card, with nothing to hatch.
 
 ## The mock-up, and its second pass
 
@@ -76,6 +82,37 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - The hold said *sent 6 days ago*. Now it counts the days left before the hold stops a crew.
 - **Let it start** is now on the row. Call 3 allowed it, and the first drawing had no press for it.
 - The crew's words name the added work only.
+
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+Four seats read one hold. The office sees the days left. The customer sees what waits on them. The trade and our own crew see what not to start.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| The office and estimators | The change order's row (`/developments/:id, Change orders`) | The row counts the days until the hold stops work, with two presses. | **Remind the customer** |
+| The customer | Their portal, the change order to sign (`the customer's portal link`) | The person whose move it is reads what waits on them, and from when. | **Sign** |
+| A trade partner | Its portal, the look-ahead (`the portal's link`) | The look-ahead that exists says it in plain words, with no dollar figure. | none |
+| Our own crew | The Job Mode card (`/dashboard`) | The same words on the card's one line, for the work we do ourselves. | none |
+| The office | The Schedule window (`/gc, Schedule`) | The hold reads into what holds a bar, as an RFI's does. | none |
+
+**The new presses, and where each lives.**
+
+- **Remind the customer**: the change order's row. For the office.
+- **Let it start**: the same row. For the office, with a reason kept.
+
+**Who does not meet it.**
+
+- A crew, on the money. No seat in the field reads the change order's dollars.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The card told everyone but the person holding the work. The customer's page now says what waits on their signature, and the day it is planned for.
+- The card called the look-ahead the crew's. It is the trade partner's, on its portal. Our own crew reads the same words on the Job Mode card's one line.
+- A new call: a change order written from the field on one of our own jobs has no schedule bar. The map draws the same words on that job's card. Is that wanted?
 
 ## Where it plugs in
 

@@ -2,7 +2,7 @@
 name: "A likely finish"
 number: 505
 group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
 summary: >
   The site promises predictive delay analysis. Today the app says when a job finishes if every bar goes as
   drawn. It does not say how likely that is. This card reads a range for the finish from each trade's record of
@@ -16,7 +16,7 @@ blocker: The three calls. It reads thin until a few GC jobs have finished in the
 
 # A likely finish
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +31,10 @@ This card is one of the eleven claims named there.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
 ## The claim it backs
 
@@ -57,6 +61,8 @@ Drawn to these picks. None is the owner's yet.
 3. **What it read, as three facts,** each with the days it adds: a trade's weeks done as planned, a delivery expected after it is needed, days lost to weather so far.
 4. **Too early is a state.** *Too early for a likely finish. It needs 4 verified weeks, and this job has 1.*
 5. **It is arithmetic over the app's own record, and it says so.** No model, and no number it cannot show its reading for.
+6. **A person's own word is one of the facts.** The superintendent's **My finish date** (punch list #396, built) is read as a fact with its day, beside the three the schedule gives.
+7. **The trade it names is the office's to read.** The line that names the trade with the weakest record is on no portal.
 
 ## The calls
 
@@ -65,6 +71,7 @@ Each has a pick the mock-up is drawn to. The owner answers them before a build s
 1. **How much must it have read before it shows?** Pick: four verified weeks on this job.
 2. **Does the customer see the range?** Pick: no. The Friday report keeps the drawn day until the office changes it.
 3. **Does the range move the chip?** Pick: yes. A range past the contract's day reads Watch.
+4. **Does a superintendent read the range?** Pick: not yet. They read the Job pace card, and their own word joins this reading as a fact.
 
 ## The mock-up, and its second pass
 
@@ -76,6 +83,37 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - Now the card leads with what would bring the finish back and the call that does it.
 - The range is now read against the contract's day in the same sentence.
 - Added the job that is too young, so the owner sees what the card says when it has not read enough.
+
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+The range sits beside the day it argues with, on the project's card and in the schedule's own measures. The trade it names is read by the office alone.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| The office and estimators | GC projects, the project's card (`/gc`) | One sentence under the drawn day, then the one call that would change it. | **Call** |
+| The same people | The Schedule window, its measures (`/gc, Schedule`) | The reading is shown as facts with their days, among the measures that exist. | none |
+| The same people | The board's row (`/gc`) | The chip reads the range. | none |
+| The owner | The Dashboard, My numbers (`/dashboard`) | Card 506's tile is the door for whoever watches several jobs. | none |
+
+**The new presses, and where each lives.**
+
+- **Call**: the project's card, beside what would bring the finish back. For the office and estimators.
+
+**Who does not meet it.**
+
+- The customer. The Friday report keeps the drawn day until the office changes it.
+- A trade partner. A trade never reads that its record is the weakest. That line is the office's.
+- A superintendent. They read the Job pace card, which is hours. Their word joins this reading as a fact.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The app already keeps a person's own word on the finish, **My finish date** (punch list #396). The reading now uses it as one of its facts.
+- The map found four finishes on one job: the drawn day, the pace's day, the superintendent's word and this range. The card now says each by name, in one place.
+- The trade with the weakest record is named to the office alone. It is on no portal.
 
 ## Where it plugs in
 

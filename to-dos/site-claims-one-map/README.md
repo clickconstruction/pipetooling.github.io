@@ -1,0 +1,226 @@
+---
+name: "The site's claims, one map by person"
+number: 510
+group: gated
+status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · nothing built
+summary: >
+  Fifteen cards came from the public site's claims, each drawn alone. Read together, by the person who meets
+  them, seven write on a crew's phone and five would add a line to the office's Needs you card. This card is
+  the map of all fifteen by seat, the pieces they share, what reading the app again corrected, the order that
+  builds each shared piece once, and the questions the owner answers before a build starts.
+next: The owner's answers to the twelve questions, a card at a time or all at once. Each answer is then written into its own card.
+ask: owner · decide · Seven cards write on a crew's phone. The map gives the Job Mode card one line for all of them. Is one line right?
+size: a sitting for the answers · the builds are the fifteen cards' own
+blocker: Nothing for the reading. Every build waits on its own card's calls.
+---
+
+# The site's claims, one map by person
+
+Written 2026-12-08, hand-off run 29. The page beside this file is [`mockup.html`](mockup.html). Each of the fifteen cards has its own map, `map.html`, beside it. Every name, place and figure in them is made up.
+
+## The ask
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
+
+The fifteen are punch list #492 to #500 and #502 to #507. Each now has a section *The map, by person* and a section *The third pass*. This card is the pass over all of them at once.
+
+## What reading the app again corrected
+
+The maps were drawn from the app's guides, its route lists and its access rules. Seven things the cards said about today were wrong or too wide. Each card is corrected in its own words.
+
+| Card | What the app already does | What changed in the card |
+|---|---|---|
+| #498 | A crew already reads its job's notes. | The card hid old notes from a crew behind a new rule. That would have taken away what crews read today. The rule is gone, and the card is a switch, a section and a tab. |
+| #496 | An opened photo already says who, when, its stage and where. | The card said none of it was drawn. What is missing is narrower: whether the time is the camera's own, and the place measured against the job. |
+| #493 | Messages already reads how fast a message is answered. | The card said nothing measured a wait. It now adds the three kinds Messages does not hold, and reads messages through the kernel that exists. |
+| #504 | People, Hours already draws the place of every clock press. | The card put the reading on a map somebody must open. It now sits on the row where the hours are approved. |
+| #503 | A part already has Ask for more. | The card drew a new purchase order press. Running low now uses the press that exists, with the count filled in. |
+| #495 | A superintendent cannot open GC projects today. | The card drew them on that page. The door now opens the page as the code plans, and the ask also comes to the phone. |
+| #494 · #507 | On a GC project the look-ahead is a trade partner's, on its portal. | Both cards called it the crew's. Our crew and a trade partner are now two seats, each told on the screen it has. |
+
+## Is this the best we can do
+
+Read one at a time, each card adds its own section, its own list and its own push. Read by person, that is four new sections on a crew's Job Mode card, above the day's own list. The pass changed four things across the cards.
+
+- **One thread, one receipt** (#494, #497, #498, #502, #503). A change, a marked photo, a told note, an arrival and *tell the office* are each a line of the job's own thread, with *told · seen*. No card adds a list of its own.
+- **One line on the Job Mode card** (#494, #502, #503, #507). *On this job now* sits under the job's name. It opens a short sheet with a row for each thing true of the job today, and each row has its press.
+- **The job's people** (#494, #498, #502). One kernel says who is on a job and why. Our crew is told by the app. A trade partner is told by Tell the trades and its portal.
+- **The question's wait** (#493, #499, #506). One kernel over the reading Messages already makes.
+- **The photo's facts** (#496, #497, #502). One kernel for a photo's time, where the time came from, and its place against the job.
+
+**What may reach a person, and how.**
+
+- **Pushes a phone.** A change to the person's own day (494). A tag, a reply and an answer to their own question, as today.
+- **Counts, and does not push.** A note told to the job (498). A load arriving (502). A part running low (503). Work held by a change order (507).
+- **Joins the office's Needs you card.** Only a thing with a clock: an ask from the site that waits (499), a load that needs a call (502), a change order about to stop a crew (507).
+- **Stays off Needs you.** A part running low: it is a tile on Tally and a row on Materials. A press away from the job: it is on the hours being approved. A number: it is a tile.
+
+## By person
+
+### A helper or a sub on the job
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #494 | The Job Mode card (`/dashboard`) | One line under the job's name. It is the same line cards 502, 503 and 507 write on. | **Open** |
+| #494 | The job's window, What's happening (`Job details`) | A change is a line of the job's own thread, held at the top until the person presses. | **I saw it** |
+| #496 | Add a photo, under the new tile (`Photo, on the Job Mode card`) | The taker is told at the shot, while a second shot is still possible. | **Take it again** |
+| #497 | Add a photo, under the new tile (`Photo, on the Job Mode card`) | Mark it sits beside Keep this spot on the job, the press already there. | **Mark it** |
+| #497 | The photo, full screen (`after Mark it`) | Three presses, and the drawing. | **Keep it** |
+| #498 | Job Mode, the Inbox tab (`/job-mode/inbox`) | A third section on the Inbox: every job the person is on, with what is new. | none |
+| #498 | The job's window, the note box (`Note, on the window's bar`) | One switch on the note box that exists. On, the job's people are told. | **Tell the job** |
+| #502 | Tally, On site (`/tally`) | Nothing new here. The load waits in Unsorted, where a delivery is put away today. | none |
+| #502 | The Job Mode card (`/dashboard`) | The card's one line names the load. The press is on it. | **It's here** |
+| #502 | The arrival sheet (`after It's here`) | Two answers and the ticket's photo. The time and the place are kept by the press. | **All of it is here** |
+| #503 | Tally, On site (`/tally`) | A helper cannot file a parts request today. The press tells the office on the job's thread. | **Tell the office** |
+| #503 | The Job Mode card (`/dashboard`) | The card's one line says it before the box is empty. | **Open** |
+| #504 | My logbook (`/my-logbook`) | A person reads every place the app keeps about them. | none |
+| #504 | The clock-in sheet (`Clock In`) | A press away from the job asks one question. The answer rides with the press. | **At the supply house** |
+| #506 | The Job Mode card's squares (`/dashboard`) | Nothing new. The squares are a crew's numbers already. | none |
+| #507 | The Job Mode card (`/dashboard`) | The same words on the card's one line, for the work we do ourselves. | none |
+
+### The job's superintendent
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #495 | Job Mode, the Job pace card (`/dashboard`) | The card that already reads the superintendent's project asks for the day's log. | **Write today's log** |
+| #495 | The Projects board (`/projects-board`) | On a computer the same ask sits on the project's card, the board a superintendent can open. | **Catch up** |
+| #495 | The clock-out review (`Clock out`) | The log is asked at clock-out, when the day is over and still fresh. | **Save the log** |
+
+### The office
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #493 | Messages, The last 7 days (`/messages`) | The tile that exists opens its own thirteen weeks. The Bridge reads messages through this tile's kernel, so the two never disagree. | **Show** |
+| #493 | The Dashboard, My numbers (`/dashboard`) | Card 506's tile is this reading's door for one person. | none |
+| #494 | Schedule and Dispatch, after a block moves (`/schedule-dispatch`) | The move says who it told. Only a person whose own day changed is told. | none |
+| #494 | The change order's own page (`/developments/:id, Change orders`) | One line that says who was told and who has seen it, with the call beside the one name it missed. | **Call Dana** |
+| #495 | GC projects, the project's card (`/gc`) | The press a dev alone had opens to the office. A press still closed says who has it and when it opens. | **Open** |
+| #496 | An opened photo (`the job's window, Photos`) | One sentence of proof under the lines that exist. | none |
+| #496 | Documents, Photos (`/documents?tab=photos`) | The list can show the weak ones alone, before a report is sent. | **No time of its own** |
+| #497 | An opened photo (`the job's window, Photos`) | The office can mark a tech's photo from the opened photo. | **Mark it** |
+| #497 | The job's thread (`the job's window, Notes and reports`) | The marked copy is a line of the job's thread, where the person who asked is already reading. | **See it as taken** |
+| #498 | Messages, a Team tab (`/messages?kind=team`) | One tab that sorts the job threads. By crew only groups them. | **Team** |
+| #498 | The job's window, Activity (`/jobs?tab=stages`) | The same switch, off unless pressed, and the line that says who has seen it. | **Tell the job** |
+| #499 | GC projects, Trade partners (`/gc`) | A whole application waits where a new company already waits, with its mark. | **Approve** |
+| #499 | Messages, the New list (`/messages`) | The ask is a row of the list that already sorts what came in. One press answers it, and the week's strip counts the wait. | **Answer** |
+| #502 | GC projects, the Schedule window's wait (`/gc`) | The wait that exists reads the arrival, and frees the work it held. | none |
+| #502 | Materials, a Deliveries tab (`/materials?tab=deliveries`) | A tab beside Purchase Orders, with the late load that holds tomorrow's work first. | **Call the rep** |
+| #503 | Tally, On site (`/tally`) | A fourth tile and a section above By part. The press is Ask for more, which exists, with the count worked out. | **Ask for 40 more** |
+| #503 | The job's Parts tab, and Purchase Orders (`/jobs?tab=parts`) | The request and its draft order land where Ask for more lands them today. | none |
+| #504 | People, Hours, Time and location (`/people`) | The amber line sits on the row being approved, with what the person said. | **Call** |
+| #504 | The Dashboard, Currently In, Map (`/dashboard`) | The pin's number is true, and the map says its own rule. | none |
+| #506 | The Change sheet (`Change, on the section`) | A list that reads the same doors the pages do. | **Add** |
+| #506 | The full Dashboard (`/dashboard`) | The section under Needs you, and its chip on the section bar. | **Change** |
+| #507 | The Schedule window (`/gc, Schedule`) | The hold reads into what holds a bar, as an RFI's does. | none |
+| #507 | The change order's row (`/developments/:id, Change orders`) | The row counts the days until the hold stops work, with two presses. | **Remind the customer** |
+
+### An estimator
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #493 | GC projects, a project's RFIs (`/gc`) | The list says how long an answer has been taking, where the answer is chased. It opens with Building's door, card 495. | none |
+| #499 | Prospects, Jobs, Identify (`/prospects`) | The same ask counts in the funnel, so the funnel is true. | **Open** |
+| #505 | GC projects, the project's card (`/gc`) | One sentence under the drawn day, then the one call that would change it. | **Call** |
+| #505 | The Schedule window, its measures (`/gc, Schedule`) | The reading is shown as facts with their days, among the measures that exist. | none |
+| #505 | The board's row (`/gc`) | The chip reads the range. | none |
+
+### The controller
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #500 | People, Pay stubs, a stub (`/people`) | One line on the stub. No rate and no dollar worth. | none |
+| #500 | The pay week (`/people, the pay week's run`) | The run says who has not reported, and holds nothing. | none |
+
+### The owner
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #492 | The site's repository (`claims file, one row a claim`) | One file lists every claim, its state and the card that makes it true. The page is built from it. | none |
+| #493 | The Bridge, under What to do now (`/bridge`) | One card: what waits now and whose move it is, then each kind against the three months before. | **Open them** |
+| #505 | The Dashboard, My numbers (`/dashboard`) | Card 506's tile is the door for whoever watches several jobs. | none |
+| #506 | The short Dashboard (`/dashboard`) | Three tiles under Waiting on you. | **Change** |
+
+### The customer, by their link
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #496 | A printed report, and their portal (`the report's PDF`) | The same sentence prints, without who took it. | none |
+| #507 | Their portal, the change order to sign (`the customer's portal link`) | The person whose move it is reads what waits on them, and from when. | **Sign** |
+
+### A trade partner, by its link
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #494 | Its portal, a project's look-ahead (`the portal's link`) | Tell the trades, which exists, also sends a signed change order and an answered question. The portal holds it until the company presses. | **We saw it** |
+| #507 | Its portal, the look-ahead (`the portal's link`) | The look-ahead that exists says it in plain words, with no dollar figure. | none |
+
+### A contractor, by their link
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #500 | My statement (`/my-statement`) | The same card for a contractor who signs in. | **Report** |
+| #500 | Their portal, under their statements (`the sub's portal link`) | One card a week, with the trips already counted. | **Report 212 miles** |
+
+### A visitor to the public site
+
+| Card | The screen | What is new there | Their press |
+|---|---|---|---|
+| #492 | A guide's public page (`clicktooling.com/g/<slug>/`) | The page a line opens exists today for every guide. It gains a way back. | **Back to what the tools do** |
+| #492 | The site's Tools page (`clickconstruction.com/tools`) | Each true line is a link to its guide. A line a card is still building is off the page. | **Read how** |
+| #499 | The site's Vendors page, then its portal (`the trade partner's portal link`) | Four boxes in public. The papers go on the portal the company will keep using. | **Add it** |
+| #499 | The site's contact form (`clickconstruction.com/contact`) | The form posts to the app, and says a person has it. | **Send** |
+
+## The order that builds each shared piece once
+
+| | Cards | Why here |
+|---|---|---|
+| 1 | 494, through its receipt | It builds the job's people, the sender, the receipt and the Job Mode card's one line. Four cards stand on it. |
+| 2 | 498 · 502 · 503 · 507's words | Each adds its row to the line and its line to the thread. 507's hold waits on card 491. |
+| 3 | 496, then 497 | The photo's facts, then the marked copy that keeps them. |
+| 4 | 493, then 499 and 506 | The wait's kernel, then the two cards that read it. |
+| 5 | 495, then 505 | Building's door is the owner's call. The likely finish reads the superintendent's word once they are in. |
+| 6 | 500 and 504 | Each stands alone. 504 has the one question for the owner that is about people, not screens. |
+| 7 | 492 | A row at a time, as each card ships and moves its own line to true. |
+
+## The questions
+
+Twelve came out of this pass. Each has the pick the maps are drawn to. An answer is written into its own card, and that card's *next* then names its first PR.
+
+| | Card | The question | The pick |
+|---|---|---|---|
+| 1 | Every card | Seven cards write on a crew's phone. Is one line on the Job Mode card, *On this job now*, right for all of them? | Yes, one line that opens a short sheet. |
+| 2 | Every card | What may push a crew's phone? | Only a change to that person's own day, a tag, and an answer to their own question. The rest counts and does not push. |
+| 3 | Every card | What may join the office's Needs you card? | Only a thing with a clock running: a site ask, a load that needs a call, a change order about to stop a crew. |
+| 4 | #498 | A crew already reads its job's notes. Do you want a kind of note a crew cannot read? | No new kind now. If wanted, it is one more kind of line, in its own PR. |
+| 5 | #504 | A person who clocks in away from the job is asked where they are, in one tap. Is that wanted? | Yes. The press is never refused, and the line arrives explained. |
+| 6 | #495 | Is Building built enough to open the daily log to a job's superintendent and the office? And is the phone's ask wanted in week one? | Only you can say the first. The second: yes. |
+| 7 | #502 | Does *All of it is here* land a purchase order's lines in Unsorted without the office? | Yes on a purchase order of ours. On anything else the office lands it. |
+| 8 | #507 | Does a change order written from the field on one of our own jobs hold its work too? | Yes, as words on that job's card. There is no bar to hatch. |
+| 9 | #499 | Does a visitor's ask land on Messages, where the office answers, and not in Prospects alone? | Yes, on the New list. Prospects counts it. |
+| 10 | #493 | Who reads how long people waited: the owner alone, or the office too? | Both. The owner on the Bridge, the office where it answers. |
+| 11 | #503 | May a helper or a sub file a parts request, or do they tell the office? | They tell the office, in one press. |
+| 12 | #492 | Who words the lines the site must reword, such as the integrations? | You do. The card holds the app's true words to start from. |
+
+**The question each card leads with.** The rest of a card's calls are in the card.
+
+| Card | Its question |
+|---|---|
+| #492 | The Tools page is drawn with unbuilt lines taken off until their cards ship. Is that the page you want? |
+| #493 | The Bridge card reads four kinds of question, each against the three months before. Are those the right four? |
+| #494 | A change pushes to the job's team and whoever is scheduled on it this week. Are those the right people? |
+| #495 | Is Building built enough to open the daily log to a job's superintendent and the office? |
+| #496 | A photo that carried no time of its own says so on a printed report. Is that right, or is it left off? |
+| #497 | Drawing is offered once, right after the shot, with Skip. Is that the right moment, or should it wait behind the photo? |
+| #498 | A note tells the job's people only when Tell the job is on, and it starts on for a note from the field. Is that the rule? |
+| #499 | A vendor gives a license, an insurance certificate and two references before the office sees them. Is that the list? |
+| #500 | The stub prints miles as a record with no rate and no dollar worth. Is that right for your contractors? |
+| #502 | The supplier's truck is not followed on a map, and the site's line says arrival, not GPS. Is that the claim you want? |
+| #503 | A part is low when under a week is left at the last two weeks' pace. Is a week the right mark? |
+| #504 | A place is kept only when a person presses, and nobody is followed between presses. Is that the line? |
+| #505 | The likely finish stays off the customer's Friday report until the office changes the day. Is that right? |
+| #506 | My numbers is a fixed list of about twelve readings, not a builder. Is a fixed list enough to call it custom? |
+| #507 | The office can let held work start unsigned, with a reason kept. Is that allowed, and who may press it? |
+
+## How this card closes
+
+It is a reading, not a build. It closes when the twelve answers are written into the cards, or when the owner says the cards stand as drawn. The file is then deleted in that PR.

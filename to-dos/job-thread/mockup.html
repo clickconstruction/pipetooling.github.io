@@ -123,73 +123,80 @@
   .site a.proof { color:#0d6efd; text-decoration:underline; } .site .held { color:#9ca3af; }
   .site .held small { color:#6b7280; }
   h2.sec.pass { margin-top:26px; }
+  figure.mid { width:440px; }
+  table.t { border-collapse:collapse; font-size:13.5px; max-width:900px; margin:8px 0 0; }
+  table.t th, table.t td { border:1px solid #cfd4db; padding:5px 9px; text-align:left; vertical-align:top; background:#fff; }
+  table.t th { background:#f3f4f6; font-size:12.5px; }
+  .tabs span.new { margin:4px 2px; padding:3px 6px; color:var(--link); font-weight:700; }
+  .tabs.dock { border-top:1px solid var(--border); border-bottom:0; justify-content:space-around; }
+  figcaption code { font-size:11.5px; color:#6b7280; font-weight:400; }
+  .seat { display:block; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:#1d4ed8; }
 </style>
 </head>
 <body>
 <h1>A job's notes as the team's thread</h1>
-<p class="lead">The site promises instant messaging with team categorization. Today a job note reaches a teammate only when it tags them. The rest of the crew on that job never sees it.</p>
-<p class="lead small">Punch list #498. <span class="key">dashed blue</span> marks what is new. Every name, place and figure here is made up. <b>Today</b> is drawn from the app's own guides and code, not from a screenshot.</p>
+<p class="lead">The site promises instant messaging with team categorization. A crew on a job already reads and writes its notes. But a note reaches a person only when it tags them, and nobody has one place to read every job they are on.</p>
+<p class="lead small">Punch list #498. <span class="key">dashed blue</span> marks what is new. Every name, place and figure here is made up. <b>Today</b> is drawn from the app's own guides and code, not from a screenshot. Where each piece lives, by person, is <a href="map.html">the map</a>.</p>
 <div class="strip">
 <figure>
-<figcaption>Today <span>A job's activity and notes</span></figcaption>
+<figcaption>Today <span>A helper's phone, the job's window</span></figcaption>
 <div class="app phone">
   <div class="bar"><b>Cedar Hollow Lofts</b></div>
-  <div class="tabs"><span>Edit</span><span class="on">Activity</span><span>Documents</span></div>
   <div class="pad">
-    <div class="msg"><span class="who">Priya Nand · office · 9:12 am</span>Did the check for the change order come in yet? <span class="chip blue">@Dana Whitlock</span><br><span class="small muted">waiting on Dana</span></div>
+    <div class="sect"><h4>Notes and reports</h4><div class="body">
+    <div class="msg"><span class="who">Priya Nand · office · 9:12 am</span>Inspector comes at 2 pm. <span class="chip blue">@Dana Whitlock</span><br><span class="small muted">waiting on Dana</span></div>
     <div class="msg"><span class="who">Marco Ellison · field · 10:30 am</span>Gate code changed. Ask the super for the new one.</div>
     <div class="in ghost">Add a note…</div>
-  </div>
-</div>
-<ul class="miss"><li>Marco's note reaches nobody. It waits for someone to open this job.</li><li>There is no one place to read every job you are on.</li></ul>
-</figure>
-<figure>
-<figcaption>After <span>The same notes. A note says who it is for.</span></figcaption>
-<div class="app phone">
-  <div class="bar"><b>Cedar Hollow Lofts</b></div>
-  <div class="tabs"><span>Edit</span><span class="on">Activity</span><span>Documents</span></div>
-  <div class="pad">
-    <div class="msg"><span class="who">Priya Nand · office · 9:12 am <span class="chip grey new">the office</span></span>Did the check for the change order come in yet? <span class="chip blue">@Dana Whitlock</span><br><span class="small muted">waiting on Dana</span></div>
-    <div class="msg"><span class="who">Marco Ellison · field · 10:30 am <span class="chip blue new">the job</span></span>Gate code changed. Ask the super for the new one.<br><span class="small muted new">told 5 on this job · seen by 3</span></div>
-    <div class="msg me"><span class="who">You · 10:34 am <span class="chip blue">the job</span></span>Got it. I have the new code.</div>
-    <div class="sect new" style="margin-top:8px"><div class="body">
-      <div class="in ghost" style="margin-bottom:8px">Tell the job…</div>
-      <span class="press go small">To the job · 5</span> <span class="press small">To the office</span>
     </div></div>
   </div>
+  <div class="tabs dock"><span>Arrived</span><span>Leave report</span><span>Note</span></div>
 </div>
-<ul class="gain"><li>A note to the job goes to everyone on it. A note to the office stays in the office.</li><li>Every note written before today stays with the office. Nothing old is shown to a crew.</li><li>A tag still asks one person to answer.</li></ul>
+<ul class="miss"><li>The crew on this job can read both notes. Only Dana is told of the first, and nobody is told of Marco's.</li><li>Marco's note waits for someone to open this job.</li><li>There is no one place to read every job you are on.</li></ul>
 </figure>
 <figure>
-<figcaption>After <span>Your jobs, in one list</span></figcaption>
+<figcaption>After <span>The note box, with one switch</span></figcaption>
 <div class="app phone">
-  <div class="bar"><b>Messages</b></div>
-  <div class="tabs"><span>Customers</span><span class="on new">Team</span><span>My email</span></div>
+  <div class="bar"><b>Note</b> <span class="where">Cedar Hollow Lofts</span></div>
   <div class="pad">
-    <div style="margin-bottom:8px"><span class="chip blue">My jobs</span><span class="chip grey">By crew</span><span class="chip grey">Every job</span></div>
-    <div class="sect new">
+    <div class="in" style="min-height:64px">Gate code changed. Ask the super for the new one.</div>
+    <div class="sect new" style="margin-top:8px"><div class="row"><span class="grow"><b>Tell the job</b><span class="sub">5 people on it this week</span></span><span class="chip green">on</span></div></div>
+    <div style="margin-top:8px"><span class="press go">Save</span></div>
+    <div class="msg" style="margin-top:12px"><span class="who">Marco Ellison · field · 10:30 am</span>Gate code changed. Ask the super for the new one.<br><span class="small muted new">told 5 on this job · seen by 3</span></div>
+  </div>
+</div>
+<ul class="gain"><li>One switch on the note box that exists. It starts on for a note from the field, and off for a note from the office.</li><li>The note says who has seen it.</li><li>Nothing changes about who may read a note.</li></ul>
+</figure>
+<figure>
+<figcaption>After <span>The phone's Inbox, every job you are on</span></figcaption>
+<div class="app phone">
+  <div class="bar"><b>Inbox</b></div>
+  <div class="pad">
+    <div class="sect"><h4>My Inbox <small>1 due today</small></h4></div>
+    <div class="sect"><h4>My requests <small>1 waiting on Dispatch</small></h4></div>
+    <div class="sect new"><h4>My jobs</h4>
     <div class="row"><span class="grow"><b>Cedar Hollow Lofts</b><span class="sub">Marco: Gate code changed. Ask the super…</span></span><span class="chip amber">2 new</span></div>
     <div class="row"><span class="grow"><b>412 Larkspur Ln</b><span class="sub">Dana: Water heater is on the truck</span></span><span class="muted small">8:05 am</span></div>
-    <div class="row"><span class="grow"><b>88 Tamarack Ct</b> <span class="chip grey">quiet</span><span class="sub">Priya: Friday is a half day</span></span><span class="muted small">Mon</span></div>
-  </div></div>
+    </div>
+  </div>
+  <div class="tabs dock"><span>Dashboard</span><span>Schedule</span><span class="on">Inbox</span><span>Customers</span></div>
 </div>
-<ul class="gain"><li>Sorted by job, and grouped by crew on a press.</li><li>A person can quiet a job they are done with.</li></ul>
+<ul class="gain"><li>A third section on the tab a crew already opens.</li><li>The office gets the same list as a Team tab on Messages, sorted by job, by crew or every job.</li></ul>
 </figure>
 </div>
 
 <h2 class="sec">The calls</h2>
 <ol class="calls">
-<li><b>A new thread, or job notes become it?</b> Pick: job notes become it. Nothing is written twice.</li>
-<li><b>Who does a new note go to when nobody picks?</b> Pick: the job for a note from the field, the office for a note from the office.</li>
-<li><b>What does a crew see of old notes?</b> Pick: nothing written before the day this ships.</li>
-<li><b>Does a note to the job push?</b> Pick: yes, to people on the job this week. Others see a count.</li>
+<li><b>Does Tell the job start on or off?</b> Pick: on for a note from the field, off for a note from the office.</li>
+<li><b>Does a told note push, or only count?</b> Pick: it counts on the Inbox. A push is kept for a tag, or for a change to the reader's own day.</li>
+<li><b>Does the office need a note a crew cannot read?</b> Pick: no new kind now. If it is wanted, it is one more kind of line, in its own PR.</li>
+<li><b>Who gets the Team tab?</b> Pick: the office and estimators, who have Messages. A crew's list is My jobs.</li>
 </ol>
-<h2 class="sec pass">The second pass</h2>
+<h2 class="sec pass">The second pass, and the third that corrected it</h2>
 <ul class="pass">
-<li>The first drawing sent every note to everyone on the job. Its own example was a note about a customer's check, which would have gone to the crew's phones.</li>
-<li>Now a note says who it is for: the job, or the office. The office's default is the office.</li>
-<li>Added the rule that nothing written before ships is ever shown to a crew. Years of office notes were written as private.</li>
-<li>The first drawing gave a crew a thread with no job, which is a second kind of thread to build and to explain. Now <b>By crew</b> only groups the job threads, and a person can quiet one.</li>
+<li>The second drawing gave a note an audience, the job or the office, and hid every note written before it shipped from a crew.</li>
+<li>The third pass read the app's own rule. Since v2.5526 a helper or a sub on a job reads and posts its notes. The audience would have taken that away.</li>
+<li>So the audience is gone, and no note changes who may read it. This is the third drawing: one switch, one section on the Inbox, one tab.</li>
+<li><b>By crew</b> still only groups the job threads, and a person can quiet a job.</li>
 </ul>
 </body>
 </html>
