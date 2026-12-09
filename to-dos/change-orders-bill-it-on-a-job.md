@@ -11,9 +11,9 @@ size: M as a train of two (S · S)
 ver: —
 mockup: not required — the card on the Bill tab draws PR 8's row as Bids and the Development page do, and the second PR changes no screen
 group: ready
-status: written 2026-12-09 from what card #491's train left · PR 1 not started · PR 2 started on the pushed branch `claude/co-491-pr7-types` (one commit, no PR), which needs a rebase on `main`
-next: PR 1, *Billed* and **Bill it** on the job window's Change orders card. It is client only and owes nothing on prod. Then PR 2, the job window's read by `estimates.contract_job_id`, which owes a `dev-mcp` deploy and needs the owner's yes for that deploy in the run that ships it.
-blocker: Nothing for PR 1. PR 2's `dev-mcp` deploy needs a yes in its own run.
+status: written 2026-12-09 from what card #491's train left · PR 1 built the same day (v2.9584), not yet walked on the live site · PR 2 started on the pushed branch `claude/co-491-pr7-types` (one commit, no PR), which needs a rebase on `main`
+next: PR 2, the job window's read by `estimates.contract_job_id`, which owes a `dev-mcp` deploy and needs the owner's yes for that deploy in the run that ships it. Then the walk of PR 1 on a ZZ Test job, steps 1 to 4 of *How to verify*.
+blocker: PR 2's `dev-mcp` deploy needs a yes in its own run.
 ---
 
 # Change orders: Bill it on the job window, and one read by the job's own column
@@ -37,7 +37,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 
 | # | What | Owes on prod |
 |---|---|---|
-| 1 | **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill | nothing |
+| 1 | **Built, v2.9584.** **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill. What it decided is in `docs/recent-features/v2.9584.md` | a `dev-mcp` deploy, since the kernel is copied to the edge. The dev seat's answer does not change |
 | 2 | **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows | a `dev-mcp` deploy |
 
 ### PR 1, Billed and Bill it on the job window

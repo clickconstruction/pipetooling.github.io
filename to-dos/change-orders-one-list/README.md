@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page too (v2.9579). What it leaves for the job window is card #511 (`to-dos/change-orders-bill-it-on-a-job.md`): *Billed* and **Bill it** on the Bill tab's card, and the job's read by the typed column. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed, and the three notes under *What the live walk asked* wait for a call.
+next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page (v2.9579) and on the job window's Bill tab (v2.9584, card #511). What card #511 (`to-dos/change-orders-bill-it-on-a-job.md`) still holds is the job's read by the typed column. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed, and the three notes under *What the live walk asked* wait for a call.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -179,7 +179,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | 1 | **Built, v2.9544.** The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
 | 2 | **Built, v2.9546.** **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
 | 3 | **Built, v2.9550 and v2.9558.** **Tie the ends:** **Put on job** with the bid's job picked and **Put it on a bid**, and the Estimates list's *For* column in its own small PR | nothing |
-| 4 | **Built, v2.9551.** **The job window:** on the Bill tab, the money line above Specific Work and the card *Change orders on this job* under it. A job's rows are read three ways until PR 7. What it leaves is in `docs/recent-features/v2.9551.md` | nothing |
+| 4 | **Built, v2.9551.** **The job window:** on the Bill tab, the money line above Specific Work and the card *Change orders on this job* under it. A job's rows are read three ways until PR 7. What it leaves is in `docs/recent-features/v2.9551.md`. Since v2.9584 the card reads each row's bill, with **Bill it** and the door to the bill on the tab itself (card #511) | nothing |
 | 5 | **Built, v2.9549 and v2.9579.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed. Since PR 8 a row on a job says where its money stands, **Bill it** opens the job's Bill tab from the site, and the amber line reads *Signed, not billed yet* | nothing |
 | 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line is PR 6b, built, v2.9569. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
