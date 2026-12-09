@@ -2,7 +2,7 @@
 title: change our contract with the customer on a GC job
 category: Bids & Estimating
 roles: dev, master_technician, controller
-keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email
+keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job
 where: /gc
 order: 98
 ---
@@ -52,11 +52,15 @@ With the tick off, copy the words the window shows. Send them from your own emai
 
 A signed change order adds its price and its days. Pick how much of its work is done. Its line on the bill follows that.
 
+A signed change order also tells our own crew. The app tells the people on the job this project bills. Your notice says how many, such as *Told 3 on the job.* A project that bills no job of ours tells nobody. Read [see what changed on my job](/help/see-what-changed-on-my-job) for what the crew sees.
+
 ## When the customer answers in their portal
 
 A change order waiting on the customer shows on their page for the job. It is their move on Home, with what it adds and its days. They sign it or decline it on the Papers tab. A decline can say why in one line, or say nothing.
 
 The answer shows here right away. The chip says {{chip:green|signed Oct 7 in their portal}} or {{chip:red|declined Oct 7 in their portal}}. A reason they gave shows beside a decline.
+
+A signature in their portal tells our crew the same way. Nobody at the office has to press anything.
 
 ## When a trade partner asks for a change
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doorAskOf, doorRoleMay, tellOfChangeOrderOnJob } from '../../../supabase/functions/_shared/jobChangeDoor'
+import { doorAskOf, doorRoleMay, gcChangeOrderSignedFacts, rfiAnsweredFacts, tellOfChange, tellOfChangeOrderOnJob, tellOfGcChangeOrderSigned, tellOfRfiAnswered } from '../../../supabase/functions/_shared/jobChangeDoor'
 
 /**
  * The door a press of our own tells a job's people through (punch list #494, PR 3), run over canned tables.
@@ -9,12 +9,14 @@ import { doorAskOf, doorRoleMay, tellOfChangeOrderOnJob } from '../../../supabas
 const NOW = new Date(Date.UTC(2026, 11, 8, 20, 13))
 const JOB = 'job-1'
 const CO = '11111111-1111-4111-8111-111111111111'
+const GC_CO = '22222222-2222-4222-8222-222222222222'
+const RFI = '33333333-3333-4333-8333-333333333333'
 
 type Row = Record<string, unknown>
 type Tables = Record<string, Row[] | { error: { message: string } }>
 type ReadError = { message: string } | null
 interface Query {
-  select(): Query
+  select(cols?: string): Query
   eq(col: string, v: unknown): Query
   in(col: string, vs: unknown[]): Query
   gte(col: string, v: string): Query
@@ -44,6 +46,20 @@ function tables(over: Tables = {}): Tables {
     user_push_hours: [],
     job_change_receipts: [],
     estimates: [{ id: CO, doc_kind: 'change_order', status: 'customer_accepted', job_ledger_id: JOB, title: 'Add two hose bibs at the east wall', change_order_fields: null }],
+    gc_projects: [
+      { project_id: 'proj-1', billing_job_id: JOB },
+      { project_id: 'proj-2', billing_job_id: null },
+    ],
+    gc_change_orders: [{ id: GC_CO, project_id: 'proj-1', status: 'signed', description: 'Add a roof drain at grid C4\nPer the owner’s walk', schedule_words: '', days: 2, answered_how: 'office' }],
+    gc_rfis: [{ id: RFI, project_id: 'proj-1', number: 7, answer_text: 'Use the 3-inch sleeve.', answered_on: '2026-12-08', recorded_by: 'u-lee' }],
+    gc_rfi_holds: [
+      { rfi_id: RFI, scope_item_id: 'item-2' },
+      { rfi_id: RFI, scope_item_id: 'item-1' },
+    ],
+    gc_scope_items: [
+      { id: 'item-1', label: 'Underground rough', position: 1 },
+      { id: 'item-2', label: 'Sleeves at the slab', position: 2 },
+    ],
     ...over,
   }
 }
@@ -54,13 +70,21 @@ function fakeAdmin(source: Tables) {
   const from = (table: string) => {
     const t = source[table]
     let rows: Row[] = Array.isArray(t) ? [...t] : []
-    const error: ReadError = Array.isArray(t) || !t ? null : t.error
+    let unknownColumn: ReadError = null
+    const tableError: ReadError = Array.isArray(t) || !t ? null : t.error
+    const err = (): ReadError => tableError ?? unknownColumn
     const keep = (test: (r: Row) => boolean): Query => {
       rows = rows.filter(test)
       return q
     }
     const q: Query = {
-      select: () => q,
+      // A column the table does not hold is refused, as PostgREST refuses it: `gc_projects` has no `id`.
+      select: (cols) => {
+        const first = Array.isArray(t) ? t[0] : undefined
+        const missing = first && typeof cols === 'string' ? cols.split(',').map((c) => c.trim()).find((c) => c && c !== '*' && !(c in first)) : undefined
+        if (missing) unknownColumn = { message: `column ${table}.${missing} does not exist` }
+        return q
+      },
       eq: (col, v) => keep((r) => r[col] === v),
       in: (col, vs) => keep((r) => vs.includes(r[col])),
       gte: (col, v) => keep((r) => String(r[col]) >= v),
@@ -70,14 +94,15 @@ function fakeAdmin(source: Tables) {
         rows = rows.slice(0, n)
         return q
       },
-      maybeSingle: async () => ({ data: error ? null : (rows[0] ?? null), error }),
+      maybeSingle: async () => ({ data: err() ? null : (rows[0] ?? null), error: err() }),
       insert: async () => ({ error: null }),
       upsert: async (toUpsert) => {
+        const error = err()
         if (error) return { error }
         upserted.push({ table, rows: toUpsert })
         return { error: null }
       },
-      then: (resolve) => Promise.resolve({ data: error ? null : rows, error }).then(resolve),
+      then: (resolve) => Promise.resolve({ data: err() ? null : rows, error: err() }).then(resolve),
     }
     return q
   }
@@ -87,11 +112,14 @@ function fakeAdmin(source: Tables) {
 
 function fakeSender() {
   const sent: string[] = []
-  const sendTo = async (userId: string) => {
+  const words: Array<{ userId: string; title: string; body: string }> = []
+  const sendTo = async (userId: string, payload: string) => {
     sent.push(userId)
+    const p = JSON.parse(payload) as { title: string; body: string }
+    words.push({ userId, title: p.title, body: p.body })
     return 1
   }
-  return { sendTo, sent }
+  return { sendTo, sent, words }
 }
 
 const quiet = () => undefined
@@ -111,9 +139,16 @@ describe('doorAskOf', () => {
 })
 
 describe('doorRoleMay', () => {
-  it('lets the office and the estimators tell of a change order, and nobody else', () => {
-    expect(['dev', 'master_technician', 'assistant', 'controller', 'estimator'].map((r) => doorRoleMay(r, 'change_order_signed'))).toEqual([true, true, true, true, true])
-    expect(['helpers', 'subcontractor', 'primary', 'superintendent', null, undefined].map((r) => doorRoleMay(r, 'change_order_signed'))).toEqual([false, false, false, false, false, false])
+  it('lets the office and the estimators tell of each kind, and nobody else', () => {
+    for (const kind of ['change_order_signed', 'gc_change_order_signed', 'rfi_answered'] as const) {
+      expect(['dev', 'master_technician', 'assistant', 'controller', 'estimator'].map((r) => doorRoleMay(r, kind))).toEqual([true, true, true, true, true])
+      expect(['helpers', 'subcontractor', 'primary', 'superintendent', null, undefined].map((r) => doorRoleMay(r, kind))).toEqual([false, false, false, false, false, false])
+    }
+  })
+
+  it('takes the two GC desk kinds as asks', () => {
+    expect(doorAskOf({ kind: 'gc_change_order_signed', id: GC_CO })).toEqual({ kind: 'gc_change_order_signed', id: GC_CO })
+    expect(doorAskOf({ kind: 'rfi_answered', id: RFI })).toEqual({ kind: 'rfi_answered', id: RFI })
   })
 })
 
@@ -173,5 +208,118 @@ describe('tellOfChangeOrderOnJob', () => {
     const receiptsDown = fakeAdmin(tables({ job_change_receipts: { error: { message: 'timeout' } } }))
     expect(await tellOfChangeOrderOnJob(receiptsDown.admin, CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'Could not read who was told: timeout', status: 500 })
     expect(sent).toEqual([])
+  })
+})
+
+describe('the GC desk’s change order', () => {
+  it('reads what changed, the days it adds and that the office recorded it', () => {
+    expect(gcChangeOrderSignedFacts({ id: GC_CO, status: 'signed', description: '\n Add a roof drain \nmore', schedule_words: '', days: 2, answered_how: 'office' })).toEqual({ kind: 'change_order_signed', changeId: GC_CO, what: 'Add a roof drain', scheduleImpact: '+2 days', by: 'office' })
+    expect(gcChangeOrderSignedFacts({ id: GC_CO, status: 'signed', description: 'x', schedule_words: ' Pushes trim a week ', days: 5, answered_how: 'portal' })).toMatchObject({ scheduleImpact: 'Pushes trim a week', by: 'customer' })
+    expect(gcChangeOrderSignedFacts({ id: GC_CO, status: 'signed', description: 'x', schedule_words: '', days: 1, answered_how: 'office' })?.scheduleImpact).toBe('+1 day')
+    expect(gcChangeOrderSignedFacts({ id: GC_CO, status: 'signed', description: 'x', schedule_words: '', days: 0, answered_how: 'office' })?.scheduleImpact).toBeNull()
+  })
+
+  it('is null for one that is sent, declined or a draft', () => {
+    for (const status of ['sent', 'declined', 'draft']) expect(gcChangeOrderSignedFacts({ id: GC_CO, status, description: 'x' })).toBeNull()
+    expect(gcChangeOrderSignedFacts(null)).toBeNull()
+  })
+
+  it('tells the people on the project’s Pipeline job, in words that say the office accepted it', async () => {
+    const { admin, upserted } = fakeAdmin(tables())
+    const { sendTo, sent, words } = fakeSender()
+    expect(await tellOfGcChangeOrderSigned(admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 2, pushed: 2, held: 0, already: false })
+    expect(sent).toEqual(['u-lee', 'u-dana'])
+    expect(words[0]).toEqual({ userId: 'u-lee', title: 'Cedar Hollow Lofts · the work changed', body: 'Add a roof drain at grid C4. Accepted by the office. Schedule: +2 days.' })
+    const receipts = upserted.filter((u) => u.table === 'job_change_receipts').flatMap((u) => u.rows)
+    expect(receipts.map((r) => [r.job_id, r.change_kind, r.change_id, r.user_id])).toEqual([
+      [JOB, 'change_order_signed', GC_CO, 'u-lee'],
+      [JOB, 'change_order_signed', GC_CO, 'u-dana'],
+    ])
+  })
+
+  it('tells them the customer signed when the owner signed in their portal, with no caller of ours', async () => {
+    const { admin } = fakeAdmin(tables({ gc_change_orders: [{ id: GC_CO, project_id: 'proj-1', status: 'signed', description: 'Add a roof drain at grid C4', schedule_words: '', days: 0, answered_how: 'portal' }] }))
+    const { sendTo, sent, words } = fakeSender()
+    // Nobody of ours pressed it, so nobody on the job is left out.
+    expect(await tellOfGcChangeOrderSigned(admin, GC_CO, null, sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 3, pushed: 3, held: 0, already: false })
+    expect([...sent].sort()).toEqual(['u-dana', 'u-lee', 'u-pat'])
+    expect(words[0]!.body).toBe('Add a roof drain at grid C4. Signed by the customer.')
+  })
+
+  it('tells nobody twice, nobody of one that is not signed, and nobody on a project that bills no Pipeline job', async () => {
+    const { sendTo, sent } = fakeSender()
+    const told = fakeAdmin(tables({ job_change_receipts: [{ id: 'r1', job_id: JOB, change_kind: 'change_order_signed', change_id: GC_CO, user_id: 'u-lee' }] }))
+    expect(await tellOfGcChangeOrderSigned(told.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: true })
+    const declined = fakeAdmin(tables({ gc_change_orders: [{ id: GC_CO, project_id: 'proj-1', status: 'declined', description: 'x', schedule_words: '', days: 0, answered_how: 'office' }] }))
+    expect(await tellOfGcChangeOrderSigned(declined.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'The customer has not signed this change order', status: 409 })
+    const noJob = fakeAdmin(tables({ gc_change_orders: [{ id: GC_CO, project_id: 'proj-2', status: 'signed', description: 'x', schedule_words: '', days: 0, answered_how: 'office' }] }))
+    expect(await tellOfGcChangeOrderSigned(noJob.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: false, why: 'The project bills no Pipeline job, so nobody of ours is on it to tell.' })
+    const none = fakeAdmin(tables({ gc_change_orders: [] }))
+    expect(await tellOfGcChangeOrderSigned(none.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ status: 404 })
+    expect(sent).toEqual([])
+  })
+})
+
+describe('an answered RFI', () => {
+  it('reads the answer, who asked and the work it held', () => {
+    expect(rfiAnsweredFacts({ id: RFI, number: 7, answer_text: ' Use the 3-inch sleeve. ', answered_on: '2026-12-08', recorded_by: 'u-lee' }, ['Underground rough', 'Sleeves at the slab', 'Underground rough', ''])).toEqual({
+      kind: 'rfi_answered',
+      changeId: RFI,
+      number: 7,
+      answer: 'Use the 3-inch sleeve.',
+      askedBy: 'u-lee',
+      clears: 'Underground rough and Sleeves at the slab',
+    })
+    expect(rfiAnsweredFacts({ id: RFI, number: 7, answer_text: 'Yes.', answered_on: '2026-12-08', recorded_by: null }, ['A', 'B', 'C'])).toMatchObject({ askedBy: null, clears: 'A, B and C' })
+    expect(rfiAnsweredFacts({ id: RFI, number: 7, answer_text: 'Yes.', answered_on: '2026-12-08', recorded_by: null })?.clears).toBeNull()
+  })
+
+  it('is null for a question with no answer', () => {
+    expect(rfiAnsweredFacts({ id: RFI, number: 7, answer_text: null, answered_on: null, recorded_by: 'u-lee' })).toBeNull()
+    expect(rfiAnsweredFacts(null)).toBeNull()
+  })
+
+  it('tells everyone on the job, and the person who asked reads that the question was theirs', async () => {
+    const { admin, upserted } = fakeAdmin(tables())
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfRfiAnswered(admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 2, pushed: 2, held: 0, already: false })
+    expect(words).toEqual([
+      { userId: 'u-lee', title: 'Cedar Hollow Lofts · your question is answered', body: 'RFI-007: Use the 3-inch sleeve. Underground rough and Sleeves at the slab is clear to run.' },
+      { userId: 'u-dana', title: 'Cedar Hollow Lofts · a question is answered', body: 'RFI-007: Use the 3-inch sleeve. Underground rough and Sleeves at the slab is clear to run.' },
+    ])
+    const receipts = upserted.filter((u) => u.table === 'job_change_receipts').flatMap((u) => u.rows)
+    expect(receipts.map((r) => [r.change_kind, r.change_id, r.user_id])).toEqual([
+      ['rfi_answered', RFI, 'u-lee'],
+      ['rfi_answered', RFI, 'u-dana'],
+    ])
+  })
+
+  it('still tells when the held work does not read, and says less', async () => {
+    const { admin } = fakeAdmin(tables({ gc_rfi_holds: { error: { message: 'timeout' } } }))
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfRfiAnswered(admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 2 })
+    expect(words[1]?.body).toBe('RFI-007: Use the 3-inch sleeve.')
+  })
+
+  it('tells nobody twice, nobody of a question with no answer, and nobody on a project that bills no Pipeline job', async () => {
+    const { sendTo, sent } = fakeSender()
+    const told = fakeAdmin(tables({ job_change_receipts: [{ id: 'r1', job_id: JOB, change_kind: 'rfi_answered', change_id: RFI, user_id: 'u-lee' }] }))
+    expect(await tellOfRfiAnswered(told.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: true })
+    const open = fakeAdmin(tables({ gc_rfis: [{ id: RFI, project_id: 'proj-1', number: 7, answer_text: null, answered_on: null, recorded_by: 'u-lee' }] }))
+    expect(await tellOfRfiAnswered(open.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'That question is not answered yet', status: 409 })
+    const noJob = fakeAdmin(tables({ gc_rfis: [{ id: RFI, project_id: 'proj-2', number: 7, answer_text: 'Yes.', answered_on: '2026-12-08', recorded_by: null }] }))
+    expect(await tellOfRfiAnswered(noJob.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why: 'The project bills no Pipeline job, so nobody of ours is on it to tell.' })
+    expect(sent).toEqual([])
+  })
+})
+
+describe('tellOfChange', () => {
+  it('sends each kind to its own record', async () => {
+    const { sendTo } = fakeSender()
+    expect(await tellOfChange(fakeAdmin(tables()).admin, { kind: 'change_order_signed', id: CO }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 2 })
+    expect(await tellOfChange(fakeAdmin(tables()).admin, { kind: 'gc_change_order_signed', id: GC_CO }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 2 })
+    expect(await tellOfChange(fakeAdmin(tables()).admin, { kind: 'rfi_answered', id: RFI }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 2 })
+    // A kind's id is read in its own table: a change order's id is no RFI.
+    expect(await tellOfChange(fakeAdmin(tables()).admin, { kind: 'rfi_answered', id: CO }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ status: 404 })
   })
 })

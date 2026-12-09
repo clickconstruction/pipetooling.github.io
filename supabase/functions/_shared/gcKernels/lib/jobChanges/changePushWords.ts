@@ -39,6 +39,17 @@ export interface ChangeOrderSignedFacts {
   what: string
   /** The change order's own words on the schedule (`impact_on_schedule`); none, or a word that means none, adds nothing. */
   scheduleImpact?: string | null
+  /**
+   * Who made it stand: the customer's own signature, or the office recording the answer from a signed copy (the GC
+   * desk's **Record their answer**). The customer when not given.
+   */
+  by?: 'customer' | 'office'
+}
+
+/** The sentence that says who made a change order stand. */
+export const CHANGE_ORDER_SIGNED_BY: Record<'customer' | 'office', string> = {
+  customer: 'Signed by the customer.',
+  office: 'Accepted by the office.',
 }
 
 /** A question the architect or the office answered. */
@@ -158,8 +169,8 @@ export function dayMoveSentence(move: Pick<ReaderDayMove, 'was' | 'now'>, todayY
 export function changeWordsFor(facts: JobChangeFacts, job: ChangeJob, reader: ChangeReader, todayYmd: string): { title: string; body: string } | null {
   const name = jobWords(job)
   if (facts.kind === 'change_order_signed') {
-    const what = sentence(upperFirst(clipWords(facts.what))) || 'The customer signed a change order.'
-    const parts = [what, facts.what.trim() ? 'Signed by the customer.' : '']
+    const what = sentence(upperFirst(clipWords(facts.what))) || (facts.by === 'office' ? 'The office accepted a change order.' : 'The customer signed a change order.')
+    const parts = [what, facts.what.trim() ? CHANGE_ORDER_SIGNED_BY[facts.by ?? 'customer'] : '']
     if (saysScheduleImpact(facts.scheduleImpact)) parts.push(sentence(`Schedule: ${clipWords(facts.scheduleImpact, 60)}`))
     parts.push(readerDaySentence(reader.nextDay, todayYmd))
     return { title: `${name} · the work changed`, body: parts.filter(Boolean).join(' ') }

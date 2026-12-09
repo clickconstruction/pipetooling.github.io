@@ -29,6 +29,8 @@ import { paymentRefusalWords } from './moneyIn'
 import { changeAskEmail, changeAskEmailKey, gcTradeEmailRefusal, tradeMailLang, type ChangeAskEmailStage } from './tradeEmail'
 import type { MoneyMondayRequestRow } from './moneyMondayEmail'
 import { sendGcTradeEmail } from './tradeEmailIo'
+import type { JobTold } from '../jobChanges/tellJob'
+import { tellJobOfChange } from '../jobChanges/tellJobIo'
 import {
   setEmailKey,
   setEmailWords,
@@ -1177,9 +1179,14 @@ export async function sendChangeOrder(changeOrderId: string, on: string): Promis
   taken(await supabase.rpc('gc_send_change_order', { p_id: changeOrderId, p_on: on }), 'send the change order')
 }
 
-/** The customer's answer to a sent change order, as the office records it from their signed copy. */
-export async function answerChangeOrder(changeOrderId: string, signed: boolean, on: string): Promise<void> {
+/**
+ * The customer's answer to a sent change order, as the office records it from their signed copy. A signed one then tells
+ * the people of ours on the project's Pipeline job (punch list #494, 3c): the answer is what the tell said, null when
+ * they said no or the tell did not answer. The record is kept either way.
+ */
+export async function answerChangeOrder(changeOrderId: string, signed: boolean, on: string): Promise<JobTold | null> {
   taken(await supabase.rpc('gc_answer_change_order', { p_id: changeOrderId, p_signed: signed, p_on: on, p_how: 'office' }), 'record their answer')
+  return signed ? tellJobOfChange(supabase, { kind: 'gc_change_order_signed', id: changeOrderId }) : null
 }
 
 /** How much of a signed change order's work is done, for the customer's bill. */

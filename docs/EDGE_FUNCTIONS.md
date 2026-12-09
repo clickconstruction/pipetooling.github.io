@@ -2617,7 +2617,7 @@ Devs: **Settings → Templates & testing → Workflow email (Edge Function)** (c
 
 **Payment promise** (v2.3283, Their Word PR 2, migration `20260911052931`): `kind: 'payment_promise'` (`date` YYYY-MM-DD, `note?`) — the customer's own pay-by date from the statement's *Can't pay today? Tell us when to expect it.* strip. Validated with `_shared/portalPromise.ts` `promiseDateProblem` (today … +60 days); rate-limited at `PROMISE_MAX_PER_HOUR` (5) customer-sourced rows per customer per hour on `job_payment_promises` (no inbox row is written, so the dispatch counter doesn't apply); the job scope is exactly `customer-portal`'s (`openBillJobIds` over the link's audience) and an empty scope is a 400 ("Nothing is open on your account"). Writes through the service-role-only RPC `add_customer_payment_promise(customer, job_ids, date, note)` — one `source='customer'` / `channel='portal'` event per open-bill job the customer pays for plus the latest `job_promised_pay_dates` row (`marked_by NULL`), so the office's Billed chip reads *✓ Promised … · customer*. Logs one `portal_payment_promise` line. Response `{ ok, promisedYmd, jobs }`. **Redeploy required.**
 
-**GC mode's presses** (v2.5025, Owner Billing O7c): `kind: 'gc_change_order_answer'` (`changeOrderId`, `signed`, `note?`, one line on a decline) and `kind: 'gc_accept_work'` (`projectId`, `byName`, `note?`). The project must be the link's customer's (`gcPortalOwns`). Each calls the database's own function as the service role with `how = 'portal'` and today, `gc_answer_change_order` or `gc_record_acceptance`, whose checks hold: a change order is answered once, the work accepted once and only when every line is billed. A refusal answers `409` in the customer's words (`gcPortalRefusalWords`). No inbox row and no email: the office sees the answer in Change orders and Closeout. **Our contract** (the Board's B6-d-iii): `kind: 'gc_owner_contract_sign'` (`sendId`, `printedName`, `signaturePngBase64?` for a drawn one, `esignConsent`, required). A link of audience `gc` signs none. The send's project must be the link's customer's (`gcPortalOwns`); the consent is read first (`parseEsignConsent`); the send's file is read from `gc-owner-contracts` and its SHA-256 must match the send's (`bytesSha256Hex`), else `409` "This contract changed after we sent it. We will send you the new one.", since the database cannot read the bytes; a drawn signature is stored in `contract-signer-signatures` under `gc-owner-contracts/<send id>/` before `gc_customer_sign_owner_contract` runs as the service role with the link's customer, the IP and the browser, and is taken back if it refuses. Then the e-sign ledger row (`gc_owner_contract`) at the time it returns. A refusal answers `409` in the customer's words (`gcContractSignWords`, by the function's key). No inbox row and no email.
+**GC mode's presses** (v2.5025, Owner Billing O7c): `kind: 'gc_change_order_answer'` (`changeOrderId`, `signed`, `note?`, one line on a decline) and `kind: 'gc_accept_work'` (`projectId`, `byName`, `note?`). The project must be the link's customer's (`gcPortalOwns`). Each calls the database's own function as the service role with `how = 'portal'` and today, `gc_answer_change_order` or `gc_record_acceptance`, whose checks hold: a change order is answered once, the work accepted once and only when every line is billed. A refusal answers `409` in the customer's words (`gcPortalRefusalWords`). No inbox row and no email: the office sees the answer in Change orders and Closeout. **Our contract** (the Board's B6-d-iii): `kind: 'gc_owner_contract_sign'` (`sendId`, `printedName`, `signaturePngBase64?` for a drawn one, `esignConsent`, required). A link of audience `gc` signs none. The send's project must be the link's customer's (`gcPortalOwns`); the consent is read first (`parseEsignConsent`); the send's file is read from `gc-owner-contracts` and its SHA-256 must match the send's (`bytesSha256Hex`), else `409` "This contract changed after we sent it. We will send you the new one.", since the database cannot read the bytes; a drawn signature is stored in `contract-signer-signatures` under `gc-owner-contracts/<send id>/` before `gc_customer_sign_owner_contract` runs as the service role with the link's customer, the IP and the browser, and is taken back if it refuses. Then the e-sign ledger row (`gc_owner_contract`) at the time it returns. A refusal answers `409` in the customer's words (`gcContractSignWords`, by the function's key). No inbox row and no email. Since v2.9625 a signed change order then tells the people of ours on the project's Pipeline job (`tellOfGcChangeOrderSigned` in `_shared/jobChangeDoor.ts`, see [notify-job-change](#notify-job-change)), best effort: the owner's answer is kept whatever the tell does.
 
 **Endpoint**: `POST /functions/v1/submit-portal-request` — `{ token, kind: 'visit'|'bid'|'stage_window'|'payment_promise'|'share_bill_ask'|'gc_change_order_answer'|'gc_accept_work'|'gc_owner_contract_sign'|'job_paper_proposal'|'builder_picks', jobId?, description, availability?, phone?, plansLink?, website }` (the GC kinds carry their own fields, above) (`website` is the honeypot).
 
@@ -4513,7 +4513,7 @@ The first kind is `change_order_signed`: a signed change order the office just p
 
 **Endpoint**: `POST /functions/v1/notify-job-change`
 
-**Required Role**: for `change_order_signed`, the office and the estimators (dev, master_technician, assistant, controller, estimator); anyone else gets 403. An archived caller is refused (`refuseArchivedCaller`).
+**Required Role**: for every kind, the office and the estimators (dev, master_technician, assistant, controller, estimator), who are also the GC desk's office team; anyone else gets 403. An archived caller is refused (`refuseArchivedCaller`).
 
 **Required Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (with no VAPID keys nobody is pushed, and each person still keeps their receipt as `no_device`).
 
@@ -4523,6 +4523,8 @@ The first kind is `change_order_signed`: a signed change order the office just p
 
 ```json
 { "kind": "change_order_signed", "id": "<estimates.id>" }
+{ "kind": "gc_change_order_signed", "id": "<gc_change_orders.id>" }
+{ "kind": "rfi_answered", "id": "<gc_rfis.id>" }
 ```
 
 The caller sends no text. An unknown kind and an id that is not a uuid answer 400.
@@ -4533,6 +4535,15 @@ The caller sends no text. An unknown kind and an id that is not a uuid answer 40
 2. A signed paper on no job tells nobody: `told: 0` with `why`.
 3. **Once for a job.** When `job_change_receipts` already holds a row of this change for this job, the job's people were told at the signature: `already: true`, nobody is told again.
 4. Otherwise `notifyJobChange` tells the job's team and whoever is on its schedule this week, less the caller (`madeBy`), each through their **Push me** hours, and keeps a receipt for each person the change is for. See [accept-estimate](#accept-estimate) for the sender's rules.
+
+#### What it does for the GC desk's two kinds (v2.9625)
+
+Both are pressed on the GC desk, and both tell the people on the project's Pipeline job (`gc_projects.billing_job_id`). A project that bills no Pipeline job has no crew of ours: `told: 0` with `why`. The once-for-a-job rule and the sender's rules are the ones above.
+
+- `gc_change_order_signed`: the owner's change order the office records as signed (**They signed**, `gc_answer_change_order`). A row that is not `signed` answers 409, so a decline tells nobody. The words are the first line of its description and its schedule words, or its days. They end *Accepted by the office.* when the office recorded the signed copy and *Signed by the customer.* when the owner signed in their portal. The receipt's kind is `change_order_signed` and its `change_id` is the `gc_change_orders.id`.
+- `rfi_answered`: an RFI's answer (**Save the answer**, `gc_answer_rfi`). A question with no answer answers 409. The words are the answer and the work it lets run, from the scope lines the RFI holds (`gc_rfi_holds`). The person of ours who recorded the question reads that the question was theirs.
+
+The owner's own signature in their portal goes the same way with no call from a client: [submit-portal-request](#submit-portal-request) calls `tellOfGcChangeOrderSigned` right after `gc_answer_change_order`, with no caller, so nobody on the job is left out.
 
 #### Response
 

@@ -4,8 +4,12 @@
  * adds to its own notice. Pure: `tellJobIo.ts` makes the call.
  */
 
-/** The kinds of change a press of ours may tell a job's people of. Each names the record the function reads back. */
-export type TellJobKind = 'change_order_signed'
+/**
+ * The kinds of change a press of ours may tell a job's people of. Each names the record the function reads back.
+ * `change_order_signed` is a change order of ours the customer signed, by its estimate. `gc_change_order_signed` is an
+ * owner's change order on the GC desk, signed. `rfi_answered` is an answered RFI on the GC desk.
+ */
+export type TellJobKind = 'change_order_signed' | 'gc_change_order_signed' | 'rfi_answered'
 
 /** What the press asks: the kind of change and the record's id. Never the words. */
 export interface TellJobAsk {

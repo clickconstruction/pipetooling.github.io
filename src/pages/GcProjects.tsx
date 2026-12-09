@@ -43,6 +43,7 @@ import { addSubmittal, answerSubmittal, loadGcSubmittals, markSubmittalSent, sen
 import { GcRfisWindow } from '../components/gc/GcRfisWindow'
 import { rfiExtras, withRfis, type RfiTables } from '../lib/gc/rfiRows'
 import { addRfi, answerRfi, loadGcRfis, markRfiSent, sendRfiToArchitect, startRfiChangeOrder } from '../lib/gc/rfisIo'
+import { toldOnJobWords } from '../lib/jobChanges/tellJob'
 import { GcDrawsWindow } from '../components/gc/GcDrawsWindow'
 import { drawExtras, NO_DRAWS, withDraws, withTradeChanges, type DrawTables } from '../lib/gc/drawRows'
 import { NO_WAIVER_FILES, waiverFilesByDraw, type WaiverFile } from '../lib/gc/tradeFiles'
@@ -2858,7 +2859,9 @@ export default function GcProjects() {
               changeWriteSaying(
                 id,
                 async () => {
-                  await answerChangeOrder(id, signed, on)
+                  // A signed one tells the people of ours on the project's job (#494, 3c), and the press says how many.
+                  const toldWords = toldOnJobWords(await answerChangeOrder(id, signed, on))
+                  if (toldWords) showToast(toldWords, 'success')
                   // The customer said no to a change order made of a trade's ask (O3b): the company hears it.
                   if (signed || !asked || !co) return null
                   const told = await tellAsk(boardWithChanges, changesProject, asked, 'no', { number: co.number, cost: co.cost })
@@ -2962,7 +2965,16 @@ export default function GcProjects() {
             onAsk: (draft) => rfiWrite('new', addRfi(draft), 'The question was not added.'),
             onSendToArchitect: (id) => rfiWrite(id, sendRfiToArchitect(id).then((r) => showToast(`Sent to ${r.to}.`, 'success')), 'The RFI was not sent.'),
             onMarkSent: (id) => rfiWrite(id, markRfiSent(id), 'It was not marked sent.'),
-            onAnswer: (id, answer) => rfiWrite(id, answerRfi(id, answer), 'The answer was not recorded.'),
+            onAnswer: (id, answer) =>
+              rfiWrite(
+                id,
+                // The answer tells the people of ours on the project's job (#494, 3c), and the press says how many.
+                answerRfi(id, answer).then((told) => {
+                  const toldWords = toldOnJobWords(told)
+                  if (toldWords) showToast(toldWords, 'success')
+                }),
+                'The answer was not recorded.',
+              ),
             // The draft opens in Change orders, to price and send (the money team's), which says its own read's problem.
             onStartChangeOrder: (rfi) =>
               rfiWrite(

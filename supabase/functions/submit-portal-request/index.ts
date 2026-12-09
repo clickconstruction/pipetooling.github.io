@@ -17,6 +17,8 @@ import { parseEsignConsent, recordEsignConsent } from '../_shared/esignConsent.t
 import { clientIpFromEdgeRequest } from '../_shared/clientIpFromEdgeRequest.ts'
 import { signaturePngOf } from '../_shared/gcTradeSubmit.ts'
 import { PORTAL_LINE_MAX, writePortalLine } from '../_shared/gcPortalThread.ts'
+import { tellOfGcChangeOrderSigned } from '../_shared/jobChangeDoor.ts'
+import { webPushSender } from '../_shared/webPushSend.ts'
 
 /**
  * Portal request intake (portal train PR 2): a customer/GC submits a
@@ -332,6 +334,16 @@ serve(async (req) => {
         const { error: rpcErr } = await admin.rpc('gc_answer_change_order', { p_id: changeOrderId, p_signed: signed, p_on: todayYmd, p_how: 'portal', p_note: signed ? '' : note })
         if (rpcErr) return jsonResponse({ error: gcPortalRefusalWords(rpcErr.message ?? '') }, 409)
         console.log(JSON.stringify({ event: 'portal_gc_change_order_answer', customer_id: link.customer_id, change_order_id: changeOrderId, signed }))
+        // Their signature changes the work, so the people of ours on the project's Pipeline job are told (punch list
+        // #494, 3c): once for a job, each through their own hours. Best effort: their answer is kept whatever this does.
+        if (signed) {
+          try {
+            const told = await tellOfGcChangeOrderSigned(admin, changeOrderId, null, webPushSender(admin, 'submit-portal-request'))
+            if ('error' in told) console.error('submit-portal-request job change tell refused', told.error)
+          } catch (e) {
+            console.error('submit-portal-request job change tell failed', String((e as { message?: unknown } | null)?.message ?? e))
+          }
+        }
         return jsonResponse({ ok: true, signed })
       }
       const projectId = uuid(body.projectId)
