@@ -2,7 +2,7 @@
 name: "Change orders: one record, one list, drawn in every place"
 number: 491
 group: ready
-status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1 to 8 of nine built by 2026-12-09, each with its version in *The train* · the owner's call that a job takes more than one change order built too (v2.9561) · the walker's findings from the live site mended as they came (under *What the live walk asked*)
+status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1 to 9 of nine built by 2026-12-09, each with its version in *The train* · the owner's call that a job takes more than one change order built too (v2.9561) · the walker's findings from the live site mended as they came (under *What the live walk asked*)
 summary: >
   The change order in Estimates and the one Bids → Change Order makes are already one record, an
   `estimates` row. What does not overlap is the screens: the Bids tab is a form with no list, the
@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: PR 9, search and the dev seat, which owes a `dev-mcp` deploy. Then *Billed* and **Bill it** on the job window and the Development page, which read no bill yet (only Bids → Change Order and the change order's page do), with the Development page's *signed and not billed yet* sum. The live walk of PRs 3 and 8 on a ZZ Test bid is owed, and the three notes under *What the live walk asked* wait for a call.
+next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page too (v2.9579). What it leaves for the job window is card #511 (`to-dos/change-orders-bill-it-on-a-job.md`): *Billed* and **Bill it** on the Bill tab's card, and the job's read by the typed column. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed, and the three notes under *What the live walk asked* wait for a call.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -184,7 +184,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line is PR 6b, built, v2.9569. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
 | 8 | **Built, v2.9555 and v2.9557.** **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N*, and **Bill it** opens the job's Bill tab with the lines ticked. The Bill tab's own line does not name the change order yet | a migration push that restates one function, then one types PR |
-| 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
+| 9 | **Built, v2.9564.** **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
 
 PRs 1 to 6 write nothing new on the database and can ship in a few days. PRs 7 to 9 are the ones that owe prod, and each can wait.
 
@@ -224,3 +224,5 @@ The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two 
 - **A job's number reads two ways.** The strip gives a job its trade's letters. The contract question after **Create Job** gives it the plain letter.
 
 The walker passed the *For* column on the live site on 2026-12-09 and numbered two more, 1062 and 1063: the column was squeezed to a few letters a line, and its door on a phone was 35 px tall. Both are mended in v2.9577.
+
+The walker also found (finding 1064) that an empty change order on a bid was hidden from the Estimates list and counted in *Clean up N empty drafts*, whose press would have deleted it. Since v2.9581 an empty draft on a bid or a job shows in the list and no sweep takes it, and **Put it on a bid** keeps a fresh draft when its page is left.

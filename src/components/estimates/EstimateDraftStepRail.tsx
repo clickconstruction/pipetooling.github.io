@@ -19,7 +19,11 @@ const RAIL_CSS = `
     height: 20px;
     border-radius: 50%;
     margin-right: 0.45rem;
-    vertical-align: -3px;
+    /* The circle's middle sits on the middle of its heading's letters, whatever the heading's size: a fixed drop
+       below the baseline left it a few pixels under the words. */
+    vertical-align: middle;
+    position: relative;
+    top: -1px;
     font-size: 0.68rem;
     font-weight: 700;
     border: 1.5px solid var(--border-strong);
