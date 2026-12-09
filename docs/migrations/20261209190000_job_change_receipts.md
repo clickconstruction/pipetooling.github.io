@@ -38,4 +38,4 @@ A change on a job pushes the job's people. Without a receipt the app could say i
 
 ## Push
 
-`bash scripts/db-push.sh` after the merge. Nothing on the live client reads the table, so the push waits on nothing and nothing waits on it.
+Pushed 2026-12-09 at 19:26 UTC with `bash scripts/db-push.sh`, after #11184 merged at 19:25 UTC. `npm run check:migration-drift` then read 1585 local files and 1585 remote versions, fully applied. Nothing on the live client reads the table, so the push waited on nothing and nothing waited on it.
