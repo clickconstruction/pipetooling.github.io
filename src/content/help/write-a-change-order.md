@@ -140,6 +140,14 @@ A press on a row opens that change order in Estimates. The job saves and closes 
 
 A job with no change order shows one folded line. Press it to see where to write the first.
 
+A job we build as the GC can have change orders from its owner. They show under the card, in a group named **From the GC desk**.
+
+1. Find a row under From the GC desk. It carries a {{chip:gray|GC desk}} chip.
+2. Read where it stands and how many days it adds.
+3. Press **GC desk ›** to open it on the GC desk. The job saves and closes first.
+
+These rows add nothing to the job's price. Their price shows to the people who see the GC desk's money.
+
 ## Reference
 
 ### An old estimate titled change order

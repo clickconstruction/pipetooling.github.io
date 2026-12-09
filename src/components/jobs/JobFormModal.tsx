@@ -115,6 +115,7 @@ import { useBreakOffSlider } from './useBreakOffSlider'
 import { useJobCostSnapshot } from './useJobCostSnapshot'
 import { useJobChangeOrders } from '../../hooks/useJobChangeOrders'
 import { JobChangeOrdersCard, JobChangeOrdersMoneyLine } from './JobChangeOrders'
+import { JobGcDeskChangeOrders } from './JobGcDeskChangeOrders'
 import { useJobMigrate } from './useJobMigrate'
 import { JobFormInvoiceList } from './JobFormInvoiceList'
 import { JobFormMoneyCard } from './JobFormMoneyCard'
@@ -3051,6 +3052,18 @@ export default function JobFormModal({
             <JobChangeOrdersCard
               read={jobChangeOrdersRead}
               bidId={bidId}
+              onLeave={(href) => {
+                void (async () => {
+                  if (await closeForm()) navigate(href)
+                })()
+              }}
+            />
+          ) : null}
+          {/* Punch list #491, PR 6b: the GC desk's change orders on a job a GC project bills, read only, for the GC office team. */}
+          {mode === 'edit' && editing?.id ? (
+            <JobGcDeskChangeOrders
+              jobId={changeOrdersWanted ? editing.id : null}
+              role={authRole}
               onLeave={(href) => {
                 void (async () => {
                   if (await closeForm()) navigate(href)
