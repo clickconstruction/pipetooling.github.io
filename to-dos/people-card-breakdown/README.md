@@ -2,7 +2,7 @@
 name: "Bid Board Health: press a person's card and see the bids and the rules behind its numbers"
 number: 509
 group: ready
-status: asked 2026-12-08 (UTC) by an estimator, with a picture of the People cards · studied the same day from the code, read only · the person said "Yes, picks stand" to the window and the seven picks · the card and a mock-up written · PR 1, the kernel, is v2.9575 (2026-12-09)
+status: asked 2026-12-08 (UTC) by an estimator, with a picture of the People cards · studied the same day from the code, read only · the person said "Yes, picks stand" to the window and the seven picks · the card and a mock-up written · PR 1 and PR 2, the kernel and the window with the press, are one change, v2.9575 (2026-12-09) · left: PR 3, the first look on the live site, PR 4
 summary: >
   An estimator wants to press her card in the Bid Board's Health section and see a breakdown.
   Today only the W, L and waiting chips are presses, and the card itself does nothing. The
@@ -11,8 +11,8 @@ summary: >
   with its own address. The window lists the person's bids behind every number in four groups,
   states the rule beside each figure, and sets their win rate by bid size and by GC against the
   company's. It reads the bids the board already holds, so there is no migration.
-next: PR 2, the Breakdown press on a card's name line and the window with the numbers and the four groups.
-size: L as a train of four (S · M · M · S)
+next: PR 3, the window draws by size and by GC against the company, and the weeks. The kernel already answers all three. Then the window's first look on the live site.
+size: L as a train of four (S · M · M · S); left: PR 3 (M) and PR 4 (S)
 blocker: None. PR 2 and PR 3 write the Pulse section's file on Bids, so they go one at a time, behind any other lane writing that file.
 opinion: build — client only, no migration, and the kernel stands alone
 mockup: "`mockup.html` in this folder. The card with its press, then the breakdown it opens, at desk width and at 375 px. `?theme=light` draws it in light. Every name and figure on it is made up."
@@ -116,4 +116,18 @@ Each PR ships its release note and its fragment. The rules it keeps: values in p
 
 ## Where it stands
 
-PR 1 is built: the kernel `src/lib/bids/pulsePersonBreakdown.ts` and its tests (v2.9575). No screen reads it yet. The rule lines beside each figure are words, so they are written with the window in PR 2. The study's note is in the hand-off folder as `people-card-breakdown-run29.md`.
+PR 1 and PR 2 are built as one change, v2.9575: the kernel `pulsePersonBreakdown.ts`, the words `pulseBreakdownWords.ts`, the window `BidBoardPersonBreakdownModal.tsx`, the press on the card's name line, the reader's card first with **You**, the address, the guide's new section with controller in its roles, and the Glossary's two lines.
+
+Three things differ from the mock-up, each for a reason:
+
+- The window's name reads *Avery: the bids behind the card*, not *Avery's bids*, so a name ending in s reads right.
+- The role picks are drawn only for a person who holds both roles. With one role there is nothing to pick.
+- A group with no bid is a dead header reading *0 bids*. It writes no empty sentence.
+
+Left:
+
+- **PR 3**: the window draws `sizes`, `gcs` and `weeks`, which the kernel already answers. It adds the foot's **Copy the link**. On a desk the window then goes to two columns, as the mock-up draws it. Today it is one column, 760 px wide.
+- **The first look on the live site**, as a dev and through View as an estimator, at desk width and at 375 px, in light and in dark. Nothing in this change was opened in a browser.
+- **PR 4** is smaller than planned: the guide's roles and the Glossary went with v2.9575. What is left is the mock-up's retirement once the looks hold.
+
+The study's note is in the hand-off folder as `people-card-breakdown-run29.md`.

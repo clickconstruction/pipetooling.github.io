@@ -3,13 +3,13 @@ import type { ReleaseNote } from '../../lib/releaseNotes'
 const note: ReleaseNote = {
   version: 'v2.9575',
   date: '2026-12-09',
-  title: 'Bid Board Health: the working behind a person’s breakdown',
+  title: 'Bid Board Health: press a person’s card and see the bids behind its numbers',
   kind: 'feature',
   highlights: [
-    'This is the counting behind a window to come, a person’s breakdown on the Bid Board’s Health section. Nothing on a screen changes yet.',
-    'It sorts the bids behind a People card into four groups: won, lost, waiting, and waiting 90 days or more.',
-    'It works out the person’s win rate by the size of the bid and by GC, beside the company’s.',
-    'Its sums match the card, so a number a person doubts can be traced to its bids.',
+    'On Bids → Bid Board, in Health, each People card has a new press on its name line: Breakdown.',
+    'It opens a window with the card’s numbers, each beside the rule that produced it. On a phone it takes the whole screen.',
+    'Under them are the bids in four groups: won, lost, waiting, and waiting 90 days or more. Press a bid to open it.',
+    'Your own card comes first with a You tag, and the window has its own address to keep or to send.',
   ],
 }
 

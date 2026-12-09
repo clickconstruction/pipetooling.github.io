@@ -96,6 +96,15 @@ export type PulsePersonBreakdown = {
 /** The youngest age the rule counts at all: a waiting bid this old or older is in the old group. */
 export const PULSE_BREAKDOWN_OLD_DAYS = Math.min(...BID_AGING.map((a) => a.afterDays))
 
+/** The address's name for the person whose breakdown is open: `/bids?tab=bid-board&person=<id>`. */
+export const PULSE_BREAKDOWN_PARAM = 'person'
+
+/** The cards in their own order, with the reader's card moved to the front. A reader with no card changes nothing. */
+export function pulsePeopleWithReaderFirst<T extends { userId: string }>(people: ReadonlyArray<T>, readerId: string | null): T[] {
+  const mine = readerId ? people.filter((p) => p.userId === readerId) : []
+  return mine.length > 0 ? [...mine, ...people.filter((p) => p.userId !== readerId)] : [...people]
+}
+
 export const PULSE_BREAKDOWN_NO_GC_KEY = 'none'
 export const PULSE_BREAKDOWN_NO_GC_LABEL = 'No GC named'
 
