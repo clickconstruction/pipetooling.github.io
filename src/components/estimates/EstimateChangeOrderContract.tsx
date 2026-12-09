@@ -5,7 +5,7 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useChangeOrderContract } from '../../hooks/useChangeOrderContract'
 import { useOpenJobOnBill } from '../../hooks/useOpenJobOnBill'
 import { BILLING_UNKNOWN, billItLineIds, billingDetailWords, openBillLabel } from '../../lib/changeOrders/changeOrderBilling'
-import { bidDoorWords, contractDoors, jobDoorWords, lineOnContract, siblingChips } from '../../lib/changeOrders/changeOrderContractStrip'
+import { bidDoorWords, contractDoors, contractNoPrice, jobDoorWords, lineOnContract, siblingChips } from '../../lib/changeOrders/changeOrderContractStrip'
 import { canPutOnBid, putOnBidConfirmWords, putOnBidHeldWords, putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
 import { putChangeOrderOnBid, putChangeOrderOnJob, searchBidsToPutOn, type BidPick } from '../../lib/changeOrders/changeOrderOnJobIo'
 import { changeOrderGoogleDocCopyUrl, savedChangeOrderDoc } from '../../lib/changeOrders/changeOrderGoogleDoc'
@@ -214,6 +214,7 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
       list={list}
       chips={chips}
       showMoney={Boolean(read?.bid)}
+      noPrice={contractNoPrice(read?.bid ?? null, list?.sum ?? null)}
       finalCopyUrl={finalCopyUrl.trim() || null}
       onAddFinalCopy={onAddFinalCopy}
       onCopyDoc={copyDoc}
