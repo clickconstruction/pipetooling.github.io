@@ -54,4 +54,8 @@ The SQL bed `change-orders-many-on-a-job` (`npm run test:pg:change-orders-many-o
 
 ## Applied
 
-Not yet. It is pushed with `bash scripts/db-push.sh` after its PR merges, after `20261208213000`. This part is written at the push.
+2026-12-09, 01:34 UTC, with `bash scripts/db-push.sh` after its PR (#11128) merged at 01:31 UTC. The push carried this migration alone, after `20261208213000`.
+
+Read back the same minute: the ledger holds 1,582 versions and the newest is `20261208214500`, and `npm run check:migration-drift` reads 1,582 local and 1,582 remote.
+
+No types follow it. The types were regenerated from prod at 02:22 UTC and this migration adds none: it changes two indexes and one function's body.
