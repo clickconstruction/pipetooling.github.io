@@ -77,6 +77,42 @@ describe('a person’s breakdown', () => {
     expect(small.textContent).toContain('No sent bid of this size. The company has none marked.')
     expect(small.querySelector('[data-breakdown-company-mark]')).toBeNull()
 
+    // By GC, against the company: one GC here. Avery won one of her two marked, and the company three of five.
+    const gcs = within(win.getByTestId('person-breakdown-gcs'))
+    expect(gcs.getByRole('heading', { name: 'By GC, against the company' })).toBeTruthy()
+    expect(gcs.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['GC', 'Sent', 'W', 'L', '⏳', 'Avery', 'Company'])
+    const gcRow = document.querySelector('[data-breakdown-gc="c:c-1"]') as HTMLElement
+    expect(within(gcRow).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Northgate Builders›', '3', '1', '1', '1', '50% *', '60%'])
+    expect(document.querySelector('[data-breakdown-gc-rest]')).toBeNull()
+    // A GC lists her bids with it, over the window. Escape closes the list and leaves the window.
+    fireEvent.click(within(gcRow).getByRole('button', { name: 'Northgate Builders' }))
+    const list = within(screen.getByRole('dialog', { name: 'Sent bids' }))
+    expect(list.getByText('Avery · Northgate Builders')).toBeTruthy()
+    expect(list.getByText('Maple Court Apartments')).toBeTruthy()
+    expect(list.queryByText('Juniper Plaza Retail')).toBeNull()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Sent bids' })).toBeNull()
+    expect(screen.getByTestId('person-breakdown')).toBeTruthy()
+    // A bid opened from the list closes the list and leaves the window too.
+    fireEvent.click(within(gcRow).getByRole('button', { name: 'Northgate Builders' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Sent bids' })).getByText('Elm Street Clinic'))
+    expect(openBid).toHaveBeenLastCalledWith(BIDS[1])
+    expect(screen.queryByRole('dialog', { name: 'Sent bids' })).toBeNull()
+    expect(screen.getByTestId('person-breakdown')).toBeTruthy()
+
+    // The weeks are drawn, and the foot copies the window's address.
+    expect(within(win.getByTestId('person-breakdown-weeks')).getByRole('heading', { name: 'The weeks' })).toBeTruthy()
+    expect(win.getByText('This breakdown has its own address, so it can be kept or sent.')).toBeTruthy()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    fireEvent.click(win.getByRole('button', { name: 'Copy the link' }))
+    expect(writeText).toHaveBeenCalledWith(window.location.href)
+    expect(await screen.findByText('Link copied. It opens this breakdown on the Bid Board.')).toBeTruthy()
+    // A browser that refuses the clipboard shows the link, to copy by hand.
+    writeText.mockRejectedValueOnce(new Error('refused'))
+    fireEvent.click(win.getByRole('button', { name: 'Copy the link' }))
+    expect(await screen.findByText(`Copy this link: ${window.location.href}`)).toBeTruthy()
+
     // Avery holds both roles, so the picks are drawn.
     expect(win.getByRole('button', { name: 'Both roles, each bid once' }).getAttribute('aria-pressed')).toBe('true')
     expect(win.getByRole('button', { name: 'Account manager · 1' })).toBeTruthy()

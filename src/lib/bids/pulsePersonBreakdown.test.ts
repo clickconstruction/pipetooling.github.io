@@ -4,6 +4,9 @@ import { ymdAddDays } from '../../utils/dateUtils'
 import { buildPulsePersonRows } from './estimatingPulse'
 import {
   buildPulsePersonBreakdown,
+  foldPulseGcRows,
+  PULSE_BREAKDOWN_GCS_SHOWN,
+  pulseRatesSum,
   pulseBidGc,
   pulseLostShareAt,
   pulseRatesOf,
@@ -239,5 +242,58 @@ describe('pulseRatesOf', () => {
     const decided = (n: number) => Array.from({ length: n }, () => ({ usd: 1_000, outcome: 'won' as const, lostShare: 0 }))
     expect(pulseRatesOf(decided(4)).smallSample).toBe(true)
     expect(pulseRatesOf(decided(5)).smallSample).toBe(false)
+  })
+})
+
+describe('the GC rows, folded', () => {
+  // Eight GCs. GC n holds n of her bids, so the busiest is GC 8. Her first bid with each is won, the rest wait.
+  // Blake holds one lost bid with each GC, so the company's rate with a GC is one won of two marked.
+  const bids: BidWithBuilder[] = []
+  for (let n = 1; n <= 8; n++) {
+    const customer = { id: `c-${n}`, name: `GC ${n}` }
+    for (let k = 0; k < n; k++) bids.push(bid({ id: `m-${n}-${k}`, outcome: k === 0 ? 'won' : null, estId: ME, customer }))
+    bids.push(bid({ id: `o-${n}`, outcome: 'lost', estId: OTHER, customer }))
+  }
+  const out = read(bids)
+
+  it('carries the company’s bids with a GC beside her own', () => {
+    const busiest = out.gcs[0]
+    expect([busiest?.label, busiest?.sent]).toEqual(['GC 8', 8])
+    expect(busiest?.company.won.count).toBe(1)
+    expect(busiest?.company.lost.count).toBe(1)
+    expect(busiest?.company.waiting.count).toBe(7)
+    expect(busiest?.companyByCount).toBe(0.5)
+  })
+
+  it('keeps the busiest few and adds the rest up into one row', () => {
+    const fold = foldPulseGcRows(out.gcs)
+    expect(fold.shown.map((g) => g.label)).toEqual(['GC 8', 'GC 7', 'GC 6', 'GC 5', 'GC 4'])
+    expect(fold.shown).toHaveLength(PULSE_BREAKDOWN_GCS_SHOWN)
+    expect(fold.rest?.gcCount).toBe(3)
+    expect(fold.rest?.rows.map((g) => g.label)).toEqual(['GC 3', 'GC 2', 'GC 1'])
+    // 3 + 2 + 1 bids: three won, three waiting, none lost.
+    expect(fold.rest?.sent).toBe(6)
+    expect(fold.rest?.person.won.count).toBe(3)
+    expect(fold.rest?.person.lost.count).toBe(0)
+    expect(fold.rest?.person.waiting.count).toBe(3)
+    expect(fold.rest?.person.byCount).toBe(1)
+    expect(fold.rest?.person.smallSample).toBe(true)
+    // The company: her three wins and Blake's three losses.
+    expect(fold.rest?.companyByCount).toBe(0.5)
+  })
+
+  it('folds nothing when one GC or none is past the few', () => {
+    expect(foldPulseGcRows(out.gcs.slice(0, 6)).rest).toBeNull()
+    expect(foldPulseGcRows(out.gcs.slice(0, 6)).shown).toHaveLength(6)
+    expect(foldPulseGcRows(out.gcs.slice(0, 7)).rest?.gcCount).toBe(2)
+    expect(foldPulseGcRows([])).toEqual({ shown: [], rest: null })
+    expect(foldPulseGcRows(out.gcs, 2).rest?.gcCount).toBe(6)
+  })
+
+  it('adds sets of bids up as the bids themselves would read', () => {
+    const whole = out.rates
+    const sum = pulseRatesSum(out.gcs.map((g) => g.person))
+    expect(sum).toEqual(whole)
+    expect(pulseRatesSum([])).toEqual(pulseRatesOf([]))
   })
 })

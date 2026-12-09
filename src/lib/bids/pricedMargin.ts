@@ -118,6 +118,27 @@ export function pricedMarginStampDiffers(prev: BidPricedMargin | null, next: Pri
   )
 }
 
+/**
+ * History's put back and Undo write prices from outside the Pricing tab, and the page reads the bid
+ * again in its own time. For this long after one is heard on the open bid, a move in the strip's
+ * numbers is taken as that put back landing, and the stamp follows it (finding 1069: after Undo of a
+ * Back the prices went back and the line still read the margin of the price that was undone).
+ */
+export const PRICED_MARGIN_PUT_BACK_WINDOW_MS = 30_000
+
+/** Whether a put back heard at `heardAt` may still be landing at `now`. */
+export function putBackStillLanding(heardAt: number | null, now: number): boolean {
+  if (heardAt == null) return false
+  const since = now - heardAt
+  return since >= 0 && since <= PRICED_MARGIN_PUT_BACK_WINDOW_MS
+}
+
+/** The stamp's numbers on screen as one word, so the tab can tell when they move. Empty with none. */
+export function pricedMarginStampKey(input: PricedMarginStampInput | null | undefined, bidVersionId: string | null | undefined): string {
+  if (!input) return ''
+  return [input.revenueUsd, input.costUsd, input.uncostedUsd, input.rateSet ? 1 : 0, input.difficultyUsd ?? 0, bidVersionId ?? ''].join('|')
+}
+
 /** A `bids` row's `priced_*` columns → the stamp; null when the bid carries none. */
 export function parseBidPricedMargin(row: Record<string, unknown> | null | undefined): BidPricedMargin | null {
   if (!row) return null

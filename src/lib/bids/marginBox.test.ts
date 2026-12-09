@@ -7,6 +7,7 @@ import {
   marginBoxLine,
   liveTotalText,
   marginChangeKind,
+  marginPauseSolves,
   openingMarginPct,
   parseMarginBox,
   scopeLiveTotal,
@@ -74,6 +75,15 @@ describe('marginBox: a step or typing', () => {
     expect(parseMarginBox('0')).toBe(1)
     expect(parseMarginBox('')).toBeNull()
     expect(parseMarginBox('-')).toBeNull()
+  })
+  it('the pause solves two digits or more, and never one digit alone (finding 1067)', () => {
+    expect(marginPauseSolves('6')).toBe(false)
+    expect(marginPauseSolves(' 6 ')).toBe(false)
+    expect(marginPauseSolves('60')).toBe(true)
+    expect(marginPauseSolves('06')).toBe(true)
+    expect(marginPauseSolves('150')).toBe(true)
+    expect(marginPauseSolves('')).toBe(false)
+    expect(marginPauseSolves('-')).toBe(false)
   })
 })
 

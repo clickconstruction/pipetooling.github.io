@@ -5,10 +5,16 @@ import { plainSentence } from '../valuesInPlace'
 import { buildPulsePersonBreakdown, pulsePeopleWithReaderFirst, type PulseBreakdownRole } from './pulsePersonBreakdown'
 import {
   PULSE_BREAKDOWN_FOLLOWS,
+  PULSE_BREAKDOWN_GCS_HINT,
+  PULSE_BREAKDOWN_GCS_NOTE,
   PULSE_BREAKDOWN_GROUPS_HINT,
+  PULSE_BREAKDOWN_ADDRESS_LINE,
+  PULSE_BREAKDOWN_LINK_COPIED,
+  PULSE_BREAKDOWN_WEEKS_OLDER,
   pulseAgeRuleSentence,
   pulseBreakdownBidAge,
   pulseBreakdownBidSub,
+  pulseBreakdownGcMore,
   pulseBreakdownGroupCount,
   pulseBreakdownHasRolePick,
   pulseBreakdownLines,
@@ -16,8 +22,15 @@ import {
   pulseBreakdownRolePicks,
   pulseBreakdownSizeKey,
   pulseBreakdownSizeLines,
+  pulseBreakdownWeekAxis,
+  pulseBreakdownWeekBars,
+  pulseBreakdownWeekName,
+  pulseBreakdownWeeksEmpty,
+  pulseBreakdownWeeksHint,
+  pulseCompanyRateCell,
   pulsePct,
   pulsePointsGap,
+  pulseRateCell,
   pulseTalliesSentence,
 } from './pulseBreakdownWords'
 
@@ -177,5 +190,92 @@ describe('by the size of the bid, against the company', () => {
   it('keeps every sentence to plain words', () => {
     const words = [...sizes.map((s) => plainSentence(s.why)), pulseBreakdownSizeKey('Avery')]
     expect(words.flatMap((w) => plainWordsFailures(w))).toEqual([])
+  })
+})
+
+describe('by GC, against the company', () => {
+  it('writes a rate by count in a cell, marked on a small sample', () => {
+    expect(pulseRateCell({ byCount: 0.571, smallSample: false })).toBe('57%')
+    expect(pulseRateCell({ byCount: 0.5, smallSample: true })).toBe('50% *')
+    expect(pulseRateCell({ byCount: 0, smallSample: true })).toBe('0% *')
+    expect(pulseRateCell({ byCount: null, smallSample: true })).toBe('—')
+    // Her one GC here: one won of two marked.
+    expect(pulseRateCell(read().gcs[0]!.person)).toBe('50% *')
+    expect(pulseCompanyRateCell(0.45)).toBe('45%')
+    expect(pulseCompanyRateCell(null)).toBe('—')
+  })
+
+  it('names the row that stands for the GCs past the few', () => {
+    expect(pulseBreakdownGcMore(4)).toBe('4 more GCs')
+    expect(pulseBreakdownGcMore(1)).toBe('1 more GC')
+  })
+
+  it('keeps its sentences to plain words', () => {
+    expect([PULSE_BREAKDOWN_GCS_HINT, PULSE_BREAKDOWN_GCS_NOTE].flatMap((w) => plainWordsFailures(w))).toEqual([])
+    expect(PULSE_BREAKDOWN_GCS_NOTE).toBe('Won by count, among marked bids. A rate with * has under 5 marked bids.')
+  })
+})
+
+describe('the weeks', () => {
+  // The window is the 26 weeks ending with the week of Dec 6. The bid of May 20 is older than all of them.
+  const bars = pulseBreakdownWeekBars(read().weeks)
+  const bar = (weekStart: string) => bars.find((b) => b.weekStart === weekStart)!
+
+  it('gives one bar a week, oldest first, with its bids and its dollars', () => {
+    expect(bars).toHaveLength(26)
+    expect(bars[0]?.weekStart).toBe('2026-06-14')
+    expect(bars[25]?.weekStart).toBe('2026-12-06')
+    expect(bars.filter((b) => b.count > 0).map((b) => [b.weekStart, b.count, b.totalUsd, b.bidIds])).toEqual([
+      ['2026-08-09', 1, 400_000, ['half']],
+      ['2026-10-04', 1, 1_400_000, ['l1']],
+      ['2026-11-01', 1, 600_000, ['w1']],
+      ['2026-11-15', 1, 1_400_000, ['young']],
+    ])
+  })
+
+  it('scales a bar by the root of its dollars, so a small week still shows beside a huge one', () => {
+    expect(bar('2026-10-04').height).toBe(1)
+    expect(bar('2026-11-01').height).toBeCloseTo(Math.sqrt(600 / 1400))
+    expect(bar('2026-08-09').height).toBeCloseTo(Math.sqrt(400 / 1400))
+    expect(bar('2026-06-14').height).toBe(0)
+    expect(bar('2026-06-14').parts).toEqual([])
+  })
+
+  it('stacks a week by outcome from the top down, and leaves an outcome with no dollars out', () => {
+    expect(bar('2026-11-01').parts).toEqual([{ id: 'won', share: 1 }])
+    const mixed = pulseBreakdownWeekBars(
+      read('both', [bid('a', 300_000, 'won', '2026-11-02'), bid('b', 100_000, 'lost', '2026-11-03'), bid('c', 0, null, '2026-11-04')]).weeks,
+    ).find((b) => b.weekStart === '2026-11-01')!
+    expect(mixed.parts).toEqual([
+      { id: 'won', share: 0.75 },
+      { id: 'lost', share: 0.25 },
+    ])
+    // A bid with no dollars is still one of the week's bids.
+    expect(mixed.count).toBe(3)
+    expect(mixed.spoken).toBe('Week of Nov 1: 3 bids, $400,000.00 sent')
+  })
+
+  it('names a week and says it whole', () => {
+    expect(pulseBreakdownWeekName('2026-11-29')).toBe('Week of Nov 29')
+    expect(bar('2026-11-01').spoken).toBe('Week of Nov 1: 1 bid, $600,000.00 sent')
+    expect(bar('2026-06-14').spoken).toBe('Week of Jun 14: no bid sent')
+  })
+
+  it('marks the first week, the middle one and this week under the bars', () => {
+    expect(pulseBreakdownWeekAxis(read().weeks)).toEqual(['Jun 14', 'Sep 6', 'This week'])
+    expect(pulseBreakdownWeekAxis([{ weekStart: '2026-12-06' }])).toEqual(['This week'])
+    expect(pulseBreakdownWeekAxis([])).toEqual([])
+  })
+
+  it('reads empty when every bid is older than the window', () => {
+    const older = pulseBreakdownWeekBars(read('both', [bid('old', 200_000, null, '2026-05-20')]).weeks)
+    expect(older.every((b) => b.count === 0 && b.height === 0)).toBe(true)
+    expect(pulseBreakdownWeeksEmpty(26)).toBe('No bid was sent in the last 26 weeks, in this view.')
+  })
+
+  it('keeps its sentences to plain words', () => {
+    const words = [pulseBreakdownWeeksHint(26), pulseBreakdownWeeksEmpty(26), PULSE_BREAKDOWN_WEEKS_OLDER, PULSE_BREAKDOWN_ADDRESS_LINE, PULSE_BREAKDOWN_LINK_COPIED]
+    expect(words.flatMap((w) => plainWordsFailures(w))).toEqual([])
+    expect(pulseBreakdownWeeksHint(26)).toBe('Dollars sent each week, the last 26. Press a week to list its bids.')
   })
 })

@@ -71,9 +71,21 @@ export type PulseBreakdownGcRow = {
   label: string
   sent: number
   person: PulseRates
+  /** The company's bids with this GC, over the same bids the board holds, the person's own included. */
+  company: PulseRates
   /** The company's won rate by count with this GC. */
   companyByCount: number | null
   bidIds: string[]
+}
+
+/** The GCs past the busiest few, added up into one row. */
+export type PulseBreakdownGcRest = {
+  /** How many GCs the row stands for. */
+  gcCount: number
+  sent: number
+  person: PulseRates
+  companyByCount: number | null
+  rows: PulseBreakdownGcRow[]
 }
 
 export type PulseBreakdownWeek = { weekStart: string; wonUsd: number; waitUsd: number; lostUsd: number; bidIds: string[] }
@@ -132,6 +144,22 @@ const add = (t: PulseTally, usd: number): void => {
   t.usd += usd
 }
 
+/** The rates of three tallies and the waiting dollars the age rule counts as lost. */
+function ratesFrom(won: PulseTally, lost: PulseTally, waiting: PulseTally, agedLostUsd: number): PulseRates {
+  const decided = won.count + lost.count
+  const decidedUsd = won.usd + lost.usd
+  return {
+    won,
+    lost,
+    waiting,
+    byCount: decided > 0 ? won.count / decided : null,
+    byUsd: decidedUsd > 0 ? won.usd / decidedUsd : null,
+    agedLostUsd,
+    withAge: decidedUsd + agedLostUsd > 0 ? won.usd / (decidedUsd + agedLostUsd) : null,
+    smallSample: decided < PULSE_SMALL_SAMPLE_DECIDED,
+  }
+}
+
 /** The rates over a set of bids, each counted once. */
 export function pulseRatesOf(bids: ReadonlyArray<Pick<PulseBreakdownBid, 'usd' | 'outcome' | 'lostShare'>>): PulseRates {
   const won = tally()
@@ -146,17 +174,44 @@ export function pulseRatesOf(bids: ReadonlyArray<Pick<PulseBreakdownBid, 'usd' |
       agedLostUsd += b.usd * b.lostShare
     }
   }
-  const decided = won.count + lost.count
-  const decidedUsd = won.usd + lost.usd
+  return ratesFrom(won, lost, waiting, agedLostUsd)
+}
+
+/** Several sets of bids as one, when no bid is in two of them: the tallies add, and the rates are read again. */
+export function pulseRatesSum(list: ReadonlyArray<PulseRates>): PulseRates {
+  const won = tally()
+  const lost = tally()
+  const waiting = tally()
+  let agedLostUsd = 0
+  for (const r of list) {
+    for (const [into, from] of [[won, r.won], [lost, r.lost], [waiting, r.waiting]] as const) {
+      into.count += from.count
+      into.usd += from.usd
+    }
+    agedLostUsd += r.agedLostUsd
+  }
+  return ratesFrom(won, lost, waiting, agedLostUsd)
+}
+
+/** How many GCs the window lists before it folds the rest into one row. */
+export const PULSE_BREAKDOWN_GCS_SHOWN = 5
+
+/**
+ * The GC rows as the window draws them: the busiest few, and the rest as one row. One GC past the few is not
+ * folded, since a row that stands for one GC saves no room. A bid names one GC, so the rest's tallies add.
+ */
+export function foldPulseGcRows(gcs: ReadonlyArray<PulseBreakdownGcRow>, shown: number = PULSE_BREAKDOWN_GCS_SHOWN): { shown: PulseBreakdownGcRow[]; rest: PulseBreakdownGcRest | null } {
+  if (gcs.length <= shown + 1) return { shown: [...gcs], rest: null }
+  const rows = gcs.slice(shown)
   return {
-    won,
-    lost,
-    waiting,
-    byCount: decided > 0 ? won.count / decided : null,
-    byUsd: decidedUsd > 0 ? won.usd / decidedUsd : null,
-    agedLostUsd,
-    withAge: decidedUsd + agedLostUsd > 0 ? won.usd / (decidedUsd + agedLostUsd) : null,
-    smallSample: decided < PULSE_SMALL_SAMPLE_DECIDED,
+    shown: gcs.slice(0, shown),
+    rest: {
+      gcCount: rows.length,
+      sent: rows.reduce((n, g) => n + g.sent, 0),
+      person: pulseRatesSum(rows.map((g) => g.person)),
+      companyByCount: pulseRatesSum(rows.map((g) => g.company)).byCount,
+      rows,
+    },
   }
 }
 
@@ -251,14 +306,18 @@ export function buildPulsePersonBreakdown(input: {
     else mineByGc.set(b.gcKey, [b])
   }
   const gcs = [...mineByGc.entries()]
-    .map(([gcKey, list]): PulseBreakdownGcRow => ({
-      gcKey,
-      label: gcLabels.get(gcKey) ?? PULSE_BREAKDOWN_NO_GC_LABEL,
-      sent: list.length,
-      person: pulseRatesOf(list),
-      companyByCount: pulseRatesOf(everyone.filter((b) => b.gcKey === gcKey)).byCount,
-      bidIds: [...list].sort(newestFirst).map((b) => b.bidId),
-    }))
+    .map(([gcKey, list]): PulseBreakdownGcRow => {
+      const company = pulseRatesOf(everyone.filter((b) => b.gcKey === gcKey))
+      return {
+        gcKey,
+        label: gcLabels.get(gcKey) ?? PULSE_BREAKDOWN_NO_GC_LABEL,
+        sent: list.length,
+        person: pulseRatesOf(list),
+        company,
+        companyByCount: company.byCount,
+        bidIds: [...list].sort(newestFirst).map((b) => b.bidId),
+      }
+    })
     .sort((a, b) => b.sent - a.sent || a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) || a.gcKey.localeCompare(b.gcKey))
 
   const weeks = pulseWeekStarts(input.currentWeekStart, input.windowWeeks).map((weekStart): PulseBreakdownWeek => {

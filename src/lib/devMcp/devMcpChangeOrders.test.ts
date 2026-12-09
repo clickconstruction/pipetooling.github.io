@@ -78,12 +78,12 @@ const JOB = '33333333-3333-4333-8333-333333333333'
 const OTHER_JOB = '44444444-4444-4444-8444-444444444444'
 /** The bid's three rows with the first on this job, one on another job, and two the typed column alone gives to a job. */
 const JOB_ROWS: Row[] = [
-  { ...ROWS[0]!, job_ledger_id: JOB, contract_job_id: JOB, field_write_up: null },
-  { ...ROWS[1]!, contract_job_id: null, field_write_up: null },
-  { ...ROWS[2]!, contract_job_id: null, field_write_up: null },
-  { ...order({ id: 'co-4', estimate_number: 318, status: 'customer_accepted', total_cents: 99900, created_at: '2026-12-06T16:00:00Z', job_ledger_id: OTHER_JOB }), contract_job_id: OTHER_JOB, field_write_up: null },
-  { ...order({ id: 'co-5', estimate_number: 319, status: 'sent', total_cents: 20000, created_at: '2026-12-07T15:00:00Z', sent_at: '2026-12-07T16:00:00Z', bid_id: undefined }), bid_id: null, contract_job_id: JOB, field_write_up: null },
-  { ...order({ id: 'co-6', estimate_number: 320, status: 'sent', total_cents: 77700, created_at: '2026-12-07T17:00:00Z', sent_at: '2026-12-07T18:00:00Z' }), contract_job_id: OTHER_JOB, field_write_up: null },
+  { ...ROWS[0]!, job_ledger_id: JOB, contract_job_id: JOB },
+  { ...ROWS[1]!, contract_job_id: null },
+  { ...ROWS[2]!, contract_job_id: null },
+  { ...order({ id: 'co-4', estimate_number: 318, status: 'customer_accepted', total_cents: 99900, created_at: '2026-12-06T16:00:00Z', job_ledger_id: OTHER_JOB }), contract_job_id: OTHER_JOB },
+  { ...order({ id: 'co-5', estimate_number: 319, status: 'sent', total_cents: 20000, created_at: '2026-12-07T15:00:00Z', sent_at: '2026-12-07T16:00:00Z', bid_id: undefined }), bid_id: null, contract_job_id: JOB },
+  { ...order({ id: 'co-6', estimate_number: 320, status: 'sent', total_cents: 77700, created_at: '2026-12-07T17:00:00Z', sent_at: '2026-12-07T18:00:00Z' }), contract_job_id: OTHER_JOB },
 ]
 const JOB_ROW = { id: JOB, bid_id: BID, revenue: 11200 }
 
@@ -95,17 +95,18 @@ describe('jobChangeOrdersOut', () => {
     const lines = (got.groups as Array<{ lines: Array<{ id: string; number: number }> }>).flatMap((g) => g.lines)
     expect(lines.map((l) => l.id).sort()).toEqual(['co-1', 'co-2', 'co-3', 'co-5'])
     // Each keeps the number it has on its contract: the screen's kernel over the same rows says the same.
-    const marked = JOB_ROWS.map((r) => (r.id === 'co-5' || r.id === 'co-6' ? { ...r, field_write_up: { job: { id: r.contract_job_id } } } : r)) as unknown as JobChangeOrderReadRow[]
-    const screen = jobChangeOrders({ job: { id: JOB, bidId: BID }, rows: marked, jobTotalCents: 1120000, now: NOW })
+    const screen = jobChangeOrders({ job: { id: JOB, bidId: BID }, rows: JOB_ROWS as unknown as JobChangeOrderReadRow[], jobTotalCents: 1120000, now: NOW })
     expect(lines.map((l) => [l.id, l.number]).sort()).toEqual(screen.list.lines.map((l) => [l.row!.id, l.number]).sort())
   })
 
-  it('says nothing of a total the job does not hold, and reads by the job, the typed column and the bid', () => {
+  it('says nothing of a total the job does not hold, and reads by the typed column and the bid', () => {
     expect(jobChangeOrdersOut({ id: JOB, bid_id: null, revenue: null }, [], NOW).money).toMatchObject({ contract: null, now: null })
-    expect(jobChangeOrderReads(JOB, BID).map((r) => r.column)).toEqual(['job_ledger_id', 'contract_job_id', 'bid_id'])
-    expect(jobChangeOrderReads(JOB, null).map((r) => r.column)).toEqual(['job_ledger_id', 'contract_job_id'])
+    expect(jobChangeOrderReads(JOB, BID).map((r) => r.column)).toEqual(['contract_job_id', 'bid_id'])
+    expect(jobChangeOrderReads(JOB, null).map((r) => r.column)).toEqual(['contract_job_id'])
     // No embed of a job: `estimates` names `jobs_ledger` by two keys, so an embed must name its key.
     expect(JOB_CHANGE_ORDER_SELECT).not.toMatch(/[(!]/)
+    // The wizard's marker is no longer read: the typed column holds the job it named.
+    expect(JOB_CHANGE_ORDER_SELECT).not.toContain('field_write_up')
   })
 })
 
@@ -113,7 +114,8 @@ describe('get_job', () => {
   it('reads the job’s change orders with columns the door accepts, and answers them beside the job’s money', async () => {
     const reader = catalogReader({ rows: { jobs_ledger: [{ ...JOB_ROW, click_number: '2901', materials: [], invoices: [], payments: [], team: [] }], estimates: JOB_ROWS } })
     const job = (await getJob(reader, JOB, '2026-12-08')) as Record<string, unknown>
-    expect(reader.asked.filter((a) => a === 'rows:estimates')).toHaveLength(3)
+    // Two reads: the rows the typed column gives to the job, and the rows on its bid.
+    expect(reader.asked.filter((a) => a === 'rows:estimates')).toHaveLength(2)
     expect(noErrors(job.change_orders)).toEqual([])
     expect(job.change_orders).toMatchObject({ count: 4, money: { contract: 10000, now: 11200 } })
   })

@@ -26,6 +26,7 @@ import { BID_BOARD_WEEKLY_SENT_DEFAULT_MAX_WEEKS } from '../../lib/bidBoardWeekl
 import { getDefaultWeekRange } from '../../utils/dateUtils'
 import { BidBoardWeeklySentCellModal } from './BidBoardWeeklySentCellModal'
 import { BidBoardPersonBreakdownModal } from './BidBoardPersonBreakdownModal'
+import { PULSE_OUTCOME_COLORS } from './pulseOutcomeColors'
 import { PULSE_BREAKDOWN_PARAM, pulsePeopleWithReaderFirst } from '../../lib/bids/pulsePersonBreakdown'
 import { PULSE_BREAKDOWN_PRESS, PULSE_BREAKDOWN_YOU } from '../../lib/bids/pulseBreakdownWords'
 import { useOptionalAuth } from '../../hooks/useAuth'
@@ -38,11 +39,7 @@ const CHART_H = 244
 const CHART_TOP = 40
 const CHART_BOTTOM = 34
 
-const STATUS_COLORS = {
-  won: '#16a34a',
-  wait: '#f59e0b',
-  lost: '#fca5a5',
-} as const
+const STATUS_COLORS = PULSE_OUTCOME_COLORS
 
 const CHIP_STYLES: Record<'won' | 'lost' | 'wait', CSSProperties> = {
   won: { background: 'var(--bg-green-100)', color: 'var(--text-green-600)', border: '1px solid var(--border-green)' },

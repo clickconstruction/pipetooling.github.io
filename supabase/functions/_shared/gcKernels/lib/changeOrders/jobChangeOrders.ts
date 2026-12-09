@@ -3,10 +3,11 @@
 /**
  * A job's change orders (punch list #491, PR 4): the list the job window draws, and the job's money line.
  *
- * A change order is an `estimates` row of kind `change_order`. Until the typed job column lands (PR 7 of the
- * train) a row can point at a job three ways: `job_ledger_id` once it is on the job, the bid the job came from
- * (`bid_id`), and the field wizard's marker (`field_write_up.job.id`). This kernel takes every row those three
- * reads found, keeps the ones that are this job's, and answers the list and the sum.
+ * A change order is an `estimates` row of kind `change_order`. It names its job in one typed column,
+ * `contract_job_id`, which the database fills: the job it is on, else the job the field wizard wrote it for,
+ * else the bid's job when the bid has exactly one. A row the column does not name (its bid has two jobs, or no
+ * job yet) still follows its bid. This kernel takes the rows the read found, keeps the ones that are this
+ * job's, and answers the list and the sum.
  *
  * On a job the sum starts from the job's own total, so *Now* is the figure Specific Work shows. *Contract* is
  * that total less the change orders already on the job. A signed change order that is not on the job yet has
@@ -21,11 +22,11 @@
 import { contractChangeOrders, type ContractChangeOrderLine, type ContractChangeOrderRow, type ContractChangeOrders } from './contractChangeOrders.ts'
 import type { ChangeOrderBilling } from './changeOrderBilling.ts'
 
-/** A change order as the job's read hands it over: the list's row, and the other two ways it names a job. */
+/** A change order as the job's read hands it over: the list's row, the job it names and its bid. */
 export type JobChangeOrderReadRow = ContractChangeOrderRow & {
+  /** The job the change order is for (`estimates.contract_job_id`), or null while the database cannot say. */
+  contract_job_id: string | null
   bid_id: string | null
-  /** The field wizard's marker (`estimates.field_write_up`), null on a change order the office wrote. */
-  field_write_up: unknown
 }
 
 /** The job the list is drawn for. */
@@ -35,24 +36,15 @@ export type JobChangeOrdersJob = {
   bidId: string | null
 }
 
-function asRecord(v: unknown): Record<string, unknown> | null {
-  return v != null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
-}
-
-/** The job the field wizard wrote a change order for, read off its marker. Null when the row has none. */
-export function fieldWriteUpJobId(marker: unknown): string | null {
-  const job = asRecord(asRecord(marker)?.job)
-  return job && typeof job.id === 'string' && job.id !== '' ? job.id : null
-}
-
 /**
- * Whether a change order is this job's. The surest fact decides: a change order that is on a job is that
- * job's alone, one the wizard wrote for a job is that job's, and only a row that names no job follows its bid.
+ * Whether a change order is this job's. The typed column decides: a change order that names a job is that
+ * job's alone. Only a row that names no job follows its bid, so on a bid with two jobs it shows on both until
+ * it is put on one.
  */
-export function changeOrderIsOnJob(row: Pick<JobChangeOrderReadRow, 'job_ledger_id' | 'bid_id' | 'field_write_up'>, job: JobChangeOrdersJob): boolean {
-  if (row.job_ledger_id) return row.job_ledger_id === job.id
-  const written = fieldWriteUpJobId(row.field_write_up)
-  if (written) return written === job.id
+export function changeOrderIsOnJob(row: Pick<JobChangeOrderReadRow, 'contract_job_id' | 'job_ledger_id' | 'bid_id'>, job: JobChangeOrdersJob): boolean {
+  // `job_ledger_id` is read too: for a row on a job it is the same fact, and it holds on a row read before the column was filled.
+  const named = row.contract_job_id ?? row.job_ledger_id
+  if (named) return named === job.id
   return job.bidId !== null && row.bid_id === job.bidId
 }
 
@@ -94,7 +86,7 @@ function pressOnJob(line: ContractChangeOrderLine): ContractChangeOrderLine {
 }
 
 /**
- * The job's list and sum. `rows` are every change order the three reads found, in any order and with
+ * The job's list and sum. `rows` are every change order the two reads found, in any order and with
  * repeats. Each keeps the number it has on its contract, so a row reads *CO 2* here as it does on Bids.
  */
 export function jobChangeOrders(input: {

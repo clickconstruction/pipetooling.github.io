@@ -56,7 +56,11 @@ A person with both roles gets three picks at the top. **Both roles, each bid onc
 
 The window also has **By the size of the bid, against the company**. It has one row for each size of bid. The green bar is the person's won rate by dollars. The dark mark on the bar is the company's rate on the same board. The figure after the rate is the gap to the company, in points. A size with nothing marked won or lost reads **no read**. On a wide screen this block sits beside the bids.
 
-Your own card comes first and carries a **You** tag. The window has its own address. Copy the page's address to keep it or to send it.
+Under it is **By GC, against the company**. Each GC has a row, the busiest first. The row gives the bids sent, won, lost and waiting. Then it gives the person's won rate by count and the company's. A rate with a star has under 5 marked bids. The five busiest GCs are listed, and one row adds the rest up. Press that row to open them. Press a GC to list the person's bids with it. A phone leaves the won, lost and waiting columns out.
+
+Last is **The weeks**. It has one bar for each of the last 26 weeks. A bar is the dollars the person sent that week. Green is won, amber is waiting and red is lost. Press a week to list its bids. On a phone, slide the bars sideways to reach an older week.
+
+Your own card comes first and carries a **You** tag. The window has its own address. Press **Copy the link** at the foot of the window to keep it or to send it.
 
 ## Hiding people
 
