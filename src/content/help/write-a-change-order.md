@@ -166,6 +166,12 @@ A job we build as the GC can have change orders from its owner. They show under 
 
 These rows add nothing to the job's price. Their price shows to the people who see the GC desk's money.
 
+## Finding one from anywhere
+
+The search at the top of the app finds a change order. Type **CO** and its number, such as **CO 315**. That number is the change order's own number in Estimates. Its row comes first.
+
+You can type **CO** and a job or a bid instead, such as **CO BP648**. Every change order on that job or bid is listed. Each row says what changed and where it stands. Press one to open it.
+
 ## Reference
 
 ### An old estimate titled change order

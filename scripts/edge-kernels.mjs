@@ -166,6 +166,10 @@ export const ENTRIES = {
   'lib/submittals/procurementLog.ts': { values: [], types: [] },
   'lib/submittals/procurementBoard.ts': { values: [], types: [] },
   'lib/submittals/productStatus.ts': { values: [], types: [] },
+  // Change orders through the dev seat (punch list #491, PR 9): get_bid and get_job answer a contract's change orders
+  // through the list's own kernel, so where one stands on the seat is where it stands on Bids → Change Order.
+  'lib/changeOrders/contractChangeOrders.ts': { values: [], types: [] },
+  'lib/changeOrders/jobChangeOrders.ts': { values: [], types: [] },
   // v2.6406's way back from a retire: read_on_site lists a job's retired boxes with the screens' own Bring back verdict.
   'lib/materials/unretire.ts': { values: [], types: [] },
   // Messages, cut 5 (v2.5261 to v2.5268 and this): the Quo link's webhook and send. The thread is here for its types,

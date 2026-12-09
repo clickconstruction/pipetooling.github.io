@@ -144,11 +144,13 @@ describe('SigningLinkWindow', () => {
     await waitFor(() => expect(stateOf().getAttribute('data-state')).toBe('signed'))
     expect(stateOf().textContent).toContain('Signed by Lena Park')
     expect(stateOf().textContent).toContain('Signed Nov 30 at 2:16 PM.')
-    expect(onSigned).toHaveBeenCalledTimes(1)
-    // A signed paper is read no more.
+    // The window tells the list from an effect, a beat after the state shows: wait for it (a queue build once read it early).
+    await waitFor(() => expect(onSigned).toHaveBeenCalledTimes(1))
+    // A signed paper is read no more, and the list is told once.
     const reads = io.reads.length
     await new Promise((r) => setTimeout(r, 60))
     expect(io.reads.length).toBe(reads)
+    expect(onSigned).toHaveBeenCalledTimes(1)
   })
 
   it('an opened stamp the row already had does not read as opened', async () => {
