@@ -6,7 +6,7 @@ import { formatCurrency } from '../../lib/format'
 import { AmountSmallCents, SignedAmountSmallCents } from '../AmountSmallCents'
 import { formatRevenueMultiple } from '../../lib/bids/bidFormatting'
 import { profitConcentration, solveWorkbenchPrices } from '../../lib/bids/pricingWorkbenchSolver'
-import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, backToLabel, backToTitle, holdMarginPct, liveTotalText, marginBoxLine, marginChangeKind, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
+import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, backToLabel, backToTitle, holdMarginPct, liveTotalText, marginBoxLine, marginChangeKind, marginPauseSolves, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
 import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
 import { appliedToast, backToast, openingAppliedLine, openingBackOffered, openingBackPlan, openingBackTitle, readOpeningPrice, writeOpeningPrice, type OpeningPrice, type OpeningRowNow } from '../../lib/bids/workbenchOpeningPrice'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -1978,7 +1978,8 @@ export function BidsPricingTab({
     }
     setWbMarginDraft(raw)
     clearMarginPause()
-    if (pct == null) return
+    // Finding 1067: one digit alone waits for Enter or for her to leave the box, however long it sits.
+    if (pct == null || !marginPauseSolves(raw)) return
     wbMarginPauseRef.current = window.setTimeout(() => {
       wbMarginPauseRef.current = null
       setWbMarginDraft(null)
