@@ -381,6 +381,7 @@ export default function Bids() {
     bidBoardPhotoCounts,
     bidBoardJobDoors,
     refreshBidPhotoCounts,
+    refreshBidJobDoors,
     refreshBidFiles,
     jobAccountStrips,
     jobAccountsMissingCount,
@@ -2113,6 +2114,7 @@ export default function Bids() {
           photoCountsByBid={bidBoardPhotoCounts}
           jobDoorsByBid={bidBoardJobDoors}
           onBidPhotosChanged={refreshBidPhotoCounts}
+          onJobPhotosChanged={refreshBidJobDoors}
           onBidFilesChanged={() => { refreshBidFiles(); void loadBids() }}
           onLinkJobToBid={canSeeBidBoardJobLinks(myRole) ? linkJobToBidFromBoard : undefined}
                 ledgerPrefixMap={ledgerPrefixMap}
