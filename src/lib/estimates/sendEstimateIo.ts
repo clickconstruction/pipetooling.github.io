@@ -12,6 +12,8 @@
  * - the letter again passes no timeout and throws when the reply is a no.
  */
 import { canResendEstimateLink, estimateLinkResendBlockMessage } from '../../../supabase/functions/_shared/estimateLinkResend'
+import { mailRefusalReason } from '../../../supabase/functions/_shared/estimateEmailRefused'
+import { formatErrorMessage } from '../../utils/errorHandling'
 import { supabase } from '../supabase'
 import type { TellSendEmailAnswer } from '../tellCustomer/tellCustomer'
 
@@ -127,4 +129,17 @@ export function sendEstimateAnswerFrom(httpOk: boolean, json: SendEstimateReply)
     return { ok: false, kind: 'refused', why: json.error || 'Send failed' }
   }
   return { ok: true, acceptUrl: json.accept_url ?? null, emailed: Boolean(json.emailed), warning: json.warning || json.email_error || null }
+}
+
+/**
+ * The toast after a send that has no sheet (a change order, a $0 total). An email that went says so. A link that is on
+ * with no email left is not a success (finding 1078): the toast said *Link ready.* in green with the mail service's raw
+ * words after it. It now says what did not happen and the move, then the reason through `formatErrorMessage`, without
+ * the service's code marks or its pointer to its manual. Since the same finding a first send the mail service refuses
+ * answers no and never reaches here, so this is the link made with no mail service set, or a put-back that failed.
+ */
+export function sendEstimateToast(answer: Extract<TellSendEmailAnswer, { ok: true }>): { words: string; kind: 'success' | 'warning' } {
+  if (answer.emailed) return { words: 'Email sent.', kind: 'success' }
+  const reason = formatErrorMessage({ message: mailRefusalReason(answer.warning) }, '')
+  return { words: `The link is ready, but no email left. Send the link yourself.${reason ? ` The reason: ${reason}` : ''}`, kind: 'warning' }
 }
