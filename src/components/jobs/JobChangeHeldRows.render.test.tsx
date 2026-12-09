@@ -32,5 +32,6 @@ describe('JobChangeHeldRows', () => {
     renderWithProviders(<JobChangeHeldRows lines={heldChangeLines(RECEIPTS, 'ann', 'job-1', NOW)} savingId="r1" onSawIt={onSawIt} />)
     expect(screen.queryByRole('button', { name: 'I saw it' })).toBeNull()
     expect(screen.getByTestId('job-change-held-r1').textContent).not.toContain('I saw it')
+    expect(screen.getByTestId('job-change-held-r1').textContent).toContain('Told today at 2:13 PM Saving…')
   })
 })
