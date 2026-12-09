@@ -408,6 +408,43 @@ describe('BidsPricingTab render smoke', () => {
     expect(strip().textContent ?? '').toContain('2 drafts')
   })
 
+  it('one typed digit is never solved by the pause, however long it sits, and two digits are (finding 1067)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const box = () => screen.getByLabelText('Margin percent for the costed rows') as HTMLInputElement
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      fireEvent.keyDown(box(), { key: '7' })
+      fireEvent.change(box(), { target: { value: '7' } })
+      act(() => { vi.advanceTimersByTime(2000) })
+      expect(box().value).toBe('7')
+      expect(strip().textContent ?? '').toContain('Revenue$6,800.00')
+      expect(strip().textContent ?? '').not.toContain('drafts')
+      fireEvent.keyDown(box(), { key: '0' })
+      fireEvent.change(box(), { target: { value: '70' } })
+      expect(strip().textContent ?? '').not.toContain('drafts')
+      act(() => { vi.advanceTimersByTime(600) })
+      expect(box().value).toBe('70')
+      expect(strip().textContent ?? '').toContain('2 drafts')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('one typed digit is solved when she leaves the box (finding 1067)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const box = () => screen.getByLabelText('Margin percent for the costed rows') as HTMLInputElement
+    fireEvent.keyDown(box(), { key: '7' })
+    fireEvent.change(box(), { target: { value: '7' } })
+    expect(strip().textContent ?? '').not.toContain('drafts')
+    fireEvent.blur(box())
+    expect(box().value).toBe('7')
+    expect(strip().textContent ?? '').toContain('2 drafts')
+  })
+
   it('Apply writes the drafts under one tag and keeps the price she opened at on the device (punch list #508)', async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()

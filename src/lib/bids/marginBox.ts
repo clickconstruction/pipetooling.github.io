@@ -11,7 +11,9 @@ import { scopeWorkbenchRows, type WorkbenchSolveScope } from './workbenchSolveSc
  * 1. Where the box opens: at the bid's own margin on those rows, never at a fixed number, so her
  *    first step moves the price a point and not to wherever a default sat.
  * 2. What a change in the box is: a step (the box's own arrows, an arrow key, the wheel) solves at
- *    once, and typed digits wait for a short pause, so a 6 on the way to 60 is never solved.
+ *    once, and typed digits wait for a short pause, so a 6 on the way to 60 is never solved. One
+ *    digit alone is never solved by the pause, however long it sits: Enter or leaving the box
+ *    solves it.
  * 3. What "or total" reads: the live total of the scope, unless she is typing in it or has typed a
  *    total that nothing has moved since.
  *
@@ -65,6 +67,17 @@ export function parseMarginBox(raw: string): number | null {
   if (t === '') return null
   const n = Number(t)
   return Number.isFinite(n) ? holdMarginPct(n) : null
+}
+
+/**
+ * Whether the pause may solve what is typed in the box. One digit alone never is: it may be the
+ * first digit of a margin still on its way, and a pause cannot tell a slow hand from a finished
+ * one (finding 1067: a 6 left two seconds solved the bid at 6%). Two digits or more are a margin.
+ * Enter and leaving the box do not ask this: they solve whatever margin the box holds.
+ */
+export function marginPauseSolves(raw: string): boolean {
+  if (parseMarginBox(raw) == null) return false
+  return (raw.match(/\d/g) ?? []).length >= 2
 }
 
 /**

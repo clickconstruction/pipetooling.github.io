@@ -2,7 +2,7 @@
 name: "Pricing's margin box: every step moves the figures, and one press goes back to the price she started from"
 number: 508
 group: close
-status: asked 2026-12-08 (UTC) in the managing session of run 29 · studied the same day from the code, read only · the person said "Yes, build it" at the card's picks · the card and a mock-up written · all three PRs built 2026-12-08 as v2.9574, v2.9578 and v2.9582 · left: the walk on a ZZ Test bid in the live app
+status: asked 2026-12-08 (UTC) in the managing session of run 29 · studied the same day from the code, read only · the person said "Yes, build it" at the card's picks · the card and a mock-up written · all three PRs built 2026-12-08 as v2.9574, v2.9578 and v2.9582 · walked on the live site 2026-12-09, three findings (1067, 1068, 1069) · 1067 mended as v2.9593 · left: the mends for 1068 and 1069 and their looks
 summary: >
   An estimator stepped the margin on Bids → Pricing and nothing else moved. Then she could not
   find her way back to the price she started from. The slider in the solver ring is live, and the
@@ -128,7 +128,7 @@ A go price she keeps on purpose: a press **Keep as go price** that copies the pr
 
 ## Where it stands
 
-**PR 1 is built, v2.9574.** The box solves on every step, opens at the bid's own margin, and "or total" reads the live total. Its rules are `src/lib/bids/marginBox.ts`. Two things it settled that the picks left open: leaving the box solves only a margin she typed, so tabbing through it makes no drafts, and Solve with no total typed prices at the margin in the box. Discard also puts the box back on the bid's own margin.
+**PR 1 is built, v2.9574.** The box solves on every step, opens at the bid's own margin, and "or total" reads the live total. Its rules are `src/lib/bids/marginBox.ts`. Two things it settled that the picks left open: leaving the box solves only a margin she typed, so tabbing through it makes no drafts, and Solve with no total typed prices at the margin in the box. Discard also puts the box back on the bid's own margin. The live walk found the pause solved one digit left alone (finding 1067): v2.9593 holds the pause to two digits or more, and Enter or leaving the box solves one digit.
 
 **PR 2 is built, v2.9578.** The tiles say *draft* with *was …* under them, the line under the controls names where the price stands, the open price's card keeps the saved price with the draft beside it, and Discard is **↩ Back to $…**. Two things moved from the mock-up: the slider's label sits above its track, so a phone keeps the track's width, and the drafts control folds onto a second line inside its own border at 375 px. The strip was drawn from the real component over the render test's bid at 1280 px and 375 px. 
 **PR 3 is built, v2.9582.** The first solve keeps the price she opened at on the device, per price. After Apply the line reads *Applied.* and names it, with **↩ Back to $…** beside it. One press writes each row's typed price back under the tag `price-back`, and Apply's writes carry `price-apply`, so History captions each as one line. It keeps a row's own typed price, not its price: a row that read the book reads the book again. Rows added since keep their prices and the message counts them. The way back goes after a clean Back, when unapplied drafts are dropped, and at send.
