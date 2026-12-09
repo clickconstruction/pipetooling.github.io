@@ -41,4 +41,4 @@ A change on a job reaches two kinds of people. Our own crew holds a phone and ha
 
 ## Push
 
-Not pushed yet. It owes one `bash scripts/db-push.sh` after its PR merges. Nothing on the live client reads the table, so the push waits on nothing and nothing waits on it.
+Pushed 2026-12-09 at 23:03 UTC with `bash scripts/db-push.sh`, after #11210 merged at 23:03 UTC. `npm run check:migration-drift` then read 1588 local files and 1588 remote versions, fully applied. Nothing on the live client reads the table, so the push waited on nothing and nothing waited on it.
