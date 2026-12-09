@@ -4,7 +4,8 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 import { photoShareTokenShape } from '../../../supabase/functions/_shared/photoShare'
-import { linkToken } from './jobPhotoLink'
+import { linkHandUrl, linkToken, linkUrl } from './jobPhotoLink'
+import { APP_ORIGIN } from '../appOrigin'
 
 type Worker = { fetch: (req: Request) => Promise<Response> }
 let worker: Worker
@@ -47,6 +48,26 @@ describe('the short host’s Worker, a job’s photo link', () => {
       expect(res.status).toBe(302)
       expect(res.headers.get('location')).toBe('https://clickplumbing.com/')
     }
+  })
+})
+
+describe('the link the app hands out, and the Worker that answers it (step 5b)', () => {
+  it('the production app’s link is one the Worker answers, and it bounces to the page that link names', async () => {
+    for (const fill of [0, 7, 203, 255]) {
+      const link = linkToken(new Uint8Array(16).fill(fill))
+      const handed = linkHandUrl(APP_ORIGIN, link)
+      expect(handed).toBe(`https://my.clickplumbing.com/ph/${link}`)
+      const res = await worker.fetch(new Request(handed))
+      expect(res.status).toBe(200)
+      const html = await res.text()
+      expect(html).toContain(`<meta property="og:url" content="${handed}">`)
+      expect(html).toContain(`<meta http-equiv="refresh" content="0; url=${linkUrl(APP_ORIGIN, link)}">`)
+    }
+  })
+
+  it('a link handed out from a dev server never names the short host', () => {
+    const link = linkToken(new Uint8Array(16).fill(203))
+    expect(linkHandUrl('http://localhost:5173', link)).toBe(`http://localhost:5173/ph/${link}`)
   })
 })
 

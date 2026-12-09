@@ -526,7 +526,8 @@ open door once, which counts the open, then draws those photos with their own wo
 page carries the job's name, the day the link was made and the day it closes, and never the address or who took a
 photo. A link that was turned off or has ended says **This link was turned off.**, and an unknown link says so in
 plain words. A teammate signed in on the browser, or the office's `?preview=1`, is not counted. A person on the job
-makes the link from the Job photos window.
+makes the link from the Job photos window. Since v2.9600 the link is handed out as `my.clickplumbing.com/ph/<link>`,
+which shows as a card in a text and opens this page.
 Roles: public.
 
 ### /rate — The customer's review (public)

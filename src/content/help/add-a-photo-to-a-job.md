@@ -79,6 +79,8 @@ The same line has a second press. It makes one link to the photos you just added
 
 The link opens a small page with those photos and their words. The person needs no sign-in. They can save each photo.
 
+The link starts with *my.clickplumbing.com*. In a text it shows as a small card. The card has the company's picture and the words *Job photos*. It names no job and shows no photo.
+
 The link is shown once. Share it or copy it before you close the line.
 
 A link works for 30 days. One link carries ten photos at most.

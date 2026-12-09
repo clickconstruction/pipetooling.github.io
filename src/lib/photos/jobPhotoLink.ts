@@ -9,13 +9,15 @@
  *
  * What the database keeps is the link's hash, never the link (`linkRow`), so a read of the table hands nobody a door.
  * The page that opens a link is `pages/PhotoSharePage.tsx` over `photoSharePage.ts`, and the function that answers it
- * is `supabase/functions/photo-share`. The link's token is made the way that function's shared file makes one
- * (`photoShareToken`), and the test holds the two together.
+ * is `supabase/functions/photo-share`. Since step 5 the link is handed out on the short host (`linkHandUrl`), whose
+ * Worker answers a text with a card and bounces to that page. The link's token is made the way that function's shared
+ * file makes one (`photoShareToken`), and the test holds the two together.
  */
 import { countedLabel, pluralNoun } from '../batchWords'
 import { JOB_PHOTO_SHARE_MAX, type ShareWay } from './jobPhotoShare'
 import { photoSharePath } from './photoSharePage'
 import { photoDayWords } from './jobPhotos'
+import { photoLinkOrigin } from './photoLinkOrigin'
 
 /** The random bytes behind one link. Sixteen bytes read as 22 letters, more than anyone could guess. */
 export const JOB_PHOTO_LINK_BYTES = 16
@@ -38,9 +40,18 @@ export function linkHashHex(digest: ArrayBuffer | Uint8Array): string {
   return hex
 }
 
-/** The whole address a person opens, on the site's own origin. */
+/** The link's page on an origin: the address the app itself answers. */
 export function linkUrl(origin: string, token: string): string {
   return `${origin.replace(/\/+$/, '')}${photoSharePath(token)}`
+}
+
+/**
+ * The address the second press hands out (step 5), given the origin that served the app. The production app hands
+ * out the short host, `my.clickplumbing.com/ph/<link>`, which answers a text with a card and bounces to the page.
+ * Any other origin hands out its own page (`photoLinkOrigin`).
+ */
+export function linkHandUrl(appOrigin: string, token: string): string {
+  return linkUrl(photoLinkOrigin(appOrigin), token)
 }
 
 /** The photos one link can carry: those with an id on the job, the first ten, in the order they were given. */
