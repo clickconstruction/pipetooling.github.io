@@ -89,7 +89,7 @@ Drawn in `mockup.html` (the share sheet and the later steps) and `mockup-link.ht
 |---|---|---|---|
 | 1 | S | The kept line in the Job photos window with **Share 2 photos**, the thread line, the guide | nothing |
 | 2 | M | The link: its table, the function that opens it, the page `/ph/:link` | a push and a deploy |
-| 3 | S | **Share a link to 2 photos** on the kept line, and **Shared from this job** | nothing more |
+| 3 | S | **Make a link to 2 photos** on the kept line, then **Share the link** or **Copy the link**, and **Shared from this job** | nothing more |
 | 4 | S | **Select** in the grid with both presses on its bar, and a press on one open photo | nothing |
 | 5 | S | The link's card in a text, through the share domain's Worker | a Worker deploy |
 | 6 | M | The office's **Send 2 photos to a contact…** through the send window | nothing |
