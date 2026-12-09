@@ -76,7 +76,7 @@ function shortName(name: string | null | undefined): string {
 }
 
 /** Within a group the money that waits leads: signed before drafts. After that, the oldest first. */
-const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, declined: 1, replaced: 2 }
+const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, billed: 0, declined: 1, replaced: 2 }
 
 function byWaiting(a: ContractChangeOrderLine, b: ContractChangeOrderLine): number {
   const rank = STATE_RANK[a.state] - STATE_RANK[b.state]

@@ -98,6 +98,7 @@ const PaintedWay = lazyWindow(() => import('./pages/PaintedWay'))
 const BuilderLink = lazyWindow(() => import('./pages/BuilderLink'))
 const ReceiptLink = lazyWindow(() => import('./pages/ReceiptLink'))
 const FileLinkPage = lazyWindow(() => import('./pages/FileLinkPage'))
+const PhotoSharePage = lazyWindow(() => import('./pages/PhotoSharePage'))
 // Two signed-in pages inside the Layout, lazy as every other page there is (v2.8327). They were plain imports with no
 // reason on record, and held 148 kB of the entry's source.
 const PartnerStatement = lazy(() => import('./pages/PartnerStatement'))
@@ -377,6 +378,14 @@ function AppContent() {
           element={
             <PublicPage>
               <FileLinkPage />
+            </PublicPage>
+          }
+        />
+        <Route
+          path="/ph/:link"
+          element={
+            <PublicPage>
+              <PhotoSharePage />
             </PublicPage>
           }
         />

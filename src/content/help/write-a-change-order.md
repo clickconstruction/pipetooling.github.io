@@ -2,7 +2,7 @@
 title: write a change order and send it for signature
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job, put on job, put it on a bid
+keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job, put on job, put it on a bid, bill it, billed, not billed yet
 order: 87
 ---
 1. On **Estimates**, press {{button:outline|New change order}} and pick the customer.
@@ -101,6 +101,24 @@ A change order with no bid has no such press. On the accepted row or the detail 
 Applying is one-time: once a change order is linked to a job, the button becomes a link to that job.
 
 A job can hold more than one change order. A job that was made from an estimate takes them too.
+
+## Billing it
+
+A change order on a job is not money yet. Its lines still have to go on a bill.
+
+The **This contract** strip says where it stands. *On JP2231 and not billed yet* means no line is on a bill. Press {{button:blue|Bill it}}. The job opens on its **Bill** tab with the change order's lines already ticked. Make the bill there.
+
+When only part of it is on a bill, the strip says how much. {{button:blue|Bill it}} ticks the lines that are left.
+
+When the lines sit on a bill nobody sent, the press reads {{button:blue|Open bill 3}}. Send the bill from the job.
+
+Once the bill goes out the strip reads *Billed on bill 3*. It adds *paid* when the customer has paid.
+
+:::example A change order on its job, with no bill yet
+**On JP2231** and not billed yet. {{button:blue|Bill it}}
+:::
+
+An older change order may say nothing about a bill. It went on its job before the app kept track.
 
 ## Keeping track
 

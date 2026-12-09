@@ -186,6 +186,7 @@ when_to_read:
    - [resolve-ip-geolocation](#resolve-ip-geolocation)
    - [street-view-preview](#street-view-preview)
    - [job-share](#job-share)
+   - [photo-share](#photo-share)
    - [job-rating](#job-rating)
    - [geocode-address-batch](#geocode-address-batch)
    - [geocode-one](#geocode-one)
@@ -3961,6 +3962,29 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 **Implementation**: [`supabase/functions/job-share/index.ts`](../supabase/functions/job-share/index.ts); table: `job_share_links` (`20260807201349`); client mint + share: [`src/lib/jobShare.ts`](../src/lib/jobShare.ts) (token URL swap ships in the follow-up client PR).
 
 ---
+
+### photo-share
+
+**Purpose**: **Public** open door of a link to a few of a job's photos (punch list #501, step 2, v2.9566). The page `/ph/<link>` asks it once and draws the photos it answers. The link is the key, found by its SHA-256 in `job_photo_shares.token_hash`. The app makes a link itself, by an insert under the table's own policy, so this function has no signed-in door.
+
+**Endpoint**:
+
+- **Answer** (**200** JSON): `GET /functions/v1/photo-share?t=<link>` answers `{ kind: 'photos', job, sentAt, endsAt, photos: [{ id, words, url }] }`. A link turned off or ended answers `{ kind: 'off', why }` with **410**, and an unknown one with **404**. One outside open is counted on the row (`job_photo_share_opened`). A teammate signed in on the browser, or `?preview=1`, is not counted.
+- **Picture** (**200** binary): `GET /functions/v1/photo-share?t=<link>&p=<photo id>` streams that photo, for a photo the link holds. The bytes come from the job's Drive folder once the sweep has filed the photo, and from the private `job-photo-notes` bucket before that. Nothing is held whole, and nothing past 25 MB is streamed.
+
+**What the answer carries**: the job's name and each photo's own words. Never the address, the taker, the stage or where a photo was taken. A streamed picture is named by its place in the set.
+
+**A secret site**: a link on a job whose site has secrecy on (#439) answers as turned off while it is on (`job_site_secret_core`). A read of that rule that fails closes the door.
+
+**Headers**: none needed. A staff session's bearer, when the browser has one, keeps the open from being counted.
+
+**Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`.
+
+**Config**: `verify_jwt = false`, since a link opens with no sign-in.
+
+**Rules**: `supabase/functions/_shared/photoShare.ts`, pure, tested from `src/lib/photos/photoSharePage.test.ts`.
+
+**Deploy**: `supabase functions deploy photo-share`, after `20261208215500_job_photo_shares.sql` is pushed.
 
 ### geocode-address-batch
 
