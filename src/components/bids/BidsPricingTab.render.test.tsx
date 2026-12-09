@@ -441,12 +441,14 @@ describe('BidsPricingTab render smoke', () => {
     /** Every stamp the tab sends, answered as the database answers a write that took. */
     function watchStamps() {
       const sent: Array<Record<string, unknown>> = []
-      const real = supabase.rpc.bind(supabase) as (...a: unknown[]) => unknown
-      const spy = vi.spyOn(supabase, 'rpc').mockImplementation(((name: string, args: Record<string, unknown>) => {
+      // The typed client's `rpc` is too deep for the compiler to spy on (TS2589), so it is read loosely.
+      const loose = supabase as unknown as { rpc: (name: string, args?: Record<string, unknown>) => unknown }
+      const real = loose.rpc.bind(loose)
+      const spy = vi.spyOn(loose, 'rpc').mockImplementation((name, args) => {
         if (name !== 'stamp_bid_priced_margin') return real(name, args)
-        sent.push(args)
+        sent.push(args ?? {})
         return Promise.resolve({ data: { ok: true, margin_pct: 0, priced_at: '2026-12-09T12:00:00Z' }, error: null })
-      }) as never)
+      })
       return { sent, restore: () => spy.mockRestore() }
     }
     /** The water closets back at $900, as the page hands them once it has read the bid again: $7,400 in all. */
