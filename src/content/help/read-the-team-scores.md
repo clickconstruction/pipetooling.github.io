@@ -2,7 +2,7 @@
 title: read the team scores and set the hurdle
 category: Office
 roles: dev, master_technician, controller
-keywords: scores, scorecard, hurdle, gross profit per hour, paid field hours, break-even, estimator, account manager, priced margin, labor tab, people review, can't be scored, labor not estimated, rows with no cost, mark sent, set the target, target profit, pricing rules
+keywords: scores, scorecard, hurdle, gross profit per hour, paid field hours, break-even, estimator, account manager, priced margin, labor tab, people review, can't be scored, labor not estimated, rows with no cost, rows with no takeoff cost, mark sent, set the target, target profit, pricing rules
 order: 41
 ---
 The Scores tab holds two numbers for the team. The field's number is gross profit on every paid hour. The estimators' number is gross profit won above the hurdle. Each has one formula, and the same formula everywhere.

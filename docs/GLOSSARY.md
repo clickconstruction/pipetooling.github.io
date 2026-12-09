@@ -4830,7 +4830,7 @@ Since v2.7858 a grid row or a Kind breakdown line can be dragged onto the open c
 Kernel `lib/bids/percentRow.ts`, hook `usePercentRows.ts`, window `PercentRowWindow.tsx`;
 guide `price-a-bid-with-the-workbench`.
 
-**Priced margin** (v2.5043): the Workbench strip's margin kept on the bid (`bids.priced_*`, with the revenue, our cost, the revenue on rows with no cost and whether a labor rate was set;
+**Priced margin** (v2.5043): the Workbench strip's margin kept on the bid (`bids.priced_*`, with the revenue, our cost, the revenue on rows with no takeoff cost and whether a labor rate was set;
 since v2.7301 the difficulty lines' cost apart, `priced_difficulty_usd`;
 since v2.7370 the count of the bid's labor rows that are not a sub's and of those with hours, `priced_labor_rows_total` and `priced_labor_rows_with_hours`, by which the *Scores* judge a sent bid).
 The workbench stamps it when its own price writes land and, since v2.9595, when History puts a value back on the bid open on it, for the ★ price of the bid's own GC, and it freezes at send: the margin the bid went out at.

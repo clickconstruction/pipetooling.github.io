@@ -81,9 +81,9 @@ export function bidScoreReadiness(args: {
       reason: 'uncosted',
       chip: SCORE_HOLD_CHIP,
       words: args.sent
-        ? `${usd0(uncosted)} of the price went out on rows with no cost, so the margin is partial and this bid cannot be scored.`
-        : `${usd0(uncosted)} of the price is on rows with no cost, so the margin is partial and this bid cannot be scored.`,
-      fix: args.sent ? 'Its margin was kept when it was sent. Cost every row before the next bid goes out.' : 'Give every priced row a cost before it goes out.',
+        ? `${usd0(uncosted)} of the price went out on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.`
+        : `${usd0(uncosted)} of the price is on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.`,
+      fix: args.sent ? 'Its margin was kept when it was sent. Give every priced row a takeoff cost before the next bid goes out.' : 'Give every priced row a takeoff cost before it goes out.',
     }
   }
   return { kind: 'ready' }

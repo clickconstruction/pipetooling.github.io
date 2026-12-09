@@ -144,7 +144,7 @@ describe('v2.5043 · the margin the bid was priced at, beside the direct margin 
   })
   it('a stamp that reads high says why; no projection yet means no comparison', () => {
     const early = buildCostsVerdict({ ...base, burn: { ...burn, marginUsd: null, marginPct: null }, priced: { ...stamp, rateSet: false, uncostedUsd: 1_200 } })
-    expect(early.priced).toEqual({ pctWords: '31%', vsWords: null, partialWords: ['no labor rate', '$1,200 on rows with no cost'] })
+    expect(early.priced).toEqual({ pctWords: '31%', vsWords: null, partialWords: ['no labor rate', '$1,200 on rows with no takeoff cost'] })
   })
   it('no stamp, no line', () => {
     expect(buildCostsVerdict(base).priced).toBeNull()

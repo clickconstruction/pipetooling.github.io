@@ -155,7 +155,7 @@ const COST_ESTIMATE = { id: 'ce-1', bid_id: 'bid-1', labor_rate: 50, driving_cos
 const MATERIALS_BY_ROW: Record<string, number> = { 'cr-wc': 1200, 'cr-lav': 400 }
 const PRICINGS = [{ id: PRICING_ID, name: 'Base price', bid_id: 'bid-1', bid_version_id: null, sort_order: 0, source_template_id: null, is_offered: false }] as unknown as Props['priceBookVersions']
 
-function gridRows(over: { scenarioId?: string; countRows?: Props['pricingCountRows']; customPrices?: Props['bidCountRowCustomPrices'] } = {}) {
+function gridRows(over: { scenarioId?: string; countRows?: Props['pricingCountRows']; customPrices?: Props['bidCountRowCustomPrices']; materials?: Record<string, number> } = {}) {
   return scenarioPricingRows({
     scenarioId: over.scenarioId ?? PRICING_ID,
     countRows: over.countRows ?? COUNT_ROWS,
@@ -163,7 +163,7 @@ function gridRows(over: { scenarioId?: string; countRows?: Props['pricingCountRo
     assignments: [],
     customPrices: over.customPrices ?? CUSTOM_PRICES,
     hides: [],
-    costs: { laborRows: LABOR_ROWS, totalMaterials: 1600, laborRate: 50, taxPercent: 8.25, materialsFromTakeoffByCountRowId: MATERIALS_BY_ROW, materialsOverrideUnitByCountRowId: new Map<string, number>() },
+    costs: { laborRows: LABOR_ROWS, totalMaterials: 1600, laborRate: 50, taxPercent: 8.25, materialsFromTakeoffByCountRowId: over.materials ?? MATERIALS_BY_ROW, materialsOverrideUnitByCountRowId: new Map<string, number>() },
   } as unknown as Parameters<typeof scenarioPricingRows>[0])
 }
 
@@ -458,6 +458,19 @@ describe('BidsPricingTab render smoke', () => {
     fireEvent.click(within(strip()).getByRole('button', { name: 'Apply 2' }))
     await waitFor(() => expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices' && w.op === 'update')).toHaveLength(2))
     await waitFor(() => expect(kept()).toMatchObject({ revenue: 6800, applied: true }))
+  })
+
+  it('the no-cost chip counts and sums the same rows: a row costed by labor alone is not one of them (finding 1068)', async () => {
+    // The water closets lose their takeoff cost and keep their labor. The floor drains, with no cost at all, are priced by hand at $100.
+    const customPrices = [...(CUSTOM_PRICES as unknown as Array<Record<string, unknown>>), { id: 'cp-fd', bid_id: 'bid-1', count_row_id: 'cr-fd', price_book_version_id: PRICING_ID, unit_price: 100 }] as unknown as Props['bidCountRowCustomPrices']
+    const materials = { 'cr-lav': 400 }
+    renderWithProviders(<BidsPricingTab {...pricedProps({ bidCountRowCustomPrices: customPrices, pricingFixtureMaterialsFromTakeoff: materials, pricingRowsForGrid: gridRows({ customPrices, materials }) })} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    fireEvent.change(screen.getByLabelText('Margin percent for the costed rows'), { target: { value: '61' } })
+    // One row of three has no cost, and the amount is its $300, not the $5,100 on rows with no takeoff cost.
+    expect(strip().textContent ?? '').toContain('1/3 have no cost: their $300.00 is unaffected')
+    expect(within(strip()).getByRole('button', { name: 'Show these 1 rows' })).toBeTruthy()
   })
 
   it('after an Apply the line names the price she opened at, and Back to $… writes it back and forgets it (punch list #508)', async () => {
