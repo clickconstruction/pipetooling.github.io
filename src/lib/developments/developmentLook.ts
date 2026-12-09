@@ -83,7 +83,7 @@ export function buildDevelopmentLook(data: DevelopmentPageData, o: DevelopmentLo
       ? unbilledTileWords(buildSiteMoney({ members: counted, invoices: data.invoices, names: data.names, teamMembers: data.teamMembers, jobLabel: o.jobLabel, paySpeed: data.paySpeed, payCalendars: data.payCalendars, acceptedByInvoice: data.acceptedByInvoice, todayYmd: o.todayYmd }), counts.openOnBillsUsd, o.money)
       : null
 
-  const changeOrders = buildSiteChangeOrders({ members, rows: data.changeOrders ?? [], bidLabel: o.bidLabel, jobLabel: o.jobLabel, readOnly: true, now: new Date(o.nowMs) })
+  const changeOrders = buildSiteChangeOrders({ members, rows: data.changeOrders ?? [], billing: data.changeOrderBilling ?? null, bidLabel: o.bidLabel, jobLabel: o.jobLabel, readOnly: true, now: new Date(o.nowMs) })
 
   const aboutJob = (id: string): ChangeAbout | null => {
     const j = members.jobs.find((x) => x.id === id)
