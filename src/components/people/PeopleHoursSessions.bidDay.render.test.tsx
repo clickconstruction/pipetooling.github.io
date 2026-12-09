@@ -145,8 +145,27 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     const { container } = renderWithProviders(<PeopleHoursSessions {...props('')} />)
     fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
     await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
-    expect(container.querySelectorAll('[data-bid-day-bar] [role="img"] > span').length).toBe(2)
+    expect(container.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block])').length).toBe(2)
     expect(container.querySelector('[data-session-bid-labels]')?.textContent).toContain('Seen in Bids for')
+  })
+
+  it('spreads the whole office session over its bids, the seen and the likely apart (punch list #475)', async () => {
+    // The session is two hours on the office job. One bid is seen at 14:30, the other at 15:30, five minutes each.
+    const secs = (hm: string) => Date.parse(`${DAY}T${hm}:00Z`) / 1000
+    fetchKept.mockResolvedValue([keptRow('b1', 4, [[secs('14:30'), 300]]), keptRow('b2', 0, [[secs('15:30'), 300]])])
+    const { container } = renderWithProviders(<PeopleHoursSessions {...props('')} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
+    await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
+    const labels = container.querySelector('[data-session-bid-labels]')!
+    expect(labels.textContent).toContain('Seen in Bids for 10 minutes of 2h. The other 1 hour 50 minutes is likely time. A quiet stretch goes to the bid opened next.')
+    const chips = [...labels.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
+    // Up to its last touch at 14:35 the time is the first bid's. From there to the clock out it is the second's.
+    expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 5 min · likely 35 min')
+    expect(chips.find((c) => c.includes('ZZ Test Warehouse'))).toContain('seen 5 min · likely 1 h 25 m')
+    // Two blocks the app saw, and three lighter ones around them.
+    expect(labels.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block])').length).toBe(2)
+    expect(labels.querySelectorAll('[data-likely-block]').length).toBe(3)
+    expect(labels.querySelector('[data-bid-day-bar] [role="img"]')?.getAttribute('aria-label')).toContain('A lighter block is likely time.')
   })
 
   it('the search finds a session by a bid on its labels', async () => {
