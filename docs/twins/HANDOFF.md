@@ -84,6 +84,12 @@ estimator's hours and her corpus, and every planned item optimizes one of the tw
   Archive (also `plan_twin_archive`, v2.7970), the calibration standard (set from the dev seat too,
   `plan_calibration_standard`, v2.7934); the fresh-key card carries **Copy Desktop
   setup command**. Running and watching moved to Bids → 🤖 Robots → **Console** (v2.3224).
+- **A run in steps (v2.9580, punch list #468 step 4, server 1.13.0)**: on a bid beside its estimator
+  the fixtures are the first write after the plans. `put_fixtures` answers `stop: true` and the
+  session ends. A later round's `next_shadow` hands the shell back once her check is in or the wait
+  ran out, and `get_fixtures_check` is then the first call. `ct_finish_takeoff`, `paste_counts` and
+  `lock_shadow` refuse until the run has gone on. The rounds Mac carries the new kickoff only after
+  **Set up on this Mac** is pressed again; the server holds the order either way.
 - **Robot fixtures, the ground (v2.6180, punch list #221, PR 1 of five)**: after `paste_counts` a
   round calls `put_fixtures` once — every fixture tag with its backing text, pins, check and the
   robot's price — landing in `bid_fixture_pulls` / `bid_fixture_pull_rows` under the human bid.

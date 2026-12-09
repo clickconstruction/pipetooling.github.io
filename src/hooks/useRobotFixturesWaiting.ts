@@ -53,7 +53,8 @@ export function useRobotFixturesWaiting(enabled: boolean, userId: string | null 
   )
   const bidIds = useMemo(() => bids.map((b) => b.id), [bids])
   const progress = useRobotProgress(bidIds, { enabled: on && bidIds.length > 0 })
-  const foundIds = useMemo(() => (progress.rows as readonly RobotStageRow[]).filter((r) => !!r.fixtures_at).map((r) => r.bid_id), [progress.rows])
+  // Step 4: once the robot has gone on without her check the line goes, since her check no longer steers the bid.
+  const foundIds = useMemo(() => (progress.rows as readonly RobotStageRow[]).filter((r) => !!r.fixtures_at && r.went_on_kind !== 'unchecked').map((r) => r.bid_id), [progress.rows])
   const checked = useRobotFixturesChecked(foundIds, { enabled: on && foundIds.length > 0 })
 
   return useMemo(() => {

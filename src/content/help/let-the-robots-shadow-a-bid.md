@@ -98,6 +98,30 @@ A row of chips over the board counts the bids in each state. **Not picked up** s
 
 A sent or decided bid has no line. It wears a small robot mark beside its number, with a letter from A to X. Press the mark to read the grade.
 
+## The robot waits for your check
+
+On a test bid set **Beside me** the robot stops once it has found its fixtures. It measures no pipe and prices nothing until you have checked them.
+
+The robot waits four hours. The line on the bid says when the wait ends.
+
+:::example The Counts box while the robot waits
+
+**Counts**
+
+You: Started.
+
+Robot: Found 8 fixtures at 9:14 AM. Check them to see them. The robot goes on without your check at 1:14 PM.
+
+:::
+
+When you finish the check, the robot goes on from it at its next round. It leaves out a fixture you set aside. It uses your count where you fixed one. It adds the fixtures you say it missed. It reads nothing else of yours.
+
+The Counts box then reads *Went on from your check*, with the time.
+
+If the wait runs out first, the robot goes on from its own fixtures. The Counts box reads *Went on without your check*. The check stays open to you. A check you finish then still teaches the robot. It no longer changes that bid.
+
+A bid set **Blind** is never stopped. The robot bids it in one go.
+
 ## See where the robot is
 
 Under the words, a bar of five parts shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number, left to right. A green part is done. A blue part is the step the robot is on now. An amber part is done and waits on your check. A grey part is not reached yet.

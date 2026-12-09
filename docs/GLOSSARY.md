@@ -2692,6 +2692,12 @@ The robot's part of a box is the part the line's bar draws for that step (`robot
 On a bid left blind the robot's fixtures open once the run is sealed, the same gate as *Ask the robot to look*.
 Since v2.9500 (punch list #468, step 2) the two tables hold the page's rule themselves, by the policy `robot_fixtures_seal` (ACCESS_CONTROL → *The read rule*).
 A read on a person's bid stays closed until the bid is sent, she opened her check, the robot's run is sealed, or a row of it is in her count or set aside.
+A **run in steps** (v2.9580, punch list #468, step 4) is a robot's run on a bid set *Beside me*: it stops once its fixtures are written, waits for her check, and goes on.
+The **wait** is `robot_check_wait()`, four hours on the clock unless `app_settings.robots_beside_v1` carries `checkWaitHours`.
+The run **goes on from her check** when every row has her answer (`went_on_kind` `checked`), and it then reads her corrections to its own rows and the rows she says it missed, and nothing else of hers.
+It **goes on without her check** when the wait runs out first (`went_on_kind` `unchecked`), and the Counts box then says so with the check's press beside it.
+The stamps are `twin_shadow_runs.fixtures_sealed_at`, `fixtures_wait_until`, `went_on_at` and `went_on_kind`, written only by the doors `robot_fixtures_stop` and `robot_fixtures_go_on`.
+A bid set *Blind*, a sent bid and a backtest are never stopped.
 A row she changes reads *Robot 2 → yours 3*.
 See [Set aside](#set-aside-robot-fixtures).
 
