@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pricing margin box (drawing)</title>
+<style>
+  :root {
+    --surface: #ffffff; --bg-page: #f0f2f5; --bg-subtle: #f9fafb;
+    --border: #cfd4db; --border-strong: #aab2bd;
+    --text-strong: #111827; --text-700: #374151; --text-muted: #6b7280;
+    --bg-blue-tint: #eff6ff; --text-blue-700: #1d4ed8; --text-link: #2563eb;
+    --bg-amber-tint: #fffbeb; --text-amber-700: #b45309;
+    --text-green-600: #059669; --text-green-700: #15803d; --bg-green-tint: #f0fdf4;
+    --text-violet-700: #6d28d9; --bg-violet-tint: #f5f3ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg-page); color: var(--text-strong); font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; font-size: 16px; }
+  .page { padding: 14px 16px 22px; }
+  .note { font-size: 0.72rem; color: var(--text-muted); border: 1px dashed var(--border-strong); border-radius: 6px; padding: 0.3rem 0.6rem; margin-bottom: 0.8rem; background: var(--surface); }
+  .note b { color: var(--text-strong); }
+  .num { font-variant-numeric: tabular-nums; }
+  .cents { font-size: 0.72em; }
+
+  /* the price strip */
+  .pricecard { display: flex; align-items: center; gap: 0.4rem 0.8rem; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.45rem 0.9rem; margin-bottom: 0.7rem; font-size: 0.82rem; }
+  .pricecard .lead { color: var(--text-muted); }
+  .pricecard .star { font-weight: 700; color: var(--text-green-600); }
+  .pricecard .name { font-weight: 800; letter-spacing: 0.02em; }
+  .pricecard .total { font-weight: 800; font-size: 0.98rem; }
+  .pricecard .sub { color: var(--text-muted); }
+  .pricecard .add { margin-left: auto; border: 1px solid var(--border-strong); border-radius: 999px; padding: 0.18rem 0.7rem; color: var(--text-link); font-weight: 700; background: var(--surface); white-space: nowrap; }
+  .draftchip { border: 1px dashed #8b5cf6; color: var(--text-violet-700); background: var(--bg-violet-tint); border-radius: 999px; padding: 0.1rem 0.6rem; font-weight: 700; font-size: 0.74rem; white-space: nowrap; }
+
+  /* the figures card */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); padding: 0.55rem 0.9rem 0.6rem; }
+  .card.pending { border: 1px dashed #8b5cf6; }
+  .line { display: flex; align-items: center; gap: 0.55rem 0.9rem; flex-wrap: wrap; }
+  .stat { display: inline-flex; flex-direction: column; align-items: center; text-align: center; flex: 0 0 auto; }
+  .stat .k { font-size: 0.58rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+  .stat .v { font-size: 0.92rem; font-weight: 700; line-height: 1.15; }
+  .stat .was { font-size: 0.62rem; color: var(--text-muted); line-height: 1.2; margin-top: 1px; }
+  .stat .was s { text-decoration-color: var(--border-strong); }
+  .stat.draft .v { color: var(--text-violet-700); }
+  .stat.draft .k::after { content: ' · draft'; color: var(--text-violet-700); }
+  .green { color: var(--text-green-600); }
+  .cov { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.16rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border-strong); color: var(--text-green-600); background: var(--surface); flex: 0 0 auto; }
+  .tool { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; font-weight: 700; padding: 0.3rem 0.7rem; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); color: var(--text-700); white-space: nowrap; line-height: 1; flex: 0 0 auto; }
+
+  /* the solver ring */
+  .ring { flex: 1 1 100%; min-width: 0; border: 1.5px solid #3b82f6; border-radius: 9px; padding: 0.35rem 0.6rem 0.4rem; background: var(--bg-blue-tint); box-shadow: 0 0 0 3px rgba(59,130,246,0.15); }
+  .ringrow { display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; }
+  .fold { font-size: 0.85rem; font-weight: 800; padding: 0.3rem 0.55rem; border-radius: 6px; background: #2563eb; color: #fff; line-height: 1; flex: 0 0 auto; }
+  .lbl { font-size: 0.8rem; color: var(--text-muted); white-space: nowrap; }
+  .marginunit { display: flex; align-items: center; gap: 0.45rem; flex: 1 1 250px; min-width: 0; flex-wrap: wrap; }
+  .track { flex: 1 1 130px; min-width: 130px; position: relative; height: 1.75rem; }
+  .track .bar { position: absolute; left: 0; right: 0; top: 0.42rem; height: 6px; border-radius: 3px; background: #dbe1e8; border: 1px solid var(--border); }
+  .track .fill { position: absolute; left: 0; top: 0.42rem; height: 6px; border-radius: 3px; background: #3b82f6; }
+  .track .thumb { position: absolute; top: 0.13rem; width: 15px; height: 15px; border-radius: 50%; background: #3b82f6; transform: translateX(-50%); box-shadow: 0 0 0 1px #fff; }
+  .track .mark { position: absolute; top: 0.02rem; width: 2px; height: 17px; background: var(--text-700); transform: translateX(-50%); border-radius: 1px; }
+  .track .tick { position: absolute; top: 1.02rem; transform: translateX(-50%); display: inline-flex; flex-direction: column; align-items: center; gap: 1px; font-size: 0.58rem; color: var(--text-muted); line-height: 1; }
+  .track .tick i { display: block; width: 1px; height: 4px; background: var(--border-strong); }
+  .box { display: inline-flex; align-items: stretch; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); overflow: hidden; flex: 0 0 auto; }
+  .box.focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.25); }
+  .box .n { width: 2.6rem; text-align: right; font-size: 0.95rem; font-weight: 700; padding: 0.18rem 0.3rem; }
+  .box .step { display: inline-flex; flex-direction: column; justify-content: center; font-size: 0.42rem; line-height: 1.25; padding: 0 0.22rem; color: var(--text-700); border-left: 1px solid var(--border); background: var(--bg-subtle); }
+  .pct { font-size: 0.95rem; font-weight: 700; }
+  .boxunit { display: inline-flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; white-space: nowrap; }
+  body.phone .sep { display: none; }
+  body.phone .marginunit .lbl { flex: 1 1 100%; }
+  .sep { width: 1px; align-self: stretch; background: var(--border); flex: 0 0 1px; }
+  .totalunit { display: inline-flex; align-items: center; gap: 0.45rem; flex: 0 0 auto; white-space: nowrap; }
+  .money { display: inline-flex; align-items: center; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface); }
+  .money .d { padding: 0 0.4rem 0 0.5rem; color: var(--text-muted); font-size: 0.85rem; }
+  .money .n { padding: 0.33rem 0.55rem 0.33rem 0; font-size: 0.9rem; font-weight: 600; }
+  .solve { display: inline-flex; }
+  .solve span { font-size: 0.8rem; font-weight: 600; padding: 0.35rem 0.8rem; background: #2563eb; color: #fff; border-radius: 6px 0 0 6px; }
+  .solve span + span { font-size: 0.7rem; padding: 0.35rem 0.45rem; border-radius: 0 6px 6px 0; border-left: 1px solid rgba(255,255,255,0.35); }
+
+  /* the new line: where she is, where she started, the way back */
+  .where { display: flex; align-items: center; gap: 0.4rem 0.9rem; flex-wrap: wrap; margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid #bfdbfe; font-size: 0.78rem; color: var(--text-700); }
+  .where .facts { display: flex; gap: 0.15rem 1.1rem; flex-wrap: wrap; flex: 1 1 260px; min-width: 0; }
+  .where .fact { white-space: nowrap; }
+  .where .fact b { color: var(--text-strong); }
+  .where .tag { font-weight: 700; color: var(--text-violet-700); }
+  .where .tag.ok { color: var(--text-green-700); }
+  .seg { display: inline-flex; align-items: stretch; border: 1px solid var(--border-strong); border-radius: 7px; overflow: hidden; flex: 0 1 auto; max-width: 100%; white-space: nowrap; margin-left: auto; }
+  .seg > span { display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; padding: 0.32rem 0.75rem; flex: 1 1 auto; }
+  body.phone .seg { flex: 1 1 100%; }
+  body.phone .seg > span { padding: 0.4rem 0.45rem; font-size: 0.76rem; }
+  body.phone .backbtn { margin-left: 0; }
+  .seg .count { font-size: 0.74rem; font-weight: 700; background: var(--bg-amber-tint); color: var(--text-amber-700); }
+  .seg .apply { font-weight: 600; background: #2563eb; color: #fff; border-left: 1px solid var(--border-strong); }
+  .seg .back { font-weight: 600; background: var(--surface); color: var(--text-strong); border-left: 1px solid var(--border-strong); gap: 0.3rem; }
+  .backbtn { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; padding: 0.32rem 0.75rem; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--text-strong); white-space: nowrap; margin-left: auto; flex: 0 0 auto; }
+
+  .stamp { margin-top: 0.4rem; font-size: 0.74rem; color: var(--text-muted); }
+  .stamp b { color: var(--text-strong); }
+  .nocost { margin-top: 0.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; flex-wrap: wrap; border: 1px solid var(--border); background: var(--bg-subtle); border-radius: 7px; padding: 0.4rem 0.7rem; font-size: 0.76rem; color: var(--text-muted); }
+  .nocost b { color: var(--text-strong); }
+  .nocost .pill { font-size: 0.72rem; padding: 0.2rem 0.6rem; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-700); white-space: nowrap; }
+  .toast { margin-top: 0.7rem; display: inline-block; background: #166534; color: #fff; font-size: 0.8rem; font-weight: 600; border-radius: 8px; padding: 0.45rem 0.8rem; }
+
+  h2.state { font-size: 0.86rem; margin: 1.1rem 0 0.5rem; color: var(--text-700); }
+  .note a { color: var(--text-link); }
+  section.wide { max-width: 1240px; }
+
+  /* phone frame */
+  body.phone .page { width: 375px; padding: 12px 16px 18px; }
+  body.phone .pricecard .add { margin-left: 0; }
+</style>
+</head>
+<body>
+<div class="page" id="root"></div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const only = Number(q.get('s') || 0)
+  if (q.get('w') === 'phone') document.body.classList.add('phone')
+  const money = (n) => { const [d, c] = n.toFixed(2).split('.'); return `$${Number(d).toLocaleString('en-US')}<span class="cents">.${c}</span>` }
+  const whole = (n) => `$${n.toLocaleString('en-US')}`
+  function render(s) {
+  // Made-up round figures: 24 costed rows carry $20,000 of cost, 12 rows with no cost carry $30,000.
+  const COST = 20000, NOCOST = 30000, START = { pct: 60, costed: 50000 }
+  const NOW = s === 1 ? START : { pct: 50, costed: 40000 }
+  const rev = NOW.costed + NOCOST, profit = rev - COST, blended = Math.round((profit / rev) * 100), mult = (rev / COST).toFixed(1)
+  const rev0 = START.costed + NOCOST, profit0 = rev0 - COST, blended0 = Math.round((profit0 / rev0) * 100), mult0 = (rev0 / COST).toFixed(1)
+  const pos = (pct) => `${((pct - 20) / 75) * 100}%`
+  const draft = s === 2
+  const names = { 1: 'as opened', 2: 'mid-change, the figures follow each step', 3: 'after Apply, with the way back' }
+  const stat = (k, v, was, cls = '') => `<span class="stat ${draft ? 'draft' : ''}"><span class="k">${k}</span><span class="v num ${draft ? '' : cls}">${v}</span>${draft ? `<span class="was num">was ${was}</span>` : ''}</span>`
+  const cardTotal = s === 3 ? rev : rev0
+  const cardBlended = s === 3 ? blended : blended0
+  const cardProfit = s === 3 ? profit : profit0
+  return `
+    <h2 class="state">State ${s} of 3: ${names[s]}</h2>
+    <div class="pricecard">
+      <span class="lead">One GC · one price</span>
+      <span class="star">★ base · the GC sees this</span>
+      <span class="name">PRICE A</span>
+      <span class="total num">${money(cardTotal)}</span>
+      <span class="sub num">${cardBlended}% margin · profit ${money(cardProfit)}</span>
+      ${draft ? `<span class="draftchip num">draft ${money(rev)} · not applied</span>` : ''}
+      <span class="add">+ Add price</span>
+    </div>
+    <div class="card ${draft ? 'pending' : ''}">
+      <div class="line">
+        ${stat('Revenue', money(rev), money(rev0))}
+        ${stat('Profit', money(profit), money(profit0), 'green')}
+        ${stat('Margin', blended + '%', blended0 + '%', 'green')}
+        ${stat('Multiple', mult + '×', mult0 + '×', 'green')}
+        <span class="cov num">24/24 ✓ <span style="font-size:0.62rem;color:var(--text-muted)">▸</span></span>
+        <span class="tool">🖌 Margin ›</span><span class="tool">+% Markup ›</span><span class="tool">Tax ›</span>
+        <div class="ring">
+          <div class="ringrow">
+            <span class="fold">‹</span>
+            <div class="marginunit">
+              <span class="lbl">Margin on costed rows</span>
+              <span class="track">
+                <span class="bar"></span><span class="fill" style="width:${pos(NOW.pct)}"></span>
+                ${s !== 1 ? `<span class="mark" style="left:${pos(START.pct)}" title="where you started"></span>` : ''}
+                <span class="thumb" style="left:${pos(NOW.pct)}"></span>
+                ${[['2', 50], ['3', 66], ['4', 75], ['5', 80]].map(([m, p]) => `<span class="tick" style="left:${pos(p)}"><i></i>${m}</span>`).join('')}
+              </span>
+              <span class="boxunit"><span class="box ${draft ? 'focus' : ''}"><span class="n num">${NOW.pct}</span><span class="step">▲<br>▼</span></span><span class="pct">%</span></span>
+            </div>
+            <span class="sep"></span>
+            <span class="totalunit">
+              <span class="lbl">or total</span>
+              <span class="money"><span class="d">$</span><span class="n num">${rev.toLocaleString('en-US')}</span></span>
+              <span class="solve"><span>Solve</span><span>▾</span></span>
+            </span>
+          </div>
+          <div class="where">
+            ${s === 1 ? `
+              <span class="facts">
+                <span class="fact">This price is <b class="num">${money(rev0)}</b></span>
+                <span class="fact"><b class="num">${START.pct}%</b> on the 24 costed rows</span>
+                <span class="fact"><b class="num">${blended0}%</b> on the whole bid</span>
+              </span>` : ''}
+            ${s === 2 ? `
+              <span class="facts">
+                <span class="fact"><span class="tag">Drafts. Nothing is saved yet.</span></span>
+                <span class="fact">You started at <b class="num">${money(rev0)}</b></span>
+                <span class="fact"><b class="num">${START.pct}%</b> on costed rows</span>
+              </span>
+              <span class="seg"><span class="count num">24 drafts</span><span class="apply">Apply 24</span><span class="back num">↩ Back to ${whole(rev0)}</span></span>` : ''}
+            ${s === 3 ? `
+              <span class="facts">
+                <span class="fact"><span class="tag ok">Applied.</span></span>
+                <span class="fact">You opened this price at <b class="num">${money(rev0)}</b></span>
+                <span class="fact"><b class="num">${START.pct}%</b> on costed rows</span>
+              </span>
+              <span class="backbtn num">↩ Back to ${whole(rev0)}</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="stamp">Kept on the bid as its priced margin: <b class="num">${s === 3 ? blended : blended0}%</b> · <span class="num">${whole(COST)} cost on ${whole(s === 3 ? rev : rev0)} · ${whole(NOCOST)} on rows with no cost · Dec 8</span></div>
+      ${draft ? `<div class="nocost"><span><b>12/36 have no cost:</b> their <span class="num">${money(NOCOST)}</span> is unaffected</span><span class="pill">Show these 12 rows</span></div>` : ''}
+    </div>
+    ${s === 3 ? `<div class="toast">24 prices applied. The price is now ${whole(rev)}.</div>` : ''}
+  `
+  }
+  const phone = document.body.classList.contains('phone')
+  document.getElementById('root').innerHTML =
+    `<div class="note"><b>Drawing, not the app.</b> Punch list #508. Every name and figure is made up. <a href="?">Desk width</a> · <a href="?w=phone">375 px</a></div>` +
+    (only ? [only] : [1, 2, 3]).map((s) => `<section class="${phone ? '' : 'wide'}">${render(s)}</section>`).join('')
+</script>
+</body>
+</html>

@@ -136,4 +136,19 @@ describe('ChangeOrderContractStrip', () => {
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('co-contract-doors')).toBeNull()
   })
+
+  it('draws what needs you above the copy, with its press', () => {
+    renderStrip({ needsYou: { words: 'Signed and not on JP2231 yet.', press: <button type="button">Put on job JP2231</button> } })
+    const band = screen.getByTestId('co-contract-needs-you')
+    expect(band.textContent).toContain('Signed and not on JP2231 yet.')
+    expect(within(band).getByRole('button', { name: 'Put on job JP2231' })).toBeTruthy()
+  })
+
+  it('draws the no-bid press beside the words that say it names none, and never on a change order with a bid', () => {
+    renderStrip({ hasBid: false, doors: [], list: null, chips: [], noBidPress: <button type="button">Put it on a bid</button> })
+    expect(within(screen.getByTestId('co-contract-doors')).getByRole('button', { name: 'Put it on a bid' })).toBeTruthy()
+    cleanup()
+    renderStrip({ noBidPress: <button type="button">Put it on a bid</button> })
+    expect(screen.queryByRole('button', { name: 'Put it on a bid' })).toBeNull()
+  })
 })

@@ -65,6 +65,7 @@ export type NeedsYouDoorData = {
   roadmapFirstId?: string | null
   robotAnsweredBidId?: string | null
   robotBlockedBidId?: string | null
+  robotFixturesWaitBidId?: string | null
   legalReviewKey?: string | null
   legalFirmActivityKey?: string | null
   demandDeadlineJobId?: string | null
@@ -242,6 +243,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return href('/bids?tab=robot-console')
     case 'robot-answered':
       return href(d.robotAnsweredBidId ? `/bids?tab=submission-followup&bidId=${d.robotAnsweredBidId}&plans=1` : '/bids?tab=bid-board')
+    case 'robot-fixtures-wait':
+      // The bid on Counts, where the check is.
+      return href(d.robotFixturesWaitBidId ? `/bids?tab=counts&bidId=${d.robotFixturesWaitBidId}` : '/bids?tab=bid-board')
     case 'robot-blocked':
       return href(d.robotBlockedBidId ? `/bids?tab=bid-board&bidId=${d.robotBlockedBidId}&robot=needs` : '/bids?tab=robot-board')
     case 'legal-review':

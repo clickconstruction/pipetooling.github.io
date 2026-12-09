@@ -2,7 +2,7 @@
 title: add a photo to a job and find it later
 category: Jobs & Scheduling
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent, helpers, subcontractor
-keywords: photo, photos, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
+keywords: photo, photos, share, share photos, send photos, text a photo, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
 where: /jobs?tab=stages
 order: 31
 ---
@@ -48,6 +48,26 @@ Several photos at once? Type the words under the first one. Then press **Use the
 The press waits while a photo is still sending. A photo that did not send says why under its tile and offers {{button:outline|Retry}}.
 
 Close the window without pressing Add and the new photos are let go. Nothing lands on the job.
+
+## Share the photos you just added
+
+The window keeps a line after the add. The line reads *2 photos added to the job*.
+
+On a phone:
+
+1. Press {{button:blue|Share 2 photos}}. Your phone's share sheet opens.
+2. Pick Messages or Mail.
+3. Pick who gets them and send.
+
+The photos go as pictures, from your own number or mail. One line of words goes with them. The line names the job and what each photo shows. The job's address is not in the words.
+
+At a desk the press reads {{button:blue|Download 2 photos}}. The files land in Downloads, ready to attach to an email.
+
+Ten photos go at once. The others stay on the job.
+
+The job's activity gets one line each time. The line says how many photos left and which ones. The app cannot see who received them.
+
+Press **Not now** to let the line go. The photos stay on the job.
 
 ## Keep a photo's spot on the job
 

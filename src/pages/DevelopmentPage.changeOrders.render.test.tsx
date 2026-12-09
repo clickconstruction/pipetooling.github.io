@@ -157,4 +157,45 @@ describe('DevelopmentPage: the change orders on a site', () => {
     await settle()
     expect((await screen.findByTestId('development-change-orders-failed')).textContent).toBe('The change orders on this site did not come: The change orders could not be read. Every other look is here.')
   })
+
+  it('draws the GC desk’s change orders as a group under the list, read only, each a door to the GC desk (PR 6)', async () => {
+    authState.current = { role: 'dev' }
+    served.data = data([SENT], {
+      gcDeskChangeOrders: {
+        projects: [{ id: 'p-zz', billing_job_id: 'j1' }],
+        rows: [{ id: 'gc-1', project_id: 'p-zz', number: 2, description: 'Owner adds a dog wash station', status: 'sent', sent_on: '2026-12-05', answered_on: null, days: 6, price: 18400 }],
+      },
+    })
+    renderWithProviders(<DevelopmentPage />)
+    await settle()
+    const card = await screen.findByTestId('development-change-orders')
+    const row = within(card).getByTestId('co-gc-row-gc:gc-1')
+    expect(within(row).getByTestId('co-gc-row-lead').textContent).toBe('J956 Lot 4')
+    expect(row.textContent).toContain('+$18,400.00')
+    // Another contract: it stays out of the site's sum, and is counted apart.
+    expect(within(card).getByTestId('co-site-sum').textContent).not.toContain('18,400')
+    expect(document.getElementById('development-change-orders')?.textContent).toContain('1 on this site · 1 on the GC desk')
+    fireEvent.click(within(row).getByRole('button', { name: 'Change order 2 on the GC desk' }))
+    expect(navigated).toEqual(['/gc?changes=p-zz'])
+  })
+
+  it('draws the look on a site whose only change orders are the GC desk’s, with no price for the office outside the money team', async () => {
+    authState.current = { role: 'assistant' }
+    served.data = data([], {
+      gcDeskChangeOrders: {
+        projects: [{ id: 'p-zz', billing_job_id: 'j1' }],
+        rows: [{ id: 'gc-1', project_id: 'p-zz', number: 2, description: 'Owner adds a dog wash station', status: 'signed', sent_on: '2026-11-20', answered_on: '2026-11-24', days: 0 }],
+      },
+    })
+    renderWithProviders(<DevelopmentPage />)
+    await settle()
+    const card = await screen.findByTestId('development-change-orders')
+    expect(within(card).queryByTestId('co-list')).toBeNull()
+    expect(within(card).queryByTestId('co-site-sum')).toBeNull()
+    expect(within(card).getByTestId('co-gc-row-gc:gc-1').textContent).toContain('Signed')
+    expect(card.textContent).not.toContain('$')
+    expect(document.getElementById('development-change-orders')?.textContent).toContain('1 on the GC desk')
+    fireEvent.click(within(card).getByRole('button', { name: 'Change order 2 on the GC desk' }))
+    expect(navigated).toEqual(['/gc?focus=p-zz'])
+  })
 })

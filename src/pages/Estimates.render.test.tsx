@@ -436,6 +436,25 @@ describe('Estimates — the draft’s engine', () => {
     expect(screen.getByText('Final copy or supporting document (Optional)')).toBeTruthy()
   })
 
+  it('keeps This contract out from under the veil on a change order with no customer (walker finding 1055)', async () => {
+    renderAt('/estimates/101', [estimate({ doc_kind: 'change_order', title: 'ZZ change order', customer_id: null, customers: null })])
+    const strip = await screen.findByTestId('co-contract-strip')
+    await within(strip).findByText('This change order names no bid, so its contract cannot be added up here.')
+    // The veil draws what it covers at 58%. The strip is under none, and the editor still is.
+    const underVeil = (el: HTMLElement): boolean => {
+      for (let n = el.parentElement; n; n = n.parentElement) if (n.style.opacity === '0.58') return true
+      return false
+    }
+    expect(underVeil(strip)).toBe(false)
+    expect(underVeil(screen.getByRole('button', { name: 'Delete draft' }))).toBe(true)
+    expect(within(strip).getByRole('button', { name: 'Copy & open Google Doc' })).toBeTruthy()
+    // The link's box is under the veil, so the press asks for the customer first and puts no cursor in the box.
+    fireEvent.click(within(strip).getByRole('button', { name: 'Add the final copy’s link' }))
+    expect(await screen.findByText('Choose a customer before editing this estimate.')).toBeTruthy()
+    expect(document.activeElement?.id).not.toBe('estimate-supporting-document-url')
+    expect(screen.queryByDisplayValue('Final copy')).toBeNull()
+  })
+
   it('draws no This contract strip on an estimate', async () => {
     renderAt('/estimates/101', [estimate()])
     await screen.findByRole('button', { name: 'Send to customer' })
@@ -738,6 +757,17 @@ describe('Estimates — an accepted estimate', () => {
     expect(screen.getByText('Acceptance notify recipients')).toBeTruthy()
     expect(screen.getByTestId('estimate-download-pdf')).toBeTruthy()
     expect(screen.queryByTestId('estimate-resend-link-panel')).toBeNull()
+  })
+
+  it('a signed change order on no job says so under This contract, and its Put on job opens the Create job window', async () => {
+    renderAt('/estimates/103', [acceptedRow({ doc_kind: 'change_order', title: 'ZZ change order' })])
+    const band = await screen.findByTestId('co-contract-needs-you')
+    expect(band.textContent).toContain('Signed and not on a job yet.')
+    // A signed change order with no bid can still take one.
+    expect(within(screen.getByTestId('co-contract-strip')).getByRole('button', { name: 'Put it on a bid' })).toBeTruthy()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(within(band).getByRole('button', { name: 'Put on job' }))
+    expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 
   it('Unlink job asks first, then clears the link on an accepted row only', async () => {

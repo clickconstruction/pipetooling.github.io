@@ -13,13 +13,21 @@
  *
  * Pure. `fetchGcMarginCrew.ts` reads the rows, under the reader's own policies.
  */
-import { buildHoursMap, hoursForCrewRow, laborDayHours, type CrewJobAssignment, type LaborPayConfig } from '../../utils/teamLabor'
+import { buildHoursMap, hoursForCrewRow, laborDayHours, type CrewBidAssignment, type CrewJobAssignment, type LaborPayConfig } from '../../utils/teamLabor'
 
 export type MarginCrewDayRow = {
   work_date: string
   person_name: string
   person_id: string | null
   job_assignments: CrewJobAssignment[] | null
+}
+
+/** A person's day on bids: the same row for the time spent bidding (`people_crew_bids`). */
+export type MarginCrewBidDayRow = {
+  work_date: string
+  person_name: string
+  person_id: string | null
+  bid_assignments: CrewBidAssignment[] | null
 }
 
 export type MarginCrewHoursRow = { person_name: string; person_id: string | null; work_date: string; hours: number }
@@ -56,6 +64,42 @@ export function payOfTheDayMap(rows: ReadonlyArray<MarginPayDayRow>): Map<string
   return map
 }
 
+type CrewDay = { work_date: string; person_name: string; person_id: string | null; shares: ReadonlyArray<{ id: string; pct: number }> }
+
+/** The split and the price, for jobs and for bids alike: each day once, its hours shared by percent, at the pay of the day. */
+function wagesBy(ids: ReadonlyArray<string>, days: ReadonlyArray<CrewDay>, hoursRows: ReadonlyArray<MarginCrewHoursRow>, config: Readonly<Record<string, LaborPayConfig>>, payDays: ReadonlyArray<MarginPayDayRow>): Map<string, MarginJobCrew> {
+  const out = new Map<string, MarginJobCrew>()
+  for (const id of ids) out.set(id, { hours: 0, wages: 0, hoursAtTodaysWage: 0, hoursNoPay: 0 })
+  const hoursMap = buildHoursMap([...hoursRows])
+  const payMap = payOfTheDayMap(payDays)
+  // A crew row holds a whole day's assignments, so the same row can come back more than once: keep it once.
+  const seen = new Set<string>()
+  for (const r of days) {
+    const key = `${r.work_date}:${r.person_name}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    const cfg = (r.person_id ? config[`id:${r.person_id}`] : undefined) ?? config[r.person_name]
+    const dayHours = laborDayHours(cfg, r.work_date, hoursForCrewRow(hoursMap, r))
+    if (!(dayHours > 0)) continue
+    const paid = (r.person_id ? payMap.get(`id:${r.person_id}:${r.work_date}`) : undefined) ?? payMap.get(`${r.person_name}:${r.work_date}`) ?? 0
+    const today = rateOf(cfg?.hourly_wage)
+    const rate = paid > 0 ? paid : today
+    for (const a of r.shares) {
+      const one = out.get(a.id)
+      if (!one) continue
+      const hours = dayHours * ((Number(a.pct) || 0) / 100)
+      if (!(hours > 0)) continue
+      one.hours += hours
+      one.wages += hours * rate
+      if (!(paid > 0)) {
+        if (today > 0) one.hoursAtTodaysWage += hours
+        else one.hoursNoPay += hours
+      }
+    }
+  }
+  return out
+}
+
 /**
  * Every job's crew hours and wages. A job with no crew day is in the answer with zeros, so the page can tell
  * "no crew hours" from "not read".
@@ -67,34 +111,18 @@ export function crewWagesByJob(args: {
   config: Readonly<Record<string, LaborPayConfig>>
   payDays: ReadonlyArray<MarginPayDayRow>
 }): Map<string, MarginJobCrew> {
-  const out = new Map<string, MarginJobCrew>()
-  for (const id of args.jobIds) out.set(id, { hours: 0, wages: 0, hoursAtTodaysWage: 0, hoursNoPay: 0 })
-  const hoursMap = buildHoursMap([...args.hoursRows])
-  const payMap = payOfTheDayMap(args.payDays)
-  // A crew row holds a whole day's assignments, so the same row comes back for every job it names: keep it once.
-  const seen = new Set<string>()
-  for (const r of args.crewRows) {
-    const key = `${r.work_date}:${r.person_name}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    const cfg = (r.person_id ? args.config[`id:${r.person_id}`] : undefined) ?? args.config[r.person_name]
-    const dayHours = laborDayHours(cfg, r.work_date, hoursForCrewRow(hoursMap, r))
-    if (!(dayHours > 0)) continue
-    const paid = (r.person_id ? payMap.get(`id:${r.person_id}:${r.work_date}`) : undefined) ?? payMap.get(`${r.person_name}:${r.work_date}`) ?? 0
-    const today = rateOf(cfg?.hourly_wage)
-    const rate = paid > 0 ? paid : today
-    for (const a of Array.isArray(r.job_assignments) ? r.job_assignments : []) {
-      const job = out.get(a.job_id)
-      if (!job) continue
-      const hours = dayHours * ((Number(a.pct) || 0) / 100)
-      if (!(hours > 0)) continue
-      job.hours += hours
-      job.wages += hours * rate
-      if (!(paid > 0)) {
-        if (today > 0) job.hoursAtTodaysWage += hours
-        else job.hoursNoPay += hours
-      }
-    }
-  }
-  return out
+  const days = args.crewRows.map((r) => ({ ...r, shares: (Array.isArray(r.job_assignments) ? r.job_assignments : []).map((a) => ({ id: a.job_id, pct: a.pct })) }))
+  return wagesBy(args.jobIds, days, args.hoursRows, args.config, args.payDays)
+}
+
+/** Every bid's hours and wages (the card's call 4, the measured part), the same way. A bid nobody clocked on answers zeros. */
+export function crewWagesByBid(args: {
+  bidIds: ReadonlyArray<string>
+  crewRows: ReadonlyArray<MarginCrewBidDayRow>
+  hoursRows: ReadonlyArray<MarginCrewHoursRow>
+  config: Readonly<Record<string, LaborPayConfig>>
+  payDays: ReadonlyArray<MarginPayDayRow>
+}): Map<string, MarginJobCrew> {
+  const days = args.crewRows.map((r) => ({ ...r, shares: (Array.isArray(r.bid_assignments) ? r.bid_assignments : []).map((a) => ({ id: a.bid_id, pct: a.pct })) }))
+  return wagesBy(args.bidIds, days, args.hoursRows, args.config, args.payDays)
 }

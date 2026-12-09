@@ -19,6 +19,8 @@ import { formatErrorMessage, withSupabaseRetry } from '../../utils/errorHandling
 import { addressSearchPattern, memberAddressKeys, splitMembers, type MemberBid, type MemberJob, type MemberRequest, type Members } from './overview'
 import { DEVELOPMENT_NOT_HERE_WORDS, parseDevelopmentOverview, stripBidMoney, type DevelopmentDoor, type DevelopmentOverview } from './readDoor'
 import type { SiteChangeOrderRow } from './siteChangeOrders'
+import type { GcDeskChangeOrderRow, GcDeskProject, GcDeskSeat } from '../changeOrders/gcDeskChangeOrders'
+import { readGcDeskChangeOrders } from '../changeOrders/gcDeskChangeOrdersIo'
 
 const BID_COLUMNS =
   'id, bid_number, project_name, address, customer_id, estimator_id, account_manager_id, development_id, outcome, outcome_at, bid_value, agreed_value, priced_revenue_usd, bid_date_sent, bid_due_date, estimated_job_start_date, plans_link, design_drawing_plan_date, gc_contact_name, gc_contact_phone, gc_contact_email, created_at, updated_at, working_board_archived_at, working_board_archived_by, service_type_id, last_contact, notes'
@@ -88,6 +90,10 @@ export type DevelopmentPageData = {
   changeOrders?: SiteChangeOrderRow[]
   /** Why the change orders did not come, when their read failed: the page draws without them and says so. */
   changeOrdersError?: string | null
+  /** The GC desk's change orders on the shown jobs (punch list #491, PR 6), for a reader on the GC office team: the GC projects that bill the jobs and their rows. Absent for anyone else. */
+  gcDeskChangeOrders?: { projects: GcDeskProject[]; rows: GcDeskChangeOrderRow[] }
+  /** Why the GC desk's change orders did not come, when their read failed. */
+  gcDeskChangeOrdersError?: string | null
 }
 
 function fail(label: string, error: { message: string } | null): void {
@@ -397,9 +403,11 @@ export async function readUserNamesAndTwins(userIds: readonly string[]): Promise
  * the toggle unnecessary). `door` is the reader's (`developmentDoorFor`): the office reads every
  * table; the overview door reads the pieces through the definer read and no money at all. `opts.mail`
  * is whether the reader opens Messages (`canOpenMessages`): only then is the tied mail read, so the
- * page shows a reader no mail that Messages would not.
+ * page shows a reader no mail that Messages would not. `opts.gcDesk` is the reader's place on the GC desk, or
+ * absent for a reader who is not on the GC office team: `money` reads the GC desk's change orders with their
+ * price, `office` reads them without, and absent reads none.
  */
-export async function fetchDevelopmentPage(developmentId: string, includeAddress: boolean, door: DevelopmentDoor = 'office', opts: { mail?: boolean } = {}): Promise<DevelopmentPageData> {
+export async function fetchDevelopmentPage(developmentId: string, includeAddress: boolean, door: DevelopmentDoor = 'office', opts: { mail?: boolean; gcDesk?: GcDeskSeat | null } = {}): Promise<DevelopmentPageData> {
   const office = door === 'office'
   // The read is four round trips deep, not seven (the Gray Fox spike, 2026-11-02): the row and the members go
   // out together, the pay-speed read rides in the fan-out once the members name the payers (punch list #280 PR 2;
@@ -457,6 +465,8 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
 
   // The change orders on the shown bids and jobs (punch list #491) ride the fan-out and never throw.
   const changeOrdersP = readSiteChangeOrders(bidIds, jobIds)
+  // The GC desk's change orders on the shown jobs (PR 6), for the GC office team alone. They ride the fan-out and never throw.
+  const gcDeskP = opts.gcDesk ? readGcDeskChangeOrders(jobIds, opts.gcDesk === 'money') : null
 
   const [estReq, dispReq, entriesRes, changesRes, eventsRes, invoicesRes, paymentsRes, notesRes, teamRes, customersRes, bidNotesRes, contactsRes, historyRes, tiedMail] = await Promise.all([
     readRequests('estimators', bidIds, jobIds, developmentId),
@@ -503,6 +513,8 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
   if (tiedMail.error) console.warn('development: tied mail not read', tiedMail.error)
   const changeOrders = await changeOrdersP
   if (changeOrders.error) console.warn('development: change orders not read', changeOrders.error)
+  const gcDesk = gcDeskP ? await gcDeskP : null
+  if (gcDesk?.error) console.warn('development: GC desk change orders not read', gcDesk.error)
   fail('team', teamRes.error)
   fail('customers', customersRes.error)
   const statusEvents = office ? ((eventsRes.data ?? []) as DevelopmentPageData['statusEvents']) : overview?.statusEvents ?? []
@@ -568,5 +580,6 @@ export async function fetchDevelopmentPage(developmentId: string, includeAddress
     tiedMailFiles: tiedMail.files,
     changeOrders: changeOrders.rows.map(({ created_by, ...row }) => ({ ...row, created_by_name: created_by ? (names.get(created_by) ?? null) : null })),
     changeOrdersError: changeOrders.error,
+    ...(gcDesk ? { gcDeskChangeOrders: { projects: gcDesk.projects, rows: gcDesk.rows }, gcDeskChangeOrdersError: gcDesk.error } : {}),
   }
 }

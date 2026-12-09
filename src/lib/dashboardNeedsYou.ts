@@ -7,6 +7,7 @@ import { isOfficeRole } from './doorRoles'
 import { lowRatingsWords } from './ratings/ratingsOffice'
 import { describeBacklogAge } from './bids/robotBacklog'
 import { robotAsleepWords, robotBlockedWords } from './bids/robotSilence'
+import { ROBOT_FIXTURES_WAIT_ACTION, robotFixturesWaitWords } from './bids/robotFixturesNeedsYou'
 import { questionMinutesEstimate } from './bids/standingRulings'
 import { formatLostBidNudgeValue, type LostBidNudge } from './dashboardLostBidNudge'
 import { withScopeLabel } from './bids/bidSentCounts'
@@ -168,6 +169,7 @@ export type NeedsYouItem = {
     | 'robot-locked'
     | 'robot-asleep'
     | 'robot-blocked'
+    | 'robot-fixtures-wait'
     | 'robot-answered'
     | 'lien-unconditional'
     | 'lien-waivers-to-sign'
@@ -348,6 +350,7 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'robot-locked': 50,
   'robot-asleep': 50,
   'robot-blocked': 50,
+  'robot-fixtures-wait': 50,
   'robot-answered': 50,
   'hours-approvals': 50,
   'typed-hours': 50,
@@ -935,6 +938,9 @@ export type NeedsYouInputs = {
   /** The robot blocked on a bid's plans — the bid roles'; the needs sheet is the door. */
   robotBlockedEnabled?: boolean
   robotBlocked?: import('./bids/robotSilence').RobotBlocked | null
+  /** The robot's fixtures on a bid of hers set Beside me, found and not yet checked (punch list #468, step 3); null when none waits. */
+  robotFixturesWaitEnabled?: boolean
+  robotFixturesWait?: import('./bids/robotFixturesNeedsYou').RobotFixturesWaiting | null
   /** The clock for the silence item's words; Date.now() when absent. */
   nowMs?: number
   /** Robot rounds PR 7 (v2.5737): the robot answered the viewer's own plan question(s); null with none fresh. */
@@ -2418,6 +2424,18 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: w.detail,
       figure: String(inputs.robotBlocked.count),
       actionLabel: 'Open the needs sheet',
+    })
+  }
+  if (inputs.robotFixturesWaitEnabled && inputs.robotFixturesWait && inputs.robotFixturesWait.count > 0) {
+    const w = robotFixturesWaitWords(inputs.robotFixturesWait)
+    items.push({
+      key: 'robot-fixtures-wait',
+      severity: 'amber',
+      kicker: 'Robots',
+      title: w.title,
+      detail: w.detail,
+      figure: String(inputs.robotFixturesWait.count),
+      actionLabel: ROBOT_FIXTURES_WAIT_ACTION,
     })
   }
   if (inputs.robotSilenceEnabled && inputs.robotSilence?.asleep && inputs.robotSilence.lastSeenAt) {

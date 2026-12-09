@@ -92,7 +92,7 @@ export function useMapPageData(enabled: boolean) {
             supabase
               .from('estimates')
               .select(
-                'id, estimate_number, title, status, total_cents, for_address, job_ledger_id, customer_id, jobs_ledger ( job_address ), customers!estimates_customer_id_fkey ( address )'
+                'id, estimate_number, title, status, total_cents, for_address, job_ledger_id, customer_id, jobs_ledger!estimates_job_ledger_id_fkey ( job_address ), customers!estimates_customer_id_fkey ( address )'
               )
               .order('estimate_number', { ascending: false }),
           'map estimates'
