@@ -439,6 +439,16 @@ export function bidHistoryCaption(rows: ReadonlyArray<BidHistoryRow>): string {
       const priced = new Set(rows.map((r) => r.countRowId ?? r.recordId)).size
       return `Brushed ${priced} ${priced === 1 ? 'price' : 'prices'}`
     }
+    case 'price-apply': {
+      // The solver's Apply (punch list #508): every draft it wrote, one press.
+      const priced = new Set(rows.map((r) => r.countRowId ?? r.recordId)).size
+      return `Applied ${priced} solver ${priced === 1 ? 'price' : 'prices'}`
+    }
+    case 'price-back': {
+      // Back to $… after an Apply (punch list #508): the prices written back to where the price opened.
+      const priced = new Set(rows.map((r) => r.countRowId ?? r.recordId)).size
+      return `Went back to the opening price, ${priced} ${priced === 1 ? 'price' : 'prices'}`
+    }
     case 'percent-row': {
       // The Percent row: the row it adds, or the prices the Workbench re-wrote so each rule row follows its rows.
       if (countRowInserts) return 'Added a percent row'

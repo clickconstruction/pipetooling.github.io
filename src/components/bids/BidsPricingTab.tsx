@@ -7,7 +7,8 @@ import { AmountSmallCents, SignedAmountSmallCents } from '../AmountSmallCents'
 import { formatRevenueMultiple } from '../../lib/bids/bidFormatting'
 import { profitConcentration, solveWorkbenchPrices } from '../../lib/bids/pricingWorkbenchSolver'
 import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, backToLabel, backToTitle, holdMarginPct, liveTotalText, marginBoxLine, marginChangeKind, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
-import { countedLabel } from '../../lib/batchWords'
+import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
+import { appliedToast, backToast, openingAppliedLine, openingBackOffered, openingBackPlan, openingBackTitle, readOpeningPrice, writeOpeningPrice, type OpeningPrice, type OpeningRowNow } from '../../lib/bids/workbenchOpeningPrice'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { directCostRowsFromTables } from '../../lib/bids/bidTotalCostBreakdown'
 import { PricingProfitBar } from './PricingProfitBar'
@@ -149,6 +150,10 @@ import type {
 import { Money, MoneyText } from '../Money'
 
 /** "Tue 4:12 PM" for a restored solve from this week; adds the date once it's older (v2.2373). */
+/** #508: how far the price cards and the summary strip reach out over the tab card's side padding on a phone.
+ *  The card keeps its 2rem, which clears the × floated in its corner, so 0.6rem stays between them and its edge. */
+const PHONE_BLEED = '-1.4rem'
+
 function formatRestoredStamp(at: number): string {
   const d = new Date(at)
   const time = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
@@ -573,6 +578,15 @@ export function BidsPricingTab({
     const storage = wbStash()
     if (storage) writePreviewStash(storage, versionId, preview, Date.now(), [...vetoed])
   }
+  // #508 PR 3: the price she opened at, kept on this device per price from the first solve (or from Apply),
+  // so Back to $… after an Apply can write it back. `lib/bids/workbenchOpeningPrice.ts`.
+  const [wbOpening, setWbOpening] = useState<OpeningPrice | null>(null)
+  const setAndKeepWbOpening = (versionId: string | null, opening: OpeningPrice | null) => {
+    setWbOpening(opening)
+    if (!versionId) return
+    const storage = wbStash()
+    if (storage) writeOpeningPrice(storage, versionId, opening)
+  }
   /** Ghost click: toggle one row out of (or back into) the pending solve.
       Functional update so rapid clicks on different ghosts can't lose one;
       the stash mirror inside is idempotent, so a double-invoked updater is harmless. */
@@ -604,14 +618,24 @@ export function BidsPricingTab({
       setWbPreview(null)
       setWbPreviewVeto(new Set())
       setWbPreviewRestoredAt(null)
+      setWbOpening(null)
       return
     }
     const storage = wbStash()
     const stash = storage ? readPreviewStash(storage, selectedPricingVersionId) : null
+    setWbOpening(storage ? readOpeningPrice(storage, selectedPricingVersionId) : null)
     setWbPreview(stash?.prices ?? null)
     setWbPreviewVeto(new Set(stash?.vetoed ?? []))
     setWbPreviewRestoredAt(stash ? stash.at : null)
   }, [selectedPricingVersionId])
+  // #508 PR 3: a sent bid's price is the one that went out, so the way back to an earlier one is dropped at send.
+  const wbOpeningOnSentBid = wbOpening != null && !!selectedBidForPricing?.bid_date_sent
+  useEffect(() => {
+    if (!wbOpeningOnSentBid) return
+    setWbOpening(null)
+    const storage = wbStash()
+    if (storage && selectedPricingVersionId) writeOpeningPrice(storage, selectedPricingVersionId, null)
+  }, [wbOpeningOnSentBid, selectedPricingVersionId])
   const [wbLocks, setWbLocks] = useState<Set<string>>(() => new Set())
   // #508: the margin she last solved at. Until she moves the box in this sitting (`wbMarginTouched`)
   // the box reads the bid's own margin on the costed rows instead, worked out where the ring draws.
@@ -1840,6 +1864,38 @@ export function BidsPricingTab({
     }
   }
 
+  /** #508 PR 3: a row's own typed unit price on the open price, as `writeUnitPriceOverrideRow` would find it. null = none of its own. */
+  function typedPriceOf(countRowId: string): number | null {
+    const versionId = selectedPricingVersionId
+    const assigned = bidPricingAssignments.find((a) => a.count_row_id === countRowId && a.price_book_version_id === versionId)?.unit_price_override
+    if (assigned != null) return Number(assigned)
+    const custom = bidCountRowCustomPrices.find((c) => c.count_row_id === countRowId && c.price_book_version_id === versionId)?.unit_price
+    return custom != null ? Number(custom) : null
+  }
+  /** #508 PR 3: the rows as the way back reads them. A fixed-price row and a percent-rule row are held: Back never writes them. */
+  function openingRowsNow(rows: ReadonlyArray<{ countRow: { id: string }; priced: boolean; isFixedPrice: boolean }>): OpeningRowNow[] {
+    return rows.map((r) => ({ id: r.countRow.id, override: typedPriceOf(r.countRow.id), priced: r.priced, held: r.isFixedPrice || percentRows.ruleRowIds.has(r.countRow.id) }))
+  }
+  /** #508 PR 3: where the open price stands now, as saved: each row's typed price, the total and the margin on costed rows. */
+  function keepOpeningPrice(derived: NonNullable<ReturnType<typeof derivePricingWorkbench>>): OpeningPrice {
+    const overrides: Record<string, number | null> = {}
+    for (const r of openingRowsNow(derived.rows)) if (!r.held) overrides[r.id] = r.override
+    const savedEff = workbenchEffectiveRows(derived.rows, { preview: null, vetoed: new Set<string>(), drafts: {} })
+    const overheadAll = Math.max(derived.totalCost - derived.rows.reduce((sum, r) => sum + (r.cost > 0 ? r.cost : 0), 0), 0)
+    return {
+      overrides,
+      revenue: workbenchEffectiveTotals(savedEff, derived.totalCost).effRevenue,
+      costedPct: openingMarginPct(
+        savedEff.map((r) => ({ id: r.countRow.id, rowCost: r.cost, group_tag: r.countRow.group_tag ?? null, revenue: r.effRevenue })),
+        wbSolveScope,
+        selectedBidForPricing?.alternate_group_tags ?? [],
+        overheadAll,
+      ),
+      at: Date.now(),
+      applied: false,
+    }
+  }
+
   /** Workbench: build a PREVIEW from the solver (nothing writes until Apply).
       opts.marginPct overrides the wbMarginPct state for same-tick calls (the
       slider and the box solve on every step, before React has applied the setState). */
@@ -1878,6 +1934,9 @@ export function BidsPricingTab({
       showToast('Nothing to solve — check the margin (1–95) and that unlocked rows have costs.', 'error')
       return
     }
+    // #508 PR 3: the first solve on a price keeps where it stood. One an Apply has written over is the
+    // opening price still; one left by drafts that are gone is replaced.
+    if (!wbOpening || (!wbOpening.applied && !wbPreview)) setAndKeepWbOpening(selectedPricingVersionId, keepOpeningPrice(derived))
     setAndStashWbPreview(selectedPricingVersionId, { ...(wbPreview ?? {}), ...Object.fromEntries(sol.prices) }, wbPreviewVeto)
     // A fresh solve is her current work, not a restoration — the age chip stands down.
     setWbPreviewRestoredAt(null)
@@ -1941,6 +2000,8 @@ export function BidsPricingTab({
     setWbMarginTouched(false)
     setAndStashWbPreview(selectedPricingVersionId, null)
     setWbSolveLanding(null)
+    // #508 PR 3: nothing was written, so there is no opening price to keep. One an Apply wrote over stays.
+    if (wbOpening && !wbOpening.applied) setAndKeepWbOpening(selectedPricingVersionId, null)
   }
 
   /** v2.4202: the cost the solver's scope carries (its rows plus their share of the overhead) — the target must beat it. */
@@ -1964,6 +2025,11 @@ export function BidsPricingTab({
     const versionId = selectedPricingVersionId
     const derived = derivePricingWorkbench()
     if (!bidId || !versionId || !wbPreview || !derived) return
+    // #508 PR 3: the price as it stands before the first write is the one Back goes to. Drafts restored
+    // from a sitting before this was kept have none yet, so Apply keeps it here.
+    const opening = wbOpening ?? keepOpeningPrice(derived)
+    const revenueAfter = workbenchEffectiveTotals(workbenchEffectiveRows(derived.rows, { preview: wbPreview, vetoed: wbPreviewVeto, drafts: {} }), derived.totalCost).effRevenue
+    let written = 0
     setWbApplying(true)
     try {
       for (const [rowId, price] of Object.entries(wbPreview)) {
@@ -1973,17 +2039,63 @@ export function BidsPricingTab({
         // never write an override for a row the grid no longer has.
         const row = derived.rows.find((r) => r.countRow.id === rowId)
         if (!row || row.unitPrice === price) continue
-        const err = await writeUnitPriceOverrideRow(rowId, price)
+        // #508 PR 3: tagged, so History reads the whole Apply as one line.
+        const err = await writeUnitPriceOverrideRow(rowId, price, BID_ACTIONS.priceApply)
         if (err) {
           setError(err.message)
           return
         }
+        written += 1
       }
       await loadBidPricingAssignments(bidId, versionId)
       await freezeSharedPricingAfterWrite()
       setAndStashWbPreview(versionId, null)
       setWbSolveLanding(null)
-      showToast('Prices applied.', 'success')
+      showToast(written > 0 ? appliedToast(written, revenueAfter) : 'Prices applied.', 'success')
+    } finally {
+      // Whatever was written is written, a run that stopped part way included: the way back opens from the first one.
+      if (written > 0) setAndKeepWbOpening(versionId, { ...opening, applied: true })
+      setWbApplying(false)
+    }
+  }
+
+  /** #508 PR 3: Back to $… after an Apply. One press writes each row's typed price back to where the price opened, as one History action. */
+  async function backToOpeningPrice() {
+    if (!guardPriceRowsWrite()) return
+    const bidId = selectedBidForPricing?.id
+    const versionId = selectedPricingVersionId
+    const derived = derivePricingWorkbench()
+    const opening = wbOpening
+    if (!bidId || !versionId || !derived || !opening) return
+    const plan = openingBackPlan(opening, openingRowsNow(derived.rows))
+    if (plan.writes.length === 0) return
+    let done = 0
+    let failed = 0
+    let why: string | null = null
+    setWbApplying(true)
+    try {
+      // Do what is ready: a row that will not take is counted and named after, and the rest still go back.
+      for (const w of plan.writes) {
+        const err = await writeUnitPriceOverrideRow(w.id, w.value, BID_ACTIONS.priceBack)
+        if (err) {
+          failed += 1
+          why ??= formatErrorMessage(err, 'A price could not be put back.')
+        } else {
+          done += 1
+        }
+      }
+      await loadBidPricingAssignments(bidId, versionId)
+      await freezeSharedPricingAfterWrite()
+      if (failed === 0) {
+        // She is back where the price opened: nothing is left to go back to, and the box reads the bid's own margin.
+        setAndKeepWbOpening(versionId, null)
+        setWbMarginTouched(false)
+        showToast(backToast(done, opening, plan.addedSince), 'success')
+      } else {
+        const words = batchOutcomeWords({ verb: 'Put back', past: 'put back', done, failed, noun: ['price', 'prices'] })
+        setError(why)
+        showToast(words.line, words.tone)
+      }
     } finally {
       setWbApplying(false)
     }
@@ -2511,6 +2623,9 @@ export function BidsPricingTab({
                   marginBoxOverhead,
                 )
                 const scopeCostedCount = scopeWorkbenchRows(marginBoxRows, wbSolveScope, altTags, 0).rows.filter((r) => r.rowCost > 0).length
+                // #508 PR 3: after an Apply the price she opened at is one press away, until the bid is sent or she goes back.
+                const backPlan = wbOpening && !draftsOn && !selectedBidForPricing?.bid_date_sent ? openingBackPlan(wbOpening, openingRowsNow(rows)) : null
+                const backOffered = openingBackOffered(wbOpening, backPlan) ? { opening: wbOpening, plan: backPlan! } : null
                 const groupTagById = new Map(pricingCountRows.map((cr) => [cr.id, cr.group_tag] as const))
                 const effScoped = eff.map((r) => ({ ...r, group_tag: groupTagById.get(r.countRow.id) ?? null }))
                 const altRevenue = sumByAlternate(effScoped, altTags, (r) => r.effRevenue)
@@ -2665,6 +2780,8 @@ export function BidsPricingTab({
                 return (
                   <>
                     {cardsMode !== 'none' ? (
+                      // #508: on a phone the price cards and the strip under them reach out over the card's side padding (PHONE_BLEED).
+                      <div data-testid="workbench-cards-bleed" style={narrowViewport640 ? { marginLeft: PHONE_BLEED, marginRight: PHONE_BLEED } : undefined}>
                       <PricingCardsRow
                         mode={cardsMode}
                         scenarios={cardScenarios}
@@ -2708,6 +2825,7 @@ export function BidsPricingTab({
                           if (selectedBidForPricing) onNavigateBidToTab(selectedBidForPricing, 'takeoffs')
                         }}
                       />
+                      </div>
                     ) : null}
                     <div
                       data-tour="workbench-summary"
@@ -2716,7 +2834,8 @@ export function BidsPricingTab({
                         background: 'var(--surface)',
                         border: wbPreview && previewCount + vetoCount > 0 ? '1px dashed #8b5cf6' : '1px solid var(--border)',
                         borderRadius: 10,
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.08)', marginBottom: '0.9rem', padding: '0.5rem 0.9rem',
+                        boxShadow: '0 4px 14px rgba(0,0,0,0.08)', marginBottom: '0.9rem', padding: narrowViewport640 ? '0.5rem 0.45rem' : '0.5rem 0.9rem',
+                        ...(narrowViewport640 ? { marginLeft: PHONE_BLEED, marginRight: PHONE_BLEED } : {}),
                       }}
                     >
                       {/* v2.2203 (1B): the stats and the solver share one line that wraps; Apply/Discard join it on preview. */}
@@ -2997,7 +3116,7 @@ export function BidsPricingTab({
                               {markupControl}
                               {taxControl}
                               {/* #508 PR 2: the ring takes a line of its own, so its controls sit in one row and its line reads under them; it never stands wider than the strip. */}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem 0.8rem', flexWrap: 'wrap', flex: '1 1 100%', minWidth: 'min(300px, 100%)', border: '1.5px solid #3b82f6', borderRadius: 9, padding: '0.3rem 0.6rem', background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem 0.8rem', flexWrap: 'wrap', flex: '1 1 100%', minWidth: 'min(300px, 100%)', border: '1.5px solid #3b82f6', borderRadius: 9, padding: narrowViewport640 ? '0.3rem 0.4rem' : '0.3rem 0.6rem', background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }} data-testid="workbench-solver-ring">
                                 <button
                                   type="button"
                                   onClick={() => setAndRememberWbSolverOpen(false)}
@@ -3171,11 +3290,22 @@ export function BidsPricingTab({
                                 {/* #508 PR 2: where the price stands, one fact a piece, its values drawn apart from the words. */}
                                 {pricesLoading ? null : (
                                   <div data-testid="workbench-price-stands" style={{ flex: '1 1 100%', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.1rem 0.9rem', fontSize: '0.76rem', color: draftsOn ? 'var(--text-violet-700)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
-                                    {marginBoxLine({ drafts: draftsOn, savedRevenue: saved.effRevenue, savedCostedPct, savedWholeMargin: saved.effMargin, costedRows: scopeCostedCount }).map((piece) => (
+                                    {(backOffered ? openingAppliedLine(backOffered.opening) : marginBoxLine({ drafts: draftsOn, savedRevenue: saved.effRevenue, savedCostedPct, savedWholeMargin: saved.effMargin, costedRows: scopeCostedCount })).map((piece) => (
                                       <span key={piece}>
                                         <ValueSentence text={piece} />
                                       </span>
                                     ))}
+                                    {backOffered ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => void backToOpeningPrice()}
+                                        disabled={wbApplying}
+                                        title={openingBackTitle(backOffered.opening, backOffered.plan)}
+                                        style={{ fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums', padding: '0.22rem 0.7rem', borderRadius: 6, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: wbApplying ? 'wait' : 'pointer' }}
+                                      >
+                                        {wbApplying ? 'Going back…' : backToLabel(backOffered.opening.revenue)}
+                                      </button>
+                                    ) : null}
                                   </div>
                                 )}
                               </div>

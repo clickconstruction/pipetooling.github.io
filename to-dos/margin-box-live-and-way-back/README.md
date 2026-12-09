@@ -1,8 +1,8 @@
 ---
 name: "Pricing's margin box: every step moves the figures, and one press goes back to the price she started from"
 number: 508
-group: ready
-status: asked 2026-12-08 (UTC) in the managing session of run 29 · studied the same day from the code, read only · the person said "Yes, build it" at the card's picks · the card and a mock-up written · PR 1 built as v2.9574 · PR 2 built as v2.9578
+group: close
+status: asked 2026-12-08 (UTC) in the managing session of run 29 · studied the same day from the code, read only · the person said "Yes, build it" at the card's picks · the card and a mock-up written · all three PRs built 2026-12-08 as v2.9574, v2.9578 and v2.9582 · left: the walk on a ZZ Test bid in the live app
 summary: >
   An estimator stepped the margin on Bids → Pricing and nothing else moved. Then she could not
   find her way back to the price she started from. The slider in the solver ring is live, and the
@@ -11,10 +11,12 @@ summary: >
   drafts her own saved price was printed nowhere, and the press that returns to it is called
   Discard. This card makes every step live, opens the box at the bid's own margin, marks draft
   figures as drafts, and names the price she started from with a press that goes back to it.
-next: PR 3, the price she opened at is kept on the device, and Back to $… after Apply writes it back as one History line.
+next: Walk *How to verify* on a ZZ Test bid in the live app, steps 5 and 6 above all, then delete the folder.
+ask: owner · look · Step the margin on a bid, press Apply, then press Back to $… and open History.
+ver: v2.9574 · 9578 · 9582
 size: M as a train of three (S · S · M)
-blocker: None. All three PRs touch the Pricing tab, so they go one at a time, behind any other lane writing that file.
-opinion: build — client only, no migration, and each PR stands alone
+blocker: A walk in the live app. The build session had no sign-in, so it tested the code and drew the strip, and never ran the app.
+opinion: your call — the code is done and tested, and the first walk on a live bid is yours
 mockup: "`mockup.html` in this folder. The solver ring in three states: as opened, mid-change with the live figures, and after Apply with the way back. Desk width and 375 px. Every name and figure on it is made up."
 ---
 
@@ -128,6 +130,9 @@ A go price she keeps on purpose: a press **Keep as go price** that copies the pr
 
 **PR 1 is built, v2.9574.** The box solves on every step, opens at the bid's own margin, and "or total" reads the live total. Its rules are `src/lib/bids/marginBox.ts`. Two things it settled that the picks left open: leaving the box solves only a margin she typed, so tabbing through it makes no drafts, and Solve with no total typed prices at the margin in the box. Discard also puts the box back on the bid's own margin.
 
-**PR 2 is built, v2.9578.** The tiles say *draft* with *was …* under them, the line under the controls names where the price stands, the open price's card keeps the saved price with the draft beside it, and Discard is **↩ Back to $…**. Two things moved from the mock-up: the slider's label sits above its track, so a phone keeps the track's width, and the drafts control folds onto a second line inside its own border at 375 px. The strip was drawn from the real component over the render test's bid at 1280 px and 375 px. PR 3 is not built.
+**PR 2 is built, v2.9578.** The tiles say *draft* with *was …* under them, the line under the controls names where the price stands, the open price's card keeps the saved price with the draft beside it, and Discard is **↩ Back to $…**. Two things moved from the mock-up: the slider's label sits above its track, so a phone keeps the track's width, and the drafts control folds onto a second line inside its own border at 375 px. The strip was drawn from the real component over the render test's bid at 1280 px and 375 px. 
+**PR 3 is built, v2.9582.** The first solve keeps the price she opened at on the device, per price. After Apply the line reads *Applied.* and names it, with **↩ Back to $…** beside it. One press writes each row's typed price back under the tag `price-back`, and Apply's writes carry `price-apply`, so History captions each as one line. It keeps a row's own typed price, not its price: a row that read the book reads the book again. Rows added since keep their prices and the message counts them. The way back goes after a clean Back, when unapplied drafts are dropped, and at send.
+
+**Left: the walk.** No session has run this in the app. The step rule was tried in a real Chrome, and the strip was drawn from the real component. Steps 5 and 6 of *How to verify* are the ones no test can stand in for: that History shows the Apply as one line, that its Undo puts every price back, and that Back survives a reload.
 
 The study read the code and did not run the app. That History shows an Apply as one line with one Undo is read from the History kernel's grouping rule (`src/lib/bids/bidHistory.ts`), not from a live bid: PR 3's builder checks it on a ZZ Test bid first.

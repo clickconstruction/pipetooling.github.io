@@ -38,6 +38,10 @@ export const BID_ACTIONS = {
   putBack: 'put-back',
   /** The Pricing tab's margin brush (PR 5): every price one stroke, or its Undo, writes. A person's press. */
   priceBrush: 'price-brush',
+  /** The Pricing tab's solver (punch list #508): every price one Apply writes. A person's press. */
+  priceApply: 'price-apply',
+  /** The Pricing tab's Back to $… after Apply (punch list #508): every price it writes back to where the price opened. A person's press. */
+  priceBack: 'price-back',
   /** The price book drawer's Use on this bid (PR 5): the copy of the book it makes and the bid's pick of it. A person's press. */
   bookSwitch: 'book-switch',
   /** The Pricing tab's Percent row: the row it adds, a rule set or cleared, and each price the Workbench re-writes so a rule row follows its rows. */
