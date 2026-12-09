@@ -7124,6 +7124,7 @@ export type Database = {
           progress_report_id: string | null
           sequence_order: number
           shared_with_gc: boolean
+          source_estimate_id: string | null
           stage_kind: string | null
           trip_id: string | null
         }
@@ -7155,6 +7156,7 @@ export type Database = {
           progress_report_id?: string | null
           sequence_order?: number
           shared_with_gc?: boolean
+          source_estimate_id?: string | null
           stage_kind?: string | null
           trip_id?: string | null
         }
@@ -7185,6 +7187,7 @@ export type Database = {
           progress_report_id?: string | null
           sequence_order?: number
           shared_with_gc?: boolean
+          source_estimate_id?: string | null
           stage_kind?: string | null
           trip_id?: string | null
         }
@@ -7215,6 +7218,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_fixtures_source_estimate_id_fkey"
+            columns: ["source_estimate_id"]
+            isOneToOne: false
+            referencedRelation: "estimates"
             referencedColumns: ["id"]
           },
           {
