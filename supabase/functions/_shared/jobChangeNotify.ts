@@ -6,6 +6,11 @@
  * person's **Push me** hours (`sendPushHonouringHours`), which writes the sent and the held rows. A person who set no
  * hours is read as 6 AM to 8 PM (`quietHours.ts`), so no change pushes a phone at night.
  *
+ * Every person a push was built for keeps one row of `job_change_receipts` (PR 3): the words they were told and what
+ * became of the push, a person held, a person with no device and a person who owes the job a paper included. That row
+ * is what holds the change on the job until they press **I saw it**, and what the office counts. A second run of the
+ * same change adds nothing and takes no press back.
+ *
  * The first event is a change order the customer signed: `accept-estimate` calls `notifyChangeOrderSigned` after the
  * signature is kept. Best effort by design: a failed read is logged and tells nobody, and it never fails the caller,
  * since the signature is the act. The sender is handed in (`webPushSender` in `webPushSend.ts`), so this file imports
@@ -13,7 +18,8 @@
  */
 // deno-lint-ignore-file no-explicit-any
 import { todayYmdInAppTz } from './appTimeZone.ts'
-import { changePushes, type ChangeOrderSignedFacts, type JobChangeFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
+import { changePushes, type ChangeOrderSignedFacts, type JobChangeFacts, type JobChangePush } from './gcKernels/lib/jobChanges/changePushWords.ts'
+import { changeReceiptRows } from './gcKernels/lib/jobChanges/changeReceipts.ts'
 import { onTheJob, onTheJobWeek, type OnTheJobLeftOut } from './gcKernels/lib/jobChanges/onTheJob.ts'
 import { withQuietHours } from './gcKernels/lib/jobChanges/quietHours.ts'
 import { recipientsNotShut } from './jobPapersLock.ts'
@@ -45,9 +51,35 @@ export interface JobChangeNotifyResult {
   leftOut: OnTheJobLeftOut[]
   /** Pushes delivered, one a device. */
   devices: number
+  /** The receipt rows handed to `job_change_receipts`, one a person a push was built for; 0 when the write failed. */
+  receipts: number
 }
 
-const EMPTY: JobChangeNotifyResult = { people: [], sent: [], held: [], noDevice: [], papersOwed: [], leftOut: [], devices: 0 }
+const EMPTY: JobChangeNotifyResult = { people: [], sent: [], held: [], noDevice: [], papersOwed: [], leftOut: [], devices: 0, receipts: 0 }
+
+/** The table's own rule of once for a change and a person: a second run of the same change adds nothing. */
+const RECEIPT_ONCE = 'change_kind,change_id,user_id'
+
+/**
+ * Keeps the receipt of one change: a row for each person a push was built for, with the words of their own push and
+ * what became of it. Best effort, as the send is: a failed write is logged and answers 0, and the change is still
+ * told.
+ */
+async function keepReceipts(admin: any, jobId: string, facts: JobChangeFacts, pushes: ReadonlyArray<JobChangePush>, outcome: Pick<JobChangeNotifyResult, 'sent' | 'held' | 'noDevice' | 'papersOwed'>, log: (message: string) => void): Promise<number> {
+  const rows = changeReceiptRows(jobId, facts, pushes, outcome)
+  if (rows.length === 0) return 0
+  try {
+    const { error } = await admin.from('job_change_receipts').upsert(rows, { onConflict: RECEIPT_ONCE, ignoreDuplicates: true })
+    if (error) {
+      log(`jobChangeNotify: job_change_receipts write error, no receipt kept: ${error.message}`)
+      return 0
+    }
+    return rows.length
+  } catch (e) {
+    log(`jobChangeNotify: job_change_receipts write failed, no receipt kept: ${e instanceof Error ? e.message : String(e)}`)
+    return 0
+  }
+}
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
@@ -101,7 +133,7 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
 
     const { people, leftOut } = onTheJob({ team, blocks, users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
     const pushes = changePushes(args.facts, { id: args.jobId, name: jobRead.data.job_name ?? null }, people, todayYmd)
-    const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut }
+    const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut, receipts: 0 }
     if (pushes.length === 0) return result
 
     // Nothing between 8 pm and 6 am: a person who set no Push me hours is read as 6 AM to 8 PM for a change.
@@ -117,6 +149,7 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
       result.noDevice.push(...went.noDevice)
       result.devices += went.devices
     }
+    result.receipts = await keepReceipts(admin, args.jobId, args.facts, pushes, result, log)
     return result
   } catch (e) {
     log(`jobChangeNotify: failed, nobody told: ${e instanceof Error ? e.message : String(e)}`)

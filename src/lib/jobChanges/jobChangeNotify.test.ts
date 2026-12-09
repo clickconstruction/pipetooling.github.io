@@ -24,6 +24,7 @@ interface Query {
   order(): Query
   maybeSingle(): Promise<{ data: Row | null; error: ReadError }>
   insert(rows: Row[]): Promise<{ error: null }>
+  upsert(rows: Row[], opts: { onConflict: string; ignoreDuplicates: boolean }): Promise<{ error: ReadError }>
   then(resolve: (v: { data: Row[] | null; error: ReadError }) => unknown): Promise<unknown>
 }
 
@@ -54,9 +55,13 @@ const TABLES: Tables = {
   ],
 }
 
-/** A service-role client over canned tables: the filters the sender uses, every insert kept, the papers lock by id. */
+/**
+ * A service-role client over canned tables: the filters the sender uses, every insert kept, the papers lock by id.
+ * An upsert is kept with its rule of once, and a table that is down refuses it.
+ */
 function fakeAdmin(tables: Tables = TABLES, papersOwedBy: string[] = []) {
   const inserted: Array<{ table: string; rows: Row[] }> = []
+  const upserted: Array<{ table: string; rows: Row[]; onConflict: string; ignoreDuplicates: boolean }> = []
   const from = (table: string) => {
     const source = tables[table]
     let rows: Row[] = Array.isArray(source) ? [...source] : []
@@ -77,12 +82,17 @@ function fakeAdmin(tables: Tables = TABLES, papersOwedBy: string[] = []) {
         inserted.push({ table, rows: toInsert })
         return { error: null }
       },
+      upsert: async (toUpsert, opts) => {
+        if (error) return { error }
+        upserted.push({ table, rows: toUpsert, ...opts })
+        return { error: null }
+      },
       then: (resolve) => Promise.resolve({ data: error ? null : rows, error }).then(resolve),
     }
     return q
   }
   const rpc = async (_fn: string, args?: Record<string, unknown>) => ({ data: papersOwedBy.includes(String(args?.p_user_id)), error: null })
-  return { admin: { from, rpc }, inserted }
+  return { admin: { from, rpc }, inserted, upserted }
 }
 
 /** A sender that reaches one device of everyone but the ids given, and keeps what it sent. */
@@ -238,6 +248,56 @@ describe('notifyJobChange', () => {
   it('tells nobody of a job that is not there', async () => {
     const { admin } = fakeAdmin()
     expect(await notifyJobChange(admin, { jobId: 'job-9', facts, now: NOW, log: quiet }, fakeSender().sendTo)).toMatchObject({ people: [], sent: [] })
+  })
+})
+
+describe('the receipt of a change', () => {
+  const facts = { kind: 'change_order_signed' as const, changeId: 'co-4', what: 'Add two hose bibs at the east wall', scheduleImpact: null }
+
+  it('keeps one row for each person told, with the words of their own push', async () => {
+    const { admin, upserted } = fakeAdmin()
+    const { sendTo } = fakeSender()
+    const result = await notifyJobChange(admin, { jobId: JOB, facts, now: NOW, log: quiet }, sendTo)
+    expect(result.receipts).toBe(2)
+    expect(upserted).toHaveLength(1)
+    // Once for a change and a person: a second run adds nothing and takes no I saw it back.
+    expect(upserted[0]).toMatchObject({ table: 'job_change_receipts', onConflict: 'change_kind,change_id,user_id', ignoreDuplicates: true })
+    expect(upserted[0]?.rows).toEqual([
+      { job_id: JOB, change_kind: 'change_order_signed', change_id: 'co-4', user_id: 'u-lee', title: 'Cedar Hollow Lofts · the work changed', body: 'Add two hose bibs at the east wall. Signed by the customer.', push: 'sent' },
+      { job_id: JOB, change_kind: 'change_order_signed', change_id: 'co-4', user_id: 'u-dana', title: 'Cedar Hollow Lofts · the work changed', body: 'Add two hose bibs at the east wall. Signed by the customer. You are on this job Friday.', push: 'sent' },
+    ])
+  })
+
+  it('keeps a row for a person held, for one with no device and for one who owes the job a paper', async () => {
+    // At 9 PM Lee, who set no hours, is held. Dana still owes the job a paper.
+    const held = fakeAdmin(TABLES, ['u-dana'])
+    await notifyJobChange(held.admin, { jobId: JOB, facts, now: new Date(Date.UTC(2026, 11, 9, 3, 0)), log: quiet }, fakeSender().sendTo)
+    expect(held.upserted[0]?.rows.map((r) => [r.user_id, r.push])).toEqual([['u-lee', 'held'], ['u-dana', 'papers_owed']])
+
+    const none = fakeAdmin()
+    await notifyJobChange(none.admin, { jobId: JOB, facts, now: NOW, log: quiet }, fakeSender(['u-lee']).sendTo)
+    expect(none.upserted[0]?.rows.map((r) => [r.user_id, r.push])).toEqual([['u-lee', 'no_device'], ['u-dana', 'sent']])
+  })
+
+  it('keeps no row for the person who made the change, and none on a job with nobody', async () => {
+    const made = fakeAdmin()
+    await notifyJobChange(made.admin, { jobId: JOB, facts, madeBy: 'u-lee', now: NOW, log: quiet }, fakeSender().sendTo)
+    expect(made.upserted[0]?.rows.map((r) => r.user_id)).toEqual(['u-dana'])
+
+    const nobody = fakeAdmin({ ...TABLES, jobs_ledger_team_members: [], job_schedule_blocks: [] })
+    const result = await notifyJobChange(nobody.admin, { jobId: JOB, facts, now: NOW, log: quiet }, fakeSender().sendTo)
+    expect(result.receipts).toBe(0)
+    expect(nobody.upserted).toEqual([])
+  })
+
+  it('says a failed write and still tells the people', async () => {
+    const said: string[] = []
+    const { admin } = fakeAdmin({ ...TABLES, job_change_receipts: { error: { message: 'receipts are down' } } })
+    const { sendTo, sent } = fakeSender()
+    const result = await notifyJobChange(admin, { jobId: JOB, facts, now: NOW, log: (m) => said.push(m) }, sendTo)
+    expect(result).toMatchObject({ sent: ['u-lee', 'u-dana'], receipts: 0 })
+    expect(sent.map((s) => s.userId)).toEqual(['u-lee', 'u-dana'])
+    expect(said.join(' ')).toContain('job_change_receipts write error, no receipt kept: receipts are down')
   })
 })
 
