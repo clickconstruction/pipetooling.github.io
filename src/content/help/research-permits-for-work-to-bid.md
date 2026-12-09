@@ -195,7 +195,7 @@ The robot asks the county for the lot before it writes. It asks the lots nobody 
 
 The robot asks one thing outside the app. It is the county's public record of the lot. Everything else it reads is what the app already holds. It sends nothing to anyone.
 
-A line under the three bands says how many permits the robot read. It counts every city, so its numbers can be larger than the presses over it. It also says how many wait for the next run.
+A line under the three bands says how many permits the robot read. It counts every city, so its numbers can be larger than the presses over it. It also says how many wait for the next run. It ends with how many lots were read at the county, and how many lots still wait.
 
 The note does not answer the permit. You still press **Investigate** or **Pass**.
 
