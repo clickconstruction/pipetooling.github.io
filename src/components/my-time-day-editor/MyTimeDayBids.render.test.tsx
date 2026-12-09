@@ -87,6 +87,41 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
     expect(screen.queryByText(/Open the bid/)).toBeNull()
   })
 
+  it('spreads the whole office session over its bids: both times on a label, and the likely time on the bar (punch list #475)', async () => {
+    const secs = (hm: string) => Date.parse(`${DAY}T${hm}:00Z`) / 1000
+    fetchKept.mockResolvedValue([
+      { ...keptRow('b1', 4), seen: [[secs('14:30'), 300], [secs('14:35'), 300]] },
+      { ...keptRow('b2', 0), seen: [[secs('15:30'), 300]] },
+    ])
+    const { container } = renderWithProviders(<MyTimeDayBids userId="u-dana" editingSelf sessions={[session('s1', '14:00', '16:00')]} />)
+    await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
+    const text = container.querySelector('[data-my-time-day-bids]')?.textContent ?? ''
+    expect(text).toContain('Seen in Bids for 15 minutes of 2h. The other 1 hour 45 minutes is likely time. A quiet stretch goes to the bid opened next.')
+    // The first bid has the time up to its last touch. The second has the rest, to the clock out.
+    const chips = [...container.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
+    expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 10 min · likely 40 min')
+    expect(chips.find((c) => c.includes('ZZ Test Warehouse'))).toContain('seen 5 min · likely 1 h 20 m')
+    // The two times are values, drawn apart from the words.
+    expect([...container.querySelectorAll('[data-label-kind] [data-value="worked-out"]')].map((el) => el.textContent)).toEqual(
+      expect.arrayContaining(['10 min', '40 min', '5 min', '1 h 20 m']),
+    )
+    expect(container.querySelectorAll('[data-likely-block]').length).toBe(3)
+    fireEvent.click(container.querySelector('[data-label-kind]') as HTMLElement)
+    expect(container.querySelector('[data-label-detail]')?.textContent).toContain('Likely 40 min in all. 30 min of that is quiet time.')
+  })
+
+  it('spreads nothing on a session clocked onto a job in the field', async () => {
+    const secs = (hm: string) => Date.parse(`${DAY}T${hm}:00Z`) / 1000
+    fetchKept.mockResolvedValue([{ ...keptRow('b1', 4), seen: [[secs('14:30'), 300]] }])
+    const field = { ...session('s1', '14:00', '16:00'), job_ledger_id: 'job-in-the-field' }
+    const { container } = renderWithProviders(<MyTimeDayBids userId="u-dana" editingSelf sessions={[field]} />)
+    await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
+    expect(container.querySelectorAll('[data-likely-block]').length).toBe(0)
+    const text = container.querySelector('[data-my-time-day-bids]')?.textContent ?? ''
+    expect(text).not.toContain('likely')
+    expect(text).toContain('Seen in Bids for 5 minutes of 2h.')
+  })
+
   it('draws nothing on a day that kept no list', async () => {
     fetchKept.mockResolvedValue([])
     const { container } = renderWithProviders(<MyTimeDayBids userId="u-dana" editingSelf sessions={[session('s1', '14:00', '16:00')]} />)

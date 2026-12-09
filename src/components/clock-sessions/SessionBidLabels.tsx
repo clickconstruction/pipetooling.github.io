@@ -9,6 +9,9 @@ import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
  * to-dos/bids-on-my-time, the mock-up's section 2). One sentence that sums the session, a bar of where the bids fell
  * when the day kept its stretches, a label a bid with a press that says what was done on it, and last the note the
  * person typed. The words, the order and the bar's blocks are the kernel's (`bidDayLabels.ts`).
+ *
+ * On a session whose quiet time is spread over its bids (punch list #475) the bar draws the likely time too, as a
+ * lighter block of the bid's colour under the blocks the app saw, and a label says both times.
  */
 
 const muted: CSSProperties = { color: 'var(--text-muted)' }
@@ -48,14 +51,30 @@ function labelStyle(label: BidDayLabel, on: boolean): CSSProperties {
 /** Where a bid opens: its row on the Bid Board, scrolled to and lit. */
 const bidHref = (bidId: string) => `/bids?tab=bid-board&bidId=${encodeURIComponent(bidId)}`
 
+/** How strong a likely block draws. An opened bid's seen block draws at 0.55, so the guess sits well under it. */
+const LIKELY_OPACITY = 0.5
+
 function DayBar({ bar }: { bar: BidDayBar }) {
+  const spread = bar.likely.length > 0
   return (
     <div style={{ marginTop: 6 }} data-bid-day-bar>
       <div
         role="img"
-        aria-label="Where the bids fell in the session. Grey is time the app did not see."
+        aria-label={
+          spread
+            ? 'Where the bids fell in the session. A strong block is time the app saw. A lighter block is likely time. Grey is on no bid.'
+            : 'Where the bids fell in the session. Grey is time the app did not see.'
+        }
         style={{ position: 'relative', height: 14, borderRadius: 4, background: 'var(--bg-200)', overflow: 'hidden' }}
       >
+        {bar.likely.map((b, i) => (
+          <span
+            key={`likely-${b.bidId}-${i}`}
+            title={b.title}
+            data-likely-block
+            style={{ position: 'absolute', top: 4, bottom: 4, left: `${b.leftPct}%`, width: `${b.widthPct}%`, background: b.color, opacity: LIKELY_OPACITY }}
+          />
+        ))}
         {bar.blocks.map((b, i) => (
           <span
             key={`${b.bidId}-${i}`}
@@ -148,7 +167,16 @@ export function SessionBidLabels({
                   <span style={muted}>
                     {' '}
                     · {l.did}
-                    {l.size ? ` · ${l.size}` : ''}
+                    {l.times ? (
+                      <>
+                        {' · '}
+                        <ValueSentence text={l.times} />
+                      </>
+                    ) : l.size ? (
+                      ` · ${l.size}`
+                    ) : (
+                      ''
+                    )}
                   </span>
                 </span>
               </button>

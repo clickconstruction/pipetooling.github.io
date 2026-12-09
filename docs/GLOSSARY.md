@@ -4692,6 +4692,12 @@ Since v2.9300 the clock-out list asks **About how long?** under a kept bid the p
 Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
 Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
 A day kept before v2.9160 draws its labels on the day's last session with no bar, and its sentence says *about … that day*.
+Since v2.9630 (punch list #475) a session on the office job or on no job, not clocked onto a bid, is **spread**: its whole time is sized over the day's bids (`spreadBidDay` in [`bidDaySpread.ts`](../src/lib/clock/bidDaySpread.ts)).
+A quiet stretch goes to the bid opened next, a bid's own gaps are its own, and the time after the day's last touch goes to the last bid, so a session's stretches add up to its length.
+**Seen** is time the app measured and **likely** is the guess: a label says both as *seen 25 min · likely 2 h 22 m*, and the bar draws the likely time as a thinner, lighter band of the bid's colour.
+The session's sentence then says how much of the rest is likely time, and that a quiet stretch goes to the bid opened next.
+A bid that was sent stops earning quiet time at its send (`bidDayStops`, from `bids.bid_date_sent` and the time its send row was written), and quiet time nobody takes is on no bid.
+The spread is a look alone: pay, approval and `list_bid_hours` do not read it, and the cost split keeps its own rule, *the bid in hand keeps the clock*.
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
