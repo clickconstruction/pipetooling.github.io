@@ -2,7 +2,7 @@
 name: "Share the photos you just added: the pictures by the phone's share sheet, and one link to a small page"
 number: 501
 group: ready
-status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573 · step 4, Select in the grid with both presses on its bar and Share this photo on an open photo, is v2.9596 · step 5a, the short host's Worker answering `/ph/<link>` with a card, is v2.9597, live once the owner pasted it in the Cloudflare dashboard · step 5b, **Share the link** and **Copy the link** handing out `my.clickplumbing.com/ph/<link>`, is v2.9600, armed only after the paste was read back
+status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573 · step 4, Select in the grid with both presses on its bar and Share this photo on an open photo, is v2.9596 · step 5a, the short host's Worker answering `/ph/<link>` with a card, is v2.9597, live once the owner pasted it in the Cloudflare dashboard · step 5b, **Share the link** and **Copy the link** handing out `my.clickplumbing.com/ph/<link>`, is v2.9600, armed only after the paste was read back · step 6a, the office's **Send 2 photos to a contact…** with a text's link and an email of the photos already filed in Drive, is v2.9606 and owes nothing on prod
 summary: >
   A person adds photos to a job and then wants someone else to see them, by a text or an email.
   Today the Job photos window says the photos were added and offers nothing next. The app's own
@@ -10,9 +10,9 @@ summary: >
   adds two presses where the toast is today. Share 2 photos hands the pictures to the phone's own
   share sheet. Share a link to 2 photos makes one link to a small page that shows only those
   photos, with no sign-in, ends in 30 days and can be turned off. Both write a line on the job.
-next: Step 5 looked at live: make a link on a ZZ Test job, read that it starts with my.clickplumbing.com, open it with no sign-in, and read its card in a text on a real phone. Step 4 looked at live: Select on a ZZ Test job, pick two photos, download them, make a link. A look at the share sheet on a real phone, for step 1 and step 4. Then step 6, the office's send to a contact.
+next: Step 5 looked at live: make a link on a ZZ Test job, read that it starts with my.clickplumbing.com, open it with no sign-in, and read its card in a text on a real phone. Step 4 looked at live: Select on a ZZ Test job, pick two photos, download them, make a link. A look at the share sheet on a real phone, for step 1 and step 4. Step 6a looked at live: on a ZZ Test job whose customer is a ZZ Test contact with an example.com address, press Send 2 photos to a contact… and read the send window on Text and on Email. Then step 6b, the new source in `messages-email` for a photo not filed yet, with its deploy.
 size: L as a train of six (S the share sheet's press · M the link's table, function and page · S the link's press and the Shared list · S Select in the grid · S the link's card in a text · M the office's send to a contact)
-blocker: none for steps 1 to 5
+blocker: none for steps 1 to 6a · step 6b owes a deploy of `messages-email`
 opinion: ship the share sheet's press first, since it needs nothing on prod. The link is the better road for a customer, since the job then knows a link went and whether it was opened.
 mockup: to-dos/share-job-photos/mockup.html
 ---
@@ -92,6 +92,14 @@ Drawn in `mockup.html` (the share sheet and the later steps) and `mockup-link.ht
 
 The owner's word on calls 7 to 9, 2026-12-09: the picks stand.
 
+10. **Who the office's send is to (step 6).** The job's customer, found as the job window's Text and Email pills find
+    them. No picker across contacts. A job with no customer says so and names Edit Job.
+11. **Who sees the send press (step 6).** The office team alone, the people the two send functions let send.
+12. **What a text carries (step 6).** The link of step 3 on the short host, made as the text goes and never before.
+13. **What an email carries (step 6).** The photos themselves, read from Drive under a plain name. A photo not filed
+    yet is left off with its reason until step 6b. A photo's bytes are never sent from the device, since that road
+    files a second copy in the job's Drive.
+
 ## The plan
 
 | Step | Size | What | Owes prod |
@@ -101,7 +109,8 @@ The owner's word on calls 7 to 9, 2026-12-09: the picks stand.
 | 3 | S | **Make a link to 2 photos** on the kept line, then **Share the link** or **Copy the link**, and **Shared from this job** | nothing more |
 | 4 | S | **Select** in the grid with both presses on its bar, and a press on one open photo | nothing |
 | 5 | S | The link's card in a text, through the share domain's Worker | a Worker deploy |
-| 6 | M | The office's **Send 2 photos to a contact…** through the send window | nothing |
+| 6a | M | The office's **Send 2 photos to a contact…** through the send window: a text with the link, an email of the photos already filed in Drive | nothing |
+| 6b | S | An email carries a photo the sweep has not filed yet: a new source in `messages-email` that reads the photo's own bucket | a deploy of `messages-email` |
 
 The job window's own files are not touched. The Documents tab only opens the window.
 
@@ -123,4 +132,12 @@ The job window's own files are not touched. The Documents tab only opens the win
   and read that it starts with `my.clickplumbing.com/ph/`. Open it in a window with no sign-in: it lands on the
   small page with those photos. Text it to yourself on a real phone and read the card: the company's picture and
   *Job photos*, with no job's name and no photo. On a dev server the link keeps the server's own origin.
+- **Step 6.** Signed in as an office account, on a ZZ Test job whose customer is a ZZ Test contact with an example.com
+  address and no real number: open the job's photos, press **Select**, pick two photos, and read the bar for
+  **Send 2 photos to a contact…**. Press it. The send window opens to that customer. On **Text**, read the words, the
+  line *Open them here:* with a link that starts `my.clickplumbing.com/ph/`, and that **Shared from this job** has no
+  new row yet. On **Email**, read the two files under their plain names, or the line that says a photo is still being
+  filed. Press **Send as email** to the example.com address, then read the job's thread for the email and its files.
+  Press **Change it** and read the words box on the line. Signed in as a ZZ Test tech, read that the press is not
+  there. On a ZZ Test job at a secret site, read that the press is not there and the line says why.
 - Several photos on the share sheet were not tried on a real phone when this card was written.

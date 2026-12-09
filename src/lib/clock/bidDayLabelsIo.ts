@@ -21,7 +21,8 @@ export type BidDayKeptDbRow = {
   seen: unknown
 }
 
-export type BidDayBidNameRow = { id: string; bid_number: string | null; project_name: string | null; service_type_id: string | null }
+/** `bid_date_sent` is the day the bid first went out, which stops its quiet time (punch list #475). */
+export type BidDayBidNameRow = { id: string; bid_number: string | null; project_name: string | null; service_type_id: string | null; bid_date_sent?: string | null }
 
 const PAGE = 1000
 const IDS_A_READ = 100
@@ -72,7 +73,7 @@ export async function fetchBidLabelNames(bidIds: readonly string[]): Promise<Bid
   const out: BidDayBidNameRow[] = []
   for (const part of chunks(ids, IDS_A_READ)) {
     const data = await withSupabaseRetry(
-      async () => supabase.from('bids').select('id, bid_number, project_name, service_type_id').in('id', part),
+      async () => supabase.from('bids').select('id, bid_number, project_name, service_type_id, bid_date_sent').in('id', part),
       'read the names of the bids of the day',
     )
     out.push(...((data ?? []) as BidDayBidNameRow[]))

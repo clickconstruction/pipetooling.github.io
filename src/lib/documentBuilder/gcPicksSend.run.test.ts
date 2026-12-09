@@ -18,6 +18,9 @@ type Handler = (req: Request) => Promise<Response>
 const box: { handlers: Handler[]; db: FakeDb; refuse: Set<string> } = { handlers: [], db: makeFakeDb(), refuse: new Set() }
 
 vi.mock('https://deno.land/std@0.168.0/http/server.ts', () => ({ serve: (h: Handler) => void box.handlers.push(h) }))
+// The function tells a job's people after an owner signs a change order (#494), so it reaches `web-push`, an `npm:`
+// import only Deno resolves. No press here signs one: the sender stands in as the one with no VAPID keys.
+vi.mock('../../../supabase/functions/_shared/webPushSend.ts', () => ({ webPushSender: () => null }))
 vi.mock('https://esm.sh/@supabase/supabase-js@2', () => ({
   createClient: () => {
     const client = fakeClient(box.db, {}, () => null)

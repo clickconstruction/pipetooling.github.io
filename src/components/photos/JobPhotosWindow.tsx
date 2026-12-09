@@ -21,6 +21,10 @@
  * becomes the bar with the share press and the link press of the kept line, on the picked photos. A picked photo's
  * picture is read as its tick lands, so the share press hands over files already in hand. An open photo's
  * **Share this photo** turns the ticks on with that photo picked. The rules are `lib/photos/jobPhotoPick.ts`.
+ *
+ * The office team has a third press under the link press, on the kept line and on the bar alike (punch list #501,
+ * step 6a): **Send 2 photos to a contact…** opens Messages' send window to the job's customer
+ * (`JobPhotosSendPress` over `lib/photos/jobPhotoSend.ts`). Nobody else is offered it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -74,9 +78,12 @@ import { browserJobPhotoShareIo, type JobPhotoShareIo } from '../../lib/photos/j
 import { shareFileName, sharedThreadLine } from '../../lib/photos/jobPhotoShare'
 import { JobPhotosAddedLine, type AddedShotFile } from './JobPhotosAddedLine'
 import { JobPhotosLinkPress, type JobPhotoSite } from './JobPhotosLinkPress'
+import { JobPhotosSendPress } from './JobPhotosSendPress'
 import { JobPhotosSharedList } from './JobPhotosSharedList'
 import { browserJobPhotoLinkIo, type JobPhotoLinkIo } from '../../lib/photos/jobPhotoLinkIo'
 import { linkCutThreadLine, linkThreadLine } from '../../lib/photos/jobPhotoLink'
+import type { JobPhotoSendIo } from '../../lib/photos/jobPhotoSendIo'
+import type { ReplyIo } from '../../lib/messages/replyIo'
 import { JOB_PHOTO_PICK_WORDS, PICK_FULL_WORDS, pickHead, pickHold, pickHoldWords, pickHolds, pickReadWords, pickStanding, pickTileLabel, pickToggle, pickedShots } from '../../lib/photos/jobPhotoPick'
 
 export interface JobPhotosWindowJob {
@@ -128,7 +135,7 @@ const selectBtn: CSSProperties = { ...chip, minHeight: 44, flex: 'none' }
 const selectBtnOn: CSSProperties = { ...chipOn, minHeight: 44, flex: 'none' }
 const holdLine: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }
 
-export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; /** An Add press landed photos on the job: a host that counts them reads again (finding 1071). */ onChanged?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo }) {
+export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo, sendIo, replyIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; /** An Add press landed photos on the job: a host that counts them reads again (finding 1071). */ onChanged?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo; /** For a smoke: the reads and the sends of the office's send press (step 6a). */ sendIo?: JobPhotoSendIo; replyIo?: ReplyIo }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosWindowIo(), [ioProp])
   const navigate = useNavigate()
   const { showToast } = useToastContext()
@@ -374,6 +381,14 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
     navigate(to)
   }
 
+  /** A link was made, by the link press or by a text from the send press: the Shared list reads again, and the job's
+   *  thread gets one line, best-effort. The link itself is never written there. */
+  const linkMade = (carried: ReadonlyArray<{ description: string | null }>) => {
+    setLinkTick((t) => t + 1)
+    const line = linkThreadLine(carried)
+    if (authUserId && line) void io.thread(job.id, authUserId, line)
+  }
+
   const addTileWords = cameraFirst ? JOB_PHOTO_WORDS.take : JOB_PHOTO_WORDS.add
   const emptyMake = emptyWordsWithPress(emptyWords({ kind: 'make', noun: 'photos on this job', control: addTileWords }), { onPress: () => host.openCamera() })
   const folderUrl = drive?.folder.url ?? (hasFolder ? (picturesLink ?? driveLink ?? null) : null)
@@ -413,12 +428,9 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
         site={site}
         io={linkIo}
         short
-        onMade={(carried) => {
-          setLinkTick((t) => t + 1)
-          const line = linkThreadLine(carried)
-          if (authUserId && line) void io.thread(job.id, authUserId, line)
-        }}
+        onMade={linkMade}
       />
+      <JobPhotosSendPress shots={barShots} jobId={job.id} jobLabel={shareLabel} userId={authUserId ?? null} role={role} site={site} linkIo={linkIo} io={sendIo} replyIo={replyIo} onMade={linkMade} />
     </JobPhotosAddedLine>
   ) : null
 
@@ -535,13 +547,9 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
               userId={authUserId ?? null}
               site={site}
               io={linkIo}
-              onMade={(carried) => {
-                setLinkTick((t) => t + 1)
-                // One line on the job's thread, best-effort. The link itself is never written there.
-                const line = linkThreadLine(carried)
-                if (authUserId && line) void io.thread(job.id, authUserId, line)
-              }}
+              onMade={linkMade}
             />
+            <JobPhotosSendPress shots={justAdded.shots} jobId={job.id} jobLabel={shareLabel} userId={authUserId ?? null} role={role} site={site} linkIo={linkIo} io={sendIo} replyIo={replyIo} onMade={linkMade} />
           </JobPhotosAddedLine>
         ) : null}
 

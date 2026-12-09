@@ -110,6 +110,8 @@ export const GC_TABLE_DOORS: Record<string, GcTableDoor> = {
   gc_schedule_templates: schedule(),
   gc_schedule_wait_holds: schedule(),
   gc_schedule_waits: schedule(),
+  // A company told of a signed change order or an answered question by Tell the trades, and its We saw it (punch list #494).
+  gc_company_change_receipts: schedule(),
   gc_schedule_walks: schedule(),
   gc_schedule_what_ifs: schedule(),
   gc_rough_schedules: schedule(),
@@ -168,6 +170,7 @@ export const GC_SCHEDULE_APPEND_ONLY: Readonly<Record<string, readonly string[]>
   gc_schedule_crew_counts: [],
   gc_schedule_sends: [],
   gc_schedule_templates: ['name', 'aside_on', 'superseded_on'],
+  gc_company_change_receipts: [],
 }
 
 /**

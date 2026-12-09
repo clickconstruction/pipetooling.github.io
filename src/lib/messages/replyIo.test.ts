@@ -46,6 +46,25 @@ describe('an email from the reply box (cut 3, its files cut 7e)', () => {
   })
 })
 
+describe('a text from the send window (cut 5, its link lines punch list #501 step 6a)', () => {
+  const text = { contactId: '0f6a3c2e-1b7d-4e55-9a0c-3f2b8d1e4a01', channelId: '7c1d9e44-2a6b-4f03-8e5d-6b0a2c9f1d02', jobKey: 'pipeline:b3e8f0a1-9c2d-4e7f-a6b5-1d0c3e2f4a03', body: 'Here are 2 photos.', held: false }
+
+  it('sends the words alone as before when it has no link lines', async () => {
+    await expect(io.sendText(text)).resolves.toBe('m-sent-1')
+    expect(sent.calls[0]![0]).toBe('quo-send')
+    expect(Object.keys(sent.calls[0]![1]).sort()).toEqual(['body', 'channelId', 'contactId', 'held', 'tie'])
+    await io.sendText({ ...text, links: [] })
+    expect(sent.calls[1]![1]).not.toHaveProperty('links')
+  })
+
+  it('sends its link lines as the function takes them', async () => {
+    const links = [{ text: 'Open them here: ', link: 'https://example.test/ph/BwcHBwcHBwcHBwcHBwcHBw' }]
+    await io.sendText({ ...text, links })
+    expect(sent.calls[0]![1].links).toEqual(links)
+    expect(sent.calls[0]![1]).toMatchObject({ body: 'Here are 2 photos.', held: false, tie: { column: 'jobs_ledger_id' } })
+  })
+})
+
 describe('the wait line’s words (v2.5538)', () => {
   it('reads whole, with the link’s words inside, and keeps every sentence plain', async () => {
     const { plainWordsFailures } = await import('../plainWords')

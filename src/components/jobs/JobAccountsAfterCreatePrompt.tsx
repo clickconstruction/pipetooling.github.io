@@ -20,7 +20,9 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { isAssistantLike } from '../../lib/subcontractorLikeRole'
 import { orderHousesForBid } from '../../lib/jobs/jobAccountRepEmail'
 import { JobAccountRepEmailSheet } from './JobAccountRepEmailSheet'
-import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
+import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
+import { newJobQuestionLabel, type NewJobTrade } from '../../lib/newJobQuestionJob'
+import { readNewJobTrade } from '../../lib/newJobQuestionJobIo'
 import { normalizeAddressForMatch } from '../../lib/jobs/lienProperty'
 import { groupJobAccountStrip, type JobAccountStripEntry, type JobAccountStripRow } from '../../lib/jobs/jobAccountStrip'
 import { submitOpenJobAccountRequest } from '../../lib/jobs/openJobAccountDispatchRequest'
@@ -61,15 +63,19 @@ function promptEligibleRole(role: string | null | undefined): boolean {
 /** What the question needs of the job — through job_account_job_identity, which an estimator may call (v2.3451). */
 type PromptJob = { id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null; bid_id: string | null }
 
-function jobLabelOf(j: { hcp_number: string | null; click_number: string | null; job_name: string | null }): string {
-  return `${effectiveJobLedgerNumber(j.hcp_number, j.click_number) || '—'} · ${(j.job_name ?? '').trim() || '—'}`
-}
+/** Another job at the same property, read off its own row, so its trade comes with it. */
+type SamePropertyCandidate = { id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null; service_type_id: string | null }
 
 export default function JobAccountsAfterCreatePrompt({ jobId, onClose }: { jobId: string | null; onClose: () => void }) {
   const { role, user: authUser } = useAuth()
   const { showToast } = useToastContext()
   const eligible = promptEligibleRole(role)
+  const prefixes = useLedgerPrefixMap()
+  const prefixesRef = useRef(prefixes)
+  prefixesRef.current = prefixes
   const [job, setJob] = useState<PromptJob | null>(null)
+  // The job's trade, for the letters on its number: its own row's read, `undefined` when that read is refused.
+  const [trade, setTrade] = useState<NewJobTrade>(undefined)
   const [entries, setEntries] = useState<JobAccountStripEntry[] | null>(null)
   const [quotedHouseIds, setQuotedHouseIds] = useState<Set<string>>(() => new Set())
   const [emailOpen, setEmailOpen] = useState(false)
@@ -129,20 +135,23 @@ export default function JobAccountsAfterCreatePrompt({ jobId, onClose }: { jobId
       if (street) {
         const { data: cands } = await supabase
           .from('jobs_ledger')
-          .select('id, hcp_number, click_number, job_name, job_address')
+          .select('id, hcp_number, click_number, job_name, job_address, service_type_id')
           .ilike('job_address', `${street}%`)
           .neq('id', jobId)
           .limit(12)
         if (cancelled) return
-        const list = (cands ?? []) as Array<{ id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null }>
+        const list = (cands ?? []) as SamePropertyCandidate[]
         if (list.length > 0) {
           const { data: otherRows } = await supabase.rpc('list_job_account_strip', { p_job_ids: list.map((c) => c.id) })
           if (cancelled) return
           const byJob = groupJobAccountStrip((otherRows ?? []) as JobAccountStripRow[])
-          sameJobs = list.map((c) => ({ id: c.id, label: jobLabelOf(c), address: c.job_address, entries: byJob.get(c.id) ?? [] }))
+          sameJobs = list.map((c) => ({ id: c.id, label: newJobQuestionLabel(c, c.service_type_id, prefixesRef.current), address: c.job_address, entries: byJob.get(c.id) ?? [] }))
         }
       }
+      const jobTrade = await readNewJobTrade(jobId)
+      if (cancelled) return
       setJob(j)
+      setTrade(jobTrade)
       setEntries(mine)
       setOthers(sameJobs)
     })()
@@ -164,7 +173,7 @@ export default function JobAccountsAfterCreatePrompt({ jobId, onClose }: { jobId
 
   if (!jobId || !job || !entries) return null
 
-  const label = jobLabelOf(job)
+  const label = newJobQuestionLabel(job, trade, prefixes)
   const askable = entries.filter((e) => e.state === 'none')
   const plan = buildNewJobAccountsPlan(entries, offers, picks)
   const nothingPicked = plan.ask.length === 0 && plan.reuse.length === 0

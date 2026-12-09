@@ -4,6 +4,8 @@ import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
 import { bidDayJobWords, bidDaySeenFromDb, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
 import { buildBidDayStrip, type BidDayStrip } from '../lib/clock/bidDayStrip'
 import { fetchBidLabelNames, fetchKeptBidDays, type BidDayBidNameRow, type BidDayKeptDbRow } from '../lib/clock/bidDayLabelsIo'
+import { fetchBidSends, type BidSendRow } from '../lib/clock/bidDaySendsIo'
+import { bidDayStops } from '../lib/clock/bidDaySpread'
 import { formatBidLedgerNumberLabel, formatBidLedgerShortLine, resolveBidLedgerPrefix, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
 import { fetchOverheadOfficeJobLedgerIdFromAppSettings } from '../lib/overheadOfficeJobSettings'
 import type { ClockSessionRow } from '../types/clockSessions'
@@ -24,7 +26,15 @@ export type BidDaySession = Pick<
   'id' | 'user_id' | 'work_date' | 'clocked_in_at' | 'clocked_out_at' | 'rejected_at' | 'revoked_at' | 'notes' | 'bid_id' | 'job_ledger_id'
 >
 
-type Loaded = { key: string; rows: BidDayKeptDbRow[]; names: BidDayBidNameRow[]; jobs: Map<string, string>; officeJobId: string | null }
+type Loaded = {
+  key: string
+  rows: BidDayKeptDbRow[]
+  names: BidDayBidNameRow[]
+  jobs: Map<string, string>
+  officeJobId: string | null
+  /** The send rows of the bids sent on a day on screen, which give that day's send a time (punch list #475). */
+  sends: BidSendRow[]
+}
 
 const dayKey = (userId: string, workDate: string) => `${userId}|${workDate}`
 
@@ -66,7 +76,7 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
         const rows = await fetchKeptBidDays(span.users, span.from, span.to)
         if (stale) return
         if (rows.length === 0) {
-          setLoaded({ key: span.key, rows, names: [], jobs: new Map(), officeJobId: null })
+          setLoaded({ key: span.key, rows, names: [], jobs: new Map(), officeJobId: null, sends: [] })
           return
         }
         const bidIds = [...new Set(rows.map((r) => r.bid_id))]
@@ -77,10 +87,16 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
           fetchOverheadOfficeJobLedgerIdFromAppSettings().catch(() => null),
         ])
         if (stale) return
+        // Only a bid sent on a day it was kept needs its send's time. Not read: such a bid stops at its last touch.
+        const keptDays = new Map<string, Set<string>>()
+        for (const r of rows) keptDays.set(r.bid_id, (keptDays.get(r.bid_id) ?? new Set<string>()).add(r.work_date))
+        const sentThatDay = names.filter((b) => b.bid_date_sent && keptDays.get(b.id)?.has(b.bid_date_sent.slice(0, 10))).map((b) => b.id)
+        const sends = sentThatDay.length ? await fetchBidSends(sentThatDay).catch(() => []) : []
+        if (stale) return
         const jobs = new Map<string, string>()
         // Newest first: a bid that opened two jobs shows the newest.
         for (const j of opened) if (!jobs.has(j.bidId)) jobs.set(j.bidId, bidBoardJobLinkLabel(j.hcpNumber))
-        setLoaded({ key: span.key, rows, names, jobs, officeJobId })
+        setLoaded({ key: span.key, rows, names, jobs, officeJobId, sends })
       } catch {
         /* no labels: each row draws its note as it always has */
       }
@@ -129,16 +145,26 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
       sessionsByDay.set(key, list)
     }
     const nowMs = Date.now()
+    const sends = loaded.sends.map((s) => ({ bidId: s.bid_id, sentOn: s.sent_on, createdAt: s.created_at }))
     for (const [key, daySessions] of sessionsByDay) {
       const rows = rowsByDay.get(key) ?? []
+      const workDate = daySessions[0]?.work_date ?? ''
       const labels = buildSessionBidLabels({
         rows,
         // A rejected or a revoked session is not part of the day the list was kept for.
         sessions: daySessions
           .filter((s) => !s.rejected_at && !s.revoked_at)
-          .map((s) => ({ id: s.id, inMs: Date.parse(s.clocked_in_at), outMs: s.clocked_out_at ? Date.parse(s.clocked_out_at) : null })),
+          .map((s) => ({
+            id: s.id,
+            inMs: Date.parse(s.clocked_in_at),
+            outMs: s.clocked_out_at ? Date.parse(s.clocked_out_at) : null,
+            // The whole session is spread over its bids where it sits on the office job or on no job (punch list
+            // #475). One clocked onto a bid or onto a job in the field keeps its hours where they are.
+            spreads: !s.bid_id && (!s.job_ledger_id || s.job_ledger_id === loaded.officeJobId),
+          })),
         nowMs,
         nameOf,
+        stops: bidDayStops({ workDate, bids: rows.map((r) => ({ id: r.bidId, sentOn: nameRow.get(r.bidId)?.bid_date_sent })), sends }),
       })
       const strip = labels.size > 0 ? buildBidDayStrip(rows) : null
       if (strip) strips.set(key, strip)

@@ -11,11 +11,17 @@
  * What the bar claims. A block is as wide as the seconds the app saw that bid in front, set at the start of the
  * five minutes it was seen in. So the blocks of a session add up to the time the sentence says, and never to more
  * than the session. Grey is time the app did not see.
+ *
+ * The whole session, spread (punch list #475, the owner's ask of 2026-12-09). On a session whose quiet time is spread
+ * (`bidDaySpread.ts`), a label says two times, *seen* and *likely*, the bar draws the likely time as lighter blocks of
+ * the bid's colour, and the sentence says how much was seen and where the rest went. The likely times of a session
+ * add up to its length. Seen stays seen: a guess never takes a block's place.
  */
 
 import { denverHourMarksBetween, formatDenverTimeOnly } from '../../utils/dateUtils'
 import { val } from '../valuesInPlace'
 import { BID_DAY_COLORS, bidDaySize, bidDayTabLabel } from './bidDay'
+import { minutesThatAddUp, spreadBidDay, spreadShortTime, type SessionSpread, type SpreadStop, type SpreadTouch } from './bidDaySpread'
 
 const BUCKET_MS = 5 * 60_000
 /** A label says a size only from here up. Under it, *1 minute* may be a few seconds. */
@@ -38,8 +44,11 @@ export type BidDayKeptRow = {
   seen: ReadonlyArray<readonly [number, number]> | null
 }
 
-/** One clock session of the day. Leave out a rejected or a revoked one. */
-export type BidDaySessionSpan = { id: string; inMs: number; outMs: number | null }
+/**
+ * One clock session of the day. Leave out a rejected or a revoked one. `spreads` says its quiet time is spread over
+ * the day's bids (punch list #475): a session on the office job or on no job, not clocked onto a bid.
+ */
+export type BidDaySessionSpan = { id: string; inMs: number; outMs: number | null; spreads?: boolean }
 
 /** A bid's number and its name, apart: 'BP905' and 'Ridgeway Medical Office'. */
 export type BidLabelName = { number: string; name: string; jobLabel?: string | null }
@@ -62,11 +71,26 @@ export type BidDayLabel = {
   seconds: number
   /** What a pressed label says, with its values marked for `ValueSentence`. */
   detail: string
+  /**
+   * On a session that is spread: the two times a label says, marked for `ValueSentence`, as 'seen 25 min · likely
+   * 2 h 22 m'. The likely time is the bid's whole time in the session, the time seen in it. '' on any other session,
+   * which says `size`.
+   */
+  times: string
+  /** The bid's whole likely seconds in the session, the seen in them. 0 on a session that is not spread. */
+  likelySeconds: number
 }
 
 export type BidDayBarBlock = { bidId: string; leftPct: number; widthPct: number; color: string; changed: boolean; title: string }
 export type BidDayBarTick = { pct: number; label: string }
-export type BidDayBar = { startMs: number; endMs: number; blocks: BidDayBarBlock[]; ticks: BidDayBarTick[] }
+export type BidDayBar = {
+  startMs: number
+  endMs: number
+  blocks: BidDayBarBlock[]
+  /** The likely time of a session that is spread, drawn lighter and under the blocks. Empty on any other session. */
+  likely: BidDayBarBlock[]
+  ticks: BidDayBarTick[]
+}
 
 export type SessionBidLabels = {
   sessionId: string
@@ -78,6 +102,12 @@ export type SessionBidLabels = {
   bar: BidDayBar | null
   /** The seconds the sentence says: the sum of the bar's blocks. */
   seenSeconds: number
+  /** Whether the session's quiet time is spread over its bids. The two below are 0 when it is not. */
+  spread: boolean
+  /** Quiet seconds given to a bid as likely time. */
+  likelySeconds: number
+  /** Quiet seconds that went to no bid: after a bid was sent, with no bid opened after it. */
+  noneSeconds: number
 }
 
 const DID: Record<string, string> = {
@@ -162,6 +192,22 @@ function detailWords(kind: BidDayLabelKind, row: BidDayKeptRow, size: string): s
   return size ? `${first} In front for about ${val('size', size)}.` : first
 }
 
+/** What a pressed label adds on a session that is spread: where the bid's likely time comes from. */
+function spreadDetailWords(input: { seenMin: number; likelyMin: number; sent: boolean }): string {
+  const quiet = Math.max(0, input.likelyMin - input.seenMin)
+  const sent = input.sent ? ' It was sent, so no quiet time after that goes to it.' : ''
+  if (!(quiet > 0)) return `No quiet time went to it.${sent}`
+  return `Likely ${val('likely', spreadShortTime(input.likelyMin))} in all. ${val('quiet', spreadShortTime(quiet))} of that is quiet time.${sent}`
+}
+
+/** The two times of a label on a session that is spread: 'seen 25 min · likely 2 h 22 m'. */
+function spreadTimesWords(seenSeconds: number, likelyMin: number): string {
+  const likely = `likely ${val('likely', spreadShortTime(likelyMin))}`
+  if (!(seenSeconds > 0)) return likely
+  const seen = seenSeconds < LABEL_SIZE_MIN_SECONDS ? 'under 5 min' : spreadShortTime(seenSeconds / 60)
+  return `seen ${val('seen', seen)} · ${likely}`
+}
+
 const KIND_RANK: Record<BidDayLabelKind, number> = { changed: 0, opened: 1, added: 2 }
 
 /**
@@ -182,7 +228,12 @@ export function bidDayColorOrder(rows: readonly BidDayKeptRow[]): Array<{ row: B
     .map((row, i) => ({ row, color: BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0] }))
 }
 
-function sentenceWords(labels: readonly BidDayLabel[], seen: { known: boolean; seconds: number }, lengthMs: number): string {
+function sentenceWords(
+  labels: readonly BidDayLabel[],
+  seen: { known: boolean; seconds: number },
+  lengthMs: number,
+  spread?: { likelyMin: number; noneMin: number } | null,
+): string {
   const n = labels.length
   const count = (kind: BidDayLabelKind) => labels.filter((l) => l.kind === kind).length
   const kinds = [
@@ -194,9 +245,18 @@ function sentenceWords(labels: readonly BidDayLabel[], seen: { known: boolean; s
     .map(([c, word]) => `${val(word as string, String(c))} ${word}`)
     .join(', ')
   const head = `${val('bids', n === 1 ? '1 bid' : `${n} bids`)}. ${kinds}.`
-  if (!(seen.seconds > 0)) return `${head} The app saw none of it in Bids.`
+  const rule = 'A quiet stretch goes to the bid opened next.'
+  const none = spread && spread.noneMin > 0 ? ` ${val('none', bidDaySeenWords(spread.noneMin * 60))} after a bid was sent goes to no bid.` : ''
+  if (!(seen.seconds > 0)) {
+    const base = `${head} The app saw none of it in Bids.`
+    if (!spread || !(spread.likelyMin > 0)) return `${base}${none}`
+    return `${base} Its ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}${none}`
+  }
   if (!seen.known) return `${head} Seen in Bids for about ${val('seen', bidDaySeenWords(seen.seconds))} that day.`
-  return `${head} Seen in Bids for ${val('seen', bidDaySeenWords(seen.seconds))} of ${sessionLengthWords(lengthMs)}.`
+  const base = `${head} Seen in Bids for ${val('seen', bidDaySeenWords(seen.seconds))} of ${sessionLengthWords(lengthMs)}.`
+  if (!spread) return base
+  const likely = spread.likelyMin > 0 ? ` The other ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}` : ''
+  return `${base}${likely}${none}`
 }
 
 /**
@@ -209,6 +269,8 @@ export function buildSessionBidLabels(input: {
   sessions: readonly BidDaySessionSpan[]
   nowMs: number
   nameOf: (bidId: string) => BidLabelName
+  /** When a bid of the day stopped earning quiet time, for the sessions that are spread: see `SpreadStop`. */
+  stops?: ReadonlyMap<string, SpreadStop>
 }): Map<string, SessionBidLabels> {
   const out = new Map<string, SessionBidLabels>()
   const ordered = bidDayColorOrder(input.rows)
@@ -216,7 +278,7 @@ export function buildSessionBidLabels(input: {
     .filter((s) => Number.isFinite(s.inMs))
     .map((s) => {
       const end = s.outMs != null && Number.isFinite(s.outMs) ? s.outMs : input.nowMs
-      return { id: s.id, inMs: s.inMs, endMs: end > s.inMs ? end : s.inMs + 60_000 }
+      return { id: s.id, inMs: s.inMs, endMs: end > s.inMs ? end : s.inMs + 60_000, spreads: s.spreads === true }
     })
     .sort((a, b) => a.inMs - b.inMs || a.id.localeCompare(b.id))
   if (ordered.length === 0 || sessions.length === 0) return out
@@ -271,16 +333,44 @@ export function buildSessionBidLabels(input: {
     secondsBySession.set(s.id, seconds)
   }
 
+  // The whole session, spread: the quiet time of each session that asks for it, given to the bid opened next.
+  const spreads: Map<string, SessionSpread> = sessions.some((s) => s.spreads)
+    ? spreadBidDay({
+        sessions: sessions.map((s) => ({
+          id: s.id,
+          inMs: s.inMs,
+          endMs: s.endMs,
+          spreads: s.spreads,
+          touches: (laidBySession.get(s.id) ?? []).map((b): SpreadTouch => ({ bidId: b.bidId, from: b.from, to: b.to })),
+        })),
+        stops: input.stops,
+      })
+    : new Map()
+
   const lastSession = sessions[sessions.length - 1]
   for (const s of sessions) {
     const seconds = secondsBySession.get(s.id) ?? new Map<string, number>()
-    const here = dayOrder.filter((r) => seconds.has(r.bidId) || (s === lastSession && !placed.has(r.bidId)))
+    const spread = spreads.get(s.id) ?? null
+    const here = dayOrder.filter((r) => seconds.has(r.bidId) || spread?.byBid.has(r.bidId) || (s === lastSession && !placed.has(r.bidId)))
     if (here.length === 0) continue
+    const lengthMs = s.endMs - s.inMs
+    // Each bid's likely minutes, and the minutes on no bid, rounded so that they add up to the session's own.
+    const likelyMin = new Map<string, number>()
+    let noneMin = 0
+    if (spread) {
+      const ids = [...spread.byBid.keys()]
+      const minutes = minutesThatAddUp([...ids.map((id) => (spread.byBid.get(id)?.seenMs ?? 0) + (spread.byBid.get(id)?.likelyMs ?? 0)), spread.noneMs], lengthMs)
+      ids.forEach((id, i) => likelyMin.set(id, minutes[i] ?? 0))
+      noneMin = minutes[ids.length] ?? 0
+    }
     const labels: BidDayLabel[] = here.map((r) => {
       const kind: BidDayLabelKind = r.source === 'person' ? 'added' : r.changes > 0 ? 'changed' : 'opened'
       const sec = seconds.get(r.bidId) ?? (kind === 'added' ? 0 : Math.max(0, r.seenSeconds ?? 0))
       const size = bidDayLabelSize(sec)
       const name = input.nameOf(r.bidId)
+      const mine = spread?.byBid.get(r.bidId)
+      const likely = likelyMin.get(r.bidId) ?? 0
+      const base = detailWords(kind, r, size)
       return {
         bidId: r.bidId,
         number: name.number,
@@ -291,12 +381,20 @@ export function buildSessionBidLabels(input: {
         size,
         color: colorOf.get(r.bidId) ?? BID_DAY_COLORS[0],
         seconds: sec,
-        detail: detailWords(kind, r, size),
+        detail: spread && mine ? `${base} ${spreadDetailWords({ seenMin: Math.round(mine.seenMs / 60_000), likelyMin: likely, sent: input.stops?.has(r.bidId) === true })}` : base,
+        times: spread && mine ? spreadTimesWords(mine.seenMs / 1000, likely) : '',
+        likelySeconds: spread && mine ? (mine.seenMs + mine.likelyMs) / 1000 : 0,
       }
     })
-    labels.sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || b.seconds - a.seconds || a.number.localeCompare(b.number) || a.bidId.localeCompare(b.bidId))
+    labels.sort(
+      (a, b) =>
+        KIND_RANK[a.kind] - KIND_RANK[b.kind] ||
+        b.likelySeconds - a.likelySeconds ||
+        b.seconds - a.seconds ||
+        a.number.localeCompare(b.number) ||
+        a.bidId.localeCompare(b.bidId),
+    )
 
-    const lengthMs = s.endMs - s.inMs
     const laid = laidBySession.get(s.id) ?? []
     const blockSeconds = laid.reduce((sum, b) => sum + (b.to - b.from) / 1000, 0)
     // With no stretch kept, the day's rough seconds stand in, and never for more than the session.
@@ -315,10 +413,31 @@ export function buildSessionBidLabels(input: {
             changed: changed.has(b.bidId),
             title: titleOf.get(b.bidId) ?? '',
           })),
+          likely: (spread?.stretches ?? [])
+            .filter((st) => st.kind === 'likely' && st.bidId)
+            .map((st) => ({
+              bidId: st.bidId ?? '',
+              leftPct: ((st.from - s.inMs) / lengthMs) * 100,
+              widthPct: ((st.to - st.from) / lengthMs) * 100,
+              color: colorOf.get(st.bidId ?? '') ?? BID_DAY_COLORS[0],
+              changed: changed.has(st.bidId ?? ''),
+              title: `${titleOf.get(st.bidId ?? '') ?? ''} · likely`,
+            })),
           ticks: barTicks(s.inMs, s.endMs),
         }
       : null
-    out.set(s.id, { sessionId: s.id, labels, sentence: sentenceWords(labels, { known, seconds: seenSeconds }, lengthMs), bar, seenSeconds })
+    // The sentence's likely minutes are the session's minutes less the seen and the ones on no bid, so they add up.
+    const spreadMin = spread ? { likelyMin: Math.max(0, Math.round(lengthMs / 60_000) - Math.round(seenSeconds / 60) - noneMin), noneMin } : null
+    out.set(s.id, {
+      sessionId: s.id,
+      labels,
+      sentence: sentenceWords(labels, { known, seconds: seenSeconds }, lengthMs, spreadMin),
+      bar,
+      seenSeconds,
+      spread: spread != null,
+      likelySeconds: spread ? spread.likelyMs / 1000 : 0,
+      noneSeconds: spread ? spread.noneMs / 1000 : 0,
+    })
   }
   return out
 }
