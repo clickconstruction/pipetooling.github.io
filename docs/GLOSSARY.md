@@ -8452,6 +8452,10 @@ Since v2.9600 the production app hands the link out as `my.clickplumbing.com/ph/
 A dev server or a preview hands the link out on its own origin, since the Worker bounces to the production app alone.
 Since v2.9596 **Select** beside the window's search box turns ticks on in the grid, and the window's foot becomes the bar with both presses on the picked photos, ten at most (`lib/photos/jobPhotoPick.ts`).
 Only a photo added through the window and shrunk takes a tick, and an open photo's **Share this photo** turns the ticks on with that photo picked.
+Since v2.9606 the office team has a third press on the kept line and on the bar, **Send 2 photos to a contact…** (`JobPhotosSendPress.tsx` over `lib/photos/jobPhotoSend.ts`), which opens Messages' send window (`SendWindow`) to the job's customer, tied to the job.
+A text from it carries one link to the photos as `quo-send`'s `links`, the link press's own link, whose `job_photo_shares` row is written inside the window's send press and never by a window that only opened.
+An email from it carries each photo the sweep has filed, as a `drive` file ask by its Drive id under the share's plain name, so `messages-email` files nothing a second time.
+A photo not filed yet is left off the email with its reason while the rest go, an email that would carry none is not sent, and the press is not drawn at a secret site.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).
