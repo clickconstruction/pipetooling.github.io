@@ -84,7 +84,7 @@ describe('the words (v2.5043)', () => {
   it('whole points, the inputs behind them, and why a stamp reads high', () => {
     expect(pricedMarginPctWords(stamp)).toBe('31%')
     expect(pricedMarginDetailWords(stamp)).toBe('$33,400 cost on $48,700')
-    expect(pricedMarginPartialWords({ rateSet: false, uncostedUsd: 1_200 })).toEqual(['no labor rate', '$1,200 on rows with no cost'])
+    expect(pricedMarginPartialWords({ rateSet: false, uncostedUsd: 1_200 })).toEqual(['no labor rate', '$1,200 on rows with no takeoff cost'])
     expect(pricedMarginDetailWords({ ...stamp, rateSet: false, uncostedUsd: 0.4 })).toBe('$33,400 cost on $48,700 · no labor rate')
   })
   it('the job’s direct margin at completion against the price, in whole points', () => {

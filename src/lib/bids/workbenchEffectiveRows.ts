@@ -110,10 +110,15 @@ export function workbenchEffectiveTotals<E extends { cost: number; effUnit: numb
   pricedCount: number
   /** The cost sitting on costed rows with no price. */
   unpricedCost: number
+  /** The rows with no cost basis: a solve leaves them as they are. Every row is in `costed` or here. */
+  noCost: E[]
+  /** What the rows with no cost are worth on screen: the revenue a solve does not move. */
+  noCostRevenue: number
 } {
   const effRevenue = eff.reduce((s, r) => s + r.effRevenue, 0)
   const effProfit = effRevenue - totalCost
   const costed = eff.filter((r) => r.cost > 0)
+  const noCost = eff.filter((r) => !(r.cost > 0))
   return {
     effRevenue,
     effProfit,
@@ -123,5 +128,7 @@ export function workbenchEffectiveTotals<E extends { cost: number; effUnit: numb
     costed,
     pricedCount: costed.filter((r) => r.effUnit != null).length,
     unpricedCost: costed.filter((r) => r.effUnit == null).reduce((s, r) => s + r.cost, 0),
+    noCost,
+    noCostRevenue: noCost.reduce((s, r) => s + r.effRevenue, 0),
   }
 }

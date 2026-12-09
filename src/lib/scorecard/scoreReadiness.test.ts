@@ -56,7 +56,7 @@ describe('bidScoreReadiness', () => {
     const r = bidScoreReadiness({ ...priced, pricedUncostedUsd: 1234.4, labor: full, sent: false })
     expect(r).toMatchObject({ kind: 'hold', reason: 'uncosted' })
     if (r.kind !== 'hold') throw new Error('held')
-    expect(r.words).toBe('$1,234 of the price is on rows with no cost, so the margin is partial and this bid cannot be scored.')
+    expect(r.words).toBe('$1,234 of the price is on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.')
   })
 
   it('reads a sent bid in the past tense: the margin was kept at send', () => {
@@ -65,7 +65,7 @@ describe('bidScoreReadiness', () => {
     if (labor.kind !== 'hold' || uncosted.kind !== 'hold') throw new Error('held')
     expect(labor.words).toContain('went out with little or no labor in its cost')
     expect(labor.fix).toBe('Its margin was kept when it was sent. Fill the Labor tab before the next bid goes out.')
-    expect(uncosted.words).toBe('$500 of the price went out on rows with no cost, so the margin is partial and this bid cannot be scored.')
+    expect(uncosted.words).toBe('$500 of the price went out on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.')
   })
 
   it('does not hold on labor it could not read', () => {

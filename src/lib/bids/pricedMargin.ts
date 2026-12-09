@@ -14,7 +14,11 @@ export type BidPricedMargin = {
   pct: number
   revenueUsd: number
   costUsd: number
-  /** Revenue on priced rows with no cost: the margin counts it as profit, so above 0 reads high. */
+  /**
+   * Revenue on priced rows with no takeoff cost: no materials are in their cost, so above 0 the
+   * margin reads high. A row may still show a cost per unit from its labor (finding 1068), which is
+   * why the words name the takeoff.
+   */
   uncostedUsd: number
   /** No labor rate means labor is $0 in the cost, so the margin reads high. */
   rateSet: boolean
@@ -143,11 +147,11 @@ export function pricedMarginPctWords(m: Pick<BidPricedMargin, 'pct'>): string {
   return `${Math.round(m.pct)}%`
 }
 
-/** What makes a stamp read high, in the order to fix it: no labor rate, then revenue on rows with no cost. */
+/** What makes a stamp read high, in the order to fix it: no labor rate, then revenue on rows with no takeoff cost. */
 export function pricedMarginPartialWords(m: Pick<BidPricedMargin, 'rateSet' | 'uncostedUsd'>): string[] {
   const out: string[] = []
   if (!m.rateSet) out.push('no labor rate')
-  if (m.uncostedUsd >= 0.5) out.push(`${usd0(m.uncostedUsd)} on rows with no cost`)
+  if (m.uncostedUsd >= 0.5) out.push(`${usd0(m.uncostedUsd)} on rows with no takeoff cost`)
   return out
 }
 
