@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bidScoreReadiness, bidsToJudge, laborCompleteness, pricedLaborOf, scoreHoldTitle, SCORE_HOLD_CHIP } from './scoreReadiness'
+import { bidScoreReadiness, bidsToJudge, laborCompleteness, pricedLaborOf, scoreHoldDoor, scoreHoldTitle, SCORE_HOLD_CHIP } from './scoreReadiness'
 import { estimateHoldWords, scoreBid } from './estimatorScore'
 import { buildHurdle } from './hurdle'
 
@@ -56,7 +56,7 @@ describe('bidScoreReadiness', () => {
     const r = bidScoreReadiness({ ...priced, pricedUncostedUsd: 1234.4, labor: full, sent: false })
     expect(r).toMatchObject({ kind: 'hold', reason: 'uncosted' })
     if (r.kind !== 'hold') throw new Error('held')
-    expect(r.words).toBe('$1,234 of the price is on rows with no cost, so the margin is partial and this bid cannot be scored.')
+    expect(r.words).toBe('$1,234 of the price is on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.')
   })
 
   it('reads a sent bid in the past tense: the margin was kept at send', () => {
@@ -65,7 +65,7 @@ describe('bidScoreReadiness', () => {
     if (labor.kind !== 'hold' || uncosted.kind !== 'hold') throw new Error('held')
     expect(labor.words).toContain('went out with little or no labor in its cost')
     expect(labor.fix).toBe('Its margin was kept when it was sent. Fill the Labor tab before the next bid goes out.')
-    expect(uncosted.words).toBe('$500 of the price went out on rows with no cost, so the margin is partial and this bid cannot be scored.')
+    expect(uncosted.words).toBe('$500 of the price went out on rows with no takeoff cost, so the margin is partial and this bid cannot be scored.')
   })
 
   it('does not hold on labor it could not read', () => {
@@ -128,5 +128,12 @@ describe('bidsToJudge', () => {
       { id: 'd', outcome: 'won', priced_revenue_usd: 100, priced_cost_usd: 0 },
     ]
     expect(bidsToJudge(bids).map((b) => b.id)).toEqual(['a', 'd'])
+  })
+})
+
+describe('scoreHoldDoor', () => {
+  it('sends a hold for hours to Labor and a hold for a takeoff cost to Takeoffs', () => {
+    expect(scoreHoldDoor({ reason: 'labor' })).toEqual({ tab: 'labor', label: 'Open Labor' })
+    expect(scoreHoldDoor({ reason: 'uncosted' })).toEqual({ tab: 'takeoffs', label: 'Open Takeoffs' })
   })
 })

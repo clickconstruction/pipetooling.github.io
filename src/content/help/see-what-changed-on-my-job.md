@@ -1,0 +1,52 @@
+---
+title: see what changed on my job
+category: Field Work
+roles: primary, helpers, subcontractor, superintendent, master_technician, assistant
+keywords: change, change order, the work changed, I saw it, on this job now, job mode, what's happening, push, notice, signed by the customer, crew, team, schedule
+where: /dashboard
+order: 24
+---
+When a customer signs a change order on your job, the app tells you. The change waits on the job until you press **I saw it**.
+
+## Who is told
+
+The app tells the job's team. It also tells anyone on the job's schedule this week. Nobody else is told.
+
+## The notice on your phone
+
+Your phone gets a notice with the job's name and the words *the work changed*. It says what is changing. It says your next day on the job when you have one this week.
+
+The notice comes inside your **Push me** hours. A change made outside them sends no notice. It is still on the job the next time you look.
+
+## Find it in Job Mode
+
+1. Open the Dashboard.
+2. Look under the job's name on the Job Mode card.
+3. A line reads *On this job now* with a count of changes.
+4. Press **Open**.
+
+:::example The line under the job's name
+On this job now · {{chip:blue|2 changes}} {{button:outline-blue|Open}}
+:::
+
+The count is the changes you have not marked as seen. The line goes away when you have seen them all.
+
+## Mark it as seen
+
+The job's window opens. Each change you have not seen is at the top, under **What's happening**.
+
+1. Read what changed.
+2. Press **I saw it**.
+
+:::example A change held on the job
+The work changed. Add a floor drain at the mechanical room. Signed by the customer. Told today at 2:13 PM. {{button:outline-blue|I saw it}}
+:::
+
+The change leaves the top of the window. It stays in the job's notes as a line marked *Change*, so you can read it again.
+
+## If you see no change
+
+- You were not on the job's team or its schedule that week.
+- You still owe the job a paper. Sign it and the change shows.
+- The bid behind the change order has more than one job. The app cannot tell which job changed.
+- The change order was signed before the app kept changes.

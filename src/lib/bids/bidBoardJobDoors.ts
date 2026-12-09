@@ -88,3 +88,12 @@ export function jobFolderSlot(door: BidJobDoor): JobFolderSlot {
   const name = jobDoorName(door.hcpNumber)
   return door.driveLink ? { href: door.driveLink, title: `Job folder: ${name}` } : { href: null, title: `Job folder: ${name} has no Drive folder yet` }
 }
+
+/**
+ * Whether a press that landed from the phone's queue is a job's photos (finding 1071): the board then reads the doors
+ * again, so the J camera counts the photos an Add press kept with no signal. Any job's photos count, since the read is
+ * one call for the page.
+ */
+export function landedJobPhotos(detail: { kind?: unknown } | null | undefined): boolean {
+  return detail?.kind === 'job-photos'
+}

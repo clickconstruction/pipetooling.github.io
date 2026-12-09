@@ -103,6 +103,8 @@ Press **Done picking** to turn the ticks off.
 
 Ten photos go at once. The bar says so when it is full. Untick one to pick another.
 
+Sometimes a picked photo does not read on your device. The bar says so. The share press leaves that photo out. A link still carries it, so press {{button:outline|Make a link to 3 photos}} to send it.
+
 Some photos show dim and take no tick. A line over the photos says why. A photo from a report, a text or a bid cannot be picked. A file put in the Drive folder by hand cannot be picked.
 
 The bar reads each picked photo before it offers the share. It says *Reading 2 photos…* for a moment.

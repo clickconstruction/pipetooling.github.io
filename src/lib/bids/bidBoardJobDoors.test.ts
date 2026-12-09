@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { indexJobDoors, jobCameraSlot, jobDoorName, jobFolderSlot } from './bidBoardJobDoors'
+import { indexJobDoors, jobCameraSlot, jobDoorName, jobFolderSlot, landedJobPhotos } from './bidBoardJobDoors'
 
 describe('the job a bid became, for the board', () => {
   it('indexes the read by bid, and leaves out a row with no bid or no job', () => {
@@ -80,5 +80,20 @@ describe('the J folder', () => {
 
   it('says so when the job has no folder yet', () => {
     expect(jobFolderSlot({ jobId: 'j1', hcpNumber: '', driveLink: null, photoCount: 0 })).toEqual({ href: null, title: 'Job folder: the job has no Drive folder yet' })
+  })
+})
+
+// Finding 1071: the J camera read *none yet* after photos were added in the window it opens.
+describe('a landed press that moves the J camera’s count', () => {
+  it('is a job’s photos, whichever job', () => {
+    expect(landedJobPhotos({ kind: 'job-photos' })).toBe(true)
+  })
+
+  it('is no other press, and no empty event', () => {
+    expect(landedJobPhotos({ kind: 'bid-photos' })).toBe(false)
+    expect(landedJobPhotos({ kind: 'job-note' })).toBe(false)
+    expect(landedJobPhotos({})).toBe(false)
+    expect(landedJobPhotos(null)).toBe(false)
+    expect(landedJobPhotos(undefined)).toBe(false)
   })
 })

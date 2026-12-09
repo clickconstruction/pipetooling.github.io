@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { postSendEstimate, sendEstimateAnswerFrom, sendEstimateRequestBody, type SendEstimateDoor } from './sendEstimateIo'
+import { postSendEstimate, sendEstimateAnswerFrom, sendEstimateRequestBody, sendEstimateToast, type SendEstimateDoor } from './sendEstimateIo'
 
 vi.mock('../supabase', () => ({ supabase: {} }))
 
@@ -147,5 +147,34 @@ describe('sendEstimateAnswerFrom', () => {
     expect(sendEstimateAnswerFrom(true, { ok: false, error: 'Held.' })).toEqual({ ok: false, kind: 'refused', why: 'Held.' })
     // A code with no status falls through to the plain refusal.
     expect(sendEstimateAnswerFrom(false, { code: 'not_draft', error: 'Not a draft.' })).toEqual({ ok: false, kind: 'refused', why: 'Not a draft.' })
+  })
+})
+
+describe('a first send the mail service refused (finding 1078)', () => {
+  it('is a no with the function’s own words, never an ok', () => {
+    const words = 'The email to pat@example.com did not go, so the estimate is still a draft. The mail service said: Invalid to field. Check the address and send again.'
+    expect(sendEstimateAnswerFrom(false, { error: words, code: 'email_refused', email_error: 'Invalid `to` field.' })).toEqual({ ok: false, kind: 'refused', why: words })
+  })
+})
+
+describe('sendEstimateToast', () => {
+  it('says the email went', () => {
+    expect(sendEstimateToast({ ok: true, acceptUrl: 'https://x.test/a', emailed: true, warning: null })).toEqual({ words: 'Email sent.', kind: 'success' })
+  })
+
+  it('a link with no email is a warning that says so, with the reason and without the mail service’s code marks or its manual', () => {
+    const toast = sendEstimateToast({
+      ok: true,
+      acceptUrl: 'https://x.test/a',
+      emailed: false,
+      warning: 'Invalid `to` field. Please use our testing email address instead of domains like `example.com`. See our documentation for more information.',
+    })
+    expect(toast.kind).toBe('warning')
+    expect(toast.words).toBe('The link is ready, but no email left. Send the link yourself. The reason: Invalid to field. Please use our testing email address instead of domains like example.com.')
+    expect(toast.words).not.toMatch(/`|documentation|^Link ready/)
+  })
+
+  it('with no reason it still says no email left', () => {
+    expect(sendEstimateToast({ ok: true, acceptUrl: null, emailed: false, warning: null })).toEqual({ words: 'The link is ready, but no email left. Send the link yourself.', kind: 'warning' })
   })
 })

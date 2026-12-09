@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeOrderQuery, changeOrderSearchResults, withChangeOrderHits, type ChangeOrderSearchRow } from './changeOrderSearch'
+import { changeOrderQuery, changeOrderSearchResults, withChangeOrderHits, withoutZzTestChangeOrders, type ChangeOrderSearchRow } from './changeOrderSearch'
 
 const row = (over: Partial<ChangeOrderSearchRow>): ChangeOrderSearchRow => ({
   id: 'co-1',
@@ -71,5 +71,33 @@ describe('withChangeOrderHits', () => {
     const hits = [{ source: 'estimate', id: 'co-1' }]
     const rest = [{ source: 'job', id: 'co-1' }, { source: 'estimate', id: 'co-1' }, { source: 'estimate', id: 'e-2' }]
     expect(withChangeOrderHits(hits, rest)).toEqual([{ source: 'estimate', id: 'co-1' }, { source: 'job', id: 'co-1' }, { source: 'estimate', id: 'e-2' }])
+  })
+})
+
+// Finding 1073: on a device that hides ZZ test jobs, *CO 234* drew no row and no line said one was left out.
+describe('the change orders a device that hides ZZ test jobs leaves out', () => {
+  const real = row({ id: 'real', estimate_number: 400, customer: { name: 'Acme Builders' } })
+  const byName = row({ id: 'by-name', estimate_number: 234 })
+  const byJob = row({ id: 'by-job', estimate_number: 236, customer: { name: 'Acme Builders' }, contract_job_id: 'job-zz' })
+
+  it('leaves out a ZZ Test customer’s by name, and counts it', () => {
+    expect(withoutZzTestChangeOrders([real, byName], true, null)).toEqual({ rows: [real], hidden: 1 })
+  })
+
+  it('leaves out one for a ZZ test job by the shared ids, and keeps it when the ids did not read', () => {
+    expect(withoutZzTestChangeOrders([real, byJob], true, new Set(['job-zz']))).toEqual({ rows: [real], hidden: 1 })
+    expect(withoutZzTestChangeOrders([real, byJob], true, null)).toEqual({ rows: [real, byJob], hidden: 0 })
+  })
+
+  it('counts a change order read twice once', () => {
+    expect(withoutZzTestChangeOrders([byName, real, byName, byJob], true, new Set(['job-zz']))).toEqual({ rows: [real], hidden: 2 })
+  })
+
+  it('hands back every row and counts none on a device that shows them', () => {
+    expect(withoutZzTestChangeOrders([real, byName, byJob], false, new Set(['job-zz']))).toEqual({ rows: [real, byName, byJob], hidden: 0 })
+  })
+
+  it('counts nothing when nothing was read', () => {
+    expect(withoutZzTestChangeOrders([], true, null)).toEqual({ rows: [], hidden: 0 })
   })
 })

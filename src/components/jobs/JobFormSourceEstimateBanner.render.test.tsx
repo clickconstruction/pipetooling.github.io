@@ -63,6 +63,17 @@ describe('JobFormSourceEstimateBanner', () => {
     expect(await screen.findByRole('link', { name: '#300' })).toBeTruthy()
   })
 
+  it('draws nothing on a job made from no estimate that has change orders on it (finding 1079)', async () => {
+    const second = { ...changeOrder, id: 'c-2', estimate_number: 318, title: 'Change order No. 2', created_at: '2026-12-01T15:00:00Z' }
+    db.rows = [changeOrder, second]
+    renderWithProviders(<JobFormSourceEstimateBanner jobId="job-1" />)
+    await waitFor(() => expect(screen.queryByText(/Checking for linked estimate/)).toBeNull())
+    // A change order is never named as the estimate the job was made from.
+    expect(screen.queryByText(/Source estimate/)).toBeNull()
+    expect(screen.queryByRole('link', { name: '#301' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /View contract/ })).toBeNull()
+  })
+
   it('draws nothing on a job no estimate points at', async () => {
     renderWithProviders(<JobFormSourceEstimateBanner jobId="job-1" />)
     await waitFor(() => expect(screen.queryByText(/Checking for linked estimate/)).toBeNull())

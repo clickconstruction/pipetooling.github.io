@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { bidChangeOrders, CHANGE_ORDER_SELECT, CHANGE_ORDERS_MAX, JOB_CHANGE_ORDER_SELECT, jobChangeOrderReads, jobChangeOrdersOut } from '../../../supabase/functions/_shared/devMcpChangeOrders'
+import { bidChangeOrders, CHANGE_ORDER_SELECT, CHANGE_ORDERS_MAX, changeOrderBillingFromRows, changeOrderLinesRead, JOB_CHANGE_ORDER_SELECT, jobChangeOrderReads, jobChangeOrdersOut } from '../../../supabase/functions/_shared/devMcpChangeOrders'
 import { getBid, getJob, type Row } from '../../../supabase/functions/_shared/devMcpComposites'
 import { jobChangeOrders, type JobChangeOrderReadRow } from '../changeOrders/jobChangeOrders'
 import { bidShortReply } from '../../../supabase/functions/_shared/devMcpShortFirst'
 import { contractChangeOrders, type ContractChangeOrderRow } from '../changeOrders/contractChangeOrders'
+import { CHANGE_ORDER_LINE_COLUMNS, type ChangeOrderBilling } from '../changeOrders/changeOrderBilling'
 import { catalogReader, noErrors } from './catalogReader'
 
 /**
@@ -37,7 +38,7 @@ const ROWS = [
 
 describe('bidChangeOrders', () => {
   it('answers the contract’s sum in dollars, as the card adds it up', () => {
-    const got = bidChangeOrders({ agreed_value: 10000, bid_value: 9000 }, ROWS, NOW)
+    const got = bidChangeOrders({ agreed_value: 10000, bid_value: 9000 }, ROWS, undefined, NOW)
     const kernel = contractChangeOrders({ bid: { agreed_value: 10000, bid_value: 9000 }, rows: ROWS as unknown as ContractChangeOrderRow[], now: NOW })
     expect(got.count).toBe(3)
     expect(got.contract).toEqual({ original: 10000, signed: 1200, signed_count: 1, now: 11200, waiting_on_the_customer: 450.5, waiting_count: 1 })
@@ -45,7 +46,7 @@ describe('bidChangeOrders', () => {
   })
 
   it('lists each change order in the list’s own group, with its number on the contract and no value mark', () => {
-    const got = bidChangeOrders({ agreed_value: 10000 }, ROWS, NOW)
+    const got = bidChangeOrders({ agreed_value: 10000 }, ROWS, undefined, NOW)
     const groups = got.groups as Array<{ group: string; lines: Row[] }>
     expect(groups.map((g) => g.group)).toEqual(['Needs you', 'Waiting on the customer', 'Done'])
     expect(groups[0]!.lines[0]).toMatchObject({ number: 3, estimate_number: 317, state: 'draft', net: null, page: '/estimates/317' })
@@ -56,10 +57,10 @@ describe('bidChangeOrders', () => {
   })
 
   it('answers a bid with no change order as none, and says so when the read is full', () => {
-    expect(bidChangeOrders({}, [], NOW)).toMatchObject({ count: 0, groups: [], contract: { original: null, now: null, signed: 0 } })
-    expect(bidChangeOrders({}, [], NOW)).not.toHaveProperty('note')
+    expect(bidChangeOrders({}, [], undefined, NOW)).toMatchObject({ count: 0, groups: [], contract: { original: null, now: null, signed: 0 } })
+    expect(bidChangeOrders({}, [], undefined, NOW)).not.toHaveProperty('note')
     const full = Array.from({ length: CHANGE_ORDERS_MAX }, (_, i) => order({ id: `co-${i}`, estimate_number: 1000 + i }))
-    expect(String(bidChangeOrders({}, full, NOW).note)).toContain(`stops at ${CHANGE_ORDERS_MAX} rows`)
+    expect(String(bidChangeOrders({}, full, undefined, NOW).note)).toContain(`stops at ${CHANGE_ORDERS_MAX} rows`)
   })
 })
 
@@ -89,7 +90,7 @@ const JOB_ROW = { id: JOB, bid_id: BID, revenue: 11200 }
 
 describe('jobChangeOrdersOut', () => {
   it('answers the job’s money line in dollars, as the Bill tab adds it up, and keeps another job’s rows out', () => {
-    const got = jobChangeOrdersOut(JOB_ROW, [...JOB_ROWS, ...JOB_ROWS], NOW)
+    const got = jobChangeOrdersOut(JOB_ROW, [...JOB_ROWS, ...JOB_ROWS], undefined, NOW)
     expect(got.count).toBe(4)
     expect(got.money).toMatchObject({ contract: 10000, change_orders_on_the_job: 1200, on_the_job_count: 1, now: 11200, signed_not_on_the_job: 0, signed_count: 0, waiting_on_the_customer: 650.5, waiting_count: 2 })
     const lines = (got.groups as Array<{ lines: Array<{ id: string; number: number }> }>).flatMap((g) => g.lines)
@@ -100,7 +101,7 @@ describe('jobChangeOrdersOut', () => {
   })
 
   it('says nothing of a total the job does not hold, and reads by the typed column and the bid', () => {
-    expect(jobChangeOrdersOut({ id: JOB, bid_id: null, revenue: null }, [], NOW).money).toMatchObject({ contract: null, now: null })
+    expect(jobChangeOrdersOut({ id: JOB, bid_id: null, revenue: null }, [], undefined, NOW).money).toMatchObject({ contract: null, now: null })
     expect(jobChangeOrderReads(JOB, BID).map((r) => r.column)).toEqual(['contract_job_id', 'bid_id'])
     expect(jobChangeOrderReads(JOB, null).map((r) => r.column)).toEqual(['contract_job_id'])
     // No embed of a job: `estimates` names `jobs_ledger` by two keys, so an embed must name its key.
@@ -118,5 +119,89 @@ describe('get_job', () => {
     expect(reader.asked.filter((a) => a === 'rows:estimates')).toHaveLength(2)
     expect(noErrors(job.change_orders)).toEqual([])
     expect(job.change_orders).toMatchObject({ count: 4, money: { contract: 10000, now: 11200 } })
+  })
+})
+
+/**
+ * Finding 1080: the seat answered a change order on a job under Done while the job's Bill tab drew it under Needs
+ * you, because the tab hands the kernel where each one stands with its bills and the seat did not. Both now make the
+ * same read and hand the kernel the same thing. ZZ Test rows alone.
+ */
+const SIGNED_ON_JOB: Row[] = [
+  { ...order({ id: 'co-7', estimate_number: 401, status: 'customer_accepted', total_cents: 60000, job_ledger_id: JOB, acceptor_consented_at: '2026-12-09T15:00:00Z' }), contract_job_id: JOB },
+  { ...order({ id: 'co-8', estimate_number: 402, status: 'customer_accepted', total_cents: 40000, created_at: '2026-12-02T15:00:00Z', job_ledger_id: JOB, acceptor_consented_at: '2026-12-09T16:00:00Z' }), contract_job_id: JOB },
+  { ...order({ id: 'co-9', estimate_number: 403, status: 'customer_accepted', total_cents: 5000, created_at: '2026-12-03T15:00:00Z', job_ledger_id: OTHER_JOB, acceptor_consented_at: '2026-12-09T17:00:00Z' }), contract_job_id: OTHER_JOB },
+]
+const line = (id: string, estimateId: string, bill: { id: string; sequence_order: number; status: string } | null): Row => ({ id, source_estimate_id: estimateId, invoice_id: bill?.id ?? null, jobs_ledger_invoices: bill })
+const ON_NO_BILL: Row[] = [line('l1', 'co-7', null), line('l2', 'co-8', null)]
+const groupsOf = (out: Row) => (out.groups as Array<{ group: string; lines: Row[] }>).map((g) => [g.group, g.lines.map((l) => l.id)])
+
+describe('where a change order on a job stands with its bills (finding 1080)', () => {
+  it('asks for the lines the screens ask for: the kernel’s columns, and on a job the change orders on that job alone', () => {
+    expect(changeOrderLinesRead(SIGNED_ON_JOB)).toEqual({ table: 'jobs_ledger_fixtures', select: CHANGE_ORDER_LINE_COLUMNS, column: 'source_estimate_id', ids: ['co-7', 'co-8', 'co-9'] })
+    expect(changeOrderLinesRead([...SIGNED_ON_JOB, ...SIGNED_ON_JOB], JOB).ids).toEqual(['co-7', 'co-8'])
+    // A draft, a sent one and a signed one on no job have no line to read.
+    expect(changeOrderLinesRead(ROWS.slice(1)).ids).toEqual([])
+  })
+
+  it('answers two change orders on the job and on no bill under Needs you, in the Bill tab’s words', () => {
+    const billing = changeOrderBillingFromRows(ON_NO_BILL)
+    const got = jobChangeOrdersOut({ id: JOB, bid_id: BID, revenue: 2000 }, SIGNED_ON_JOB, billing, NOW)
+    const groups = got.groups as Array<{ group: string; lines: Row[] }>
+    expect(groups.map((g) => g.group)).toEqual(['Needs you'])
+    expect(groups[0]!.lines.map((l) => l.stands)).toEqual(['On the job · signed Dec 9 · not billed yet', 'On the job · signed Dec 9 · not billed yet'])
+    expect(groups[0]!.lines.map((l) => l.billing)).toEqual(['open', 'open'])
+    expect(got.money).toMatchObject({ contract: 1000, change_orders_on_the_job: 1000, on_the_job_count: 2, on_the_job_not_billed: 1000, not_billed_count: 2, part_billed_count: 0, now: 2000 })
+    expect(got).not.toHaveProperty('bills')
+  })
+
+  it('puts every line in the group the screen’s kernel puts it in, whatever its bills', () => {
+    const standings: Array<Record<string, ChangeOrderBilling>> = [
+      changeOrderBillingFromRows(ON_NO_BILL),
+      changeOrderBillingFromRows([line('l1', 'co-7', { id: 'b1', sequence_order: 0, status: 'billed' }), line('l2', 'co-8', { id: 'b2', sequence_order: 1, status: 'ready_to_bill' })]),
+      changeOrderBillingFromRows([line('l1', 'co-7', { id: 'b1', sequence_order: 0, status: 'paid' }), line('l2', 'co-8', null), line('l3', 'co-8', { id: 'b1', sequence_order: 0, status: 'paid' })]),
+      {},
+    ]
+    for (const billing of standings) {
+      const seat = jobChangeOrdersOut({ id: JOB, bid_id: BID, revenue: 2000 }, SIGNED_ON_JOB, billing, NOW)
+      const screen = jobChangeOrders({ job: { id: JOB, bidId: BID }, rows: SIGNED_ON_JOB as unknown as JobChangeOrderReadRow[], jobTotalCents: 200000, billing, now: NOW })
+      expect(groupsOf(seat)).toEqual(screen.list.groups.map((g) => [g.label, g.lines.map((l) => l.row!.id)]))
+      const bidSeat = bidChangeOrders({ agreed_value: 1000 }, SIGNED_ON_JOB, billing, NOW)
+      const bidScreen = contractChangeOrders({ bid: { agreed_value: 1000 }, rows: SIGNED_ON_JOB as unknown as ContractChangeOrderRow[], billing, now: NOW })
+      expect(groupsOf(bidSeat)).toEqual(bidScreen.groups.map((g) => [g.label, g.lines.map((l) => l.row!.id)]))
+    }
+    // A billed one is done, and one on a draft nobody sent still needs a person.
+    const mixed = jobChangeOrdersOut({ id: JOB, bid_id: BID, revenue: 2000 }, SIGNED_ON_JOB, standings[1], NOW)
+    expect(groupsOf(mixed)).toEqual([['Needs you', ['co-8']], ['Done', ['co-7']]])
+  })
+
+  it('says so when the lines could not be read, and claims nothing about a bill', () => {
+    const got = jobChangeOrdersOut({ id: JOB, bid_id: BID, revenue: 2000 }, SIGNED_ON_JOB, null, NOW)
+    expect(groupsOf(got)).toEqual([['Done', ['co-7', 'co-8']]])
+    expect(String(got.bills)).toContain('could not be read')
+    expect(String(bidChangeOrders({}, SIGNED_ON_JOB, null, NOW).bills)).toContain('could not be read')
+    for (const l of (got.groups as Array<{ lines: Row[] }>)[0]!.lines) expect(l).not.toHaveProperty('billing')
+  })
+
+  it('get_job and get_bid read the lines through the door and answer by them', async () => {
+    const rows = { jobs_ledger: [{ id: JOB, bid_id: BID, revenue: 2000, click_number: '2901', materials: [], invoices: [], payments: [], team: [] }], bids: [{ id: BID, bid_number: '648', project_name: 'ZZ Test bid', agreed_value: 1000 }], service_types: [], estimates: SIGNED_ON_JOB, jobs_ledger_fixtures: ON_NO_BILL }
+    const reader = catalogReader({ rows })
+    const job = (await getJob(reader, JOB, '2026-12-08')) as Record<string, unknown>
+    expect(reader.asked).toContain('rows:jobs_ledger_fixtures')
+    expect(noErrors(job.change_orders)).toEqual([])
+    expect(groupsOf(job.change_orders as Row)).toEqual([['Needs you', ['co-7', 'co-8']]])
+    const bid = (await getBid(catalogReader({ rows }), BID)) as Record<string, unknown>
+    expect(groupsOf(bid.change_orders as Row)).toEqual([['Needs you', ['co-7', 'co-8']], ['Done', ['co-9']]])
+  })
+
+  it('get_job keeps its change orders when the lines’ read fails', async () => {
+    const inner = catalogReader({ rows: { jobs_ledger: [{ id: JOB, bid_id: BID, revenue: 2000, click_number: '2901', materials: [], invoices: [], payments: [], team: [] }], estimates: SIGNED_ON_JOB } })
+    const reader = { ...inner, rows: async (table: string, query: Parameters<typeof inner.rows>[1]) => {
+      if (table === 'jobs_ledger_fixtures') throw new Error('Failed to fetch')
+      return inner.rows(table, query)
+    } }
+    const job = (await getJob(reader, JOB, '2026-12-08')) as Record<string, unknown>
+    expect(groupsOf(job.change_orders as Row)).toEqual([['Done', ['co-7', 'co-8']]])
+    expect(String((job.change_orders as Row).bills)).toContain('could not be read')
   })
 })

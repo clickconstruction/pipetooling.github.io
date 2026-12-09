@@ -78,3 +78,36 @@ export const bidDetailCloseFloatMobileStyle: CSSProperties = {
   justifyContent: 'center',
   zIndex: 2,
 }
+
+/**
+ * The open bid's card (v2.9613, the Labor tab first). At a desk it is the white card every bid tab
+ * draws, padded `1.5rem 2rem`. On a phone that padding sat inside the page's own two gutters and
+ * around each inner card's border, three insets deep, and left the words 247 px of a 375 px screen
+ * (the owner, 2026-12-09). So on a phone the card runs to the screen's edges: it takes back the
+ * page's two gutters with a negative margin, keeps a hairline above and below and none at the
+ * sides, and pads `BID_DETAIL_CARD_PHONE_PAD_X`. An inner card is then the one border between the
+ * words and the edge. The × still sits in the top-right corner, so the card's first block takes
+ * `bidDetailCardHeadStyle`, which keeps the × clear of it.
+ */
+export const BID_DETAIL_CARD_PHONE_PAD_X = '0.5rem'
+
+export function bidDetailCardStyle(narrow: boolean): CSSProperties {
+  if (!narrow) return { border: '1px solid var(--border)', borderRadius: 8, padding: '1.5rem 2rem', background: 'var(--surface)', marginBottom: '1.5rem' }
+  return {
+    position: 'relative',
+    borderTop: '1px solid var(--border)',
+    borderBottom: '1px solid var(--border)',
+    borderRadius: 0,
+    padding: `0.75rem ${BID_DETAIL_CARD_PHONE_PAD_X}`,
+    marginInline: 'calc(-1 * (var(--app-main-pad) + var(--page-wrap-pad)))',
+    background: 'var(--surface)',
+    marginBottom: '1.5rem',
+  }
+}
+
+/** What the phone card's first block gives up at its right, so the corner × covers none of it. */
+export const BID_DETAIL_CARD_HEAD_PHONE_PAD_RIGHT = '1.5rem'
+
+export function bidDetailCardHeadStyle(narrow: boolean): CSSProperties | undefined {
+  return narrow ? { paddingRight: BID_DETAIL_CARD_HEAD_PHONE_PAD_RIGHT } : undefined
+}

@@ -1,13 +1,14 @@
 /**
  * The line that says a priced bid cannot be scored (team scorecard, punch list #360, PR 2), under the
  * Pricing workbench's strip and at the top of its send window: the reason, what to do, and the door
- * to the Labor tab while the bid is still on the desk. It never stops a send: the bid may go out,
+ * to the tab that mends it while the bid is still on the desk (Labor for hours, Takeoffs for a takeoff cost). It never stops a send: the bid may go out,
  * and the Scores tab will hold it with the same words.
  */
-import { SCORE_HOLD_CHIP, type ScoreReadiness } from '../../lib/scorecard/scoreReadiness'
+import { SCORE_HOLD_CHIP, scoreHoldDoor, type ScoreHoldDoorTab, type ScoreReadiness } from '../../lib/scorecard/scoreReadiness'
 
-export default function BidScoreHoldLine({ hold, onOpenLabor, style }: { hold: Extract<ScoreReadiness, { kind: 'hold' }> | null | undefined; onOpenLabor?: (() => void) | null; style?: React.CSSProperties }) {
+export default function BidScoreHoldLine({ hold, onOpenDoor, style }: { hold: Extract<ScoreReadiness, { kind: 'hold' }> | null | undefined; onOpenDoor?: ((tab: ScoreHoldDoorTab) => void) | null; style?: React.CSSProperties }) {
   if (!hold) return null
+  const door = scoreHoldDoor(hold)
   return (
     <div
       data-testid="bid-score-hold-line"
@@ -18,13 +19,13 @@ export default function BidScoreHoldLine({ hold, onOpenLabor, style }: { hold: E
       <span>
         {hold.words} {hold.fix}
       </span>
-      {onOpenLabor ? (
+      {onOpenDoor ? (
         <button
           type="button"
-          onClick={onOpenLabor}
+          onClick={() => onOpenDoor(door.tab)}
           style={{ font: 'inherit', fontSize: '0.78rem', fontWeight: 700, border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer', display: 'inline-block', padding: '13px 0', margin: '-13px 0', textDecoration: 'underline', textUnderlineOffset: 2 }}
         >
-          Open Labor
+          {door.label}
         </button>
       ) : null}
     </div>

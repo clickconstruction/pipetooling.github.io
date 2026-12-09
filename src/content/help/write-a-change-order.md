@@ -58,6 +58,8 @@ Under the doors the strip adds up the contract as it stands today.
 - **Now** is the two added together.
 - **Waiting on the customer** is what is sent and not signed yet.
 
+A bid with no agreed price and no bid value leaves **Contract** and **Now** blank. A line under the sum reads *The bid has no bid value yet.* Press **Open the bid** beside it and give the bid its value.
+
 Every change order on the contract is a chip under the sum. The chip that reads *this one* is the page you are on. Press another chip to open that change order.
 
 A change order that names no bid says so. Its strip shows no sum.
@@ -72,7 +74,7 @@ Bid **BP412 Cedar Hollow Bldg C** · Job **JP2231** · Site **Cedar Hollow Phase
 
 ## The final copy in a Google Doc
 
-Press {{button:outline|Copy & open Google Doc}} on the strip. The app copies the change order and opens the template. Paste it in, then make the letter exact.
+Press {{button:outline|Copy & open Google Doc}} on the strip. The app copies the change order and opens the template. The copy carries the date issued, the contract summary and the terms. Paste it in, then make the letter exact.
 
 The lines in the app stay the money of record. To change a price, change it in the app and copy again.
 
@@ -83,6 +85,8 @@ The customer sees that link with the change order. Every list of the contract's 
 ## Sending it for signature
 
 {{button:amber|Send to customer}} works exactly like an estimate. The customer gets an email with a **Review & sign the change order** button. The email's subject reads *Change order #12 — <title> — $net · Click Plumbing*. The customer reviews the change-order document: description, reason, cost breakdown, net change and schedule impact. The customer signs it by typing or drawing their name. You get the same accepted notification. The signature record is stored with the change order. The record holds the name, the time and the IP address, the internet address they signed from.
+
+Sometimes the mail service refuses the address. No email leaves then. The change order stays a draft, and the page says why. Check the address and send again.
 
 ## After the customer signs
 

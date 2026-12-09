@@ -12,6 +12,7 @@
 import { contractChangeOrders, changeOrderWhat, type ContractChangeOrderRow } from './contractChangeOrders'
 import { formatUnifiedResultSplit, type BidSearchResult, type JobSearchResult, type UnifiedSearchResult } from '../../utils/unifiedJobBidSearch'
 import type { LedgerPrefixMap } from '../ledgerDisplayPrefixes'
+import { isZzTestName } from '../jobs/zzTestJobSweep'
 
 export type ChangeOrderQuery = {
   /** The number typed after *CO*, when the words are a number alone. Null for any other words. */
@@ -93,6 +94,23 @@ export function changeOrderSearchResults(query: ChangeOrderQuery, read: ChangeOr
         subtitle: [stateWord(r), where].filter(Boolean).join(' · ') || null,
       }
     })
+}
+
+/**
+ * The change orders the box may draw on a device that hides ZZ test jobs, and how many it left out (finding 1073:
+ * *CO 234* drew no change order row and no line said one was hidden, since the box's count of hidden rows added jobs
+ * and customers and never a change order). A ZZ Test customer's change orders stay out wherever its jobs and its
+ * name do: by the customer's name, and by the job it is for when the shared ids name it. A change order read twice
+ * is counted once. With `hide` false every row is handed back and none is counted.
+ */
+export function withoutZzTestChangeOrders<R extends Pick<ChangeOrderSearchRow, 'id' | 'contract_job_id' | 'customer'>>(
+  rows: ReadonlyArray<R>,
+  hide: boolean,
+  zzJobIds: ReadonlySet<string> | null,
+): { rows: R[]; hidden: number } {
+  if (!hide) return { rows: [...rows], hidden: 0 }
+  const isZz = (r: R) => isZzTestName(r.customer?.name) || Boolean(r.contract_job_id && zzJobIds?.has(r.contract_job_id))
+  return { rows: rows.filter((r) => !isZz(r)), hidden: new Set(rows.filter(isZz).map((r) => r.id)).size }
 }
 
 /** The box's rows with the change orders first, and no estimate row drawn twice. */

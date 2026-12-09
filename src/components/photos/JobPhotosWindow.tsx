@@ -135,7 +135,7 @@ const selectBtn: CSSProperties = { ...chip, minHeight: 44, flex: 'none' }
 const selectBtnOn: CSSProperties = { ...chipOn, minHeight: 44, flex: 'none' }
 const holdLine: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-amber-800)' }
 
-export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo, sendIo, replyIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo; /** For a smoke: the reads and the sends of the office's send press (step 6a). */ sendIo?: JobPhotoSendIo; replyIo?: ReplyIo }) {
+export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo, sendIo, replyIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; /** An Add press landed photos on the job: a host that counts them reads again (finding 1071). */ onChanged?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo; /** For a smoke: the reads and the sends of the office's send press (step 6a). */ sendIo?: JobPhotoSendIo; replyIo?: ReplyIo }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosWindowIo(), [ioProp])
   const navigate = useNavigate()
   const { showToast } = useToastContext()
@@ -321,6 +321,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
         } else if (outcome.kind === 'landed') {
           host.clear(host.tiles.map((t) => t.id))
           setTick((t) => t + 1)
+          onChanged?.()
         } else {
           showToast(outcome.kind === 'refused' ? outcome.message : formatErrorMessage(outcome.error, 'The photos did not add.'), 'warning')
         }
@@ -347,6 +348,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
       setJustAdded(out.added > 0 ? { added: out.added, shots } : null)
       if (out.added > 0) {
         setTick((t) => t + 1)
+        onChanged?.()
         // One line on the job's thread (call 5: a thread line, no push, no email), best-effort.
         const line = threadLineWords(writes.filter((w) => !failed.has(w.id)))
         if (authUserId && line) void io.thread(job.id, authUserId, line)
@@ -414,7 +416,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
       reasonFirst={site === 'secret' || site === 'unread'}
       picked={{
         head: pickHead(standing.length),
-        notes: [...(pickFull ? [PICK_FULL_WORDS] : []), ...pickReadWords({ reading: standing.filter((id) => !(id in pickFiles)).length, notRead: standing.filter((id) => pickFiles[id] === null).length })],
+        notes: [...(pickFull ? [PICK_FULL_WORDS] : []), ...pickReadWords({ reading: standing.filter((id) => !(id in pickFiles)).length, notRead: standing.filter((id) => pickFiles[id] === null).length, link: site === 'open' && !!authUserId })],
         closeLabel: JOB_PHOTO_PICK_WORDS.done,
       }}
     >

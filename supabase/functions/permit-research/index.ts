@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supa
 import { calendarYmdInAppTzFromIso, todayYmdInAppTz } from '../_shared/appTimeZone.ts'
 import { PERMIT_CITY_NAMES } from '../_shared/permitCities.ts'
 import { parcelLookupKey, type ParcelFacts } from '../_shared/permitLookup.ts'
+import { askCountyForLot, lotAskOf } from '../_shared/permitParcelAsk.ts'
 import { APP_SETTINGS_KEY_MAP_DEFAULT_VIEW_V1, APP_SETTINGS_KEY_OFFICE_ADDRESS_V1 } from '../_shared/gcKernels/lib/appSettingsKeys.ts'
 import { plainSentence } from '../_shared/gcKernels/lib/valuesInPlace.ts'
 import { parsePaySpeedsRpc, type PaySpeedData } from '../_shared/gcKernels/lib/jobs/billedExpectedPay.ts'
@@ -12,6 +13,7 @@ import { ourBidsSince } from '../_shared/gcKernels/lib/research/ourBids.ts'
 import { lossesByKey, type LossTally, type LostBid, type LostVersion } from '../_shared/gcKernels/lib/research/ourLosses.ts'
 import { payBook, payRead } from '../_shared/gcKernels/lib/research/howTheyPay.ts'
 import type { NameAnswerRow } from '../_shared/gcKernels/lib/research/nameAnswers.ts'
+import { LOTS_BUDGET_MS, lotsTally, lotsToAsk, type KeptLot, type LotTarget, type LotsTally } from '../_shared/gcKernels/lib/research/lotsAhead.ts'
 import type { BuilderRow } from '../_shared/gcKernels/lib/research/permitBuilders.ts'
 import { DEFAULT_VALUE_FLOOR, contactKeys, ymdPlusDays, type ContactHistory, type ResearchPermitRow } from '../_shared/gcKernels/lib/research/permitResearch.ts'
 import { sheetFromChanges, type SheetChangeRow } from '../_shared/gcKernels/lib/research/permitSheet.ts'
@@ -24,17 +26,22 @@ import { noteDeck, noteTargets, officePointOf, researchNote, runSummary, type No
  * says what the app already holds about the name on the permit, each fact with its source, and what it
  * could not find (`_shared/gcKernels/lib/research/researchNote.ts`, the kernel the browser draws it with).
  *
- * It reads the database and nothing else: no page outside the building is asked, no outside service is
- * paid, and nothing is sent to anyone. Why a bid was lost is read as its bucket alone, never the note's
+ * It asks one thing outside the building, before it writes: the county's public record of the lots
+ * nobody has opened, *We want it* first, each lot once, so many a run (`lotsAhead.ts`), with the question
+ * the card's press asks (`_shared/permitParcelAsk.ts`) and kept where the press keeps it, in
+ * `permit_lookups`. No outside service is paid, no model reads anything, and nothing is sent to anyone.
+ * A county that does not answer never stops the notes. Why a bid was lost is read as its bucket alone, never the note's
  * free words, which are written for the office. How a name pays is the Collect desk's own pace for the customers it
- * is, or was tied to on Builders. A run is about fifty reads and two writes: one row a permit in
- * `permit_research_notes`, replaced each run, and one row in `permit_research_runs`, error and all.
+ * is, or was tied to on Builders. A run is about fifty reads, a row in `permit_lookups` for each lot it
+ * asked, and two writes: one row a permit in `permit_research_notes`, replaced each run, and one row in
+ * `permit_research_runs`, error and all, with the lots it asked, found and left waiting.
  *
  * Runs from pg_cron at 11:45 UTC (migration *_permit_research_notes), a quarter hour after `permit-pull`.
  * To switch the timer off: `SELECT cron.unschedule(jobid) FROM cron.job WHERE jobname = 'permit-research';`.
  *
  * Auth: `X-Cron-Secret` = CRON_SECRET, or a bearer JWT whose user passes `user_can_research_permits()`.
- * Body: `{ dry_run?: boolean }`. A dry run writes nothing and answers the counts and three notes in plain words.
+ * Body: `{ dry_run?: boolean }`. A dry run writes nothing, asks the county nothing, and answers the counts,
+ * how many lots a run would ask, and three notes in plain words.
  */
 
 const corsHeaders = {
@@ -49,6 +56,8 @@ const WRITE_BATCH = 200
 /** The second band is started only while this much of the run is left. */
 const BUDGET_MS = 100_000
 const SECOND_BAND_BY_MS = 60_000
+/** One question to a county waits this long at most, and never past the end of the lots' share of the run. */
+const COUNTY_ANSWER_MS = 8_000
 /** How far back a name's permits are read, the window its profile uses (`BUILDER_PERMIT_DAYS`). */
 const BUILDER_PERMIT_DAYS = 365
 
@@ -124,6 +133,8 @@ type Facts = {
   permits: Map<string, Array<Pick<ResearchPermitRow, 'plumber' | 'plumber_permit_on'>>>
   lookups: Map<string, BuilderLookup>
   parcels: Map<string, ParcelFacts>
+  /** The lots the county was asked for and does not hold. */
+  noParcel: Set<string>
 }
 
 type LostBidRow = { id: string; project_name: string | null; created_at: string | null; customer_id: string | null; loss_category: string | null; gc: { name: string | null } | null }
@@ -224,16 +235,20 @@ async function factsFor(admin: SupabaseClient, targets: readonly NoteTarget[], b
     checks.push(...(await everyRow<LookupCheckRow>((from, to) => admin.from('builder_lookup_checks').select('*').in('lookup_id', part).order('said_at', { ascending: true }).order('id', { ascending: true }).range(from, to), 'read what was checked')))
   }
 
-  // The county's record of each lot, where a person's press has kept it.
+  // The county's record of each lot, where a person's press or this run's asking has kept it, and the lots the county does not hold.
   const parcels: Facts['parcels'] = new Map()
+  const noParcel: Facts['noParcel'] = new Set()
   const parcelKeys = [...new Set(targets.map(parcelKeyOf).filter((k): k is string => k != null))].sort()
   for (const part of chunks(parcelKeys, KEY_CHUNK)) {
-    const { data, error } = await admin.from('permit_lookups').select('lookup_key, facts').eq('kind', 'parcel').eq('found', true).in('lookup_key', part)
+    const { data, error } = await admin.from('permit_lookups').select('lookup_key, found, facts, error').eq('kind', 'parcel').in('lookup_key', part)
     if (error) throw new Error(`Could not read the lots: ${error.message}`)
-    for (const row of (data ?? []) as Array<{ lookup_key: string; facts: ParcelFacts | null }>) if (row.facts) parcels.set(row.lookup_key, row.facts)
+    for (const row of (data ?? []) as Array<{ lookup_key: string; found: boolean | null; facts: ParcelFacts | null; error: string | null }>) {
+      if (row.found === true && row.facts) parcels.set(row.lookup_key, row.facts)
+      else if (row.found === false && !row.error) noParcel.add(row.lookup_key)
+    }
   }
 
-  return { builders, losses, pay, permits, lookups: foldLookups(lookupRows, checks), parcels }
+  return { builders, losses, pay, permits, lookups: foldLookups(lookupRows, checks), parcels, noParcel }
 }
 
 function noteRows(targets: readonly NoteTarget[], facts: Facts, todayYmd: string, readAt: string): NoteRow[] {
@@ -250,9 +265,53 @@ function noteRows(targets: readonly NoteTarget[], facts: Facts, todayYmd: string
       permits: key ? (facts.permits.get(key) ?? []) : [],
       lookup: key ? (facts.lookups.get(key) ?? null) : null,
       parcel: parcelKey ? (facts.parcels.get(parcelKey) ?? null) : null,
+      noParcel: parcelKey != null && facts.noParcel.has(parcelKey),
     })
     return { permit_id: t.card.row.id, builder_key: key, band: t.band, facts: note.facts, could_not_find: note.couldNotFind, line: note.line, read_at: readAt }
   })
+}
+
+/**
+ * The lots read ahead (`lotsAhead.ts`): ask the county for the lots nobody has opened, first band
+ * first, and keep each answer where the card's press keeps it. A dry run only counts. It never
+ * throws: what goes wrong here is logged and the notes are written from what is already kept.
+ */
+async function readLotsAhead(admin: SupabaseClient, targets: readonly NoteTarget[], dryRun: boolean): Promise<LotsTally> {
+  const none: LotsTally = { asked: 0, found: 0, waiting: 0 }
+  try {
+    const list: LotTarget[] = targets.map((t) => ({ permitId: t.card.row.id, key: parcelKeyOf(t) }))
+    const keys = [...new Set(list.map((t) => t.key).filter((k): k is string => k != null))].sort()
+    const kept = new Map<string, KeptLot>()
+    for (const part of chunks(keys, KEY_CHUNK)) {
+      const { data, error } = await admin.from('permit_lookups').select('lookup_key, found, error, looked_up_at').eq('kind', 'parcel').in('lookup_key', part)
+      if (error) throw new Error(`Could not read which lots are opened: ${error.message}`)
+      for (const row of (data ?? []) as Array<{ lookup_key: string; found: boolean | null; error: string | null; looked_up_at: string }>) kept.set(row.lookup_key, { found: row.found === true, error: row.error, lookedUpAt: row.looked_up_at })
+    }
+    const plan = lotsToAsk(list, kept, Date.now())
+    if (dryRun || plan.ask.length === 0) return lotsTally(plan, [])
+
+    const rows = new Map(targets.map((t) => [t.card.row.id, t.card.row]))
+    const deadline = Date.now() + LOTS_BUDGET_MS
+    // A county that hangs is a failure, asked again tomorrow: no question outlives the lots' share of the run.
+    const fetcher = (url: string, init: { headers: Record<string, string> }): Promise<Response> => fetch(url, { ...init, signal: AbortSignal.timeout(Math.max(1_000, Math.min(COUNTY_ANSWER_MS, deadline - Date.now()))) })
+    const answers: Array<{ found: boolean; error: string | null }> = []
+    for (const lot of plan.ask) {
+      if (Date.now() >= deadline) break
+      const row = rows.get(lot.permitId)
+      if (!row || lot.key == null) continue
+      const answer = await askCountyForLot(await lotAskOf(admin, { id: row.id, city: row.city, address: row.address, lat: row.lat, lng: row.lng }, lot.key, 'permit-research'), fetcher)
+      // Kept as the press keeps it, with nobody named as the one who looked: a robot asked.
+      const { error } = await admin.from('permit_lookups').upsert({ kind: 'parcel', lookup_key: lot.key, query: answer.query, found: answer.found, facts: answer.facts, error: answer.error, looked_up_at: new Date().toISOString(), looked_up_by: null }, { onConflict: 'kind,lookup_key' })
+      if (error) {
+        console.warn(JSON.stringify({ fn: 'permit-research', lot: error.message }))
+        answers.push({ found: false, error: `not kept: ${error.message}` })
+      } else answers.push({ found: answer.found, error: answer.error })
+    }
+    return lotsTally(plan, answers)
+  } catch (e) {
+    console.warn(JSON.stringify({ fn: 'permit-research', lots: e instanceof Error ? e.message : String(e) }))
+    return none
+  }
 }
 
 async function writeNotes(admin: SupabaseClient, rows: readonly NoteRow[]): Promise<void> {
@@ -290,7 +349,8 @@ serve(async (req) => {
   const started = Date.now()
   const readAt = new Date(started).toISOString()
   const todayYmd = todayYmdInAppTz()
-  const run: RunRow = { ran_at: readAt, want: 0, want_read: 0, acceptable: 0, acceptable_read: 0, not_fit: 0, ms: 0, error: null }
+  const run: RunRow = { ran_at: readAt, want: 0, want_read: 0, acceptable: 0, acceptable_read: 0, not_fit: 0, ms: 0, error: null, lots_asked: 0, lots_found: 0, lots_waiting: 0 }
+  let lots: LotsTally = { asked: 0, found: 0, waiting: 0 }
   const sample: Array<{ permit: string; band: string; line: string; facts: string[]; couldNotFind: string[] }> = []
 
   try {
@@ -303,6 +363,14 @@ serve(async (req) => {
     run.want = targets.want.length
     run.acceptable = targets.acceptable.length
     run.not_fit = targets.notFit
+
+    // The lots nobody has opened, asked at the county before anything is written, so this morning's note says the lot.
+    lots = await readLotsAhead(admin, [...targets.want, ...targets.acceptable], dryRun)
+    run.lots_asked = lots.asked
+    run.lots_found = lots.found
+    run.lots_waiting = lots.waiting
+    // The notes' own clock starts here: the time spent at the county is not taken from the second band.
+    const notesStarted = Date.now()
 
     // Every name's row on Builders over every city, read once for both bands.
     const builderRows = await everyRow<BuilderRow>((from, to) => admin.rpc('research_builders_v2', { p_cities: [...PERMIT_CITY_NAMES] }).range(from, to), 'read the builders')
@@ -318,8 +386,8 @@ serve(async (req) => {
     for (const band of ['want', 'acceptable'] as const) {
       const list = targets[band]
       if (list.length === 0) continue
-      if (band === 'acceptable' && Date.now() - started > SECOND_BAND_BY_MS) break
-      if (Date.now() - started > BUDGET_MS) break
+      if (band === 'acceptable' && Date.now() - notesStarted > SECOND_BAND_BY_MS) break
+      if (Date.now() - notesStarted > BUDGET_MS) break
       const rows = noteRows(list, await factsFor(admin, list, builders, losses, pay, todayYmd), todayYmd, readAt)
       if (!dryRun) await writeNotes(admin, rows)
       if (band === 'want') run.want_read = rows.length
@@ -337,6 +405,7 @@ serve(async (req) => {
     const { error } = await admin.from('permit_research_runs').insert(run)
     if (error && !run.error) run.error = `Could not keep the run: ${error.message}`
   }
-  console.log(`[permit-research] ${run.error ? `failed: ${run.error}` : runSummary(run)} ${run.ms} ms${dryRun ? ' (dry run)' : ''}`)
-  return jsonResponse({ ok: run.error == null, dryRun, ...run, summary: run.error ? null : runSummary(run), ...(dryRun ? { sample } : {}) }, run.error ? 500 : 200)
+  const lotsSaid = dryRun ? `${lots.waiting} lots would wait at the county, none asked on a dry run.` : `${lots.asked} lots asked at the county, ${lots.found} found, ${lots.waiting} wait.`
+  console.log(`[permit-research] ${run.error ? `failed: ${run.error}` : `${runSummary(run)} ${lotsSaid}`} ${run.ms} ms${dryRun ? ' (dry run)' : ''}`)
+  return jsonResponse({ ok: run.error == null, dryRun, ...run, summary: run.error ? null : `${runSummary(run)} ${lotsSaid}`, ...(dryRun ? { sample } : {}) }, run.error ? 500 : 200)
 })

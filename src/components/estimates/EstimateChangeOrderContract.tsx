@@ -5,7 +5,7 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useChangeOrderContract } from '../../hooks/useChangeOrderContract'
 import { useOpenJobOnBill } from '../../hooks/useOpenJobOnBill'
 import { BILLING_UNKNOWN, billItLineIds, billingDetailWords, openBillLabel } from '../../lib/changeOrders/changeOrderBilling'
-import { bidDoorWords, contractDoors, jobDoorWords, lineOnContract, siblingChips } from '../../lib/changeOrders/changeOrderContractStrip'
+import { bidDoorWords, contractDoors, contractNoPrice, jobDoorWords, lineOnContract, siblingChips } from '../../lib/changeOrders/changeOrderContractStrip'
 import { canPutOnBid, putOnBidConfirmWords, putOnBidHeldWords, putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
 import { putChangeOrderOnBid, putChangeOrderOnJob, searchBidsToPutOn, type BidPick } from '../../lib/changeOrders/changeOrderOnJobIo'
 import { changeOrderGoogleDocCopyUrl, savedChangeOrderDoc } from '../../lib/changeOrders/changeOrderGoogleDoc'
@@ -14,6 +14,7 @@ import { copyRichHtmlToClipboard } from '../../lib/copyRichHtmlToClipboard'
 import { changeOrderDocDisplayTitle } from '../../lib/estimateChangeOrder'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { ChangeOrderContractStrip } from '../changeOrders/ChangeOrderContractStrip'
 import { PutOnBidSearch } from '../changeOrders/PutOnBidSearch'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -67,7 +68,9 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
   const copyDoc = () => {
     const projectLabel = (read?.bid?.project_name ?? '').trim() || changeOrderDocDisplayTitle(title) || '—'
     const projectAddress = (read?.bid?.address ?? '').trim() || forAddress.trim()
-    const built = savedChangeOrderDoc({ row: doc, number, customerName: customerName || '—', customerAddress, projectLabel, projectAddress, companyName: COMPANY })
+    // The form's three sections ride along: the day, the contract summary over the bid's other change orders, the terms.
+    const contractOf = read?.bid ? { bid: read.bid, others: read.rows.filter((r) => r.id !== row.id) } : null
+    const built = savedChangeOrderDoc({ row: doc, number, customerName: customerName || '—', customerAddress, projectLabel, projectAddress, companyName: COMPANY, dateIssued: todayYmdInAppTz(), contract: contractOf })
     const url = changeOrderGoogleDocCopyUrl({ serviceTypeName: read?.bid?.service_type_name, projectName: projectLabel })
     copyRichHtmlToClipboard(built.html, built.text)
       .then(() => {
@@ -102,6 +105,8 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
   }
 
   const bidWordsOf = useCallback((bid: BidPick) => bidDoorWords(bid, prefixes), [prefixes])
+  // A number typed as the rows print it (`BP651`) finds its bid: the search reads the trade's prefix (finding 1072).
+  const searchBids = useCallback((query: string) => searchBidsToPutOn(query, prefixes), [prefixes])
   const putOnBid = async (bid: BidPick) => {
     if (busy) return
     const words = putOnBidConfirmWords({ bidWords: bidWordsOf(bid), onJob: Boolean(row.job_ledger_id) })
@@ -197,7 +202,7 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
 
   const heldOffBid = putOnBidHeldWords(row.status)
   const noBidPress = row.bid_id ? null : canPutOnBid(row.status) ? (
-    <PutOnBidSearch search={searchBidsToPutOn} bidWords={bidWordsOf} onPick={(bid) => void putOnBid(bid)} busy={busy} />
+    <PutOnBidSearch search={searchBids} bidWords={bidWordsOf} onPick={(bid) => void putOnBid(bid)} busy={busy} />
   ) : heldOffBid ? (
     <span style={{ color: 'var(--text-muted)' }}>{heldOffBid}</span>
   ) : null
@@ -212,6 +217,7 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
       list={list}
       chips={chips}
       showMoney={Boolean(read?.bid)}
+      noPrice={contractNoPrice(read?.bid ?? null, list?.sum ?? null)}
       finalCopyUrl={finalCopyUrl.trim() || null}
       onAddFinalCopy={onAddFinalCopy}
       onCopyDoc={copyDoc}

@@ -5,7 +5,7 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { breakdownJumpDomId, breakdownJumpMissMessage, laborRowDomId, type BreakdownJumpTarget } from '../../lib/bids/bidTabRowJump'
 import { usePendingRowFlash } from '../../hooks/usePendingRowFlash'
-import { bidDetailCloseXStyle, bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
+import { bidDetailCardHeadStyle, bidDetailCardStyle, bidDetailCloseXStyle, bidDetailCloseFloatMobileStyle } from '../../lib/bids/bidStyles'
 import { laborRowHours } from '../../lib/bids/laborRowHours'
 import { drivingSummaryFromInputs, laborTotalFromInputs, travelSummaryFromInputs } from '../../lib/bids/laborTabCostSummaries'
 import {
@@ -760,16 +760,7 @@ export function BidsLaborTab({
         <BidPickerSearchRow query={costEstimateSearchQuery} onQueryChange={setCostEstimateSearchQuery} onlyMyBids={onlyMyBids} onOnlyMyBidsChange={setOnlyMyBids} />
       )}
       {selectedBidForCostEstimate && (
-        <div
-          style={{
-            border: '1px solid var(--border)',
-            borderRadius: 8,
-            padding: '1.5rem 2rem',
-            background: 'var(--surface)',
-            marginBottom: '1.5rem',
-            ...(narrowViewport640 ? { position: 'relative' } : {}),
-          }}
-        >
+        <div style={bidDetailCardStyle(narrowViewport640)}>
           {narrowViewport640 ? (
             <button
               type="button"
@@ -781,6 +772,8 @@ export function BidsLaborTab({
               ×
             </button>
           ) : null}
+          {/* The card's first block keeps clear of the phone's corner × (bidDetailCardHeadStyle). */}
+          <div style={bidDetailCardHeadStyle(narrowViewport640)}>
           {flowFold.expanded ? (
           <BidFlowStrip
             variant="full"
@@ -836,6 +829,7 @@ export function BidsLaborTab({
                 </button>
               ) : null}
             </div>
+          </div>
           </div>
           {panel === 'skeleton' ? (
             // J11-F1: while this bid's Version is still resolving, say so — the empty sentence
@@ -902,6 +896,7 @@ export function BidsLaborTab({
                     setError={setError}
                     rowDomId={laborRowDomId}
                     rowJumpFlashDomId={rowJumpFlashDomId}
+                    narrow={narrowViewport640}
                   />
                 {onUseUnmatchedLaborRow && onRemoveUnmatchedLaborRow ? (
                   <BidsLaborUnmatchedBand

@@ -43,6 +43,7 @@ export const OUT_DIR = 'supabase/functions/_shared/gcKernels'
  */
 export const IMPORTERS = [
   'accept-contract',
+  'accept-estimate',
   'ar-returned-checks',
   'box-read',
   'bridge-weekly-sheet',
@@ -207,6 +208,13 @@ export const ENTRIES = {
   // holds a reply's push for whoever is off, the planner splitting each push with pushDecision.
   'lib/messages/handedPush.ts': { values: [], types: [] },
   'lib/messages/pushHours.ts': { values: [], types: [] },
+  // A change on a job reaches its people (punch list #494, PR 2): who is on the job and the words of the push, read by
+  // `_shared/jobChangeNotify.ts`, so the sender tells the people the screens will count.
+  'lib/jobChanges/onTheJob.ts': { values: [], types: [] },
+  'lib/jobChanges/changePushWords.ts': { values: [], types: [] },
+  'lib/jobChanges/quietHours.ts': { values: [], types: [] },
+  // The receipt of a change (punch list #494, PR 3): the rows the sender keeps, one a person a push was built for.
+  'lib/jobChanges/changeReceipts.ts': { values: [], types: [] },
   'lib/messages/notifyPlan.ts': { values: [], types: [] },
   // The texts switch, Settings → Phone and texts → Send texts (v2.5440).
   'lib/quo/textsSwitch.ts': { values: [], types: [] },
@@ -348,6 +356,8 @@ export const ENTRIES = {
   // The research note (punch list #464, step 4): `permit-research` reads every waiting permit into the skim's own
   // three bands and writes the note of each one a robot reads, with the kernel the browser draws it with.
   'lib/research/researchNote.ts': { values: [], types: [] },
+  // The lots read ahead at the county (punch list #464): which lots a run asks, and its three counts.
+  'lib/research/lotsAhead.ts': { values: [], types: [] },
   // The sheet of what we want as the office has changed it, folded for the same read.
   'lib/research/permitSheet.ts': { values: [], types: [] },
   // What was looked up about a name, folded as Builders folds it, for the note's *Who to call*.

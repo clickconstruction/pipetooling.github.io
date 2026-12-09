@@ -397,7 +397,10 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         }
         const copySavedDoc = (line: ContractChangeOrderLine) => {
           if (!line.row) return
-          const doc = savedChangeOrderDoc({ row: line.row, number: line.number, customerName, customerAddress, projectLabel: projectNameVal, projectAddress: projectAddressVal, companyName: 'Click Plumbing and Electrical' })
+          const here = line.row.id
+          // The saved copy prints the form's three sections. The summary waits for the earlier change orders, as the form's does.
+          const contractOf = priorRead && prior ? { bid, others: prior.rows.filter((r) => r.id !== here) } : null
+          const doc = savedChangeOrderDoc({ row: line.row, number: line.number, customerName, customerAddress, projectLabel: projectNameVal, projectAddress: projectAddressVal, companyName: 'Click Plumbing and Electrical', dateIssued: todayYmdInAppTz(), contract: contractOf })
           void copyRichHtmlToClipboard(doc.html, doc.text).then(() => {
             showToast(`Change order ${line.number} is copied. Paste it into the Google Doc that opens.`, 'success')
             openInExternalBrowser(googleDocsCopyUrl)
