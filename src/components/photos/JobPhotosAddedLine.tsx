@@ -25,7 +25,7 @@ const dead: CSSProperties = { ...S.hereBtn, background: DEAD_PRESS_FILL, color: 
 /** The second press, a fingertip tall: the shared quiet link alone drew 34 px at a phone's width (finding 1061). */
 const quiet: CSSProperties = { ...S.quietLink, minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT }
 
-export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose, held: siteHeld = false, children }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void; /** True when nothing may leave this job's site: the share press is not drawn (step 3). */ held?: boolean; /** The link press, under the share press (step 3). */ children?: ReactNode }) {
+export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose, held: siteHeld = false, reasonFirst = false, children }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void; /** True when nothing may leave this job's site: the share press is not drawn (step 3). */ held?: boolean; /** True when the children say why nothing leaves: they read first, over the one press that is left. */ reasonFirst?: boolean; /** The link press, under the share press (step 3). */ children?: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const [why, setWhy] = useState<string | null>(null)
@@ -72,7 +72,7 @@ export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClo
         </p>
       ))}
       {why ? <p style={held}>{why}</p> : null}
-      <div style={row}>
+      <div style={reasonFirst ? { ...row, order: 1 } : row}>
         {inHand.length > 0 && !siteHeld ? (
           <button type="button" style={press.dead ? dead : S.hereBtn} disabled={press.dead} onClick={go} data-job-photos-share={way}>
             {press.label}

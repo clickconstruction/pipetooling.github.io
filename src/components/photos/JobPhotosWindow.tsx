@@ -401,6 +401,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
             }}
             onClose={() => setJustAdded(null)}
             held={site !== 'open'}
+            reasonFirst={site === 'secret' || site === 'unread'}
           >
             <JobPhotosLinkPress
               shots={justAdded.shots}

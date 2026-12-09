@@ -232,7 +232,9 @@ describe('JobPhotosWindow', () => {
     await waitFor(() => expect(screen.getByText('Add 2 photos to the job')).toBeTruthy())
     fireEvent.change(document.querySelectorAll<HTMLTextAreaElement>('textarea[data-shot-words]')[0]!, { target: { value: 'Cleanout by the back fence' } })
     fireEvent.click(screen.getByText('Add 2 photos to the job'))
-    fireEvent.click(await screen.findByRole('button', { name: 'Make a link to 2 photos' }))
+    // The press is dead until the site has been read.
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Make a link to 2 photos' }) as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Make a link to 2 photos' }))
     expect(await screen.findByRole('button', { name: 'Copy the link' })).toBeTruthy()
     expect(made).toHaveLength(1)
     expect(made[0]).toMatchObject({ token_hash: 'abcd', job_id: job.id })
