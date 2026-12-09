@@ -60,8 +60,8 @@ function row(over: Partial<JobChangeOrderReadRow>): JobChangeOrderReadRow {
     acceptor_printed_name: null,
     customer_email: null,
     job_ledger_id: null,
+    contract_job_id: null,
     bid_id: 'bid-ch',
-    field_write_up: null,
     change_order_fields: null,
     customer_attachment_url: null,
     ...over,
@@ -69,7 +69,7 @@ function row(over: Partial<JobChangeOrderReadRow>): JobChangeOrderReadRow {
 }
 
 const ROWS = [
-  row({ id: 'a', estimate_number: 301, status: 'customer_accepted', total_cents: 624000, acceptor_consented_at: '2026-11-12T15:00:00Z', job_ledger_id: 'job-ch', change_order_fields: { description_of_change: 'Add floor drains, mech room' } }),
+  row({ id: 'a', estimate_number: 301, status: 'customer_accepted', total_cents: 624000, acceptor_consented_at: '2026-11-12T15:00:00Z', job_ledger_id: 'job-ch', contract_job_id: 'job-ch', change_order_fields: { description_of_change: 'Add floor drains, mech room' } }),
   row({ id: 'c', estimate_number: 318, status: 'sent', total_cents: 1187500, created_at: '2026-12-01T16:00:00Z', sent_at: '2026-12-01T17:00:00Z', change_order_fields: { description_of_change: 'Reroute 4-inch main at the footing' } }),
 ]
 

@@ -11,9 +11,9 @@ size: M as a train of two (S · S)
 ver: —
 mockup: not required — the card on the Bill tab draws PR 8's row as Bids and the Development page do, and the second PR changes no screen
 group: ready
-status: written 2026-12-09 from what card #491's train left · PR 1 built the same day (v2.9584), not yet walked on the live site · PR 2 started on the pushed branch `claude/co-491-pr7-types` (one commit, no PR), which needs a rebase on `main`
-next: PR 2, the job window's read by `estimates.contract_job_id`, which owes a `dev-mcp` deploy and needs the owner's yes for that deploy in the run that ships it. Then the walk of PR 1 on a ZZ Test job, steps 1 to 4 of *How to verify*.
-blocker: PR 2's `dev-mcp` deploy needs a yes in its own run.
+status: written 2026-12-09 from what card #491's train left · PR 1 (v2.9584) and PR 2 (v2.9588) built the same day, neither walked on the live site yet · the Development page's read is left
+next: The walk on a ZZ Test job, steps 1 to 5 of *How to verify*. Then the Development page's read by the typed column (*What is left*), a small PR of its own.
+blocker: Nothing.
 ---
 
 # Change orders: Bill it on the job window, and one read by the job's own column
@@ -38,7 +38,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 | # | What | Owes on prod |
 |---|---|---|
 | 1 | **Built, v2.9584.** **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill. What it decided is in `docs/recent-features/v2.9584.md` | a `dev-mcp` deploy, since the kernel is copied to the edge. The dev seat's answer does not change |
-| 2 | **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows | a `dev-mcp` deploy |
+| 2 | **Built, v2.9588.** **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows. The Development page is left (*What is left*) | a `dev-mcp` deploy |
 
 ### PR 1, Billed and Bill it on the job window
 
@@ -60,6 +60,10 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 - **It owes a deploy.** After the merge: `bash scripts/deploy-functions.sh dev-mcp`, then `npm run check:edge-drift`, and deploy what it names. Ask the owner for the yes in the run that ships it.
 - **The Development page** reads the same three ways (`readSiteChangeOrders` in `fetchDevelopmentPage.ts`, `marker_job_id` in `siteChangeOrders.ts`). Move it in this PR too if it stays small, or say on this card that it is left.
 - **Docs.** The `docs/GLOSSARY.md` sentence *read three ways until the typed job column lands* is amended, with card #491's row 7.
+
+## What is left
+
+The Development page still reads a site's change orders three ways (`readSiteChangeOrders` in `fetchDevelopmentPage.ts`, `marker_job_id` in `siteChangeOrders.ts`). PR 2 left it: there the typed column would also name a job for a row that only names its bid, and the site's kernel places a row by the job it names, so the move needs its own look at where each row lands. It is a client PR that owes nothing on prod.
 
 ## How to verify
 
