@@ -94,6 +94,7 @@ const DID: Record<string, string> = {
   'bid-board': 'Bid Board',
   'edit-bid': 'edited',
   versions: 'versions',
+  counttooling: 'in CountTooling',
 }
 
 /** What was done on a bid, from the tab it spent the most on: 'pricing' -> 'priced'. */

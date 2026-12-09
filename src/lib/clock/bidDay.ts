@@ -114,6 +114,8 @@ const TAB_LABEL: Record<string, string> = {
   'bid-board': 'Bid Board',
   'edit-bid': 'Edit bid',
   versions: 'Versions',
+  // Not a tab of Bids: time in the takeoff tool, which its own server reports (punch list #475, `takeoff-beat`).
+  counttooling: 'CountTooling',
 }
 
 /** 'cover-letter' -> 'Cover Letter'. A key this file does not know is spelled out from its own letters. */

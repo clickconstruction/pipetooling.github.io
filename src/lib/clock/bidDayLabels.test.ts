@@ -47,6 +47,8 @@ describe('the words a label is made of', () => {
     expect(bidDayDidWord('changed', ['pricing', 'counts'])).toBe('priced')
     expect(bidDayDidWord('changed', ['counts'])).toBe('counted')
     expect(bidDayDidWord('opened', ['submission-followup'])).toBe('follow-up')
+    // A bid worked in the takeoff tool alone says where it was seen (punch list #475).
+    expect(bidDayDidWord('opened', ['counttooling'])).toBe('in CountTooling')
     expect(bidDayDidWord('opened', ['cover-letter'])).toBe('cover letter')
     expect(bidDayDidWord('changed', ['edit-bid'])).toBe('edited')
   })

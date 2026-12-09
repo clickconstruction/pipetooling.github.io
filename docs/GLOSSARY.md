@@ -4670,6 +4670,7 @@ Every row reads the size, then the tab, as *3 hours · Takeoffs and Pricing*.
 With a bid on the list the note is **Anything else?** and may stay empty, the press reads *Complete clock out · 4 bids*, and until v2.9158 the note the session carried was the list, one line a bid, then what the person typed.
 A read that fails shows no list, and the sheet asks for the note as it always has.
 A **beat** is up to 60 seconds added to `user_bid_activity` for the bid in front, in a five-minute bucket, only while the person is at work on it.
+Since v2.9633 the **takeoff tool's beat** is the same 60 seconds sent by CountTooling's server for a person at work in a project, counted for the bid that holds the project's view link under the tab `counttooling` (`takeoff-beat`).
 The **bid in front** is the bid in the Bids page's address (`/bids?tab=pricing&bidId=…`) on a visible tab, read by `bidInFrontFromLocation`.
 Since **v2.9490** a bid open in the Bid window on the Bid Board or Followup is in front too: the Bids page reports it (`setBidWindowInFront`) and `bidInFrontOf` reads the address first (punch list #469's call W1).
 Since **v2.9520** the page reports the bid open on Counts, Takeoffs, Labor or Pricing too, since a press on a tab drops the bid from the address while the bid stays open (finding 1034, `bidOpenOnBidsPage`).
