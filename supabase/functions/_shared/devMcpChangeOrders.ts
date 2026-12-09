@@ -5,7 +5,7 @@
 // `estimates` row of kind `change_order`. Nothing here reads the network.
 
 import { contractChangeOrders, type ContractChangeOrderLine, type ContractChangeOrderRow } from './gcKernels/lib/changeOrders/contractChangeOrders.ts'
-import { fieldWriteUpJobId, jobChangeOrders, type JobChangeOrderReadRow } from './gcKernels/lib/changeOrders/jobChangeOrders.ts'
+import { jobChangeOrders, type JobChangeOrderReadRow } from './gcKernels/lib/changeOrders/jobChangeOrders.ts'
 import { plainSentence } from './gcKernels/lib/valuesInPlace.ts'
 
 type Row = Record<string, unknown>
@@ -61,31 +61,31 @@ export function bidChangeOrders(bid: Row, rows: readonly Row[], now?: Date): Row
 }
 
 /**
- * The columns a job's change orders read: the list's, the wizard's marker (`field_write_up`, which the job's kernel
- * reads a job off) and the typed job column (`contract_job_id`, the migration of punch list #491's PR 7).
+ * The columns a job's change orders read: the list's and the typed job column (`contract_job_id`, the migration of
+ * punch list #491's PR 7), which the job's kernel reads a job off.
  */
-export const JOB_CHANGE_ORDER_SELECT = `${CHANGE_ORDER_SELECT},field_write_up,contract_job_id`
+export const JOB_CHANGE_ORDER_SELECT = `${CHANGE_ORDER_SELECT},contract_job_id`
 
 /**
- * The three reads that find a job's change orders, as filters on `estimates`: the rows on the job, the rows written
- * for it, and every row on the bid it came from, so each keeps its number on the contract. The job window finds the
- * second kind by the wizard's marker, a path inside a JSON column, which the door does not filter on. The typed
- * column holds the same job (the migration filled it from the marker), so the seat reads by it.
+ * The two reads that find a job's change orders, as filters on `estimates`, the same two the job window makes
+ * (punch list #511): the rows the typed column gives to the job, and every row on the bid it came from, so each
+ * keeps its number on the contract. The database fills the column for a row on a job and for one the field wizard
+ * wrote for a job, so neither needs a read of its own.
  */
 export function jobChangeOrderReads(jobId: string, bidId: string | null): Array<{ column: string; value: string }> {
-  return [{ column: 'job_ledger_id', value: jobId }, { column: 'contract_job_id', value: jobId }, ...(bidId ? [{ column: 'bid_id', value: bidId }] : [])]
+  return [{ column: 'contract_job_id', value: jobId }, ...(bidId ? [{ column: 'bid_id', value: bidId }] : [])]
 }
 
 /**
  * A job's change orders: its lines in their groups and the job's money line, as the card and the line on the job
- * window's Bill tab draw them (`jobChangeOrders`). `rows` are what the three reads found, repeats and all.
+ * window's Bill tab draw them (`jobChangeOrders`). `rows` are what the two reads found, repeats and all.
  * `job.revenue` is the job's saved total: the window reads its live lines, which are that figure once saved.
  */
 export function jobChangeOrdersOut(job: Row, rows: readonly Row[], now?: Date): Row {
   const jobId = String(job.id)
   const total = Number(job.revenue)
-  // A row the typed column gives to a job, with no marker of its own, is that job's: say so in the kernel's own terms.
-  const read = rows.map((r) => (fieldWriteUpJobId(r.field_write_up) || typeof r.contract_job_id !== 'string' ? r : { ...r, field_write_up: { job: { id: r.contract_job_id } } })) as unknown as JobChangeOrderReadRow[]
+  // The kernel reads the typed column as it is.
+  const read = rows as unknown as JobChangeOrderReadRow[]
   const { list, money } = jobChangeOrders({
     job: { id: jobId, bidId: typeof job.bid_id === 'string' ? job.bid_id : null },
     rows: read,

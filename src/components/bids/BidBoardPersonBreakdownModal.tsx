@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { useBidPreview } from '../../contexts/BidPreviewModalContext'
+import { useToastContext } from '../../contexts/ToastContext'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import {
   buildPulsePersonBreakdown,
@@ -10,15 +11,19 @@ import {
   type PulseBreakdownRole,
 } from '../../lib/bids/pulsePersonBreakdown'
 import {
+  PULSE_BREAKDOWN_ADDRESS_LINE,
+  PULSE_BREAKDOWN_COPY_LINK,
   PULSE_BREAKDOWN_FOLLOWS,
   PULSE_BREAKDOWN_GROUPS_HEAD,
   PULSE_BREAKDOWN_GROUPS_HINT,
+  PULSE_BREAKDOWN_LINK_COPIED,
   PULSE_BREAKDOWN_NUMBERS_HEAD,
   pulseBreakdownBidAge,
   pulseBreakdownBidSub,
   pulseBreakdownGroupCount,
   pulseBreakdownGroupLabel,
   pulseBreakdownHasRolePick,
+  pulseBreakdownLinkByHand,
   pulseBreakdownLines,
   pulseBreakdownOpenGroup,
   pulseBreakdownRolePicks,
@@ -26,7 +31,10 @@ import {
 } from '../../lib/bids/pulseBreakdownWords'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { Money } from '../Money'
+import { BidBoardPersonBreakdownByGc } from './BidBoardPersonBreakdownByGc'
 import { BidBoardPersonBreakdownBySize } from './BidBoardPersonBreakdownBySize'
+import { BidBoardPersonBreakdownWeeks } from './BidBoardPersonBreakdownWeeks'
+import { BidBoardWeeklySentCellModal } from './BidBoardWeeklySentCellModal'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
@@ -192,159 +200,203 @@ export function BidBoardPersonBreakdownModal({ person, bids, currentWeekStart, w
   const [pressedGroup, setPressedGroup] = useState<PulseBreakdownGroupId | 'none' | null>(null)
   const openGroup = pressedGroup === 'none' ? null : (pressedGroup ?? pulseBreakdownOpenGroup(breakdown.groups))
 
+  // A list of bids over the window: a GC's or a week's. It closes by itself when a bid is opened from it.
+  const [list, setList] = useState<{ label: string; bidIds: string[] } | null>(null)
+  const listOpen = list != null
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      // With a list open, Escape closes the list and leaves the window.
+      if (e.key === 'Escape' && !listOpen) onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, listOpen])
+
+  // The window's address is the page's, since opening it wrote `person` there.
+  const { showToast } = useToastContext()
+  const copyLink = async () => {
+    const url = window.location.href
+    try {
+      await navigator.clipboard.writeText(url)
+      showToast(PULSE_BREAKDOWN_LINK_COPIED, 'success')
+    } catch {
+      // The browser refused the clipboard: show the link, to copy by hand.
+      showToast(pulseBreakdownLinkByHand(url), 'info')
+    }
+  }
 
   const picks = pulseBreakdownHasRolePick(breakdown.roleCounts) ? pulseBreakdownRolePicks(breakdown.roleCounts) : []
 
   return (
-    <div
-      role="presentation"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: Z_INDEX,
-        background: 'rgba(0,0,0,0.45)',
-        display: 'flex',
-        alignItems: isMobile ? 'stretch' : 'center',
-        justifyContent: 'center',
-        padding: isMobile ? 'var(--app-top-chrome, 0px) 0 0' : 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
-      }}
-    >
+    <>
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-testid="person-breakdown"
+        role="presentation"
+        onClick={(e) => e.target === e.currentTarget && onClose()}
         style={{
-          background: 'var(--surface)',
-          color: 'var(--text-strong)',
-          border: isMobile ? 'none' : '1px solid var(--border)',
-          borderRadius: isMobile ? 0 : 12,
-          width: '100%',
-          maxWidth: isMobile ? undefined : 1080,
-          maxHeight: isMobile ? undefined : 'min(90vh, 100%)',
-          overflow: 'auto',
-          padding: isMobile ? '0.85rem 0.8rem calc(1rem + env(safe-area-inset-bottom, 0px))' : '1rem 1.15rem 1.1rem',
+          position: 'fixed',
+          inset: 0,
+          zIndex: Z_INDEX,
+          background: 'rgba(0,0,0,0.45)',
+          display: 'flex',
+          alignItems: isMobile ? 'stretch' : 'center',
+          justifyContent: 'center',
+          padding: isMobile ? 'var(--app-top-chrome, 0px) 0 0' : 'calc(1rem + var(--app-top-chrome, 0px)) 1rem 1rem',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
-          <div style={{ minWidth: 0 }}>
-            <h3 id={titleId} style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>
-              {pulseBreakdownTitle(person.displayName)}
-            </h3>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{PULSE_BREAKDOWN_FOLLOWS}</div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              flexShrink: 0,
-              minHeight: isMobile ? 44 : undefined,
-              border: '1px solid var(--border)',
-              background: 'var(--bg-muted)',
-              color: 'var(--text-strong)',
-              borderRadius: 6,
-              padding: '0.4rem 0.7rem',
-              cursor: 'pointer',
-              fontFamily: 'inherit',
-              fontSize: '0.8125rem',
-              fontWeight: 600,
-            }}
-          >
-            Close
-          </button>
-        </div>
-
-        {picks.length > 0 ? (
-          <div role="group" aria-label="Which bids" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', margin: '0.6rem 0 0.2rem' }}>
-            {picks.map((p) => {
-              const on = p.role === role
-              return (
-                <button
-                  key={p.role}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => {
-                    setRole(p.role)
-                    setPressedGroup(null)
-                  }}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    minHeight: isMobile ? 44 : undefined,
-                    borderRadius: 999,
-                    padding: '0.3rem 0.7rem',
-                    border: on ? '1px solid #2563eb' : '1px solid var(--border)',
-                    background: on ? '#2563eb' : 'var(--surface)',
-                    color: on ? '#fff' : 'var(--text-700)',
-                    cursor: 'pointer',
-                    fontFamily: 'inherit',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  {p.label}
-                </button>
-              )
-            })}
-          </div>
-        ) : null}
-
         <div
-          data-breakdown-columns
-          style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${COLUMN_MIN_PX}px, 100%), 1fr))`, gap: '1rem 1.4rem', alignItems: 'start', marginTop: '0.8rem' }}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={titleId}
+          data-testid="person-breakdown"
+          style={{
+            background: 'var(--surface)',
+            color: 'var(--text-strong)',
+            border: isMobile ? 'none' : '1px solid var(--border)',
+            borderRadius: isMobile ? 0 : 12,
+            width: '100%',
+            maxWidth: isMobile ? undefined : 1080,
+            maxHeight: isMobile ? undefined : 'min(90vh, 100%)',
+            overflow: 'auto',
+            padding: isMobile ? '0.85rem 0.8rem calc(1rem + env(safe-area-inset-bottom, 0px))' : '1rem 1.15rem 1.1rem',
+          }}
         >
-          <div style={{ minWidth: 0 }}>
-            <section>
-              <h4 style={headStyle}>{PULSE_BREAKDOWN_NUMBERS_HEAD}</h4>
-              <div style={{ marginTop: '0.4rem', fontSize: '0.84rem' }}>
-                <ValueLines>
-                  {lines.map((line) => (
-                    <ValueLine key={line.key} label={line.label}>
-                      <span data-breakdown-line={line.key} style={{ display: 'flex', gap: '0.2rem 0.75rem', alignItems: 'baseline', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
-                        <span style={{ flex: '0 0 auto', minWidth: isMobile ? undefined : '7.5rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                          <WorkedOutValue>{line.value}</WorkedOutValue>
-                        </span>
-                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4, flex: isMobile ? '1 1 100%' : '1 1 auto', minWidth: 0 }}>
-                          <ValueSentence text={line.why} />
-                        </span>
-                      </span>
-                    </ValueLine>
-                  ))}
-                </ValueLines>
-              </div>
-            </section>
-
-            <section style={{ marginTop: '1rem' }}>
-              <h4 style={headStyle}>{PULSE_BREAKDOWN_GROUPS_HEAD}</h4>
-              <p style={hintStyle}>{PULSE_BREAKDOWN_GROUPS_HINT}</p>
-              {breakdown.groups.map((g) => (
-                <Group
-                  key={g.id}
-                  group={g}
-                  open={openGroup === g.id}
-                  onToggle={() => setPressedGroup(openGroup === g.id ? 'none' : g.id)}
-                  bidsById={bidsById}
-                  gcLabels={gcLabels}
-                  tall={isMobile}
-                  openBid={openTheBid}
-                />
-              ))}
-            </section>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+            <div style={{ minWidth: 0 }}>
+              <h3 id={titleId} style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>
+                {pulseBreakdownTitle(person.displayName)}
+              </h3>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{PULSE_BREAKDOWN_FOLLOWS}</div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              style={{
+                flexShrink: 0,
+                minHeight: isMobile ? 44 : undefined,
+                border: '1px solid var(--border)',
+                background: 'var(--bg-muted)',
+                color: 'var(--text-strong)',
+                borderRadius: 6,
+                padding: '0.4rem 0.7rem',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                fontSize: '0.8125rem',
+                fontWeight: 600,
+              }}
+            >
+              Close
+            </button>
           </div>
 
-          <div style={{ minWidth: 0 }}>
-            <BidBoardPersonBreakdownBySize breakdown={breakdown} name={person.displayName} />
+          {picks.length > 0 ? (
+            <div role="group" aria-label="Which bids" style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap', margin: '0.6rem 0 0.2rem' }}>
+              {picks.map((p) => {
+                const on = p.role === role
+                return (
+                  <button
+                    key={p.role}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => {
+                      setRole(p.role)
+                      setPressedGroup(null)
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      minHeight: isMobile ? 44 : undefined,
+                      borderRadius: 999,
+                      padding: '0.3rem 0.7rem',
+                      border: on ? '1px solid #2563eb' : '1px solid var(--border)',
+                      background: on ? '#2563eb' : 'var(--surface)',
+                      color: on ? '#fff' : 'var(--text-700)',
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: '0.78rem',
+                      fontWeight: 600,
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                )
+              })}
+            </div>
+          ) : null}
+
+          <div
+            data-breakdown-columns
+            style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${COLUMN_MIN_PX}px, 100%), 1fr))`, gap: '1rem 1.4rem', alignItems: 'start', marginTop: '0.8rem' }}
+          >
+            <div style={{ minWidth: 0 }}>
+              <section>
+                <h4 style={headStyle}>{PULSE_BREAKDOWN_NUMBERS_HEAD}</h4>
+                <div style={{ marginTop: '0.4rem', fontSize: '0.84rem' }}>
+                  <ValueLines>
+                    {lines.map((line) => (
+                      <ValueLine key={line.key} label={line.label}>
+                        <span data-breakdown-line={line.key} style={{ display: 'flex', gap: '0.2rem 0.75rem', alignItems: 'baseline', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+                          <span style={{ flex: '0 0 auto', minWidth: isMobile ? undefined : '7.5rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                            <WorkedOutValue>{line.value}</WorkedOutValue>
+                          </span>
+                          <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4, flex: isMobile ? '1 1 100%' : '1 1 auto', minWidth: 0 }}>
+                            <ValueSentence text={line.why} />
+                          </span>
+                        </span>
+                      </ValueLine>
+                    ))}
+                  </ValueLines>
+                </div>
+              </section>
+
+              <section style={{ marginTop: '1rem' }}>
+                <h4 style={headStyle}>{PULSE_BREAKDOWN_GROUPS_HEAD}</h4>
+                <p style={hintStyle}>{PULSE_BREAKDOWN_GROUPS_HINT}</p>
+                {breakdown.groups.map((g) => (
+                  <Group
+                    key={g.id}
+                    group={g}
+                    open={openGroup === g.id}
+                    onToggle={() => setPressedGroup(openGroup === g.id ? 'none' : g.id)}
+                    bidsById={bidsById}
+                    gcLabels={gcLabels}
+                    tall={isMobile}
+                    openBid={openTheBid}
+                  />
+                ))}
+              </section>
+            </div>
+
+            <div style={{ minWidth: 0 }}>
+              <BidBoardPersonBreakdownBySize breakdown={breakdown} name={person.displayName} />
+              <BidBoardPersonBreakdownByGc breakdown={breakdown} name={person.displayName} compact={isMobile} onList={setList} />
+              <BidBoardPersonBreakdownWeeks breakdown={breakdown} windowWeeks={windowWeeks} compact={isMobile} onList={setList} />
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.3rem 0.8rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '1rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            <span>{PULSE_BREAKDOWN_ADDRESS_LINE}</span>
+            <button
+              type="button"
+              data-breakdown-copy-link
+              onClick={() => void copyLink()}
+              style={{ minHeight: isMobile ? 44 : undefined, padding: 0, border: 'none', background: 'transparent', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600 }}
+            >
+              {PULSE_BREAKDOWN_COPY_LINK}
+            </button>
           </div>
         </div>
       </div>
-    </div>
+      {/* After the window in the page, so it draws over it on the same layer. */}
+      <BidBoardWeeklySentCellModal
+        open={listOpen}
+        onClose={() => setList(null)}
+        estimatorDisplayName={person.displayName}
+        weekLabel={list?.label ?? ''}
+        bidIds={list?.bidIds ?? []}
+        bids={bids}
+        openBid={openTheBid}
+      />
+    </>
   )
 }

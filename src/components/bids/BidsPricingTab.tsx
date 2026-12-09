@@ -6,7 +6,7 @@ import { formatCurrency } from '../../lib/format'
 import { AmountSmallCents, SignedAmountSmallCents } from '../AmountSmallCents'
 import { formatRevenueMultiple } from '../../lib/bids/bidFormatting'
 import { profitConcentration, solveWorkbenchPrices } from '../../lib/bids/pricingWorkbenchSolver'
-import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, backToLabel, backToTitle, holdMarginPct, liveTotalText, marginBoxLine, marginChangeKind, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
+import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, backToLabel, backToTitle, holdMarginPct, liveTotalText, marginBoxLine, marginChangeKind, marginPauseSolves, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
 import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
 import { appliedToast, backToast, openingAppliedLine, openingBackOffered, openingBackPlan, openingBackTitle, readOpeningPrice, writeOpeningPrice, type OpeningPrice, type OpeningRowNow } from '../../lib/bids/workbenchOpeningPrice'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -121,7 +121,8 @@ import type { BidCountRow } from '../../types/bids'
 import type { TeamLaborBidRow } from '../../utils/teamLabor'
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
 import { usePricedMarginStamp, type PricedMarginStampArm, type PricedMarginStampLatest } from '../../hooks/usePricedMarginStamp'
-import { pricedMarginStampOnScreen } from '../../lib/bids/pricedMargin'
+import { pricedMarginStampKey, pricedMarginStampOnScreen, putBackStillLanding } from '../../lib/bids/pricedMargin'
+import { BID_HISTORY_PUT_BACK_EVENT, type BidHistoryPutBackDetail } from '../../lib/bids/bidHistoryPutBack'
 import { PricedMarginLine } from './PricedMarginLine'
 import { useBidDifficulty, type BidDifficultyOnScreen } from '../../hooks/useBidDifficulty'
 import { useDifficultyPrice } from '../../hooks/useDifficultyPrice'
@@ -1978,7 +1979,8 @@ export function BidsPricingTab({
     }
     setWbMarginDraft(raw)
     clearMarginPause()
-    if (pct == null) return
+    // Finding 1067: one digit alone waits for Enter or for her to leave the box, however long it sits.
+    if (pct == null || !marginPauseSolves(raw)) return
     wbMarginPauseRef.current = window.setTimeout(() => {
       wbMarginPauseRef.current = null
       setWbMarginDraft(null)
@@ -2357,6 +2359,36 @@ export function BidsPricingTab({
     pricedStampLatestRef.current = pricedStampLatest
     bidDifficultyLatestRef.current = bidDifficultyNow
   })
+  // Finding 1069: History's put back and Undo write prices from outside this tab, so none of its own
+  // writes arms the stamp, and the line kept the margin of the price that was undone. The tab hears
+  // the put back on its bid and arms the stamp. The page reads the bid again in its own time, so for a
+  // while after it every move in the stamp's numbers arms it again, and the stamp reads the prices
+  // that landed. Opening a bid still writes nothing: with no put back heard, a move arms nothing.
+  const putBackHeardRef = useRef<{ bidId: string; at: number } | null>(null)
+  useEffect(() => {
+    const hear = (e: Event) => {
+      const d = (e as CustomEvent<BidHistoryPutBackDetail>).detail
+      const openBidId = pricedStampLatestRef.current?.bidId
+      if (!d?.bidId || !openBidId || d.bidId !== openBidId) return
+      const at = Date.now()
+      putBackHeardRef.current = { bidId: openBidId, at }
+      setPricedStampArm({ bidId: openBidId, at })
+    }
+    window.addEventListener(BID_HISTORY_PUT_BACK_EVENT, hear)
+    return () => window.removeEventListener(BID_HISTORY_PUT_BACK_EVENT, hear)
+  }, [])
+  const pricedStampKey = pricedMarginStampKey(pricedStampLatest?.input, pricedStampLatest?.bidVersionId)
+  const pricedStampBidId = pricedStampLatest?.bidId ?? null
+  useEffect(() => {
+    const heard = putBackHeardRef.current
+    if (!heard) return
+    const now = Date.now()
+    if (heard.bidId !== pricedStampBidId || !putBackStillLanding(heard.at, now)) {
+      putBackHeardRef.current = null
+      return
+    }
+    setPricedStampArm({ bidId: heard.bidId, at: now })
+  }, [pricedStampKey, pricedStampBidId])
 
   return (
     <>

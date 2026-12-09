@@ -3907,6 +3907,8 @@ Bid Board is the first tab showing all bids in a list.
 Its **Health** section, at the foot, is the estimating record: the stat cards, the weekly bars, the field of won rates and one **People** card per person (`BidBoardEstimatingPulseSection.tsx`, `estimatingPulse.ts`).
 **A person's breakdown** (v2.9575, punch list #509) is the window a People card's **Breakdown** press opens: the card's figures each with its rule, and the bids behind them in four groups (`BidBoardPersonBreakdownModal.tsx`, `pulsePersonBreakdown.ts`, `pulseBreakdownWords.ts`).
 Since v2.9585 the window also sets the person's won rate by the size of the bid against the company's, a bar and a mark a size (`BidBoardPersonBreakdownBySize.tsx`).
+Since v2.9587 it sets the rate by GC too, by count, the five busiest GCs listed and the rest added up in one row, and a GC lists the person's bids with it (`BidBoardPersonBreakdownByGc.tsx`, `foldPulseGcRows`).
+Since v2.9589 it draws the person's weeks, a bar a week stacked by outcome with a week as a press, and its foot's **Copy the link** copies the address (`BidBoardPersonBreakdownWeeks.tsx`, `pulseOutcomeColors.ts`).
 Its address is `person=<id>` beside `tab=bid-board`.
 
 **Database**: `bids` table
@@ -4123,7 +4125,7 @@ On the path green is done, amber is our move, blue is the customer's and red is 
 A press on the path opens the **status window**, the steps with their days and people.
 The kernel is `contractChangeOrders.ts` under `src/lib/changeOrders/` and the card is `ContractChangeOrdersCard.tsx`.
 Since v2.9551 the job window's Bill tab draws the same card as **Change orders on this job** under Specific Work, and above it the job's **money line**: **Contract** (the job total less the change orders on the job), **Change orders on the job**, **Now** (the job total), then *Signed, not on the job* in amber and *Waiting on the customer*.
-A job's rows are still read three ways there, `job_ledger_id`, the job's bid and the wizard's marker in `estimates.field_write_up`, by `jobChangeOrders.ts` and `JobChangeOrders.tsx`, and not yet by the typed column, which is punch list #511 (`JOB_FORM_MODAL_ARCHITECTURE.md`, row 7a).
+Since v2.9588 a job's rows are read two ways, by the typed job column `estimates.contract_job_id` and by the job's bid, whose rows come whole so each keeps its number (`jobChangeOrdersIo.ts`, `jobChangeOrders.ts`, and the dev seat's `jobChangeOrderReads`): a row that names a job is that job's alone, and a row that names none follows its bid (`JOB_FORM_MODAL_ARCHITECTURE.md`, row 7a).
 Since v2.9557 a change order on a job reads where its money stands, from the Specific Work lines that remember it (`jobs_ledger_fixtures.source_estimate_id`, v2.9555) and the bill each line is on: *not billed yet*, part on a bill, on a draft nobody sent, or **Billed** on bill N (`changeOrderBilling.ts`).
 One that is on the job and not on a sent bill sits under **Needs you** with **Bill it**, which opens the job's Bill tab with its open lines ticked.
 A change order put on a job before the lines remembered stops at *On the job*, and the app claims nothing about a bill.
@@ -4825,7 +4827,7 @@ guide `price-a-bid-with-the-workbench`.
 **Priced margin** (v2.5043): the Workbench strip's margin kept on the bid (`bids.priced_*`, with the revenue, our cost, the revenue on rows with no takeoff cost and whether a labor rate was set;
 since v2.7301 the difficulty lines' cost apart, `priced_difficulty_usd`;
 since v2.7370 the count of the bid's labor rows that are not a sub's and of those with hours, `priced_labor_rows_total` and `priced_labor_rows_with_hours`, by which the *Scores* judge a sent bid).
-The workbench stamps it when its own price writes land, for the ★ price of the bid's own GC, and it freezes at send: the margin the bid went out at.
+The workbench stamps it when its own price writes land and, since v2.9595, when History puts a value back on the bid open on it, for the ★ price of the bid's own GC, and it freezes at send: the margin the bid went out at.
 The job's Costs verdict and Bids → Bid Costs → Bid vs actual read it beside the job's burn.
 
 **GC difficulty rating** (punch list #357, v2.7275 the criteria, v2.7279 the rating, v2.7296 Paying from the bills, v2.7301 the price list and the lines, v2.7358 the master's sheet and the ask, v2.7360 the site scale and what the rating did, v2.7397 the fixes from the walk at every width): one rating per GC, on its record, in sentences a person picks from, read by every new bid to them and turned into cost lines on the estimate by a price list the office owns, never a multiple on the total and never margin points (the owner's call of 2026-11-14).
