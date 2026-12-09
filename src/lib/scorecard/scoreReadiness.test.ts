@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bidScoreReadiness, bidsToJudge, laborCompleteness, pricedLaborOf, scoreHoldTitle, SCORE_HOLD_CHIP } from './scoreReadiness'
+import { bidScoreReadiness, bidsToJudge, laborCompleteness, pricedLaborOf, scoreHoldDoor, scoreHoldTitle, SCORE_HOLD_CHIP } from './scoreReadiness'
 import { estimateHoldWords, scoreBid } from './estimatorScore'
 import { buildHurdle } from './hurdle'
 
@@ -128,5 +128,12 @@ describe('bidsToJudge', () => {
       { id: 'd', outcome: 'won', priced_revenue_usd: 100, priced_cost_usd: 0 },
     ]
     expect(bidsToJudge(bids).map((b) => b.id)).toEqual(['a', 'd'])
+  })
+})
+
+describe('scoreHoldDoor', () => {
+  it('sends a hold for hours to Labor and a hold for a takeoff cost to Takeoffs', () => {
+    expect(scoreHoldDoor({ reason: 'labor' })).toEqual({ tab: 'labor', label: 'Open Labor' })
+    expect(scoreHoldDoor({ reason: 'uncosted' })).toEqual({ tab: 'takeoffs', label: 'Open Takeoffs' })
   })
 })

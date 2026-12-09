@@ -3346,7 +3346,7 @@ export function BidsPricingTab({
                           </div>
                           {altLine}
                           <PricedMarginLine stamp={pricedStamp} sent={!!selectedBidForPricing?.bid_date_sent} />
-                          <BidScoreHoldLine hold={scoreHold} onOpenLabor={selectedBidForPricing && !scoreSent ? () => onNavigateBidToTab(selectedBidForPricing, 'labor') : null} />
+                          <BidScoreHoldLine hold={scoreHold} onOpenDoor={selectedBidForPricing && !scoreSent ? (tab) => onNavigateBidToTab(selectedBidForPricing, tab) : null} />
                           {selectedBidForPricing ? (
                             // #357 PR 4: the difficulty lines the bid was priced with, with the door to take one off.
                             <BidDifficultyStrip
@@ -4261,7 +4261,7 @@ export function BidsPricingTab({
             onEditBid(selectedBidForPricing)
           }}
           scoreHold={scoreHold}
-          onOpenLabor={scoreSent ? null : () => { setPackageSendOpen(false); setShareOverride(null); onNavigateBidToTab(selectedBidForPricing, 'labor') }}
+          onOpenScoreHoldDoor={scoreSent ? null : (tab) => { setPackageSendOpen(false); setShareOverride(null); onNavigateBidToTab(selectedBidForPricing, tab) }}
         />
       ) : null}
     </>
