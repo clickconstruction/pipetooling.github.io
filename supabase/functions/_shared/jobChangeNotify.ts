@@ -12,7 +12,10 @@
  * same change adds nothing and takes no press back.
  *
  * The first event is a change order the customer signed: `accept-estimate` calls `notifyChangeOrderSigned` after the
- * signature is kept. Best effort by design: a failed read is logged and tells nobody, and it never fails the caller,
+ * signature is kept. A change order names no job at that instant: the office puts it on one afterwards (**Put on
+ * job**, `apply_estimate_to_job`, which takes a signed paper only). So the job is the one job made from the change
+ * order's bid (`theBidsOneJob`, the rule **Put on job** offers in one press); a bid with no job or with several tells
+ * nobody here, since nobody can say whose work changed until a person picks. Best effort by design: a failed read is logged and tells nobody, and it never fails the caller,
  * since the signature is the act. The sender is handed in (`webPushSender` in `webPushSend.ts`), so this file imports
  * no `web-push` and `src/lib/jobChanges/jobChangeNotify.test.ts` runs it.
  */
@@ -85,16 +88,29 @@ const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
 /**
  * The facts of a signed change order off its `estimates` row: what changed is the title, else the first line of the
- * description; the schedule words are the row's own. Null for a row that is not a change order or is on no job.
+ * description; the schedule words are the row's own. The job is the one the row names, else `bidJobId`, the one job
+ * made from its bid. Null for a row that is not a change order, and for one with neither job.
  */
-export function changeOrderSignedFacts(row: { id?: unknown; doc_kind?: unknown; job_ledger_id?: unknown; title?: unknown; change_order_fields?: unknown } | null | undefined): { jobId: string; facts: ChangeOrderSignedFacts } | null {
+export function changeOrderSignedFacts(
+  row: { id?: unknown; doc_kind?: unknown; job_ledger_id?: unknown; title?: unknown; change_order_fields?: unknown } | null | undefined,
+  bidJobId?: string | null,
+): { jobId: string; facts: ChangeOrderSignedFacts } | null {
   if (!row || row.doc_kind !== 'change_order') return null
   const id = text(row.id)
-  const jobId = text(row.job_ledger_id)
+  const jobId = text(row.job_ledger_id) || text(bidJobId)
   if (!id || !jobId) return null
   const fields = row.change_order_fields && typeof row.change_order_fields === 'object' && !Array.isArray(row.change_order_fields) ? (row.change_order_fields as Record<string, unknown>) : {}
   const firstLine = text(fields.description_of_change).split(/\r?\n/).map((l) => l.trim()).find(Boolean) ?? ''
   return { jobId, facts: { kind: 'change_order_signed', changeId: id, what: text(row.title) || firstLine, scheduleImpact: text(fields.impact_on_schedule) || null } }
+}
+
+/**
+ * The job a signed change order's people are on before the office puts it on one: the bid's job when the bid has
+ * exactly one, as **Put on job** offers it in one press (`putOnJobPlan`). Null for none and for several.
+ */
+export function theBidsOneJob(jobIds: ReadonlyArray<unknown>): string | null {
+  const ids = [...new Set(jobIds.map(text).filter(Boolean))]
+  return ids.length === 1 ? (ids[0] as string) : null
 }
 
 /** Tells the job's people of one change. Resolves to who was told and who was not; never throws. */
@@ -158,18 +174,31 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
 }
 
 /**
- * A change order the customer just signed: reads its row and tells the people on its job. Null when the row is not a
- * change order or is on no job, and then nobody is told.
+ * A change order the customer just signed: reads its row and tells the people on its job. The job is the one the row
+ * names, else the one job made from its bid. Null when the row is not a change order, or when neither names one job,
+ * and then nobody is told.
  */
 export async function notifyChangeOrderSigned(admin: any, estimateId: string, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void } = {}): Promise<JobChangeNotifyResult | null> {
   const log = opts.log ?? console.error
   try {
-    const { data, error } = await admin.from('estimates').select('id, doc_kind, job_ledger_id, title, change_order_fields').eq('id', estimateId).maybeSingle()
+    const { data, error } = await admin.from('estimates').select('id, doc_kind, job_ledger_id, bid_id, title, change_order_fields').eq('id', estimateId).maybeSingle()
     if (error) {
       log(`jobChangeNotify: estimates read error, nobody told: ${error.message}`)
       return null
     }
-    const signed = changeOrderSignedFacts(data)
+    if (!data || data.doc_kind !== 'change_order') return null
+    let bidJobId: string | null = null
+    const bidId = text(data.bid_id)
+    if (!text(data.job_ledger_id) && bidId) {
+      // Two rows are enough to tell one job from several.
+      const jobsRead = await admin.from('jobs_ledger').select('id').eq('bid_id', bidId).order('created_at', { ascending: true }).limit(2)
+      if (jobsRead.error) {
+        log(`jobChangeNotify: jobs_ledger read error, nobody told: ${jobsRead.error.message}`)
+        return null
+      }
+      bidJobId = theBidsOneJob(((jobsRead.data ?? []) as { id?: unknown }[]).map((j) => j.id))
+    }
+    const signed = changeOrderSignedFacts(data, bidJobId)
     if (!signed) return null
     return await notifyJobChange(admin, { jobId: signed.jobId, facts: signed.facts, now: opts.now, log }, sendTo)
   } catch (e) {

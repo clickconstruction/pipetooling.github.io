@@ -1352,7 +1352,7 @@ export function BidsBidBoardTab({
     if (!hold && !closed) return null
     return (
       <>
-        {hold ? <BidScoreHoldChip hold={hold} onOpenLabor={bid.bid_date_sent ? null : () => onOpenBidTab(bid, 'labor')} /> : null}
+        {hold ? <BidScoreHoldChip hold={hold} onOpenDoor={bid.bid_date_sent ? null : (tab) => onOpenBidTab(bid, tab)} /> : null}
         {/* #360 PR 5: what the job made against the estimate, once it closed. */}
         <BidCloseoutChip chip={closed} />
       </>
