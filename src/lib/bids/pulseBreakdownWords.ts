@@ -254,3 +254,83 @@ export function pulseRateCell(rates: Pick<PulseRates, 'byCount' | 'smallSample'>
 
 /** The company's rate in a cell: `45%`, or a dash with nothing marked. */
 export const pulseCompanyRateCell = (share: number | null): string => (share != null ? pulsePct(share) : '—')
+
+// ---------- The weeks, and the window's address (punch list #509, PR 3) ----------
+
+export const PULSE_BREAKDOWN_WEEKS_HEAD = 'The weeks'
+export const PULSE_BREAKDOWN_THIS_WEEK = 'This week'
+export const PULSE_BREAKDOWN_WEEKS_OLDER = 'The bids above are older.'
+
+/** The line under the head: what the bars are, and what a week does. */
+export const pulseBreakdownWeeksHint = (windowWeeks: number): string => `Dollars sent each week, the last ${windowWeeks}. Press a week to list its bids.`
+
+/** What the block says when no week of the window holds a bid. */
+export const pulseBreakdownWeeksEmpty = (windowWeeks: number): string => `No bid was sent in the last ${windowWeeks} weeks, in this view.`
+
+export type PulseWeekPart = 'won' | 'wait' | 'lost'
+
+/** The key under the bars, in the order the bars stack from the top. */
+export const PULSE_BREAKDOWN_WEEKS_KEY: ReadonlyArray<{ id: PulseWeekPart; label: string }> = [
+  { id: 'won', label: 'Won' },
+  { id: 'wait', label: 'Waiting' },
+  { id: 'lost', label: 'Lost' },
+]
+
+/** A week's name, by the Sunday it starts: `Week of Nov 29`. */
+export const pulseBreakdownWeekName = (weekStart: string): string => `Week of ${formatWorkDateYmdMonthDayShort(weekStart)}`
+
+export type PulseBreakdownWeekBar = {
+  weekStart: string
+  name: string
+  /** The week in full, for a screen reader and a mouse: `Week of Nov 29: 3 bids, $420,000.00 sent`. */
+  spoken: string
+  count: number
+  totalUsd: number
+  /** The bar's height as a share of the tallest week's, 0 for an empty week. A root scale, as the board's chart, so one huge week does not flatten the rest. */
+  height: number
+  /** The bar's parts from the top down, each as a share of the bar. A part with no dollars is left out. */
+  parts: Array<{ id: PulseWeekPart; share: number }>
+  bidIds: string[]
+}
+
+/** The weeks as bars, oldest first. */
+export function pulseBreakdownWeekBars(weeks: PulsePersonBreakdown['weeks']): PulseBreakdownWeekBar[] {
+  const totalOf = (w: PulsePersonBreakdown['weeks'][number]): number => w.wonUsd + w.waitUsd + w.lostUsd
+  const max = Math.max(0, ...weeks.map(totalOf))
+  return weeks.map((w) => {
+    const totalUsd = totalOf(w)
+    const count = w.bidIds.length
+    const name = pulseBreakdownWeekName(w.weekStart)
+    const parts: PulseBreakdownWeekBar['parts'] = []
+    if (totalUsd > 0) {
+      for (const [id, usdOfPart] of [['won', w.wonUsd], ['wait', w.waitUsd], ['lost', w.lostUsd]] as const) {
+        if (usdOfPart > 0) parts.push({ id, share: usdOfPart / totalUsd })
+      }
+    }
+    return {
+      weekStart: w.weekStart,
+      name,
+      spoken: count > 0 ? `${name}: ${count} ${bidsWord(count)}, ${usd(totalUsd)} sent` : `${name}: no bid sent`,
+      count,
+      totalUsd,
+      height: totalUsd > 0 && max > 0 ? Math.sqrt(totalUsd / max) : 0,
+      parts,
+      bidIds: w.bidIds,
+    }
+  })
+}
+
+/** The three marks under the bars: the first week, the middle one and this week. */
+export function pulseBreakdownWeekAxis(weeks: ReadonlyArray<{ weekStart: string }>): string[] {
+  if (weeks.length === 0) return []
+  const first = weeks[0]
+  const middle = weeks[Math.floor((weeks.length - 1) / 2)]
+  if (!first || !middle || weeks.length < 3) return [PULSE_BREAKDOWN_THIS_WEEK]
+  return [formatWorkDateYmdMonthDayShort(first.weekStart), formatWorkDateYmdMonthDayShort(middle.weekStart), PULSE_BREAKDOWN_THIS_WEEK]
+}
+
+export const PULSE_BREAKDOWN_ADDRESS_LINE = 'This breakdown has its own address, so it can be kept or sent.'
+export const PULSE_BREAKDOWN_COPY_LINK = 'Copy the link'
+export const PULSE_BREAKDOWN_LINK_COPIED = 'Link copied. It opens this breakdown on the Bid Board.'
+/** What the person reads when the browser refuses the clipboard: the link itself, to copy by hand. */
+export const pulseBreakdownLinkByHand = (url: string): string => `Copy this link: ${url}`

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { useBidPreview } from '../../contexts/BidPreviewModalContext'
+import { useToastContext } from '../../contexts/ToastContext'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import {
   buildPulsePersonBreakdown,
@@ -10,15 +11,19 @@ import {
   type PulseBreakdownRole,
 } from '../../lib/bids/pulsePersonBreakdown'
 import {
+  PULSE_BREAKDOWN_ADDRESS_LINE,
+  PULSE_BREAKDOWN_COPY_LINK,
   PULSE_BREAKDOWN_FOLLOWS,
   PULSE_BREAKDOWN_GROUPS_HEAD,
   PULSE_BREAKDOWN_GROUPS_HINT,
+  PULSE_BREAKDOWN_LINK_COPIED,
   PULSE_BREAKDOWN_NUMBERS_HEAD,
   pulseBreakdownBidAge,
   pulseBreakdownBidSub,
   pulseBreakdownGroupCount,
   pulseBreakdownGroupLabel,
   pulseBreakdownHasRolePick,
+  pulseBreakdownLinkByHand,
   pulseBreakdownLines,
   pulseBreakdownOpenGroup,
   pulseBreakdownRolePicks,
@@ -28,6 +33,7 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { Money } from '../Money'
 import { BidBoardPersonBreakdownByGc } from './BidBoardPersonBreakdownByGc'
 import { BidBoardPersonBreakdownBySize } from './BidBoardPersonBreakdownBySize'
+import { BidBoardPersonBreakdownWeeks } from './BidBoardPersonBreakdownWeeks'
 import { BidBoardWeeklySentCellModal } from './BidBoardWeeklySentCellModal'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
@@ -194,7 +200,7 @@ export function BidBoardPersonBreakdownModal({ person, bids, currentWeekStart, w
   const [pressedGroup, setPressedGroup] = useState<PulseBreakdownGroupId | 'none' | null>(null)
   const openGroup = pressedGroup === 'none' ? null : (pressedGroup ?? pulseBreakdownOpenGroup(breakdown.groups))
 
-  // A list of bids over the window: a GC's. It closes by itself when a bid is opened from it.
+  // A list of bids over the window: a GC's or a week's. It closes by itself when a bid is opened from it.
   const [list, setList] = useState<{ label: string; bidIds: string[] } | null>(null)
   const listOpen = list != null
 
@@ -206,6 +212,19 @@ export function BidBoardPersonBreakdownModal({ person, bids, currentWeekStart, w
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose, listOpen])
+
+  // The window's address is the page's, since opening it wrote `person` there.
+  const { showToast } = useToastContext()
+  const copyLink = async () => {
+    const url = window.location.href
+    try {
+      await navigator.clipboard.writeText(url)
+      showToast(PULSE_BREAKDOWN_LINK_COPIED, 'success')
+    } catch {
+      // The browser refused the clipboard: show the link, to copy by hand.
+      showToast(pulseBreakdownLinkByHand(url), 'info')
+    }
+  }
 
   const picks = pulseBreakdownHasRolePick(breakdown.roleCounts) ? pulseBreakdownRolePicks(breakdown.roleCounts) : []
 
@@ -351,7 +370,20 @@ export function BidBoardPersonBreakdownModal({ person, bids, currentWeekStart, w
             <div style={{ minWidth: 0 }}>
               <BidBoardPersonBreakdownBySize breakdown={breakdown} name={person.displayName} />
               <BidBoardPersonBreakdownByGc breakdown={breakdown} name={person.displayName} compact={isMobile} onList={setList} />
+              <BidBoardPersonBreakdownWeeks breakdown={breakdown} windowWeeks={windowWeeks} compact={isMobile} onList={setList} />
             </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.3rem 0.8rem', flexWrap: 'wrap', alignItems: 'center', marginTop: '1rem', paddingTop: '0.6rem', borderTop: '1px solid var(--border)', fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+            <span>{PULSE_BREAKDOWN_ADDRESS_LINE}</span>
+            <button
+              type="button"
+              data-breakdown-copy-link
+              onClick={() => void copyLink()}
+              style={{ minHeight: isMobile ? 44 : undefined, padding: 0, border: 'none', background: 'transparent', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600 }}
+            >
+              {PULSE_BREAKDOWN_COPY_LINK}
+            </button>
           </div>
         </div>
       </div>
