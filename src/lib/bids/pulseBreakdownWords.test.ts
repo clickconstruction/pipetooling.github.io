@@ -81,6 +81,14 @@ describe('pulseBreakdownLines', () => {
     expect(waitingOnly.find((l) => l.key === 'withAge')?.why).toBe(`${pulseAgeRuleSentence()} No waiting bid is that old.`)
   })
 
+  it('says the Worth rule for one bid as it does for several', () => {
+    const worth = (b: ReturnType<typeof read>) => plainSentence(pulseBreakdownLines(b, 'Avery').find((l) => l.key === 'worth')?.why ?? '')
+    expect(worth(read())).toBe('The bid value of those 5 bids.')
+    // Under Account manager Avery holds one bid.
+    expect(worth(read('am'))).toBe('The bid value of that 1 bid.')
+    expect(worth(read('both', []))).toBe('The bid value of those 0 bids.')
+  })
+
   it('keeps every sentence to plain words', () => {
     const words = [...lines.map((l) => plainSentence(l.why)), PULSE_BREAKDOWN_FOLLOWS, PULSE_BREAKDOWN_GROUPS_HINT]
     expect(words.flatMap((w) => plainWordsFailures(w))).toEqual([])
