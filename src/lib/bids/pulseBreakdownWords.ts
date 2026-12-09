@@ -17,6 +17,7 @@ import type {
   PulseBreakdownRole,
   PulseHeldAs,
   PulsePersonBreakdown,
+  PulseRates,
 } from './pulsePersonBreakdown'
 
 export const PULSE_BREAKDOWN_PRESS = 'Breakdown'
@@ -140,4 +141,79 @@ export function pulseBreakdownBidAge(bid: Pick<PulseBreakdownBid, 'ageDays' | 'l
   if (bid.outcome !== 'wait') return null
   const days = `${bid.ageDays} ${bid.ageDays === 1 ? 'day' : 'days'}`
   return bid.lostShare > 0 ? `${days} · ${pulsePct(bid.lostShare)} lost` : days
+}
+
+// ---------- By the size of the bid, against the company (punch list #509, PR 3) ----------
+
+export const PULSE_BREAKDOWN_SIZES_HEAD = 'By the size of the bid, against the company'
+export const PULSE_BREAKDOWN_COMPANY_KEY = 'The company'
+export const PULSE_BREAKDOWN_NO_READ = 'no read'
+
+/** The key over the size rows: whose the green bar is. */
+export const pulseBreakdownSizeKey = (name: string): string => `${name}, won by dollars`
+
+export type PulsePointsGap = {
+  /** The person's whole percent less the company's, so the reader's own sum agrees with the two figures drawn. */
+  points: number
+  /** `+12 pts`, `−12 pts`, `0 pts`. */
+  text: string
+  /** The same in words, for a screen reader. */
+  spoken: string
+}
+
+/** How far a person's rate sits from the company's, in whole points. Null when either has no read. */
+export function pulsePointsGap(person: number | null, company: number | null): PulsePointsGap | null {
+  if (person == null || company == null) return null
+  const points = Math.round(person * 100) - Math.round(company * 100)
+  const n = Math.abs(points)
+  const unit = n === 1 ? 'pt' : 'pts'
+  const spokenUnit = n === 1 ? 'point' : 'points'
+  if (points === 0) return { points, text: `0 ${unit}`, spoken: 'Level with the company' }
+  return points > 0
+    ? { points, text: `+${n} ${unit}`, spoken: `${n} ${spokenUnit} above the company` }
+    : { points, text: `−${n} ${unit}`, spoken: `${n} ${spokenUnit} below the company` }
+}
+
+/** A tally's count, with its dollars when it holds a bid: `3 won for $20,000.00`, `0 won`. */
+const tallyWords = (t: { count: number; usd: number }, word: string): string =>
+  t.count > 0 ? `${val('count', String(t.count))} ${word} for ${val('usd', usd(t.usd))}` : `${val('count', '0')} ${word}`
+
+/** What a set of bids holds, as one sentence: `3 won for $20,000.00, 2 lost for $10,000.00, 4 with no mark.` */
+export function pulseTalliesSentence(rates: Pick<PulseRates, 'won' | 'lost' | 'waiting'>): string {
+  return `${tallyWords(rates.won, 'won')}, ${tallyWords(rates.lost, 'lost')}, ${val('count', String(rates.waiting.count))} with no mark.`
+}
+
+export type PulseBreakdownSizeLine = {
+  id: string
+  label: string
+  /** The person's won rate by dollars in this size, as words: `67%`, or `no read` with nothing marked. */
+  rate: string
+  /** The same as a share, for the bar. Null with nothing marked. */
+  personShare: number | null
+  /** The company's share, for the mark on the bar. Null when the company has nothing marked in this size. */
+  companyShare: number | null
+  gap: PulsePointsGap | null
+  /** What the person's bids of this size hold, then the company's rate, its values marked. */
+  why: string
+}
+
+/** One line a size, the smallest first: the person's rate by dollars, the company's, and the gap between them. */
+export function pulseBreakdownSizeLines(b: Pick<PulsePersonBreakdown, 'sizes'>): PulseBreakdownSizeLine[] {
+  return b.sizes.map((s) => {
+    const { person } = s
+    const sent = person.won.count + person.lost.count + person.waiting.count
+    const decided = person.won.count + person.lost.count
+    const held = sent > 0 ? pulseTalliesSentence(person) : 'No sent bid of this size.'
+    const small = decided > 0 && person.smallSample ? ' A small sample.' : ''
+    const company = s.companyByUsd != null ? ` The company wins ${val('pct', pulsePct(s.companyByUsd))}.` : ' The company has none marked.'
+    return {
+      id: s.id,
+      label: s.label,
+      rate: person.byUsd != null ? pulsePct(person.byUsd) : PULSE_BREAKDOWN_NO_READ,
+      personShare: person.byUsd,
+      companyShare: s.companyByUsd,
+      gap: pulsePointsGap(person.byUsd, s.companyByUsd),
+      why: `${held}${small}${company}`,
+    }
+  })
 }

@@ -14,7 +14,11 @@ import {
   pulseBreakdownLines,
   pulseBreakdownOpenGroup,
   pulseBreakdownRolePicks,
+  pulseBreakdownSizeKey,
+  pulseBreakdownSizeLines,
   pulsePct,
+  pulsePointsGap,
+  pulseTalliesSentence,
 } from './pulseBreakdownWords'
 
 // Every name and figure here is made up.
@@ -117,5 +121,53 @@ describe('the picks, the groups and a bid’s line', () => {
     expect(pulsePeopleWithReaderFirst(cards, 'c').map((p) => p.userId)).toEqual(['c', 'a', 'b'])
     expect(pulsePeopleWithReaderFirst(cards, 'nobody').map((p) => p.userId)).toEqual(['a', 'b', 'c'])
     expect(pulsePeopleWithReaderFirst(cards, null).map((p) => p.userId)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('by the size of the bid, against the company', () => {
+  // Blake's won bid lifts the company's rate over $500k from 30% to 65%.
+  const withBlake = [...BIDS, bid('c1', 2_000_000, 'won', '2026-11-03', { estId: 'u-blake' })]
+  const sizes = pulseBreakdownSizeLines(read('both', withBlake))
+  const size = (id: string) => sizes.find((s) => s.id === id)!
+
+  it('gives one line a size, the smallest first, with the person’s rate by dollars', () => {
+    expect(sizes.map((s) => [s.label, s.rate])).toEqual([
+      ['Under $10k', 'no read'],
+      ['$10k to $50k', 'no read'],
+      ['$50k to $500k', 'no read'],
+      ['Over $500k', '30%'],
+    ])
+    expect(size('giant').personShare).toBeCloseTo(0.3)
+    expect(size('giant').companyShare).toBeCloseTo(0.65)
+    expect(size('small').personShare).toBeNull()
+    expect(size('small').companyShare).toBeNull()
+  })
+
+  it('says what the person’s bids of a size hold, then the company’s rate', () => {
+    expect(plainSentence(size('giant').why)).toBe('1 won for $600,000.00, 1 lost for $1,400,000.00, 1 with no mark. A small sample. The company wins 65%.')
+    expect(size('giant').why).not.toBe(plainSentence(size('giant').why))
+    // Waiting bids alone: no rate, and no small-sample line, since nothing is marked.
+    expect(plainSentence(size('large').why)).toBe('0 won, 0 lost, 2 with no mark. The company has none marked.')
+    expect(plainSentence(size('small').why)).toBe('No sent bid of this size. The company has none marked.')
+    expect(plainSentence(pulseTalliesSentence({ won: { count: 0, usd: 0 }, lost: { count: 2, usd: 30_000 }, waiting: { count: 0, usd: 0 } }))).toBe(
+      '0 won, 2 lost for $30,000.00, 0 with no mark.',
+    )
+  })
+
+  it('reads the gap in whole points, from the two percents as drawn', () => {
+    expect(size('giant').gap).toEqual({ points: -35, text: '−35 pts', spoken: '35 points below the company' })
+    expect(size('large').gap).toBeNull()
+    expect(pulsePointsGap(0.674, 0.546)).toEqual({ points: 12, text: '+12 pts', spoken: '12 points above the company' })
+    expect(pulsePointsGap(0.31, 0.3)).toEqual({ points: 1, text: '+1 pt', spoken: '1 point above the company' })
+    expect(pulsePointsGap(0.302, 0.298)).toEqual({ points: 0, text: '0 pts', spoken: 'Level with the company' })
+    expect(pulsePointsGap(null, 0.3)).toBeNull()
+    expect(pulsePointsGap(0.3, null)).toBeNull()
+    // With no other person on the board the company is the person, and the gap is level.
+    expect(pulseBreakdownSizeLines(read()).find((s) => s.id === 'giant')?.gap?.points).toBe(0)
+  })
+
+  it('keeps every sentence to plain words', () => {
+    const words = [...sizes.map((s) => plainSentence(s.why)), pulseBreakdownSizeKey('Avery')]
+    expect(words.flatMap((w) => plainWordsFailures(w))).toEqual([])
   })
 })
