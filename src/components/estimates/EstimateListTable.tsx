@@ -24,7 +24,8 @@ import { type EstimateThreadNoteStats } from '../../hooks/useEstimateThreadNotes
 import { useAuth } from '../../hooks/useAuth'
 import { MoneyText } from '../Money'
 import EstimateListFor from './EstimateListFor'
-import { estimateListFor, estimateListShowsFor } from '../../lib/estimates/estimateListFor'
+import { changeOrderDoorThumb } from '../changeOrders/changeOrderLooks'
+import { ESTIMATE_LIST_FOR_MIN_WIDTH, estimateListFor, estimateListShowsFor } from '../../lib/estimates/estimateListFor'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 
 /** Slim outline button for “Create job” in Estimates list Status column. */
@@ -335,7 +336,7 @@ export function EstimateListTable({
           {showCustomerColumn ? (
             <th style={{ padding: '0.5rem' }}>Customer</th>
           ) : null}
-          {showFor ? <th style={{ padding: '0.5rem' }}>For</th> : null}
+          {showFor ? <th style={{ padding: '0.5rem', minWidth: ESTIMATE_LIST_FOR_MIN_WIDTH }}>For</th> : null}
           <th style={{ padding: '0.5rem' }}>Status</th>
           <th style={{ padding: '0.5rem' }}>Total</th>
           <th style={{ padding: '0.5rem' }}>Updated</th>
@@ -421,7 +422,7 @@ export function EstimateListTable({
                 </td>
               ) : null}
               {showFor ? (
-                <td style={{ padding: '0.5rem', minWidth: 0, maxWidth: '16rem' }}>
+                <td style={{ padding: '0.5rem', minWidth: ESTIMATE_LIST_FOR_MIN_WIDTH, maxWidth: '20rem' }}>
                   <EstimateListFor value={estimateListFor(r, prefixes)} />
                 </td>
               ) : null}
@@ -975,8 +976,8 @@ export function EstimateListCards({
                     const forValue = estimateListFor(r, prefixes)
                     if (forValue.kind === 'none') return null
                     return (
-                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem', marginTop: '0.35rem', minWidth: 0 }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-faint)', flexShrink: 0 }}>For</span>
+                      <div style={{ display: 'flex', alignItems: forValue.kind === 'doors' ? 'flex-start' : 'baseline', gap: '0.5rem', marginTop: '0.35rem', minWidth: 0 }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-faint)', flexShrink: 0, ...(forValue.kind === 'doors' ? changeOrderDoorThumb(true, true) : {}) }}>For</span>
                         <EstimateListFor value={forValue} card />
                       </div>
                     )

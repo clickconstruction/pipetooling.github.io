@@ -24,7 +24,7 @@ export function classifyPulseOutcome(outcome: string | null | undefined): PulseO
   return 'wait'
 }
 
-function bidDollars(bid: Pick<BidWithBuilder, 'bid_value'>): number {
+export function bidDollars(bid: Pick<BidWithBuilder, 'bid_value'>): number {
   const v = bid.bid_value != null ? Number(bid.bid_value) : 0
   return Number.isFinite(v) ? v : 0
 }

@@ -48,6 +48,12 @@ export type EstimateListFor =
   | { kind: 'doors'; doors: EstimateListForDoor[] }
   | { kind: 'stray'; words: string }
 
+/**
+ * The least width the table holds for the column (finding 1062): a door's words break anywhere, so a
+ * table with no floor squeezed the column to 62 px and stood a bid's door five lines tall.
+ */
+export const ESTIMATE_LIST_FOR_MIN_WIDTH = '14rem'
+
 /** The words on a change order that is on no bid and no job. */
 export const ESTIMATE_LIST_FOR_STRAY_WORDS = 'not on a bid yet'
 
