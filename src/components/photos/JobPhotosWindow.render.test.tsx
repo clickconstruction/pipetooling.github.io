@@ -103,6 +103,23 @@ function pick(files: File[]) {
   fireEvent.change(screen.getByTestId('shot-input'), { target: { files } })
 }
 
+/** A stand-in for the link's database half: an open site, no links, and nothing written. */
+function makeLinkIo(over: Partial<JobPhotoLinkIo> = {}): JobPhotoLinkIo {
+  return {
+    randomBytes: (n) => new Uint8Array(n).fill(7),
+    sha256: async () => new Uint8Array([171, 205]).buffer,
+    origin: () => 'https://example.test',
+    secret: async () => false,
+    make: async () => {},
+    list: async () => [],
+    cut: async () => {},
+    canShareText: () => false,
+    shareText: async () => true,
+    copy: async () => {},
+    ...over,
+  }
+}
+
 describe('JobPhotosWindow', () => {
   beforeEach(() => {
     noSignal = false
@@ -182,7 +199,7 @@ describe('JobPhotosWindow', () => {
       },
       download: () => undefined,
     }
-    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} shareIo={shareIo} />)
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} shareIo={shareIo} linkIo={makeLinkIo()} />)
     await screen.findByRole('button', { name: 'Add a photo' })
     pick([new File([new Uint8Array(4_200_000)], 'a.jpg', { type: 'image/jpeg' }), new File([new Uint8Array(3_800_000)], 'b.jpg', { type: 'image/jpeg' })])
     await waitFor(() => expect(screen.getByText('Add 2 photos to the job')).toBeTruthy())
@@ -202,20 +219,12 @@ describe('JobPhotosWindow', () => {
     const io = makeIo()
     const made: Array<{ token_hash: string; job_id: string; photo_ids: string[]; made_by: string }> = []
     const shareIo = { fileOf: (_url: string, name: string) => Promise.resolve(new File(['x'], name, { type: 'image/jpeg' })), canShare: () => false, share: () => Promise.resolve(true), download: () => undefined }
-    const linkIo: JobPhotoLinkIo = {
-      randomBytes: (n) => new Uint8Array(n).fill(7),
-      sha256: async () => new Uint8Array([171, 205]).buffer,
-      origin: () => 'https://example.test',
-      secret: async () => false,
+    const linkIo = makeLinkIo({
       make: async (row) => {
         made.push(row)
       },
       list: async () => made.map((m, i) => ({ id: `l${i}`, photo_ids: m.photo_ids, made_by: m.made_by, made_at: '2026-12-08T17:00:00Z', ends_at: '2099-01-01T00:00:00Z', cut_at: null, opens: 0, last_opened_at: null })),
-      cut: async () => {},
-      canShareText: () => false,
-      shareText: async () => true,
-      copy: async () => {},
-    }
+    })
     renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} shareIo={shareIo} linkIo={linkIo} />)
     await screen.findByRole('button', { name: 'Add a photo' })
     expect(screen.queryByText('Shared from this job')).toBeNull()
@@ -232,6 +241,20 @@ describe('JobPhotosWindow', () => {
     // The thread never carries the link itself.
     expect(io.threads.join(' ')).not.toContain('/ph/')
     expect(await screen.findByText('Shared from this job')).toBeTruthy()
+  })
+
+  it('at a secret site the kept line offers neither the share nor a link, and says why (punch list #439)', async () => {
+    const io = makeIo()
+    const shareIo = { fileOf: (_url: string, name: string) => Promise.resolve(new File(['x'], name, { type: 'image/jpeg' })), canShare: () => true, share: () => Promise.resolve(true), download: () => undefined }
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} shareIo={shareIo} linkIo={makeLinkIo({ secret: async () => true })} />)
+    await screen.findByRole('button', { name: 'Add a photo' })
+    pick([new File([new Uint8Array(4_200_000)], 'a.jpg', { type: 'image/jpeg' })])
+    await waitFor(() => expect(screen.getByText('Add 1 photo to the job')).toBeTruthy())
+    fireEvent.click(screen.getByText('Add 1 photo to the job'))
+    expect(await screen.findByText('This job’s site is kept secret, so its photos do not leave by a link or a share.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Share 1 photo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Make a link to 1 photo' })).toBeNull()
+    expect(screen.getByText('1 photo added to the job')).toBeTruthy()
   })
 
   it('a read that fails says why and Retry reads again', async () => {

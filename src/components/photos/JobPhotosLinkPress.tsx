@@ -3,7 +3,7 @@
  * then *Share the link* on a phone or *Copy the link* at a desk. The rules and the words are `lib/photos/jobPhotoLink.ts`.
  * Two presses, because a phone opens its share sheet only inside a press that has the link already in hand.
  */
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import * as S from '../jobMode/sheetStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -32,10 +32,10 @@ const row: CSSProperties = { display: 'flex', gap: '0.5rem', flexWrap: 'wrap', a
 const dead: CSSProperties = { ...S.secondaryBtn, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' }
 const linkText: CSSProperties = { ...small, fontWeight: 600, overflowWrap: 'anywhere', userSelect: 'all' }
 
-type Site = 'reading' | 'open' | 'secret' | 'unread'
+/** What the window read of the job's site: nothing leaves a secret one, and nothing is offered until it is read. */
+export type JobPhotoSite = 'reading' | 'open' | 'secret' | 'unread'
 
-export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, io, onMade }: { shots: ReadonlyArray<AddedShot>; jobId: string; jobLabel: string; userId: string | null; io: JobPhotoLinkIo; onMade: (shots: ReadonlyArray<AddedShot>) => void }) {
-  const [site, setSite] = useState<Site>('reading')
+export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, site, io, onMade }: { shots: ReadonlyArray<AddedShot>; jobId: string; jobLabel: string; userId: string | null; site: JobPhotoSite; io: JobPhotoLinkIo; onMade: (shots: ReadonlyArray<AddedShot>) => void }) {
   const [busy, setBusy] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
   const [handed, setHanded] = useState<string | null>(null)
@@ -46,24 +46,6 @@ export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, io, onMade 
   const set = linkSet(clean.map((s) => s.id))
   const carried = clean.filter((s) => set.ids.includes(s.id))
   const way: ShareWay = io.canShareText() ? 'share' : 'download'
-
-  useEffect(() => {
-    let gone = false
-    setSite('reading')
-    io.secret(jobId).then(
-      (secret) => {
-        if (!gone) setSite(secret ? 'secret' : 'open')
-      },
-      (e: unknown) => {
-        if (gone) return
-        setSite('unread')
-        setWhy(formatErrorMessage(e, 'This site could not be checked, so no link is offered.'))
-      },
-    )
-    return () => {
-      gone = true
-    }
-  }, [io, jobId])
 
   const press = linkMakePress({ ready: set.ids.length, busy, held: site !== 'open' || !userId })
 
@@ -108,6 +90,7 @@ export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, io, onMade 
   return (
     <div style={{ display: 'grid', gap: '0.4rem' }} data-job-photos-link={url ? 'made' : site}>
       {site === 'secret' ? <p style={held}>{JOB_PHOTO_LINK_SECRET_WORDS}</p> : null}
+      {site === 'unread' ? <p style={held}>{JOB_PHOTO_LINK_WORDS.siteUnread}</p> : null}
       {url ? (
         <>
           <p style={linkText} data-job-photos-link-url>

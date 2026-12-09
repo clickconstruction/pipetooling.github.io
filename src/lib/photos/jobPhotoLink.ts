@@ -171,6 +171,8 @@ export const JOB_PHOTO_LINK_WORDS = {
   cutConfirmLabel: 'Turn the link off',
   notCut: 'The link was not turned off.',
   notRead: 'The links did not read.',
+  /** The read of the site failed, so nothing is offered: a secret site must not leak by a read that was lost. */
+  siteUnread: 'This job’s site could not be checked, so its photos are not offered to share. Close the line and add again to retry.',
   cutConfirmBody: 'Anyone who has the link sees a page that says it was turned off. A link turned off stays off.',
   /** Under a link just made. The table keeps its hash, so nobody can read the link back later. */
   shownOnce: 'This link is shown once. Share it or copy it now.',

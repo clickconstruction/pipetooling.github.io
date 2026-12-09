@@ -68,7 +68,7 @@ import { withBidRows } from '../../lib/photos/jobPhotosFromBid'
 import { browserJobPhotoShareIo, type JobPhotoShareIo } from '../../lib/photos/jobPhotoShareIo'
 import { shareFileName, sharedThreadLine } from '../../lib/photos/jobPhotoShare'
 import { JobPhotosAddedLine, type AddedShotFile } from './JobPhotosAddedLine'
-import { JobPhotosLinkPress } from './JobPhotosLinkPress'
+import { JobPhotosLinkPress, type JobPhotoSite } from './JobPhotosLinkPress'
 import { JobPhotosSharedList } from './JobPhotosSharedList'
 import { browserJobPhotoLinkIo, type JobPhotoLinkIo } from '../../lib/photos/jobPhotoLinkIo'
 import { linkCutThreadLine, linkThreadLine } from '../../lib/photos/jobPhotoLink'
@@ -156,6 +156,22 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
   const [justAdded, setJustAdded] = useState<{ added: number; shots: AddedShotFile[] } | null>(null)
   // Bumped when a link is made, so *Shared from this job* reads again.
   const [linkTick, setLinkTick] = useState(0)
+  // Whether anything may leave this job's site (#439), read once the kept line shows. Until it is read, and when the
+  // read fails, neither the share press nor the link press is offered.
+  const [site, setSite] = useState<JobPhotoSite>('reading')
+  const lineShown = justAdded != null
+  useEffect(() => {
+    if (!lineShown) return
+    let live = true
+    setSite('reading')
+    linkIo.secret(job.id).then(
+      (secret) => live && setSite(secret ? 'secret' : 'open'),
+      () => live && setSite('unread'),
+    )
+    return () => {
+      live = false
+    }
+  }, [lineShown, linkIo, job.id])
 
   useEffect(() => {
     if (!linksSettled) return
@@ -384,12 +400,14 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
               if (authUserId && line) void io.thread(job.id, authUserId, line)
             }}
             onClose={() => setJustAdded(null)}
+            held={site !== 'open'}
           >
             <JobPhotosLinkPress
               shots={justAdded.shots}
               jobId={job.id}
               jobLabel={shareLabel}
               userId={authUserId ?? null}
+              site={site}
               io={linkIo}
               onMade={(carried) => {
                 setLinkTick((t) => t + 1)

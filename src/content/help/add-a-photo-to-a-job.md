@@ -85,7 +85,7 @@ A link works for 30 days. One link carries ten photos at most.
 
 The job's activity gets one line when a link is made. The line names the photos and never the link.
 
-A job at a secret site offers no link.
+A job at a secret site offers no link and no share. The line says why.
 
 ## Turn a link off
 

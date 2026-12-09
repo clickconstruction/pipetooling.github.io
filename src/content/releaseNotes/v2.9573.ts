@@ -10,7 +10,7 @@ const note: ReleaseNote = {
     'After you add photos to a job, a second press makes one link to them. On a phone you share the link. At a desk you copy it.',
     'The link opens a small page with those photos and their words, with no sign-in. It works for 30 days.',
     'The Job photos window lists the links a job gave out, with how often each was opened, and a press to turn one off.',
-    'A job at a secret site offers no link. The job’s activity says when a link was made or turned off, never the link itself.',
+    'A job at a secret site offers neither the share nor a link. The job’s activity says when a link was made or turned off, never the link itself.',
   ],
 }
 

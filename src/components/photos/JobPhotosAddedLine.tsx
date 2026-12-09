@@ -25,7 +25,7 @@ const dead: CSSProperties = { ...S.hereBtn, background: DEAD_PRESS_FILL, color: 
 /** The second press, a fingertip tall: the shared quiet link alone drew 34 px at a phone's width (finding 1061). */
 const quiet: CSSProperties = { ...S.quietLink, minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT }
 
-export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose, children }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void; /** The link press, under the share press (step 3). */ children?: ReactNode }) {
+export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose, held: siteHeld = false, children }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void; /** True when nothing may leave this job's site: the share press is not drawn (step 3). */ held?: boolean; /** The link press, under the share press (step 3). */ children?: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const [why, setWhy] = useState<string | null>(null)
@@ -65,7 +65,7 @@ export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClo
   return (
     <section aria-label="Photos just added" style={wrap} data-job-photos-added={added}>
       <p style={head}>{addedLineHead(added)}</p>
-      {inHand.length === 0 ? <p style={small}>{JOB_PHOTO_SHARE_WORDS.noBytes}</p> : <p style={small}>{done ?? shareWayWords(way)}</p>}
+      {siteHeld ? null : inHand.length === 0 ? <p style={small}>{JOB_PHOTO_SHARE_WORDS.noBytes}</p> : <p style={small}>{done ?? shareWayWords(way)}</p>}
       {heldWords.map((w) => (
         <p key={w} style={held}>
           {w}
@@ -73,7 +73,7 @@ export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClo
       ))}
       {why ? <p style={held}>{why}</p> : null}
       <div style={row}>
-        {inHand.length > 0 ? (
+        {inHand.length > 0 && !siteHeld ? (
           <button type="button" style={press.dead ? dead : S.hereBtn} disabled={press.dead} onClick={go} data-job-photos-share={way}>
             {press.label}
           </button>
