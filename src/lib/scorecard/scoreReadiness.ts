@@ -94,6 +94,16 @@ export function scoreHoldTitle(r: Extract<ScoreReadiness, { kind: 'hold' }>): st
   return `${r.words} ${r.fix}`
 }
 
+export type ScoreHoldDoorTab = 'labor' | 'takeoffs'
+
+/**
+ * The tab that mends a hold, and the words on the press that opens it. Hours are filled on Labor, and
+ * a row gets its takeoff cost on Takeoffs, so the press goes where the words beside it send her.
+ */
+export function scoreHoldDoor(r: { reason: ScoreHoldReason }): { tab: ScoreHoldDoorTab; label: string } {
+  return r.reason === 'uncosted' ? { tab: 'takeoffs', label: 'Open Takeoffs' } : { tab: 'labor', label: 'Open Labor' }
+}
+
 /** The count kept with a bid's stamp, off its row; null when the stamp is older than the count. */
 export function pricedLaborOf(row: { priced_labor_rows_total?: number | null; priced_labor_rows_with_hours?: number | null } | null | undefined): { rowsTotal: number; rowsWithHours: number } | null {
   if (row?.priced_labor_rows_total == null || row.priced_labor_rows_with_hours == null) return null
