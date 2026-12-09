@@ -22,6 +22,7 @@ import type { ComposeSender, EmailDraft } from './compose'
 import type { DayKept } from './owed'
 import { jobRefOf } from './load'
 import { tieOf } from './replyBox'
+import type { LinkLine } from './textOut'
 import { readSenderRow, senderOf } from './signatureIo'
 
 /** The words a text says while Send texts is off: the reply box's Text tab draws them in place of the box, and the send window under a text. */
@@ -74,6 +75,11 @@ export interface ReplyText {
   body: string
   /** The opt-out line held back this time (the quiet spell only). */
   held: boolean
+  /**
+   * Link lines under the words, each on a line of its own, as `quo-send` takes them (punch list #501, step 6a: the
+   * Job photos window's link to the photos). None: a text of words alone, as before.
+   */
+  links?: readonly LinkLine[]
 }
 
 export interface ReplyIo {
@@ -129,7 +135,7 @@ export function supabaseReplyIo(followUp: Pick<FollowUpIo, 'addNote' | 'logCall'
       )
     },
     sendText: (input) =>
-      invoke('quo-send', { contactId: input.contactId, channelId: input.channelId, tie: tieOf(input.jobKey), body: input.body, held: input.held }, 'send the text'),
+      invoke('quo-send', { contactId: input.contactId, channelId: input.channelId, tie: tieOf(input.jobKey), body: input.body, held: input.held, ...(input.links?.length ? { links: input.links } : {}) }, 'send the text'),
     makeUsual: (channelId) => makeUsualChannel(channelId),
   }
 }

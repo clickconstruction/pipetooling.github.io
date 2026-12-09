@@ -2,7 +2,7 @@
 title: add a photo to a job and find it later
 category: Jobs & Scheduling
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent, helpers, subcontractor
-keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
+keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, send to a contact, send to the customer, email photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
 where: /jobs?tab=stages
 order: 31
 ---
@@ -110,6 +110,29 @@ Some photos show dim and take no tick. A line over the photos says why. A photo 
 The bar reads each picked photo before it offers the share. It says *Reading 2 photos…* for a moment.
 
 You can start from one photo too. Open the photo and press {{button:outline|Share this photo}}. The ticks turn on with that photo picked.
+
+## Send the photos to the customer from the office
+
+The office has a third press, under the link press. It sends the photos to the job's customer from the company.
+
+1. Press {{button:outline|Send 2 photos to a contact…}}. The send window opens to the job's customer.
+2. Read the message as they will see it.
+3. Pick **Text** or **Email** at the top of the window.
+4. Press {{button:blue|Send as text}} or {{button:blue|Send as email}}. Nothing goes before that press.
+
+A text carries one link to the photos. The link is made as the text goes. It opens the same small page for 30 days. You can turn it off under **Shared from this job**.
+
+An email carries the photos as files. Each file is named by the job and a number. The name never says who took the photo.
+
+A photo goes on an email once it is filed in Drive. Filing takes about five minutes after the add. The window lists each photo it leaves off and says why. The other photos still go. A text carries every photo right away.
+
+Want other words? Press **Change it** in the window. A box with the words shows on the line. Change the words, then use the send press again.
+
+A job with no customer says so under the press. Add the customer in Edit Job first.
+
+The message lands on the customer's thread in Messages, on the job. The bar of picked photos has the same press.
+
+Only the office sees the send press. A job at a secret site does not offer it.
 
 ## Turn a link off
 
