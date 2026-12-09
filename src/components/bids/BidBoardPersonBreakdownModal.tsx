@@ -26,12 +26,14 @@ import {
 } from '../../lib/bids/pulseBreakdownWords'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { Money } from '../Money'
+import { BidBoardPersonBreakdownBySize } from './BidBoardPersonBreakdownBySize'
 import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * A person's breakdown (punch list #509, PR 2): the window a People card's **Breakdown** press opens on the
  * Bid Board's Health section. The numbers of the card, each with the rule that produced it, then the bids
- * behind them in four groups, each bid a door to the Bid window.
+ * behind them in four groups, each bid a door to the Bid window. Beside those, the person's won rate against
+ * the company's (PR 3). On a desk the two sit in two columns, and in one where the window is too narrow for two.
  *
  * It reads the board's own bids, so it follows the board's trade and filters, and every figure comes from
  * `buildPulsePersonBreakdown`. It sits under the Bid window, so a bid opened from a group closes back onto it.
@@ -47,6 +49,9 @@ const GROUP_CHIP: Record<PulseBreakdownGroupId, { mark: string; style: CSSProper
   waiting: { mark: '⏳', style: { background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)', border: '1px solid var(--border-amber-soft)' } },
   waitingOld: { mark: '⏳', style: { background: 'var(--bg-amber-100)', color: 'var(--text-amber-800)', border: '1px solid var(--border-amber-soft)' } },
 }
+
+/** The narrowest a column may be. A window with no room for two of them draws one. */
+const COLUMN_MIN_PX = 420
 
 const headStyle: CSSProperties = { margin: '0 0 0.1rem', fontSize: '0.92rem', fontWeight: 600 }
 const hintStyle: CSSProperties = { margin: '0 0 0.45rem', fontSize: '0.78rem', color: 'var(--text-muted)' }
@@ -223,7 +228,7 @@ export function BidBoardPersonBreakdownModal({ person, bids, currentWeekStart, w
           border: isMobile ? 'none' : '1px solid var(--border)',
           borderRadius: isMobile ? 0 : 12,
           width: '100%',
-          maxWidth: isMobile ? undefined : 760,
+          maxWidth: isMobile ? undefined : 1080,
           maxHeight: isMobile ? undefined : 'min(90vh, 100%)',
           overflow: 'auto',
           padding: isMobile ? '0.85rem 0.8rem calc(1rem + env(safe-area-inset-bottom, 0px))' : '1rem 1.15rem 1.1rem',
@@ -292,42 +297,53 @@ export function BidBoardPersonBreakdownModal({ person, bids, currentWeekStart, w
           </div>
         ) : null}
 
-        <section style={{ marginTop: '0.8rem' }}>
-          <h4 style={headStyle}>{PULSE_BREAKDOWN_NUMBERS_HEAD}</h4>
-          <div style={{ marginTop: '0.4rem', fontSize: '0.84rem' }}>
-            <ValueLines>
-              {lines.map((line) => (
-                <ValueLine key={line.key} label={line.label}>
-                  <span data-breakdown-line={line.key} style={{ display: 'flex', gap: '0.2rem 0.75rem', alignItems: 'baseline', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
-                    <span style={{ flex: '0 0 auto', minWidth: isMobile ? undefined : '7.5rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-                      <WorkedOutValue>{line.value}</WorkedOutValue>
-                    </span>
-                    <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4, flex: isMobile ? '1 1 100%' : '1 1 auto', minWidth: 0 }}>
-                      <ValueSentence text={line.why} />
-                    </span>
-                  </span>
-                </ValueLine>
-              ))}
-            </ValueLines>
-          </div>
-        </section>
+        <div
+          data-breakdown-columns
+          style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(${COLUMN_MIN_PX}px, 100%), 1fr))`, gap: '1rem 1.4rem', alignItems: 'start', marginTop: '0.8rem' }}
+        >
+          <div style={{ minWidth: 0 }}>
+            <section>
+              <h4 style={headStyle}>{PULSE_BREAKDOWN_NUMBERS_HEAD}</h4>
+              <div style={{ marginTop: '0.4rem', fontSize: '0.84rem' }}>
+                <ValueLines>
+                  {lines.map((line) => (
+                    <ValueLine key={line.key} label={line.label}>
+                      <span data-breakdown-line={line.key} style={{ display: 'flex', gap: '0.2rem 0.75rem', alignItems: 'baseline', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
+                        <span style={{ flex: '0 0 auto', minWidth: isMobile ? undefined : '7.5rem', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                          <WorkedOutValue>{line.value}</WorkedOutValue>
+                        </span>
+                        <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.4, flex: isMobile ? '1 1 100%' : '1 1 auto', minWidth: 0 }}>
+                          <ValueSentence text={line.why} />
+                        </span>
+                      </span>
+                    </ValueLine>
+                  ))}
+                </ValueLines>
+              </div>
+            </section>
 
-        <section style={{ marginTop: '1rem' }}>
-          <h4 style={headStyle}>{PULSE_BREAKDOWN_GROUPS_HEAD}</h4>
-          <p style={hintStyle}>{PULSE_BREAKDOWN_GROUPS_HINT}</p>
-          {breakdown.groups.map((g) => (
-            <Group
-              key={g.id}
-              group={g}
-              open={openGroup === g.id}
-              onToggle={() => setPressedGroup(openGroup === g.id ? 'none' : g.id)}
-              bidsById={bidsById}
-              gcLabels={gcLabels}
-              tall={isMobile}
-              openBid={openTheBid}
-            />
-          ))}
-        </section>
+            <section style={{ marginTop: '1rem' }}>
+              <h4 style={headStyle}>{PULSE_BREAKDOWN_GROUPS_HEAD}</h4>
+              <p style={hintStyle}>{PULSE_BREAKDOWN_GROUPS_HINT}</p>
+              {breakdown.groups.map((g) => (
+                <Group
+                  key={g.id}
+                  group={g}
+                  open={openGroup === g.id}
+                  onToggle={() => setPressedGroup(openGroup === g.id ? 'none' : g.id)}
+                  bidsById={bidsById}
+                  gcLabels={gcLabels}
+                  tall={isMobile}
+                  openBid={openTheBid}
+                />
+              ))}
+            </section>
+          </div>
+
+          <div style={{ minWidth: 0 }}>
+            <BidBoardPersonBreakdownBySize breakdown={breakdown} name={person.displayName} />
+          </div>
+        </div>
       </div>
     </div>
   )

@@ -114,7 +114,7 @@ import { JobFormBillingHeader } from './JobFormBillingHeader'
 import { useBreakOffSlider } from './useBreakOffSlider'
 import { useJobCostSnapshot } from './useJobCostSnapshot'
 import { useJobChangeOrders } from '../../hooks/useJobChangeOrders'
-import { JobChangeOrdersCard, JobChangeOrdersMoneyLine } from './JobChangeOrders'
+import { JobChangeOrdersCard, JobChangeOrdersMoneyLine, type JobChangeOrderBillAct } from './JobChangeOrders'
 import { JobGcDeskChangeOrders } from './JobGcDeskChangeOrders'
 import { useJobMigrate } from './useJobMigrate'
 import { JobFormInvoiceList } from './JobFormInvoiceList'
@@ -815,6 +815,54 @@ export default function JobFormModal({
     setSelectedSegmentIds(new Set(ids))
     landOnBillPicked()
   }, [tripLinePick, billTabLineRows, landOnBillPicked])
+  // A change order's bill presses on this tab's own card (punch list #511). The person is already here, so nothing
+  // opens: Bill it ticks the change order's lines that are on no bill and lands on Bill the N picked, as a pick from
+  // outside does. The bill's door goes to that bill in the list below and lights its row for a moment.
+  const reloadJobChangeOrders = jobChangeOrdersRead.reload
+  const billChangeOrder = useCallback(
+    (act: JobChangeOrderBillAct) => {
+      if (act.kind === 'bill_it') {
+        const ids = pickedLineIdsToSeed(act.lineIds, billTabLineRows)
+        if (ids.length > 0) {
+          setSelectedSegmentIds(new Set(ids))
+          landOnBillPicked()
+          return
+        }
+        // None of its lines can be ticked: what the card read is behind the tab, or the job's payments already cover them.
+        showToast('None of its lines can be ticked. They are on a bill already, or the payments on this job cover them.', 'info', 7000)
+        reloadJobChangeOrders()
+        return
+      }
+      const want = new Set(act.billIds)
+      stopLandingRef.current?.()
+      stopLandingRef.current = landWhenDrawn(
+        () => {
+          const rows = [...document.querySelectorAll<HTMLElement>('.jobInvoiceLedger [data-bill-id]')]
+          return rows.find((el) => want.has(el.dataset.billId ?? '')) ?? document.querySelector<HTMLElement>('.jobInvoiceLedger')
+        },
+        (el) => {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          if (!el.dataset.billId) return
+          el.dataset.landed = 'yes'
+          window.setTimeout(() => delete el.dataset.landed, 2000)
+        },
+      )
+    },
+    [billTabLineRows, landOnBillPicked, showToast, reloadJobChangeOrders],
+  )
+  // The card reads again when a bill is made, sent, paid or removed, and when a line goes on a bill or comes off
+  // one, so a row moves between Needs you and Done without the window being opened again.
+  const changeOrderBillsKey = useMemo(
+    () => [...(editing?.invoices ?? []).map((i) => `${i.id}:${i.status}`), ...fixtures.filter((f) => f.invoice_id).map((f) => `${f.id}>${f.invoice_id}`)].join('|'),
+    [editing?.invoices, fixtures],
+  )
+  const changeOrderBillsKeyRef = useRef<{ jobId: string | null; key: string } | null>(null)
+  useEffect(() => {
+    const jobId = editing?.id ?? null
+    const prev = changeOrderBillsKeyRef.current
+    changeOrderBillsKeyRef.current = { jobId, key: changeOrderBillsKey }
+    if (prev && prev.jobId === jobId && prev.key !== changeOrderBillsKey) reloadJobChangeOrders()
+  }, [editing?.id, changeOrderBillsKey, reloadJobChangeOrders])
   // The door back from a trip's line to its trip (punch list #391, PR 4): the job's lines as the database
   // gave them say which came from a trip. The door closes this window as any close does, then opens the trip.
   const lineTripDoorTargets = useLineTrips(editing?.fixtures ?? NO_LINE_TRIP_ROWS, mode === 'edit' && !!editing)
@@ -3052,6 +3100,7 @@ export default function JobFormModal({
             <JobChangeOrdersCard
               read={jobChangeOrdersRead}
               bidId={bidId}
+              onBill={billChangeOrder}
               onLeave={(href) => {
                 void (async () => {
                   if (await closeForm()) navigate(href)

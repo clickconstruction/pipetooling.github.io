@@ -500,13 +500,48 @@ describe('Estimates — the draft’s engine', () => {
       return false
     }
     expect(underVeil(strip)).toBe(false)
-    expect(underVeil(screen.getByRole('button', { name: 'Delete draft' }))).toBe(true)
+    expect(underVeil(screen.getByRole('button', { name: 'Save draft' }))).toBe(true)
     expect(within(strip).getByRole('button', { name: 'Copy & open Google Doc' })).toBeTruthy()
     // The link's box is under the veil, so the press asks for the customer first and puts no cursor in the box.
     fireEvent.click(within(strip).getByRole('button', { name: 'Add the final copy’s link' }))
     expect(await screen.findByText('Choose a customer before editing this estimate.')).toBeTruthy()
     expect(document.activeElement?.id).not.toBe('estimate-supporting-document-url')
     expect(screen.queryByDisplayValue('Final copy')).toBeNull()
+  })
+
+  it('Delete draft stands outside the veil on a draft with no customer, and deletes it (walker finding 1065)', async () => {
+    renderAt('/estimates/101', [estimate({ doc_kind: 'change_order', title: 'ZZ change order', customer_id: null, customers: null })])
+    await screen.findByTestId('co-contract-strip')
+    await settle()
+    // One Delete draft, under no veil and inside nothing inert. Save draft and Send to customer still are.
+    const del = screen.getByRole('button', { name: 'Delete draft' })
+    const covered = (el: HTMLElement): boolean => {
+      for (let n = el.parentElement; n; n = n.parentElement) if (n.style.opacity === '0.58' || n.hasAttribute('inert')) return true
+      return false
+    }
+    expect(covered(del)).toBe(false)
+    expect(covered(screen.getByRole('button', { name: 'Save draft' }))).toBe(true)
+    expect(covered(screen.getByRole('button', { name: 'Send to customer' }))).toBe(true)
+    fireEvent.click(del)
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText('Delete this draft?')).toBeTruthy()
+    // The press asked to delete, not for a customer.
+    expect(screen.queryByText('Choose a customer before editing this estimate.')).toBeNull()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(world.writes.some((w) => w.table === 'estimates' && w.method === 'delete')).toBe(true))
+    expect(world.writes.find((w) => w.method === 'delete')!.filters).toEqual([
+      ['id', 'e-1'],
+      ['status', 'draft'],
+    ])
+  })
+
+  it('keeps one Delete draft in the foot row on a draft with a customer', async () => {
+    renderAt('/estimates/101', [estimate()])
+    const del = await screen.findByRole('button', { name: 'Delete draft' })
+    await settle()
+    expect(screen.getAllByRole('button', { name: 'Delete draft' })).toHaveLength(1)
+    expect(screen.queryByTestId('estimate-delete-draft-outside-veil')).toBeNull()
+    expect(del.parentElement).toBe(screen.getByRole('button', { name: 'Save draft' }).parentElement)
   })
 
   it('draws no This contract strip on an estimate', async () => {
