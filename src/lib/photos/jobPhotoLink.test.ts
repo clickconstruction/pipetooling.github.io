@@ -4,6 +4,7 @@ import {
   JOB_PHOTO_LINK_DAYS,
   linkCutThreadLine,
   linkHandPress,
+  linkHandUrl,
   linkHashHex,
   linkHeldWords,
   linkLine,
@@ -53,6 +54,16 @@ describe('a link’s token', () => {
 
   it('the address is the site’s origin and the page’s path', () => {
     expect(linkUrl('https://example.test/', 'abcDEF_-0123456789xy')).toBe('https://example.test/ph/abcDEF_-0123456789xy')
+  })
+
+  it('the production app hands the link out on the short host, its letters kept as they are', () => {
+    expect(linkHandUrl('https://clicktooling.com', 'abcDEF_-0123456789xy')).toBe('https://my.clickplumbing.com/ph/abcDEF_-0123456789xy')
+    expect(linkHandUrl('https://clicktooling.com/', 'abcDEF_-0123456789xy')).toBe('https://my.clickplumbing.com/ph/abcDEF_-0123456789xy')
+  })
+
+  it('a dev server or a preview hands out its own page, so the link opens where it was made', () => {
+    expect(linkHandUrl('http://localhost:5173', 'abcDEF_-0123456789xy')).toBe('http://localhost:5173/ph/abcDEF_-0123456789xy')
+    expect(linkHandUrl('https://example.test/', 'abcDEF_-0123456789xy')).toBe('https://example.test/ph/abcDEF_-0123456789xy')
   })
 })
 
