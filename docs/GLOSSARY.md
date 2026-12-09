@@ -8429,6 +8429,9 @@ the press reads *Add 2 photos to the job* (`countedLabel`, dead while a shot is 
 the private `job-photo-notes` bucket;
 the job's own gate `can_report_stage_progress`;
 a row with no `added_at` is a window closed without the press and the client discards it).
+Since v2.9562 the window keeps a line after the add, *2 photos added to the job*, with **Share 2 photos** on a phone and **Download 2 photos** at a desk (`JobPhotosAddedLine.tsx` over `lib/photos/jobPhotoShare.ts`, punch list #501).
+Since v2.9573 the same line has **Make a link to 2 photos**, then **Share the link** or **Copy the link**, and the window lists a job's links under **Shared from this job** with **Turn the link off** (`JobPhotosLinkPress.tsx` and `JobPhotosSharedList.tsx` over `lib/photos/jobPhotoLink.ts`).
+A link opens the small public page `/ph/:link`, is shown once because the table keeps its hash alone, and is not offered at a secret site.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).
