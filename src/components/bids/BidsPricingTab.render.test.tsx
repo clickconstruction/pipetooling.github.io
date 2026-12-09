@@ -408,6 +408,57 @@ describe('BidsPricingTab render smoke', () => {
     expect(strip().textContent ?? '').toContain('2 drafts')
   })
 
+  it('Apply writes the drafts under one tag and keeps the price she opened at on the device (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    fireEvent.change(screen.getByLabelText('Margin percent for the costed rows'), { target: { value: '61' } })
+    // The first solve keeps where the price stood: each row's own typed price, the total and the margin.
+    const kept = () => JSON.parse(window.localStorage.getItem('bids_wb_opening_v1:price-base') ?? 'null')
+    expect(kept()).toMatchObject({ overrides: { 'cr-wc': 800, 'cr-lav': 500, 'cr-fd': null }, revenue: 6800, costedPct: 60, applied: false })
+    fireEvent.click(within(strip()).getByRole('button', { name: 'Apply 2' }))
+    await waitFor(() => expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices' && w.op === 'update')).toHaveLength(2))
+    await waitFor(() => expect(kept()).toMatchObject({ revenue: 6800, applied: true }))
+  })
+
+  it('after an Apply the line names the price she opened at, and Back to $… writes it back and forgets it (punch list #508)', async () => {
+    // The price opened at $900 a water closet, $7,400 in all. An Apply since wrote the $800 the fixture now holds.
+    window.localStorage.setItem('bids_wb_opening_v1:price-base', JSON.stringify({ overrides: { 'cr-wc': 900, 'cr-lav': 500 }, revenue: 7400, costedPct: 63, at: 1790000000000, applied: true }))
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    expect(screen.getByTestId('workbench-price-stands').textContent).toBe('Applied.You opened this price at $7,400.0063% on costed rows↩ Back to $7,400')
+    fireEvent.click(within(strip()).getByRole('button', { name: '↩ Back to $7,400' }))
+    // Only the row whose typed price moved is written. The lavatories never moved, and the floor drains were not kept.
+    await waitFor(() => expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')).toEqual([{ table: 'bid_count_row_custom_prices', op: 'update', payload: { unit_price: 900 } }]))
+    await waitFor(() => expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull())
+    expect(screen.getByTestId('workbench-price-stands').textContent).toContain('This price is $6,800.00')
+  })
+
+  it('the way back is not offered before an Apply, when nothing would change, or on a sent bid (punch list #508)', async () => {
+    const seed = (over: Record<string, unknown>) =>
+      window.localStorage.setItem('bids_wb_opening_v1:price-base', JSON.stringify({ overrides: { 'cr-wc': 900, 'cr-lav': 500 }, revenue: 7400, costedPct: 63, at: 1790000000000, applied: true, ...over }))
+    const offered = async (bid?: Bid) => {
+      const view = renderWithProviders(<BidsPricingTab {...pricedProps({}, bid)} />)
+      await settle()
+      // Open or folded is remembered on the device, so the door is there only the first time.
+      const door = within(strip()).queryByRole('button', { name: /Solver ›/ })
+      if (door) fireEvent.click(door)
+      expect(screen.getByTestId('workbench-price-stands')).toBeTruthy()
+      const there = screen.queryByRole('button', { name: /Back to \$/ }) != null
+      view.unmount()
+      return there
+    }
+    seed({ applied: false })
+    expect(await offered()).toBe(false)
+    seed({ overrides: { 'cr-wc': 800, 'cr-lav': 500 } })
+    expect(await offered()).toBe(false)
+    seed({})
+    expect(await offered(makeBid({ bid_date_sent: '2026-06-02', bid_value: 6500 }))).toBe(false)
+    // A sent bid drops what was kept.
+    expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull()
+  })
+
   it('a total typed in "or total" stands after she leaves the field, and Solve lands on it (punch list #508)', async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()
