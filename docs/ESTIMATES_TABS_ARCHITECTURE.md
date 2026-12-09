@@ -226,7 +226,7 @@ Still with no test of their own: `addCalendarDaysYmd`, `formatEstimateListUpdate
 14. **Line money**: `updateLine` → `patchDraftLine(…, { allowNegative: isCO })`; a CO credit line renders negative; quantities ≤ 0 coerce to 1 (`estimateDraftLines`).
 15. **An empty estimate draft hydrates to the stub line; an empty CO draft to no lines**, so Impact on cost opens on the guided prompt. With options, `lines` is the recommended option's.
 16. **`lines` is the viewed option's lines** while options exist; a switch folds them into the option being left first. A CO never carries options. The payload mirrors the ★ option into the legacy fields.
-17. **Pipeline buckets**: Declined has its own bucket, drawn only when non-empty; superseded rows are omitted; signed bid-room proposals are skipped; empty drafts collapse behind the sweep button.
+17. **Pipeline buckets**: Declined has its own bucket, drawn only when non-empty; superseded rows are omitted; signed bid-room proposals are skipped; empty drafts that are on no bid and no job collapse behind the sweep button (`isEmptyEstimateDraftDebris`), and an empty one on a bid or a job is a row of the lane.
 18. **One `listSearch` serves both list tabs** through two inputs.
 19. **The list caps at 200 rows**, newest first, and the Ledger's filters and totals — *All time* included — are computed over those 200.
 20. **`customers` is loaded whole and unpaginated**; `filterActiveCustomersForPicker` keeps an archived-but-selected customer visible.

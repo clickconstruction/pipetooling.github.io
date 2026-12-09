@@ -1236,7 +1236,11 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
           forAddress={isDraft ? forAddress : (row.for_address ?? '')}
           finalCopyUrl={isDraft ? customerAttachmentUrl : (row.customer_attachment_url ?? '')}
           onAddFinalCopy={isDraft ? goToFinalCopyBox : undefined}
-          onChanged={() => void load({ refresh: true })}
+          onChanged={() => {
+            // Putting it on a bid or a job is a person's act on the row, so it counts as a save: leaving keeps the draft.
+            committedDraftRowIdRef.current = row.id
+            void load({ refresh: true })
+          }}
           onOpenCreateJob={openCreateJobModal}
         />
       ) : null}
