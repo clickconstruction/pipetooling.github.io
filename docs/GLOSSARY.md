@@ -3904,6 +3904,9 @@ The author's name is not part of the wording: a **copy** is signed by whoever pr
 ### Bid / Bid Board
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
+Its **Health** section, at the foot, is the estimating record: the stat cards, the weekly bars, the field of won rates and one **People** card per person (`BidBoardEstimatingPulseSection.tsx`, `estimatingPulse.ts`).
+**A person's breakdown** (v2.9575, punch list #509) is the window a People card's **Breakdown** press opens: the card's figures each with its rule, and the bids behind them in four groups (`BidBoardPersonBreakdownModal.tsx`, `pulsePersonBreakdown.ts`, `pulseBreakdownWords.ts`).
+Its address is `person=<id>` beside `tab=bid-board`.
 
 **Database**: `bids` table
 
@@ -4114,13 +4117,15 @@ Created via **New change order** on `/estimates`, or from **Bids → Change Orde
 Since v2.9554 a change order names its job in **`estimates.contract_job_id`**, filled by the trigger `estimates_fill_contract_job`: the job it is on, else the job the field wizard wrote it for, else the bid's job when the bid has exactly one.
 Since v2.9561 a job holds any number of change orders and still one estimate (the unique index `estimates_job_one_estimate` leaves change orders out), and a combine of two jobs carries the source job's change orders to the job that is kept.
 Since v2.9544 (punch list #491) **Bids → Change Order** lists the bid's change orders above the form: the sum (**Contract**, **Signed change orders**, **Now**, **Waiting on the customer**), then the rows under **Needs you**, **Waiting on the customer** and **Done**.
-Each row carries its number on the contract (**CO N**, in the order written), a **path** of five steps (written, sent, signed, on the job, billed) and one next press, which is **Finish and send**, **Remind**, **Put on job**, **Write it again** or **Keep writing**.
+Each row carries its number on the contract (**CO N**, in the order written), a **path** of five steps (written, sent, signed, on the job, billed) and one next press, which is **Finish and send**, **Remind**, **Put on job**, **Bill it**, the door to its bill, **Write it again** or **Keep writing**.
 On the path green is done, amber is our move, blue is the customer's and red is stopped.
 A press on the path opens the **status window**, the steps with their days and people.
 The kernel is `contractChangeOrders.ts` under `src/lib/changeOrders/` and the card is `ContractChangeOrdersCard.tsx`.
 Since v2.9551 the job window's Bill tab draws the same card as **Change orders on this job** under Specific Work, and above it the job's **money line**: **Contract** (the job total less the change orders on the job), **Change orders on the job**, **Now** (the job total), then *Signed, not on the job* in amber and *Waiting on the customer*.
 A job's rows are read three ways until the typed job column lands, `job_ledger_id`, the job's bid and the wizard's marker in `estimates.field_write_up`, by `jobChangeOrders.ts` and `JobChangeOrders.tsx`.
-The path stops at *On the job*: until a Specific Work line remembers its change order the app cannot tell whether a bill carries it.
+Since v2.9557 a change order on a job reads where its money stands, from the Specific Work lines that remember it (`jobs_ledger_fixtures.source_estimate_id`, v2.9555) and the bill each line is on: *not billed yet*, part on a bill, on a draft nobody sent, or **Billed** on bill N (`changeOrderBilling.ts`).
+One that is on the job and not on a sent bill sits under **Needs you** with **Bill it**, which opens the job's Bill tab with its open lines ticked.
+A change order put on a job before the lines remembered stops at *On the job*, and the app claims nothing about a bill.
 **Create draft** keeps the person on the bid, and the form waits behind **+ New change order** on a bid that has a change order.
 Since v2.9546 a change order's page in Estimates draws a **This contract** strip under its title (`ChangeOrderContractStrip`): the bid, the job and the site as doors, the same sum as the list on Bids, and one chip for each change order on the contract (**CO N · this one** on the page's own).
 The strip offers **Copy & open Google Doc** on a draft, a sent and a signed change order, and on a draft **Add the final copy's link**, which leads to the attached-document box.
@@ -4133,6 +4138,7 @@ The rows of every contract on the site sit under **Needs you**, **Waiting on the
 A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
 The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
 A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
+Since v2.9579 a row on a job says there where its money stands (`readSiteChangeOrderBilling`), one with a line on no bill sits under **Needs you** with **Bill it**, and the amber line reads **Signed, not billed yet** while a row says so.
 Since v2.9556 (punch list #491, PR 6) the **GC desk's change orders** on a job join that list as a group named **From the GC desk**, in the Development page's Change orders look and window.
 Since v2.9569 (PR 6b) the same group shows on the job window's Bill tab, under **Change orders on this job**, in a frame of its own (`JobGcDeskChangeOrders`).
 A row there is read only, with a *GC desk* chip, where it stands, its days and the door **GC desk ›**, and it adds to no sum, tile, tag or History line.

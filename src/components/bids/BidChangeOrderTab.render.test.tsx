@@ -16,9 +16,11 @@ import { renderWithProviders } from '../../test/renderSmokeMocks'
 import type { ContractChangeOrderRow } from '../../lib/changeOrders/contractChangeOrders'
 import { BidChangeOrderTab } from './BidChangeOrderTab'
 
-const { loadBidChangeOrders, loadBidJobs, putChangeOrderOnJob } = vi.hoisted(() => ({ loadBidChangeOrders: vi.fn(), loadBidJobs: vi.fn(), putChangeOrderOnJob: vi.fn() }))
+const { loadBidChangeOrders, loadBidJobs, putChangeOrderOnJob, loadChangeOrderBilling, openJobOnBill } = vi.hoisted(() => ({ loadBidChangeOrders: vi.fn(), loadBidJobs: vi.fn(), putChangeOrderOnJob: vi.fn(), loadChangeOrderBilling: vi.fn(), openJobOnBill: vi.fn() }))
 vi.mock('../../lib/bidDocuments/changeOrderContractIo', () => ({ loadBidChangeOrders }))
 vi.mock('../../lib/changeOrders/changeOrderOnJobIo', () => ({ loadBidJobs, putChangeOrderOnJob }))
+vi.mock('../../lib/changeOrders/changeOrderBillingIo', async (orig) => ({ ...(await orig<typeof import('../../lib/changeOrders/changeOrderBillingIo')>()), loadChangeOrderBilling }))
+vi.mock('../../hooks/useOpenJobOnBill', () => ({ useOpenJobOnBill: () => openJobOnBill }))
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -106,6 +108,9 @@ describe('BidChangeOrderTab', () => {
     loadBidJobs.mockResolvedValue([])
     putChangeOrderOnJob.mockReset()
     putChangeOrderOnJob.mockResolvedValue(undefined)
+    loadChangeOrderBilling.mockReset()
+    loadChangeOrderBilling.mockResolvedValue({})
+    openJobOnBill.mockReset()
   })
   afterEach(() => {
     cleanup()
@@ -297,6 +302,31 @@ describe('BidChangeOrderTab', () => {
     expect(await screen.findByText(/estimate is already linked to a job/)).toBeTruthy()
     expect(loadBidChangeOrders).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(within(list).getByRole('button', { name: 'Put on job' })).toBeTruthy())
+  })
+
+  it('Bill it opens the job on its Bill tab with the change order’s open lines ticked, and reads the list again after', async () => {
+    loadBidChangeOrders.mockResolvedValue([{ ...SIGNED_ROW, job_ledger_id: 'job-1' }])
+    loadChangeOrderBilling.mockResolvedValue({ 'co-3': { kind: 'open', lineCount: 1, openLineIds: ['line-9'] } })
+    renderTab()
+    const list = await screen.findByTestId('co-list')
+    // The lines of the change orders that are on a job are the ones read.
+    expect(loadChangeOrderBilling).toHaveBeenCalledWith(['co-3'])
+    expect(list.textContent).toContain('Needs you')
+    expect(list.textContent).toContain('not billed yet')
+    fireEvent.click(within(list).getByRole('button', { name: 'Bill it' }))
+    expect(openJobOnBill).toHaveBeenCalledTimes(1)
+    expect(openJobOnBill.mock.calls[0]?.slice(0, 2)).toEqual(['job-1', ['line-9']])
+    ;(openJobOnBill.mock.calls[0]?.[2] as () => void)()
+    await waitFor(() => expect(loadBidChangeOrders).toHaveBeenCalledTimes(2))
+  })
+
+  it('a change order on the job says nothing about a bill when its lines could not be read', async () => {
+    loadBidChangeOrders.mockResolvedValue([{ ...SIGNED_ROW, job_ledger_id: 'job-1' }])
+    loadChangeOrderBilling.mockResolvedValue(null)
+    renderTab()
+    const list = await screen.findByTestId('co-list')
+    expect(list.textContent).not.toContain('Needs you')
+    expect(within(list).queryByRole('button', { name: 'Bill it' })).toBeNull()
   })
 
   it('a failed read leaves the form open and says why', async () => {

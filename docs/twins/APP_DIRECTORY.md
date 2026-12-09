@@ -125,7 +125,7 @@ Help guides open at `/help?g=<slug>`, and `/help/<slug>` typed or pasted opens t
 - Turn a training course on, say which roles must take it or open it to everyone, how long a pass is good for, see where everyone stands, preview the course and clear a retake day → `/settings?tab=settings-training` (Training: the owner or a dev since v2.6762; guide `take-a-training-course`)
 - Where the company stands this week, the narrowest step, what to do now and the Weekly email switch → `/bridge` (the owner or a dev since v2.6763; a dev opens the app here, v2.5879)
 - Our place among the plumbers of the five cities, by plumbing permits or by commercial jobs → `/scoreboard` (the owner or a dev; guide `see-our-place-among-the-plumbers`)
-- What we made on one general contractor's work, the margin first and every job on a second sheet, ready to print → `/customers/:id/margin-report` (the owner or a dev, from **Margin report** at the top of the company's page; guide `print-a-gcs-margin-report`)
+- What we made on one general contractor's work, the margin first and every job on a second sheet, ready to print → `/customers/:id/margin-report` (the owner or a dev, from **Margin report** at the top of the company's page, on a builder's row in Bids → By builder and in a GC's opened row in GC Review; guide `print-a-gcs-margin-report`)
 - The company's chain from Prospects to Paid as one chart, what waits on a robot and what waits on a person at each step → `/console` (the owner or a dev; guide `read-the-console`)
 - How-do-I articles → `/help` (search) or `/help?g=<slug>`
 - The public trade rule behind a count or check (hanger spacing, fill limit, drop, mount height) → `https://counttooling.com/rules/` — `https://counttooling.com/rules/rules.json` for software; derive from it and stamp `ruleId` (see the CountTooling bid guide)
@@ -518,6 +518,15 @@ open door once, which counts the open, then forwards to the file. A file in the 
 viewer, and a Team only file streams through the function. A link that was cut off or has ended says **This link was
 turned off.**, and an unknown or too-big link says so in plain words. A teammate signed in on the browser, or the
 office's `?preview=1`, is stamped and not counted. The office makes the link when a file goes on a message.
+Roles: public.
+
+### /ph/:link — A few of a job's photos, sent as one link (public)
+What a link to a job's photos opens (`PhotoSharePage.tsx`, punch list #501), with no sign-in: it asks `photo-share`'s
+open door once, which counts the open, then draws those photos with their own words and a **Save** press each. The
+page carries the job's name, the day the link was made and the day it closes, and never the address or who took a
+photo. A link that was turned off or has ended says **This link was turned off.**, and an unknown link says so in
+plain words. A teammate signed in on the browser, or the office's `?preview=1`, is not counted. A person on the job
+makes the link from the Job photos window.
 Roles: public.
 
 ### /rate — The customer's review (public)

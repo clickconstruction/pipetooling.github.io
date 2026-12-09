@@ -191,6 +191,7 @@ export const ON_DEMAND_PAGES: ReadonlyArray<string> = [
   'src/pages/BuilderLink.tsx',
   'src/pages/ReceiptLink.tsx',
   'src/pages/FileLinkPage.tsx',
+  'src/pages/PhotoSharePage.tsx',
 ]
 
 /**

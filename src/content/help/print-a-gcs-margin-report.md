@@ -11,6 +11,8 @@ The **Margin report** says what we made on one general contractor's work. Its fi
 
 Open **Customers** and press the company. At the top of its page press {{button:outline|Margin report}}. The report opens by itself, ready to print.
 
+The same press is on a builder's row in **Bids**, under **By builder**. It is also in a GC's opened row in **GC Review**.
+
 ## The bar at the top
 
 The bar holds three values you can change. It does not print.

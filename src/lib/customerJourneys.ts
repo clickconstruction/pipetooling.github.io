@@ -328,6 +328,16 @@ export function customerJourneys(): Journey[] {
           render: { kind: 'text', text: 'text-rating' },
         },
         {
+          id: 'job-photo-link',
+          label: 'A link to a few of the job’s photos',
+          sublabel: 'Job photos → Share a link to 2 photos, sent by a text or an email',
+          when: 'Each time someone on the job shares a link to photos',
+          customerCan: 'Open the link with no sign-in, see those photos with their words, and save each one. A link we turned off says so.',
+          guide: 'add-a-photo-to-a-job',
+          reflects: ['The job’s name and each photo’s own words, never the address or who took it', 'Whether the link was turned off, or it ended after 30 days'],
+          render: { kind: 'external', note: 'The link opens the shared photos themselves, so there is no sample to show. A link turned off reads “This link was turned off.”' },
+        },
+        {
           id: 'rating-ask',
           label: 'Review ask',
           sublabel: 'the {rate} link a quick reply carries, after the work',

@@ -30,6 +30,13 @@ vi.mock('../hooks/useSiteTrips', () => ({
   useSiteTrips: () => ({ records: null, failure: null, miles: null, sitePoint: null, sitePointKnown: true, shows: false, deleted: [], deletedKnown: true, deletedFailed: false, roster: [], punches: [], punchesFailed: false, dismissals: [], names: new Map(), askRoster: () => {}, reload: () => {}, save: async () => {}, remove: async () => {}, split: async () => null, join: async () => null, dismiss: async () => [], undismiss: async () => {} }),
 }))
 
+const billOpens: Array<{ jobId: string; lineIds: string[] }> = []
+vi.mock('../hooks/useOpenJobOnBill', () => ({
+  useOpenJobOnBill: () => (jobId: string, lineIds: ReadonlyArray<string>) => {
+    billOpens.push({ jobId, lineIds: [...lineIds] })
+  },
+}))
+
 const served: { data: DevelopmentPageData | null } = { data: null }
 vi.mock('../lib/developments/fetchDevelopmentPage', () => ({
   readHistoryBody: async () => '',
@@ -197,5 +204,30 @@ describe('DevelopmentPage: the change orders on a site', () => {
     expect(document.getElementById('development-change-orders')?.textContent).toContain('1 on the GC desk')
     fireEvent.click(within(card).getByRole('button', { name: 'Change order 2 on the GC desk' }))
     expect(navigated).toEqual(['/gc?focus=p-zz'])
+  })
+
+  it('opens the job on its Bill tab from Bill it, the lines on no bill ticked, and from the bill’s door (PR 8)', async () => {
+    authState.current = { role: 'dev' }
+    billOpens.length = 0
+    const onJob = changeOrder({ id: 'co-on-job', estimate_number: 330, status: 'customer_accepted', total_cents: 215000, sent_at: '2026-11-11T16:00:00Z', acceptor_consented_at: '2026-11-26T15:00:00Z', job_ledger_id: 'j1', change_order_fields: { description_of_change: 'Add a floor drain' } })
+    const billed = changeOrder({ id: 'co-billed', estimate_number: 331, status: 'customer_accepted', total_cents: 90000, sent_at: '2026-11-12T16:00:00Z', acceptor_consented_at: '2026-11-27T15:00:00Z', job_ledger_id: 'j1', change_order_fields: { description_of_change: 'Move the cleanout' } })
+    served.data = data([onJob, billed], {
+      changeOrderBilling: {
+        'co-on-job': { kind: 'open', lineCount: 2, openLineIds: ['l1', 'l2'] },
+        'co-billed': { kind: 'billed', lineCount: 1, bills: [{ id: 'inv-2', name: 'bill 2', draft: false, paid: false }], paid: false },
+      },
+    })
+    renderWithProviders(<DevelopmentPage />)
+    await settle()
+    const card = await screen.findByTestId('development-change-orders')
+    expect(within(card).getByTestId('co-site-sum').textContent).toContain('Signed, not billed yet (1)')
+    fireEvent.click(within(within(card).getByTestId('co-row-co-on-job')).getByRole('button', { name: 'Bill it' }))
+    // A billed one is done, and Done is folded.
+    fireEvent.click(within(card).getByRole('button', { name: /Done/ }))
+    fireEvent.click(within(within(card).getByTestId('co-row-co-billed')).getByRole('button', { name: 'Open bill 2' }))
+    expect(billOpens).toEqual([
+      { jobId: 'j1', lineIds: ['l1', 'l2'] },
+      { jobId: 'j1', lineIds: [] },
+    ])
   })
 })
