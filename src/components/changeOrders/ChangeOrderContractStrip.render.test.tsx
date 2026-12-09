@@ -73,6 +73,20 @@ describe('ChangeOrderContractStrip', () => {
     expect(sum).toContain('Waiting on the customer (1)+$11,875.00')
   })
 
+  it('rules the sum over the amounts alone, so it never reads as one more line between the panel’s sections', () => {
+    renderStrip()
+    const ruled = screen.getByTestId('co-list-sum').querySelectorAll<HTMLElement>('[data-sum-rule="amounts"]')
+    expect(ruled).toHaveLength(1)
+    const amount = ruled[0]!
+    expect(amount.textContent).toBe('$190,740.00')
+    expect(amount.style.borderTop).toBe('2px solid var(--text-muted)')
+    // The word beside it keeps the same room and draws no rule.
+    const label = amount.previousElementSibling as HTMLElement
+    expect(label.textContent).toBe('Now')
+    expect(label.style.borderTop).toBe('2px solid transparent')
+    expect(label.style.paddingTop).toBe(amount.style.paddingTop)
+  })
+
   it('draws a chip for each change order: the others open their pages, this one does not', () => {
     renderStrip()
     const chips = within(screen.getByTestId('co-contract-chips'))

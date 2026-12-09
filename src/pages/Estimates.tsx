@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { defaultEstimateTitle, shouldReplaceTitleOnCustomerChange } from '../lib/estimates/estimateTitle'
 import { pickBidRoomForChangeOrder } from '../lib/estimates/changeOrderRoomPick'
+import { estimateNumberWords } from '../lib/estimateNumberWords'
 import { estDangerOutlineButton, estInputBase, estInputBlock, estSecondaryButton, estSendButton, estSmallSecondaryButton } from '../components/estimates/estimatesPageStyles'
 import { EstimateChangeOrderChip, EstimateLegacyChangeOrderTitleChip } from '../components/estimates/EstimateKindChips'
 import { estimateStatusLabel as statusLabel } from '../lib/estimates/estimateListRows'
@@ -1187,7 +1188,7 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
                   lineHeight: 1.25,
                 }}
               >
-                # {row.estimate_number}
+                {estimateNumberWords(row.estimate_number)}
                 {isChangeOrderDocKind(row.doc_kind) ? (
                   <>
                     {' '}
@@ -1203,7 +1204,7 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
           ) : (
             <h1 style={{ margin: 0 }}>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 600 }}>
-                # {row.estimate_number}
+                {estimateNumberWords(row.estimate_number)}
               </span>{' '}
               {isChangeOrderDocKind(row.doc_kind) ? (
                 <>
