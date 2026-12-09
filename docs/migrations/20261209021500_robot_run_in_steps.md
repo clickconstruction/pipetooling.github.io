@@ -2,7 +2,7 @@
 
 A robot's run in steps (punch list #468, `to-dos/robots-bid-alongside/README.md`, step 4). A run was one stretch from its claim to its seal. On a bid set *Beside me* the estimator checks the robot's fixtures, and nothing she answered reached the robot: it had already measured and priced every fixture it found, the ones she set aside too. Under this migration the run stops after its fixtures, waits for her check for a set time, and goes on from her check or from its own step.
 
-**Not applied yet.** It is pushed with `bash scripts/db-push.sh` after its PR merges, and this line is amended with the read-back.
+**Applied 2026-12-09 between 18:44 and 18:45 UTC**, by `bash scripts/db-push.sh` after #11150 merged at 18:43 UTC. The push carried this one migration alone. Read back: the drift check counts 1,584 files and 1,584 ledger rows, fully applied, and the types regenerated from the linked project name the three doors, `robot_check_wait()` and the four columns. `twin-mcp` 1.13.0 was deployed at 18:46 UTC and `twin-setup` at 18:47 UTC, and `check:edge-drift` then read every function current.
 
 ## What it changes
 

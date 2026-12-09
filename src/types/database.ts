@@ -46719,6 +46719,8 @@ export type Database = {
           created_at: string
           delta_pct: number | null
           fixtures_score: Json | null
+          fixtures_sealed_at: string | null
+          fixtures_wait_until: string | null
           id: string
           locked_at: string | null
           locked_total: number | null
@@ -46731,6 +46733,8 @@ export type Database = {
           teacher_name: string | null
           teacher_user_id: string | null
           twin_user_id: string
+          went_on_at: string | null
+          went_on_kind: string | null
         }
         ComputedFields: never
         Insert: {
@@ -46740,6 +46744,8 @@ export type Database = {
           created_at?: string
           delta_pct?: number | null
           fixtures_score?: Json | null
+          fixtures_sealed_at?: string | null
+          fixtures_wait_until?: string | null
           id?: string
           locked_at?: string | null
           locked_total?: number | null
@@ -46752,6 +46758,8 @@ export type Database = {
           teacher_name?: string | null
           teacher_user_id?: string | null
           twin_user_id: string
+          went_on_at?: string | null
+          went_on_kind?: string | null
         }
         Update: {
           assist_kind?: string | null
@@ -46760,6 +46768,8 @@ export type Database = {
           created_at?: string
           delta_pct?: number | null
           fixtures_score?: Json | null
+          fixtures_sealed_at?: string | null
+          fixtures_wait_until?: string | null
           id?: string
           locked_at?: string | null
           locked_total?: number | null
@@ -46772,6 +46782,8 @@ export type Database = {
           teacher_name?: string | null
           teacher_user_id?: string | null
           twin_user_id?: string
+          went_on_at?: string | null
+          went_on_kind?: string | null
         }
         Relationships: [
           {
@@ -56900,6 +56912,7 @@ export type Database = {
           twin_user_id: string
         }[]
       }
+      robot_check_wait: { Args: Record<PropertyKey, never>; Returns: string }
       robot_fixture_gate: {
         Args: { p_bid_id: string; p_door: string }
         Returns: undefined
@@ -56949,6 +56962,8 @@ export type Database = {
         Args: { p_bid_id: string; p_map: Json; p_target_bid_version_id: string }
         Returns: number
       }
+      robot_fixtures_go_on: { Args: { p_shell_bid_id: string }; Returns: Json }
+      robot_fixtures_stop: { Args: { p_shell_bid_id: string }; Returns: Json }
       robot_progress: {
         Args: { p_bid_ids: string[] }
         Returns: {
@@ -56961,6 +56976,7 @@ export type Database = {
           fixtures_set_aside: number
           fixtures_sure: number
           fixtures_taken: number
+          fixtures_wait_until: string
           heartbeat_at: string
           heartbeat_is_round: boolean
           heartbeat_progress: Json
@@ -56978,12 +56994,15 @@ export type Database = {
           scored_at: string
           shell_bid_id: string
           shell_bid_number: string
+          went_on_at: string
+          went_on_kind: string
         }[]
       }
       robot_rounds_stop: {
         Args: { p_credential_id: string; p_stop: boolean }
         Returns: Json
       }
+      robot_run_hold: { Args: { p_shell_bid_id: string }; Returns: string }
       robot_run_signals: {
         Args: { p_bid_id: string }
         Returns: {
