@@ -6,7 +6,10 @@ import {
   pricedMarginPartialWords,
   pricedMarginPct,
   pricedMarginPctWords,
+  PRICED_MARGIN_PUT_BACK_WINDOW_MS,
   pricedMarginStampDiffers,
+  pricedMarginStampKey,
+  putBackStillLanding,
   pricedMarginStampInput,
   pricedMarginStampOnScreen,
   pricedVsDirectWords,
@@ -47,6 +50,29 @@ describe('mayStampPricedMargin (v2.5043)', () => {
     expect(mayStampPricedMargin({ ...ok, viewingPricingId: null, customerFacingPricingId: null })).toBe(false)
     expect(mayStampPricedMargin({ ...ok, bidVersion: { customer_id: 'gc-2' } })).toBe(false)
     expect(mayStampPricedMargin({ ...ok, bidVersion: { is_alternate: true } })).toBe(false)
+  })
+})
+
+describe('a put back from History landing (finding 1069)', () => {
+  const input = { revenueUsd: 48_700, costUsd: 33_400, uncostedUsd: 0, rateSet: true, difficultyUsd: 0 }
+  it('is still landing for the window after it is heard, and never with none heard', () => {
+    expect(putBackStillLanding(1_000, 1_000)).toBe(true)
+    expect(putBackStillLanding(1_000, 1_000 + PRICED_MARGIN_PUT_BACK_WINDOW_MS)).toBe(true)
+    expect(putBackStillLanding(1_000, 1_001 + PRICED_MARGIN_PUT_BACK_WINDOW_MS)).toBe(false)
+    expect(putBackStillLanding(null, 1_000)).toBe(false)
+    // A clock that went back is not a put back still landing.
+    expect(putBackStillLanding(2_000, 1_000)).toBe(false)
+  })
+  it('the stamp key moves with every number the stamp keeps, and is empty with no numbers', () => {
+    const key = pricedMarginStampKey(input, null)
+    expect(pricedMarginStampKey({ ...input }, null)).toBe(key)
+    expect(pricedMarginStampKey({ ...input, revenueUsd: 48_705 }, null)).not.toBe(key)
+    expect(pricedMarginStampKey({ ...input, costUsd: 33_399.99 }, null)).not.toBe(key)
+    expect(pricedMarginStampKey({ ...input, uncostedUsd: 5 }, null)).not.toBe(key)
+    expect(pricedMarginStampKey({ ...input, rateSet: false }, null)).not.toBe(key)
+    expect(pricedMarginStampKey({ ...input, difficultyUsd: 40 }, null)).not.toBe(key)
+    expect(pricedMarginStampKey(input, 'v2')).not.toBe(key)
+    expect(pricedMarginStampKey(null, null)).toBe('')
   })
 })
 
