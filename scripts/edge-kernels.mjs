@@ -65,6 +65,7 @@ export const IMPORTERS = [
   'notify-dispatch-request',
   'notify-estimator-request',
   'notify-help-feedback',
+  'notify-job-change',
   'notify-lien-approval',
   'notify-note-tag',
   'notify-team-lead-clock',

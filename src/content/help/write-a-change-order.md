@@ -106,6 +106,8 @@ Applying is one-time: once a change order is linked to a job, the button becomes
 
 A job can hold more than one change order. A job that was made from an estimate takes them too.
 
+Putting a change order on a job tells the people on that job. Your notice then reads how many were told, such as *Told 3 on the job*. The people on the job are told once. People who heard when the customer signed are not told again. The job's Bill tab says who has seen it. See [the change orders on a job](#the-change-orders-on-a-job).
+
 ## Billing it
 
 A change order on a job is not money yet. Its lines still have to go on a bill.

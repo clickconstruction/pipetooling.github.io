@@ -6,6 +6,8 @@ import { putOnJobPayload } from './changeOrderOnJob'
 import { PUT_ON_BID_LIST, PUT_ON_BID_READ_WITH_NUMBER, putOnBidAsk, putOnBidRows } from './putOnBidSearch'
 import type { LedgerPrefixMap } from '../ledgerDisplayPrefixes'
 import type { ContractStripJob } from './changeOrderContractStrip'
+import type { JobTold } from '../jobChanges/tellJob'
+import { tellJobOfChange } from '../jobChanges/tellJobIo'
 
 const JOB_COLUMNS = 'id, hcp_number, click_number, job_name, service_type_id, development_id'
 
@@ -17,15 +19,19 @@ export async function loadBidJobs(bidId: string): Promise<ContractStripJob[]> {
 
 /**
  * Put a signed change order on a job (punch list #491, PR 3): its lines join the job's Specific Work and its
- * net moves the job price, through the same database function the Apply to job window calls.
+ * net moves the job price, through the same database function the Apply to job window calls. Then the job's people
+ * are told (punch list #494): a change order names no job when the customer signs, so this is the first instant the
+ * app knows whose work changed. Answers who was told, or null when the tell did not answer: the paper is on the job
+ * either way.
  */
-export async function putChangeOrderOnJob(input: { estimate: { id: string; line_items_snapshot?: unknown; total_cents: number | null }; jobId: string }): Promise<void> {
+export async function putChangeOrderOnJob(input: { estimate: { id: string; line_items_snapshot?: unknown; total_cents: number | null }; jobId: string }): Promise<JobTold | null> {
   const { fixtures } = putOnJobPayload(input.estimate)
   const jobId = await withSupabaseRetry(
     async () => await supabase.rpc('apply_estimate_to_job', { p_estimate_id: input.estimate.id, p_job_ledger_id: input.jobId, p_fixtures: fixtures as unknown as Json }),
     'put the change order on the job',
   )
   if (!jobId) throw new Error('The job did not take the change order.')
+  return tellJobOfChange(supabase, { kind: 'change_order_signed', id: input.estimate.id })
 }
 
 /** A bid as the *Put it on a bid* search lists it. */

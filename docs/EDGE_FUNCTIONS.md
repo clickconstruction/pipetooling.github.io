@@ -207,6 +207,7 @@ when_to_read:
    - [notify-dispatch-request](#notify-dispatch-request)
    - [notify-estimator-request](#notify-estimator-request)
    - [notify-bid-mark](#notify-bid-mark)
+   - [notify-job-change](#notify-job-change)
    - [notify-note-tag](#notify-note-tag)
    - [notify-lien-approval](#notify-lien-approval)
    - [mail-send-docsmit](#mail-send-docsmit)
@@ -4509,6 +4510,45 @@ The caller sends no text: the function writes the title (*Wendi marked a bid for
 
 **Deploy**: `supabase functions deploy notify-bid-mark` after the `20261001170000_bid_mark_requests.sql` push (it reads `bid_mark_requests`).
 
+
+### notify-job-change
+
+**Purpose** (v2.9622, punch list #494): a press of our own that changes a job tells the job's people. The client calls it after the press is kept, with the kind of change and the record's id. The function reads the record with the service role and writes the words itself ([`_shared/jobChangeDoor.ts`](../supabase/functions/_shared/jobChangeDoor.ts) over `notifyJobChange` in [`_shared/jobChangeNotify.ts`](../supabase/functions/_shared/jobChangeNotify.ts)), so a caller can never push a crew words of their own.
+
+The first kind is `change_order_signed`: a signed change order the office just put on a job (**Put on job**, **Apply to job**, **Add to an existing job**, all `apply_estimate_to_job` or the link of `estimates.job_ledger_id`). A change order names no job when the customer signs, so `accept-estimate` tells the people only when the paper's bid has exactly one job. For any other paper this is the first instant the app knows whose work changed.
+
+**Endpoint**: `POST /functions/v1/notify-job-change`
+
+**Required Role**: for `change_order_signed`, the office and the estimators (dev, master_technician, assistant, controller, estimator); anyone else gets 403. An archived caller is refused (`refuseArchivedCaller`).
+
+**Required Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (with no VAPID keys nobody is pushed, and each person still keeps their receipt as `no_device`).
+
+**Verify JWT**: `false` at the gateway (`config.toml`); the function checks the bearer with `getUser` and the caller's role with the service role.
+
+#### Request body
+
+```json
+{ "kind": "change_order_signed", "id": "<estimates.id>" }
+```
+
+The caller sends no text. An unknown kind and an id that is not a uuid answer 400.
+
+#### What it does for `change_order_signed`
+
+1. Reads the `estimates` row. A row that is not a change order answers 404, and one the customer has not signed (`status` other than `customer_accepted`) answers 409.
+2. A signed paper on no job tells nobody: `told: 0` with `why`.
+3. **Once for a job.** When `job_change_receipts` already holds a row of this change for this job, the job's people were told at the signature: `already: true`, nobody is told again.
+4. Otherwise `notifyJobChange` tells the job's team and whoever is on its schedule this week, less the caller (`madeBy`), each through their **Push me** hours, and keeps a receipt for each person the change is for. See [accept-estimate](#accept-estimate) for the sender's rules.
+
+#### Response
+
+```json
+{ "success": true, "told": 3, "pushed": 2, "held": 1, "already": false }
+```
+
+`told` is the receipts kept, `pushed` the people a device took the push for now, `held` the people held for their hours. Counts only, never a name. The client reads a failed or slow call as nobody told and never fails the press (`src/lib/jobChanges/tellJobIo.ts`).
+
+**Deploy**: `bash scripts/deploy-functions.sh notify-job-change`. It is in `IMPORTERS` (`scripts/edge-kernels.mjs`): it reads the mirrored `lib/jobChanges/` through the sender. A client that calls it before the deploy gets a 404 and reads it as nobody told.
 
 ### notify-note-tag
 

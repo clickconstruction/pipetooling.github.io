@@ -8,6 +8,7 @@ import { BILLING_UNKNOWN, billItLineIds, billingDetailWords, openBillLabel } fro
 import { bidDoorWords, contractDoors, contractNoPrice, jobDoorWords, lineOnContract, siblingChips } from '../../lib/changeOrders/changeOrderContractStrip'
 import { canPutOnBid, putOnBidConfirmWords, putOnBidHeldWords, putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
 import { putChangeOrderOnBid, putChangeOrderOnJob, searchBidsToPutOn, type BidPick } from '../../lib/changeOrders/changeOrderOnJobIo'
+import { withToldWords } from '../../lib/jobChanges/tellJob'
 import { changeOrderGoogleDocCopyUrl, savedChangeOrderDoc } from '../../lib/changeOrders/changeOrderGoogleDoc'
 import { contractChangeOrders } from '../../lib/changeOrders/contractChangeOrders'
 import { copyRichHtmlToClipboard } from '../../lib/copyRichHtmlToClipboard'
@@ -94,8 +95,8 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
     if (!(await confirmDialog(words))) return
     setBusy(true)
     try {
-      await putChangeOrderOnJob({ estimate: { id: row.id, line_items_snapshot: doc.line_items_snapshot, total_cents: row.total_cents }, jobId: oneJob.id })
-      showToast(putOnJobDoneWords(number, oneJobWords), 'success')
+      const told = await putChangeOrderOnJob({ estimate: { id: row.id, line_items_snapshot: doc.line_items_snapshot, total_cents: row.total_cents }, jobId: oneJob.id })
+      showToast(withToldWords(putOnJobDoneWords(number, oneJobWords), told), 'success')
       onChanged()
     } catch (e) {
       showToast(formatErrorMessage(e, 'The change order did not go on the job'), 'error')
