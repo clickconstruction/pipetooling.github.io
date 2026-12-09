@@ -3100,6 +3100,8 @@ export default function JobFormModal({
             <JobChangeOrdersCard
               read={jobChangeOrdersRead}
               bidId={bidId}
+              jobId={editing.id}
+              role={authRole}
               onBill={billChangeOrder}
               onLeave={(href) => {
                 void (async () => {

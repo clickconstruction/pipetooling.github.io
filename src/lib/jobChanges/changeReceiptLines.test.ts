@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
 import {
   changeLineLabel,
+  changeNeedsCall,
   changesCountWords,
   changeThreadItems,
   changeThreadLines,
   heldChangeLines,
   onThisJobNowParts,
   onThisJobNowWords,
+  readsEveryChangeReceipt,
   receiptsOfChange,
   toldLine,
+  toldLinesByChange,
+  toldPersonWords,
   toldWhen,
   toldWhenWords,
   unseenChangeCount,
@@ -152,6 +156,36 @@ describe('toldLine', () => {
     const line = toldLine([receipt({ id: 'r1', userId: 'di', push: 'papers_owed' })], people, NOW)
     expect(line?.words).toBe('Nobody on this job was told yet.')
     expect(line?.papersOwed.map((p) => p.name)).toEqual(['Di Test'])
+  })
+
+  it('is read by the office and the estimators, who are handed every receipt', () => {
+    expect(['dev', 'master_technician', 'assistant', 'controller', 'estimator'].map(readsEveryChangeReceipt)).toEqual([true, true, true, true, true])
+    expect(['helpers', 'subcontractor', 'primary', 'superintendent', null, undefined].map(readsEveryChangeReceipt)).toEqual([false, false, false, false, false, false])
+  })
+
+  it('says of each name why they may not have seen it', () => {
+    expect(toldPersonWords({ why: '' })).toBe('has not seen it')
+    expect(toldPersonWords({ why: 'held for their hours' })).toBe('has not seen it, held for their hours')
+    expect(toldPersonWords({ why: 'no phone took the push' })).toBe('has not seen it, no phone took the push')
+    expect(toldPersonWords({ why: 'owes the job a paper' })).toBe('not told, owes the job a paper')
+  })
+
+  it('draws a line for each change of one kind, by its id', () => {
+    const all = [
+      receipt({ id: 'r1', userId: 'ann', seenAt: '2026-12-09T20:20:00Z' }),
+      receipt({ id: 'r2', userId: 'cy' }),
+      receipt({ id: 'r3', userId: 'ann', changeId: 'co-2' }),
+      receipt({ id: 'r4', userId: 'ann', changeKind: 'rfi_answered', changeId: 'rfi-1' }),
+    ]
+    const lines = toldLinesByChange(all, 'change_order_signed', people, NOW)
+    expect([...lines.keys()].sort()).toEqual(['co-1', 'co-2'])
+    expect([lines.get('co-1')?.told, lines.get('co-1')?.seen]).toEqual([2, 1])
+    expect(lines.get('co-1')?.notSeen.map((p) => p.call)).toEqual(['Call Cy'])
+    expect(toldLinesByChange(all, 'day_moved', people, NOW).size).toBe(0)
+    // A change someone has not seen still needs a call. One everyone has seen does not, and no line does not.
+    expect(changeNeedsCall(lines.get('co-1'))).toBe(true)
+    expect(changeNeedsCall(toldLine([receipt({ id: 'r9', userId: 'ann', seenAt: '2026-12-09T20:20:00Z' })], people, NOW))).toBe(false)
+    expect(changeNeedsCall(null)).toBe(false)
   })
 
   it('picks the receipts of one change out of many', () => {

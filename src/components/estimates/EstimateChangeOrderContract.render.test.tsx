@@ -216,6 +216,18 @@ describe('EstimateChangeOrderContract', () => {
       expect(onOpenCreateJob).not.toHaveBeenCalled()
     })
 
+    it('says how many on the job were told once it is on the job (punch list #494)', async () => {
+      h.load.mockResolvedValue(SIGNED_READ)
+      h.putOnJob.mockResolvedValueOnce({ told: 3, pushed: 2, held: 1, already: false })
+      const onChanged = vi.fn()
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={SIGNED} onChanged={onChanged} onOpenCreateJob={vi.fn()} />)
+      const band = await screen.findByTestId('co-contract-needs-you')
+      fireEvent.click(within(band).getByRole('button', { name: 'Put on job J2231' }))
+      fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Put on job J2231' }))
+      await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+      expect(screen.getByText('Change order 2 is on J2231. Told 3 on the job.')).toBeTruthy()
+    })
+
     it('opens the page’s Create job window when the bid has no one job to pick', async () => {
       h.load.mockResolvedValue({ ...SIGNED_READ, jobs: [], bidJobs: [] })
       const onOpenCreateJob = vi.fn()

@@ -2379,6 +2379,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "notify-dispatch-request",
   "notify-estimator-request",
   "notify-help-feedback",
+  "notify-job-change",
   "notify-lien-approval",
   "notify-note-tag",
   "notify-team-lead-clock",
