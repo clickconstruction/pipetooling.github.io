@@ -48,4 +48,5 @@ The change leaves the top of the window. It stays in the job's notes as a line m
 
 - You were not on the job's team or its schedule that week.
 - You still owe the job a paper. Sign it and the change shows.
+- The bid behind the change order has more than one job. The app cannot tell which job changed.
 - The change order was signed before the app kept changes.

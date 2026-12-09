@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { changeOrderSignedFacts, notifyChangeOrderSigned, notifyJobChange } from '../../../supabase/functions/_shared/jobChangeNotify'
+import { changeOrderSignedFacts, notifyChangeOrderSigned, notifyJobChange, theBidsOneJob } from '../../../supabase/functions/_shared/jobChangeNotify'
 import { heldKind } from '../messages/whatWaited'
 import { JOB_CHANGE_TEMPLATE } from './changePushWords'
 
@@ -22,6 +22,7 @@ interface Query {
   gte(col: string, v: string): Query
   lte(col: string, v: string): Query
   order(): Query
+  limit(n: number): Query
   maybeSingle(): Promise<{ data: Row | null; error: ReadError }>
   insert(rows: Row[]): Promise<{ error: null }>
   upsert(rows: Row[], opts: { onConflict: string; ignoreDuplicates: boolean }): Promise<{ error: ReadError }>
@@ -29,7 +30,11 @@ interface Query {
 }
 
 const TABLES: Tables = {
-  jobs_ledger: [{ id: JOB, job_name: 'Cedar Hollow Lofts' }],
+  jobs_ledger: [
+    { id: JOB, job_name: 'Cedar Hollow Lofts', bid_id: 'bid-1' },
+    { id: 'job-2', job_name: 'Marsh Street Duplex', bid_id: 'bid-2' },
+    { id: 'job-3', job_name: 'Marsh Street Duplex, unit B', bid_id: 'bid-2' },
+  ],
   jobs_ledger_team_members: [
     { job_id: JOB, user_id: 'u-lee', created_at: '2026-12-01T15:00:00Z' },
     { job_id: JOB, user_id: 'u-noel', created_at: '2026-12-02T15:00:00Z' },
@@ -51,7 +56,11 @@ const TABLES: Tables = {
   estimates: [
     { id: 'co-4', doc_kind: 'change_order', job_ledger_id: JOB, title: 'Add two hose bibs at the east wall', change_order_fields: { impact_on_schedule: '+1 working day' } },
     { id: 'est-1', doc_kind: 'estimate', job_ledger_id: JOB, title: 'Water heater', change_order_fields: null },
-    { id: 'co-5', doc_kind: 'change_order', job_ledger_id: null, title: 'No job yet', change_order_fields: null },
+    { id: 'co-5', doc_kind: 'change_order', job_ledger_id: null, bid_id: null, title: 'No job and no bid', change_order_fields: null },
+    // As every change order is at the instant it is signed: on a bid, and on no job until the office puts it on one.
+    { id: 'co-6', doc_kind: 'change_order', job_ledger_id: null, bid_id: 'bid-1', title: 'Move the cleanout to the north wall', change_order_fields: null },
+    { id: 'co-7', doc_kind: 'change_order', job_ledger_id: null, bid_id: 'bid-2', title: 'A bid with two jobs', change_order_fields: null },
+    { id: 'co-8', doc_kind: 'change_order', job_ledger_id: null, bid_id: 'bid-9', title: 'A bid with no job', change_order_fields: null },
   ],
 }
 
@@ -77,6 +86,10 @@ function fakeAdmin(tables: Tables = TABLES, papersOwedBy: string[] = []) {
       gte: (col, v) => keep((r) => String(r[col]) >= v),
       lte: (col, v) => keep((r) => String(r[col]) <= v),
       order: () => q,
+      limit: (n) => {
+        rows = rows.slice(0, n)
+        return q
+      },
       maybeSingle: async () => ({ data: error ? null : (rows[0] ?? null), error }),
       insert: async (toInsert) => {
         inserted.push({ table, rows: toInsert })
@@ -121,10 +134,26 @@ describe('changeOrderSignedFacts', () => {
     expect(got?.facts).toMatchObject({ what: 'Move the cleanout', scheduleImpact: null })
   })
 
+  it('takes the bid’s one job when the row names none, and the row’s own job first', () => {
+    expect(changeOrderSignedFacts({ id: 'co-6', doc_kind: 'change_order', job_ledger_id: null, title: 'x' }, JOB)?.jobId).toBe(JOB)
+    expect(changeOrderSignedFacts({ id: 'co-4', doc_kind: 'change_order', job_ledger_id: JOB, title: 'x' }, 'job-2')?.jobId).toBe(JOB)
+    expect(changeOrderSignedFacts({ id: 'est-1', doc_kind: 'estimate', job_ledger_id: null, title: 'x' }, JOB)).toBeNull()
+  })
+
   it('is null for an estimate, for a change order on no job and for no row', () => {
     expect(changeOrderSignedFacts({ id: 'est-1', doc_kind: 'estimate', job_ledger_id: JOB, title: 'x' })).toBeNull()
     expect(changeOrderSignedFacts({ id: 'co-5', doc_kind: 'change_order', job_ledger_id: null, title: 'x' })).toBeNull()
     expect(changeOrderSignedFacts(null)).toBeNull()
+  })
+})
+
+describe('theBidsOneJob', () => {
+  it('is the job when the bid has exactly one, and nothing for none or several', () => {
+    expect(theBidsOneJob([JOB])).toBe(JOB)
+    expect(theBidsOneJob([JOB, JOB])).toBe(JOB)
+    expect(theBidsOneJob([])).toBeNull()
+    expect(theBidsOneJob([JOB, 'job-2'])).toBeNull()
+    expect(theBidsOneJob([null, ''])).toBeNull()
   })
 })
 
@@ -144,6 +173,40 @@ describe('notifyChangeOrderSigned', () => {
       ['u-lee', 'job_change_order_signed', 'push'],
       ['u-dana', 'job_change_order_signed', 'push'],
     ])
+  })
+
+  it('tells the people on the bid’s one job of a change order signed before it is on any job', async () => {
+    const { admin, upserted } = fakeAdmin()
+    const { sendTo, sent } = fakeSender()
+    const result = await notifyChangeOrderSigned(admin, 'co-6', sendTo, { now: NOW, log: quiet })
+    expect(result).toMatchObject({ people: ['u-lee', 'u-dana'], sent: ['u-lee', 'u-dana'], devices: 2, receipts: 2 })
+    expect(sent.map((s) => [s.userId, s.payload.title, s.payload.tag])).toEqual([
+      ['u-lee', 'Cedar Hollow Lofts · the work changed', 'job-change-co-6'],
+      ['u-dana', 'Cedar Hollow Lofts · the work changed', 'job-change-co-6'],
+    ])
+    const receipts = upserted.filter((u) => u.table === 'job_change_receipts').flatMap((u) => u.rows)
+    expect(receipts.map((r) => [r.job_id, r.change_id, r.user_id])).toEqual([
+      [JOB, 'co-6', 'u-lee'],
+      [JOB, 'co-6', 'u-dana'],
+    ])
+  })
+
+  it('tells nobody when the bid has several jobs, no job, or the change order names no bid', async () => {
+    const { admin, inserted, upserted } = fakeAdmin()
+    const { sendTo, sent } = fakeSender()
+    expect(await notifyChangeOrderSigned(admin, 'co-7', sendTo, { now: NOW, log: quiet })).toBeNull()
+    expect(await notifyChangeOrderSigned(admin, 'co-8', sendTo, { now: NOW, log: quiet })).toBeNull()
+    expect(await notifyChangeOrderSigned(admin, 'co-5', sendTo, { now: NOW, log: quiet })).toBeNull()
+    expect(sent).toEqual([])
+    expect(inserted).toEqual([])
+    expect(upserted).toEqual([])
+  })
+
+  it('says a failed read of the bid’s jobs and tells nobody, without throwing', async () => {
+    const said: string[] = []
+    const { admin } = fakeAdmin({ ...TABLES, jobs_ledger: { error: { message: 'jobs are down' } } })
+    expect(await notifyChangeOrderSigned(admin, 'co-6', fakeSender().sendTo, { now: NOW, log: (m) => said.push(m) })).toBeNull()
+    expect(said.join(' ')).toContain('jobs are down')
   })
 
   it('tells nobody of an estimate, or of a change order on no job', async () => {
