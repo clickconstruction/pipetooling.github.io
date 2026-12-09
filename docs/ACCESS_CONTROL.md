@@ -708,6 +708,7 @@ Anyone with the link opens it through the `photo-share` function, which reads wi
 `anon` holds nothing, and the four fences apply.
 Since v2.9573 the Job photos window offers **Make a link to 2 photos** to whoever just added photos there, and lists a job's links under **Shared from this job** to those who may read them.
 At a secret site the window offers neither that press nor **Share 2 photos**, and it offers neither until the site has been read.
+Since v2.9596 **Select** offers the same two presses on photos picked in the grid, to whoever can open the window, under the same hold at a secret site and the table's same insert rule.
 The new `message_attachments` columns (`sent_as`, `drive_link_id`, `drive_file_id`) are written by the service role only;
 the team still writes only `paper_answer`.
 `public_page_views` takes the surface `drive_link`, written by the function, read by a dev as before.

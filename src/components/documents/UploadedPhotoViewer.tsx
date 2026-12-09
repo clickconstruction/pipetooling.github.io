@@ -13,6 +13,7 @@ import { aboutWords, captionWords, sizeWords, sourceDoorOpensJob, sourceDoorWord
 import type { UploadedPhotosIo } from '../../lib/photos/uploadedPhotosIo'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { PhotoTakenHere } from '../photos/PhotoTakenHere'
+import { JOB_PHOTO_PICK_WORDS } from '../../lib/photos/jobPhotoPick'
 
 const facts: CSSProperties = { display: 'grid', gap: '0.5rem', fontSize: '0.875rem', color: 'var(--text-700)', margin: 0, padding: 0, listStyle: 'none' }
 const k: CSSProperties = { display: 'block', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)' }
@@ -29,6 +30,7 @@ export function UploadedPhotoViewer({
   onPerson,
   titleOf,
   onEditWords,
+  onShare,
 }: {
   rows: ReadonlyArray<UploadedPhotoRow>
   index: number
@@ -44,6 +46,8 @@ export function UploadedPhotoViewer({
   titleOf?: (row: UploadedPhotoRow) => string
   /** Edit the words on a job photo (punch list #244): offered on a `job` row when the caller allows it. */
   onEditWords?: ((row: UploadedPhotoRow) => void) | null
+  /** Share this photo (punch list #501, step 4): offered when the caller can hand this photo on, null when it cannot. */
+  onShare?: ((row: UploadedPhotoRow) => void) | null
 }) {
   const row = rows[index]
   const [full, setFull] = useState<string | null>(null)
@@ -93,6 +97,11 @@ export function UploadedPhotoViewer({
       {row.job_id && onJob && !(onSource && sourceDoorOpensJob(row)) ? (
         <button type="button" style={S.secondaryBtn} onClick={() => onJob(row)}>
           Open the job
+        </button>
+      ) : null}
+      {onShare ? (
+        <button type="button" style={S.secondaryBtn} onClick={() => onShare(row)}>
+          {JOB_PHOTO_PICK_WORDS.shareOne}
         </button>
       ) : null}
       {onEditWords && row.source === 'job' ? (
