@@ -100,6 +100,8 @@ A change order with no bid has no such press. On the accepted row or the detail 
 
 Applying is one-time: once a change order is linked to a job, the button becomes a link to that job.
 
+A job can hold more than one change order. A job that was made from an estimate takes them too.
+
 ## Keeping track
 
 Change orders appear in the Estimates Pipeline and Ledger alongside estimates. The amber chip tells them apart. Statuses are the same: Draft → Sent → Accepted, or Declined.

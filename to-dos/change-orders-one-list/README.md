@@ -125,6 +125,11 @@ The owner took all eight picks on 2026-12-08, in the words *Take all eight*. Eac
 7. **The Bids form: keep it long, or make it a starter?** *Pick: keep it.* It gained cost lines, days and terms two releases ago (v2.9502, v2.9503). Cost: none. A later card can ask whether the draft should be kept on the database from the first keystroke.
 8. **A punch-list card?** *Pick: yes, one card with this proposal and the mock-up, one docs PR.* This card is it.
 
+Two more calls came up while the train was built. The owner answered both on 2026-12-08 at 21:40 UTC, in the words *Picks stand*.
+
+- **J1. Who sees the amounts on a job's change orders?** *Pick: everyone who opens the job's Bill tab, as built in v2.9551.* The Bill tab already shows them the job total and every line. The `canSeeSiteCosts` gate of call 5 stays the Development page's.
+- **K1. May a job hold more than one change order?** *Pick: yes. Lift the one-per-job rule for change orders alone.* **Built, v2.9561:** a job still holds one estimate, a combine of two jobs carries the change orders, and it owes a migration push after PR 8's. What it leaves is in `docs/recent-features/v2.9561.md`.
+
 ## The Google Doc copy stays
 
 Asked by the owner on 2026-12-08, after the picks:
