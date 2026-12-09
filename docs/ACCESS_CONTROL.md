@@ -2371,6 +2371,16 @@ Since v2.9622 the office and the estimators may ask the sender to tell a job's p
 The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign.
 `anon` holds nothing, and the four fences apply.
 
+### A change on a job: a trade company's receipt (v2.9628, `20261209223000_gc_company_change_receipts.sql`, punch list #494)
+
+`gc_company_change_receipts` holds one row for each trade company told of a change on a GC job: a signed change order or an answered RFI, the day it was told, and when the company pressed **We saw it**.
+The schedule's team for the job reads and adds rows (`gc_on_schedule_team`: the GC office and the job's project manager), through `gc_record_change_tells`, which runs as its caller.
+That verb reads the change order and the RFI under the caller's own policies, so while Building's records are a dev's only a dev finds a change to tell.
+Nobody signed in edits or deletes a row.
+**We saw it** is `gc_trade_saw_change`, the service role's alone, called by the trade portal's function for the company its link turned into, and the first press stands.
+A company reads its rows through that function and never through a policy.
+`anon` holds nothing, and the four fences apply.
+
 ### Contract documents: type/expiry/identity columns (v2.1213, `20260801200000_contract_doc_types_expiry.sql`)
 - `person_contract_documents` gains `doc_type` (agreement|coi|w9|license|other, default agreement), `expires_at`, and `person_id` (FK `people`, resolver backfill + `contract_docs_set_person_id` trigger).
   **No RLS changes** — column-additive;
