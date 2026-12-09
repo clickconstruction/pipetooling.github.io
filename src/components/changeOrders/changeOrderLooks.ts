@@ -49,3 +49,14 @@ export const CHANGE_ORDER_DOOR_STYLE: CSSProperties = {
   cursor: 'pointer',
   textDecoration: 'none',
 }
+
+/**
+ * A door on a phone sits in a box a thumb can find (walker finding 1054: the status sheet's foot
+ * presses were 16 px tall). A button centres its own words, so it needs the height alone; a link
+ * needs the flex box too.
+ */
+export const CHANGE_ORDER_THUMB_PX = 44
+export function changeOrderDoorThumb(narrow: boolean, link = false): CSSProperties {
+  if (!narrow) return {}
+  return link ? { minHeight: CHANGE_ORDER_THUMB_PX, display: 'inline-flex', alignItems: 'center' } : { minHeight: CHANGE_ORDER_THUMB_PX }
+}

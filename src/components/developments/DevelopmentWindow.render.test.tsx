@@ -7,7 +7,7 @@
  */
 import { useState } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { DevelopmentPageData } from '../../lib/developments/fetchDevelopmentPage'
 import type { MemberBid, MemberJob } from '../../lib/developments/overview'
@@ -171,6 +171,22 @@ describe('the house line and the Development window', () => {
     expect(win.querySelector('[data-testid="history-entry-line"]')?.textContent).toContain('Checked the gauges.')
     // The one read, for the development's own pieces, through the reader's door.
     expect(fetchCalls).toEqual([{ id: 'dev-zz', include: false, door: 'office' }])
+  })
+
+  it('a working job with nobody on it says nobody yet, and names its team once it has one (finding 1060)', async () => {
+    renderWithProviders(<Board />, { route: '/bids' })
+    const win = await openWindow()
+    const nobody = await screen.findByTestId('on-site-nobody')
+    expect(nobody.textContent).toBe('nobody yet')
+    expect(nobody.parentElement?.textContent).toMatch(/^On site nobody yet on /)
+    expect(win.textContent).not.toContain('a crew')
+    cleanup()
+    served.data = { ...data({ bids: [bid({ id: 'b1' })], jobs: [job({ id: 'j1' })] }), teamMembers: [{ job_id: 'j1', user_id: 'u-est' }] }
+    renderWithProviders(<Board />, { route: '/bids' })
+    const withTeam = await openWindow()
+    await screen.findByTestId('development-counts')
+    expect(screen.queryByTestId('on-site-nobody')).toBeNull()
+    expect(withTeam.textContent).toMatch(/On site Dana on /)
   })
 
   it('one press goes on to the Development page, by its name, and the window closes behind it', async () => {

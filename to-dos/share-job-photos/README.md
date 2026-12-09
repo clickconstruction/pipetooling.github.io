@@ -1,0 +1,106 @@
+---
+name: "Share the photos you just added: the pictures by the phone's share sheet, and one link to a small page"
+number: 501
+group: ready
+status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy
+summary: >
+  A person adds photos to a job and then wants someone else to see them, by a text or an email.
+  Today the Job photos window says the photos were added and offers nothing next. The app's own
+  texts cannot carry a picture, and only the office can send one by email from Messages. This card
+  adds two presses where the toast is today. Share 2 photos hands the pictures to the phone's own
+  share sheet. Share a link to 2 photos makes one link to a small page that shows only those
+  photos, with no sign-in, ends in 30 days and can be turned off. Both write a line on the job.
+next: A yes for step 2's push and deploy. Then the types read-back, and step 3, the press that makes a link and the Shared list, with the hold on a secret site for both presses. A look at step 1 on a real phone.
+size: L as a train of six (S the share sheet's press · M the link's table, function and page · S the link's press and the Shared list · S Select in the grid · S the link's card in a text · M the office's send to a contact)
+blocker: none for step 1; step 2 waits on a yes for its push and its deploy
+opinion: ship the share sheet's press first, since it needs nothing on prod. The link is the better road for a customer, since the job then knows a link went and whether it was opened.
+mockup: to-dos/share-job-photos/mockup.html
+---
+
+# Share the photos you just added (#501)
+
+## The ask
+
+The person, 2026-12-08:
+
+> when a user uploads photos to a job they feel like they want the ability to share with someone
+> else via SMS or email the photos they've just added. How can we offer this apart of our current
+> workflow?
+
+After the proposal, the same day: *is this the best we can do?* and then *build both*.
+
+## What is there today
+
+- **Where a photo is added.** The **Job photos** window, `src/components/photos/JobPhotosWindow.tsx`,
+  with its rules in `src/lib/photos/jobPhotoNotes.ts`. Four doors open it: the Pipeline row's camera
+  icon, the phone card's ⋯ → **Photos**, Job Mode's **Photos** line and **Add a photo** on the job
+  window's Documents tab.
+- **After the add.** A toast reads *2 photos added to the job* (`addedWords`). The grid reads again.
+  One line, *Added 2 photos: …*, lands on the job's thread (`threadLineWords`). No press follows.
+- **The phone's share sheet** is used twice already: `src/lib/materials/photoShare.ts` and
+  `src/lib/paintedMap/paintedPlaceSendMoreIo.ts`. Each hands over one file. The share call must run
+  inside the press, with the file in hand.
+- **The office's send window** in Messages (`SendWindow.tsx`, the To chip of #118, the rules in
+  `src/lib/documents/outgoing.ts`) sends a photo as the picture on an email and as our link on a
+  text. Quo's API sends no picture messages.
+- **Our link to one file** is `drive_links`, the page `/f/:link` and the function `drive-link`. It
+  lives 30 days, can be cut and counts its opens. It holds one Drive file and only the office team
+  makes one.
+- **Where a photo lives.** The private bucket `job-photo-notes` and a row in `job_photo_notes`. The
+  sweep files it in the job's Customer Pictures folder in Drive within five minutes. Nothing is
+  public. The shrink re-encodes the shot, so the camera's position is not in the file.
+
+## What a share could give away
+
+- The Drive file's name carries the taker's name. A shared file gets a plain name.
+- The job's label carries the address. The shared words and the page leave it out.
+- **Open in Drive** is the whole folder. It is never handed out.
+- A bid's photos sit in the same grid for a reader of the bid. A link holds only the job's own rows.
+- A site with secrecy on (#439) holds sends to outside companies. Both presses are dead there and
+  say to ask the office.
+- A photo just added is not in Drive yet. The link's page reads the bucket first and Drive after.
+
+## The decision
+
+Both roads, on the same kept line.
+
+- **Share 2 photos** hands the pictures and one line of words to the phone's share sheet. At a desk
+  it reads **Download 2 photos**. The job's thread gets *Shared 2 photos from their phone: …*. The
+  app cannot see who received them.
+- **Share a link to 2 photos** makes one link to those photos. A phone's share sheet opens with the
+  link. A desk copies it. The page shows only those photos and their words. **Shared from this job**
+  lists each link with its opens, its end and **Turn the link off**.
+
+Drawn in `mockup.html` (the share sheet and the later steps) and `mockup-link.html` (the link).
+
+## The calls, built on the session's picks until the owner says otherwise
+
+1. **May a tech send a job's photos from their own number?** Built as yes, with the thread line.
+2. **A site with secrecy on.** Built as held, with the reason.
+3. **What travels.** The job's short name and each photo's words. No address and no taker's name.
+4. **How many at once.** Ten.
+5. **A subcontractor.** The same presses, on the jobs they can already open.
+6. **Who may make a link.** Whoever may add a photo to the job. The office may turn any link off.
+   The maker may turn off their own.
+
+## The plan
+
+| Step | Size | What | Owes prod |
+|---|---|---|---|
+| 1 | S | The kept line in the Job photos window with **Share 2 photos**, the thread line, the guide | nothing |
+| 2 | M | The link: its table, the function that opens it, the page `/ph/:link` | a push and a deploy |
+| 3 | S | **Share a link to 2 photos** on the kept line, and **Shared from this job** | nothing more |
+| 4 | S | **Select** in the grid with both presses on its bar, and a press on one open photo | nothing |
+| 5 | S | The link's card in a text, through the share domain's Worker | a Worker deploy |
+| 6 | M | The office's **Send 2 photos to a contact…** through the send window | nothing |
+
+The job window's own files are not touched. The Documents tab only opens the window.
+
+## How to verify
+
+- **Step 1.** On a phone, signed in as a ZZ Test tech on a ZZ Test job: add two photos, press
+  **Share 2 photos**, and send them to yourself. Read the job's thread for the line. At a desk the
+  press reads **Download 2 photos** and two files land in Downloads.
+- **Step 2 and 3.** Make a link on a ZZ Test job, open it in a window with no sign-in, and read
+  that it shows those photos alone. Turn it off and read that the page says so.
+- Several photos on the share sheet were not tried on a real phone when this card was written.

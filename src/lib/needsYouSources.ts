@@ -41,6 +41,8 @@ export type NeedsYouSource =
   | 'claimDev'
   | 'robotAudits'
   | 'robotBlocked'
+  // The robot's fixtures on a bid of hers set Beside me, found and not yet checked (punch list #468, step 3).
+  | 'robotFixturesWait'
   | 'd22'
   | 'hoursApprovals'
   | 'hrReports'
@@ -119,6 +121,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'claimDev',
   'robotAudits',
   'robotBlocked',
+  'robotFixturesWait',
   'd22',
   'hoursApprovals',
   'hrReports',
@@ -273,6 +276,8 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
       return office
     case 'robotAudits':
     case 'robotBlocked':
+    // The hook reads her own bids alone (`bids.estimator_id`), the person's answer of 2026-12-08.
+    case 'robotFixturesWait':
       return canWorkRobotAudits(role)
     case 'd22':
       return role === 'dev' || role === 'estimator'

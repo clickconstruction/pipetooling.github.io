@@ -241,3 +241,102 @@ describe('changeOrderStatusSteps', () => {
     expect(plainSentence(first?.detail ?? '')).toBe('Kept on this device. It is not saved to the app yet. · not sent yet')
   })
 })
+
+describe('the one job a signed change order goes on', () => {
+  const SIGNED_OFF_JOB = row({ id: 's', estimate_number: 340, status: 'customer_accepted', total_cents: 50000, acceptor_consented_at: '2026-12-03T15:00:00Z', acceptor_printed_name: 'Marla Quist' })
+
+  it('is named on the signed row and in its status step, and on no other row', () => {
+    const list = contractChangeOrders({ bid: BID, rows: [SIGNED_OFF_JOB, ON_JOB, row({ id: 'dr', estimate_number: 341 })], jobWords: 'JP2231', now: NOW })
+    const signed = list.lines.find((l) => l.key === 's')!
+    expect(signed.jobWords).toBe('JP2231')
+    expect(plainSentence(signed.detail)).toContain('not on JP2231 yet')
+    expect(plainSentence(changeOrderStatusSteps(signed)[2]!.detail)).toContain('not on JP2231 yet, so no bill can carry it')
+    expect(list.lines.filter((l) => l.key !== 's').map((l) => l.jobWords)).toEqual([null, null])
+  })
+
+  it('reads as the job when the bid has no one job', () => {
+    const list = contractChangeOrders({ bid: BID, rows: [SIGNED_OFF_JOB], now: NOW })
+    expect(list.lines[0]!.jobWords).toBeNull()
+    expect(plainSentence(list.lines[0]!.detail)).toContain('not on the job yet')
+  })
+})
+
+describe('where a change order on a job stands with its bill (PR 8)', () => {
+  const list = (billing: Parameters<typeof contractChangeOrders>[0]['billing']) => contractChangeOrders({ bid: BID, rows: [ON_JOB], billing, now: NOW })
+
+  it('says nothing about a bill while the lines were not read', () => {
+    const line = contractChangeOrders({ bid: BID, rows: [ON_JOB], now: NOW }).lines[0]!
+    expect(line.state).toBe('on_job')
+    expect(line.billing).toBeNull()
+    expect(line.press).toBeNull()
+    expect(line.group).toBe('done')
+    expect(line.path).toEqual(['done', 'done', 'done', 'done', 'ahead'])
+  })
+
+  it('reads unknown, with no press, when no line remembers the change order', () => {
+    const line = list({}).lines[0]!
+    expect(line.state).toBe('on_job')
+    expect(line.billing).toEqual({ kind: 'unknown' })
+    expect(line.press).toBeNull()
+    expect(line.group).toBe('done')
+    expect(changeOrderStatusSteps(line)[4]!.detail).toMatch(/cannot tell/)
+  })
+
+  it('needs a person while its lines are on no bill: amber last step, Needs you, Bill it', () => {
+    const line = list({ a: { kind: 'open', lineCount: 2, openLineIds: ['l1', 'l2'] } }).lines[0]!
+    expect(line.state).toBe('on_job')
+    expect(line.stateWord).toBe('On the job')
+    expect(plainSentence(line.detail)).toContain('not billed yet')
+    expect(line.path).toEqual(['done', 'done', 'done', 'done', 'ours'])
+    expect(line.group).toBe('you')
+    expect(line.press).toEqual({ kind: 'bill_it', label: 'Bill it' })
+    const last = changeOrderStatusSteps(line)[4]!
+    expect(last.current).toBe(true)
+    expect(last.heading).toBe('Not billed yet · needs you')
+    expect(plainSentence(last.detail)).toBe('Its 2 lines are on no bill yet.')
+  })
+
+  it('still offers Bill it when part of it is on a bill', () => {
+    const bills = [{ id: 'b', name: 'bill 2', draft: false, paid: false }]
+    const line = list({ a: { kind: 'part', lineCount: 3, openLineIds: ['l3'], bills } }).lines[0]!
+    expect(plainSentence(line.detail)).toContain('2 of 3 lines on bill 2')
+    expect(line.press?.kind).toBe('bill_it')
+    expect(line.group).toBe('you')
+  })
+
+  it('on a draft nobody sent it still needs a person, and the press opens the bill', () => {
+    const bills = [{ id: 'b', name: 'bill 2', draft: true, paid: false }]
+    const line = list({ a: { kind: 'draft', lineCount: 1, bills } }).lines[0]!
+    expect(line.state).toBe('on_job')
+    expect(plainSentence(line.detail)).toContain('on bill 2, not sent yet')
+    expect(line.group).toBe('you')
+    expect(line.press).toEqual({ kind: 'open_bill', label: 'Open bill 2' })
+    expect(changeOrderStatusSteps(line)[4]!.heading).toBe('On a bill nobody sent · needs you')
+  })
+
+  it('reads Billed on bill N once every line is on a bill that went out', () => {
+    const bills = [{ id: 'b', name: 'bill 2', draft: false, paid: false }]
+    const line = list({ a: { kind: 'billed', lineCount: 2, bills, paid: false } }).lines[0]!
+    expect(line.state).toBe('billed')
+    expect(`${line.stateWord} ${plainSentence(line.detail)}`).toBe('Billed on bill 2 · +2 days')
+    expect(line.path).toEqual(['done', 'done', 'done', 'done', 'done'])
+    expect(line.group).toBe('done')
+    expect(line.press).toEqual({ kind: 'open_bill', label: 'Open bill 2' })
+    const steps = changeOrderStatusSteps(line)
+    expect(steps.some((s) => s.current)).toBe(false)
+    expect(plainSentence(steps[4]!.detail)).toBe('Its lines are on bill 2.')
+  })
+
+  it('leaves the sum alone: a billed change order is still a signed one', () => {
+    const bills = [{ id: 'b', name: 'bill 2', draft: false, paid: true }]
+    const billed = list({ a: { kind: 'billed', lineCount: 2, bills, paid: true } })
+    expect(billed.sum).toEqual(contractChangeOrders({ bid: BID, rows: [ON_JOB], now: NOW }).sum)
+  })
+
+  it('gives a row that is on no job no billing, whatever the read holds', () => {
+    const signed = contractChangeOrders({ bid: BID, rows: [row({ id: 's', status: 'customer_accepted' })], billing: { s: { kind: 'open', lineCount: 1, openLineIds: ['x'] } }, now: NOW }).lines[0]!
+    expect(signed.state).toBe('signed')
+    expect(signed.billing).toBeNull()
+    expect(signed.press?.kind).toBe('put_on_job')
+  })
+})

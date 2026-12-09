@@ -18,6 +18,12 @@ import { loadBidChangeOrders } from '../../lib/bidDocuments/changeOrderContractI
 import { contractChangeOrders, type ChangeOrderPress, type ContractChangeOrderLine, type ContractChangeOrderRow } from '../../lib/changeOrders/contractChangeOrders'
 import { changeOrderGoogleDocCopyUrl, savedChangeOrderDoc } from '../../lib/changeOrders/changeOrderGoogleDoc'
 import { formFromSavedChangeOrder } from '../../lib/changeOrders/changeOrderWriteAgain'
+import { jobDoorWords, type ContractStripJob } from '../../lib/changeOrders/changeOrderContractStrip'
+import { putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
+import { loadBidJobs, putChangeOrderOnJob } from '../../lib/changeOrders/changeOrderOnJobIo'
+import { billItLineIds, type ChangeOrderBilling } from '../../lib/changeOrders/changeOrderBilling'
+import { changeOrderIdsOnJob, loadChangeOrderBilling } from '../../lib/changeOrders/changeOrderBillingIo'
+import { useOpenJobOnBill } from '../../hooks/useOpenJobOnBill'
 import { postSendEstimate } from '../../lib/estimates/sendEstimateIo'
 import { ContractChangeOrdersCard } from '../changeOrders/ContractChangeOrdersCard'
 import { changeOrderPressStyle } from '../changeOrders/changeOrderLooks'
@@ -61,6 +67,7 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
   /** Bids → Estimates bridge (CO train v2.1835): create a signable CO draft from this form. */
   const [sendingForSignature, setSendingForSignature] = useState(false)
   const navigate = useNavigate()
+  const openJobOnBill = useOpenJobOnBill()
   const { role } = useAuth()
   const { showToast } = useToastContext()
   const confirmDialog = useConfirmDialog()
@@ -148,18 +155,38 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
    * The change orders already written on the selected bid, read once a bid is picked: the contract
    * summary adds the signed ones up, and their count gives this change order its number.
    */
-  const [priorChangeOrders, setPriorChangeOrders] = useState<{ bidId: string; rows: ContractChangeOrderRow[]; failure: string | null } | null>(null)
+  const [priorChangeOrders, setPriorChangeOrders] = useState<{ bidId: string; rows: ContractChangeOrderRow[]; billing: Record<string, ChangeOrderBilling> | null; failure: string | null } | null>(null)
   const [priorReadTick, setPriorReadTick] = useState(0)
   const selectedBidId = selectedBid?.id ?? null
   useEffect(() => {
     if (!selectedBidId) return
     let live = true
     loadBidChangeOrders(selectedBidId)
-      .then((rows) => {
-        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows, failure: null })
+      .then(async (rows) => {
+        // Where each one that is on a job stands with its bill (PR 8). A second fact: it answers null, never throws.
+        const billing = await loadChangeOrderBilling(changeOrderIdsOnJob(rows))
+        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows, billing, failure: null })
       })
       .catch((e: unknown) => {
-        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows: [], failure: formatErrorMessage(e, 'The read did not finish.') })
+        if (live) setPriorChangeOrders({ bidId: selectedBidId, rows: [], billing: null, failure: formatErrorMessage(e, 'The read did not finish.') })
+      })
+    return () => {
+      live = false
+    }
+  }, [selectedBidId, priorReadTick])
+
+  /** The jobs made from the selected bid (punch list #491, PR 3): with exactly one, **Put on job** needs no search. */
+  const [bidJobs, setBidJobs] = useState<{ bidId: string; jobs: ContractStripJob[] } | null>(null)
+  useEffect(() => {
+    if (!selectedBidId) return
+    let live = true
+    // A door, not the list: a read that fails leaves Put on job opening the change order's page, as before.
+    loadBidJobs(selectedBidId)
+      .then((jobs) => {
+        if (live) setBidJobs({ bidId: selectedBidId, jobs })
+      })
+      .catch(() => {
+        if (live) setBidJobs({ bidId: selectedBidId, jobs: [] })
       })
     return () => {
       live = false
@@ -261,9 +288,15 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
         // The form is open on a bid with no change order, as it always was. On a bid with one it waits behind + New change order.
         const formOpen = formOpenByBid[bid.id] ?? !hasSaved
         const openForm = () => setFormOpenByBid((prev) => ({ ...prev, [bid.id]: true }))
+        // The one job made from this bid, when there is exactly one: a signed change order goes on it in one press.
+        const jobPlan = bidJobs?.bidId === bid.id ? putOnJobPlan(bidJobs.jobs) : null
+        const oneJob = jobPlan?.kind === 'one' ? jobPlan.job : null
+        const oneJobWords = oneJob ? jobDoorWords(oneJob, tabLedgerPrefixMap) : null
         const list = contractChangeOrders({
           bid,
           rows: savedRows,
+          jobWords: oneJobWords,
+          billing: priorRead ? prior.billing : null,
           // A form typed and not saved shows as a row of its own while the form is folded.
           device: !formOpen && !formUntouched ? { description: form.detailedDescriptionOfChange, netCents: formNetChangeCents(form), savedAt: formSavedAtIso } : null,
         })
@@ -316,6 +349,24 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
           openForm()
           showToast(`The words of change order ${line.number} are in the form. Price it again, then create the draft.`, 'success')
         }
+        const putOnJob = async (line: ContractChangeOrderLine) => {
+          if (!line.row || !oneJob || !oneJobWords || rowBusyKey) return
+          const estimate = { id: line.row.id, line_items_snapshot: line.row.line_items_snapshot, total_cents: line.row.total_cents }
+          const payload = putOnJobPayload(estimate)
+          const yes = await confirmDialog(putOnJobConfirmWords({ number: line.number, jobWords: oneJobWords, lineCount: payload.fixtures.length, netCents: payload.netCents }))
+          if (!yes) return
+          setRowBusyKey(line.key)
+          try {
+            await putChangeOrderOnJob({ estimate, jobId: oneJob.id })
+            showToast(putOnJobDoneWords(line.number, oneJobWords), 'success')
+            // The list is read again, so the row moves to Done.
+            setPriorReadTick((t) => t + 1)
+          } catch (e) {
+            showToast(formatErrorMessage(e, 'The change order did not go on the job'), 'error')
+          } finally {
+            setRowBusyKey(null)
+          }
+        }
         const pressRow = (line: ContractChangeOrderLine, press: ChangeOrderPress) => {
           switch (press.kind) {
             case 'keep_writing':
@@ -325,8 +376,16 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
               if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
               return
             case 'put_on_job':
-              // The change order's page opens its Create job window on this mark.
-              if (line.row) navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+              if (!line.row) return
+              // With one job on the bid the press puts it there. With none or several, the change order's page
+              // opens its Create job window on this mark, where a job is made or found.
+              if (oneJob) void putOnJob(line)
+              else navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+              return
+            case 'bill_it':
+            case 'open_bill':
+              // The job opens on its Bill tab. Bill it ticks the change order's lines that are on no bill yet.
+              if (line.row?.job_ledger_id) openJobOnBill(line.row.job_ledger_id, billItLineIds(line.billing), () => setPriorReadTick((t) => t + 1))
               return
             case 'remind':
               void remind(line)

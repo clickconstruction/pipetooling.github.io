@@ -951,6 +951,11 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
 
   /** The strip's *Add the final copy's link*: the box under Supporting document, named Final copy when it has no name. */
   function goToFinalCopyBox() {
+    // The box is under the veil until the draft has a customer, so the press asks for the customer first.
+    if (draftNeedsCustomer) {
+      requestCustomerFirst()
+      return
+    }
     if (!customerAttachmentLabel.trim()) setCustomerAttachmentLabel('Final copy')
     const box = document.getElementById(FINAL_COPY_URL_BOX_ID)
     if (!box) return
@@ -1215,6 +1220,7 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
         </div>
         <span style={{ fontWeight: 600, color: 'var(--text-amber-800)' }}>{statusLabel(row.status)}</span>
       </div>
+      </EstimateDraftCustomerGate>
 
       {!isDraft && row.status !== 'customer_accepted' ? (
         <EstimateSentHeader row={row} customers={customers} acceptanceDocHeaderBrand={acceptanceDocHeaderBrand} todayYmd={todayYmd} isCO={isCO} coFields={coFields} rowOfferedOptions={rowOfferedOptions} staffResolvedExperience={staffResolvedExperience} />
@@ -1230,9 +1236,13 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
           forAddress={isDraft ? forAddress : (row.for_address ?? '')}
           finalCopyUrl={isDraft ? customerAttachmentUrl : (row.customer_attachment_url ?? '')}
           onAddFinalCopy={isDraft ? goToFinalCopyBox : undefined}
+          onChanged={() => void load({ refresh: true })}
+          onOpenCreateJob={openCreateJobModal}
         />
       ) : null}
 
+      {/* The strip above sits outside the veil: a draft with no customer still knows its contract (walker finding 1055). */}
+      <EstimateDraftCustomerGate active={draftNeedsCustomer} onBlockedInteraction={requestCustomerFirst}>
       {isDraft && (
         <>
           {customerViewOn && staffResolvedExperience ? (

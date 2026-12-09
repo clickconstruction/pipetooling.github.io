@@ -20,6 +20,7 @@ import {
   type ContractChangeOrders,
   type ContractSumLine,
 } from '../changeOrders/contractChangeOrders'
+import { gcDeskCountWords, type GcDeskChangeOrderLine } from '../changeOrders/gcDeskChangeOrders'
 import { COUNT_CARD_CAP, type CountCard, type CountRow } from './countCards'
 import type { MemberBid, MemberJob, Members } from './overview'
 import type { PieceRow } from './pieces'
@@ -75,7 +76,7 @@ function shortName(name: string | null | undefined): string {
 }
 
 /** Within a group the money that waits leads: signed before drafts. After that, the oldest first. */
-const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, declined: 1, replaced: 2 }
+const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, billed: 0, declined: 1, replaced: 2 }
 
 function byWaiting(a: ContractChangeOrderLine, b: ContractChangeOrderLine): number {
   const rank = STATE_RANK[a.state] - STATE_RANK[b.state]
@@ -191,13 +192,35 @@ export function siteSumLines(counts: SiteChangeOrderCounts): SiteSumLine[] {
 const needWords = (n: number): string => `${n} ${n === 1 ? 'needs' : 'need'} you`
 
 /** What the look says of itself on the strip and on its folded card: the count, and in amber what needs a person. */
-export function changeOrdersLookWords(counts: SiteChangeOrderCounts): { n: number; count: string; need: string | null } {
-  return { n: counts.total, count: String(counts.total), need: counts.needsYou > 0 ? needWords(counts.needsYou) : null }
+export function changeOrdersLookWords(counts: SiteChangeOrderCounts, gcDesk = 0): { n: number; count: string; need: string | null } {
+  return { n: counts.total + gcDesk, count: String(counts.total + gcDesk), need: counts.needsYou > 0 ? needWords(counts.needsYou) : null }
 }
 
-/** What the card says beside its name: *7 on this site*. */
-export function changeOrdersCardMeta(counts: SiteChangeOrderCounts): string {
-  return `${counts.total} on this site`
+/** What the card says beside its name: *7 on this site*, and *2 on the GC desk* where the GC desk has some (PR 6). */
+export function changeOrdersCardMeta(counts: SiteChangeOrderCounts, gcDesk = 0): string {
+  const desk = gcDeskCountWords(gcDesk)
+  if (counts.total === 0 && desk) return desk
+  return [`${counts.total} on this site`, desk].filter(Boolean).join(' · ')
+}
+
+/**
+ * The job that leads each of the GC desk's lines on a site (punch list #491, PR 6), by the line's key: the same tag
+ * the site's own rows lead with. A line whose job is not shown on the site is left out, with its lead.
+ */
+export function siteGcDeskLines(input: {
+  members: Members
+  lines: ReadonlyArray<GcDeskChangeOrderLine>
+  jobLabel: (job: MemberJob) => string
+}): { lines: GcDeskChangeOrderLine[]; leads: ReadonlyMap<string, string> } {
+  const jobs = new Map(input.members.jobs.map((j) => [j.id, j]))
+  const leads = new Map<string, string>()
+  const lines = input.lines.filter((line) => {
+    const job = jobs.get(line.jobId)
+    if (!job) return false
+    leads.set(line.key, `${input.jobLabel(job)} ${shortName(job.job_name)}`.trim())
+    return true
+  })
+  return { lines, leads }
 }
 
 /** The small tag on a piece: *2 CO · 1 needs you*. It jumps to the card. */

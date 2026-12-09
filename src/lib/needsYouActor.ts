@@ -99,6 +99,7 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'robot-locked': 'estimator',
   'robot-asleep': 'estimator',
   'robot-blocked': 'estimator',
+  'robot-fixtures-wait': 'estimator',
   'robot-answered': 'estimator',
   'd22-uncoded': 'estimator',
   'price-matrix-ready': 'estimator',
