@@ -418,6 +418,8 @@ An **offered change** (v2.9333, `sheetOffers.ts`) is the one number of the sheet
 A **research note** (v2.9442, punch list #464 step 4, `researchNote.ts`, the `permit-research` function) is what a robot writes each morning for a permit in **We want it**, and in **Acceptable** once the first band is done: the name's permits of the last year, the plumbers on its jobs, our bids with it, who to ask for and the lot, each fact with its source, and what it could not find.
 A note is kept one row a permit in `permit_research_notes`, replaced each run, and each run is one row of `permit_research_runs`.
 The first form reads the database and nothing outside the building, and **Likely not a fit** is never read.
+Since v2.9607 the run **reads the lots ahead** (`lotsAhead.ts`, `_shared/permitParcelAsk.ts`): before it writes, it asks the county for the lots nobody has opened, **We want it** first, each lot once and 60 a run at most, and keeps each answer in `permit_lookups` as the card's press does.
+A lot the county does not hold reads *The county holds no parcel at this address* under *Could not find*, and a lot not reached yet reads *Nobody has opened it at the county yet*.
 Since v2.9447 the skim's card draws the note (`PermitNote.tsx`, `researchNoteIo.ts`, `researchNoteWords.ts`): a violet chip *Read by a robot* with the time, one violet line under *Watch for*, and the list **The robot's read** with each fact's source and *Could not find* last.
 Under the three band presses the skim says the newest run's count over every city, *A robot read 12 of 12 in We want it…*, and how many wait for the next run (`runLine`).
 Since v2.9530 the note's *Us and them* says **why we lost** (`ourLosses.ts`): how many of the name's bids were lost and under which of the office's six loss buckets, as *3 lost: 2 the GC lost the project, 1 on price.*, a bid with no bucket as *with no reason kept*, and never a loss's free words.
@@ -2229,7 +2231,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   Until the first judged bid is awarded the card reads the **ramp**, *N of M* priced bids that can be judged.
 - **Can’t be scored** (`scoreReadiness.ts`;
   `bidScoreReadiness` is the tab's own hold, `estimateHoldWords`): a bid with a priced margin is held when hours sit on fewer than nine labor rows in ten (a sub's row aside), or when priced revenue sits on a row with no cost.
-  Said, never enforced: the line `BidScoreHoldLine.tsx` under the Workbench's priced-margin line (with **Open Labor** while the bid is on the desk), at the top of **Share with a teammate** and under the Cover Letter's **Mark sent today**, and the chip `BidScoreHoldChip.tsx` beside the GC on the Bid Board, for every priced bid that is not lost.
+  Said, never enforced: the line `BidScoreHoldLine.tsx` under the Workbench's priced-margin line (with the press `scoreHoldDoor` names while the bid is on the desk, **Open Labor** for hours and **Open Takeoffs** for a takeoff cost), at the top of **Share with a teammate** and under the Cover Letter's **Mark sent today**, and the chip `BidScoreHoldChip.tsx` beside the GC on the Bid Board, for every priced bid that is not lost.
   A sent bid whose stamp carries the labor count is judged by that count (*Labor not estimated when it went out: 1 of 10 rows had hours.*);
   a bid still on the desk, and a stamp older than v2.7370, by the Labor tab as it stands.
 - **Read on the server**: the edge function `team-scores` makes the reads as the service role and answers hours and dollars by job, never a wage (`EDGE_FUNCTIONS.md` → team-scores;
@@ -4147,6 +4149,7 @@ Since v2.9549 (punch list #491, PR 5) the **Development page** lists a site's ch
 The rows of every contract on the site sit under **Needs you**, **Waiting on the customer** and **Done**, each row leading with its job, and the sum reads **Signed on this site**, **Signed, not on the job yet** in amber and **Waiting on the customer**.
 A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
 The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
+Since v2.9620 that read is two, by the site's bids and by `estimates.contract_job_id` in the site's jobs, and the site places a row by the job's rule: a row that names a job is that job's alone, and a row that names none follows its bid (`siteChangeOrderJobId`).
 A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
 Since v2.9579 a row on a job says there where its money stands (`readSiteChangeOrderBilling`), one with a line on no bill sits under **Needs you** with **Bill it**, and the amber line reads **Signed, not billed yet** while a row says so.
 Since v2.9556 (punch list #491, PR 6) the **GC desk's change orders** on a job join that list as a group named **From the GC desk**, in the Development page's Change orders look and window.
@@ -4830,7 +4833,7 @@ Since v2.7858 a grid row or a Kind breakdown line can be dragged onto the open c
 Kernel `lib/bids/percentRow.ts`, hook `usePercentRows.ts`, window `PercentRowWindow.tsx`;
 guide `price-a-bid-with-the-workbench`.
 
-**Priced margin** (v2.5043): the Workbench strip's margin kept on the bid (`bids.priced_*`, with the revenue, our cost, the revenue on rows with no cost and whether a labor rate was set;
+**Priced margin** (v2.5043): the Workbench strip's margin kept on the bid (`bids.priced_*`, with the revenue, our cost, the revenue on rows with no takeoff cost and whether a labor rate was set;
 since v2.7301 the difficulty lines' cost apart, `priced_difficulty_usd`;
 since v2.7370 the count of the bid's labor rows that are not a sub's and of those with hours, `priced_labor_rows_total` and `priced_labor_rows_with_hours`, by which the *Scores* judge a sent bid).
 The workbench stamps it when its own price writes land and, since v2.9595, when History puts a value back on the bid open on it, for the ★ price of the bid's own GC, and it freezes at send: the margin the bid went out at.
@@ -6394,6 +6397,9 @@ the desk's plain window and Job Mode's details card follow the same rule), and o
 The crew reads the job's row before a first clock-in since v2.7375 (`ACCESS_CONTROL.md` → *The job's own row*).
 Help: *move between a job's Job, Edit, Bill, and Costs tabs*;
 the crew's *clock in and out with Job Mode* → The job window on a phone.
+Since v2.9611 (punch list #494) a change on the job the reader was told of and has not seen is held at the top of **What's happening** until they press **I saw it** (`JobChangeHeldRows`, their own rows of `job_change_receipts`);
+it stays a line of the thread tagged *Change*, and the Job Mode card reads *On this job now · 2 changes* with **Open** under the job's name (`JobModeChangesLine`).
+Help: *see what changed on my job*.
 
 ### Pipeline on a phone (Jobs → Pipeline, ≤ 640 px with Mobile cards)
 v2.3762 (punch list #30, PR 2a).

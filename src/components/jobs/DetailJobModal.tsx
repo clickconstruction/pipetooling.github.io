@@ -100,6 +100,10 @@ import { JobWindowMoreSheet } from './JobWindowMoreSheet'
 import { watchSmallPresses } from './jobWindowPressPad'
 import { CREW_FOLD_TITLES, crewBlockLabel, crewFolds, crewQuietLine, crewSheetRows, keepCrewFolds, lastNoteWords, ourLeadWords, readCrewFolds, showsOurLead, type CrewFoldKey, type CrewNoteSource, type OurLeadWords } from '../../lib/jobs/jobWindowCrewPhone'
 import { useJobLeadContact } from '../../hooks/useJobLeadContact'
+import { useMyJobChanges } from '../../hooks/useMyJobChanges'
+import { CHANGES_ON_THIS_JOB, changeThreadItems, changeThreadLines, heldChangeLines } from '../../lib/jobChanges/changeReceiptLines'
+import { sortJobThreadActivity } from '../../lib/jobThreadActivitySort'
+import JobChangeHeldRows from './JobChangeHeldRows'
 import { useMySubPay } from '../../hooks/useMySubPay'
 import { OPEN_YOUR_PORTAL, subPayWords } from '../../lib/jobs/subPayRow'
 import { useFirstAssistantDispatchPhone } from '../../hooks/useFirstAssistantDispatchPhone'
@@ -1464,6 +1468,20 @@ export default function DetailJobModal({
     showToast,
     authorDisplayName: authUser?.id ? profileName : undefined,
   })
+  // A change on this job the reader was told of (punch list #494, PR 3): their own receipts. One not yet seen is held
+  // at the top of What's happening until I saw it, and every one is a line of the thread at the time they were told.
+  const myChanges = useMyJobChanges(authUser?.id, open ? jobId : null, open)
+  const heldChanges = useMemo(() => heldChangeLines(myChanges.receipts, authUser?.id, jobId, new Date().toISOString()), [myChanges.receipts, authUser?.id, jobId])
+  const threadActivity = useMemo(() => {
+    const changes = changeThreadItems(changeThreadLines(myChanges.receipts, authUser?.id, jobId))
+    return changes.length > 0 ? sortJobThreadActivity([...threadNotes.activity, ...changes]) : threadNotes.activity
+  }, [myChanges.receipts, authUser?.id, jobId, threadNotes.activity])
+  const sawChange = (receiptId: string) => {
+    void myChanges.sawIt(receiptId).then((why) => {
+      if (why) showToast(why, 'error')
+    })
+  }
+  const heldChangeRows = heldChanges.length > 0 ? <JobChangeHeldRows lines={heldChanges} savingId={myChanges.savingId} onSawIt={sawChange} /> : null
   // The tech's door to the customer (v2.5527): the job's lines with them beside the notes, under a Customer pill.
   const readsCustomerLines = open && readsCustomerLinesInJobUpdates(viewerAuthRole)
   const jobForLines = fullJob ?? limitedJob
@@ -2758,6 +2776,7 @@ export default function DetailJobModal({
           return (
             <>
               <PhoneSectionTitle>What's happening</PhoneSectionTitle>
+              {heldChangeRows}
               <PhoneRow
                 testId="job-window-next-on-site"
                 label="Next on site"
@@ -2808,9 +2827,10 @@ export default function DetailJobModal({
             onLeave={onClose}
           />
         ) : null}
-        {phoneCrew && (scheduleContext || crewLastNote || subPay) ? (
+        {phoneCrew && (scheduleContext || crewLastNote || subPay || heldChangeRows) ? (
           <>
             <PhoneSectionTitle>What's happening</PhoneSectionTitle>
+            {heldChangeRows}
             {scheduleContext ? (() => {
               const block = nextOnSite([{ work_date: scheduleContext.workDate, time_start: scheduleContext.timeStart, time_end: scheduleContext.timeEnd }], '0000-00-00')
               return block ? (
@@ -2846,6 +2866,13 @@ export default function DetailJobModal({
         ) : null}
         {/* v2.6585 (punch list #255): the job's target in hours, for any job: the expected hours, else the labor budget, else none yet.
             The crew's window on a phone leaves it out: none of its roles sets the hours (punch list #355, the crew half). */}
+        {/* At a desk the window has no What's happening section, so a change not yet seen is held here, above the thread. */}
+        {heldChangeRows && !phonePane && !phoneCrew ? (
+          <div data-testid="job-window-changes-held" style={{ margin: '0.5rem 0 0.75rem' }}>
+            <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-muted)' }}>{CHANGES_ON_THIS_JOB}</div>
+            {heldChangeRows}
+          </div>
+        ) : null}
         {jobId && !phoneCrew ? <JobTargetLine jobId={jobId} row={phonePane} /> : null}
         {/* v2.5946 (punch list #185): the job's review ask, the stars and the words, and I called on a low one. */}
         {jobId ? <JobReviewLine jobId={jobId} /> : null}
@@ -2942,7 +2969,7 @@ export default function DetailJobModal({
             : null}
           {notesFold(
           <JobThreadNotesPanel
-            activity={threadNotes.activity}
+            activity={threadActivity}
             clockTripTags={jobTrips.clockTags}
             loading={threadNotes.loading}
             canPost={threadNotes.canPost}

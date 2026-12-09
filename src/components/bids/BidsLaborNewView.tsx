@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { formatCurrency } from '../../lib/format'
 import { laborRowHours } from '../../lib/bids/laborRowHours'
@@ -125,6 +125,12 @@ export type BidsLaborNewViewProps = {
   /** Row-jump flash (Pricing → Labor), same id scheme as Old. */
   rowDomId: (fixture: string | null) => string
   rowJumpFlashDomId: string | null
+  /**
+   * A phone's width (v2.9613). The queue's row is a stack, each part the card's full width, and the
+   * grid has five columns in place of seven: the count sits beside the name and where the hours came
+   * from is the row's second line, so the three stage boxes and the row's hours fit with no sideways scroll.
+   */
+  narrow?: boolean
 }
 
 type QueueDraft = { kind: LaborRowKind; entryId: string | 'new' | ''; newName: string; unit: LaborUnit; hrs: [string, string, string]; saving: boolean }
@@ -171,6 +177,16 @@ const segBtn = (on: boolean): CSSProperties => ({
   cursor: 'pointer',
   boxShadow: on ? '0 1px 2px rgba(0,0,0,0.12)' : undefined,
 })
+
+/** The grid's columns at a desk, and the five a phone's width holds (v2.9613). */
+const DESK_COLUMNS = ['Row on the count sheet', 'Count', 'RI', 'TO', 'TS', 'Hours', 'Where the hours came from'] as const
+const PHONE_COLUMNS = ['Row on the count sheet', 'RI', 'TO', 'TS', 'Hours'] as const
+/** A phone's press: tall enough for a thumb. */
+const PHONE_PRESS: CSSProperties = { minHeight: 40, boxSizing: 'border-box' }
+const PHONE_SEG: CSSProperties = { flex: '1 1 0', minHeight: 36, padding: '0.2rem 0.3rem' }
+const PHONE_STAGE_CAPTION: CSSProperties = { fontSize: '0.66rem', letterSpacing: '0.06em', fontWeight: 600, color: 'var(--text-muted)', textAlign: 'center' }
+/** A stage box in the phone's grid: three of them, the row's name and its hours share 357 px at a 375 px screen. */
+const PHONE_CELL: CSSProperties = { width: '3.25rem', minHeight: 36, padding: '0.25rem 0.1rem', boxSizing: 'border-box' }
 
 const fmtHours = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: n % 1 === 0 ? 0 : 1, maximumFractionDigits: 1 })
 const stageHoursOf = (row: CostEstimateLaborRow, key: StageKey) => laborRowHours({ ...row, [STAGE_KEYS[0]]: 0, [STAGE_KEYS[1]]: 0, [STAGE_KEYS[2]]: 0, [key]: row[key] })
@@ -692,73 +708,98 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
             const m = matches.get(row.id)
             const d = draftFor(row)
             const entryUnitLocked = d.kind === 'fixture' && d.entryId !== '' && d.entryId !== 'new'
-            return (
+            const nameWords = (
+              <>
+                <b>{row.fixture ?? ''}</b> <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>×{Number(row.count).toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>
+                <div style={{ fontSize: '0.72rem', color: m ? 'var(--text-blue-700)' : 'var(--text-muted)' }}>
+                  {m ? `reads as ${m.entry.name} (${VIA_WORDS[m.via]}${m.entry.unit === 'per_100ft' ? ', per 100 ft' : ''}) — hours from the book` : 'no match in the book'}
+                </div>
+              </>
+            )
+            const kindSwitch = (
+              <div role="group" aria-label={`${row.fixture ?? 'row'} is a`} style={{ display: p.narrow ? 'flex' : 'inline-flex', gap: 2, marginTop: p.narrow ? 0 : 4, padding: 2, borderRadius: 6, background: 'var(--bg-200)' }}>
+                {KIND_ORDER.map((k) => (
+                  <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => patchDraft(row.id, row, { kind: k, ...(k !== 'fixture' ? { entryId: '' } : {}) })} style={p.narrow ? { ...segBtn(d.kind === k), ...PHONE_SEG } : segBtn(d.kind === k)}>
+                    {LABOR_ROW_KIND_WORDS[k]}
+                  </button>
+                ))}
+              </div>
+            )
+            const readAs = d.kind === 'fixture' ? (
+              <>
+                <select value={d.entryId} onChange={(e) => pickEntry(row, e.target.value)} aria-label={`Read ${row.fixture ?? 'row'} as`} style={p.narrow ? { ...smallSelect, ...PHONE_PRESS, flex: '1 1 9rem', minWidth: 0 } : { ...smallSelect, maxWidth: '14rem' }}>
+                  <option value="">Read as…</option>
+                  {matchEntries.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                      {e.unit === 'per_100ft' ? ' · per 100 ft' : ''}
+                      {e.kind === 'task' ? ' · task' : ''}
+                    </option>
+                  ))}
+                  <option value="new">New book entry…</option>
+                </select>
+                {d.entryId === 'new' ? (
+                  <input type="text" value={d.newName} placeholder={row.fixture ?? 'name'} onChange={(e) => patchDraft(row.id, row, { newName: e.target.value })} aria-label="New book entry name" style={p.narrow ? { ...smallSelect, ...PHONE_PRESS, flex: '1 1 100%', minWidth: 0 } : { ...smallSelect, width: '11rem' }} />
+                ) : null}
+                <select value={d.unit} disabled={entryUnitLocked} onChange={(e) => patchDraft(row.id, row, { unit: e.target.value === 'per_100ft' ? 'per_100ft' : 'each' })} aria-label={`Hours on ${row.fixture ?? 'row'} are per`} title={entryUnitLocked ? 'The entry decides the unit' : 'Per piece, or per 100 ft of a footage row'} style={p.narrow ? { ...smallSelect, ...PHONE_PRESS } : smallSelect}>
+                  <option value="each">{LABOR_UNIT_WORDS.each}</option>
+                  <option value="per_100ft">{LABOR_UNIT_WORDS.per_100ft}</option>
+                </select>
+              </>
+            ) : null
+            const stageBoxes = d.kind === 'sub' ? (
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>A subcontractor's line — no field hours of ours. Price it under Direct costs → Subcontractors below.</span>
+            ) : (
+              STAGE_KEYS.map((k, i) => (
+                <span key={k} style={p.narrow ? { display: 'flex', flexDirection: 'column', flex: '1 1 0', minWidth: 0 } : { display: 'inline-flex', flexDirection: 'column' }}>
+                  {/* On a phone each box is a third of the line, so it says which stage it is above the box as well as inside it. */}
+                  {p.narrow ? <span aria-hidden style={PHONE_STAGE_CAPTION}>{STAGE_SHORT[k]}</span> : null}
+                  <input
+                    type="number"
+                    min={0}
+                    step={0.25}
+                    value={d.hrs[i]}
+                    placeholder={STAGE_SHORT[k]}
+                    onChange={(e) => {
+                      const hrs = [...d.hrs] as [string, string, string]
+                      hrs[i] = e.target.value
+                      patchDraft(row.id, row, { hrs })
+                    }}
+                    onWheel={(e) => e.currentTarget.blur()}
+                    aria-label={laborCellAriaLabel(`${STAGE_LONG[k]} hours ${d.kind === 'task' ? 'for the line' : d.unit === 'per_100ft' ? 'per 100 ft' : 'per unit'}`, row.fixture)}
+                    style={p.narrow ? { ...cellInput, ...PHONE_PRESS, width: '100%' } : cellInput}
+                  />
+                  {/* A row whose hours were wiped still shows what they were (the owner's call of 2026-10-09). */}
+                  <BidCellPast keys={laborCellKeys(row.id, k, row.fixture)} label={row.fixture} />
+                </span>
+              ))
+            )
+            const saveButton = (
+              <button type="button" onClick={() => void saveQueueRow(row)} disabled={d.saving || !bookLoaded} style={p.narrow ? { ...btn(true), ...PHONE_PRESS, width: '100%' } : btn(true)}>
+                {d.saving ? 'Saving…' : saveLabel(d, row)}
+              </button>
+            )
+            // A phone (v2.9613): the row is a stack, each part the card's full width. The desk's three
+            // columns left the name about 75 px there, and the kind switch ran under the stage boxes.
+            return p.narrow ? (
+              <div key={row.id} id={p.rowDomId(row.fixture)} data-layout="stack" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', padding: '0.55rem 0', borderTop: '1px solid var(--border-amber-soft)' }}>
+                <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{nameWords}</div>
+                {kindSwitch}
+                {readAs ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>{readAs}</div> : null}
+                <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'flex-end' }}>{stageBoxes}</div>
+                {saveButton}
+              </div>
+            ) : (
               <div key={row.id} id={p.rowDomId(row.fixture)} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 2fr) auto', gap: '0.4rem 0.8rem', alignItems: 'center', padding: '0.45rem 0', borderTop: '1px solid var(--border-amber-soft)' }}>
                 <div style={{ minWidth: 0 }}>
-                  <b>{row.fixture ?? ''}</b> <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>×{Number(row.count).toLocaleString('en-US', { maximumFractionDigits: 2 })}</span>
-                  <div style={{ fontSize: '0.72rem', color: m ? 'var(--text-blue-700)' : 'var(--text-muted)' }}>
-                    {m ? `reads as ${m.entry.name} (${VIA_WORDS[m.via]}${m.entry.unit === 'per_100ft' ? ', per 100 ft' : ''}) — hours from the book` : 'no match in the book'}
-                  </div>
-                  <div role="group" aria-label={`${row.fixture ?? 'row'} is a`} style={{ display: 'inline-flex', gap: 2, marginTop: 4, padding: 2, borderRadius: 6, background: 'var(--bg-200)' }}>
-                    {KIND_ORDER.map((k) => (
-                      <button key={k} type="button" aria-pressed={d.kind === k} onClick={() => patchDraft(row.id, row, { kind: k, ...(k !== 'fixture' ? { entryId: '' } : {}) })} style={segBtn(d.kind === k)}>
-                        {LABOR_ROW_KIND_WORDS[k]}
-                      </button>
-                    ))}
-                  </div>
+                  {nameWords}
+                  {kindSwitch}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  {d.kind === 'fixture' ? (
-                    <>
-                      <select value={d.entryId} onChange={(e) => pickEntry(row, e.target.value)} aria-label={`Read ${row.fixture ?? 'row'} as`} style={{ ...smallSelect, maxWidth: '14rem' }}>
-                        <option value="">Read as…</option>
-                        {matchEntries.map((e) => (
-                          <option key={e.id} value={e.id}>
-                            {e.name}
-                            {e.unit === 'per_100ft' ? ' · per 100 ft' : ''}
-                            {e.kind === 'task' ? ' · task' : ''}
-                          </option>
-                        ))}
-                        <option value="new">New book entry…</option>
-                      </select>
-                      {d.entryId === 'new' ? (
-                        <input type="text" value={d.newName} placeholder={row.fixture ?? 'name'} onChange={(e) => patchDraft(row.id, row, { newName: e.target.value })} aria-label="New book entry name" style={{ ...smallSelect, width: '11rem' }} />
-                      ) : null}
-                      <select value={d.unit} disabled={entryUnitLocked} onChange={(e) => patchDraft(row.id, row, { unit: e.target.value === 'per_100ft' ? 'per_100ft' : 'each' })} aria-label={`Hours on ${row.fixture ?? 'row'} are per`} title={entryUnitLocked ? 'The entry decides the unit' : 'Per piece, or per 100 ft of a footage row'} style={smallSelect}>
-                        <option value="each">{LABOR_UNIT_WORDS.each}</option>
-                        <option value="per_100ft">{LABOR_UNIT_WORDS.per_100ft}</option>
-                      </select>
-                    </>
-                  ) : null}
-                  {d.kind === 'sub' ? (
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>A subcontractor's line — no field hours of ours. Price it under Direct costs → Subcontractors below.</span>
-                  ) : (
-                    STAGE_KEYS.map((k, i) => (
-                      <span key={k} style={{ display: 'inline-flex', flexDirection: 'column' }}>
-                        <input
-                          type="number"
-                          min={0}
-                          step={0.25}
-                          value={d.hrs[i]}
-                          placeholder={STAGE_SHORT[k]}
-                          onChange={(e) => {
-                            const hrs = [...d.hrs] as [string, string, string]
-                            hrs[i] = e.target.value
-                            patchDraft(row.id, row, { hrs })
-                          }}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          aria-label={laborCellAriaLabel(`${STAGE_LONG[k]} hours ${d.kind === 'task' ? 'for the line' : d.unit === 'per_100ft' ? 'per 100 ft' : 'per unit'}`, row.fixture)}
-                          style={cellInput}
-                        />
-                        {/* A row whose hours were wiped still shows what they were (the owner's call of 2026-10-09). */}
-                        <BidCellPast keys={laborCellKeys(row.id, k, row.fixture)} label={row.fixture} />
-                      </span>
-                    ))
-                  )}
+                  {readAs}
+                  {stageBoxes}
                 </div>
-                <button type="button" onClick={() => void saveQueueRow(row)} disabled={d.saving || !bookLoaded} style={btn(true)}>
-                  {d.saving ? 'Saving…' : saveLabel(d, row)}
-                </button>
+                {saveButton}
               </div>
             )
           })}
@@ -770,7 +811,7 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
       {/* The grid */}
       {filled.length > 0 ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', background: 'var(--bg-subtle)', borderBottom: showFilled ? '1px solid var(--border)' : undefined }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.15rem 0.75rem', padding: '0.5rem 0.75rem', background: 'var(--bg-subtle)', borderBottom: showFilled ? '1px solid var(--border)' : undefined }}>
             <button type="button" onClick={() => setShowFilled((v) => !v)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', fontWeight: 600, fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }} aria-expanded={showFilled}>
               <span aria-hidden style={{ fontSize: '0.7rem' }}>{showFilled ? '▼' : '▶'}</span>
               {filled.length} row{filled.length === 1 ? '' : 's'} with hours
@@ -782,8 +823,8 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                 <thead style={{ background: 'var(--bg-subtle)' }}>
                   <tr>
-                    {['Row on the count sheet', 'Count', 'RI', 'TO', 'TS', 'Hours', 'Where the hours came from'].map((h, i) => (
-                      <th key={h} style={{ padding: '0.5rem 0.75rem', textAlign: i === 0 || i === 6 ? 'left' : 'center', borderBottom: '1px solid var(--border)', fontSize: '0.7rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                    {(p.narrow ? PHONE_COLUMNS : DESK_COLUMNS).map((h, i) => (
+                      <th key={h} style={{ padding: p.narrow ? (i === 0 ? '0.45rem 0.3rem 0.45rem 0.6rem' : i === PHONE_COLUMNS.length - 1 ? '0.45rem 0.6rem 0.45rem 0.3rem' : '0.45rem 0.15rem') : '0.5rem 0.75rem', textAlign: i === 0 || i === 6 ? 'left' : 'center', borderBottom: '1px solid var(--border)', fontSize: '0.7rem', letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)', whiteSpace: p.narrow && i === 0 ? 'normal' : 'nowrap' }}>
                         {h}
                       </th>
                     ))}
@@ -794,16 +835,43 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
                     const m = matches.get(row.id)
                     const sub = laborRowIsSub(row)
                     const reading = readingWords(row)
+                    const flash = p.rowJumpFlashDomId != null && p.rowJumpFlashDomId === p.rowDomId(row.fixture) ? 'var(--bg-blue-tint)' : undefined
+                    const count = Number(row.count).toLocaleString('en-US', { maximumFractionDigits: 2 })
+                    const underName = (
+                      <>
+                        {m && !sub && normalizeFixtureKey(m.entry.name) !== normalizeFixtureKey(row.fixture) ? <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{m.entry.name}</div> : null}
+                        {reading ? <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{reading}</div> : null}
+                      </>
+                    )
+                    const whereFrom = (
+                      <>
+                        {sourceChip(row, m)}
+                        {m && !sub ? (() => {
+                          const ev = evidence.get(m.entry.id)
+                          if (!ev) return null
+                          const tone = ev.spread === 'agree' ? 'ok' : ev.spread === 'wide' ? 'warn' : 'muted'
+                          return (
+                            <button type="button" onClick={() => setEvidenceOpenFor((cur) => (cur === m.entry.id ? null : m.entry.id))} disabled={ev.rows.length === 0} title={ev.rows.length === 0 ? 'No linked finished job used this entry yet — link jobs to their bids on the job’s Costs tab' : 'What finished jobs say about this entry — open the evidence'} style={{ ...pill(tone), marginLeft: p.narrow ? 0 : 6, cursor: ev.rows.length === 0 ? 'default' : 'pointer', background: 'transparent' }} aria-expanded={evidenceOpenFor === m.entry.id} data-testid="labor-evidence-chip">
+                              {ev.words}
+                            </button>
+                          )
+                        })() : null}
+                      </>
+                    )
                     return (
-                      <tr key={row.id} id={p.rowDomId(row.fixture)} style={{ borderBottom: '1px solid var(--border)', background: p.rowJumpFlashDomId != null && p.rowJumpFlashDomId === p.rowDomId(row.fixture) ? 'var(--bg-blue-tint)' : undefined, transition: 'background 400ms ease' }}>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>
-                          <div style={{ fontWeight: 500 }}>{row.fixture ?? ''}</div>
-                          {m && !sub && normalizeFixtureKey(m.entry.name) !== normalizeFixtureKey(row.fixture) ? <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{m.entry.name}</div> : null}
-                          {reading ? <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{reading}</div> : null}
+                      <Fragment key={row.id}>
+                      <tr id={p.rowDomId(row.fixture)} style={{ borderBottom: p.narrow ? undefined : '1px solid var(--border)', background: flash, transition: 'background 400ms ease' }}>
+                        <td style={p.narrow ? { padding: '0.45rem 0.3rem 0.2rem 0.6rem', overflowWrap: 'anywhere' } : { padding: '0.5rem 0.75rem' }}>
+                          <div style={{ fontWeight: 500 }}>
+                            {row.fixture ?? ''}
+                            {/* A phone has no Count column: the count sits beside the name. */}
+                            {p.narrow ? <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: '0.8rem', whiteSpace: 'nowrap' }}> ×{count}</span> : null}
+                          </div>
+                          {p.narrow ? null : underName}
                         </td>
-                        <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{Number(row.count).toLocaleString('en-US', { maximumFractionDigits: 2 })}</td>
+                        {p.narrow ? null : <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{count}</td>}
                         {STAGE_KEYS.map((k) => (
-                          <td key={k} style={{ padding: '0.4rem 0.5rem', textAlign: 'center' }}>
+                          <td key={k} style={{ padding: p.narrow ? '0.3rem 0.15rem' : '0.4rem 0.5rem', textAlign: 'center' }}>
                             {sub ? (
                               <span style={{ color: 'var(--text-muted)' }}>—</span>
                             ) : (
@@ -819,7 +887,7 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
                                 }}
                                 onWheel={(e) => e.currentTarget.blur()}
                                 {...p.cellA11y(`labor:${row.id}:${k.replace('_hrs_per_unit', '')}`, laborCellAriaLabel(`${STAGE_LONG[k]} hours ${row.unit === 'per_100ft' ? 'per 100 ft' : 'per unit'}`, row.fixture))}
-                                style={{ ...cellInput, ...p.cellSaveStyle(`labor:${row.id}:${k.replace('_hrs_per_unit', '')}`) }}
+                                style={{ ...cellInput, ...(p.narrow ? PHONE_CELL : {}), ...p.cellSaveStyle(`labor:${row.id}:${k.replace('_hrs_per_unit', '')}`) }}
                                 title={`${STAGE_LONG[k]} · ${fmtHours(stageHoursOf(row, k))} h on this row`}
                               />
                               {/* Bid history (punch list #73, PR 3): the stage's earlier hours while Past values is on. */}
@@ -828,21 +896,19 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
                             )}
                           </td>
                         ))}
-                        <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{sub ? '—' : fmtHours(laborRowHours(row))}</td>
-                        <td style={{ padding: '0.5rem 0.75rem' }}>
-                          {sourceChip(row, m)}
-                          {m && !sub ? (() => {
-                            const ev = evidence.get(m.entry.id)
-                            if (!ev) return null
-                            const tone = ev.spread === 'agree' ? 'ok' : ev.spread === 'wide' ? 'warn' : 'muted'
-                            return (
-                              <button type="button" onClick={() => setEvidenceOpenFor((cur) => (cur === m.entry.id ? null : m.entry.id))} disabled={ev.rows.length === 0} title={ev.rows.length === 0 ? 'No linked finished job used this entry yet — link jobs to their bids on the job’s Costs tab' : 'What finished jobs say about this entry — open the evidence'} style={{ ...pill(tone), marginLeft: 6, cursor: ev.rows.length === 0 ? 'default' : 'pointer', background: 'transparent' }} aria-expanded={evidenceOpenFor === m.entry.id} data-testid="labor-evidence-chip">
-                                {ev.words}
-                              </button>
-                            )
-                          })() : null}
-                        </td>
+                        <td style={{ padding: p.narrow ? '0.45rem 0.6rem 0.2rem 0.3rem' : '0.5rem 0.75rem', textAlign: 'center', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{sub ? '—' : fmtHours(laborRowHours(row))}</td>
+                        {p.narrow ? null : <td style={{ padding: '0.5rem 0.75rem' }}>{whereFrom}</td>}
                       </tr>
+                      {/* A phone: where the hours came from is the row's second line, the card's full width. */}
+                      {p.narrow ? (
+                        <tr data-testid="labor-row-where-from" style={{ borderBottom: '1px solid var(--border)', background: flash, transition: 'background 400ms ease' }}>
+                          <td colSpan={PHONE_COLUMNS.length} style={{ padding: '0 0.6rem 0.45rem' }}>
+                            {underName}
+                            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.25rem 0.4rem', marginTop: 2 }}>{whereFrom}</div>
+                          </td>
+                        </tr>
+                      ) : null}
+                      </Fragment>
                     )
                   })}
                   {evidenceOpenFor ? (() => {
@@ -852,7 +918,7 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
                     const proposed = ev.medianRatio != null ? calibratedEntryHours(entry, ev.medianRatio) : null
                     return (
                       <tr data-testid="labor-evidence-drawer">
-                        <td colSpan={7} style={{ padding: '0.6rem 0.75rem', background: 'var(--bg-subtle)', borderTop: '1px solid var(--border)' }}>
+                        <td colSpan={p.narrow ? PHONE_COLUMNS.length : DESK_COLUMNS.length} style={{ padding: '0.6rem 0.75rem', background: 'var(--bg-subtle)', borderTop: '1px solid var(--border)' }}>
                           <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
                             <b>{entry.name}</b>
                             <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>book {entry.rough} / {entry.top} / {entry.trim} h · what {ev.rows.length} linked job{ev.rows.length === 1 ? '' : 's'} ran, the job’s hours shared out by the book’s own weights</span>
@@ -918,23 +984,34 @@ export function BidsLaborNewView(p: BidsLaborNewViewProps) {
                       </tr>
                     )
                   })() : null}
-                  <tr style={{ background: 'var(--bg-subtle)', fontWeight: 600 }}>
-                    <td style={{ padding: '0.5rem 0.75rem' }}>Totals</td>
-                    <td />
-                    <td style={{ padding: '0.5rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.rough)}</td>
-                    <td style={{ padding: '0.5rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.top)}</td>
-                    <td style={{ padding: '0.5rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.trim)}</td>
-                    <td style={{ padding: '0.5rem 0.75rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.total)}</td>
-                    <td style={{ padding: '0.5rem 0.75rem', fontWeight: 400, fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                      {(['book', 'edited', 'typed', 'robot'] as const)
+                  {(() => {
+                    const sources =
+                      (['book', 'edited', 'typed', 'robot'] as const)
                         .map((s) => [s, filled.filter((r) => !laborRowIsSub(r) && laborRowSource(r, matches.get(r.id)) === s).length] as const)
                         .filter(([, n]) => n > 0)
                         .map(([s, n]) => `${n} ${SOURCE_WORDS[s]}`)
                         .concat(completeness.subRows > 0 ? [`${completeness.subRows} sub`] : [])
-                        .join(' · ')}
-                      {queue.length > 0 ? ` · ${queue.length} pending above` : ''}
-                    </td>
-                  </tr>
+                        .join(' · ') + (queue.length > 0 ? ` · ${queue.length} pending above` : '')
+                    const stagePad = p.narrow ? '0.5rem 0.15rem' : '0.5rem'
+                    return (
+                      <>
+                        <tr style={{ background: 'var(--bg-subtle)', fontWeight: 600 }}>
+                          <td style={{ padding: p.narrow ? '0.5rem 0.3rem 0.5rem 0.6rem' : '0.5rem 0.75rem' }}>Totals</td>
+                          {p.narrow ? null : <td />}
+                          <td style={{ padding: stagePad, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.rough)}</td>
+                          <td style={{ padding: stagePad, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.top)}</td>
+                          <td style={{ padding: stagePad, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.trim)}</td>
+                          <td style={{ padding: p.narrow ? '0.5rem 0.6rem 0.5rem 0.3rem' : '0.5rem 0.75rem', textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{fmtHours(summary.total)}</td>
+                          {p.narrow ? null : <td style={{ padding: '0.5rem 0.75rem', fontWeight: 400, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sources}</td>}
+                        </tr>
+                        {p.narrow && sources ? (
+                          <tr style={{ background: 'var(--bg-subtle)' }}>
+                            <td colSpan={PHONE_COLUMNS.length} style={{ padding: '0 0.6rem 0.5rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>{sources}</td>
+                          </tr>
+                        ) : null}
+                      </>
+                    )
+                  })()}
                 </tbody>
               </table>
             </div>

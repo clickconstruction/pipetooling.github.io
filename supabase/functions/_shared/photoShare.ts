@@ -89,6 +89,16 @@ export function photoShareNotesInOrder(ids: ReadonlyArray<string>, notes: Readon
   return out
 }
 
+/**
+ * A photo's bucket copy is the object named by the photo's own id, `<job>/<photo id>.<ext>`, where the phone put it.
+ * The path, or null for any other: the open door reads no other object for a photo.
+ */
+export function photoShareOwnBucketPath(note: Pick<PhotoShareNote, 'id' | 'storage_path'>): string | null {
+  const path = note.storage_path ?? ''
+  const m = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.[a-z0-9]{1,5}$/i.exec(path)
+  return m && m[1]!.toLowerCase() === note.id.toLowerCase() ? path : null
+}
+
 /** Where one photo's bytes come from: the function's own stream. */
 export function photoShareStreamUrl(supabaseUrl: string, token: string, photoId: string): string {
   return `${supabaseUrl.replace(/\/+$/, '')}/functions/v1/photo-share?t=${encodeURIComponent(token)}&p=${encodeURIComponent(photoId)}`

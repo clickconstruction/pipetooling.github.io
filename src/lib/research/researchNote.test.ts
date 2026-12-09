@@ -7,7 +7,7 @@ import type { BuilderRow } from './permitBuilders'
 import { scoresMiles as scoresMilesFromDoors } from './permitCityDoors'
 import { scoresMiles } from './permitCityMiles'
 import { DEFAULT_VALUE_FLOOR, type ContactHistory, type ResearchPermitRow } from './permitResearch'
-import { NOTE_FACTS, NOTE_FACT_LABELS, NOTE_LINE_HEAD, noteDeck, noteLineWords, noteNameWords, noteOfRow, noteTargets, officePointOf, researchNote, runSummary, runWaiting, runWords, type NoteInput, type RunRow } from './researchNote'
+import { LOT_NOT_HELD, LOT_NOT_OPENED, NOTE_FACTS, NOTE_FACT_LABELS, NOTE_LINE_HEAD, noteDeck, noteLineWords, noteNameWords, noteOfRow, noteTargets, officePointOf, researchNote, runSummary, runWaiting, runWords, type NoteInput, type RunRow } from './researchNote'
 
 // Every name, street and number here is made up.
 function row(over: Partial<ResearchPermitRow> = {}): ResearchPermitRow {
@@ -232,6 +232,16 @@ describe('the note (punch list #464, step 4)', () => {
     expect(plain(researchNote(input({ parcel: { ...parcel, year_built: '1998', improvement_value: 900_000 } })).facts.find((f) => f.key === 'lot')?.words ?? '')).toBe('Owned by Juniper Ridge Partners. A building from 1998 stands on it.')
     expect(plain(researchNote(input({ parcel: { ...parcel, improvement_value: null } })).facts.find((f) => f.key === 'lot')?.words ?? '')).toBe('Owned by Juniper Ridge Partners.')
     expect(researchNote(input({ parcel: { ...parcel, owner: ' ' } })).facts.some((f) => f.key === 'lot')).toBe(false)
+  })
+
+  it('tells a lot the county does not hold from a lot nobody has asked for', () => {
+    expect(researchNote(input()).couldNotFind).toContain(LOT_NOT_OPENED)
+    expect(researchNote(input({ noParcel: false })).couldNotFind).toContain(LOT_NOT_OPENED)
+    const asked = researchNote(input({ noParcel: true })).couldNotFind
+    expect(asked).toContain(LOT_NOT_HELD)
+    expect(asked).not.toContain(LOT_NOT_OPENED)
+    // A record the county holds wins over an old no parcel kept beside it.
+    expect(researchNote(input({ parcel, noParcel: true })).couldNotFind).toEqual(['Who to ask for, and an office phone.'])
   })
 
   it('names what it could not find, in the order the facts are listed', () => {

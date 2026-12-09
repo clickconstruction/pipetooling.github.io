@@ -705,6 +705,7 @@ Whoever may add a photo to the job makes one as themselves, of that job's own ad
 The insert is refused on a job whose site has secrecy on (`job_site_is_secret`).
 The maker, the office and the estimators turn one off, and a signed-in caller can write `cut_at` and nothing else, which a trigger stamps and keeps.
 Anyone with the link opens it through the `photo-share` function, which reads with the service role and answers the job's name and each photo's own words, never the address or the taker.
+Since v2.9623 the function sends a filed photo only when its Drive file is a picture inside the job's own photo folders, and a bucket copy only from the object named by the photo's own id.
 `anon` holds nothing, and the four fences apply.
 Since v2.9573 the Job photos window offers **Make a link to 2 photos** to whoever just added photos there, and lists a job's links under **Shared from this job** to those who may read them.
 At a secret site the window offers neither that press nor **Share 2 photos**, and it offers neither until the site has been read.
@@ -1690,6 +1691,8 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   **update** (the words, the stage) by the taker, or by the office and the estimator (`is_office_or_estimator`), so the office may fix a photo's description later;
   **delete** by the taker only while `added_at` is null (a window closed without the press discards its shots;
   an added photo stays, Drive is its home).
+  Since v2.9623 (`20261209220000_job_photo_notes_filed_by_server.sql`, the SQL bed `job-photo-notes-filed-by-server`) a photo's filing is the server's: the trigger `job_photo_notes_hold_filing` starts a signed-in caller's new row with no `drive_file_id` and no `filed_at`, takes a `storage_path` only at the row's own place, and keeps all three through a signed-in caller's change.
+  The photo-save sweep writes them with the service role.
   The private bucket **`job-photo-notes`** (2 MB a file;
   JPEG, PNG, WebP) holds a shot as `<job_id>/<photo_id>.jpg` until the photo sweep files it;
   its policies read the job from the path through the same gate, and the taker may delete their own object.
@@ -2297,7 +2300,7 @@ The signer never sees office boxes;
 
 **The database lock** closes a job to a helper, a subcontractor, a superintendent or an estimator who still owes it a paper.
 `job_shut_to_me(job)` is true for them and false for the prompt-only roles (`job_papers_prompt_only()`: dev, master technician, assistant, controller, primary), who meet the prompt alone.
-The restrictive policy `job_papers_fence` (`TO authenticated`, every command) sits on `jobs_ledger`, `jobs_ledger_thread_notes`, `jobs_tally_parts`, `job_stage_windows`, `file_index`, `messages`, `painted_maps` and `step_commitments`.
+The restrictive policy `job_papers_fence` (`TO authenticated`, every command) sits on `jobs_ledger`, `jobs_ledger_thread_notes`, `jobs_tally_parts`, `job_stage_windows`, `file_index`, `messages`, `painted_maps`, `step_commitments` and, since v2.9604, `job_change_receipts`.
 `helper_on_job`, `subcontractor_can_read_jobs_ledger_row`, `can_report_stage_progress`, `on_site_can_touch_job`, `superintendent_report_job_anchor_allowed` and `superintendent_can_touch_job_thread` answer false for a job shut to the caller.
 `job_schedule_blocks` and `jobs_ledger_team_members` stay readable, so a locked person's list can show the job's number and a lock.
 Since v2.8692 (punch list #439, piece 4, `20261127052337_site_secrecy.sql`) a required paper may be one a site wrote (`job_required_papers.site_secrecy_id`), and for such a row one signature a person covers every job of the site, and a subcontractor's login is neither asked nor shut out (`site_paper_covers_user`).
@@ -2363,6 +2366,17 @@ Only the office or the service role makes one for someone else.
 `job_papers_for_person` and `job_paper_job_number` run for the service role alone.
 The policies on `person_contract_documents` are unchanged: a person never reads their own paper's row, only the functions' answers and the signing page.
 A training-mode account cannot sign, since starting a paper is a write.
+
+### A change on a job: the receipts (v2.9604, `20261209190000_job_change_receipts.sql`, punch list #494)
+
+`job_change_receipts` holds one row for each person a change on a job was for: the words they were told, what became of the push, and when they pressed **I saw it**.
+A person reads their own rows.
+The office and the estimators read every row (`is_office_or_estimator`), which is the office's line of who was told and who has seen it.
+A primary and a superintendent read their own rows alone.
+The one write a signed-in caller has is `seen_at` on their own row, and a trigger stamps it with the database's time and keeps the first press.
+Every other write is the sender's, with the service role.
+The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign.
+`anon` holds nothing, and the four fences apply.
 
 ### Contract documents: type/expiry/identity columns (v2.1213, `20260801200000_contract_doc_types_expiry.sql`)
 - `person_contract_documents` gains `doc_type` (agreement|coi|w9|license|other, default agreement), `expires_at`, and `person_id` (FK `people`, resolver backfill + `contract_docs_set_person_id` trigger).
@@ -3010,6 +3024,8 @@ A training-mode account cannot sign, since starting a paper is a write.
   Since v2.8118 a press on a looked-up fact (**Checked**, **Wrong**, **Not right**, **Put back**) is one insert into `builder_lookup_checks` by anyone who reads permits, as oneself, with no update or delete (the Ask for block, v2.8121).
   Since v2.9223 (punch list #464, `20261202202715_permit_sheet_changes.sql`) the same people read `permit_sheet_changes`, the changes kept on the sheet of what we want, and insert one in their own name (`changed_by = auth.uid()`) dated as it is kept, with no update or delete, and an undo is one more insert.
   Since v2.9442 (punch list #464 step 4, `20261207064514_permit_research_notes.sql`) the same people read `permit_research_notes` and `permit_research_runs`, the research note a robot writes for a permit and the log of each run, and only the `permit-research` function writes either, as the service role.
+  Since v2.9607 the same function also writes `permit_lookups` rows of kind `parcel`, as the service role and with `looked_up_by` null, for the lots it asks the county for each morning.
+  Who may read `permit_lookups` does not change.
   The State roll tab (`/prospects?tab=roll`, v2.8198, punch list #411) is not theirs: it opens to `users.team_prospects_access`, the Hiring switch itself, through `user_can_read_license_roll()` on `license_roll`, `license_roll_changes`, `license_roll_pulls`, `license_roll_counties`, `license_roll_left_off` and `license_roll_notes`.
   A shared Hiring column does not open the State roll.
   Its **Our own** view (v2.8233) is drawn only for a person who also passes People → Licenses' gate (`canAccessLicenses`), and it reads and writes `person_licenses` under that table's own policy, so it reaches no one the Licenses tab does not.

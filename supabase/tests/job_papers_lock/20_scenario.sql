@@ -1,5 +1,5 @@
 -- Papers before a job opens, the lock in the database (migration *_job_papers_lock): the fence sits on the job's row
--- and on seven tables, for signed-in users alone; while no job requires a paper nothing changes for anyone and the
+-- and on eight tables, for signed-in users alone; while no job requires a paper nothing changes for anyone and the
 -- lock never reads a person's papers; a paper on a job closes that job's row, its notes and the crew's helpers to a
 -- helper, a sub, a superintendent and an estimator who owe it, and to nobody about another job; the office and the
 -- primary keep every read, though they owe the paper too; a locked person cannot write a note on the job; signing
@@ -107,13 +107,13 @@ INSERT INTO public.contract_templates (id, name) VALUES (jl.id('60'), 'Job paper
 INSERT INTO public.contract_template_documents (id, template_id, document_name, book_body_html, book_body_format) VALUES
   (jl.id('62'), jl.id('60'), 'Site rules', '<p>No photos past the gate.</p>', 'html');
 
--- 0 · The fence: one restrictive policy on the job's row and on seven tables, for signed-in users alone, so the
+-- 0 · The fence: one restrictive policy on the job's row and on eight tables, for signed-in users alone, so the
 --     database agents and the service role never meet it.
-SELECT jl.same('the fence sits on eight tables, restrictive, for every command, for signed-in users alone',
+SELECT jl.same('the fence sits on nine tables, restrictive, for every command, for signed-in users alone',
   (SELECT string_agg(tablename::text, ', ' ORDER BY tablename) FROM pg_policies
    WHERE schemaname = 'public' AND policyname = 'job_papers_fence' AND permissive = 'RESTRICTIVE' AND cmd = 'ALL' AND roles = '{authenticated}'),
-  'file_index, job_stage_windows, jobs_ledger, jobs_ledger_thread_notes, jobs_tally_parts, messages, painted_maps, step_commitments');
-SELECT jl.same('and on no other table', (SELECT count(*) FROM pg_policies WHERE policyname = 'job_papers_fence')::text, '8');
+  'file_index, job_change_receipts, job_stage_windows, jobs_ledger, jobs_ledger_thread_notes, jobs_tally_parts, messages, painted_maps, step_commitments');
+SELECT jl.same('and on no other table', (SELECT count(*) FROM pg_policies WHERE policyname = 'job_papers_fence')::text, '9');
 SELECT jl.same('nobody signed out can run the lock''s question', has_function_privilege('anon', 'public.job_shut_to_me(uuid)', 'EXECUTE')::text || has_function_privilege('anon', 'public.jobs_shut_to_me()', 'EXECUTE')::text, 'falsefalse');
 SELECT jl.same('the helper that kept its argument''s name', (SELECT proargnames[1] FROM pg_proc WHERE oid = 'public.superintendent_report_job_anchor_allowed(uuid)'::regprocedure), 'p_job_ledger_id');
 SELECT jl.same('the materials helper still runs as its caller', (SELECT prosecdef::text FROM pg_proc WHERE oid = 'public.on_site_can_touch_job(uuid)'::regprocedure), 'false');

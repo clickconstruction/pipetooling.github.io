@@ -4,7 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import type { Database } from '../../types/database'
 import CustomerAcceptanceRecordModal from '../estimates/CustomerAcceptanceRecordModal'
-import { pickJobSourceEstimate } from '../../lib/jobs/jobSourceEstimate'
+import { pickJobMadeFromEstimate } from '../../lib/jobs/jobSourceEstimate'
 
 type EstimatesRow = Database['public']['Tables']['estimates']['Row']
 
@@ -14,8 +14,10 @@ type EstimatesRow = Database['public']['Tables']['estimates']['Row']
  * the estimate and a "View contract & acceptance" button opening the
  * acceptance-record modal. A job with a change order on it has two rows or
  * more that point at it: the banner shows the estimate the job was made from
- * (`pickJobSourceEstimate`). Owns its own loader keyed on jobId; renders nothing
- * in new mode (jobId null) or when no estimate is linked.
+ * (`pickJobMadeFromEstimate`), never a change order. Owns its own loader keyed
+ * on jobId; renders nothing in new mode (jobId null), when no estimate is
+ * linked, or when change orders alone point at the job (finding 1079: a job
+ * made from no estimate read *Source estimate: … Change order No. 1*).
  */
 export function JobFormSourceEstimateBanner({
   jobId,
@@ -53,7 +55,7 @@ export function JobFormSourceEstimateBanner({
           'load source estimate for job',
         )
         if (cancelled) return
-        setSourceEstimateForJob(pickJobSourceEstimate((rows ?? []) as EstimatesRow[]))
+        setSourceEstimateForJob(pickJobMadeFromEstimate((rows ?? []) as EstimatesRow[]))
       } catch {
         if (!cancelled) setSourceEstimateForJob(null)
       } finally {

@@ -2615,7 +2615,7 @@ export function BidsPricingTab({
                     />
                   )
                 }
-                const { rows, totalCost, uncostedRevenue, openRowBreakdown } = derived
+                const { rows, totalCost, openRowBreakdown } = derived
                 // What each row is worth on screen right now: the typed draft, else the solver's unvetoed
                 // proposal, else the saved price. The arithmetic is `lib/bids/workbenchEffectiveRows.ts`.
                 const eff = workbenchEffectiveRows(rows, { preview: wbPreview, vetoed: wbPreviewVeto, drafts: wbPriceDrafts })
@@ -2632,7 +2632,7 @@ export function BidsPricingTab({
                         ? { ...(rowMarks[r.countRow.id]?.split ?? {}), markup: rowMarkupPreview.markup }
                         : (rowMarks[r.countRow.id]?.split ?? null),
                   })
-                const { effRevenue, effProfit, effMargin, previewCount, vetoCount, costed, pricedCount, unpricedCost } = workbenchEffectiveTotals(eff, totalCost)
+                const { effRevenue, effProfit, effMargin, previewCount, vetoCount, costed, pricedCount, unpricedCost, noCost, noCostRevenue } = workbenchEffectiveTotals(eff, totalCost)
                 // v2.4194: the base and what each alternate adds — revenue and cost per row, summed by
                 // the Count Sheet's scope (one kernel with Takeoffs and Labor). null on a bid without one.
                 const altTags: readonly string[] = selectedBidForPricing?.alternate_group_tags ?? []
@@ -3346,7 +3346,7 @@ export function BidsPricingTab({
                           </div>
                           {altLine}
                           <PricedMarginLine stamp={pricedStamp} sent={!!selectedBidForPricing?.bid_date_sent} />
-                          <BidScoreHoldLine hold={scoreHold} onOpenLabor={selectedBidForPricing && !scoreSent ? () => onNavigateBidToTab(selectedBidForPricing, 'labor') : null} />
+                          <BidScoreHoldLine hold={scoreHold} onOpenDoor={selectedBidForPricing && !scoreSent ? (tab) => onNavigateBidToTab(selectedBidForPricing, tab) : null} />
                           {selectedBidForPricing ? (
                             // #357 PR 4: the difficulty lines the bid was priced with, with the door to take one off.
                             <BidDifficultyStrip
@@ -3418,17 +3418,20 @@ export function BidsPricingTab({
                         </div>
                       ) : null}
                       {/* Only worth saying while a solve is pending — that's when "unaffected" means something. */}
-                      {uncostedRevenue > 0 && wbPreview && previewCount + vetoCount > 0 ? (
+                      {/* Finding 1068: the count and the amount are of the same rows, the ones with no cost at all,
+                          which a solve leaves as they are. The amount was the price on rows with no takeoff cost,
+                          so a bid costed by labor alone read "1/5 have no cost: their whole price is unaffected". */}
+                      {noCostRevenue > 0 && wbPreview && previewCount + vetoCount > 0 ? (
                         <div style={{ marginTop: '0.55rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.7rem', flexWrap: 'wrap', border: '1px solid var(--border)', background: 'var(--bg-subtle)', borderRadius: 7, padding: '0.4rem 0.7rem' }}>
                           <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                            <strong style={{ color: 'var(--text-strong)' }}>{eff.length - costed.length}/{eff.length} have no cost:</strong> their <Money amount={uncostedRevenue} /> is unaffected
+                            <strong style={{ color: 'var(--text-strong)' }}>{noCost.length}/{eff.length} have no cost:</strong> their <Money amount={noCostRevenue} /> is unaffected
                           </span>
                           <button
                             type="button"
                             onClick={() => { setWbShowNoCostOnly((v) => !v); setWbShowUnpricedOnly(false) }}
                             style={{ font: 'inherit', fontSize: '0.72rem', padding: '0.2rem 0.6rem', borderRadius: 999, border: '1px solid var(--border-strong)', cursor: 'pointer', whiteSpace: 'nowrap', background: wbShowNoCostOnly ? '#2563eb' : 'var(--surface)', color: wbShowNoCostOnly ? '#fff' : 'var(--text-700)' }}
                           >
-                            {wbShowNoCostOnly ? 'Showing no-cost rows — show all' : `Show these ${eff.length - costed.length} rows`}
+                            {wbShowNoCostOnly ? 'Showing no-cost rows — show all' : `Show these ${noCost.length} rows`}
                           </button>
                         </div>
                       ) : null}
@@ -4258,7 +4261,7 @@ export function BidsPricingTab({
             onEditBid(selectedBidForPricing)
           }}
           scoreHold={scoreHold}
-          onOpenLabor={scoreSent ? null : () => { setPackageSendOpen(false); setShareOverride(null); onNavigateBidToTab(selectedBidForPricing, 'labor') }}
+          onOpenScoreHoldDoor={scoreSent ? null : (tab) => { setPackageSendOpen(false); setShareOverride(null); onNavigateBidToTab(selectedBidForPricing, tab) }}
         />
       ) : null}
     </>

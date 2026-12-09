@@ -20,6 +20,7 @@
  * Money is added in whole cents, so a long ledger ends on the cent the lines add to. Pure.
  */
 import { val } from '../valuesInPlace'
+import { moneyWords } from '../moneyParts'
 
 /** The margin the owner aims for, until the page's field says another (the card's call 5). */
 export const MARGIN_AIM_DEFAULT_PCT = 20
@@ -593,8 +594,12 @@ export function trimPct(pct: number): string {
   return String(Math.round(pct * 10) / 10)
 }
 
-/** What the aim tile says under its figure: how far the two margins are from it. */
-export function aimShortWords(report: GcMarginReport, money: (n: number) => string): string {
+/**
+ * What the aim tile says under its figure: how far the two margins are from it. The amounts are the app's plain
+ * money words, with their dollar sign (finding 1074: the screen handed in a formatter that writes none, and the tile
+ * read *short by 200.00*). A caller with its own way of writing an amount may still hand one in.
+ */
+export function aimShortWords(report: GcMarginReport, money: (n: number) => string = moneyWords): string {
   const lo = Math.min(report.atCost.short, report.inFull.short)
   const hi = Math.max(report.atCost.short, report.inFull.short)
   if (hi <= 0) return 'Both margins meet it'

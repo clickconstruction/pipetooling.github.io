@@ -68,7 +68,7 @@ A bid nobody clocked against still won or lost, so it counts toward the hit rate
 
 - **Cost to bid**, or time to bid: the pursuit spend from the ledger.
 - **Bid value**: the job's price.
-- **Priced**: the margin the bid was priced at on the Workbench. It is kept on the bid when it is sent. Under it are our cost and the price it came from. *no labor rate* or *on rows with no cost* means it reads high. *not priced on the Workbench* means the bid has none.
+- **Priced**: the margin the bid was priced at on the Workbench. It is kept on the bid when it is sent. Under it are our cost and the price it came from. *no labor rate* or *on rows with no takeoff cost* means it reads high. *not priced on the Workbench* means the bid has none.
 - **Direct**: the job's direct margin at completion, read the way its Costs tab reads it. It is the price less spent ÷ % done, with no overhead in it. Under it are the dollars, and how many points the job runs under or over the priced margin. Dollar roles only.
 - **Predicted h** and **Recorded h**: the field hours the bid's count sheet predicted, and the hours actually recorded. The recorded hours are what the crew has put on the job.
 - **Predicted direct $**: what the bid's snapshot said the job would cost us directly. Dollar roles only. *materials only* means a takeoff was priced but no count sheet was filled. A takeoff is the parts list counted from the plans.

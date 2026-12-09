@@ -64,6 +64,22 @@ describe('ChangeOrderContractStrip', () => {
     expect(doors.getByRole('link', { name: /Cedar Hollow Phase 2/ }).getAttribute('href')).toBe('/developments/site-1')
   })
 
+  it('keeps Contract and Now blank for a bid with no price, and says why under the sum with the bid’s door (finding 1076)', () => {
+    const list = contractChangeOrders({ bid: { agreed_value: null, bid_value: null }, rows: ROWS, now: new Date('2026-12-08T18:00:00Z') })
+    renderStrip({ list, noPrice: { words: 'The bid has no bid value yet.', door: { words: 'Open the bid', href: '/bids?tab=bid-board&bidId=bid-1' } } })
+    const sum = screen.getByTestId('co-list-sum').textContent ?? ''
+    expect(sum).toContain('Contract—')
+    expect(sum).toContain('Now—')
+    const line = within(screen.getByTestId('co-contract-no-price'))
+    expect(line.getByText('The bid has no bid value yet.')).toBeTruthy()
+    expect(line.getByRole('link', { name: /Open the bid/ }).getAttribute('href')).toBe('/bids?tab=bid-board&bidId=bid-1')
+  })
+
+  it('draws no such line for a bid that has a price', () => {
+    renderStrip()
+    expect(screen.queryByTestId('co-contract-no-price')).toBeNull()
+  })
+
   it('draws the contract sum as it stands now, the same lines as the list on Bids', () => {
     renderStrip()
     const sum = screen.getByTestId('co-list-sum').textContent ?? ''

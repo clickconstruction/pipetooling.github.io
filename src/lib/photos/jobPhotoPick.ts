@@ -90,12 +90,20 @@ export function pickHoldWords(holds: { other: number; raw: number }): string[] {
 
 /**
  * What the bar says of the picked photos' pictures, which are read as each tick lands so the share press hands over
- * files already in hand: how many are still being read, and how many did not read and so stay out of the share.
+ * files already in hand: how many are still being read, and how many did not read. A photo that did not read is not in
+ * hand, so the share press leaves it out. A link holds the photo's id alone and the link's page reads the picture for
+ * itself, so the link press still counts it: `link` says that press stands, and the words then say a link is the way
+ * (finding 1077: the bar said *left out of the share* beside a link press that carried the photo).
  */
-export function pickReadWords(input: { reading: number; notRead: number }): string[] {
+export function pickReadWords(input: { reading: number; notRead: number; link?: boolean }): string[] {
   const out: string[] = []
   if (input.reading > 0) out.push(`Reading ${input.reading} ${pluralNoun('photo', input.reading)}…`)
-  if (input.notRead > 0) out.push(`${input.notRead} ${pluralNoun('photo', input.notRead)} did not read, so ${input.notRead === 1 ? 'it is' : 'they are'} left out of the share. ${input.notRead === 1 ? 'It is' : 'They are'} on the job.`)
+  if (input.notRead > 0) {
+    const one = input.notRead === 1
+    const head = `${input.notRead} ${pluralNoun('photo', input.notRead)} did not read here`
+    const way = input.link ? `so only a link can send ${one ? 'it' : 'them'}` : `so ${one ? 'it is' : 'they are'} left out`
+    out.push(`${head}, ${way}. ${one ? 'It is' : 'They are'} on the job.`)
+  }
   return out
 }
 

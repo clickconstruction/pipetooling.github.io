@@ -9,7 +9,7 @@ import { formatErrorMessage, type SupabaseClientResult } from '../../utils/error
 import type { NoteRow, RunRow } from './researchNote'
 
 const NOTE_COLUMNS = 'permit_id, builder_key, band, facts, could_not_find, line, read_at'
-const RUN_COLUMNS = 'ran_at, want, want_read, acceptable, acceptable_read, not_fit, ms, error'
+const RUN_COLUMNS = 'ran_at, want, want_read, acceptable, acceptable_read, not_fit, ms, error, lots_asked, lots_found, lots_waiting'
 
 /** How many permits one request asks for. A permit's id is 36 letters, so a hundred keep the address short. */
 export const NOTE_ID_CHUNK = 100

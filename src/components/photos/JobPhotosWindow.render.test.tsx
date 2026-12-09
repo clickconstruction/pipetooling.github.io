@@ -161,10 +161,13 @@ describe('JobPhotosWindow', () => {
 
   it('two chosen files become tiles with their boxes; the press counts them, writes the words and the stage, and the tiles land in the grid', async () => {
     const io = makeIo()
-    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} />)
+    // Finding 1071: a host that counts the job's photos (the Bid Board's J camera) is told when an add lands.
+    let changed = 0
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} onChanged={() => { changed += 1 }} io={io} />)
     await screen.findByRole('button', { name: 'Add a photo' })
     pick([new File([new Uint8Array(4_200_000)], 'a.jpg', { type: 'image/jpeg' }), new File([new Uint8Array(3_800_000)], 'b.jpg', { type: 'image/jpeg' })])
     expect(await screen.findByText(/2 new photos · shrunk to 1600 px/)).toBeTruthy()
+    expect(changed).toBe(0)
     await waitFor(() => expect(screen.getByText('Add 2 photos to the job')).toBeTruthy())
     const boxes = document.querySelectorAll<HTMLTextAreaElement>('textarea[data-shot-words]')
     // Each new photo offers to keep its spot on the job (punch list #413): one press, full words, 48 px tall.
@@ -182,6 +185,7 @@ describe('JobPhotosWindow', () => {
     expect(io.added[0]).toMatchObject({ description: 'Meter location, behind the east fence gate', fixtureId: 'f1', stageName: 'Rough In', caption: 'Meter location, behind the east fence gate' })
     expect(io.added[1]).toMatchObject({ description: 'Meter location, behind the east fence gate', fixtureId: null })
     expect(await screen.findByText('2 photos added to the job')).toBeTruthy()
+    expect(changed).toBe(1)
     await waitFor(() => expect(io.threads).toEqual(['Added 2 photos: Meter location, behind the east fence gate; Meter location, behind the east fence gate']))
     await waitFor(() => expect(document.querySelectorAll('[data-job-photo-tile]')).toHaveLength(3))
     expect(document.querySelectorAll('textarea[data-shot-words]')).toHaveLength(0)

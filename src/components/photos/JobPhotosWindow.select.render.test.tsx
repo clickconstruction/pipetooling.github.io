@@ -180,8 +180,9 @@ describe('JobPhotosWindow, Select', () => {
     expect(screen.getByText('1 photo cannot be picked. The phone could not shrink it, so it may carry where it was taken.')).toBeTruthy()
     fireEvent.click(tile('n1'))
     fireEvent.click(tile('n2'))
-    expect(await screen.findByText('1 photo did not read, so it is left out of the share. It is on the job.')).toBeTruthy()
-    // The share press counts what is in hand; the link needs no picture, so it carries both.
+    // The share press counts what is in hand; the link needs no picture, so it carries both, and the words say so (finding 1077).
+    expect(await screen.findByText('1 photo did not read here, so only a link can send it. It is on the job.')).toBeTruthy()
+    expect(screen.queryByText(/left out of the share/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Share 1 photo' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Make a link to 2 photos' })).toBeTruthy()
   })

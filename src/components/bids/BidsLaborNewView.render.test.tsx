@@ -6,7 +6,7 @@
  * applied book comes back empty, so every zero row is "no match".
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { JSXElementConstructor, ReactNode } from 'react'
 
 vi.mock('../../lib/supabase', async () => {
@@ -352,5 +352,74 @@ describe('BidsLaborNewView · Past values on the needs-hours rows (the owner’s
     await settle()
     expect(load).not.toHaveBeenCalled()
     expect(within(screen.getByTestId('labor-queue')).queryByTestId('bid-cell-past')).toBeNull()
+  })
+})
+
+describe('BidsLaborNewView · a phone’s width (v2.9613)', () => {
+  it('at a desk the grid keeps its seven columns and the queue row its three', async () => {
+    renderView()
+    await settle()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Row on the count sheet', 'Count', 'RI', 'TO', 'TS', 'Hours', 'Where the hours came from'])
+    expect(screen.queryAllByTestId('labor-row-where-from')).toHaveLength(0)
+    const queueRow = document.getElementById('labor-row-WHA-500')!
+    expect(queueRow.getAttribute('data-layout')).toBeNull()
+    expect(queueRow.style.display).toBe('grid')
+    // The kind switch sits under the name, in the row's first column.
+    expect(within(queueRow.firstElementChild as HTMLElement).getByRole('group', { name: 'WHA-500 is a' })).toBeTruthy()
+  })
+
+  it('the grid has five columns: the count beside the name, every stage box, and where the hours came from on the row’s second line', async () => {
+    renderView({ narrow: true })
+    await settle()
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Row on the count sheet', 'RI', 'TO', 'TS', 'Hours'])
+    const first = document.getElementById('labor-row-Toilets')!
+    expect(first.tagName).toBe('TR')
+    expect(first.children).toHaveLength(5)
+    expect(first.children[0]!.textContent).toBe('Toilets ×4')
+    // All three stage boxes are in the row: none is left to a sideways scroll.
+    expect(within(first).getAllByRole('spinbutton')).toHaveLength(3)
+    expect(first.children[4]!.textContent).toBe('12')
+    const second = first.nextElementSibling as HTMLElement
+    expect(second.getAttribute('data-testid')).toBe('labor-row-where-from')
+    expect((second.firstElementChild as HTMLTableCellElement).colSpan).toBe(5)
+    expect(within(second).getByText('✎ typed')).toBeTruthy()
+    expect(screen.getAllByTestId('labor-row-where-from')).toHaveLength(2)
+    // The totals keep their four figures, and what the rows are made of drops to a line of its own.
+    const totals = screen.getByText('Totals').closest('tr')!
+    expect([...totals.children].map((c) => c.textContent)).toEqual(['Totals', '19', '9', '4', '32'])
+    expect((screen.getByText('2 typed · 2 pending above') as HTMLTableCellElement).colSpan).toBe(5)
+  })
+
+  it('a queue row is a stack: the name, the kind switch, Read as, the three boxes and Save each on a line of the card’s width', async () => {
+    renderView({ narrow: true })
+    await settle()
+    const queueRow = document.getElementById('labor-row-WHA-500')!
+    expect(queueRow.getAttribute('data-layout')).toBe('stack')
+    expect(queueRow.style.display).toBe('flex')
+    expect(queueRow.style.flexDirection).toBe('column')
+    const parts = [...queueRow.children] as HTMLElement[]
+    expect(parts).toHaveLength(5)
+    expect(parts[0]!.textContent).toBe('WHA-500 ×1no match in the book')
+    // The switch is a line of its own, never under the stage boxes.
+    expect(parts[1]!.getAttribute('role')).toBe('group')
+    expect(parts[1]!.style.display).toBe('flex')
+    expect(within(parts[2]!).getByLabelText('Read WHA-500 as')).toBeTruthy()
+    const boxes = within(parts[3]!).getAllByRole('spinbutton')
+    expect(boxes).toHaveLength(3)
+    for (const box of boxes) expect((box as HTMLElement).style.width).toBe('100%')
+    expect(parts[3]!.textContent).toBe('RITOTS')
+    expect(parts[4]!.tagName).toBe('BUTTON')
+    expect(parts[4]!.textContent).toBe('Save')
+    expect(parts[4]!.style.width).toBe('100%')
+  })
+
+  it('a sub line on a phone says its words where the boxes would be', async () => {
+    renderView({ narrow: true })
+    await settle()
+    const queueRow = document.getElementById('labor-row-WHA-500')!
+    fireEvent.click(within(queueRow).getByRole('button', { name: 'Sub' }))
+    expect(within(queueRow).queryAllByRole('spinbutton')).toHaveLength(0)
+    expect(within(queueRow).queryByLabelText('Read WHA-500 as')).toBeNull()
+    expect(within(queueRow).getByText(/A subcontractor's line/)).toBeTruthy()
   })
 })
