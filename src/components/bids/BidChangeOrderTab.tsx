@@ -21,6 +21,7 @@ import { formFromSavedChangeOrder } from '../../lib/changeOrders/changeOrderWrit
 import { jobDoorWords, type ContractStripJob } from '../../lib/changeOrders/changeOrderContractStrip'
 import { putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
 import { loadBidJobs, putChangeOrderOnJob } from '../../lib/changeOrders/changeOrderOnJobIo'
+import { withToldWords } from '../../lib/jobChanges/tellJob'
 import { billItLineIds, type ChangeOrderBilling } from '../../lib/changeOrders/changeOrderBilling'
 import { changeOrderIdsOnJob, loadChangeOrderBilling } from '../../lib/changeOrders/changeOrderBillingIo'
 import { useOpenJobOnBill } from '../../hooks/useOpenJobOnBill'
@@ -357,8 +358,8 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
           if (!yes) return
           setRowBusyKey(line.key)
           try {
-            await putChangeOrderOnJob({ estimate, jobId: oneJob.id })
-            showToast(putOnJobDoneWords(line.number, oneJobWords), 'success')
+            const told = await putChangeOrderOnJob({ estimate, jobId: oneJob.id })
+            showToast(withToldWords(putOnJobDoneWords(line.number, oneJobWords), told), 'success')
             // The list is read again, so the row moves to Done.
             setPriorReadTick((t) => t + 1)
           } catch (e) {

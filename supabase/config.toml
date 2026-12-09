@@ -670,6 +670,11 @@ verify_jwt = false
 [functions.notify-bid-mark]
 verify_jwt = false
 
+# Push to a job's people after a press of ours changes the job (punch list #494): Bearer + getUser, the caller's role
+# must make that kind of change, and the function reads the record itself.
+[functions.notify-job-change]
+verify_jwt = false
+
 # Push for a teammate tagged in a job note, and for the asker when the answer lands (punch list #363): Bearer + getUser,
 # caller must have written the note or be the tagged person who pressed No reply needed.
 [functions.notify-note-tag]
