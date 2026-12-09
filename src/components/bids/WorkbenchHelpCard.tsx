@@ -53,7 +53,7 @@ export function WorkbenchHelpCard({
           <>
             Tap <b style={strong}>Solver ›</b> for suggested prices. They show in amber, like{' '}
             <span style={{ border: '1px solid var(--text-amber-700)', background: 'var(--bg-amber-tint)', borderRadius: 4, padding: '0 0.3rem', fontSize: '0.72rem', fontVariantNumeric: 'tabular-nums', color: 'var(--text-strong)' }}>150</span>
-            . They are previews, prices not saved yet. Tap <b style={strong}>Apply</b> to keep them or <b style={strong}>Discard</b> to clear them.
+            . They are previews, prices not saved yet. Tap <b style={strong}>Apply</b> to keep them or <b style={strong}>↩ Back</b> to clear them and go back to the saved price.
             Previews wait on this device. The GC never sees them.
           </>,
         )}

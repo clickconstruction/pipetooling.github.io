@@ -1,3 +1,5 @@
+import { formatCurrency } from '../format'
+import { val } from '../valuesInPlace'
 import { scopeWorkbenchRows, type WorkbenchSolveScope } from './workbenchSolveScope'
 
 /**
@@ -12,6 +14,9 @@ import { scopeWorkbenchRows, type WorkbenchSolveScope } from './workbenchSolveSc
  *    once, and typed digits wait for a short pause, so a 6 on the way to 60 is never solved.
  * 3. What "or total" reads: the live total of the scope, unless she is typing in it or has typed a
  *    total that nothing has moved since.
+ *
+ * PR 2 adds the words that say where the price stands: the line under the controls, and the press
+ * that drops the drafts, named for the price it goes back to.
  *
  * Pure. It holds no state and reads no clock.
  */
@@ -90,4 +95,53 @@ export function typedTotalStands(typed: TypedTotal | null, live: string, focused
 /** The field's text: her typing while it stands, else the live total. */
 export function targetTotalShown(typed: TypedTotal | null, live: string, focused: boolean): string {
   return typedTotalStands(typed, live, focused) ? typed.text : live
+}
+
+// ---------- Where the price stands (PR 2) ----------
+
+/** The press that drops the drafts, named in whole dollars for the saved price it goes back to. */
+export function backToLabel(savedRevenue: number): string {
+  return `↩ Back to $${Math.round(savedRevenue).toLocaleString('en-US')}`
+}
+
+/** What the press says on hover: nothing was saved, so going back writes nothing. */
+export function backToTitle(savedRevenue: number): string {
+  return `Drop the drafts. Nothing was saved, so the price is $${formatCurrency(savedRevenue)} as before.`
+}
+
+/** The kinds of value the line marks. */
+export type MarginBoxLineKind = 'amount' | 'pct' | 'count'
+
+export type MarginBoxLineInput = {
+  /** The solver's drafts are on screen. */
+  drafts: boolean
+  /** The price as saved: the whole bid's revenue with no draft counted. */
+  savedRevenue: number
+  /** The saved margin on the costed rows of the solve's scope, 1 to 95. null when none has a price. */
+  savedCostedPct: number | null
+  /** The saved margin on the whole bid, 0 to 1. null with no revenue or no cost. */
+  savedWholeMargin: number | null
+  /** How many rows carry a cost. */
+  costedRows: number
+}
+
+/**
+ * The line under the solver's controls, one fact a piece, each value marked with `val`:
+ *  - as opened: This price is $80,000.00 · 60% on the 24 costed rows · 75% on the whole bid
+ *  - under drafts: Drafts. Nothing is saved yet. · You started at $80,000.00 · 60% on costed rows
+ *  - no costed row: No row has a cost yet, so there is nothing to solve.
+ */
+export function marginBoxLine(i: MarginBoxLineInput): string[] {
+  if (i.costedRows <= 0) return ['No row has a cost yet, so there is nothing to solve.']
+  const amount = val('amount', `$${formatCurrency(i.savedRevenue)}`)
+  const costed = i.savedCostedPct != null ? val('pct', `${i.savedCostedPct}%`) : null
+  if (i.drafts) {
+    return ['Drafts. Nothing is saved yet.', `You started at ${amount}`, ...(costed ? [`${costed} on costed rows`] : [])]
+  }
+  const whole = i.savedWholeMargin != null ? val('pct', `${Math.round(i.savedWholeMargin * 100)}%`) : null
+  return [
+    `This price is ${amount}`,
+    ...(costed ? [`${costed} on the ${val('count', String(i.costedRows))} costed ${i.costedRows === 1 ? 'row' : 'rows'}`] : []),
+    ...(whole ? [`${whole} on the whole bid`] : []),
+  ]
 }
