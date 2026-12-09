@@ -68,6 +68,10 @@ import { withBidRows } from '../../lib/photos/jobPhotosFromBid'
 import { browserJobPhotoShareIo, type JobPhotoShareIo } from '../../lib/photos/jobPhotoShareIo'
 import { shareFileName, sharedThreadLine } from '../../lib/photos/jobPhotoShare'
 import { JobPhotosAddedLine, type AddedShotFile } from './JobPhotosAddedLine'
+import { JobPhotosLinkPress, type JobPhotoSite } from './JobPhotosLinkPress'
+import { JobPhotosSharedList } from './JobPhotosSharedList'
+import { browserJobPhotoLinkIo, type JobPhotoLinkIo } from '../../lib/photos/jobPhotoLinkIo'
+import { linkCutThreadLine, linkThreadLine } from '../../lib/photos/jobPhotoLink'
 
 export interface JobPhotosWindowJob {
   id: string
@@ -108,7 +112,7 @@ const stageChip: CSSProperties = { minHeight: 48, padding: '0 0.9rem', borderRad
 const stageChipOn: CSSProperties = { ...stageChip, border: '2px solid #2563eb', background: 'var(--surface)', color: 'var(--text-blue-700)' }
 const deadPress: CSSProperties = { ...S.hereBtn, background: 'var(--bg-200)', color: 'var(--text-muted)', cursor: 'not-allowed' }
 
-export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo = browserJobPhotoShareIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo }) {
+export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo = browserJobPhotoShareIo, linkIo = browserJobPhotoLinkIo }: { job: JobPhotosWindowJob; onClose: () => void; onOpenJob?: () => void; io?: JobPhotosWindowIo; shareIo?: JobPhotoShareIo; linkIo?: JobPhotoLinkIo }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosWindowIo(), [ioProp])
   const navigate = useNavigate()
   const { showToast } = useToastContext()
@@ -150,6 +154,24 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
   const [editing, setEditing] = useState<{ row: UploadedPhotoRow; words: string; saving: boolean; why: string | null } | null>(null)
   // The photos the last add press landed, with their pictures in hand for the Share press (punch list #501).
   const [justAdded, setJustAdded] = useState<{ added: number; shots: AddedShotFile[] } | null>(null)
+  // Bumped when a link is made, so *Shared from this job* reads again.
+  const [linkTick, setLinkTick] = useState(0)
+  // Whether anything may leave this job's site (#439), read once the kept line shows. Until it is read, and when the
+  // read fails, neither the share press nor the link press is offered.
+  const [site, setSite] = useState<JobPhotoSite>('reading')
+  const lineShown = justAdded != null
+  useEffect(() => {
+    if (!lineShown) return
+    let live = true
+    setSite('reading')
+    linkIo.secret(job.id).then(
+      (secret) => live && setSite(secret ? 'secret' : 'open'),
+      () => live && setSite('unread'),
+    )
+    return () => {
+      live = false
+    }
+  }, [lineShown, linkIo, job.id])
 
   useEffect(() => {
     if (!linksSettled) return
@@ -378,7 +400,24 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
               if (authUserId && line) void io.thread(job.id, authUserId, line)
             }}
             onClose={() => setJustAdded(null)}
-          />
+            held={site !== 'open'}
+            reasonFirst={site === 'secret' || site === 'unread'}
+          >
+            <JobPhotosLinkPress
+              shots={justAdded.shots}
+              jobId={job.id}
+              jobLabel={shareLabel}
+              userId={authUserId ?? null}
+              site={site}
+              io={linkIo}
+              onMade={(carried) => {
+                setLinkTick((t) => t + 1)
+                // One line on the job's thread, best-effort. The link itself is never written there.
+                const line = linkThreadLine(carried)
+                if (authUserId && line) void io.thread(job.id, authUserId, line)
+              }}
+            />
+          </JobPhotosAddedLine>
         ) : null}
 
         {failure ? (
@@ -448,6 +487,15 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, io: ioProp, shareIo =
             ) : null}
           </>
         )}
+
+        <JobPhotosSharedList
+          jobId={job.id}
+          io={linkIo}
+          tick={linkTick}
+          onCut={(photos) => {
+            if (authUserId) void io.thread(job.id, authUserId, linkCutThreadLine(photos))
+          }}
+        />
       </div>
 
       {open != null && shown[open] ? (

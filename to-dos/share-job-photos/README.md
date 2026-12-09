@@ -2,7 +2,7 @@
 name: "Share the photos you just added: the pictures by the phone's share sheet, and one link to a small page"
 number: 501
 group: ready
-status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy
+status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573
 summary: >
   A person adds photos to a job and then wants someone else to see them, by a text or an email.
   Today the Job photos window says the photos were added and offers nothing next. The app's own
@@ -10,7 +10,7 @@ summary: >
   adds two presses where the toast is today. Share 2 photos hands the pictures to the phone's own
   share sheet. Share a link to 2 photos makes one link to a small page that shows only those
   photos, with no sign-in, ends in 30 days and can be turned off. Both write a line on the job.
-next: A yes for step 2's push and deploy. Then the types read-back, and step 3, the press that makes a link and the Shared list, with the hold on a secret site for both presses. A look at step 1 on a real phone.
+next: Step 3 merged and looked at live: make a link on a ZZ Test job, open it with no sign-in, turn it off. A look at step 1's share sheet on a real phone. Then step 4, Select in the grid.
 size: L as a train of six (S the share sheet's press · M the link's table, function and page · S the link's press and the Shared list · S Select in the grid · S the link's card in a text · M the office's send to a contact)
 blocker: none for step 1; step 2 waits on a yes for its push and its deploy
 opinion: ship the share sheet's press first, since it needs nothing on prod. The link is the better road for a customer, since the job then knows a link went and whether it was opened.
@@ -89,7 +89,7 @@ Drawn in `mockup.html` (the share sheet and the later steps) and `mockup-link.ht
 |---|---|---|---|
 | 1 | S | The kept line in the Job photos window with **Share 2 photos**, the thread line, the guide | nothing |
 | 2 | M | The link: its table, the function that opens it, the page `/ph/:link` | a push and a deploy |
-| 3 | S | **Share a link to 2 photos** on the kept line, and **Shared from this job** | nothing more |
+| 3 | S | **Make a link to 2 photos** on the kept line, then **Share the link** or **Copy the link**, and **Shared from this job** | nothing more |
 | 4 | S | **Select** in the grid with both presses on its bar, and a press on one open photo | nothing |
 | 5 | S | The link's card in a text, through the share domain's Worker | a Worker deploy |
 | 6 | M | The office's **Send 2 photos to a contact…** through the send window | nothing |
