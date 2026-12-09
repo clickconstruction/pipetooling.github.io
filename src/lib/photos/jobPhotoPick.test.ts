@@ -85,8 +85,15 @@ describe('the bar’s words', () => {
   it('says what is still being read and what did not read', () => {
     expect(pickReadWords({ reading: 0, notRead: 0 })).toEqual([])
     expect(pickReadWords({ reading: 2, notRead: 0 })).toEqual(['Reading 2 photos…'])
-    expect(pickReadWords({ reading: 0, notRead: 1 })).toEqual(['1 photo did not read, so it is left out of the share. It is on the job.'])
-    expect(pickReadWords({ reading: 1, notRead: 2 })).toEqual(['Reading 1 photo…', '2 photos did not read, so they are left out of the share. They are on the job.'])
+    expect(pickReadWords({ reading: 0, notRead: 1 })).toEqual(['1 photo did not read here, so it is left out. It is on the job.'])
+    expect(pickReadWords({ reading: 1, notRead: 2 })).toEqual(['Reading 1 photo…', '2 photos did not read here, so they are left out. They are on the job.'])
+  })
+
+  it('a photo that did not read still goes by a link, and the words say so while the link press stands (finding 1077)', () => {
+    expect(pickReadWords({ reading: 0, notRead: 1, link: true })).toEqual(['1 photo did not read here, so only a link can send it. It is on the job.'])
+    expect(pickReadWords({ reading: 0, notRead: 2, link: true })).toEqual(['2 photos did not read here, so only a link can send them. They are on the job.'])
+    // Never the old words, which named the share while the link press beside them counted the photo.
+    for (const link of [true, false]) expect(pickReadWords({ reading: 0, notRead: 1, link }).join(' ')).not.toMatch(/left out of the share/)
   })
 
   it('a tile says what a press does', () => {
