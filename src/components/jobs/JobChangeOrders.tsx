@@ -9,12 +9,14 @@ import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { JobChangeOrdersRead } from '../../hooks/useJobChangeOrders'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { jobHasMoneyLine, jobMoneyLines, newChangeOrderHref, type JobChangeOrderMoney } from '../../lib/changeOrders/jobChangeOrders'
+import { billItLineIds } from '../../lib/changeOrders/changeOrderBilling'
 import type { ChangeOrderPress, ContractChangeOrderLine } from '../../lib/changeOrders/contractChangeOrders'
 
 /**
  * The job's money line (punch list #491, PR 4), above Specific Work: the contract, the change orders on the
  * job and what the job is now, one fact a line. *Now* is the job's own total. A signed change order that is
- * not on the job yet stands under it in amber, and one out for signature in grey.
+ * not on the job yet stands under it in amber, and one out for signature in grey. One on the job with a line
+ * on no sent bill stands there in amber too (punch list #511): it is inside *Now* and still to bill.
  * Draws nothing on a job with no change order that is signed, on the job or sent.
  */
 export function JobChangeOrdersMoneyLine({ money }: { money: JobChangeOrderMoney | null }) {
@@ -41,20 +43,30 @@ export function JobChangeOrdersMoneyLine({ money }: { money: JobChangeOrderMoney
   )
 }
 
+/**
+ * What a row's bill press asks of the Bill tab it sits on (punch list #511). The person is already in the job's
+ * window, so nothing opens: **Bill it** ticks the change order's lines that are on no bill, and the bill's door
+ * goes to the bill in the list below.
+ */
+export type JobChangeOrderBillAct = { kind: 'bill_it'; lineIds: string[] } | { kind: 'open_bill'; billIds: string[] }
+
 export type JobChangeOrdersCardProps = {
   read: JobChangeOrdersRead
   /** The bid the job came from, or null. */
   bidId: string | null
   /** Leave the job window for a page of the app: the window saves and closes first. */
   onLeave: (href: string) => void
+  /** **Bill it** and the door to a bill: the Bill tab owns its ticks and its bills, so it does the act. */
+  onBill: (act: JobChangeOrderBillAct) => void
 }
 
 /**
  * The Change orders card on a job (punch list #491, PR 4), under Specific Work: the same rows Bids draws, each
  * with its path and its one next press. The sum is the money line above, so the card draws none. A job with no
- * change order keeps one folded line that says how to write the first.
+ * change order keeps one folded line that says how to write the first. A row on the job says where its money
+ * stands (punch list #511): *not billed yet* under Needs you with **Bill it**, or *Billed* with the door to its bill.
  */
-export function JobChangeOrdersCard({ read, bidId, onLeave }: JobChangeOrdersCardProps) {
+export function JobChangeOrdersCard({ read, bidId, onLeave, onBill }: JobChangeOrdersCardProps) {
   const narrow = useNarrowViewport640()
   const { busyKey, remind } = useChangeOrderRemind()
   const [emptyOpen, setEmptyOpen] = useState(false)
@@ -73,6 +85,12 @@ export function JobChangeOrdersCard({ read, bidId, onLeave }: JobChangeOrdersCar
         return
       case 'remind':
         void remind(line).then(read.reload)
+        return
+      case 'bill_it':
+        onBill({ kind: 'bill_it', lineIds: billItLineIds(line.billing) })
+        return
+      case 'open_bill':
+        onBill({ kind: 'open_bill', billIds: line.billing && (line.billing.kind === 'draft' || line.billing.kind === 'billed') ? line.billing.bills.map((b) => b.id) : [] })
         return
       default:
         return

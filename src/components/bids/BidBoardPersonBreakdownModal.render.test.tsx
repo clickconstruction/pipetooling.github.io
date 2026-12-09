@@ -42,6 +42,7 @@ const BIDS = [
   bid('o', 'Lakeside Senior Living', 20_000, null, { sent: '2020-01-06', am: ['u-avery', 'Avery'] }),
   bid('b', 'Juniper Plaza Retail', 90_000, 'won', { est: ['u-blake', 'Blake'] }),
   bid('b2', 'Orchard Park School Addition', 90_000, 'won', { est: ['u-blake', 'Blake'] }),
+  bid('b3', 'Cedar Row Offices', 60_000, 'lost', { est: ['u-blake', 'Blake'] }),
 ]
 
 describe('a person’s breakdown', () => {
@@ -60,6 +61,22 @@ describe('a person’s breakdown', () => {
     expect(line('worth')).toContain('$120,000.00')
     expect(line('byUsd')).toContain('60%')
     expect(line('byUsd')).toContain('$60,000.00 won of $100,000.00 marked.')
+    // By size, against the company: from $50k to $500k Avery won her one marked bid, and Blake's loss holds the company to 80%.
+    const sizes = within(win.getByTestId('person-breakdown-sizes'))
+    expect(sizes.getByRole('heading', { name: 'By the size of the bid, against the company' })).toBeTruthy()
+    expect(sizes.getByText('Avery, won by dollars')).toBeTruthy()
+    const large = document.querySelector('[data-breakdown-size="large"]') as HTMLElement
+    expect(large.textContent).toContain('100%')
+    expect(large.textContent).toContain('+20 pts')
+    expect(within(large).getByLabelText('20 points above the company')).toBeTruthy()
+    expect(large.textContent).toContain('1 won for $60,000.00, 0 lost, 0 with no mark. A small sample. The company wins 80%.')
+    expect(large.querySelector('[data-breakdown-company-mark]')).toBeTruthy()
+    // A size with nothing marked has no rate, no gap and no mark for the company.
+    const small = document.querySelector('[data-breakdown-size="small"]') as HTMLElement
+    expect(small.textContent).toContain('no read')
+    expect(small.textContent).toContain('No sent bid of this size. The company has none marked.')
+    expect(small.querySelector('[data-breakdown-company-mark]')).toBeNull()
+
     // Avery holds both roles, so the picks are drawn.
     expect(win.getByRole('button', { name: 'Both roles, each bid once' }).getAttribute('aria-pressed')).toBe('true')
     expect(win.getByRole('button', { name: 'Account manager · 1' })).toBeTruthy()
@@ -84,6 +101,9 @@ describe('a person’s breakdown', () => {
     fireEvent.click(win.getByRole('button', { name: 'Account manager · 1' }))
     expect(line('touched')).toContain('1')
     expect(line('touched')).toContain('A sent bid that names Avery as account manager.')
+    // The comparison follows the pick: as account manager Avery holds one waiting bid, under $50k.
+    expect((document.querySelector('[data-breakdown-size="large"]') as HTMLElement).textContent).toContain('No sent bid of this size.')
+    expect((document.querySelector('[data-breakdown-size="mid"]') as HTMLElement).textContent).toContain('0 won, 0 lost, 1 with no mark.')
 
     fireEvent.click(win.getByRole('button', { name: 'Close' }))
     expect(screen.queryByTestId('person-breakdown')).toBeNull()

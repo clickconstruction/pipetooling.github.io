@@ -8,7 +8,7 @@ covers:
   - src/pages/Bids.tsx
 mapped_at: f423bd6e5
 audience: Developers, AI Agents
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 ---
 
 > **v2.5520 (after `mapped_at`) — CountTooling projects on the bid:** `Bids.tsx` reads `bid_count_sources` once for every bid on the board (`useBidCountSourcesByBid`, chunked) and hands the projects to the board's links cluster and to the Counts tab's *From* tile and column (`BidsCountsTab.tsx`, `sheetFromFilter`, `countRowFrom`), both drawn only once the bid has a project (`docs/recent-features/v2.5520.md`).
@@ -142,7 +142,7 @@ Sizes are `wc -l` @ f423bd6e5. "Own map" = that file's internals are mapped else
 | `cover-letter` | Cover Letter | 2278–2328 | `BidsCoverLetterTab` (2,273) | extracted, regrew | 8 `*ByBid` maps, robot envelope callbacks | high | Yes (rows prop) | [`BIDS_DOCUMENT_TABS_ARCHITECTURE.md`](./BIDS_DOCUMENT_TABS_ARCHITECTURE.md) |
 | `submittals` | Submittals | 2331–2344 | `BidsSubmittalsTab` (2,695) | extracted from birth | reuses `selectedBidForPricing` | low | No | [`BIDS_DOCUMENT_TABS_ARCHITECTURE.md`](./BIDS_DOCUMENT_TABS_ARCHITECTURE.md) |
 | `rfi` | RFI | 2377–2389 | `BidRfiTab` (345) | extracted | selection | low | No | Done |
-| `change-order` | Change Order | 2391–2403 | `BidChangeOrderTab` (728 since v2.9544, with `BidChangeOrderCostLines`, `BidChangeOrderContractSummary` and the list `ContractChangeOrdersCard`) | extracted | selection | low | No | Done |
+| `change-order` | Change Order | 2391–2403 | `BidChangeOrderTab` (787 since v2.9557, with `BidChangeOrderCostLines`, `BidChangeOrderContractSummary` and the list `ContractChangeOrdersCard`) | extracted | selection | low | No | Done |
 | `lien-release` | Lien Release | 2406–2417 | `BidLienReleaseTab` (310) | extracted | selection | low | No | Done (Edit door fixed v2.3833) |
 
 > Status legend: `extracted` = its own component file; `inline` = JSX/logic still in `Bids.tsx`; "regrew" = the child passed 1,500 lines and now has its own map.

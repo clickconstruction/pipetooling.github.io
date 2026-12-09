@@ -5,7 +5,7 @@ file: BIDS_SYSTEM.md
 type: System Documentation
 purpose: Complete documentation of the 14-tab Bids system including workflows, book systems, and integrations
 audience: Developers, Estimators, AI Agents
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 estimated_read_time: 30-40 minutes
 difficulty: Intermediate to Advanced
 
@@ -1726,7 +1726,7 @@ Generate Request for Information (RFI) documents for bids. RFIs formalize questi
 
 ## Change Order Tab
 
-A working change-order document generator — [`src/components/bids/BidChangeOrderTab.tsx`](../src/components/bids/BidChangeOrderTab.tsx) (728 lines since v2.9544, which put the bid's change orders in a list above the form; v2.9503 added cost lines, a contract summary, days and a revised date, and a paper that can be signed), same pattern as RFI / Lien Release:
+A working change-order document generator — [`src/components/bids/BidChangeOrderTab.tsx`](../src/components/bids/BidChangeOrderTab.tsx) (787 lines since v2.9557; v2.9544 put the bid's change orders in a list above the form; v2.9503 added cost lines, a contract summary, days and a revised date, and a paper that can be signed), same pattern as RFI / Lien Release:
 
 1. Search and select a bid (project name or GC/Builder)
 2. Form auto-populates customer/project/address from the bid; per-bid form drafts kept in `changeOrderFormByBid`, and since v2.9503 in the device's storage per user and bid too (`changeOrderFormDraft.ts`), with **Clear the form** and **Put it back**

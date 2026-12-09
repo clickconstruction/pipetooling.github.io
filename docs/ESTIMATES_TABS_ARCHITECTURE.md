@@ -10,7 +10,7 @@ covers:
   - src/components/estimates/EstimatesListPage.tsx
 mapped_at: e21d65161b
 audience: Developers, AI Agents
-last_updated: 2026-11-18
+last_updated: 2026-12-09
 ---
 
 > **Line numbers are exact as of `e21d65161b`** (from the `npm run map -- src/pages/Estimates.tsx` fact sheet) and rot with the next edit — search the symbol; the range is only a hint. Re-run `npm run map` before trusting a range.
@@ -27,7 +27,7 @@ export default function Estimates() {
 }
 ```
 
-**The page file is 1,781 lines**: 15 `useState`, 9 effects, 14 `useMemo` + 5 `useCallback`, 7 `useRef`, 10 custom-hook calls; 3 components (`EstimateDraftCustomerGate` 200–224, `EstimateDetail` 226–1776, `Estimates` 1778–1782). It is the router and the **detail page's wiring**: the rail, the two customer gates, the customer and option handlers, the send flow, the previews' memos and every window's open state. The engine, the sent side, the list and each large block of markup are their own files.
+**The page file is 1,830 lines**: 15 `useState`, 9 effects, 14 `useMemo` + 5 `useCallback`, 7 `useRef`, 10 custom-hook calls; 3 components (`EstimateDraftCustomerGate` 202–226, `EstimateDetail` 231–1825, `Estimates` 1827–1831). It is the router and the **detail page's wiring**: the rail, the two customer gates, the customer and option handlers, the send flow, the previews' memos and every window's open state. The engine, the sent side, the list and each large block of markup are their own files.
 
 | File | Lines | What it is |
 |---|---|---|
@@ -83,7 +83,7 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 
 - **What it is:** `/estimates`, moved whole (v2.7629). Two tabs on `listTab: 'followup' | 'all'` (labels **Pipeline** and **Ledger**; DOM ids `estimates-tab-stages` / `estimates-tab-ledger`). The header (⚙ for `canOpenBillingNotifications`, **New change order**, **New estimate**), the `?customer=` banner, the Ledger's filters and totals, the Pipeline's four lanes with the empty-draft sweep, and four windows. Both tabs draw `EstimateListTable` / `EstimateListCards` ([`EstimateListTable.tsx`](../src/components/estimates/EstimateListTable.tsx), 1,003 lines; the card variant by `useNarrowViewport640`).
 - **Owns:** all its state — `listTab`, the Ledger's three filters, `listSearch` (**one state for both tabs**), `rows`, `loading`, `creating`, the three window states, `listCustomerEvents`, `cleaningEmpties`; and the [`useEstimateThreadNotes`](../src/hooks/useEstimateThreadNotes.ts) engine for the Pipeline's threads.
-- **Reads and writes:** `load` (`estimates` through `ESTIMATE_LIST_SELECT` in `lib/estimates/estimateListRows.ts`: the row, its customer, its job and its bid, the last two for the *For* column that `lib/estimates/estimateListFor.ts` works out, optional `?customer=`, newest first, **limit 200**); one chunked `estimate_customer_events` read (best effort); `cleanUpEmptyDrafts` (bulk DELETE, draft-gated); `createDraft(projectId?, docKind, trigger)` (the company owner via `resolveMasterUserId`, INSERT, then navigate with `state.freshEstimateDraft`); the `?newEstimate=true&project=` deep link, which `src/lib/search/doors.ts` names this file for.
+- **Reads and writes:** `load` (`estimates` through `ESTIMATE_LIST_SELECT` in `lib/estimates/estimateListRows.ts`: the row, its customer, its job and its bid, the last two for the *For* column that `lib/estimates/estimateListFor.ts` works out and each embedded by its named key since v2.9567 because `estimates` holds two keys to a job, optional `?customer=`, newest first, **limit 200**); one chunked `estimate_customer_events` read (best effort); `cleanUpEmptyDrafts` (bulk DELETE, draft-gated); `createDraft(projectId?, docKind, trigger)` (the company owner via `resolveMasterUserId`, INSERT, then navigate with `state.freshEstimateDraft`); the `?newEstimate=true&project=` deep link, which `src/lib/search/doors.ts` names this file for.
 - **Not cut per tab:** the tabs share the search, the filtered list, the windows and the empty words.
 
 ### The engine — `useEstimateDetailData({ routeSegment })`
@@ -141,7 +141,7 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 
 **Within the detail page** the substrate is the engine hook's return. The draft form cluster is a draft-only substrate: the sent side reads `row` and never the cluster.
 
-**A save keeps the page up (v2.7748); two things still unmount the editor.** `EstimateDetail` returns *Loading…* while `load()` runs, and until v2.7748 Save draft ran `load()`, so no moved piece owns state or a read it must keep: the state is the page's or the hook's, handed in. A save now reads the row back without the flag (`reloadAfterSave`), so a piece may own what only it uses across a save. What still unmounts: `load()` itself, which no draft press but Publish to bid room reaches, and `EstimateDraftCustomerGate`, which returns its children bare with a customer and inside two wrappers without one, so everything inside it is new when a draft gains or loses its customer. The customer section sits outside the gate. See [What is left](#what-is-left).
+**A save keeps the page up (v2.7748); two things still unmount the editor.** `EstimateDetail` returns *Loading…* while `load()` runs, and until v2.7748 Save draft ran `load()`, so no moved piece owns state or a read it must keep: the state is the page's or the hook's, handed in. A save now reads the row back without the flag (`reloadAfterSave`), so a piece may own what only it uses across a save. What still unmounts: `load()` itself, which no draft press but Publish to bid room reaches, and `EstimateDraftCustomerGate`, which returns its children bare with a customer and inside two wrappers without one, so everything inside it is new when a draft gains or loses its customer. The customer section sits outside the gate, and since v2.9560 so does a change order's *This contract* strip: the gate closes after the page's heading and opens again at the editor, three stretches in all with the one after the sent view. See [What is left](#what-is-left).
 
 ### Route and URL state
 

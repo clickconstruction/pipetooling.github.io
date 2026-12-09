@@ -4092,6 +4092,21 @@ body.my-time-boundary-dragging {
 .jobInvoiceWords .mut {
   color: var(--text-muted);
 }
+/* Punch list #511: the bill a change order's door went to stays lit for a moment. */
+@keyframes jobInvoiceRowLanded {
+  0%, 100% { background: var(--bg-amber-tint); }
+  50% { background: transparent; }
+}
+.jobInvoiceRow[data-landed='yes'] {
+  background: var(--bg-amber-tint);
+  box-shadow: inset 4px 0 0 #f59e0b;
+  animation: jobInvoiceRowLanded 0.9s ease-in-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jobInvoiceRow[data-landed='yes'] {
+    animation: none;
+  }
+}
 /* v2.4294: By date — bills and payments on one date line, a rail down the left with a dot per row. */
 .jobInvoiceLedger[data-view="date"] > .jobInvoiceRow,
 .jobInvoiceLedger[data-view="date"] > .jobMoneyDateRow {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ChangeOrderBilling } from './changeOrderBilling'
 import { changeOrderIsOnJob, fieldWriteUpJobId, jobChangeOrders, jobHasMoneyLine, jobMoneyLines, type JobChangeOrderReadRow } from './jobChangeOrders'
 
 const NOW = new Date('2026-12-08T18:00:00Z')
@@ -106,6 +107,9 @@ describe('jobChangeOrders', () => {
       contractCents: 18450000,
       onJobCents: 624000,
       onJobCount: 1,
+      notBilledCents: 0,
+      notBilledCount: 0,
+      partBilledCount: 0,
       nowCents: 19074000,
       signedCents: 465000,
       signedCount: 1,
@@ -160,5 +164,82 @@ describe('jobMoneyLines', () => {
   it('leaves out the signed and the waiting lines when nothing is there', () => {
     const { money } = jobChangeOrders({ job: JOB, rows: [ROWS[0]!], jobTotalCents: 19074000, now: NOW })
     expect(jobMoneyLines(money).map((l) => l.key)).toEqual(['contract', 'on_job', 'now'])
+  })
+})
+
+describe('jobChangeOrders with the bills read (punch list #511)', () => {
+  const bill = (n: number, over: Partial<{ draft: boolean; paid: boolean }> = {}) => ({ id: `inv-${n}`, name: `bill ${n}`, draft: false, paid: false, ...over })
+  const OPEN: ChangeOrderBilling = { kind: 'open', lineCount: 2, openLineIds: ['f-1', 'f-2'] }
+  const PART: ChangeOrderBilling = { kind: 'part', lineCount: 3, openLineIds: ['f-3'], bills: [bill(2)] }
+  const DRAFT: ChangeOrderBilling = { kind: 'draft', lineCount: 1, bills: [bill(3, { draft: true })] }
+  const BILLED: ChangeOrderBilling = { kind: 'billed', lineCount: 2, bills: [bill(2)], paid: false }
+  const withBilling = (billing: Record<string, ChangeOrderBilling> | null | undefined) => jobChangeOrders({ job: JOB, rows: ROWS, jobTotalCents: 19074000, billing, now: NOW })
+  const lineOf = (r: ReturnType<typeof withBilling>, id: string) => r.list.lines.find((l) => l.row?.id === id)!
+
+  it('moves a row whose lines are on no bill up to Needs you, with Bill it', () => {
+    const r = withBilling({ a: OPEN })
+    const a = lineOf(r, 'a')
+    expect(a.state).toBe('on_job')
+    expect(a.group).toBe('you')
+    expect(a.detail).toContain('not billed yet')
+    expect(a.press).toEqual({ kind: 'bill_it', label: 'Bill it' })
+    expect(a.billing).toEqual(OPEN)
+  })
+
+  it('reads a billed row as Billed under Done, with the door to its bill', () => {
+    const a = lineOf(withBilling({ a: BILLED }), 'a')
+    expect(a.state).toBe('billed')
+    expect(a.stateWord).toBe('Billed')
+    expect(a.group).toBe('done')
+    expect(a.press).toEqual({ kind: 'open_bill', label: 'Open bill 2' })
+  })
+
+  it('keeps a billed change order in the job’s sum: it is still on the job', () => {
+    const r = withBilling({ a: BILLED })
+    expect(r.money.onJobCount).toBe(1)
+    expect(r.money.onJobCents).toBe(624000)
+    expect(r.money.contractCents).toBe(19074000 - 624000)
+    expect(r.money.notBilledCount).toBe(0)
+    expect(jobMoneyLines(r.money).map((l) => l.key)).toEqual(['contract', 'on_job', 'now', 'signed', 'waiting'])
+  })
+
+  it('counts a row not billed, part billed and on a draft nobody sent in the amber figure, each at its whole amount', () => {
+    const open = withBilling({ a: OPEN })
+    expect(open.money).toMatchObject({ notBilledCount: 1, notBilledCents: 624000, partBilledCount: 0, onJobCount: 1 })
+    expect(jobMoneyLines(open.money).find((l) => l.key === 'not_billed')).toEqual({ key: 'not_billed', label: 'On the job, not billed yet (1)', cents: 624000, signed: true, tone: 'ours' })
+    const part = withBilling({ a: PART })
+    expect(part.money).toMatchObject({ notBilledCount: 1, notBilledCents: 624000, partBilledCount: 1 })
+    expect(jobMoneyLines(part.money).find((l) => l.key === 'not_billed')?.label).toBe('On the job, not all billed yet (1)')
+    expect(withBilling({ a: DRAFT }).money).toMatchObject({ notBilledCount: 1, notBilledCents: 624000, partBilledCount: 0 })
+    // The amber line sits under Now and above what is signed and not on the job.
+    expect(jobMoneyLines(open.money).map((l) => l.key)).toEqual(['contract', 'on_job', 'now', 'not_billed', 'signed', 'waiting'])
+  })
+
+  it('says nothing about a bill on a row no line remembers: no press, no amber figure', () => {
+    const r = withBilling({})
+    const a = lineOf(r, 'a')
+    expect(a.state).toBe('on_job')
+    expect(a.group).toBe('done')
+    expect(a.press).toBeNull()
+    expect(a.billing).toEqual({ kind: 'unknown' })
+    expect(r.money.notBilledCount).toBe(0)
+    expect(jobMoneyLines(r.money).some((l) => l.key === 'not_billed')).toBe(false)
+  })
+
+  it('reads every row as before when the bills could not be read', () => {
+    for (const billing of [null, undefined]) {
+      const r = withBilling(billing)
+      expect(r).toEqual(jobChangeOrders({ job: JOB, rows: ROWS, jobTotalCents: 19074000, now: NOW }))
+      expect(lineOf(r, 'a').billing).toBeNull()
+      expect(r.money.onJobCount).toBe(1)
+    }
+  })
+
+  it('gives a bill to no row that is not on the job', () => {
+    const r = withBilling({ d: OPEN, c: BILLED })
+    expect(lineOf(r, 'd').state).toBe('signed')
+    expect(lineOf(r, 'd').press?.kind).toBe('put_on_job')
+    expect(lineOf(r, 'c').state).toBe('sent')
+    expect(r.money.notBilledCount).toBe(0)
   })
 })

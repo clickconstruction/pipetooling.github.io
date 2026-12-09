@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -3906,6 +3906,7 @@ The main bid management system.
 Bid Board is the first tab showing all bids in a list.
 Its **Health** section, at the foot, is the estimating record: the stat cards, the weekly bars, the field of won rates and one **People** card per person (`BidBoardEstimatingPulseSection.tsx`, `estimatingPulse.ts`).
 **A person's breakdown** (v2.9575, punch list #509) is the window a People card's **Breakdown** press opens: the card's figures each with its rule, and the bids behind them in four groups (`BidBoardPersonBreakdownModal.tsx`, `pulsePersonBreakdown.ts`, `pulseBreakdownWords.ts`).
+Since v2.9585 the window also sets the person's won rate by the size of the bid against the company's, a bar and a mark a size (`BidBoardPersonBreakdownBySize.tsx`).
 Its address is `person=<id>` beside `tab=bid-board`.
 
 **Database**: `bids` table
@@ -4122,10 +4123,11 @@ On the path green is done, amber is our move, blue is the customer's and red is 
 A press on the path opens the **status window**, the steps with their days and people.
 The kernel is `contractChangeOrders.ts` under `src/lib/changeOrders/` and the card is `ContractChangeOrdersCard.tsx`.
 Since v2.9551 the job window's Bill tab draws the same card as **Change orders on this job** under Specific Work, and above it the job's **money line**: **Contract** (the job total less the change orders on the job), **Change orders on the job**, **Now** (the job total), then *Signed, not on the job* in amber and *Waiting on the customer*.
-A job's rows are read three ways until the typed job column lands, `job_ledger_id`, the job's bid and the wizard's marker in `estimates.field_write_up`, by `jobChangeOrders.ts` and `JobChangeOrders.tsx`.
+A job's rows are still read three ways there, `job_ledger_id`, the job's bid and the wizard's marker in `estimates.field_write_up`, by `jobChangeOrders.ts` and `JobChangeOrders.tsx`, and not yet by the typed column, which is punch list #511 (`JOB_FORM_MODAL_ARCHITECTURE.md`, row 7a).
 Since v2.9557 a change order on a job reads where its money stands, from the Specific Work lines that remember it (`jobs_ledger_fixtures.source_estimate_id`, v2.9555) and the bill each line is on: *not billed yet*, part on a bill, on a draft nobody sent, or **Billed** on bill N (`changeOrderBilling.ts`).
 One that is on the job and not on a sent bill sits under **Needs you** with **Bill it**, which opens the job's Bill tab with its open lines ticked.
 A change order put on a job before the lines remembered stops at *On the job*, and the app claims nothing about a bill.
+Since v2.9584 (punch list #511) the job window's own card reads the bills too (`useJobChangeOrders` over `loadChangeOrderBilling`): there **Bill it** opens nothing and ticks the change order's open lines on the Bill tab the person is on, the door to a bill moves to that bill in the list below, and the money line gains *On the job, not billed yet* in amber, a figure inside **Now**.
 **Create draft** keeps the person on the bid, and the form waits behind **+ New change order** on a bid that has a change order.
 Since v2.9546 a change order's page in Estimates draws a **This contract** strip under its title (`ChangeOrderContractStrip`): the bid, the job and the site as doors, the same sum as the list on Bids, and one chip for each change order on the contract (**CO N · this one** on the page's own).
 The strip offers **Copy & open Google Doc** on a draft, a sent and a signed change order, and on a draft **Add the final copy's link**, which leads to the attached-document box.

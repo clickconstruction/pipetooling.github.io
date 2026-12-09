@@ -759,7 +759,7 @@ export function JobFormInvoiceList({
           </span>
         )
         return (
-          <div key={inv.id} className="jobInvoiceRow" data-testid="invoice-row" data-state={row.state}>
+          <div key={inv.id} className="jobInvoiceRow" data-testid="invoice-row" data-state={row.state} data-bill-id={inv.id}>
             <span style={chipStyle(row.state)}>{isDraft ? 'Draft' : isPaid ? 'Paid' : 'Billed'}</span>
             {isHazmatRider ? (
               <span

@@ -54,6 +54,8 @@ A person with both roles gets three picks at the top. **Both roles, each bid onc
 
 **With age counted** is a second won rate. It counts a waiting bid as half lost after 90 days. It counts it as 95% lost after 180 days. The card's own rate leaves waiting bids out.
 
+The window also has **By the size of the bid, against the company**. It has one row for each size of bid. The green bar is the person's won rate by dollars. The dark mark on the bar is the company's rate on the same board. The figure after the rate is the gap to the company, in points. A size with nothing marked won or lost reads **no read**. On a wide screen this block sits beside the bids.
+
 Your own card comes first and carries a **You** tag. The window has its own address. Copy the page's address to keep it or to send it.
 
 ## Hiding people
