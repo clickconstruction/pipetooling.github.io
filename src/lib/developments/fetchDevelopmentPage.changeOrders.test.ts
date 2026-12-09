@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * The read of the change orders on a site's bids and jobs (punch list #491, PR 5), against a client that answers
- * like PostgREST. It asks `estimates` for change orders alone, three ways, in slices. A row two reads bring is
- * kept once. A failure hands back no row and its reason, never a throw, so the page stands without the look.
+ * like PostgREST. It asks `estimates` for change orders alone, two ways since the typed job column (punch list
+ * #511), in slices. A row two reads bring is kept once. A failure hands back no row and its reason, never a throw, so the page stands without the look.
  */
 type Step = { name: string; args: unknown[] }
 type Call = { table: string; steps: Step[] }
@@ -37,7 +37,7 @@ vi.mock('../supabase', () => {
   }
 })
 
-import { changeOrderMarkerJobId, readSiteChangeOrderBilling, readSiteChangeOrders } from './fetchDevelopmentPage'
+import { readSiteChangeOrderBilling, readSiteChangeOrders } from './fetchDevelopmentPage'
 
 const step = (call: Call, name: string) => call.steps.filter((s) => s.name === name).map((s) => s.args)
 const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`)
@@ -47,47 +47,45 @@ beforeEach(() => {
   state.answer = () => ({ data: [], error: null })
 })
 
-describe('changeOrderMarkerJobId: the job the field’s write-up named', () => {
-  it('reads the job’s id off the marker', () => {
-    expect(changeOrderMarkerJobId({ started_at: '2026-12-01T10:00:00Z', job: { id: 'j1', hcp: '956', name: 'Lot 4', address: '', customer_id: null } })).toBe('j1')
-  })
-  it('is null on an office-made change order and on a marker with no job', () => {
-    expect(changeOrderMarkerJobId(null)).toBeNull()
-    expect(changeOrderMarkerJobId({ started_at: '2026-12-01T10:00:00Z', job: null })).toBeNull()
-    expect(changeOrderMarkerJobId({ job: { id: '' } })).toBeNull()
-    expect(changeOrderMarkerJobId(['j1'])).toBeNull()
-  })
-})
-
 describe('readSiteChangeOrders: the change orders on the site’s bids and jobs', () => {
   it('asks for nothing when the site has no bid and no job', async () => {
     expect(await readSiteChangeOrders([], [])).toEqual({ rows: [], error: null })
     expect(state.calls).toEqual([])
   })
 
-  it('reads change orders alone, by the bid, by the job and by the job the field named', async () => {
+  it('reads change orders alone, two ways: by the bid and by the job the typed column names', async () => {
     await readSiteChangeOrders(['b1'], ['j1', 'j2'])
-    expect(state.calls.map((c) => c.table)).toEqual(['estimates', 'estimates', 'estimates'])
+    expect(state.calls.map((c) => c.table)).toEqual(['estimates', 'estimates'])
     for (const c of state.calls) expect(step(c, 'eq')).toEqual([['doc_kind', 'change_order']])
     expect(state.calls.map((c) => step(c, 'in')[0])).toEqual([
       ['bid_id', ['b1']],
-      ['job_ledger_id', ['j1', 'j2']],
-      ['field_write_up->job->>id', ['j1', 'j2']],
+      ['contract_job_id', ['j1', 'j2']],
     ])
+    // The typed column is asked for, and the field's write-up no longer is.
+    for (const c of state.calls) {
+      const [columns] = step(c, 'select')[0] as [string]
+      expect(columns).toContain('contract_job_id')
+      expect(columns).not.toContain('field_write_up')
+    }
   })
 
-  it('keeps a row once when two reads bring it, and hands on the field’s job in place of the marker', async () => {
+  it('keeps a row once when both reads bring it, and hands each row on as it came', async () => {
     state.answer = (call) => {
       const [column] = step(call, 'in')[0] as [string]
-      if (column === 'bid_id') return { data: [{ id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', created_by: 'u1', field_write_up: null }], error: null }
-      if (column === 'job_ledger_id') return { data: [{ id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', created_by: 'u1', field_write_up: null }], error: null }
-      return { data: [{ id: 'co2', bid_id: null, job_ledger_id: null, created_by: null, field_write_up: { started_at: '2026-12-01T10:00:00Z', job: { id: 'j2' } } }], error: null }
+      if (column === 'bid_id') return { data: [{ id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', contract_job_id: 'j1', created_by: 'u1' }], error: null }
+      return {
+        data: [
+          { id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', contract_job_id: 'j1', created_by: 'u1' },
+          { id: 'co2', bid_id: null, job_ledger_id: null, contract_job_id: 'j2', created_by: null },
+        ],
+        error: null,
+      }
     }
     const got = await readSiteChangeOrders(['b1'], ['j1', 'j2'])
     expect(got.error).toBeNull()
     expect(got.rows).toEqual([
-      { id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', created_by: 'u1', marker_job_id: null },
-      { id: 'co2', bid_id: null, job_ledger_id: null, created_by: null, marker_job_id: 'j2' },
+      { id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', contract_job_id: 'j1', created_by: 'u1' },
+      { id: 'co2', bid_id: null, job_ledger_id: null, contract_job_id: 'j2', created_by: null },
     ])
   })
 

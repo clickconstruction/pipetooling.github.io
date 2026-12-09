@@ -8,7 +8,7 @@
  * Pure. The rows come from `changeOrderContractStripIo.ts` and the list from `contractChangeOrders`.
  */
 import { effectiveJobLedgerNumber, resolveBidLedgerPrefix, resolveJobLedgerPrefix, type LedgerPrefixMap } from '../ledgerDisplayPrefixes'
-import type { ChangeOrderStepTone, ContractChangeOrderLine, ContractChangeOrders } from './contractChangeOrders'
+import type { ChangeOrderStepTone, ContractChangeOrderLine, ContractChangeOrders, ContractChangeOrderSum } from './contractChangeOrders'
 
 /** The bid a change order is written on, as the strip reads it. */
 export type ContractStripBid = {
@@ -62,6 +62,24 @@ export function jobDoorWords(job: Pick<ContractStripJob, 'hcp_number' | 'click_n
 /** The address of a bid's Change Order tab, where the list of its change orders is. */
 export function bidChangeOrderHref(bidId: string): string {
   return `/bids?tab=change-order&bidId=${encodeURIComponent(bidId)}`
+}
+
+/** The address of the bid's own window on the Bid Board, where its bid value is kept. */
+export function bidWindowHref(bidId: string): string {
+  return `/bids?tab=bid-board&bidId=${encodeURIComponent(bidId)}`
+}
+
+/** The quiet line under the sum, and the door beside it. */
+export type ContractNoPrice = { words: string; door: { words: string; href: string } }
+
+/**
+ * Why *Contract* and *Now* are blank (finding 1076): the bid keeps no agreed price and no bid value, so there
+ * is no price to add its change orders to. The sum stays blank, since a contract nobody priced has no sum to
+ * show, and this line says why, with the door to the bid. Null when the bid has a price or no bid was read.
+ */
+export function contractNoPrice(bid: Pick<ContractStripBid, 'id'> | null, sum: Pick<ContractChangeOrderSum, 'originalCents'> | null): ContractNoPrice | null {
+  if (!bid || !sum || sum.originalCents !== null) return null
+  return { words: 'The bid has no bid value yet.', door: { words: 'Open the bid', href: bidWindowHref(bid.id) } }
 }
 
 const JOB_DOORS_MAX = 3
