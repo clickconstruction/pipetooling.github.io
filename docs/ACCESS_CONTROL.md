@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -4607,6 +4607,10 @@ everyone else gets no rows or a refusal.
   No new gate.
 - **Costs on the Jobs & bids table (v2.6215)**: dev and controller only (`canSeeSiteCosts`, `src/lib/developments/siteCosts.ts`) — each job's parts buckets and sub labor as one figure, the same number the Job window's profit band shows.
   Masters, assistants and estimators see no Costs column.
+- **The Change orders look (v2.9549, punch list #491)**: a change order's amount draws for a dev or a controller alone (`canSeeSiteCosts`), in the list, the site's sum, the count tile's card and History.
+  Every other reader of the page sees each row, its state and its days with no amount.
+  Since v2.9579 **Bill it** and the door to a bill are offered by the office door alone (`canBill` in `siteChangeOrders.ts`), so an estimator, who has no Job window, keeps a row's words with no press.
+  The group *From the GC desk* is gated apart, by `gcDeskSeatFor` over the view `gc_change_orders_office`, written above.
 - **The Scoreboard on the Money look (v2.6407, punch list #250)**: dev and controller read all nine columns (`scoreboardColumnsFor(canSeeSiteCosts(role))`, `src/lib/developments/scoreboard.ts`) — hours, days, labor, subs, parts, overhead, earned, cost and profit — and the overhead day share reads the job day ledger as the Job window's Burn does;
   a master or an assistant reads Hours · Days · Earned, no wage and no cost, through the office door's own `jobs_ledger` reads and the clock's rows under their policies (`people_pay_config` is closed to the role, so a wage would read $0, and the column is not drawn);
   an estimator keeps the one line with no money.

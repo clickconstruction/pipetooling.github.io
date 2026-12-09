@@ -5,7 +5,7 @@ file: EDGE_FUNCTIONS.md
 type: API Reference
 purpose: Complete API documentation for all 206 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
-last_updated: 2026-12-08
+last_updated: 2026-12-09
 estimated_read_time: 20-25 minutes
 difficulty: Intermediate
 
@@ -3984,7 +3984,7 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 
 **Rules**: `supabase/functions/_shared/photoShare.ts`, pure, tested from `src/lib/photos/photoSharePage.test.ts`.
 
-**Deploy**: `supabase functions deploy photo-share`, after `20261208215500_job_photo_shares.sql` is pushed.
+**Deployed** 2026-12-09 at 02:11 UTC, version 1 on prod, after #11130 merged at 02:06 UTC. Its migration `20261208215500_job_photo_shares.sql` is on prod's ledger, and `supabase functions list` read the function active the same day.
 
 ### geocode-address-batch
 

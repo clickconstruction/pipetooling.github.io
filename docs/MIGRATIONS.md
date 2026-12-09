@@ -10,7 +10,7 @@ file: MIGRATIONS.md
 type: Reference/Changelog
 purpose: Complete database migration history organized by date and category
 audience: Developers, Database Administrators, AI Agents
-last_updated: 2026-11-24
+last_updated: 2026-12-09
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate to Advanced
 
@@ -4591,7 +4591,7 @@ Example: `20260206220800_add_unique_constraint_to_price_book_versions.sql`
    ```
    Miss one and the new table is writable by read-only (training-mode) users or by digital twins, or readable by an archived caller (the seal behind the Away note, v2.6572, `20261106120000_archived_seal.sql`: one restrictive `archived_fence` policy for every command, on `storage.objects` too). All four create only what is missing (the stmt trigger since `20260814185815`, the twin fence since `20261005222937`, the archived fence from its first run), so the call locks just the new table. The flip side: a plain rerun never rebuilds what exists. To change a twin-fence allowance (including an existing table gaining a `bid_id` or `cost_estimate_id` column) or the stmt trigger, ship a one-off migration that drops the affected policies or triggers first, then calls the helper.
 
-5. **Check dependencies and existing data**: verify foreign keys/constraints, and handle existing rows when altering populated columns.
+5. **Check dependencies and existing data**: verify foreign keys/constraints, and handle existing rows when altering populated columns. A second foreign key between two tables is preceded by a client PR that names the key in every embed of the pair (`jobs_ledger!estimates_job_ledger_id_fkey(...)`), because the API refuses an embed that names none from the moment of the push ([v2.9567](./recent-features/v2.9567.md)).
 
 ### Applying and Following Up
 
