@@ -204,6 +204,11 @@ Each PR is checked on a ZZ Test bid with a job, never on a real row.
 
 The list reads a job's change orders three ways until PR 7, so a test of PRs 1 to 6 makes one from the Bids form, one from **New change order** in Estimates and one from the field's **Make change order**, and checks that all three show on the job.
 
+Two second looks are carried from the run of 2026-12-09. Both are on the live site and both only read:
+
+- **Findings 1062 and 1063 (v2.9577).** At 1280 wide on Estimates the *For* column is about 220 px or more. A bid's door reads on one or two lines and *not on a bid yet* on one, with no sideways scroll. At a phone's width each *For* door on a card is 44 px tall.
+- **Finding 1064 (v2.9581).** On Estimates the walker's empty change order on its ZZ Test bid is a row of the Unsent lane. **Clean up N empty drafts** counts one fewer than before, or is gone. The sweep is not pressed.
+
 ## What the look did not cover
 
 - No live page was opened in a browser. Everything above is from the code and from counts through the dev seat.
