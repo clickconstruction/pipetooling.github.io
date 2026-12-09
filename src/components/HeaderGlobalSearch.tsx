@@ -18,7 +18,7 @@ import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { supabase } from '../lib/supabase'
 import { HEADER_SEARCH_LAYER_PADDING } from '../lib/headerSearchLayerPad'
 import { buildClockBidsSearchParams } from '../lib/clockBidsSearchParams'
-import { changeOrderQuery, changeOrderSearchResults, NO_CHANGE_ORDER_HITS, withChangeOrderHits, type ChangeOrderSearchRead } from '../lib/changeOrders/changeOrderSearch'
+import { changeOrderQuery, changeOrderSearchResults, NO_CHANGE_ORDER_HITS, withChangeOrderHits, withoutZzTestChangeOrders, type ChangeOrderSearchRead } from '../lib/changeOrders/changeOrderSearch'
 import { searchChangeOrders } from '../lib/changeOrders/changeOrderSearchIo'
 import { useAuth, type UserRole } from '../hooks/useAuth'
 import { setDevShowsZzTestJobs, useZzTestJobsHidden } from '../lib/jobs/zzTestJobSwitch'
@@ -639,7 +639,10 @@ export function HeaderGlobalSearchProvider({
         const foundJobs = (jobsRes.data ?? []) as JobSearchResult[]
         const jobs = shownJobs(foundJobs, zzIds)
         const customers = hideZz ? customersRes.data.filter((c) => !isZzTestName(c.name)) : customersRes.data
-        setZzHidden(countsZzHidden ? foundJobs.length - jobs.length + (customersRes.data.length - customers.length) : 0)
+        // A ZZ Test customer's change orders stay out wherever its jobs and its name do, and are counted with them
+        // (finding 1073: *CO 234* drew no row and no line said one was hidden).
+        const shownChangeOrders = withoutZzTestChangeOrders(changeOrders.rows, hideZz, zzIds)
+        setZzHidden(countsZzHidden ? foundJobs.length - jobs.length + (customersRes.data.length - customers.length) + shownChangeOrders.hidden : 0)
         const bids = (bidsRes.data ?? []) as BidSearchResult[]
         const estimates = (estRes.data ?? []) as EstimateNavSearchResult[]
         // Each read that failed names its kind; the merged rows below are whatever did answer (v2.6434).
@@ -669,11 +672,7 @@ export function HeaderGlobalSearchProvider({
           // After the jobs, bids and customers, so each of those keeps the place it had.
           ...headerBillResults(bills),
         ]
-        // A ZZ Test customer's change orders stay out wherever its jobs and its name do.
-        const changeOrderRows = hideZz
-          ? changeOrders.rows.filter((r) => !isZzTestName(r.customer?.name) && !(r.contract_job_id && zzIds?.has(r.contract_job_id)))
-          : changeOrders.rows
-        const changeOrderHits = coQuery ? changeOrderSearchResults(coQuery, { ...changeOrders, rows: changeOrderRows }, prefixMap) : []
+        const changeOrderHits = coQuery ? changeOrderSearchResults(coQuery, { ...changeOrders, rows: shownChangeOrders.rows }, prefixMap) : []
         setResults(withChangeOrderHits<HeaderSearchResult>(changeOrderHits, merged))
         setFailedReads(failed)
         setActiveResultIndex(-1)

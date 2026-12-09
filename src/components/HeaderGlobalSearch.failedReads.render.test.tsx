@@ -15,6 +15,8 @@ const auth = vi.hoisted(() => ({ overrides: {} as Record<string, unknown> }))
 type Answer = { data: unknown; error: unknown }
 /** What each server read answers, by the RPC's name or `customers`: each call takes the next answer, the last repeats. */
 const reads = vi.hoisted(() => ({ answers: {} as Record<string, Answer[]>, calls: [] as string[] }))
+/** The change orders a *CO* search reads back, by case. */
+const changeOrders = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> }))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
@@ -39,6 +41,10 @@ vi.mock('../lib/supabase', async () => {
     },
   }
 })
+// The change orders a *CO* search reads (punch list #491): none, until a case hands some in.
+vi.mock('../lib/changeOrders/changeOrderSearchIo', () => ({
+  searchChangeOrders: async () => ({ rows: changeOrders.rows, jobs: [], bids: [] }),
+}))
 vi.mock('../hooks/useAuth', async () => {
   const { makeUseAuthValue } = await import('../test/renderSmokeMocks')
   return {
@@ -98,6 +104,7 @@ beforeEach(() => {
   auth.overrides = { role: 'dev', estimatorProspectsAccess: false, teamProspectsAccess: false }
   reads.answers = {}
   reads.calls = []
+  changeOrders.rows = []
   localStorage.clear()
 })
 afterEach(() => {
@@ -219,6 +226,19 @@ describe('HeaderGlobalSearch — rows hidden on this device are not No matches (
     expect(await screen.findByText(/ZZ Test job/)).toBeTruthy()
     expect(screen.queryByTestId('header-search-zz-hidden')).toBeNull()
     expect(document.activeElement).toBe(box)
+  })
+
+  // Finding 1073: *CO 234* on such a device drew no change order row, and the count never added one.
+  it('a ZZ Test customer’s change order that is hidden is counted, and the press shows it', async () => {
+    changeOrders.rows = [{ id: 'co-zz', estimate_number: 234, title: 'Change order for ZZ Test Customer', status: 'draft', job_ledger_id: null, bid_id: null, contract_job_id: null, change_order_fields: { description_of_change: 'Move the cleanout' }, customer: { name: 'ZZ Test Customer' } }]
+    renderWithProviders(<Box />)
+    await openAndType(/search/i, 'CO 234')
+    const line = await screen.findByTestId('header-search-zz-hidden')
+    expect(line.textContent).toBe('Nothing shown. 1 ZZ test row matches and is hidden on this device. Show ZZ test jobs')
+    expect(screen.queryByText(/Move the cleanout/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show ZZ test jobs' }))
+    expect(await screen.findByText(/Move the cleanout/)).toBeTruthy()
+    expect(screen.queryByTestId('header-search-zz-hidden')).toBeNull()
   })
 
   it('with rows shown and nothing hidden, no such line is drawn', async () => {
