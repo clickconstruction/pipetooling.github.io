@@ -131,8 +131,9 @@ describe('a bid that keeps no price (finding 1076)', () => {
     const list = contractChangeOrders({ bid: { agreed_value: null, bid_value: null }, rows: ROWS })
     expect(list.sum.originalCents).toBeNull()
     expect(list.sum.nowCents).toBeNull()
-    expect(contractNoPrice(bid({ agreed_value: null }), list.sum)).toEqual({ words: 'The bid has no bid value yet.', door: { words: 'Open the bid', href: '/bids?tab=bid-board&bidId=bid-1' } })
-    expect(bidWindowHref('a b')).toBe('/bids?tab=bid-board&bidId=a%20b')
+    expect(contractNoPrice(bid({ agreed_value: null }), list.sum)).toEqual({ words: 'The bid has no bid value yet.', door: { words: 'Open the bid', href: '/bids?tab=bid-board&bidId=bid-1&openBidEdit=1' } })
+    // The window, not the row alone (finding 1082): the board opens a bid's window only with openBidEdit=1.
+    expect(bidWindowHref('a b')).toBe('/bids?tab=bid-board&bidId=a%20b&openBidEdit=1')
   })
 
   it('says nothing when the bid has an agreed price or a bid value, a price of zero included', () => {
