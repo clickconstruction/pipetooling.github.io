@@ -30,10 +30,12 @@ describe('a breakdown’s GC block', () => {
     const onList = vi.fn()
     render(<BidBoardPersonBreakdownByGc breakdown={breakdown} name="Avery" compact={false} onList={onList} />)
     expect(gcRows()).toEqual(['c:c-8', 'c:c-7', 'c:c-6', 'c:c-5', 'c:c-4'])
-    expect(cells(document.querySelector('[data-breakdown-gc="c:c-8"]'))).toEqual(['GC 8›', '8', '1', '0', '7', '100% *', '50%'])
+    expect(cells(document.querySelector('[data-breakdown-gc="c:c-8"]'))).toEqual(['GC 8›', '8', '1', '0', '7', '100% *', '50% *'])
+    // Finding 1075: the company's rate carries the star too. With GC 8 the company has two marked bids, one won.
     // Three GCs past the five: 3 + 2 + 1 bids, three of them won and none lost.
     const rest = document.querySelector('[data-breakdown-gc-rest]')
     expect(cells(rest)).toEqual(['3 more GCs▸', '6', '3', '0', '3', '100% *', '50%'])
+    // Over the three GCs the company has six marked bids, so its rate there carries no star.
     const more = screen.getByRole('button', { name: '3 more GCs' })
     expect(more.getAttribute('aria-expanded')).toBe('false')
     fireEvent.click(more)
@@ -49,13 +51,13 @@ describe('a breakdown’s GC block', () => {
     fireEvent.click(screen.getByRole('button', { name: 'GC 7' }))
     expect(onList).toHaveBeenCalledWith({ label: 'GC 7', bidIds: breakdown.gcs[1]?.bidIds })
     expect(breakdown.gcs[1]?.bidIds).toHaveLength(7)
-    expect(screen.getByText('Won by count, among marked bids. A rate with * has under 5 marked bids.')).toBeTruthy()
+    expect(screen.getByText('Won by count, among marked bids. A rate with * has under 5 marked bids. A dash means none is marked yet.')).toBeTruthy()
   })
 
   it('leaves the three counts out on a phone and makes each press 44 px', () => {
     render(<BidBoardPersonBreakdownByGc breakdown={breakdown} name="Avery" compact onList={() => {}} />)
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['GC', 'Sent', 'Avery', 'Company'])
-    expect(cells(document.querySelector('[data-breakdown-gc="c:c-8"]'))).toEqual(['GC 8›', '8', '100% *', '50%'])
+    expect(cells(document.querySelector('[data-breakdown-gc="c:c-8"]'))).toEqual(['GC 8›', '8', '100% *', '50% *'])
     expect(screen.getAllByRole('button').every((b) => b.style.minHeight === '44px')).toBe(true)
   })
 
@@ -72,5 +74,7 @@ describe('a breakdown’s GC block', () => {
     const row = document.querySelector('[data-breakdown-gc="c:c-8"]')
     expect(cells(row)).toEqual(['GC 8›', '7', '0', '0', '7', '—', '—'])
     expect(within(row as HTMLElement).getAllByLabelText('None marked')).toHaveLength(2)
+    // Finding 1075: the screen says what the dash means, for an eye as well as an ear.
+    expect(screen.getByText(/A dash means none is marked yet\./)).toBeTruthy()
   })
 })
