@@ -10,7 +10,7 @@ export interface JobPhotoLinkIo {
   randomBytes: (count: number) => Uint8Array
   /** The SHA-256 of a link's token, the only form the table keeps. */
   sha256: (text: string) => Promise<ArrayBuffer>
-  /** The site's own origin, which the link opens on. */
+  /** The origin that served the app. The link's page opens on it, and the production app hands the link out on the short host. */
   origin: () => string
   /** Whether this job's site is kept secret, so nothing leaves it by a link. Throws when it cannot be read. */
   secret: (jobId: string) => Promise<boolean>
@@ -43,7 +43,7 @@ const LINK_COLUMNS = 'id, photo_ids, made_by, made_at, ends_at, cut_at, opens, l
 export const browserJobPhotoLinkIo: JobPhotoLinkIo = {
   randomBytes: (count) => crypto.getRandomValues(new Uint8Array(count)),
   sha256: (text) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
-  // The origin that served the app is the one the link's page opens on.
+  // The origin that served the app. `linkHandUrl` turns the production app's into the short host.
   origin: () => window.location.origin,
   secret: async (jobId) => {
     const { data, error } = await supabase.rpc('job_site_is_secret', { p_job_id: jobId })

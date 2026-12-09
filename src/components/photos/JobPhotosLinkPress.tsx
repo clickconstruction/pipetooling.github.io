@@ -22,7 +22,7 @@ import {
   linkSet,
   linkShareText,
   linkToken,
-  linkUrl,
+  linkHandUrl,
   linkWayWords,
 } from '../../lib/photos/jobPhotoLink'
 
@@ -57,7 +57,7 @@ export function JobPhotosLinkPress({ shots, jobId, jobLabel, userId, site, io, o
       const token = linkToken(io.randomBytes(JOB_PHOTO_LINK_BYTES))
       const tokenHash = linkHashHex(await io.sha256(token))
       await io.make(linkRow({ tokenHash, jobId, photoIds: set.ids, userId }))
-      setUrl(linkUrl(io.origin(), token))
+      setUrl(linkHandUrl(io.origin(), token))
       onMade(carried)
     } catch (e) {
       setWhy(formatErrorMessage(e, 'The link was not made.'))

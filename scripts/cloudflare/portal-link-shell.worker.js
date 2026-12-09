@@ -43,9 +43,11 @@
 // picture with the words Job photos. It looks nothing up, so it names no job and
 // shows no photo: a text's card shows to anyone the text is forwarded to. The
 // answer is never cached, since the link itself is the key to the photos. A path
-// that is not a link's shape goes to the company's home page. NOT LIVE until the
-// dashboard's copy is replaced with this file; the app hands out no /ph/ link on
-// this host until then.
+// that is not a link's shape goes to the company's home page. Since v2.9600 the
+// app's Share the link and Copy the link hand out this address
+// (photoLinkOrigin in src/lib/photos/photoLinkOrigin.ts), and that release
+// shipped only after the dashboard's copy was replaced with this file and read
+// back. So this route must stay: a photo link handed out since then opens here.
 
 // clicktooling since the domain cutover (v2.2495); pipetooling 301s here anyway.
 const TARGET = 'https://clicktooling.com/p/';

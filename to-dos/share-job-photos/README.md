@@ -2,7 +2,7 @@
 name: "Share the photos you just added: the pictures by the phone's share sheet, and one link to a small page"
 number: 501
 group: ready
-status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573 · step 4, Select in the grid with both presses on its bar and Share this photo on an open photo, is v2.9596
+status: asked 2026-12-08 · every door that adds a photo to a job, every road that already shares, the storage and its gates read on main the same day · three ways proposed and drawn · the person's word the same day was to build both, the phone's share sheet and the link · step 1 built as v2.9562, the kept line with Share 2 photos, with no hold yet on a secret site · step 2 built as v2.9566, the link's table, function and page, waiting on a yes for its push and its deploy · step 1 live as v2.9562 with its short press mended in v2.9572 · step 2 merged as v2.9566, its migration pushed and `photo-share` deployed 2026-12-09 02:11 UTC · step 3, the link press and the Shared list with the secret-site hold on both presses, is v2.9573 · step 4, Select in the grid with both presses on its bar and Share this photo on an open photo, is v2.9596 · step 5a, the short host's Worker answering `/ph/<link>` with a card, is v2.9597, live once the owner pasted it in the Cloudflare dashboard · step 5b, **Share the link** and **Copy the link** handing out `my.clickplumbing.com/ph/<link>`, is v2.9600, armed only after the paste was read back
 summary: >
   A person adds photos to a job and then wants someone else to see them, by a text or an email.
   Today the Job photos window says the photos were added and offers nothing next. The app's own
@@ -10,9 +10,9 @@ summary: >
   adds two presses where the toast is today. Share 2 photos hands the pictures to the phone's own
   share sheet. Share a link to 2 photos makes one link to a small page that shows only those
   photos, with no sign-in, ends in 30 days and can be turned off. Both write a line on the job.
-next: Step 4 looked at live: Select on a ZZ Test job, pick two photos, download them, make a link. A look at the share sheet on a real phone, for step 1 and step 4. Then step 5, the link's card in a text, which owes a Worker deploy.
+next: Step 5 looked at live: make a link on a ZZ Test job, read that it starts with my.clickplumbing.com, open it with no sign-in, and read its card in a text on a real phone. Step 4 looked at live: Select on a ZZ Test job, pick two photos, download them, make a link. A look at the share sheet on a real phone, for step 1 and step 4. Then step 6, the office's send to a contact.
 size: L as a train of six (S the share sheet's press · M the link's table, function and page · S the link's press and the Shared list · S Select in the grid · S the link's card in a text · M the office's send to a contact)
-blocker: none for steps 1 to 4; step 5 waits on a yes for its Worker deploy
+blocker: none for steps 1 to 5
 opinion: ship the share sheet's press first, since it needs nothing on prod. The link is the better road for a customer, since the job then knows a link went and whether it was opened.
 mockup: to-dos/share-job-photos/mockup.html
 ---
@@ -85,6 +85,12 @@ Drawn in `mockup.html` (the share sheet and the later steps) and `mockup-link.ht
 7. **Which photos take a tick in the grid (step 4).** The photos added through the window alone, so both
    presses act on one set. A report's photo could go by the share press with no change on prod. By a
    link it needs the table's insert rule and the function to read a report's photos too.
+8. **What the link's card shows in a text (step 5).** The company's picture and the words *Job photos*, with no
+   photo, no job's name and no count, since a forwarded text shows its card to anyone.
+9. **Who puts the Worker live (step 5).** The owner, by pasting the repo's copy in the Cloudflare dashboard. No
+   session deploys it.
+
+The owner's word on calls 7 to 9, 2026-12-09: the picks stand.
 
 ## The plan
 
@@ -111,4 +117,10 @@ The job window's own files are not touched. The Documents tab only opens the win
   activity for the line. Press **Make a link to 2 photos**, copy the link, and open it with no
   sign-in. A report's photo shows dim with the reason over the grid. Open one photo and press
   **Share this photo**: the ticks turn on with that photo picked.
+- **Step 5.** `curl -si https://my.clickplumbing.com/ph/AAAAAAAAAAAAAAAAAAAAAA` answers 200 with `og:title`
+  *Job photos · Click Plumbing & Electrical* and a refresh to the app's `/ph/` page, and
+  `curl -si https://my.clickplumbing.com/e/abc` still answers 301. On the live app, make a link on a ZZ Test job
+  and read that it starts with `my.clickplumbing.com/ph/`. Open it in a window with no sign-in: it lands on the
+  small page with those photos. Text it to yourself on a real phone and read the card: the company's picture and
+  *Job photos*, with no job's name and no photo. On a dev server the link keeps the server's own origin.
 - Several photos on the share sheet were not tried on a real phone when this card was written.

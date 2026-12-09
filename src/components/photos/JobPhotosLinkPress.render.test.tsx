@@ -51,6 +51,26 @@ describe('JobPhotosLinkPress', () => {
     expect(await screen.findByText('The link was handed to your phone. The job’s activity says so.')).toBeTruthy()
   })
 
+  it('on the production app the link shown, copied and shared is the short address', async () => {
+    const short = 'https://my.clickplumbing.com/ph/BwcHBwcHBwcHBwcHBwcHBw'
+    const io = ioWith({ origin: () => 'https://clicktooling.com' })
+    const first = render(<JobPhotosLinkPress shots={[shot('p1', 'Cleanout')]} jobId="j1" jobLabel="ZZ Test Job" userId="u1" site="open" io={io} onMade={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a link to 1 photo' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Copy the link' }))
+    expect(screen.getByText(short)).toBeTruthy()
+    await waitFor(() => expect(io.copy).toHaveBeenCalledWith(short))
+    expect(await screen.findByText('The link is copied. Paste it into a text or an email.')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('clicktooling.com')
+    first.unmount()
+
+    const phone = ioWith({ origin: () => 'https://clicktooling.com', canShareText: () => true })
+    render(<JobPhotosLinkPress shots={[shot('p1', 'Cleanout')]} jobId="j1" jobLabel="ZZ Test Job" userId="u1" site="open" io={phone} onMade={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a link to 1 photo' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Share the link' }))
+    expect(phone.shareText).toHaveBeenCalledWith(`ZZ Test Job: 1 photo. ${short}`)
+    expect(await screen.findByText('The link was handed to your phone. The job’s activity says so.')).toBeTruthy()
+  })
+
   it('at a secret site it says why and offers no press', async () => {
     const io = ioWith()
     render(<JobPhotosLinkPress shots={[shot('p1', 'Cleanout')]} jobId="j1" jobLabel="ZZ Test Job" userId="u1" site="secret" io={io} onMade={() => {}} />)
