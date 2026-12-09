@@ -9,7 +9,7 @@
 import { val } from '../valuesInPlace.ts'
 import { changeOrderNetChangeCents, formatSignedCentsUsd } from '../estimateChangeOrder.ts'
 import { normalizeEstimateLineItemsFromJson } from '../estimateLineItemNormalize.ts'
-import { fixturesPayloadForCreateJobFromEstimate, type CreateJobFixtureRpcRow } from '../createJobFromEstimateSubmit.ts'
+import { fixturesPayloadForCreateJobFromEstimate, type CreateJobFixtureRpcRow } from '../createJobFixturesPayload.ts'
 
 /** Where **Put on job** can go without a search: the one job made from the bid. */
 export type PutOnJobPlan<J> =
