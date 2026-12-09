@@ -74,6 +74,8 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'route', ref: '/s/:slug', audience: 'sub', steps: [S('sub-portal')] },
   { kind: 'route', ref: '/t/:token', audience: 'sub', steps: [S('gc-trade-portal')] },
   { kind: 'route', ref: '/f/:link', audience: 'sub', steps: [S('gc-file-link')] },
+  // A link to a few of a job's photos (punch list #501): whoever the person on the job sent it to, with no sign-in.
+  { kind: 'route', ref: '/ph/:link', audience: 'homeowner', steps: [H('job-photo-link')] },
   { kind: 'route', ref: '/contract/accept', audience: 'sub', steps: [S('sub-contract'), S('sub-contract-signed')] },
   // A signing code's page (punch list #458): a walk-up says who they are here, then signs on /contract/accept.
   { kind: 'route', ref: '/contract/code', audience: 'sub', steps: [S('sub-contract')] },

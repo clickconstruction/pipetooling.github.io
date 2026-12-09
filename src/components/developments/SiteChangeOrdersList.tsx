@@ -23,7 +23,7 @@ type SiteChangeOrdersListProps = {
 /**
  * The change orders on a site, in one list (punch list #491, PR 5): the list on Bids, drawn across every contract
  * on the site. A site has no one contract price, so the sum above the rows is the site's own, one fact a line with
- * the values in a column, and the amber line is the one to watch. Each row leads with the job it is on. The place
+ * the values in a column, and the amber line is the one to watch: signed, and on no bill sent yet. Each row leads with the job it is on. The place
  * that draws it gives the frame and the heading. The GC desk's change orders on the site's jobs follow as a
  * group of their own, read only, each a door to the GC desk. They are another contract, so they stay out of the sum.
  */

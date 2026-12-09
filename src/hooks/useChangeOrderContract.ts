@@ -24,7 +24,7 @@ export function useChangeOrderContract(input: { off: boolean; estimateId: string
   useEffect(() => {
     if (off || !estimateId) return
     let live = true
-    loadChangeOrderContract({ bidId, jobLedgerId })
+    loadChangeOrderContract({ estimateId, bidId, jobLedgerId })
       .then((read) => {
         if (live) setState({ key, read, failure: null })
       })

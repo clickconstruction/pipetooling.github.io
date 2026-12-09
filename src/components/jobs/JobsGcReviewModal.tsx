@@ -104,6 +104,7 @@ import { fetchPhysicalInvoiceIssuerFromAppSettings, getPhysicalInvoiceIssuerForD
 import DevelopmentHouseIcon from '../icons/DevelopmentHouseIcon'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 import CustomerPortalGlobeButton from '../customers/CustomerPortalGlobeButton'
+import { MarginReportPress } from '../gcMargin/MarginReportPress'
 import { useEmailPreview } from '../../hooks/useEmailPreview'
 import { useGcPortalLinks } from '../../hooks/useGcPortalLinks'
 import { useGcStatementReceived } from '../../hooks/useGcStatementReceived'
@@ -353,7 +354,7 @@ export function JobsGcReviewModal({
   /** Per-GC "Share" dropdown (v2.1423) — the open group's key, one at a time. */
   const [shareMenuGroupKey, setShareMenuGroupKey] = useState<string | null>(null)
   /** Scheduling (v2.1427, gc_statement stream Phase 3): Send now vs Schedule… per dialog. */
-  const { user: authUser } = useAuth()
+  const { user: authUser, role: marginRole } = useAuth()
   // A phone draws each bill as a short card instead of the six-column table (which ran wider than the screen).
   const narrowViewport = useNarrowViewport640()
   const [emailWhen, setEmailWhen] = useState<'now' | 'schedule'>('now')
@@ -1072,6 +1073,8 @@ export function JobsGcReviewModal({
             <CustomerPortalGlobeButton customerId={g.gcId} customerName={g.gcName} size={14} />
           </span>
         ) : null}
+        {/* What we made on this GC's work (punch list #485, the card's call 1): the company page's own press, for the owner and a dev. */}
+        {!byDevelopment && !g.isNoGc && g.gcId ? <MarginReportPress companyId={g.gcId} role={marginRole} style={{ height: 24, padding: '0 0.55rem', fontSize: '0.72rem' }} /> : null}
         {!g.isNoGc && g.gcId && mergedLastSent[g.gcId]
           ? (() => {
               // Last-sent pill (v2.2761): names the channel when this week's mark is what it shows, and opens the send history.

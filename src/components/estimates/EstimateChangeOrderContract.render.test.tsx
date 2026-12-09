@@ -17,10 +17,12 @@ const h = vi.hoisted(() => ({
   putOnJob: vi.fn(),
   putOnBid: vi.fn(),
   searchBids: vi.fn(),
+  openJobOnBill: vi.fn(),
 }))
 
 vi.mock('../../lib/changeOrders/changeOrderContractStripIo', () => ({ loadChangeOrderContract: h.load }))
 vi.mock('../../lib/changeOrders/changeOrderOnJobIo', () => ({ putChangeOrderOnJob: h.putOnJob, putChangeOrderOnBid: h.putOnBid, searchBidsToPutOn: h.searchBids }))
+vi.mock('../../hooks/useOpenJobOnBill', () => ({ useOpenJobOnBill: () => h.openJobOnBill }))
 vi.mock('../../lib/copyRichHtmlToClipboard', () => ({ copyRichHtmlToClipboard: h.copy }))
 vi.mock('../../lib/openInExternalBrowser', () => ({ openInExternalBrowser: h.open }))
 
@@ -56,6 +58,7 @@ const READ: ChangeOrderContractRead = {
     coRow({ id: 'a', estimate_number: 301, status: 'customer_accepted', total_cents: 624000, created_at: '2026-11-10T16:00:00Z' }),
     coRow({ id: 'c', estimate_number: 318, status: 'draft', total_cents: 1187500, created_at: '2026-12-01T16:00:00Z' }),
   ],
+  billing: null,
 }
 
 const PROPS: EstimateChangeOrderContractProps = {
@@ -85,6 +88,7 @@ describe('EstimateChangeOrderContract', () => {
     h.putOnBid.mockReset()
     h.putOnBid.mockResolvedValue(undefined)
     h.searchBids.mockReset()
+    h.openJobOnBill.mockReset()
     h.searchBids.mockResolvedValue([{ id: 'bid-9', bid_number: '430', project_name: 'Quarry Lofts', service_type_id: 'plumbing', address: '88 Quarry Ln' }])
   })
   afterEach(() => {
@@ -95,7 +99,7 @@ describe('EstimateChangeOrderContract', () => {
     renderWithProviders(<EstimateChangeOrderContract {...PROPS} />)
     expect(screen.getByRole('status').textContent).toBe('Reading this contract…')
     await screen.findByTestId('co-contract-doors')
-    expect(h.load).toHaveBeenCalledWith({ bidId: 'bid-1', jobLedgerId: null })
+    expect(h.load).toHaveBeenCalledWith({ estimateId: 'c', bidId: 'bid-1', jobLedgerId: null })
     expect(screen.getByRole('link', { name: /412 Cedar Hollow Bldg C/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /2231/ })).toBeTruthy()
     expect(screen.getByRole('link', { name: /Cedar Hollow Phase 2/ })).toBeTruthy()
@@ -220,8 +224,77 @@ describe('EstimateChangeOrderContract', () => {
     })
   })
 
+  describe('a change order on a job, and its bill (PR 8)', () => {
+    const ON_JOB_ROW = { id: 'c', bid_id: 'bid-1', job_ledger_id: 'job-1', status: 'customer_accepted', total_cents: 1187500 }
+    const rows = [coRow({ id: 'c', estimate_number: 318, status: 'customer_accepted', total_cents: 1187500, job_ledger_id: 'job-1', acceptor_consented_at: '2026-12-03T15:00:00Z' })]
+
+    it('asks for its own lines by its id', async () => {
+      h.load.mockResolvedValue({ ...READ, rows, billing: {} })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      await screen.findByTestId('co-contract-doors')
+      expect(h.load).toHaveBeenCalledWith({ estimateId: 'c', bidId: 'bid-1', jobLedgerId: 'job-1' })
+    })
+
+    it('says it is not billed yet, and Bill it opens the job’s Bill tab with its open lines ticked', async () => {
+      h.load.mockResolvedValue({ ...READ, rows, billing: { c: { kind: 'open', lineCount: 2, openLineIds: ['l1', 'l2'] } } })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      const band = await screen.findByTestId('co-contract-needs-you')
+      expect(band.textContent).toContain('On J2231 and not billed yet.')
+      fireEvent.click(within(band).getByRole('button', { name: 'Bill it' }))
+      expect(h.openJobOnBill).toHaveBeenCalledTimes(1)
+      expect(h.openJobOnBill.mock.calls[0]?.slice(0, 2)).toEqual(['job-1', ['l1', 'l2']])
+      // The job window saved: the contract is read again.
+      const before = h.load.mock.calls.length
+      ;(h.openJobOnBill.mock.calls[0]?.[2] as () => void)()
+      await waitFor(() => expect(h.load.mock.calls.length).toBe(before + 1))
+    })
+
+    it('says how much of it is on a bill, and still offers Bill it for the rest', async () => {
+      const bills = [{ id: 'b', name: 'bill 2', draft: false, paid: false }]
+      h.load.mockResolvedValue({ ...READ, rows, billing: { c: { kind: 'part', lineCount: 3, openLineIds: ['l3'], bills } } })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      const band = await screen.findByTestId('co-contract-needs-you')
+      expect(band.textContent).toContain('On J2231, 2 of 3 lines on bill 2.')
+      fireEvent.click(within(band).getByRole('button', { name: 'Bill it' }))
+      expect(h.openJobOnBill.mock.calls[0]?.slice(0, 2)).toEqual(['job-1', ['l3']])
+    })
+
+    it('on a draft nobody sent, the press opens the bill and ticks nothing', async () => {
+      const bills = [{ id: 'b', name: 'bill 2', draft: true, paid: false }]
+      h.load.mockResolvedValue({ ...READ, rows, billing: { c: { kind: 'draft', lineCount: 1, bills } } })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      const band = await screen.findByTestId('co-contract-needs-you')
+      expect(band.textContent).toContain('On J2231, on bill 2, not sent yet.')
+      fireEvent.click(within(band).getByRole('button', { name: 'Open bill 2' }))
+      expect(h.openJobOnBill.mock.calls[0]?.slice(0, 2)).toEqual(['job-1', []])
+    })
+
+    it('reads Billed on its bill as a quiet line, with no amber band', async () => {
+      const bills = [{ id: 'b', name: 'bill 2', draft: false, paid: true }]
+      h.load.mockResolvedValue({ ...READ, rows, billing: { c: { kind: 'billed', lineCount: 2, bills, paid: true } } })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      const line = await screen.findByTestId('co-contract-standing')
+      expect(line.textContent).toContain('Billed on bill 2 · paid.')
+      expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
+      expect(within(line).getByRole('button', { name: 'Open bill 2' })).toBeTruthy()
+    })
+
+    it('says nothing about a bill when its lines remember nothing, or were not read', async () => {
+      h.load.mockResolvedValue({ ...READ, rows, billing: {} })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      await screen.findByTestId('co-contract-doors')
+      expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
+      expect(screen.queryByTestId('co-contract-standing')).toBeNull()
+      cleanup()
+      h.load.mockResolvedValue({ ...READ, rows, billing: null })
+      renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      await screen.findByTestId('co-contract-doors')
+      expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
+    })
+  })
+
   describe('a change order that names no bid', () => {
-    const NO_BID = { bid: null, jobs: [], bidJobs: [], site: null, rows: [] }
+    const NO_BID = { bid: null, jobs: [], bidJobs: [], site: null, rows: [], billing: null }
 
     it('is put on a bid found by search, after a confirm that names the bid', async () => {
       h.load.mockResolvedValue(NO_BID)
