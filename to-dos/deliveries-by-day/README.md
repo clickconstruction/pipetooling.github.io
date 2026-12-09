@@ -1,22 +1,21 @@
 ---
 name: "A delivery has a day, an arrival and a place"
 number: 502
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: The owner's four picks, then PR 1, the list's kernel.
-ask: owner · decide · The supplier's truck is not followed on a map, and the site's line says arrival, not GPS. Is that the claim you want?
+next: PR 1, the list's kernel.
 size: M as a train of four (S · M · M · S)
-blocker: The four calls. PR 3 owes one small migration push.
+blocker: Nothing for PRs 1 and 2. PR 3, the arrival, follows card 494's receipt and owes one small migration push.
 ---
 
 # A delivery has a day, an arrival and a place
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +30,14 @@ This card is one of the eleven claims named there.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
+
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
 
 ## The claim it backs
 
@@ -48,28 +55,33 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 - When the truck comes, nothing records the hour or where it was dropped.
 - A late delivery looks the same as one on its way.
 - The site's ledger (`src/lib/materials/onSite.ts`) takes a Delivered row, and the Deliveries panel (`deliveryWords.ts`, punch list #344) words it. A bill's lines land as Delivered rows only after the office looks (`manifest.ts`).
+- The Job Mode card has a **Ticket** line. Its camera files a supply house ticket to the job's Drive folder (guide `take-a-photo-of-a-supply-house-ticket`).
+- A delivery the office lands waits in **Unsorted** on Tally → On site, and anyone on site puts it away.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **Materials gets a Deliveries tab,** every job's loads by day.
 2. **Needs a call is first:** a load due today and not in, whose work starts tomorrow. **Call the rep** is beside it. The app keeps a supply house's rep where one is on file, and says so where none is.
 3. **Then today, then each day, then No day yet** with **Set the day**.
 4. **The phone asks two things:** **All of it is here**, or **Some is missing**. A short load is the common trouble.
-5. **The press keeps the time, where the person stands and a photo of the ticket,** which is the paper the office needs for the bill. The load goes to Unsorted on the site's ledger.
+5. **The press keeps the time and where the person stands. The ticket's photo uses the camera the Job Mode card's Ticket line opens today,** and the ticket is the paper the office needs for the bill. The load waits in Unsorted on the site's ledger, where a delivery is put away today.
 6. **The work it held is free to start, or the office is told what is missing.**
 7. **No truck on a map.** The supplier's truck is not ours to follow.
 8. **It reads the waits and the purchase orders that exist.** There is no new record to keep.
+9. **The Job Mode card says it on its one line,** *On this job now · 1 load arrives today*, with **It's here** on the line.
+10. **What reaches whom.** A load that needs a call joins the office's Needs you card. A load arriving counts on the Job Mode card's line and does not push a phone.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Where does the list live?** Pick: a Deliveries tab on Materials.
-2. **Who presses that a load is here?** Pick: anyone on the job. The office can press it too.
-3. **Is the truck followed on a map?** Pick: no. The site's line should say *arrival*, not *GPS*.
-4. **When is a delivery late?** Pick: when its day has passed, or it is due today and the work it holds starts tomorrow.
+1. **Where does the list live?** Answer: a Deliveries tab on Materials.
+2. **Who presses that a load is here?** Answer: anyone on the job. The office can press it too.
+3. **Is the truck followed on a map?** Answer: no. The site's line should say *arrival*, not *GPS*.
+4. **When is a delivery late?** Answer: when its day has passed, or it is due today and the work it holds starts tomorrow.
+5. **Does All of it is here land the lines?** Answer: yes on a purchase order of ours, since a person on site looked. On anything else the office lands it, as today.
 
 ## The mock-up, and its second pass
 
@@ -81,6 +93,38 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - Now a late load that holds tomorrow's work leads the page, with **Call the rep** beside it.
 - The phone had one press, **Delivered**. A short load is the usual trouble, so it now asks: all of it, or some missing.
 - The photo is now of the ticket, which is the paper the office needs for the bill.
+
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+The office reads every load by day. The person on site says it came, with the camera the app already has for a ticket.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| The office | Materials, a Deliveries tab (`/materials?tab=deliveries`) | A tab beside Purchase Orders, with the late load that holds tomorrow's work first. | **Call the rep** |
+| A helper or a sub on the job | The Job Mode card (`/dashboard`) | The card's one line names the load. The press is on it. | **It's here** |
+| The same person | The arrival sheet (`after It's here`) | Two answers and the ticket's photo. The time and the place are kept by the press. | **All of it is here** |
+| The same person | Tally, On site (`/tally`) | Nothing new here. The load waits in Unsorted, where a delivery is put away today. | none |
+| The office | GC projects, the Schedule window's wait (`/gc`) | The wait that exists reads the arrival, and frees the work it held. | none |
+
+**The new presses, and where each lives.**
+
+- **Call the rep**: a late load's row on Materials, Deliveries. For the office.
+- **It's here**: the Job Mode card's line. For anyone on the job.
+- **All of it is here / Some is missing**: the arrival sheet. For anyone on the job.
+
+**Who does not meet it.**
+
+- The supply house. Its rep is called. Nothing is built for the supplier, and no truck is followed.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The card gave the arrival a camera of its own. The Job Mode card already has a **Ticket** line whose camera files a ticket to the job. The arrival uses it.
+- The card sent a load straight to Unsorted. Today the office lands a delivery. A new call: does *All of it is here* on our own purchase order land its lines, since a person on site looked?
+- The arrival is on the Job Mode card's one line, with the other things that are true of the job today.
 
 ## Where it plugs in
 

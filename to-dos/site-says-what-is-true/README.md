@@ -1,22 +1,22 @@
 ---
 name: "The public site says what the app does"
 number: 492
-group: gated
-status: asked 2026-12-08 · the site read line by line against the app the same day · a mock-up and its second pass the same day · nothing built
+group: ready
+status: asked 2026-12-08 · the site read line by line against the app the same day · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The company's public site makes 71 claims. Six lines on its Tools page say more than the app does, one
   link is dead and two links open demos of things the app does not have. This card makes each true line the
   link to its own public guide page, holds a line another card builds off the page until that card ships, and
   rewords the integration list in words the app backs. The work is in the site's own repositories, not this one.
-next: The owner's three picks, then one PR in the site's repository for the Tools page.
-ask: owner · decide · The Tools page is drawn with unbuilt lines taken off until their cards ship. Is that the page you want?
+next: One PR in the site's repository. The claims file, each true line a link to its guide, and the unbuilt lines off the page.
+ask: owner · read · Read the reworded integration lines in the site's own PR before it merges.
 size: S as a train of two (S · XS), both in the site's repositories
-blocker: The three calls. The work is in another repository, so the session that builds it starts there.
+blocker: Nothing. The work is in another repository, so the session that builds it starts there.
 ---
 
 # The public site says what the app does
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +31,14 @@ This card is one of the *smallest builds that back the most claims*.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
+
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
 
 ## The claim it backs
 
@@ -55,20 +63,22 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A true line is its own proof.** Each line the app backs becomes a link to the public guide page that shows it.
 2. **A line another card builds comes off the page** until that card ships. The card that ships it puts the line back, as its last step. The lines held are *Instant messaging with team categorization* (#498), *Photo and document sharing with markup* (#497) and *GPS location tracking for deliveries and team members* (#502 and #504).
 3. **No Visit buttons.** That removes the dead link and both demos in one move.
 4. **The integration list is reworded** to five lines the app backs: *Reads a schedule saved from Project or Primavera*, *A read-only door for your own coding agent*, *Spreadsheet downloads and schedule import*, *Sign in with Google*, *Runs in the cloud*.
+5. **The claims live in one file in the site's repository,** one row a claim, with its state and the card that makes it true. The page is built from it, and a card's last PR moves its own row to true.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Do unbuilt lines come off, or stay with a note?** Pick: they come off. The page then never says more than the app does.
-2. **Does the checklist tool's own address come back?** Pick: no.
-3. **Where does the Pipe Tooling link go?** Pick: a public guide, since the app's own address asks for a sign-in.
+1. **Do unbuilt lines come off, or stay with a note?** Answer: they come off. The page then never says more than the app does.
+2. **Does the checklist tool's own address come back?** Answer: no.
+3. **Where does the Pipe Tooling link go?** Answer: a public guide, since the app's own address asks for a sign-in.
+4. **Who moves a line back onto the page?** Answer: the card's own last PR, through the claims file. Nobody has to remember.
 
 ## The mock-up, and its second pass
 
@@ -80,6 +90,35 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - Now each line is the link, so the proof sits on the claim itself.
 - Now a line another card builds is held off the page until that card ships, so the page is true on every day between.
 - Added what a pressed line opens, so the owner sees the page a visitor lands on.
+
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+This card changes no screen in the app. The map is the site's page, the public guide a line opens, and the one file that keeps the two in step.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| A visitor | The site's Tools page (`clickconstruction.com/tools`) | Each true line is a link to its guide. A line a card is still building is off the page. | **Read how** |
+| A visitor | A guide's public page (`clicktooling.com/g/<slug>/`) | The page a line opens exists today for every guide. It gains a way back. | **Back to what the tools do** |
+| The owner | The site's repository (`claims file, one row a claim`) | One file lists every claim, its state and the card that makes it true. The page is built from it. | none |
+
+**The new presses, and where each lives.**
+
+- **Read how**: beside each true line on the site's Tools page. For a visitor.
+- **Back to what the tools do**: the foot of a guide's public page. For a visitor.
+
+**Who does not meet it.**
+
+- Everyone who signs in. Nothing in the app changes. A line with no guide gets its guide first, in this repository.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The map found no screen in the app for this card. What it lacked was a keeper: nothing said who moves a line back onto the page when its card ships.
+- Now the claims live in one file in the site's repository, one row a claim, with its state and its card. A card's last PR moves its own row to true.
+- A guide's public page gains a way back to the site, so a visitor who followed a line is not left on a page with no door.
 
 ## Where it plugs in
 

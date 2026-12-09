@@ -13,9 +13,14 @@ export function BidRobotLineProvider({ slot, children }: { slot: BidRobotLineSlo
   return <BidRobotLineContext.Provider value={slot}>{children}</BidRobotLineContext.Provider>
 }
 
-/** The robot line of the bid, or nothing where no page hands one down or the bid has none. */
+/**
+ * The robot line of the bid, or nothing where no page hands one down or the bid has none. Its box is laid out by
+ * the `[data-bid-head-robot-line]` rules in `src/index.css` (finding 1057): a line of its own under the whole
+ * title row, the words no wider than 34rem, and no box at all when the line inside draws nothing, which only the
+ * line itself knows.
+ */
 export function BidRobotLineSlot({ bidId }: { bidId: string }) {
   const slot = useContext(BidRobotLineContext)
   const line = slot ? slot(bidId) : null
-  return line ? <div data-bid-head-robot-line style={{ flexBasis: '100%', minWidth: 0, maxWidth: '34rem' }}>{line}</div> : null
+  return line ? <div data-bid-head-robot-line>{line}</div> : null
 }

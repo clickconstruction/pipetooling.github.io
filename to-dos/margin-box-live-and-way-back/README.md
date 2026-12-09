@@ -2,7 +2,7 @@
 name: "Pricing's margin box: every step moves the figures, and one press goes back to the price she started from"
 number: 508
 group: ready
-status: asked 2026-12-08 (UTC) in the managing session of run 29 · studied the same day from the code, read only · the person said "Yes, build it" at the card's picks · the card and a mock-up written · nothing built
+status: asked 2026-12-08 (UTC) in the managing session of run 29 · studied the same day from the code, read only · the person said "Yes, build it" at the card's picks · the card and a mock-up written · PR 1 built as v2.9574
 summary: >
   An estimator stepped the margin on Bids → Pricing and nothing else moved. Then she could not
   find her way back to the price she started from. The slider in the solver ring is live, and the
@@ -11,7 +11,7 @@ summary: >
   drafts her own saved price was printed nowhere, and the press that returns to it is called
   Discard. This card makes every step live, opens the box at the bid's own margin, marks draft
   figures as drafts, and names the price she started from with a press that goes back to it.
-next: PR 1, the box solves on every step, opens at the bid's own margin, and "or total" follows every change.
+next: PR 2, drafts say they are drafts, the card keeps the saved price, and Discard becomes Back to $….
 size: M as a train of three (S · S · M)
 blocker: None. All three PRs touch the Pricing tab, so they go one at a time, behind any other lane writing that file.
 opinion: build — client only, no migration, and each PR stands alone
@@ -126,4 +126,6 @@ A go price she keeps on purpose: a press **Keep as go price** that copies the pr
 
 ## Where it stands
 
-Nothing is built. The study read the code and did not run the app. That History shows an Apply as one line with one Undo is read from the History kernel's grouping rule (`src/lib/bids/bidHistory.ts`), not from a live bid: PR 3's builder checks it on a ZZ Test bid first.
+**PR 1 is built, v2.9574.** The box solves on every step, opens at the bid's own margin, and "or total" reads the live total. Its rules are `src/lib/bids/marginBox.ts`. Two things it settled that the picks left open: leaving the box solves only a margin she typed, so tabbing through it makes no drafts, and Solve with no total typed prices at the margin in the box. Discard also puts the box back on the bid's own margin. PR 2 and PR 3 are not built.
+
+The study read the code and did not run the app. That History shows an Apply as one line with one Undo is read from the History kernel's grouping rule (`src/lib/bids/bidHistory.ts`), not from a live bid: PR 3's builder checks it on a ZZ Test bid first.

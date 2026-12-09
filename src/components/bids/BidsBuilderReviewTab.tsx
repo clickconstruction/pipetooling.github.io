@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { MarginReportPress } from '../gcMargin/MarginReportPress'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { bidFollowupColumns, bidIsParked, followupChip } from '../../lib/bids/bidNextFollowup'
 import { BID_FLOW_LANDING_CLASS } from '../../lib/bids/bidFlowLanding'
@@ -65,6 +66,8 @@ type BidsBuilderReviewTabProps = {
    * **Bid map** shows only where the Map opens. A superintendent keeps By builder but the route bounces them.
    */
   canOpenMap: boolean
+  /** The viewer's role, for the **Margin report** press on a builder's row (punch list #485): the owner and a dev see it. */
+  marginRole?: string | null
   onSetCustomers: React.Dispatch<React.SetStateAction<Customer[]>>
   newCustomerModal: ReturnType<typeof useNewCustomerModal> | null
   editCustomerModal: ReturnType<typeof useEditCustomerModal> | null
@@ -91,6 +94,7 @@ export function BidsBuilderReviewTab({
   onNewBid,
   onViewSubmissions,
   canOpenMap,
+  marginRole,
   onSetCustomers,
   newCustomerModal,
   editCustomerModal,
@@ -996,6 +1000,10 @@ export function BidsBuilderReviewTab({
                                 Bid map
                               </button>
                             )}
+                            {/* What we made on this builder's work: the company page's own press, for the owner and a dev. */}
+                            <span onClick={(e) => e.stopPropagation()} style={{ display: 'inline-flex' }}>
+                              <MarginReportPress companyId={customer.id} role={marginRole} style={{ height: 22, padding: '0 0.5rem', fontSize: '0.72rem' }} />
+                            </span>
                             {stats.counts.won > 0 && chip(`${stats.counts.won} won`, 'var(--bg-green-100)', 'var(--text-green-700)')}
                             {stats.counts.lost > 0 && chip(`${stats.counts.lost} lost`, 'var(--bg-red-100)', 'var(--text-red-700)')}
                             {stats.counts.pending > 0 && chip(`${stats.counts.pending} pending`, 'var(--bg-amber-tint)', 'var(--text-amber-800)')}

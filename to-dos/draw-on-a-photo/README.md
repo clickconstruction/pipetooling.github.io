@@ -1,22 +1,21 @@
 ---
 name: "Draw on a photo"
 number: 497
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises photo sharing with markup. A tech can take a photo and type what it shows, and nobody can
   circle the leak. This card lets a finger draw on a photo right after the shot, with no tool to pick, keeps
   the marked copy beside the photo as taken, and sends it to the job's notes so the office stops calling to ask
   which joint.
-next: The owner's four picks, then PR 1, the drawing and the marked copy.
-ask: owner · decide · Drawing is offered once, right after the shot, with Skip. Is that the right moment, or should it wait behind the photo?
+next: PR 1, the drawing and the marked copy, after card 496's kernel.
 size: M as a train of three (M · S · S)
-blocker: The four calls. PR 1 owes one small migration push.
+blocker: Card 496's PR 1, for the facts a marked copy keeps. PR 1 owes one small migration push.
 ---
 
 # Draw on a photo
 
-Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file. Every name, place and figure in both is made up.
+Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
 
 ## The ask
 
@@ -31,6 +30,14 @@ This card is one of the eleven claims named there.
 And, as the cards were being written:
 
 > For each of these cards, there needs to be mockups showing the before and after I can evaluate, for each card please make the mockup and then ask, is this the best we can do and save the revised mockup to the card
+
+And once the fifteen were written:
+
+> All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
+
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
 
 ## The claim it backs
 
@@ -49,21 +56,22 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A finger draws, with no tool to pick.** Three presses beside it: **Add a word**, **Undo**, **Skip**. No arrow, since a circle and a word say the same.
-2. **It is offered once, right after the shot,** when the tech is looking at the leak. It is not three presses deep behind an opened photo.
+2. **It is offered right after the shot,** as **Mark it** beside **＋ Keep this spot on the job**, the press already under every new photo's tile. It is not three presses deep behind an opened photo.
 3. **Keep it and tell the job.** The marked copy goes to the job's notes with its words, where the person who needs it is looking.
 4. **The photo as taken is kept.** The marked copy says *marked* and offers **See it as taken**. A marked copy never replaces the proof.
+5. **The marked copy is a line of the job's thread,** the one place cards 494 and 498 also write. It gets no list of its own.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Where does the marked copy live?** Pick: the same Drive folder, named after the original with *marked*.
-2. **Which photos?** Pick: job photos first. Report photos and bid photos follow in their own PRs.
-3. **Can the office mark a tech's photo?** Pick: yes, from the opened photo. The copy names who marked it.
-4. **Does the customer get the marked copy?** Pick: only when a person sends it. Nothing goes out by itself.
+1. **Where does the marked copy live?** Answer: the same Drive folder, named after the original with *marked*.
+2. **Which photos?** Answer: job photos first. Report photos and bid photos follow in their own PRs.
+3. **Can the office mark a tech's photo?** Answer: yes, from the opened photo. The copy names who marked it.
+4. **Does the customer get the marked copy?** Answer: only when a person sends it. Nothing goes out by itself.
 
 ## The mock-up, and its second pass
 
@@ -75,6 +83,36 @@ It was drawn once, then asked *is this the best we can do*, and drawn again. The
 - Now a finger draws with no tool picked. The arrow is gone.
 - The first drawing put **Mark up** behind an opened photo, three presses deep. Now it is offered once, straight after the shot, with **Skip**.
 - The marked copy used to land back in the photo list. Now it goes to the job's notes. This leans on the job's thread (#498), and works on job notes as they are today.
+
+## The map, by person
+
+[`map.html`](map.html) draws each of these on the screen the app has today. It was drawn on 2026-12-08, after the cards, from the app's guides, its route lists and its access rules.
+
+No new screen. The press sits beside the one already under every new photo, and the marked copy lands on the job's thread.
+
+| Who | The screen, as the app names it | What is new there | Their press |
+|---|---|---|---|
+| Whoever takes the photo | Add a photo, under the new tile (`Photo, on the Job Mode card`) | Mark it sits beside Keep this spot on the job, the press already there. | **Mark it** |
+| The same person | The photo, full screen (`after Mark it`) | Three presses, and the drawing. | **Keep it** |
+| The office and the crew | The job's thread (`the job's window, Notes and reports`) | The marked copy is a line of the job's thread, where the person who asked is already reading. | **See it as taken** |
+| The office | An opened photo (`the job's window, Photos`) | The office can mark a tech's photo from the opened photo. | **Mark it** |
+
+**The new presses, and where each lives.**
+
+- **Mark it**: under a new photo's tile, and on an opened photo. For the crew and the office.
+- **Keep it**: the drawing screen. For whoever drew.
+- **See it as taken**: on any marked copy. For anyone who can open the job's photos.
+
+**Who does not meet it.**
+
+- The customer. A marked copy goes out only when a person sends it, from the message sheet that exists.
+
+## The third pass
+
+The map was read against the app and against the other fourteen cards, and asked again *is this the best we can do*. What it changed:
+
+- The first drawings gave marking a place of its own after the shot. The Add a photo sheet already has one press under each tile. **Mark it** joins it there.
+- The marked copy does not get a list of its own. It is a line of the job's thread, the one place cards 494 and 498 also write.
 
 ## Where it plugs in
 
