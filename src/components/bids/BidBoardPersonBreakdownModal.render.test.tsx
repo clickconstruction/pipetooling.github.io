@@ -100,6 +100,19 @@ describe('a person’s breakdown', () => {
     expect(screen.queryByRole('dialog', { name: 'Sent bids' })).toBeNull()
     expect(screen.getByTestId('person-breakdown')).toBeTruthy()
 
+    // The weeks are drawn, and the foot copies the window's address.
+    expect(within(win.getByTestId('person-breakdown-weeks')).getByRole('heading', { name: 'The weeks' })).toBeTruthy()
+    expect(win.getByText('This breakdown has its own address, so it can be kept or sent.')).toBeTruthy()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    fireEvent.click(win.getByRole('button', { name: 'Copy the link' }))
+    expect(writeText).toHaveBeenCalledWith(window.location.href)
+    expect(await screen.findByText('Link copied. It opens this breakdown on the Bid Board.')).toBeTruthy()
+    // A browser that refuses the clipboard shows the link, to copy by hand.
+    writeText.mockRejectedValueOnce(new Error('refused'))
+    fireEvent.click(win.getByRole('button', { name: 'Copy the link' }))
+    expect(await screen.findByText(`Copy this link: ${window.location.href}`)).toBeTruthy()
+
     // Avery holds both roles, so the picks are drawn.
     expect(win.getByRole('button', { name: 'Both roles, each bid once' }).getAttribute('aria-pressed')).toBe('true')
     expect(win.getByRole('button', { name: 'Account manager · 1' })).toBeTruthy()
