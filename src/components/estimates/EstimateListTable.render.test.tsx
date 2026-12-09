@@ -127,6 +127,11 @@ describe('the For column', () => {
     expect(screen.getByRole('link', { name: 'J2087' }).getAttribute('href')).toBe('/jobs?edit=job-1')
     expect(screen.getAllByTestId('estimate-list-for')).toHaveLength(2)
     expect(screen.getByTestId('estimate-list-for-stray').textContent).toBe('not on a bid yet')
+    // Finding 1062: the column holds a floor, or a door's words break it down to a few letters a line.
+    expect(screen.getByRole('columnheader', { name: 'For' }).style.minWidth).toBe('14rem')
+    expect((screen.getByTestId('estimate-list-for-stray').closest('td') as HTMLElement).style.minWidth).toBe('14rem')
+    // A desk's door keeps its own line height.
+    expect(screen.getByRole('link', { name: 'J2087' }).style.minHeight).toBe('')
   })
 
   it('a phone card carries the same doors under the customer', async () => {
@@ -139,6 +144,10 @@ describe('the For column', () => {
     expect(screen.getByTestId('estimate-list-for-stray').textContent).toBe('not on a bid yet')
     // Three change orders carry a For line. The plain estimate has none.
     expect(screen.getAllByText('For')).toHaveLength(3)
+    // Finding 1063: on a card every door is a thumb tall.
+    for (const door of [...screen.getAllByRole('link', { name: 'B412 Cedar Hollow Lot 9' }), screen.getByRole('link', { name: 'J2087' })]) {
+      expect(door.style.minHeight).toBe('44px')
+    }
   })
 })
 

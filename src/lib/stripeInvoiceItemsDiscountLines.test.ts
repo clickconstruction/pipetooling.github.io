@@ -39,6 +39,7 @@ const row = (o: Partial<Row> & { id: string; sequence_order: number }): Row => (
   progress_pct: null,
   progress_report_id: null,
   shared_with_gc: false,
+  source_estimate_id: null,
   stage_kind: 'order',
   line_kind: 'work',
   discount_pct: null,
