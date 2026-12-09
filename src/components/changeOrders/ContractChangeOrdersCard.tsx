@@ -154,7 +154,8 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
     <section data-testid="co-list" aria-label={title} style={bare ? undefined : { border: '1px solid var(--border)', borderRadius: 8, background: 'var(--surface)', marginBottom: '1rem', overflow: 'hidden' }}>
       <div hidden={bare} style={{ display: bare ? 'none' : 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', padding: '9px 12px', borderBottom: '1px solid var(--border)' }}>
         <h3 style={{ margin: 0, fontSize: '0.9375rem' }}>
-          {title} <span style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{list.savedCount}</span>
+          {/* Every row the bands under it count, the form kept on this device included, so the two never disagree. */}
+          {title} <span data-testid="co-list-count" style={{ fontWeight: 600, fontSize: '0.75rem', color: 'var(--text-muted)' }}>{list.lines.length}</span>
         </h3>
         {head ? <span style={{ marginLeft: 'auto' }}>{head}</span> : null}
       </div>
