@@ -2,7 +2,7 @@
 name: "Bid Board Health: press a person's card and see the bids and the rules behind its numbers"
 number: 509
 group: ready
-status: asked 2026-12-08 (UTC) by an estimator, with a picture of the People cards · studied the same day from the code, read only · the person said "Yes, picks stand" to the window and the seven picks · the card and a mock-up written · nothing built
+status: asked 2026-12-08 (UTC) by an estimator, with a picture of the People cards · studied the same day from the code, read only · the person said "Yes, picks stand" to the window and the seven picks · the card and a mock-up written · PR 1, the kernel, is v2.9575 (2026-12-09)
 summary: >
   An estimator wants to press her card in the Bid Board's Health section and see a breakdown.
   Today only the W, L and waiting chips are presses, and the card itself does nothing. The
@@ -11,7 +11,7 @@ summary: >
   with its own address. The window lists the person's bids behind every number in four groups,
   states the rule beside each figure, and sets their win rate by bid size and by GC against the
   company's. It reads the bids the board already holds, so there is no migration.
-next: PR 1, the kernel that turns the board's bids and a person into the groups, the rule lines, the size rows, the GC rows and the weeks.
+next: PR 2, the Breakdown press on a card's name line and the window with the numbers and the four groups.
 size: L as a train of four (S · M · M · S)
 blocker: None. PR 2 and PR 3 write the Pulse section's file on Bids, so they go one at a time, behind any other lane writing that file.
 opinion: build — client only, no migration, and the kernel stands alone
@@ -116,4 +116,4 @@ Each PR ships its release note and its fragment. The rules it keeps: values in p
 
 ## Where it stands
 
-Nothing built. The study's note is in the hand-off folder as `people-card-breakdown-run29.md`. The number #509 is claimed for `claude/todo-people-card-breakdown`.
+PR 1 is built: the kernel `src/lib/bids/pulsePersonBreakdown.ts` and its tests (v2.9575). No screen reads it yet. The rule lines beside each figure are words, so they are written with the window in PR 2. The study's note is in the hand-off folder as `people-card-breakdown-run29.md`.
