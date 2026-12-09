@@ -84,6 +84,8 @@ The customer sees that link with the change order. Every list of the contract's 
 
 {{button:amber|Send to customer}} works exactly like an estimate. The customer gets an email with a **Review & sign the change order** button. The email's subject reads *Change order #12 — <title> — $net · Click Plumbing*. The customer reviews the change-order document: description, reason, cost breakdown, net change and schedule impact. The customer signs it by typing or drawing their name. You get the same accepted notification. The signature record is stored with the change order. The record holds the name, the time and the IP address, the internet address they signed from.
 
+Sometimes the mail service refuses the address. No email leaves then. The change order stays a draft, and the page says why. Check the address and send again.
+
 ## After the customer signs
 
 An accepted change order's money needs to land on a job.

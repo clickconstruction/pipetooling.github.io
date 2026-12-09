@@ -60,7 +60,7 @@ import CreateJobFromEstimateModal, {
 import { CustomerSnapshotModal } from '../components/customers/CustomerSnapshotModal'
 import { AcceptHeaderBrandPicker } from '../components/estimates/AcceptHeaderBrandPicker'
 import EstimateCustomerAttachmentCard from '../components/estimates/EstimateCustomerAttachmentCard'
-import { postSendEstimate, sendEstimateAnswerFrom } from '../lib/estimates/sendEstimateIo'
+import { postSendEstimate, sendEstimateAnswerFrom, sendEstimateToast } from '../lib/estimates/sendEstimateIo'
 import { estimateRecipientEmail, estimateSendPlan } from '../lib/estimates/estimateSendPlan'
 import { useEstimateSentActions } from '../hooks/useEstimateSentActions'
 import { useEstimateDetailData } from '../hooks/useEstimateDetailData'
@@ -940,7 +940,8 @@ function EstimateDetail({ routeSegment }: { routeSegment: string }) {
       showToast(a.why, 'error')
       return null
     }
-    showToast(a.emailed ? 'Email sent.' : `Link ready. ${a.warning || ''}`, 'success')
+    const toast = sendEstimateToast(a)
+    showToast(toast.words, toast.kind)
     return { acceptUrl: a.acceptUrl, emailed: a.emailed }
   }
 
