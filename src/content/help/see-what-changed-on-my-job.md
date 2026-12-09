@@ -16,7 +16,7 @@ The app tells the job's team. It also tells anyone on the job's schedule this we
 
 Your phone gets a notice with the job's name and the words *the work changed*. It says what is changing. It says your next day on the job when you have one this week.
 
-An answered question about the plans sends a notice too. Its words are *a question is answered*, or *your question is answered* when you asked.
+An answered question about the plans sends a notice too. That notice reads *a question is answered*, or *your question is answered* when you asked.
 
 The notice comes inside your **Push me** hours. A change made outside them sends no notice. It is still on the job the next time you look.
 
