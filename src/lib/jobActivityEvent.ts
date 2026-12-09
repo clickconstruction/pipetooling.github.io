@@ -61,6 +61,7 @@ export type JobActivityEventType =
   | 'hazmat_notice_emailed'
   | 'build_wait_marked'
   | 'build_wait_lifted'
+  | 'job_change'
 
 export type JobActivityEvent = {
   /** Stable React key + dedupe key: `ev:status:<id>` (Phase 1) / `ev:<rowid>` (Phase 2). */
@@ -189,6 +190,10 @@ export const JOB_ACTIVITY_EVENT_RENDER: Record<JobActivityEventType, EventRender
   // A Build job marked as waiting, and the wait lifted (v2.8723, punch list #192 write A): written by set_job_build_wait, read like a status change.
   build_wait_marked: { tag: 'Waits', ...STATUS_AMBER, bucket: 'status' },
   build_wait_lifted: { tag: 'Waits', ...STATUS_AMBER, bucket: 'status' },
+  // A change on the job the reader was told of (punch list #494, PR 3): a signed change order, an answered question, a
+  // day of theirs that moved. Not a row of the feed: the job's window builds it from the reader's own receipts
+  // (`changeThreadItems`), so each person reads the words their own push said.
+  job_change: { tag: 'Change', ...CREW_INDIGO, bucket: 'crew' },
 }
 
 /**

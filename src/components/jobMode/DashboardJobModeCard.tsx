@@ -38,6 +38,10 @@ import { outbox } from '../../lib/offline/outboxState'
 import { pendingClockIn } from '../../hooks/useOutbox'
 import { isPressSessionId, pressSessionId } from '../../lib/offline/pendingSession'
 import JobModeDetailsSection from './JobModeDetailsSection'
+import JobModeChangesLine from './JobModeChangesLine'
+import { useMyJobChanges } from '../../hooks/useMyJobChanges'
+import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
+import { unseenChangeCount } from '../../lib/jobChanges/changeReceiptLines'
 import { JobModeArrivalCheck } from './JobModeArrivalCheck'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useQuickEstimateDoor } from '../../hooks/useQuickEstimateDoor'
@@ -436,6 +440,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const navigate = useNavigate()
   const { user: authUser, role, profileName } = useAuth()
   const { showToast } = useToastContext()
+  const jobDetailModal = useJobDetailModal()
+  const myChanges = useMyJobChanges(userId, 'every job')
   /** A phone (punch list #189, PR 2): the day's press leaves the card for the bar pinned above the tab bar. */
   const phone = useNarrowViewport640()
   /** The new phone layout's switch (`lib/phoneLayout`): on, the press bar's buttons share one row and the card is laid out for a thumb. */
@@ -820,6 +826,11 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
     </div>
   ) : null
 
+  // On this job now (punch list #494, PR 3): the reader's own changes not yet seen on the job the header names, with
+  // Open to the job's window, where each is held until I saw it. A job still closed by its papers says nothing.
+  const changesLine = (jobId: string) =>
+    maskedJobs.has(jobId) ? null : <JobModeChangesLine changes={unseenChangeCount(myChanges.receipts, userId, jobId)} onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null} />
+
   // Header content depends on state.
   function renderHeader() {
     // On the office job, or on no job, with a bid in the day: the day reads as its bids (punch list #469).
@@ -847,6 +858,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
             <span style={headerName}>{maskedJobs.has(cb.job_id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(cb.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(cb.job_id) ? 'Sign them below and the job opens.' : safeTrim(cb.job_address) || '—'}</div>
+          {changesLine(cb.job_id)}
           {legLine}
         </div>
       )
@@ -867,6 +879,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
             <span style={headerName}>{maskedJobs.has(currentJobInfo.id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(currentJobInfo.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(currentJobInfo.id) ? 'Sign them below and the job opens.' : safeTrim(currentJobInfo.job_address) || '—'}</div>
+          {changesLine(currentJobInfo.id)}
           {legLine}
           <div style={headerStatusLine}>Not on today&rsquo;s schedule</div>
         </div>
@@ -913,6 +926,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
             <span style={headerName}>{maskedJobs.has(nb.job_id) ? 'Papers to sign' : jobNameWithPlainDates(safeTrim(nb.job_name)) || '—'}</span>
           </div>
           <div style={headerAddr}>{maskedJobs.has(nb.job_id) ? 'Sign them below and the job opens.' : safeTrim(nb.job_address) || '—'}</div>
+          {changesLine(nb.job_id)}
         </div>
       )
     }

@@ -3,6 +3,7 @@ import { plainSentence } from '../valuesInPlace'
 import {
   changeLineLabel,
   changesCountWords,
+  changeThreadItems,
   changeThreadLines,
   heldChangeLines,
   onThisJobNowParts,
@@ -11,7 +12,9 @@ import {
   toldLine,
   toldWhen,
   toldWhenWords,
+  unseenChangeCount,
   unseenChanges,
+  withChangeSeen,
   type ToldPerson,
 } from './changeReceiptLines'
 import type { ChangeReceipt } from './changeReceipts'
@@ -154,5 +157,36 @@ describe('toldLine', () => {
   it('picks the receipts of one change out of many', () => {
     const all = [receipt({ id: 'r1', userId: 'ann' }), receipt({ id: 'r2', userId: 'ann', changeId: 'co-2' }), receipt({ id: 'r3', userId: 'ann', changeKind: 'rfi_answered' })]
     expect(receiptsOfChange(all, 'change_order_signed', 'co-1').map((r) => r.id)).toEqual(['r1'])
+  })
+})
+
+describe('a change as a line of the job’s thread', () => {
+  it('is an event of the thread at the time the person was told, with what happened and their own words', () => {
+    const lines = changeThreadLines([receipt({ id: 'r1', userId: 'ann' }), receipt({ id: 'r2', userId: 'bo' })], 'ann', 'job-1')
+    expect(changeThreadItems(lines)).toEqual([
+      { kind: 'event', event: { dedupeKey: 'ev:job-change:r1', type: 'job_change', occurredAt: TOLD, actorName: null, summary: 'The work changed. Add a floor drain. Signed by the customer.', financial: false } },
+    ])
+  })
+
+  it('says what happened once when the push had no words of its own', () => {
+    const lines = changeThreadLines([receipt({ id: 'r1', userId: 'ann', title: 'The work changed', body: '' })], 'ann', 'job-1')
+    expect(changeThreadItems(lines)[0]?.event.summary).toBe('The work changed')
+  })
+})
+
+describe('I saw it, on the screen', () => {
+  it('stamps the one receipt and leaves a seen one with its own time', () => {
+    const all = [receipt({ id: 'r1', userId: 'ann' }), receipt({ id: 'r2', userId: 'ann', seenAt: '2026-12-09T20:30:00Z' })]
+    const after = withChangeSeen(withChangeSeen(all, 'r1', NOW), 'r2', NOW)
+    expect(after.map((r) => r.seenAt)).toEqual([NOW, '2026-12-09T20:30:00Z'])
+    expect(heldChangeLines(after, 'ann', 'job-1', NOW)).toEqual([])
+  })
+
+  it('counts a person’s unseen changes on one job, and none with no job', () => {
+    const all = [receipt({ id: 'r1', userId: 'ann' }), receipt({ id: 'r2', userId: 'ann', changeId: 'co-2' }), receipt({ id: 'r3', userId: 'ann', jobId: 'job-2' }), receipt({ id: 'r4', userId: 'ann', changeId: 'co-3', seenAt: NOW }), receipt({ id: 'r5', userId: 'bo' })]
+    expect(unseenChangeCount(all, 'ann', 'job-1')).toBe(2)
+    expect(unseenChangeCount(all, 'ann', 'job-2')).toBe(1)
+    expect(unseenChangeCount(all, 'ann', null)).toBe(0)
+    expect(unseenChangeCount(all, null, 'job-1')).toBe(0)
   })
 })

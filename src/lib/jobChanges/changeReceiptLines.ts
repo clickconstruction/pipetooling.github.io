@@ -8,6 +8,7 @@
  * from every receipt of one change. Pure: the rows and today are handed in, and nothing here reads or writes.
  */
 import { APP_CALENDAR_TZ, calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
+import type { JobThreadEventActivityItem } from '../jobActivityEvent'
 import { val } from '../valuesInPlace'
 import type { JobChangeKind } from './changePushWords'
 import type { ChangeReceipt, ReceiptPush } from './changeReceipts'
@@ -74,6 +75,9 @@ export function unseenChanges(receipts: ReadonlyArray<ChangeReceipt>, userId: st
   return receiptsOf(receipts, userId, jobId).filter((r) => r.seenAt == null)
 }
 
+/** The title over the held changes where the job's window has no What's happening section: at a desk. */
+export const CHANGES_ON_THIS_JOB = 'Changed on this job'
+
 /** One change held at the top of What's happening. */
 export interface HeldChangeLine {
   /** The receipt's id: the row **I saw it** stamps. */
@@ -104,7 +108,28 @@ export function changeThreadLines(receipts: ReadonlyArray<ChangeReceipt>, userId
   return receiptsOf(receipts, userId, jobId).map((r) => ({ id: r.id, at: r.toldAt, label: changeLineLabel(r), words: r.body || r.title, seen: r.seenAt != null }))
 }
 
+/**
+ * The reader's own changes as items of the job's thread, where every system line is one kind. The line reads what
+ * happened and then the words the person was told. It is not money, so every role that reads the thread reads it.
+ */
+export function changeThreadItems(lines: ReadonlyArray<ChangeThreadLine>): JobThreadEventActivityItem[] {
+  return lines.map((line) => ({
+    kind: 'event' as const,
+    event: { dedupeKey: `ev:job-change:${line.id}`, type: 'job_change' as const, occurredAt: line.at, actorName: null, summary: line.words && line.words !== line.label ? `${line.label}. ${line.words}` : line.label, financial: false },
+  }))
+}
+
+/** One change after **I saw it**: the same receipts with that one stamped. A receipt already seen keeps its time. */
+export function withChangeSeen(receipts: ReadonlyArray<ChangeReceipt>, receiptId: string, seenAt: string): ChangeReceipt[] {
+  return receipts.map((r) => (r.id === receiptId && r.seenAt == null ? { ...r, seenAt } : r))
+}
+
 // ---------- The Job Mode card's line ----------
+
+/** How many changes a person has not seen on one job, for the Job Mode card's line. */
+export function unseenChangeCount(receipts: ReadonlyArray<ChangeReceipt>, userId: string | null | undefined, jobId: string | null | undefined): number {
+  return jobId ? unseenChanges(receipts, userId, jobId).length : 0
+}
 
 /** *1 change*, *2 changes*; null for none, and then the card's line says nothing of changes. */
 export function changesCountWords(count: number): string | null {
