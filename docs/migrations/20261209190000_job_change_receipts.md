@@ -23,7 +23,7 @@ A change on a job pushes the job's people. Without a receipt the app could say i
 - **I saw it is an UPDATE of `seen_at`** on the person's own row. A signed-in caller can write no other column. The trigger sets the time, so a caller cannot choose it, and a second press or a null changes nothing.
 - **A row waits behind a paper.** The table carries `job_papers_fence`, the short fence of the job's thread. A person who still owes the job a paper reads none of that job's rows until they sign. Their row is kept with `push = 'papers_owed'`, so the change is on the job for them once it opens.
 - **A deleted job or account takes its rows with it** (`ON DELETE CASCADE` on both).
-- **No screen and no sender reads or writes it yet.** They arrive with the next PR of the card.
+- **The sender writes it since v2.9609** (`_shared/jobChangeNotify.ts`). No screen reads it yet.
 
 ## Who may read and write
 
