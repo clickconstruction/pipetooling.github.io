@@ -208,6 +208,7 @@ Two second looks are carried from the run of 2026-12-09. Both are on the live si
 
 - **Findings 1062 and 1063 (v2.9577).** At 1280 wide on Estimates the *For* column is about 220 px or more. A bid's door reads on one or two lines and *not on a bid yet* on one, with no sideways scroll. At a phone's width each *For* door on a card is 44 px tall.
 - **Finding 1064 (v2.9581).** On Estimates the walker's empty change order on its ZZ Test bid is a row of the Unsent lane. **Clean up N empty drafts** counts one fewer than before, or is gone. The sweep is not pressed.
+- **Finding 1065 (v2.9586).** On a ZZ Test draft change order with no customer, the page's **Delete draft** stands under the dimmed foot row at full strength. A press asks *Delete this draft?* and **Delete** removes the draft. With a customer picked the foot row holds one **Delete draft**, as before.
 
 ## What the look did not cover
 
@@ -226,3 +227,5 @@ The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two 
 The walker passed the *For* column on the live site on 2026-12-09 and numbered two more, 1062 and 1063: the column was squeezed to a few letters a line, and its door on a phone was 35 px tall. Both are mended in v2.9577.
 
 The walker also found (finding 1064) that an empty change order on a bid was hidden from the Estimates list and counted in *Clean up N empty drafts*, whose press would have deleted it. Since v2.9581 an empty draft on a bid or a job shows in the list and no sweep takes it, and **Put it on a bid** keeps a fresh draft when its page is left.
+
+The walker's clean-up found one more (finding 1065): on a draft with no customer the editor's *Select a customer to enable.* veil took the press on **Delete draft**, so the draft could not be deleted from its own page. Since v2.9586 that press stands outside the veil while no customer is picked.
