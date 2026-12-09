@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it } from 'vitest'
 import type { Database } from '../../types/database'
-import { markChangeSeen, readMyChangeReceipts, readMyUnseenChangeReceipts } from './changeReceiptsIo'
+import { markChangeSeen, readJobChangeReceipts, readMyChangeReceipts, readMyUnseenChangeReceipts, readToldPeople } from './changeReceiptsIo'
 
 /**
  * The reads and the one write of a change's receipts, over a canned client that keeps every call it was asked.
@@ -14,7 +14,7 @@ const ROW = { id: 'r1', job_id: 'job-1', change_kind: 'change_order_signed', cha
 function fakeDb(answer: { data: unknown; error: { message: string; code?: string } | null }) {
   const calls: Call[] = []
   const q: Record<string, unknown> = {}
-  for (const name of ['select', 'eq', 'is', 'order', 'limit', 'update']) {
+  for (const name of ['select', 'eq', 'is', 'in', 'order', 'limit', 'update']) {
     q[name] = (...args: unknown[]) => {
       calls.push([name, ...args])
       return q
@@ -65,5 +65,36 @@ describe('I saw it', () => {
   it('refuses in words when no row took the stamp', async () => {
     const { db } = fakeDb({ data: [], error: null })
     await expect(markChangeSeen(db, 'r1')).rejects.toThrow('That change is not yours to mark')
+  })
+})
+
+describe('the office’s read of one job', () => {
+  it('reads every row of the job, whoever it is for', async () => {
+    const { db, calls } = fakeDb({ data: [ROW, { ...ROW, id: 'r2', user_id: 'bo' }], error: null })
+    const receipts = await readJobChangeReceipts(db, 'job-1')
+    expect(receipts.map((r) => r.userId)).toEqual(['ann', 'bo'])
+    expect(calls).toContainEqual(['from', 'job_change_receipts'])
+    expect(calls).toContainEqual(['eq', 'job_id', 'job-1'])
+    expect(calls.some((c) => c[0] === 'eq' && c[1] === 'user_id')).toBe(false)
+  })
+
+  it('reads the name and the number of each person once', async () => {
+    const { db, calls } = fakeDb({ data: [{ id: 'ann', name: 'Ann Test', phone: '512-555-0101' }, { id: 'bo', name: 'Bo Test', phone: null }], error: null })
+    const people = await readToldPeople(db, ['ann', 'bo', 'ann', ''])
+    expect(people.get('ann')).toEqual({ name: 'Ann Test', phone: '512-555-0101' })
+    expect(people.get('bo')).toEqual({ name: 'Bo Test', phone: null })
+    expect(calls).toContainEqual(['from', 'users'])
+    expect(calls).toContainEqual(['in', 'id', ['ann', 'bo']])
+  })
+
+  it('asks the roster nothing with nobody to name', async () => {
+    const { db, calls } = fakeDb({ data: [], error: null })
+    expect((await readToldPeople(db, [])).size).toBe(0)
+    expect(calls).toEqual([])
+  })
+
+  it('throws what the read refused', async () => {
+    const { db } = fakeDb({ data: null, error: { message: 'permission denied for table job_change_receipts', code: '42501' } })
+    await expect(readJobChangeReceipts(db, 'job-1')).rejects.toBeTruthy()
   })
 })
