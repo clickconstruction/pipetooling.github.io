@@ -16,7 +16,7 @@
 // From the two files with no browser global, never `htmlDoc`: the edge copies this kernel (punch list #491, PR 9).
 import { addressLines } from './bidDocuments/addressLines.ts'
 import { escapeHtml } from './bidDocuments/escapeHtml.ts'
-import type { EstimateLineItemNormalized } from '../../../../../src/lib/estimateLineItemNormalize.ts'
+import type { EstimateLineItemNormalized } from './estimateLineItemNormalize.ts'
 
 export type EstimateChangeOrderFields = {
   /** What is changing — scope narrative (multi-line). */

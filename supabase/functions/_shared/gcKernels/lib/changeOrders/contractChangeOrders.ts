@@ -16,6 +16,7 @@ import { val } from '../valuesInPlace.ts'
 import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort, todayYmdInAppTz, ymdDaysBetween } from '../../utils/dateUtils.ts'
 import { changeOrderDocDisplayTitle, parseEstimateChangeOrderFields } from '../estimateChangeOrder.ts'
 import { originalContractCents } from '../bidDocuments/changeOrderContract.ts'
+import { notOnJobWords } from './changeOrderOnJob.ts'
 
 /** One change order as the list reads it off `estimates`. */
 export type ContractChangeOrderRow = {
@@ -77,6 +78,8 @@ export type ContractChangeOrderLine = {
   /** Days the change adds or removes, or null when it changes none or states none. */
   days: number | null
   finalCopyUrl: string | null
+  /** The one job a signed change order goes on in one press, as its door reads ("JP2231"), or null. */
+  jobWords: string | null
 }
 
 export type ContractChangeOrderSum = {
@@ -222,7 +225,7 @@ function join(parts: Array<string | null>): string {
   return parts.filter((p): p is string => Boolean(p)).join(' · ')
 }
 
-function rowDetail(row: ContractChangeOrderRow, state: Exclude<ChangeOrderState, 'device'>, days: number | null, now: Date): string {
+function rowDetail(row: ContractChangeOrderRow, state: Exclude<ChangeOrderState, 'device'>, days: number | null, now: Date, jobWords: string | null): string {
   const daysPart = days !== null ? val('days', changeOrderDaysWords(days)) : null
   switch (state) {
     case 'draft': {
@@ -236,7 +239,7 @@ function rowDetail(row: ContractChangeOrderRow, state: Exclude<ChangeOrderState,
     }
     case 'signed': {
       const signed = day(row.acceptor_consented_at)
-      return join([signed ? val('date', signed) : null, 'not on the job yet', daysPart])
+      return join([signed ? val('date', signed) : null, notOnJobWords(jobWords), daysPart])
     }
     case 'on_job': {
       const signed = day(row.acceptor_consented_at)
@@ -263,15 +266,18 @@ function deviceHasWords(device: DeviceChangeOrderDraft | null | undefined): devi
 
 /**
  * The list. `rows` are every change order on the contract, in any order. `device` is the form kept on this
- * device, or null when it is untouched. `bid` gives the contract's price.
+ * device, or null when it is untouched. `bid` gives the contract's price. `jobWords` names the one job made
+ * from the bid, when there is exactly one: a signed row then says which job it is not on yet.
  */
 export function contractChangeOrders(input: {
   bid: { agreed_value?: number | string | null; bid_value?: number | string | null }
   rows: ReadonlyArray<ContractChangeOrderRow>
   device?: DeviceChangeOrderDraft | null
+  jobWords?: string | null
   now?: Date
 }): ContractChangeOrders {
   const now = input.now ?? new Date()
+  const jobWords = (input.jobWords ?? '').trim() || null
   const ordered = [...input.rows].sort(byWritten)
   const lines: ContractChangeOrderLine[] = ordered.map((row, i) => {
     const state = changeOrderState(row)
@@ -283,13 +289,14 @@ export function contractChangeOrders(input: {
       what: changeOrderWhat(row),
       state,
       stateWord: STATE_WORDS[state],
-      detail: rowDetail(row, state, days, now),
+      detail: rowDetail(row, state, days, now, jobWords),
       path: PATHS[state],
       group: GROUPS[state],
       press: PRESSES[state],
       netCents: row.total_cents === null ? null : Math.round(row.total_cents),
       days,
       finalCopyUrl: (row.customer_attachment_url ?? '').trim() || null,
+      jobWords: state === 'signed' ? jobWords : null,
     }
   })
   if (deviceHasWords(input.device)) {
@@ -308,6 +315,7 @@ export function contractChangeOrders(input: {
       netCents: input.device.netCents,
       days: null,
       finalCopyUrl: null,
+      jobWords: null,
     })
   }
 
@@ -390,7 +398,7 @@ export function changeOrderStatusSteps(line: ContractChangeOrderLine): ChangeOrd
     if (!row) return ''
     const at = day(row.acceptor_consented_at)
     const by = (row.acceptor_printed_name ?? '').trim()
-    return join([[at ? val('date', at) : null, by ? `by ${val('who', by)}` : null].filter(Boolean).join(' ') || null, line.state === 'signed' ? 'not on the job yet, so no bill can carry it' : null])
+    return join([[at ? val('date', at) : null, by ? `by ${val('who', by)}` : null].filter(Boolean).join(' ') || null, line.state === 'signed' ? `${notOnJobWords(line.jobWords)}, so no bill can carry it` : null])
   })()
 
   if (line.state === 'declined' || line.state === 'replaced') {

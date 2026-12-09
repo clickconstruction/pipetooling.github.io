@@ -234,7 +234,7 @@ const TOOLS: McpTool[] = [
   },
   {
     name: 'get_job',
-    description: "What the Job window shows for one job: the header, the money (profit = revenue − the four parts buckets − sub labor, the card charges counted by the window's one card rule, and billed / open — computed by the Job window's own kernels), invoices and payments, the account strip, stages, hours, and recent activity. `job` is an id, or text that matches exactly one job. A part that could not be read says so in place.",
+    description: "What the Job window shows for one job: the header, the money (profit = revenue − the four parts buckets − sub labor, the card charges counted by the window's one card rule, and billed / open — computed by the Job window's own kernels), invoices and payments, the account strip, stages, hours, recent activity, and since 0.143.0 `change_orders`: the job's change orders in the Bill tab's groups with its money line (contract, change orders on the job, now, signed and not on the job, waiting on the customer), from the job window's own kernel. `job` is an id, or text that matches exactly one job. A part that could not be read says so in place.",
     inputSchema: { type: 'object', properties: { job: { type: 'string', description: "Job id, or a number like 'J1032'" } }, required: ['job'] },
   },
   {
