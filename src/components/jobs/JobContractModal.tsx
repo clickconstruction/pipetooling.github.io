@@ -24,6 +24,7 @@ import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry, formatErrorMessage } from '../../utils/errorHandling'
 import { useAuth } from '../../hooks/useAuth'
 import { fileContractInDriveQuietly } from '../../lib/jobs/jobContractDriveQuiet'
+import { loadJobSignedSourceEstimate } from '../../lib/jobs/jobSignedSourceEstimateIo'
 import { useToastContext } from '../../contexts/ToastContext'
 import { usePromptDialog } from '../../contexts/ConfirmDialogContext'
 import ResponsiveModalShell from '../ResponsiveModalShell'
@@ -366,21 +367,16 @@ export default function JobContractModal({ open, onClose, job, onChanged, onJobC
       let acceptedTotal: number | null = null
       let acceptedOn: string | null = null
       try {
-        const { data } = await supabase
-          .from('estimates')
-          .select('line_items_snapshot, total_cents, status, acceptor_consented_at')
-          .eq('job_ledger_id', job.id)
-          .eq('status', 'customer_accepted')
-          .limit(1)
-          .maybeSingle()
+        // The estimate the job was made from, never a signed change order that is on the job beside it.
+        const data = await loadJobSignedSourceEstimate(job.id)
         if (data) {
-          estimateLines = normalizeEstimateLineItemsFromJson((data as { line_items_snapshot: unknown }).line_items_snapshot).map((l) => ({
+          estimateLines = normalizeEstimateLineItemsFromJson(data.line_items_snapshot).map((l) => ({
             line_item: l.line_item,
             description: l.description,
             quantity: l.quantity,
           }))
-          acceptedTotal = (data as { total_cents: number }).total_cents
-          acceptedOn = (data as { acceptor_consented_at: string | null }).acceptor_consented_at
+          acceptedTotal = data.total_cents
+          acceptedOn = data.acceptor_consented_at
         }
       } catch {
         /* fall through to fixtures */

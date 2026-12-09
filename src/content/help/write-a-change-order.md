@@ -100,9 +100,15 @@ A change order with no bid has no such press. On the accepted row or the detail 
 
 Applying is one-time: once a change order is linked to a job, the button becomes a link to that job.
 
+A job can hold more than one change order. A job that was made from an estimate takes them too.
+
 ## Keeping track
 
 Change orders appear in the Estimates Pipeline and Ledger alongside estimates. The amber chip tells them apart. Statuses are the same: Draft → Sent → Accepted, or Declined.
+
+The list has a **For** column. It names the bid and the job of each change order. Press the bid to open its list of change orders. Press the job to open the job.
+
+A change order on no bid and no job reads *not on a bid yet*. Open it and press {{button:outline|Put it on a bid}}.
 
 ## The change orders on a job
 
@@ -133,6 +139,14 @@ A press on a row opens that change order in Estimates. The job saves and closes 
 {{button:outline|+ New change order}} opens the job's bid on **Change Order**. A job with no bid opens Estimates.
 
 A job with no change order shows one folded line. Press it to see where to write the first.
+
+A job we build as the GC can have change orders from its owner. They show under the card, in a group named **From the GC desk**.
+
+1. Find a row under From the GC desk. It carries a {{chip:gray|GC desk}} chip.
+2. Read where it stands and how many days it adds.
+3. Press **GC desk ›** to open it on the GC desk. The job saves and closes first.
+
+These rows add nothing to the job's price. Their price shows to the people who see the GC desk's money.
 
 ## Finding one from anywhere
 

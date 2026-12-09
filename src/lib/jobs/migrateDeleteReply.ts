@@ -4,7 +4,8 @@
  * the same payload. `estimate_unlinked` (v2.4139) is set when the source job was
  * made from an estimate and the target already had one of its own: the estimate
  * keeps its record on the Estimates page and drops its job link (one estimate per
- * job, `estimates_job_ledger_id_unique`), instead of the whole move failing.
+ * job, `estimates_job_one_estimate`), instead of the whole move failing. The source
+ * job's change orders are not estimates in that sense: they always move (v2.9561).
  */
 export type MigrateDeleteOkPayload = {
   ok?: boolean
