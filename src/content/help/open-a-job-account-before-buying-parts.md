@@ -48,7 +48,7 @@ You may rather call the rep yourself. The number is on the sheet. The office sti
 
 ## For the office: when the job is made
 
-A new job saves, and the contract question is answered. Then a second question appears: **Job accounts for J1018?** You pick the houses the job will buy from: {{chip:blue|Ferguson}} {{chip:blue|Reece}} {{chip:gray|Moore Supply}}. Then you press {{button:blue|Send to Dispatch}}. The ask lands in the Dispatch inbox that day. So the account is open before the first parts run. **Later** just closes.
+A new job saves, and the contract question is answered. Then a second question appears: **Job accounts for JP1018?** The number carries the letters of the job's trade. You pick the houses the job will buy from: {{chip:blue|Ferguson}} {{chip:blue|Reece}} {{chip:gray|Moore Supply}}. Then you press {{button:blue|Send to Dispatch}}. The ask lands in the Dispatch inbox that day. So the account is open before the first parts run. **Later** just closes.
 
 **None needed…** asks why first. Tap a reason such as {{chip:gray|Service call}}, or type your own. Then press {{button:blue|Mark 3 houses not needed}}. Every house reads not needed with that reason, so nothing signals.
 
