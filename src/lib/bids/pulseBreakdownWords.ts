@@ -74,6 +74,11 @@ function touchedWhy(name: string, role: PulseBreakdownRole): string {
   return `A sent bid that names ${name} as estimator or account manager. A bid held in both roles counts once.`
 }
 
+/** The rule behind *Worth*: `The bid value of those 5 bids.`, and `of that 1 bid.` for one. */
+function worthWhy(count: number): string {
+  return `The bid value of ${count === 1 ? 'that' : 'those'} ${val('count', String(count))} ${bidsWord(count)}.`
+}
+
 /** The eight figures, one a line, each with its rule. */
 export function pulseBreakdownLines(b: PulsePersonBreakdown, name: string): PulseBreakdownLine[] {
   const { rates, touched } = b
@@ -83,7 +88,7 @@ export function pulseBreakdownLines(b: PulsePersonBreakdown, name: string): Puls
   const nothingMarked = 'No bid is marked won or lost yet.'
   return [
     { key: 'touched', label: 'Bids touched', value: String(touched.count), why: touchedWhy(name, b.role) },
-    { key: 'worth', label: 'Worth', value: usd(touched.usd), why: `The bid value of those ${val('count', String(touched.count))} ${bidsWord(touched.count)}.` },
+    { key: 'worth', label: 'Worth', value: usd(touched.usd), why: worthWhy(touched.count) },
     { key: 'won', label: 'Won', value: String(rates.won.count), why: `Marked won, or started or complete. Worth ${val('usd', usd(rates.won.usd))}.`, opensBlock: true },
     { key: 'lost', label: 'Lost', value: String(rates.lost.count), why: `Marked lost. Worth ${val('usd', usd(rates.lost.usd))}.` },
     { key: 'waiting', label: 'Waiting', value: String(rates.waiting.count), why: `Sent, with no mark yet. Worth ${val('usd', usd(rates.waiting.usd))}.` },
