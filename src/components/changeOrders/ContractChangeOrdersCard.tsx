@@ -8,6 +8,8 @@ import {
   type ContractChangeOrders,
 } from '../../lib/changeOrders/contractChangeOrders'
 import { changeOrderLineTone } from '../../lib/changeOrders/changeOrderContractStrip'
+import { changeNeedsCall, type ToldLine } from '../../lib/jobChanges/changeReceiptLines'
+import { ChangeToldLine } from './ChangeToldLine'
 import { ChangeOrderStatusWindow } from './ChangeOrderStatusWindow'
 import { ContractSum } from './ContractSum'
 import { CHANGE_ORDER_DOOR_STYLE, CHANGE_ORDER_TONE_FILL, CHANGE_ORDER_TONE_WORDS, changeOrderDoorThumb, changeOrderPressStyle } from './changeOrderLooks'
@@ -32,6 +34,8 @@ export type ContractChangeOrdersCardProps = {
   head?: ReactNode
   /** A small tag that leads a row: the job a change order is on, where the card holds more than one contract. */
   leadFor?: (line: ContractChangeOrderLine) => string | null
+  /** Who on the job was told of a row's change and who has seen it (punch list #494). Left out, or null, a row says nothing of it. */
+  toldFor?: (line: ContractChangeOrderLine) => ToldLine | null
   /** No frame and no heading: the place that draws the card gives both (a look on the Development page). */
   bare?: boolean
 }
@@ -41,13 +45,15 @@ export type ContractChangeOrdersCardProps = {
  * needs you, what waits on the customer and what is done. Each row is its name, its place on the path, its amount
  * and its one next press. A press on the path opens the status window.
  */
-export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = true, onPress, onOpen, onCopyDoc, busyKey = null, head, leadFor, bare = false }: ContractChangeOrdersCardProps) {
+export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = true, onPress, onOpen, onCopyDoc, busyKey = null, head, leadFor, toldFor, bare = false }: ContractChangeOrdersCardProps) {
   const narrow = useNarrowViewport640()
   const [statusKey, setStatusKey] = useState<string | null>(null)
   // Done is folded while something still needs a person or waits on the customer.
   const [doneOpen, setDoneOpen] = useState<boolean | null>(null)
   const hasLiveGroup = list.groups.some((g) => g.group !== 'done')
-  const showDone = doneOpen ?? !hasLiveGroup
+  // A done row with someone on the job who has not seen its change still needs a call, so Done opens for it.
+  const doneNeedsCall = toldFor ? list.groups.some((g) => g.group === 'done' && g.lines.some((l) => changeNeedsCall(toldFor(l)))) : false
+  const showDone = doneOpen ?? (!hasLiveGroup || doneNeedsCall)
   const statusLine = statusKey ? (list.lines.find((l) => l.key === statusKey) ?? null) : null
   // When the status window closes, the keyboard goes back to the bars that opened it, never to the page.
   const statusOpenerRef = useRef<HTMLElement | null>(null)
@@ -87,6 +93,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
 
   const row = (line: ContractChangeOrderLine) => {
     const tone = changeOrderLineTone(line)
+    const told = toldFor?.(line) ?? null
     return (
       <div
         key={line.key}
@@ -141,6 +148,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
               </>
             ) : null}
           </button>
+          {told ? <ChangeToldLine told={told} narrow={narrow} testId={`co-told-${line.key}`} /> : null}
         </div>
         <div style={{ gridArea: 'net', textAlign: narrow ? 'left' : 'right', fontWeight: 700, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
           {showMoney && line.netCents !== null ? <Money amount={line.netCents / 100} sign="both" /> : null}

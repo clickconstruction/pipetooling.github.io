@@ -2,7 +2,7 @@
 title: write a change order and send it for signature
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job, put on job, put it on a bid, bill it, billed, not billed yet
+keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job, put on job, put it on a bid, bill it, billed, not billed yet, told, who has seen it, I saw it, call, has not seen it
 order: 87
 ---
 1. On **Estimates**, press {{button:outline|New change order}} and pick the customer.
@@ -172,6 +172,24 @@ When the lines sit on a bill nobody sent, the press reads {{button:blue|Open bil
 Once the bill goes out the row reads *Billed* under **Done**. Its button still moves to the bill.
 
 An older change order says nothing about a bill here either. It keeps *On the job* and has no press.
+
+### Who on the job has seen it
+
+When the customer signs, the app tells the people on the job. The row then says who was told and who has seen it.
+
+- The first line counts the people told and the people who pressed **I saw it**.
+- Each person who has not pressed gets a line of their own.
+- That line says why the notice may not have reached them.
+- Press the call beside a name to dial that person. The call reads **Call** and their first name.
+
+:::example A signed change order, under its row
+Told **5** on this job at **2:13 PM**. **4** have seen it.
+**Dana Whitlock** has not seen it, held for their hours · {{button:outline-blue|Call Dana}}
+:::
+
+*Held for their hours* means the change came outside that person's **Push me** hours. *No phone took the push* means none of their devices has notices on. *Not told, owes the job a paper* means the job is closed to them until they sign.
+
+A row under **Done** opens by itself while someone has not seen its change. The office and the estimators read these lines. The crew's side is in [see what changed on my job](/help/see-what-changed-on-my-job).
 
 {{button:outline|+ New change order}} opens the job's bid on **Change Order**. A job with no bid opens Estimates.
 
