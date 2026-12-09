@@ -348,13 +348,14 @@ describe('BidsPricingTab render smoke', () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()
     const text = strip().textContent ?? ''
-    expect(text).toContain('Revenue$8,150.00')
-    expect(text).toContain('Profit$5,418.00')
+    // #508: a draft figure says it is one, with the saved figure under it.
+    expect(text).toContain('Revenue · draft$8,150.00was $6,800.00')
+    expect(text).toContain('Profit · draft$5,418.00was $4,068.00')
     // The rows' own cells keep the saved prices until Apply.
     expect((screen.getByLabelText('Sale price per unit for Water closet') as HTMLInputElement).value).toBe('$800.00')
   })
 
-  it("the solver's margin box opens at the bid's own margin, a step moves every figure, and Discard puts them back (punch list #508)", async () => {
+  it("the solver's margin box opens at the bid's own margin, a step moves every figure, and Back to $… puts them back (punch list #508)", async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()
     fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
@@ -363,16 +364,28 @@ describe('BidsPricingTab render smoke', () => {
     // $6,800 over $2,732 of cost is 60% on the costed rows: the box reads it, never a fixed 45.
     expect(box().value).toBe('60')
     expect(total().value).toBe('6,800')
+    // The line under the controls names where the price stands, and no card wears a draft.
+    const stands = () => screen.getByTestId('workbench-price-stands').textContent ?? ''
+    expect(stands()).toBe('This price is $6,800.0060% on the 2 costed rows60% on the whole bid')
+    expect(screen.queryByTestId('pricing-card-draft')).toBeNull()
     // The box's own arrow presses no key: one step solves at once.
     fireEvent.change(box(), { target: { value: '61' } })
     expect(box().value).toBe('61')
     expect(strip().textContent ?? '').toContain('2 drafts')
     expect(strip().textContent ?? '').not.toContain('Revenue$6,800.00')
     expect(total().value).not.toBe('6,800')
-    const revenue = /Revenue\$([\d,]+)\./.exec(strip().textContent ?? '')?.[1]
+    // Every tile says draft with the saved figure under it, and the total field reads the draft total.
+    const revenue = /Revenue · draft\$([\d,]+)\.\d\dwas \$6,800\.00/.exec(strip().textContent ?? '')?.[1]
     expect(total().value).toBe(revenue)
-    fireEvent.click(within(strip()).getByRole('button', { name: 'Discard' }))
+    expect(strip().textContent ?? '').toContain('Margin · draft61%was 60%')
+    expect(stands()).toBe('Drafts. Nothing is saved yet.You started at $6,800.0060% on costed rows')
+    expect(screen.getByTestId('workbench-margin-start')).toBeTruthy()
+    // The open price's card keeps the saved price, with the draft beside it.
+    expect(screen.getByTestId('pricing-card-draft').textContent).toBe('draft $' + revenue + '.00 · not applied')
+    expect(within(strip()).getByRole('button', { name: 'Apply 2' })).toBeTruthy()
+    fireEvent.click(within(strip()).getByRole('button', { name: '↩ Back to $6,800' }))
     expect(strip().textContent ?? '').toContain('Revenue$6,800.00')
+    expect(screen.queryByTestId('pricing-card-draft')).toBeNull()
     expect(box().value).toBe('60')
     expect(total().value).toBe('6,800')
   })

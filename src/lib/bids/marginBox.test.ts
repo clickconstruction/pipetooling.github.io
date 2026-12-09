@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { plainSentence } from '../valuesInPlace'
 import {
+  backToLabel,
+  backToTitle,
   holdMarginPct,
+  marginBoxLine,
   liveTotalText,
   marginChangeKind,
   openingMarginPct,
@@ -91,5 +95,32 @@ describe('marginBox: what "or total" reads', () => {
     expect(targetTotalShown(typed, '80,000', false)).toBe('75,000')
     expect(typedTotalStands(typed, '75,005', false)).toBe(false)
     expect(targetTotalShown(typed, '75,005', false)).toBe('75,005')
+  })
+})
+
+describe('marginBox: where the price stands', () => {
+  const plain = (line: string[]) => line.map(plainSentence).join(' · ')
+  const at = { savedRevenue: 80000, savedCostedPct: 60, savedWholeMargin: 0.75, costedRows: 24 }
+  it('as opened it names the price and both margins', () => {
+    expect(plain(marginBoxLine({ ...at, drafts: false }))).toBe('This price is $80,000.00 · 60% on the 24 costed rows · 75% on the whole bid')
+    expect(plain(marginBoxLine({ ...at, drafts: false, costedRows: 1 }))).toContain('60% on the 1 costed row ·')
+  })
+  it('under drafts it says nothing is saved and names the price she started at', () => {
+    expect(plain(marginBoxLine({ ...at, drafts: true }))).toBe('Drafts. Nothing is saved yet. · You started at $80,000.00 · 60% on costed rows')
+  })
+  it('marks every value, so the screen can draw it apart from the words', () => {
+    const line = marginBoxLine({ ...at, drafts: false })
+    expect(line).toHaveLength(3)
+    expect(line[0]).not.toBe(plainSentence(line[0] ?? ''))
+    expect(plainSentence(line[1] ?? '')).toBe('60% on the 24 costed rows')
+  })
+  it('leaves out a margin there is none to read, and says so when no row has a cost', () => {
+    expect(plain(marginBoxLine({ ...at, drafts: false, savedCostedPct: null, savedWholeMargin: null }))).toBe('This price is $80,000.00')
+    expect(marginBoxLine({ ...at, drafts: true, costedRows: 0 })).toEqual(['No row has a cost yet, so there is nothing to solve.'])
+  })
+  it('the press is named for the price it goes back to, in whole dollars', () => {
+    expect(backToLabel(80000)).toBe('↩ Back to $80,000')
+    expect(backToLabel(79999.6)).toBe('↩ Back to $80,000')
+    expect(backToTitle(80000)).toBe('Drop the drafts. Nothing was saved, so the price is $80,000.00 as before.')
   })
 })

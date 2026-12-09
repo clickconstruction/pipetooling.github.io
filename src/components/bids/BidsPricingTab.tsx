@@ -6,7 +6,9 @@ import { formatCurrency } from '../../lib/format'
 import { AmountSmallCents, SignedAmountSmallCents } from '../AmountSmallCents'
 import { formatRevenueMultiple } from '../../lib/bids/bidFormatting'
 import { profitConcentration, solveWorkbenchPrices } from '../../lib/bids/pricingWorkbenchSolver'
-import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, holdMarginPct, liveTotalText, marginChangeKind, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
+import { MARGIN_BOX_DEFAULT, MARGIN_BOX_PAUSE_MS, backToLabel, backToTitle, holdMarginPct, liveTotalText, marginBoxLine, marginChangeKind, openingMarginPct, parseMarginBox, scopeLiveTotal, targetTotalShown, typedTotalStands, type TypedTotal } from '../../lib/bids/marginBox'
+import { countedLabel } from '../../lib/batchWords'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { directCostRowsFromTables } from '../../lib/bids/bidTotalCostBreakdown'
 import { PricingProfitBar } from './PricingProfitBar'
 import { usePricingProfitBar } from '../../hooks/usePricingProfitBar'
@@ -2497,6 +2499,18 @@ export function BidsPricingTab({
                 const marginShown = wbMarginTouched ? wbMarginPct : (openingMarginPct(marginBoxRows, wbSolveScope, altTags, marginBoxOverhead) ?? MARGIN_BOX_DEFAULT)
                 const liveTotal = liveTotalText(scopeLiveTotal(marginBoxRows, wbSolveScope, altTags))
                 const targetTotalText = targetTotalShown(wbTargetTyped, liveTotal, wbTargetFocused)
+                // #508 PR 2: the figures as saved, under whatever the solver proposes. They are the tiles' "was",
+                // the line under the controls, the open price's card and the price the Back press names.
+                const draftsOn = !!wbPreview && previewCount > 0
+                const savedEff = workbenchEffectiveRows(rows, { preview: null, vetoed: new Set<string>(), drafts: {} })
+                const saved = workbenchEffectiveTotals(savedEff, totalCost)
+                const savedCostedPct = openingMarginPct(
+                  savedEff.map((r) => ({ id: r.countRow.id, rowCost: r.cost, group_tag: r.countRow.group_tag ?? null, revenue: r.effRevenue })),
+                  wbSolveScope,
+                  altTags,
+                  marginBoxOverhead,
+                )
+                const scopeCostedCount = scopeWorkbenchRows(marginBoxRows, wbSolveScope, altTags, 0).rows.filter((r) => r.rowCost > 0).length
                 const groupTagById = new Map(pricingCountRows.map((cr) => [cr.id, cr.group_tag] as const))
                 const effScoped = eff.map((r) => ({ ...r, group_tag: groupTagById.get(r.countRow.id) ?? null }))
                 const altRevenue = sumByAlternate(effScoped, altTags, (r) => r.effRevenue)
@@ -2640,7 +2654,7 @@ export function BidsPricingTab({
                 // v2.6510: while the lock holds, the ★ card says what went out (`lockedQuote.ts`); the strip and the rows stay live.
                 const sentQuote = quoteToShow({ lockState: pricingLock, bidValue: selectedBidForPricing?.bid_value, live: null })
                 const cardRevenueOf = (id: string) =>
-                  sentQuote?.source === 'sent' && id === customerFacingPricingId ? sentQuote.amount : cardRevenue(id, { selectedPricingVersionId, openPriceReady: pricingPricesReady, effRevenue, scenarioRevenue: wbScenarioRevenue })
+                  sentQuote?.source === 'sent' && id === customerFacingPricingId ? sentQuote.amount : cardRevenue(id, { selectedPricingVersionId, openPriceReady: pricingPricesReady, effRevenue: draftsOn ? saved.effRevenue : effRevenue, scenarioRevenue: wbScenarioRevenue })
                 const cardsMode = cardsRowMode({
                   scenarioCount: cardScenarios.length,
                   alternateCount: cardAltVersions.length + cardBaseVersions.length,
@@ -2661,6 +2675,7 @@ export function BidsPricingTab({
                         selectedBidVersionId={selectedBidVersionId}
                         customerFacingPricingId={customerFacingPricingId}
                         revenueOf={cardRevenueOf}
+                        draftRevenue={draftsOn && pricingPricesReady ? effRevenue : null}
                         sentTag={sentTagWords(sentQuote)}
                         totalCost={totalCost}
                         baseMaterials={derived.totalMaterials}
@@ -2723,25 +2738,31 @@ export function BidsPricingTab({
                           runWorkbenchSolve({ targetTotal: v })
                         }
                         const labelStyle: React.CSSProperties = { fontSize: '0.8rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }
-                        const stat = (k: string, v: React.ReactNode, c: string, title?: string) => (
+                        // #508 PR 2: `was` is the saved figure under a draft one. With it the tile's label says draft.
+                        const stat = (k: string, v: React.ReactNode, c: string, title?: string, was?: React.ReactNode) => (
                           <span key={k} title={title} style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', flex: '0 0 auto' }}>
-                            <span style={{ fontSize: '0.58rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>{k}</span>
+                            <span style={{ fontSize: '0.58rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+                              {k}
+                              {was != null ? <span style={{ color: 'var(--text-violet-700)' }}> · draft</span> : null}
+                            </span>
                             <span style={{ fontSize: '0.92rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', lineHeight: 1.15, color: c }}>{v}</span>
+                            {was != null ? <span style={{ fontSize: '0.62rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>was {was}</span> : null}
                           </span>
                         )
                         // v2.5671: a tile made from the open price's prices reads … while they load, as its card does.
-                        const priceStat = (k: string, v: React.ReactNode, c: string, title?: string) =>
-                          pricesLoading ? stat(k, LOADING_FIGURE, 'var(--text-muted)', OPEN_PRICE_LOADING_TITLE) : stat(k, v, c, title)
+                        const priceStat = (k: string, v: React.ReactNode, c: string, title?: string, was?: React.ReactNode) =>
+                          pricesLoading ? stat(k, LOADING_FIGURE, 'var(--text-muted)', OPEN_PRICE_LOADING_TITLE) : stat(k, v, c, title, draftsOn ? was : undefined)
                         // v2.2385 (Wendi): preview actions fuse into ONE segmented control — amber
-                        // count chip · Apply · Discard, one shared height, wrapping as a unit and
+                        // count chip · Apply · Back to $… (Discard before #508), one shared height, wrapping as a unit and
                         // right-pinned even when it wraps to its own line. The long caption rides hover.
                         const previewControl =
                           wbPreview && previewCount + vetoCount > 0 ? (
                             <span
                               title={`${previewCount} draft price${previewCount === 1 ? '' : 's'} — saved only when you Apply · waits on this device${vetoCount > 0 ? ` · ${vetoCount} clicked off — ${vetoCount === 1 ? 'its price holds' : 'their prices hold'}` : ''}`}
-                              style={{ display: 'inline-flex', alignItems: 'stretch', border: '1px solid var(--border-strong)', borderRadius: 7, overflow: 'hidden', flex: '0 0 auto', whiteSpace: 'nowrap' }}
+                              // #508 PR 2: the Back press names a price, so on a phone the control may fold onto a second line inside its own border.
+                              style={{ display: 'inline-flex', alignItems: 'stretch', flexWrap: 'wrap', border: '1px solid var(--border-strong)', borderRadius: 7, overflow: 'hidden', flex: '0 1 auto', maxWidth: '100%', whiteSpace: 'nowrap' }}
                             >
-                              <span style={{ display: 'inline-flex', alignItems: 'center', padding: '0.3rem 0.7rem', fontSize: '0.74rem', fontWeight: 700, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-700)', fontVariantNumeric: 'tabular-nums' }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: '1 1 auto', padding: '0.3rem 0.7rem', fontSize: '0.74rem', fontWeight: 700, background: 'var(--bg-amber-tint)', color: 'var(--text-amber-700)', fontVariantNumeric: 'tabular-nums' }}>
                                 {previewCount} draft{previewCount === 1 ? '' : 's'}
                                 {vetoCount > 0 ? <span style={{ color: 'var(--text-red-700)', fontWeight: 700 }}>{` · ${vetoCount} off`}</span> : null}
                               </span>
@@ -2749,17 +2770,18 @@ export function BidsPricingTab({
                                 type="button"
                                 onClick={() => void applyWorkbenchPreview()}
                                 disabled={wbApplying || previewCount === 0}
-                                style={{ font: 'inherit', fontSize: '0.8rem', fontWeight: 600, padding: '0.3rem 0.85rem', border: 'none', borderLeft: '1px solid var(--border-strong)', background: '#2563eb', color: '#fff', cursor: wbApplying ? 'wait' : previewCount === 0 ? 'not-allowed' : 'pointer', opacity: previewCount === 0 ? 0.55 : 1 }}
+                                style={{ flex: '1 1 auto', font: 'inherit', fontSize: '0.8rem', fontWeight: 600, padding: '0.3rem 0.85rem', border: 'none', borderLeft: '1px solid var(--border-strong)', background: '#2563eb', color: '#fff', cursor: wbApplying ? 'wait' : previewCount === 0 ? 'not-allowed' : 'pointer', opacity: previewCount === 0 ? 0.55 : 1 }}
                               >
-                                {wbApplying ? 'Applying…' : 'Apply'}
+                                {wbApplying ? 'Applying…' : countedLabel('Apply', previewCount)}
                               </button>
                               <button
                                 type="button"
                                 onClick={discardWorkbenchPreview}
                                 disabled={wbApplying}
-                                style={{ font: 'inherit', fontSize: '0.8rem', padding: '0.3rem 0.7rem', border: 'none', borderLeft: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer' }}
+                                title={backToTitle(saved.effRevenue)}
+                                style={{ flex: '1 1 auto', font: 'inherit', fontSize: '0.8rem', fontVariantNumeric: 'tabular-nums', padding: '0.3rem 0.7rem', border: 'none', borderLeft: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', cursor: 'pointer' }}
                               >
-                                Discard
+                                {backToLabel(saved.effRevenue)}
                               </button>
                             </span>
                           ) : null
@@ -2914,11 +2936,11 @@ export function BidsPricingTab({
                               </span>
                             ) : null}
                             {/* Exact to the cent, cents small (v2.5678, Wendi — amends the v2.2205 whole-dollars call): the strip must match the card and the letter, and half-up rounding named dollars no row carries. */}
-                            {priceStat('Revenue', <AmountSmallCents value={effRevenue} />, 'var(--text-strong)', `our cost $${formatCurrency(totalCost)}${pricingLaborRateSource === 'company' && pricingLaborRate != null ? ` · labor at the crew rate, $${formatCurrency(pricingLaborRate)}/h, until Labor has one of its own` : ''}`)}
-                            {priceStat('Profit', <SignedAmountSmallCents value={effProfit} />, effProfit >= 0 ? 'var(--text-green-600)' : 'var(--text-red-700)', `our cost $${formatCurrency(totalCost)}`)}
-                            {priceStat('Margin', effMargin == null ? '—' : `${Math.round(effMargin * 100)}%`, mColor(effMargin))}
+                            {priceStat('Revenue', <AmountSmallCents value={effRevenue} />, 'var(--text-strong)', `our cost $${formatCurrency(totalCost)}${pricingLaborRateSource === 'company' && pricingLaborRate != null ? ` · labor at the crew rate, $${formatCurrency(pricingLaborRate)}/h, until Labor has one of its own` : ''}`, <AmountSmallCents value={saved.effRevenue} />)}
+                            {priceStat('Profit', <SignedAmountSmallCents value={effProfit} />, effProfit >= 0 ? 'var(--text-green-600)' : 'var(--text-red-700)', `our cost $${formatCurrency(totalCost)}`, <SignedAmountSmallCents value={saved.effProfit} />)}
+                            {priceStat('Margin', effMargin == null ? '—' : `${Math.round(effMargin * 100)}%`, mColor(effMargin), undefined, saved.effMargin == null ? '—' : `${Math.round(saved.effMargin * 100)}%`)}
                             {/* v2.2423 (owner): margin's other dialect — revenue as a multiple of cost. */}
-                            {priceStat('Multiple', formatRevenueMultiple(effRevenue, totalCost) ?? '—', mColor(effMargin), `Revenue ÷ our cost — $${formatCurrency(effRevenue)} ÷ $${formatCurrency(totalCost)}`)}
+                            {priceStat('Multiple', formatRevenueMultiple(effRevenue, totalCost) ?? '—', mColor(effMargin), `Revenue ÷ our cost — $${formatCurrency(effRevenue)} ÷ $${formatCurrency(totalCost)}`, formatRevenueMultiple(saved.effRevenue, totalCost) ?? '—')}
                             {/* v2.2378 (Wendi): coverage lives here as a chip — green ✓ when everything's
                                 priced, amber while work remains; the caret drops today's bar + filter row. */}
                             {costed.length > 0 ? (
@@ -2974,7 +2996,8 @@ export function BidsPricingTab({
                               {brushControl}
                               {markupControl}
                               {taxControl}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem 0.8rem', flexWrap: 'wrap', flex: '1 1 460px', minWidth: 300, border: '1.5px solid #3b82f6', borderRadius: 9, padding: '0.3rem 0.6rem', background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}>
+                              {/* #508 PR 2: the ring takes a line of its own, so its controls sit in one row and its line reads under them; it never stands wider than the strip. */}
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem 0.8rem', flexWrap: 'wrap', flex: '1 1 100%', minWidth: 'min(300px, 100%)', border: '1.5px solid #3b82f6', borderRadius: 9, padding: '0.3rem 0.6rem', background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}>
                                 <button
                                   type="button"
                                   onClick={() => setAndRememberWbSolverOpen(false)}
@@ -3012,16 +3035,27 @@ export function BidsPricingTab({
                                   )
                                 })() : null}
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flex: '1 1 230px', minWidth: 210 }}>
-                                  <span style={labelStyle}>Margin</span>
-                                  <span style={{ flex: 1, minWidth: 110, position: 'relative', display: 'inline-flex', flexDirection: 'column' }}>
+                                  <span style={{ flex: 1, minWidth: 110, display: 'inline-flex', flexDirection: 'column' }}>
+                                    {/* #508 PR 2: the label says which margin this is, above the track so a phone keeps the track's width. */}
+                                    <span style={{ ...labelStyle, fontSize: '0.7rem', lineHeight: 1.25 }}>Margin on costed rows</span>
+                                    <span style={{ position: 'relative', display: 'block' }}>
                                     <input
                                       type="range" min={20} max={95} step={1} value={Math.min(95, Math.max(20, marginShown))}
                                       // Live solve on every step of the drag — totals and ghosts track the thumb.
                                       onChange={(e) => solveMarginNow(Number(e.target.value))}
-                                      style={{ width: '100%', accentColor: '#3b82f6' }}
+                                      style={{ display: 'block', width: '100%', margin: 0, accentColor: '#3b82f6' }}
                                       aria-label="Margin for the costed rows"
                                       title={`Prices the ${costed.length} costed row${costed.length !== 1 ? 's' : ''} at this margin, live as you drag — rows without Takeoffs cost keep their prices and stack on top. Prices round up to $5.`}
                                     />
+                                    {draftsOn && savedCostedPct != null && savedCostedPct !== marginShown ? (
+                                      // #508 PR 2: where she started, on the track. The saved margin, under the drafts' thumb.
+                                      <span
+                                        aria-hidden
+                                        data-testid="workbench-margin-start"
+                                        style={{ position: 'absolute', top: 0, left: `${((Math.min(95, Math.max(20, savedCostedPct)) - 20) / 75) * 100}%`, transform: 'translateX(-50%)', width: 2, height: 16, borderRadius: 1, background: 'var(--text-muted)', pointerEvents: 'none' }}
+                                      />
+                                    ) : null}
+                                    </span>
                                     <span aria-hidden style={{ position: 'relative', display: 'block', height: '0.8rem' }}>
                                       {/* Markup reference ticks: 2× = 50% margin, 3× = 66%, 4× = 75%, 5× = 80%. */}
                                       {(
@@ -3133,6 +3167,16 @@ export function BidsPricingTab({
                                     {restoredChip}
                                     {previewControl}
                                   </>,
+                                )}
+                                {/* #508 PR 2: where the price stands, one fact a piece, its values drawn apart from the words. */}
+                                {pricesLoading ? null : (
+                                  <div data-testid="workbench-price-stands" style={{ flex: '1 1 100%', display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0.1rem 0.9rem', fontSize: '0.76rem', color: draftsOn ? 'var(--text-violet-700)' : 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+                                    {marginBoxLine({ drafts: draftsOn, savedRevenue: saved.effRevenue, savedCostedPct, savedWholeMargin: saved.effMargin, costedRows: scopeCostedCount }).map((piece) => (
+                                      <span key={piece}>
+                                        <ValueSentence text={piece} />
+                                      </span>
+                                    ))}
+                                  </div>
                                 )}
                               </div>
                               </>
