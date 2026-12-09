@@ -32,4 +32,4 @@ So the order is the merge, then the push, then the deploy of `permit-research` a
 
 ## Applied
 
-Not yet.
+2026-12-09 at 20:40 UTC, by `bash scripts/db-push.sh` after #11185 merged at 20:39 UTC. It was the only pending migration. Read back: 1,586 files and 1,586 ledger rows, fully applied, and the regenerated types name the three columns. The six functions the drift check named were deployed between 20:40 and 20:43 UTC, and `check:edge-drift` read all 208 current.
