@@ -12,7 +12,7 @@ import { DRIVE, driveFolderIdFromUrl, findExistingFile, findOrCreateFolder } fro
 import { DRIVE_FOLDER_MIME, LINK_TOKEN_BYTES, fileLinkUrl, linkToken, photoLanding, type JobRef } from './driveLink.ts'
 import { readDriveSettings } from './driveSettings.ts'
 import { JOB_FOLDER_TREE } from './whereFilesGo.ts'
-import { FolderTree, JOB_FOLDER_COLUMNS, type JobFolderRow } from './jobFolders.ts'
+import { FolderTree, JOB_FOLDER_COLUMNS, trashMadeFolder, type JobFolderRow } from './jobFolders.ts'
 import { sha256Hex } from './gcTradeLink.ts'
 
 export type Half = 'plans' | 'team_only'
@@ -103,12 +103,23 @@ export async function photoFolderOrWhy(admin: SupabaseClient, token: string, job
       const jobFolderId = driveFolderIdFromUrl(row?.google_drive_link ?? null)
       if (jobFolderId && (await readDriveSettings(admin, Deno.env.get('DRIVE_JOBS_FOLDER_ID'))).foldersMade === 'as-needed') {
         const made = await findOrCreateFolder(token, jobFolderId, JOB_FOLDER_TREE.pictures)
-        await admin
+        const { data: written } = await admin
           .from('jobs_ledger')
           .update({ job_pictures_link: `https://drive.google.com/drive/folders/${made.id}` })
           .eq('id', job.jobs_ledger_id)
           .or('job_pictures_link.is.null,job_pictures_link.eq.')
+          .select('id')
         picturesFolderId = made.id
+        if ((written ?? []).length === 0) {
+          // Another run wrote the job's pictures folder first: the photo lands where the row says, and a folder made
+          // here goes back to the trash (one job, one folder, v2.9626).
+          const { data: now } = await admin.from('jobs_ledger').select('job_pictures_link').eq('id', job.jobs_ledger_id).maybeSingle()
+          const theirs = driveFolderIdFromUrl((now as { job_pictures_link?: string | null } | null)?.job_pictures_link ?? null)
+          if (theirs && theirs !== made.id) {
+            if (made.created) await trashMadeFolder(token, made.id)
+            picturesFolderId = theirs
+          }
+        }
       }
     }
   }
