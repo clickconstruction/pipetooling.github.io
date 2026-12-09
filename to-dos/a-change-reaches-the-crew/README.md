@@ -2,15 +2,15 @@
 name: "A change reaches the job's people"
 number: 494
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1 of five built 2026-12-09, the kernels alone, nothing sent or drawn yet
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PRs 1 and 2 of five built 2026-12-09: the kernels, then the sender, which a customer's signature on a change order fires · no receipt and no line on a screen yet
 summary: >
   The site says change orders, RFIs and schedule shifts reach the whole crew in seconds. Today each one is saved,
   and nobody on the job is told. This card pushes a signed change order, an answered RFI and a moved bar to the
   people on that job, in words that say what it changes for the reader, with an I saw it press and a line for
   the office that names who has not seen it.
-next: PR 2, the sender and the first event. One edge function over the push sender that a signed change order fires, with one function deploy.
+next: PR 3, the receipt. One migration for the receipts table, the change as a line of the job's thread with I saw it, the Job Mode card's line and the office's line with Call. Walk PR 2 first, step 1 of How to verify.
 size: M as a train of five (S · S · M · S · S)
-blocker: Nothing. PR 2 owes one function deploy and PR 3 one migration push.
+blocker: Nothing. PR 2 owes one deploy of accept-estimate after its merge, and PR 3 one migration push.
 ---
 
 # A change reaches the job's people
@@ -78,7 +78,7 @@ Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-0
 
 1. **Who are the job's people?** Answer: the job's team and whoever is scheduled on it this week.
 2. **Which changes push?** Answer: a signed change order, an answered RFI, and a moved bar that changes that person's own days.
-3. **Quiet hours?** Answer: nothing between 8 pm and 6 am. It waits for the morning.
+3. **Quiet hours?** Answer: nothing between 8 pm and 6 am. It waits for the morning. Built with the sender on 2026-12-09, over each person's **Push me** hours: a person who set none is read as 6 AM to 8 PM, a held change is not pushed later, and **While you were off** names it in the morning.
 4. **One line on the Job Mode card for every card, or a section each?** Answer: one line, shared with cards 502, 503 and 507.
 
 ## The mock-up, and its second pass
@@ -137,9 +137,9 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **The two kernels** (S). The job's people, and the words of each push, with unit tests. Owes nothing on prod. **Built 2026-12-09** as `src/lib/jobChanges/onTheJob.ts` and `changePushWords.ts`, with `days.ts` under both. The mock-up's *Your Friday is now a day longer* is not said: the app holds no figure for a day that grew, so the push gives the change order's own schedule words and the reader's next day on the job.
-2. **The sender, and the first event** (S). One edge function over `webPushSender`. A signed change order fires it. One function deploy, and its section in `docs/EDGE_FUNCTIONS.md`.
+2. **The sender, and the first event** (S). One edge function over `webPushSender`. A signed change order fires it. One function deploy, and its section in `docs/EDGE_FUNCTIONS.md`. **Built 2026-12-09** as `supabase/functions/_shared/jobChangeNotify.ts`, a module and not a function of its own: the customer's signature lands in `accept-estimate`, which calls it, so the one deploy is `accept-estimate`. A function the client can call comes with the first change the client makes, in PR 3 or 4. A person who still owes the job a paper is left out, as every push that names a job leaves them out.
 3. **The receipt** (M). One migration: the receipts table with the four fences. The change as a line of the job's thread, held under **What's happening** with **I saw it**. The Job Mode card's line. The office's line with **Call**. An answered RFI joins.
-4. **A moved block, and quiet hours** (S). Only to people whose own days change. A guide.
+4. **A moved block** (S). Only to people whose own days change. A guide. Quiet hours came forward into PR 2, so that the first deploy that pushes a crew already keeps them.
 5. **The trade's side** (S). Tell the trades sends a signed change order and an answered question. *Changed since you last opened* on the portal, with **We saw it**.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
