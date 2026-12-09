@@ -7,8 +7,10 @@
  * row's number, state, path and press) and puts the lines back together by what they wait on, so the site reads
  * *Needs you*, then *Waiting on the customer*, then *Done*, and each row leads with its job.
  *
- * A job's change orders are found three ways until the typed job column lands: the row's own job, the bid the
- * job came from, and the job the field's write-up named. Pure. The rows come from `fetchDevelopmentPage.ts`.
+ * A change order names its job in one typed column, `estimates.contract_job_id`, which the database fills: the
+ * job it is on, else the job the field wizard wrote it for, else the bid's job when the bid has exactly one.
+ * The site places a row by the job window's rule (`changeOrderIsOnJob`): a row that names a job is that job's
+ * alone, and a row that names none follows its bid. Pure. The rows come from `fetchDevelopmentPage.ts`.
  *
  * Since a line on a job remembers its change order (PR 8), a row on a job also says where its money stands. One
  * whose lines are on no bill, or on a draft nobody sent, needs a person and carries **Bill it** or the door to
@@ -31,11 +33,19 @@ import type { MemberBid, MemberJob, Members } from './overview'
 import type { PieceRow } from './pieces'
 import type { ChangeAbout, ChangeLine } from './whatChanged'
 
-/** One change order as the site reads it: the list's row, with the bid it was written on and the field's job. */
+/** One change order as the site reads it: the list's row, with the bid it was written on and the job it names. */
 export type SiteChangeOrderRow = ContractChangeOrderRow & {
   bid_id: string | null
-  /** The job the field's write-up named (`field_write_up.job.id`), or null. */
-  marker_job_id?: string | null
+  /** The job the change order is for (`estimates.contract_job_id`), or null while the database cannot say. */
+  contract_job_id?: string | null
+}
+
+/**
+ * The job a change order names, or null when it names none. `job_ledger_id` is read too: for a row on a job it
+ * is the same fact, and it holds on a row read before the column was filled.
+ */
+export function siteChangeOrderJobId(row: Pick<SiteChangeOrderRow, 'contract_job_id' | 'job_ledger_id'>): string | null {
+  return row.contract_job_id ?? row.job_ledger_id ?? null
 }
 
 /** Where a change order sits on the site: its contract's bid, the job it leads with, and the words for both. */
@@ -134,10 +144,11 @@ export function buildSiteChangeOrders(input: {
   const places = new Map<string, SiteChangeOrderPlace>()
   const seen = new Set<string>()
   for (const row of input.rows) {
-    // The three reads can bring one row twice.
+    // The two reads can bring one row twice.
     if (seen.has(row.id)) continue
     seen.add(row.id)
-    const ownJob = (row.job_ledger_id ? jobsById.get(row.job_ledger_id) : null) ?? (row.marker_job_id ? jobsById.get(row.marker_job_id) : null) ?? null
+    const named = siteChangeOrderJobId(row)
+    const ownJob = (named ? jobsById.get(named) : null) ?? null
     const bid = (row.bid_id ? bidsById.get(row.bid_id) : null) ?? (ownJob?.bid_id ? bidsById.get(ownJob.bid_id) : null) ?? null
     // A row whose bid and job are both off the site is not this site's.
     if (!bid && !ownJob) continue
@@ -145,8 +156,9 @@ export function buildSiteChangeOrders(input: {
     const contract = contracts.get(key) ?? { bid, rows: [] }
     contract.rows.push(row)
     contracts.set(key, contract)
-    // The row leads with its job: its own, or the one job its bid became.
-    const bidJobs = bid ? (jobsByBid.get(bid.id) ?? []) : []
+    // The row leads with its job: the one it names, or the one job its bid became when it names none. A row
+    // that names a job off the site is that job's alone, so it leads with its bid and borrows no other job.
+    const bidJobs = bid && !named ? (jobsByBid.get(bid.id) ?? []) : []
     const job = ownJob ?? (bidJobs.length === 1 ? (bidJobs[0] ?? null) : null)
     places.set(
       row.id,

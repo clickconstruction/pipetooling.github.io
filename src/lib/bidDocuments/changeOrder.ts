@@ -71,8 +71,22 @@ function contractCents(cents: number | null): string {
   return cents === null ? '—' : formatSignedDollars(cents)
 }
 
+/** "Date issued: December 9, 2026", or '' with no day. One wording for the form's document and a saved change order's copy. */
+export function changeOrderIssuedWords(dateIssued: string | undefined): string {
+  const issued = formatLongDate(dateIssued)
+  return issued ? 'Date issued: ' + issued : ''
+}
+
+/** The heading over the contract summary, in both documents. */
+export const CHANGE_ORDER_CONTRACT_SUMMARY_HEADING = 'Contract Summary'
+
+/** The standard terms as HTML, numbered, one a line. */
+export function changeOrderTermsHtml(): string {
+  return CHANGE_ORDER_STANDARD_TERMS.map((t, i) => i + 1 + '. ' + escapeHtml(t)).join('<br/>')
+}
+
 /** The contract summary as an HTML table, or '' when the bid holds no price to start from. */
-function contractSummaryHtml(doc: ChangeOrderDocInfo | undefined): string {
+export function contractSummaryHtml(doc: ChangeOrderDocInfo | undefined): string {
   const summary = doc?.contract
   if (!summary || summary.originalCents === null) return ''
   const rows = contractSummaryRows(summary)
@@ -88,7 +102,7 @@ function contractSummaryHtml(doc: ChangeOrderDocInfo | undefined): string {
 }
 
 /** The contract summary as plain text, one line a row, or '' when the bid holds no price. */
-function contractSummaryText(doc: ChangeOrderDocInfo | undefined): string {
+export function contractSummaryText(doc: ChangeOrderDocInfo | undefined): string {
   const summary = doc?.contract
   if (!summary || summary.originalCents === null) return ''
   return contractSummaryRows(summary)
@@ -167,11 +181,11 @@ export function buildChangeOrderHtml(
   const projectAddr = addressLines(projectAddress).map((l) => escapeHtml(l)).join(br)
   const customerBlock = '<strong>' + escapeHtml(customerName) + '</strong><br/>' + customerAddr
   const projectBlock = '<strong>' + escapeHtml(projectName) + '</strong><br/>' + projectAddr
-  const issued = formatLongDate(doc?.dateIssued)
-  const terms = CHANGE_ORDER_STANDARD_TERMS.map((t, i) => i + 1 + '. ' + escapeHtml(t)).join(br)
+  const issued = changeOrderIssuedWords(doc?.dateIssued)
+  const terms = changeOrderTermsHtml()
   const signatures = changeOrderParties(form.companyName, customerName).map((party) => signatureBlockLines(party).map((l) => escapeHtml(l)).join(br))
   const paragraphs: string[] = [
-    '<strong style="font-size: 1.25em">' + escapeHtml(changeOrderHeading(doc?.number)) + '</strong>' + (issued ? br + 'Date issued: ' + escapeHtml(issued) : ''),
+    '<strong style="font-size: 1.25em">' + escapeHtml(changeOrderHeading(doc?.number)) + '</strong>' + (issued ? br + escapeHtml(issued) : ''),
     '',
     customerBlock + br + br + projectBlock,
     '',
@@ -188,7 +202,7 @@ export function buildChangeOrderHtml(
     '<strong>Impact on Cost (Contract Sum Adjustment)</strong>',
     costSectionHtml(form),
     '',
-    ...(contract ? ['<strong>Contract Summary</strong>', contract, ''] : []),
+    ...(contract ? ['<strong>' + CHANGE_ORDER_CONTRACT_SUMMARY_HEADING + '</strong>', contract, ''] : []),
     '<strong>Impact on Schedule (Contract Time Adjustment)</strong>',
     scheduleSectionHtml(form),
     '',
@@ -211,10 +225,10 @@ export function buildChangeOrderText(
   doc?: ChangeOrderDocInfo
 ): string {
   const contract = contractSummaryText(doc)
-  const issued = formatLongDate(doc?.dateIssued)
+  const issued = changeOrderIssuedWords(doc?.dateIssued)
   const lines: string[] = [
     changeOrderHeading(doc?.number),
-    ...(issued ? ['Date issued: ' + issued] : []),
+    ...(issued ? [issued] : []),
     '',
     customerName,
     ...addressLines(customerAddress),
@@ -235,7 +249,7 @@ export function buildChangeOrderText(
     'Impact on Cost (Contract Sum Adjustment)',
     costSectionText(form),
     '',
-    ...(contract ? ['Contract Summary', contract, ''] : []),
+    ...(contract ? [CHANGE_ORDER_CONTRACT_SUMMARY_HEADING, contract, ''] : []),
     'Impact on Schedule (Contract Time Adjustment)',
     scheduleSectionText(form) || '—',
     '',
