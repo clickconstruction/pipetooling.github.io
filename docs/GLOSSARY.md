@@ -4688,6 +4688,7 @@ A hover or a press on the strip says **Bids · 3** under the cell, a phone's day
 A bid has one colour on the strip, the labels and the bar (`bidDayColorOrder`), and only a day that drew a label on one of its sessions has a strip.
 Since v2.9160 the clock out keeps the day's stretches with the list: `bid_day_entries.seen` holds, for each kept bid, pairs of a five-minute start and the seconds seen in it (`20261202123544_bid_day_entries_seen.sql`).
 Since v2.9299 (punch list #475) a kept bid the person added by hand can hold about how long it took, `bid_day_entries.said_seconds` in whole seconds (`20261203221937_bid_day_said_seconds.sql`), taken by `save_my_bid_day` and handed back by `get_my_bid_day`.
+Since v2.9631 (punch list #475) the table `bid_day_said_stretches` keeps what a person says of a quiet stretch of their day, a start, an end and a bid, where no bid means the stretch was on no bid (`20261209233000_bid_day_said_stretches.sql`), written through `save_my_bid_day_stretch`, which keeps a day's rows from overlapping.
 Since v2.9300 the clock-out list asks **About how long?** under a kept bid the person added by hand, with four presses, **15 min**, **30 min**, **1 hour** and **2 hours**, one always down and a new row on **15 min** (`BID_DAY_SAID_CHOICES`, `bidDaySaidFromKept`, `say` on `useClockOutBidDay`).
 Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
 Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
@@ -4724,7 +4725,7 @@ Since v2.9308 the pages read it: the History window's **On the clock** chip, the
 A day kept before 2 Dec 2026 holds no times of day, so its split is the time the app saw and the pages say *seen time only* (`bidHoursSeenOnlyLine`).
 Its hours are of two kinds: a day's office hours split onto the bids the person kept, where the bid being changed keeps the clock and a bid added by hand takes the time said, and the hours clocked straight onto the bid.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours`, `bid_day_said_stretches`, `save_my_bid_day_stretch` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
 ### Gap line (off the clock, between two sessions)
 The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).

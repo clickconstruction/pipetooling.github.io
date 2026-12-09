@@ -6,6 +6,9 @@
 -- and read back, is refused for an old day, and is read by whoever reads the person's clock sessions and by whoever
 -- can read the row's bid (punch list #469, migration *_bid_day_read_by_bid); a bid added by hand keeps the time the
 -- person said for it, and a bid the app saw keeps none (punch list #475, migration *_bid_day_said_seconds).
+-- A person says where a quiet stretch of their day went: to a bid, to no bid, or back to the app's guess; the day's
+-- rows never overlap; the say is refused for an old day, a bid they cannot open, training mode, a twin and nobody; it
+-- is read by the person, the office and a dev (punch list #475, migration *_bid_day_said_stretches).
 -- Everything rolls back. Raises on the first failed assertion; ends with "bid_day PASSED". See scripts/pgtest-bid-day.sh. Never against prod.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -115,6 +118,17 @@ $$;
 CREATE FUNCTION bdt.said_of(p_bid uuid) RETURNS text LANGUAGE sql AS $$
   SELECT coalesce(k.said_seconds::text, '-')
   FROM public.bid_day_entries k WHERE k.bid_id = p_bid AND k.work_date = public.app_today()
+$$;
+-- A time of today, as minutes into the company's day.
+CREATE FUNCTION bdt.at_min(p_min integer) RETURNS timestamptz LANGUAGE sql AS $$
+  SELECT to_timestamp(bdt.day_epoch() + p_min * 60)
+$$;
+-- The stretches of today the signed-in reader can read, as minutes into the day and the bid: "540-660 B1; 720-780 -",
+-- or "none". A stretch on no bid shows a dash.
+CREATE FUNCTION bdt.said_stretches() RETURNS text LANGUAGE sql AS $$
+  SELECT coalesce((
+    SELECT string_agg(((extract(epoch FROM s.from_at)::bigint - bdt.day_epoch()) / 60)::text || '-' || ((extract(epoch FROM s.to_at)::bigint - bdt.day_epoch()) / 60)::text || ' ' || coalesce('B' || right(s.bid_id::text, 1), '-'), '; ' ORDER BY s.from_at)
+    FROM public.bid_day_said_stretches s WHERE s.work_date = public.app_today()), 'none')
 $$;
 GRANT USAGE ON SCHEMA bdt TO anon, authenticated, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA bdt TO anon, authenticated, service_role;
@@ -268,6 +282,59 @@ SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda03');
 SELECT bdt.same('the office reads it', (SELECT count(*)::text FROM public.bid_day_entries), '3');
 SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda06');
 SELECT bdt.same('a dev reads it', (SELECT count(*)::text FROM public.bid_day_entries), '3');
+
+-- 6) What a person says of a quiet stretch (punch list #475, migration *_bid_day_said_stretches)
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda01');
+SELECT bdt.same('she gives a quiet stretch to a bid', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(540), bdt.at_min(660), 'bid', '00000000-0000-0000-0000-0000000bdd01')::text, '1');
+SELECT bdt.same('... and reads it back', bdt.said_stretches(), '540-660 B1');
+SELECT bdt.same('she marks a later stretch as on no bid', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(720), bdt.at_min(780), 'none')::text, '2');
+SELECT bdt.same('... beside the first', bdt.said_stretches(), '540-660 B1; 720-780 -');
+SELECT bdt.same('a say inside an older one splits it in two', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(570), bdt.at_min(600), 'bid', '00000000-0000-0000-0000-0000000bdd02')::text, '4');
+SELECT bdt.same('... with the older one on both sides', bdt.said_stretches(), '540-570 B1; 570-600 B2; 600-660 B1; 720-780 -');
+SELECT bdt.same('a say that reaches into two rows shortens both', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(650), bdt.at_min(730), 'none')::text, '5');
+SELECT bdt.same('... and none overlaps', bdt.said_stretches(), '540-570 B1; 570-600 B2; 600-650 B1; 650-730 -; 730-780 -');
+SELECT bdt.same('a say over whole rows takes their place', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(560), bdt.at_min(655), 'bid', '00000000-0000-0000-0000-0000000bdd02')::text, '4');
+SELECT bdt.same('... and cuts the rows at its two ends', bdt.said_stretches(), '540-560 B1; 560-655 B2; 655-730 -; 730-780 -');
+SELECT bdt.same('the same stretch said again changes its bid and adds no row', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(560), bdt.at_min(655), 'bid', '00000000-0000-0000-0000-0000000bdd01')::text, '4');
+SELECT bdt.same('... in place', bdt.said_stretches(), '540-560 B1; 560-655 B1; 655-730 -; 730-780 -');
+SELECT bdt.same('the app''s guess takes a say back', public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(560), bdt.at_min(655), 'guess')::text, '3');
+SELECT bdt.same('... and leaves no row for the stretch', bdt.said_stretches(), '540-560 B1; 655-730 -; 730-780 -');
+SELECT bdt.same('yesterday takes a say of its own', public.save_my_bid_day_stretch(public.app_today() - 1, bdt.at_min(-600), bdt.at_min(-540), 'none')::text, '1');
+SELECT bdt.same('... and today is as it was', bdt.said_stretches(), '540-560 B1; 655-730 -; 730-780 -');
+
+SELECT bdt.refused('a say that names no kind', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'maybe')$$, 'Say a bid, no bid');
+SELECT bdt.refused('a bid with no bid named', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'bid')$$, 'not one you can open');
+SELECT bdt.refused('a bid that is no bid', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'bid', '00000000-0000-0000-0000-0000000bdd99')$$, 'not one you can open');
+SELECT bdt.refused('a stretch that ends before it starts', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(120), bdt.at_min(60), 'none')$$, 'a later end');
+SELECT bdt.refused('a stretch of no length', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(60), 'none')$$, 'a later end');
+SELECT bdt.refused('a stretch far from its day', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(-6000), bdt.at_min(-5940), 'none')$$, 'not on that day');
+SELECT bdt.refused('a day more than a week back', $$SELECT public.save_my_bid_day_stretch(public.app_today() - 8, bdt.at_min(-11520), bdt.at_min(-11460), 'none')$$, 'last seven days');
+SELECT bdt.refused('tomorrow', $$SELECT public.save_my_bid_day_stretch(public.app_today() + 1, bdt.at_min(1500), bdt.at_min(1560), 'none')$$, 'last seven days');
+SELECT bdt.refused('her writing a stretch in Kim''s name', $$INSERT INTO public.bid_day_said_stretches (user_id, work_date, from_at, to_at) VALUES ('00000000-0000-0000-0000-0000000bda02', public.app_today(), bdt.at_min(60), bdt.at_min(120))$$, 'row-level security');
+SELECT bdt.refused('her writing a stretch for a day more than a week back', $$INSERT INTO public.bid_day_said_stretches (user_id, work_date, from_at, to_at) VALUES ('00000000-0000-0000-0000-0000000bda01', public.app_today() - 8, bdt.at_min(60), bdt.at_min(120))$$, 'row-level security');
+SELECT bdt.refused('a stretch written backwards', $$INSERT INTO public.bid_day_said_stretches (user_id, work_date, from_at, to_at) VALUES ('00000000-0000-0000-0000-0000000bda01', public.app_today(), bdt.at_min(120), bdt.at_min(60))$$, 'bid_day_said_stretches_runs_forward');
+
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda04');
+SELECT bdt.refused('a helper, who reads no bid, giving a stretch to one', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'bid', '00000000-0000-0000-0000-0000000bdd01')$$, 'not one you can open');
+SELECT bdt.same('... and a helper reads none of hers', bdt.said_stretches(), 'none');
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda07');
+SELECT bdt.refused('a person in training mode saying a stretch', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'none')$$, 'cannot say');
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda08');
+SELECT bdt.refused('a twin saying a stretch', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'none')$$, 'cannot say');
+SELECT bdt.as_user(NULL);
+SELECT bdt.refused('nobody saying a stretch', $$SELECT public.save_my_bid_day_stretch(public.app_today(), bdt.at_min(60), bdt.at_min(120), 'none')$$, 'Sign in');
+
+-- Who reads what she said: she, the office and a dev. It is narrower than the kept list, which a reader of the bid
+-- also reads: a stretch on no bid has no bid to read by.
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda02');
+SELECT bdt.same('another estimator reads none of what she said', bdt.said_stretches(), 'none');
+-- Her rows are not his to change, so the statements find none.
+UPDATE public.bid_day_said_stretches SET bid_id = NULL;
+DELETE FROM public.bid_day_said_stretches;
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda03');
+SELECT bdt.same('the office reads it, whole', bdt.said_stretches(), '540-560 B1; 655-730 -; 730-780 -');
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda06');
+SELECT bdt.same('a dev reads it', bdt.said_stretches(), '540-560 B1; 655-730 -; 730-780 -');
 
 RESET ROLE;
 DO $$ BEGIN RAISE NOTICE 'bid_day PASSED'; END $$;
