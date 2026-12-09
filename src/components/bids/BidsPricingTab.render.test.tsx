@@ -354,6 +354,64 @@ describe('BidsPricingTab render smoke', () => {
     expect((screen.getByLabelText('Sale price per unit for Water closet') as HTMLInputElement).value).toBe('$800.00')
   })
 
+  it("the solver's margin box opens at the bid's own margin, a step moves every figure, and Discard puts them back (punch list #508)", async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const box = () => screen.getByLabelText('Margin percent for the costed rows') as HTMLInputElement
+    const total = () => screen.getByLabelText('Target bid total') as HTMLInputElement
+    // $6,800 over $2,732 of cost is 60% on the costed rows: the box reads it, never a fixed 45.
+    expect(box().value).toBe('60')
+    expect(total().value).toBe('6,800')
+    // The box's own arrow presses no key: one step solves at once.
+    fireEvent.change(box(), { target: { value: '61' } })
+    expect(box().value).toBe('61')
+    expect(strip().textContent ?? '').toContain('2 drafts')
+    expect(strip().textContent ?? '').not.toContain('Revenue$6,800.00')
+    expect(total().value).not.toBe('6,800')
+    const revenue = /Revenue\$([\d,]+)\./.exec(strip().textContent ?? '')?.[1]
+    expect(total().value).toBe(revenue)
+    fireEvent.click(within(strip()).getByRole('button', { name: 'Discard' }))
+    expect(strip().textContent ?? '').toContain('Revenue$6,800.00')
+    expect(box().value).toBe('60')
+    expect(total().value).toBe('6,800')
+  })
+
+  it('a margin typed in the box waits: the first digit alone is never solved, and Enter solves at once (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const box = () => screen.getByLabelText('Margin percent for the costed rows') as HTMLInputElement
+    fireEvent.keyDown(box(), { key: '7' })
+    fireEvent.change(box(), { target: { value: '7' } })
+    expect(box().value).toBe('7')
+    expect(strip().textContent ?? '').toContain('Revenue$6,800.00')
+    expect(strip().textContent ?? '').not.toContain('drafts')
+    fireEvent.keyDown(box(), { key: '0' })
+    fireEvent.change(box(), { target: { value: '70' } })
+    expect(strip().textContent ?? '').not.toContain('drafts')
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(box().value).toBe('70')
+    expect(strip().textContent ?? '').toContain('2 drafts')
+  })
+
+  it('a total typed in "or total" stands after she leaves the field, and Solve lands on it (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const total = () => screen.getByLabelText('Target bid total') as HTMLInputElement
+    fireEvent.focus(total())
+    fireEvent.change(total(), { target: { value: '9,000' } })
+    fireEvent.blur(total())
+    expect(total().value).toBe('9,000')
+    fireEvent.click(within(strip()).getByRole('button', { name: 'Solve' }))
+    expect(strip().textContent ?? '').toContain('2 drafts')
+    // Each unit price rounds up to $5, so the total lands at or a little over what she typed, and the field reads where it landed.
+    const landed = Number(total().value.replace(/,/g, ''))
+    expect(landed).toBeGreaterThanOrEqual(9000)
+    expect(landed).toBeLessThan(9100)
+  })
+
   it('the grid draws a row per counted fixture with its cost, its price cell and its kind', async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()
