@@ -1,17 +1,17 @@
 ---
 name: "The site's claims, one map by person"
 number: 510
-group: gated
-status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · nothing built
+group: ready
+status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · the owner took every pick the same day · nothing built
 summary: >
   Fifteen cards came from the public site's claims, each drawn alone. Read together, by the person who meets
   them, seven write on a crew's phone and five would add a line to the office's Needs you card. This card is
   the map of all fifteen by seat, the pieces they share, what reading the app again corrected, the order that
-  builds each shared piece once, and the questions the owner answers before a build starts.
-next: The owner's answers to the twelve questions, a card at a time or all at once. Each answer is then written into its own card.
-ask: owner · decide · Seven cards write on a crew's phone. The map gives the Job Mode card one line for all of them. Is one line right?
-size: a sitting for the answers · the builds are the fifteen cards' own
-blocker: Nothing for the reading. Every build waits on its own card's calls.
+  builds each shared piece once, and the twelve questions with the answers the owner gave.
+next: The builds, in the order below, starting with PR 1 of card 494. One call is still open, card 495's, on whether Building is ready.
+size: the builds are the fifteen cards' own
+blocker: Nothing. Thirteen cards are ready to build, card 507 waits on card 491, and card 495 waits on the owner's call.
+pointer: true
 ---
 
 # The site's claims, one map by person
@@ -184,16 +184,20 @@ Read one at a time, each card adds its own section, its own list and its own pus
 
 ## The questions
 
-Twelve came out of this pass. Each has the pick the maps are drawn to. An answer is written into its own card, and that card's *next* then names its first PR.
+Twelve came out of this pass, each with the pick the maps were drawn to. On 2026-12-08 the owner answered them all at once:
 
-| | Card | The question | The pick |
+> I like all of your picks, save them
+
+So each pick below is the answer, and it is written into its own card. One half of question 6 had no pick and is still open: whether Building is built enough to open.
+
+| | Card | The question | The answer |
 |---|---|---|---|
 | 1 | Every card | Seven cards write on a crew's phone. Is one line on the Job Mode card, *On this job now*, right for all of them? | Yes, one line that opens a short sheet. |
 | 2 | Every card | What may push a crew's phone? | Only a change to that person's own day, a tag, and an answer to their own question. The rest counts and does not push. |
 | 3 | Every card | What may join the office's Needs you card? | Only a thing with a clock running: a site ask, a load that needs a call, a change order about to stop a crew. |
 | 4 | #498 | A crew already reads its job's notes. Do you want a kind of note a crew cannot read? | No new kind now. If wanted, it is one more kind of line, in its own PR. |
 | 5 | #504 | A person who clocks in away from the job is asked where they are, in one tap. Is that wanted? | Yes. The press is never refused, and the line arrives explained. |
-| 6 | #495 | Is Building built enough to open the daily log to a job's superintendent and the office? And is the phone's ask wanted in week one? | Only you can say the first. The second: yes. |
+| 6 | #495 | Is Building built enough to open the daily log to a job's superintendent and the office? And is the phone's ask wanted in week one? | The first is still open, and only the owner can say. The second: yes. |
 | 7 | #502 | Does *All of it is here* land a purchase order's lines in Unsorted without the office? | Yes on a purchase order of ours. On anything else the office lands it. |
 | 8 | #507 | Does a change order written from the field on one of our own jobs hold its work too? | Yes, as words on that job's card. There is no bar to hatch. |
 | 9 | #499 | Does a visitor's ask land on Messages, where the office answers, and not in Prospects alone? | Yes, on the New list. Prospects counts it. |
@@ -201,26 +205,26 @@ Twelve came out of this pass. Each has the pick the maps are drawn to. An answer
 | 11 | #503 | May a helper or a sub file a parts request, or do they tell the office? | They tell the office, in one press. |
 | 12 | #492 | Who words the lines the site must reword, such as the integrations? | You do. The card holds the app's true words to start from. |
 
-**The question each card leads with.** The rest of a card's calls are in the card.
+**Where each card stands after the answers.**
 
-| Card | Its question |
+| Card | Its next step |
 |---|---|
-| #492 | The Tools page is drawn with unbuilt lines taken off until their cards ship. Is that the page you want? |
-| #493 | The Bridge card reads four kinds of question, each against the three months before. Are those the right four? |
-| #494 | A change pushes to the job's team and whoever is scheduled on it this week. Are those the right people? |
-| #495 | Is Building built enough to open the daily log to a job's superintendent and the office? |
-| #496 | A photo that carried no time of its own says so on a printed report. Is that right, or is it left off? |
-| #497 | Drawing is offered once, right after the shot, with Skip. Is that the right moment, or should it wait behind the photo? |
-| #498 | A note tells the job's people only when Tell the job is on, and it starts on for a note from the field. Is that the rule? |
-| #499 | A vendor gives a license, an insurance certificate and two references before the office sees them. Is that the list? |
-| #500 | The stub prints miles as a record with no rate and no dollar worth. Is that right for your contractors? |
-| #502 | The supplier's truck is not followed on a map, and the site's line says arrival, not GPS. Is that the claim you want? |
-| #503 | A part is low when under a week is left at the last two weeks' pace. Is a week the right mark? |
-| #504 | A place is kept only when a person presses, and nobody is followed between presses. Is that the line? |
-| #505 | The likely finish stays off the customer's Friday report until the office changes the day. Is that right? |
-| #506 | My numbers is a fixed list of about twelve readings, not a builder. Is a fixed list enough to call it custom? |
-| #507 | The office can let held work start unsigned, with a reason kept. Is that allowed, and who may press it? |
+| #492 | One PR in the site's repository. The claims file, each true line a link to its guide, and the unbuilt lines off the page. |
+| #493 | PR 1, the kernel with its tests, over the reading Messages already makes. |
+| #494 | PR 1, the job's people and the push's words as kernels. This card builds first, since four cards stand on it. |
+| #495 | The owner's word on whether Building is built enough to open. Nothing is built before it. |
+| #496 | PR 1, the sentence as a kernel and under a job's photo. |
+| #497 | PR 1, the drawing and the marked copy, after card 496's kernel. |
+| #498 | PR 2, My jobs on the phone's Inbox, which needs nothing from another card. PR 1, Tell the job, follows card 494's PR 3. |
+| #499 | PR 1, the visitor's ask onto Messages' New list. |
+| #500 | PR 1, the week's report and its table. |
+| #502 | PR 1, the list's kernel. |
+| #503 | PR 1, the days-left kernel. |
+| #504 | PR 1, the kernel that says on the lot or how far. |
+| #505 | PR 1, the kernel over one job's own record. |
+| #506 | PR 1, the list of numbers as a kernel. |
+| #507 | The change order train of card 491 lands first. Then PR 1, the hold. |
 
 ## How this card closes
 
-It is a reading, not a build. It closes when the twelve answers are written into the cards, or when the owner says the cards stand as drawn. The file is then deleted in that PR.
+The answers are in and written into the cards. This card stays as the map and the build order while the fifteen are built, and it is deleted in the PR that ships the last of them.

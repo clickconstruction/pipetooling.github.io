@@ -1,17 +1,16 @@
 ---
 name: "A change reaches the job's people"
 number: 494
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site says change orders, RFIs and schedule shifts reach the whole crew in seconds. Today each one is saved,
   and nobody on the job is told. This card pushes a signed change order, an answered RFI and a moved bar to the
   people on that job, in words that say what it changes for the reader, with an I saw it press and a line for
   the office that names who has not seen it.
-next: The owner's three picks, then PR 1, the job's people and the push's words as kernels.
-ask: owner · decide · A change pushes to the job's team and whoever is scheduled on it this week. Are those the right people?
+next: PR 1, the job's people and the push's words as kernels. This card builds first, since four cards stand on it.
 size: M as a train of five (S · S · M · S · S)
-blocker: The three calls. PR 2 owes one function deploy and PR 3 one migration push.
+blocker: Nothing for PR 1. PR 2 owes one function deploy and PR 3 one migration push.
 ---
 
 # A change reaches the job's people
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -58,7 +61,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A push says what it changes for the reader.** *Your Friday is now a day longer*, not *CO-004 signed*.
 2. **A moved bar pushes only to the people whose own days change.** A push for every moved bar to everyone would be muted within a week.
@@ -67,15 +70,16 @@ Drawn to these picks. None is the owner's yet.
 5. **A person who missed the push still finds it on the job.**
 6. **The Job Mode card gains one line,** *On this job now · 2 changes*, under the job's name. Cards 502, 503 and 507 write on the same line.
 7. **A trade partner is told the way it is told today.** **Tell the trades** (built) also sends a signed change order and an answered question. The trade's portal holds it under *Changed since you last opened* until the company presses **We saw it**.
+8. **What may push a phone,** across the fifteen cards: a change to the person's own day, a tag, and an answer to their own question. The rest counts on the card's line and does not push.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Who are the job's people?** Pick: the job's team and whoever is scheduled on it this week.
-2. **Which changes push?** Pick: a signed change order, an answered RFI, and a moved bar that changes that person's own days.
-3. **Quiet hours?** Pick: nothing between 8 pm and 6 am. It waits for the morning.
-4. **One line on the Job Mode card for every card, or a section each?** Pick: one line, shared with cards 502, 503 and 507.
+1. **Who are the job's people?** Answer: the job's team and whoever is scheduled on it this week.
+2. **Which changes push?** Answer: a signed change order, an answered RFI, and a moved bar that changes that person's own days.
+3. **Quiet hours?** Answer: nothing between 8 pm and 6 am. It waits for the morning.
+4. **One line on the Job Mode card for every card, or a section each?** Answer: one line, shared with cards 502, 503 and 507.
 
 ## The mock-up, and its second pass
 

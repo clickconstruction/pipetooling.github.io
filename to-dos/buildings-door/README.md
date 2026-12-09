@@ -2,7 +2,7 @@
 name: "Building's door: the daily log first"
 number: 495
 group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the gate it opens was kept on purpose and the call is the owner's · mapped by person and read a third time on 2026-12-08
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the gate it opens was kept on purpose and the call is the owner's · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The daily log, the Friday report, the RFIs and the punch list of a job we build are open to a dev alone while
   they are built. The field notes on the site describe them as how the company works. This card opens Building's
@@ -36,6 +36,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -53,7 +57,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A window at a time, the daily log first.** It is the one thing a superintendent does every day. After one real week of logs, the rest open.
 2. **The log comes to the superintendent.** *Today's log is not written*, with **Write today's log**, starting from yesterday's crews and weather. It sits on the project's card, on the Job pace card on the phone, and at clock-out as the review's last ask.
@@ -70,12 +74,12 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick. Call 1 had no pick. It is the one call still open, and only the owner can answer it.
 
 1. **Is Building built enough to open?** Only the owner can say. The gate was kept on purpose (punch list #188, row 117).
-2. **Who is on Building's team?** Pick: the table drawn.
-3. **All at once, or a window at a time?** Pick: the daily log first, then the rest a week later, after one real week of logs.
-4. **Is the phone's ask wanted in week one?** Pick: yes. A log is written on a site, and the project's card is a computer page.
+2. **Who is on Building's team?** Answer: the table drawn.
+3. **All at once, or a window at a time?** Answer: the daily log first, then the rest a week later, after one real week of logs.
+4. **Is the phone's ask wanted in week one?** Answer: yes. A log is written on a site, and the project's card is a computer page.
 
 ## The mock-up, and its second pass
 

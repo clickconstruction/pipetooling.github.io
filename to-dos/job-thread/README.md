@@ -1,18 +1,17 @@
 ---
 name: "A job's notes as the team's thread"
 number: 498
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises instant messaging with team categorization. A crew on a job already reads and writes that
   job's notes, on the Job Mode card and in the job's window. But a note reaches a person only when it tags them,
   and nobody has one place to read every job they are on. This card adds a switch on the note box, Tell the job,
   a My jobs section on the phone's Inbox, and a Team tab in Messages. It changes nothing about who may read a
   note.
-next: The owner's four picks, then PR 1, Tell the job on the note box, over card 494's sender.
-ask: owner · decide · A note tells the job's people only when Tell the job is on, and it starts on for a note from the field. Is that the rule?
+next: PR 2, My jobs on the phone's Inbox, which needs nothing from another card. PR 1, Tell the job, follows card 494's PR 3.
 size: M as a train of four (S · M · M · S)
-blocker: The four calls. PR 1 rides on card 494's sender and receipt, so it starts after that card's PR 3. No migration changes who reads a note.
+blocker: Nothing for PRs 2 and 3. PR 1 rides on card 494's sender and receipt. No migration changes who reads a note.
 ---
 
 # A job's notes as the team's thread
@@ -37,6 +36,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -56,7 +59,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **Job notes are the thread, as they are.** No second thread, and no change to who may read a note.
 2. **Tell the job is a switch on the note box.** On, the job's people are told, by card 494's sender. It starts on for a note from the field and off for a note from the office.
@@ -67,12 +70,12 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Does Tell the job start on or off?** Pick: on for a note from the field, off for a note from the office.
-2. **Does a told note push, or only count?** Pick: it counts on the Inbox and on the card. A push is for a tag, or for a change to the reader's own day.
-3. **Does the office need a note a crew cannot read?** Pick: no new kind now. The pills already keep some kinds of line from a field seat. If an office-only note is wanted, it is one more kind, in its own PR.
-4. **Who gets the Team tab?** Pick: the office and estimators, who have Messages. A crew's list is My jobs on the Inbox.
+1. **Does Tell the job start on or off?** Answer: on for a note from the field, off for a note from the office.
+2. **Does a told note push, or only count?** Answer: it counts on the Inbox and on the card. A push is for a tag, or for a change to the reader's own day.
+3. **Does the office need a note a crew cannot read?** Answer: no new kind now. The pills already keep some kinds of line from a field seat. If an office-only note is wanted, it is one more kind, in its own PR.
+4. **Who gets the Team tab?** Answer: the office and estimators, who have Messages. A crew's list is My jobs on the Inbox.
 
 ## The mock-up, and its second pass
 

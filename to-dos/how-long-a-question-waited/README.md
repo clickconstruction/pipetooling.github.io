@@ -1,18 +1,17 @@
 ---
 name: "How long a question waited"
 number: 493
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site says communication delays fell by 35 percent. Messages already reads how fast a customer's message
   is answered, for the last 7 days and for the office. Nothing reads an RFI, a customer's waiting request or a
   trade's late notice, and nothing looks back three months. This card adds those three kinds and that window:
   one kernel over the reading that exists, a card on the Bridge that opens with what waits now, and the same
   reading where the answer is given.
-next: The owner's three picks, then PR 1, the kernel with its tests.
-ask: owner · decide · The Bridge card reads four kinds of question, each against the three months before. Are those the right four?
+next: PR 1, the kernel with its tests, over the reading Messages already makes.
 size: M as a train of four (S · M · S · XS)
-blocker: The three calls. Nothing on prod is owed before PR 2.
+blocker: Nothing. Nothing on prod is owed before PR 2.
 ---
 
 # How long a question waited
@@ -37,6 +36,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -56,7 +59,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **No one blended number.** Four kinds that run from minutes to days do not have a middle that means anything. Each kind is read alone.
 2. **Each kind is read against the three months before**, with the change as a percent, since a percent is what the site says.
@@ -67,12 +70,12 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Which records count as a question?** Pick: the four drawn. A tagged job note joins later.
-2. **What does the site say if no kind reads 35%?** Pick: one true line, such as *a customer's wait is half what it was in the summer*, with its months.
-3. **Middle or average?** Pick: the middle wait, so one forgotten question does not move the month.
-4. **Who reads the trend?** Pick: the owner on the Bridge, and the office on the Messages tile and on a project's RFIs.
+1. **Which records count as a question?** Answer: the four drawn. A tagged job note joins later.
+2. **What does the site say if no kind reads 35%?** Answer: one true line, such as *a customer's wait is half what it was in the summer*, with its months.
+3. **Middle or average?** Answer: the middle wait, so one forgotten question does not move the month.
+4. **Who reads the trend?** Answer: the owner on the Bridge, and the office on the Messages tile and on a project's RFIs.
 
 ## The mock-up, and its second pass
 

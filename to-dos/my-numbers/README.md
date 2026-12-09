@@ -1,17 +1,16 @@
 ---
 name: "My numbers"
 number: 506
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises custom KPI dashboards. Today every person with a role sees the same sections, and nobody can
   put the three numbers they watch at the top. This card adds My numbers under Needs you: up to six tiles
   from a fixed list of readings the app already works out, each saying which way it moved and opening its own
   page, with three suggested for the person's role.
-next: The owner's four picks, then PR 1, the list of numbers as a kernel.
-ask: owner · decide · My numbers is a fixed list of about twelve readings, not a builder. Is a fixed list enough to call it custom?
+next: PR 1, the list of numbers as a kernel.
 size: M as a train of four (S · M · S · S)
-blocker: The four calls. PR 2 owes one small migration push for a person's picks, unless the Dashboard's own picks can hold them.
+blocker: Nothing. PR 2 owes one small migration push for a person's picks, unless the Dashboard's own picks can hold them.
 ---
 
 # My numbers
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -52,7 +55,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **The tiles sit under Needs you.** What waits on a person stays first. The numbers come second.
 2. **Each tile says which way it moved,** in green or red, and opens its own page. *22 min, down from 48 min.*
@@ -66,13 +69,13 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **A fixed list or a builder?** Pick: a fixed list of about twelve.
-2. **How many tiles?** Pick: up to six.
-3. **Does a new person start with tiles?** Pick: yes, the three suggested for their role, which they change.
-4. **Is it on the short Dashboard too?** Pick: yes, under Waiting on you.
-5. **Does a helper or a sub get tiles?** Pick: no. The Job Mode card's squares are theirs.
+1. **A fixed list or a builder?** Answer: a fixed list of about twelve.
+2. **How many tiles?** Answer: up to six.
+3. **Does a new person start with tiles?** Answer: yes, the three suggested for their role, which they change.
+4. **Is it on the short Dashboard too?** Answer: yes, under Waiting on you.
+5. **Does a helper or a sub get tiles?** Answer: no. The Job Mode card's squares are theirs.
 
 ## The mock-up, and its second pass
 

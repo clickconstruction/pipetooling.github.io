@@ -1,17 +1,16 @@
 ---
 name: "Miles on a contractor's pay stub"
 number: 500
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site says the pay stub carries the miles reported. The standalone pay tool does, and the app's own pay
   report has no miles line. This card has a contractor report their own miles once a week on the portal they
   already use, with their trips counted for them, and prints one line on the stub that says who reported it and
   that it is not part of pay.
-next: The owner's four picks, then PR 1, the week's report and its table.
-ask: owner · decide · The stub prints miles as a record with no rate and no dollar worth. Is that right for your contractors?
+next: PR 1, the week's report and its table.
 size: S as a train of three (S · S · XS)
-blocker: The four calls. PR 1 owes one migration push.
+blocker: PR 1 owes one migration push. Whoever does the company's books reads the stub's line before PR 3.
 ---
 
 # Miles on a contractor's pay stub
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -52,7 +55,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **The person who drove reports the miles.** The claim is *miles reported*, and the controller did not drive them.
 2. **The portal asks once a week,** with the week's trips already counted and one box for other miles. **Report 212 miles**, or **No miles this week**, which is an answer too.
@@ -63,12 +66,12 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Do the miles change pay?** Pick: no. A record only, as the standalone tool prints it.
-2. **Whose reports?** Pick: contractors alone. An employee in a company vehicle reports none.
-3. **Does the stub print a rate and a dollar worth?** Pick: no.
-4. **What if nobody reports?** Pick: the stub prints with *No miles reported*, and the pay week is never held for it.
+1. **Do the miles change pay?** Answer: no. A record only, as the standalone tool prints it.
+2. **Whose reports?** Answer: contractors alone. An employee in a company vehicle reports none.
+3. **Does the stub print a rate and a dollar worth?** Answer: no.
+4. **What if nobody reports?** Answer: the stub prints with *No miles reported*, and the pay week is never held for it.
 
 ## The mock-up, and its second pass
 

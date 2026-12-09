@@ -1,18 +1,17 @@
 ---
 name: "Two public doors: a vendor applies, a visitor asks"
 number: 499
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site asks a visitor about their stalled job, and asks a vendor to apply. Neither answer reaches the app.
   One lands in an inbox, the other is an email address. This card gives each a door: a visitor's ask lands in
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: The owner's three picks, then PR 1, the visitor's ask onto Messages' New list.
-ask: owner · decide · A vendor gives a license, an insurance certificate and two references before the office sees them. Is that the list?
+next: PR 1, the visitor's ask onto Messages' New list.
 size: M as a train of four (S · M · S · S)
-blocker: The three calls. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
+blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---
 
 # Two public doors: a vendor applies, a visitor asks
@@ -37,6 +36,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -56,7 +59,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A vendor's public step is four boxes:** company, trade, name, phone or email. A minute to fill.
 2. **No file goes through a public page.** The vendor is sent the trade partner's portal link, and adds the license, the insurance certificate and two references there. It is the same page their quotes and papers will live on.
@@ -67,11 +70,11 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **What must a vendor give before the office sees them?** Pick: a license number, an insurance certificate and two references.
-2. **Who is told when an ask or an application arrives?** Pick: the office's Needs you card. An ask from a visitor also pushes to whoever answers them.
-3. **How is junk kept out?** Pick: a hidden field and a limit per address, as the site's form has today.
+1. **What must a vendor give before the office sees them?** Answer: a license number, an insurance certificate and two references.
+2. **Who is told when an ask or an application arrives?** Answer: the office's Needs you card. An ask from a visitor also pushes to whoever answers them.
+3. **How is junk kept out?** Answer: a hidden field and a limit per address, as the site's form has today.
 
 ## The mock-up, and its second pass
 

@@ -1,17 +1,16 @@
 ---
 name: "A change order holds its work"
 number: 507
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · it waits on the change order train of card 491 · mapped by person and read a third time on 2026-12-08
+group: waiting
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · it waits on the change order train of card 491 · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: The change order train of card 491 lands first. Then the owner's four picks, then PR 1, the hold.
-ask: owner · decide · The office can let held work start unsigned, with a reason kept. Is that allowed, and who may press it?
+next: The change order train of card 491 lands first. Then PR 1, the hold.
 size: M as a train of three (M · S · S)
-blocker: Card 491's train, which is rebuilding the change order's screens. Then the four calls. PR 1 owes one migration push.
+blocker: Card 491's train, which is rebuilding the change order's screens. PR 1 owes one migration push.
 ---
 
 # A change order holds its work
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -53,7 +56,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **An unsigned change order holds the lines it changes,** as an RFI does. Its bar is hatched, so nobody misses it.
 2. **The row counts the days left before the hold stops a crew.** *3 days until it stops the crew.* Age is not what matters.
@@ -61,16 +64,17 @@ Drawn to these picks. None is the owner's yet.
 4. **Whose move it is, always:** the customer's when sent, ours when a draft.
 5. **The look-ahead says it in plain words,** and names only the added work: *Waits on the customer's signature for the two added hose bibs. Do not start the added work.* No dollar figure. The look-ahead is the trade partner's, on its portal. Our own crew reads the same words on the Job Mode card's one line.
 6. **The customer is told what waits on them.** The change order they are asked to sign reads *This work waits on your signature. It is planned for Mon Dec 14.*
+7. **What reaches whom.** A hold within three days of stopping a crew joins the office's Needs you card. The crew's line does not push. The signature, when it lands, is card 494's push.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Does every change order hold work?** Pick: only one whose lines are ticked. A credit or a paper change holds nothing.
-2. **Does a draft hold, or only a sent one?** Pick: both. A draft says *not sent yet, our move*.
-3. **Can the office let the work start unsigned?** Pick: yes, with a reason kept, as a move is.
-4. **Does the hold cover the whole bar or only the added work?** Pick: the words say the added work. The bar is hatched so nobody misses it.
-5. **Our own jobs too?** A change order written from the field on one of our jobs has no schedule bar. Pick: yes, as the same words on that job's card, with nothing to hatch.
+1. **Does every change order hold work?** Answer: only one whose lines are ticked. A credit or a paper change holds nothing.
+2. **Does a draft hold, or only a sent one?** Answer: both. A draft says *not sent yet, our move*.
+3. **Can the office let the work start unsigned?** Answer: yes, with a reason kept, as a move is.
+4. **Does the hold cover the whole bar or only the added work?** Answer: the words say the added work. The bar is hatched so nobody misses it.
+5. **Our own jobs too?** A change order written from the field on one of our jobs has no schedule bar. Answer: yes, as the same words on that job's card, with nothing to hatch.
 
 ## The mock-up, and its second pass
 

@@ -1,18 +1,17 @@
 ---
 name: "A photo says when and where it was taken"
 number: 496
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises photo documentation with timestamp verification. The app already keeps the moment the camera
   fired and the place, and an opened photo says who took it, when, its stage and Taken here. It does not say
   whether that time is the camera's own, or how far the place is from the job, and none of it prints. This card
   draws one sentence under a photo, Taken Tue Dec 8 at 2:41 pm, on the job's lot, tells the taker at the shot
   when a picture has no time of its own, and prints the same sentence on a report.
-next: The owner's three picks, then PR 1, the sentence as a kernel and under a job's photo.
-ask: owner · decide · A photo that carried no time of its own says so on a printed report. Is that right, or is it left off?
+next: PR 1, the sentence as a kernel and under a job's photo.
 size: S as a train of three (S · S · XS)
-blocker: The three calls. Nothing on prod is owed if the source of the time is already kept, which PR 1 checks first.
+blocker: Nothing. PR 1 checks first whether a photo's row keeps where its time came from, and adds that one column if not.
 ---
 
 # A photo says when and where it was taken
@@ -37,6 +36,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -55,7 +58,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **One sentence a customer can read.** *Taken Tue Dec 8 at 2:41 pm, on the job's lot.* Under it, one small line: *The camera's own time and place*, and who took it.
 2. **A weak proof says so.** A screenshot or a forwarded picture reads *Received Wed Dec 9 at 8:02 am. The photo carried no time and no place. This is when it reached us.* The word on the site is verification, and that means saying so.
@@ -66,12 +69,12 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Does the place show as an address or as words?** Pick: words, *on the job's lot* or *1.2 miles from the job*.
-2. **Does the customer's portal show the line?** Pick: yes, without the name of who took it.
-3. **Does a weak proof print on a report?** Pick: yes, in its own words. Leaving it off would read as hiding it.
-4. **Does the attorney's packet print the line?** Pick: yes, as a later PR of this card. The Legal desk's Evidence is where the proof is worth the most.
+1. **Does the place show as an address or as words?** Answer: words, *on the job's lot* or *1.2 miles from the job*.
+2. **Does the customer's portal show the line?** Answer: yes, without the name of who took it.
+3. **Does a weak proof print on a report?** Answer: yes, in its own words. Leaving it off would read as hiding it.
+4. **Does the attorney's packet print the line?** Answer: yes, as a later PR of this card. The Legal desk's Evidence is where the proof is worth the most.
 
 ## The mock-up, and its second pass
 

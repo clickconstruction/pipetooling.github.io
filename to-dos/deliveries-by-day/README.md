@@ -1,17 +1,16 @@
 ---
 name: "A delivery has a day, an arrival and a place"
 number: 502
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: The owner's four picks, then PR 1, the list's kernel.
-ask: owner · decide · The supplier's truck is not followed on a map, and the site's line says arrival, not GPS. Is that the claim you want?
+next: PR 1, the list's kernel.
 size: M as a train of four (S · M · M · S)
-blocker: The four calls. PR 3 owes one small migration push.
+blocker: Nothing for PRs 1 and 2. PR 3, the arrival, follows card 494's receipt and owes one small migration push.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -57,7 +60,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **Materials gets a Deliveries tab,** every job's loads by day.
 2. **Needs a call is first:** a load due today and not in, whose work starts tomorrow. **Call the rep** is beside it. The app keeps a supply house's rep where one is on file, and says so where none is.
@@ -68,16 +71,17 @@ Drawn to these picks. None is the owner's yet.
 7. **No truck on a map.** The supplier's truck is not ours to follow.
 8. **It reads the waits and the purchase orders that exist.** There is no new record to keep.
 9. **The Job Mode card says it on its one line,** *On this job now · 1 load arrives today*, with **It's here** on the line.
+10. **What reaches whom.** A load that needs a call joins the office's Needs you card. A load arriving counts on the Job Mode card's line and does not push a phone.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Where does the list live?** Pick: a Deliveries tab on Materials.
-2. **Who presses that a load is here?** Pick: anyone on the job. The office can press it too.
-3. **Is the truck followed on a map?** Pick: no. The site's line should say *arrival*, not *GPS*.
-4. **When is a delivery late?** Pick: when its day has passed, or it is due today and the work it holds starts tomorrow.
-5. **Does All of it is here land the lines?** Pick: yes on a purchase order of ours, since a person on site looked. On anything else the office lands it, as today.
+1. **Where does the list live?** Answer: a Deliveries tab on Materials.
+2. **Who presses that a load is here?** Answer: anyone on the job. The office can press it too.
+3. **Is the truck followed on a map?** Answer: no. The site's line should say *arrival*, not *GPS*.
+4. **When is a delivery late?** Answer: when its day has passed, or it is due today and the work it holds starts tomorrow.
+5. **Does All of it is here land the lines?** Answer: yes on a purchase order of ours, since a person on site looked. On anything else the office lands it, as today.
 
 ## The mock-up, and its second pass
 

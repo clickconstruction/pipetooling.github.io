@@ -1,17 +1,16 @@
 ---
 name: "The site's ledger says what is running low"
 number: 503
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises automated inventory management. The app keeps a ledger of what is in every cage and box on
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: The owner's four picks, then PR 1, the days-left kernel.
-ask: owner · decide · A part is low when under a week is left at the last two weeks' pace. Is a week the right mark?
+next: PR 1, the days-left kernel.
 size: M as a train of three (S · M · S)
-blocker: The four calls. Nothing on prod is owed unless call 2's own mark on a part is built, which is one column.
+blocker: Nothing. Nothing on prod is owed unless the office's own mark on a part is built, which is one column.
 ---
 
 # The site's ledger says what is running low
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -55,7 +58,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **Nobody sets a mark.** A big site holds hundreds of parts, so marks would never be set, and a mark set in framing is wrong by trim.
 2. **The app works out days left** from what the site used in the last two weeks, which the ledger already keeps. That is the word *automated* made true with no set-up.
@@ -64,16 +67,17 @@ Drawn to these picks. None is the owner's yet.
 5. **A fourth tile, Running low.** Missing this week keeps its place.
 6. **A bill's line still does not land by itself,** and the app never orders by itself.
 7. **A seat that cannot file gets Tell the office.** A helper or a sub is the one at the box. Their press writes one line on the job's thread.
+8. **What reaches whom.** A part running low does not push a phone and does not join Needs you. It is the tile on Tally, the row on the Job Mode card's line, and the draft order on Materials.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **When is a part low?** Pick: under a week left at the pace of the last two weeks. One Settings number.
-2. **Can the office set its own mark on a part?** Pick: yes, on a part the pace gets wrong. It is never asked for.
-3. **Does a bill's line land in the ledger by itself?** Pick: no. The office looks first, as today.
-4. **Does the app order by itself?** Pick: no. It fills the purchase order, and a person sends it.
-5. **May a helper file the parts request?** Pick: no, as today. They tell the office in one press.
+1. **When is a part low?** Answer: under a week left at the pace of the last two weeks. One Settings number.
+2. **Can the office set its own mark on a part?** Answer: yes, on a part the pace gets wrong. It is never asked for.
+3. **Does a bill's line land in the ledger by itself?** Answer: no. The office looks first, as today.
+4. **Does the app order by itself?** Answer: no. It fills the purchase order, and a person sends it.
+5. **May a helper file the parts request?** Answer: no, as today. They tell the office in one press.
 
 ## The mock-up, and its second pass
 

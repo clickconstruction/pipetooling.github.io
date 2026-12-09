@@ -1,17 +1,16 @@
 ---
 name: "A likely finish"
 number: 505
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises predictive delay analysis. Today the app says when a job finishes if every bar goes as
   drawn. It does not say how likely that is. This card reads a range for the finish from each trade's record of
   weeks done as planned, late deliveries and days lost, sets it against the contract's day, and leads with the
   one thing that would bring it back.
-next: The owner's three picks, then PR 1, the kernel over one job's own record.
-ask: owner · decide · The likely finish stays off the customer's Friday report until the office changes the day. Is that right?
+next: PR 1, the kernel over one job's own record.
 size: L as a train of four (M · M · S · S)
-blocker: The three calls. It reads thin until a few GC jobs have finished in the app, and it says so when it does.
+blocker: Nothing. It reads thin until a few GC jobs have finished in the app, and it says so when it does.
 ---
 
 # A likely finish
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -54,7 +57,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A range, set against the contract's day in the same sentence.** *As drawn it finishes Mar 14. More likely Mar 18 to Mar 27, past the contract's Mar 17.* The contract's day is the day that costs money.
 2. **It leads with what would bring it back,** and the call that does it: the trade on the critical path with the weakest record, and **Call**. A forecast with nothing to press is a worry, not a tool.
@@ -66,12 +69,12 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **How much must it have read before it shows?** Pick: four verified weeks on this job.
-2. **Does the customer see the range?** Pick: no. The Friday report keeps the drawn day until the office changes it.
-3. **Does the range move the chip?** Pick: yes. A range past the contract's day reads Watch.
-4. **Does a superintendent read the range?** Pick: not yet. They read the Job pace card, and their own word joins this reading as a fact.
+1. **How much must it have read before it shows?** Answer: four verified weeks on this job.
+2. **Does the customer see the range?** Answer: no. The Friday report keeps the drawn day until the office changes it.
+3. **Does the range move the chip?** Answer: yes. A range past the contract's day reads Watch.
+4. **Does a superintendent read the range?** Answer: not yet. They read the Job pace card, and their own word joins this reading as a fact.
 
 ## The mock-up, and its second pass
 

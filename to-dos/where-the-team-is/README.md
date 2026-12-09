@@ -1,17 +1,16 @@
 ---
 name: "Where the team is"
 number: 504
-group: gated
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises GPS location for team members. The app keeps the place of every clock press and draws it on
   People, Hours. Nothing measures that place against the job, so a clock-in from the supply house reads as on
   site. This card asks a person who clocks in away from the job where they are, draws an amber line on the hours
   being approved, and shows a person every place the app keeps about them. Nobody is followed between presses.
-next: The owner's five picks, then PR 1, the kernel that says on the lot or how far.
-ask: owner · decide · A place is kept only when a person presses, and nobody is followed between presses. Is that the line?
+next: PR 1, the kernel that says on the lot or how far.
 size: M as a train of five (S · S · M · S · S)
-blocker: The four calls. Following a person between presses is not in this card, and would be a question for counsel first.
+blocker: Nothing. PR 2 owes one migration push. Following a person between presses is not in this card, and would be a question for counsel first.
 ---
 
 # Where the team is
@@ -36,6 +35,10 @@ And once the fifteen were written:
 
 > All of these cards are just wonderful, for each one I would like us to map out in the app how we should add them and what they should look like based on all the users that use them and where buttons live and where we should add more buttons and surfaces after that do a pass of them thinking holistically, and asking ourselves "is this the best we can do" and then I can answer any questions on them while we get to the point they are ready to build
 
+And on 2026-12-08, with the maps and the twelve questions of card 510 in hand:
+
+> I like all of your picks, save them
+
 ## The claim it backs
 
 The row numbers are the study's, which read the site as it stood on 2026-12-08.
@@ -54,7 +57,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 ## The decision
 
-Drawn to these picks. None is the owner's yet.
+Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
 1. **A press away from the job asks one question.** *You are 4 miles from the job. Where are you?* Four answers, one tap. The answer rides with the press, and the press is never refused.
 2. **The amber line sits where hours are approved.** On the row in People → Hours: *clocked in 4 mi from the job · said: at the supply house*, with what came next and **Call**. A press on the lot reads *on the lot* and nothing more.
@@ -64,13 +67,13 @@ Drawn to these picks. None is the owner's yet.
 
 ## The calls
 
-Each has a pick the mock-up is drawn to. The owner answers them before a build starts.
+Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-08: *I like all of your picks, save them*. Each answer below is that pick.
 
-1. **Are people followed between presses?** Pick: no. If yes, it is a question for the attorney first.
-2. **How far is off the lot?** Pick: more than a quarter mile from the job's point. One Settings number.
-3. **Who sees the amber line?** Pick: whoever approves that person's hours.
-4. **Does a person see their own?** Pick: yes, on My logbook.
-5. **Is the person asked at the press?** Pick: yes, one tap and never a typed reason. The line then arrives explained, and nobody is called to account for a supply run.
+1. **Are people followed between presses?** Answer: no. If yes, it is a question for the attorney first.
+2. **How far is off the lot?** Answer: more than a quarter mile from the job's point. One Settings number.
+3. **Who sees the amber line?** Answer: whoever approves that person's hours.
+4. **Does a person see their own?** Answer: yes, on My logbook.
+5. **Is the person asked at the press?** Answer: yes, one tap and never a typed reason. The line then arrives explained, and nobody is called to account for a supply run.
 
 ## The mock-up, and its second pass
 
