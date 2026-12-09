@@ -106,6 +106,10 @@ A job can hold more than one change order. A job that was made from an estimate 
 
 Change orders appear in the Estimates Pipeline and Ledger alongside estimates. The amber chip tells them apart. Statuses are the same: Draft → Sent → Accepted, or Declined.
 
+The list has a **For** column. It names the bid and the job of each change order. Press the bid to open its list of change orders. Press the job to open the job.
+
+A change order on no bid and no job reads *not on a bid yet*. Open it and press {{button:outline|Put it on a bid}}.
+
 ## The change orders on a job
 
 Open a job and press the **Bill** tab. The job's change orders sit under its lines. The card is named **Change orders on this job**.

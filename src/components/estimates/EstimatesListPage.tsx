@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { canOpenBillingNotifications } from '../../lib/jobs/stagesRoleGates'
 import { estInputBase, estPrimaryButton, estSecondaryButton } from './estimatesPageStyles'
 import { ESTIMATE_LIST_CUSTOMER_SNAPSHOT_BTN_CLASS, EstimateListCards, EstimateListTable, type EstimateListStagesThread } from './EstimateListTable'
-import { estimateDeclinedRowLabel, estimateListRowMatchesSearch, formatEstimateMoney as formatMoney, type EstimateListCustomerEvent, type EstimateListRow } from '../../lib/estimates/estimateListRows'
+import { ESTIMATE_LIST_SELECT, estimateDeclinedRowLabel, estimateListRowMatchesSearch, formatEstimateMoney as formatMoney, type EstimateListCustomerEvent, type EstimateListRow } from '../../lib/estimates/estimateListRows'
 import {
   defaultDraftFirstLine,
 } from '../../lib/estimates/estimateDraftLines'
@@ -103,7 +103,7 @@ export default function EstimatesListPage() {
         async () => {
           let q = supabase
             .from('estimates')
-            .select('*, customers(name, address, contact_info), jobs_ledger!estimates_job_ledger_id_fkey(hcp_number)')
+            .select(ESTIMATE_LIST_SELECT)
           if (customerFilter) {
             q = q.eq('customer_id', customerFilter)
           }
