@@ -64,9 +64,13 @@ export function bidChangeOrderHref(bidId: string): string {
   return `/bids?tab=change-order&bidId=${encodeURIComponent(bidId)}`
 }
 
-/** The address of the bid's own window on the Bid Board, where its bid value is kept. */
+/**
+ * The address that opens the bid's own window on the Bid Board, where its bid value is kept. The board reads
+ * `bidId` alone as a scroll to the bid's row. `openBidEdit=1` beside it opens the window (finding 1082), and
+ * the page render test holds this word to `OPEN_BID_EDIT_QUERY`, which a kernel may not import.
+ */
 export function bidWindowHref(bidId: string): string {
-  return `/bids?tab=bid-board&bidId=${encodeURIComponent(bidId)}`
+  return `/bids?tab=bid-board&bidId=${encodeURIComponent(bidId)}&openBidEdit=1`
 }
 
 /** The quiet line under the sum, and the door beside it. */

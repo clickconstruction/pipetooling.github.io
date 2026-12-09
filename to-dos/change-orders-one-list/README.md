@@ -230,6 +230,6 @@ The walker also found (finding 1064) that an empty change order on a bid was hid
 
 The walker's clean-up found one more (finding 1065): on a draft with no customer the editor's *Select a customer to enable.* veil took the press on **Delete draft**, so the draft could not be deleted from its own page. Since v2.9586 that press stands outside the veil while no customer is picked.
 
-The walker found (finding 1076) that the strip on a change order's page left *Contract* and *Now* blank with no word when the bid kept no agreed price and no bid value. The person's pick was that it stays blank and says why. Since v2.9621 a quiet line under the sum reads *The bid has no bid value yet.*, with **Open the bid**.
+The walker found (finding 1076) that the strip on a change order's page left *Contract* and *Now* blank with no word when the bid kept no agreed price and no bid value. The person's pick was that it stays blank and says why. Since v2.9621 a quiet line under the sum reads *The bid has no bid value yet.*, with **Open the bid**. The walker then found (finding 1082) that the press went to the Bid Board and showed the bid's row, and the bid's window did not open. Since v2.9634 the press opens the bid's own window.
 
 **NOT SEEN on the live site:** the GC desk's change orders on a site (PR 6, v2.9556, what its walk left) and on the job window (PR 6b, v2.9569). Both looks need a GC project that bills a job. No press deletes a GC project, and the person ruled out making one for a walk (2026-12-09).
