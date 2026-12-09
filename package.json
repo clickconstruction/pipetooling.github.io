@@ -233,6 +233,7 @@
     "test:pg:builder-name-answers": "bash scripts/pgtest-builder-name-answers.sh",
     "test:pg:crew-removed-time": "bash scripts/pgtest-crew-removed-time.sh",
     "test:pg:site-links": "bash scripts/pgtest-site-links.sh",
+    "test:pg:job-change-receipts": "bash scripts/pgtest-job-change-receipts.sh",
     "test:pg:estimates-contract-job": "bash scripts/pgtest-estimates-contract-job.sh",
     "test:pg:change-orders-many-on-a-job": "bash scripts/pgtest-change-orders-many-on-a-job.sh",
     "test:pg:permit-name-contacts": "bash scripts/pgtest-permit-name-contacts.sh",
