@@ -2,7 +2,7 @@
 
 The whole office day spread over its bids (punch list #475, `to-dos/bid-hours-split.md`, the owner's ask of 2026-12-09, pick 3). The day's window sizes a session's quiet time over its bids by a guess. The owner picked that the person corrects it in My Time: a quiet stretch goes to another bid of the day, or is marked *not on a bid*. This file is where what the person said is kept.
 
-**Not applied yet.** It owes prod one `supabase db push` after its PR merges.
+**Applied 2026-12-09 at 23:55 UTC** with `bash scripts/db-push.sh`. The drift check then read 1589 local files and 1589 remote versions, fully applied.
 
 ## What it changes
 
