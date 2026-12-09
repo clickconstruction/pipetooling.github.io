@@ -44,6 +44,8 @@ Rows with no hours yet sit in an amber box at the top, in sheet order. Each row 
 
 Saving writes the row right away. When the row's text was new to the entry you picked, the book learns it as an alias. An alias is another name for the same entry. So `WC 1&2` reads as Toilet on every future bid without asking. The head says what happened: *Saved · "WC 1&2" now reads as Toilet on every bid.*
 
+On a phone each part of a queue row takes its own line. The switch comes first. Then the *Read as* picker, the three stage boxes and **Save**.
+
 :::example A plan code the book had never seen
 `LAV2 ×6` — no match. Read as… **Lavatory**. The hours fill in from the book (0.5 / 0.5 / 0.5). Save & learn. Next month's bid with `LAV2` on it lands straight in the grid.
 :::
@@ -51,6 +53,8 @@ Saving writes the row right away. When the row's text was new to the entry you p
 ## The grid: every row says where its hours came from
 
 Under the queue sit the filled rows. Each shows the row as the count sheet wrote it. The book's name sits under it when they differ. A pipe row shows *hours per 100 ft · 729.5 ft* instead. Then the count, and the three stage hours. Edit them here and they save on their own. Then the row's hours, and a chip. {{chip:blue|book · by alias}} means the book's hours untouched. {{chip:gray|✎ edited · book 1/1/1}} means you changed them and here is what the book said. {{chip:gray|✎ typed}} means no book entry matches and the hours were typed. {{chip:gray|sub · priced under direct costs}} is a sub's line with no hour cells at all. Hover a chip to read where the row came from. That is the entry and book, or what was learned on which bid. The totals row counts each kind.
+
+On a phone the grid has five columns. The count sits beside the row's name. The chip sits on a second line under the row. All three stage boxes show with no sideways scroll.
 
 The head also carries an **Other direct** tile. It adds up equipment, permits, subs, waste and other from the amber sections below. So the bid's cost outside labor and materials is one glance.
 
