@@ -44,6 +44,8 @@ describe('EstimateDeliverySection', () => {
     expect(screen.getByText('· me@office.test')).toBeTruthy()
     expect(screen.getByText('Project')).toBeTruthy()
     expect(screen.getByText('Internal notes')).toBeTruthy()
+    // Said at the box itself, not only a screen above it at the section's head.
+    expect(screen.getByTestId('est-internal-notes-who').textContent).toBe('Only your team reads these. The customer never sees them.')
   })
 
   it('Notify me adds and removes the person editing, and leaves the others', () => {
