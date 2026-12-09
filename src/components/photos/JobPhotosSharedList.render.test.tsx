@@ -8,6 +8,9 @@ import type { JobPhotoLinkRow } from '../../lib/photos/jobPhotoLink'
 
 afterEach(cleanup)
 
+/** The confirm window's press is the last button of that name: the row's own comes first. */
+const lastOf = (buttons: HTMLElement[]): HTMLElement => buttons[buttons.length - 1]!
+
 const NOW = new Date('2026-12-08T18:00:00Z')
 const row = (over: Partial<JobPhotoLinkRow> = {}): JobPhotoLinkRow => ({ id: 'l1', photo_ids: ['p1', 'p2'], made_by: 'u1', made_at: '2026-12-08T17:00:00Z', ends_at: '2027-01-07T17:00:00Z', cut_at: null, opens: 0, last_opened_at: null, ...over })
 
@@ -55,8 +58,7 @@ describe('JobPhotosSharedList', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Turn the link off' }))
     expect(await screen.findByText('Anyone who has the link sees a page that says it was turned off. A link turned off stays off.')).toBeTruthy()
     expect(io.cut).not.toHaveBeenCalled()
-    const confirm = screen.getAllByRole('button', { name: 'Turn the link off' }).at(-1)!
-    fireEvent.click(confirm)
+    fireEvent.click(lastOf(screen.getAllByRole('button', { name: 'Turn the link off' })))
     await waitFor(() => expect(io.cut).toHaveBeenCalledWith('l1'))
     await waitFor(() => expect(onCut).toHaveBeenCalledWith(2))
     await waitFor(() => expect(io.list).toHaveBeenCalledTimes(2))
@@ -67,7 +69,7 @@ describe('JobPhotosSharedList', () => {
     renderWithProviders(<JobPhotosSharedList jobId="j1" io={io} tick={0} onCut={() => {}} now={NOW} />)
     fireEvent.click(await screen.findByRole('button', { name: 'Turn the link off' }))
     await screen.findByText(/A link turned off stays off/)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Turn the link off' }).at(-1)!)
+    fireEvent.click(lastOf(screen.getAllByRole('button', { name: 'Turn the link off' })))
     expect(await screen.findByText(/permission denied/)).toBeTruthy()
   })
 })
