@@ -209,3 +209,5 @@ The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two 
 - **The heading's count and the band's count differ by the device's form.** The heading counts saved change orders. *Needs you* counts a form kept on this device too, so a bid can read *1* beside *Needs you · 2*.
 - **The page's copy is shorter than the Bids form's.** The copy made on a change order's page has no Contract Summary, no Terms and no Date issued. The clipboard holds rich text alone, with no plain text beside it.
 - **A job's number reads two ways.** The strip gives a job its trade's letters. The contract question after **Create Job** gives it the plain letter.
+
+The walker passed the *For* column on the live site on 2026-12-09 and numbered two more, 1062 and 1063: the column was squeezed to a few letters a line, and its door on a phone was 35 px tall. Both are mended in v2.9577.
