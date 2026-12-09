@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PHONE_PRESS_FLOOR_MAX_WIDTH_PX, PHONE_PRESS_FLOOR_PX, PHONE_PRESS_FLOOR_VAR, phoneGiveBack, phoneTall } from './phonePressFloor'
+import { PHONE_PRESS_FLOOR_MAX_WIDTH_PX, PHONE_PRESS_FLOOR_PX, PHONE_PRESS_FLOOR_VAR, PHONE_THUMB_PRESS, phoneGiveBack, phoneTall } from './phonePressFloor'
 
 const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
@@ -25,6 +25,10 @@ describe('phonePressFloor', () => {
     // The press with its two margins stands as tall in its line as it was drawn.
     for (const desk of [18, 20, 28]) expect(tall(desk, 44) + 2 * giveBack(desk, 44)).toBe(desk)
     expect(giveBack(56, PHONE_PRESS_FLOOR_PX)).toBe(0)
+  })
+
+  it('hands a caller that knows it is on a phone a press a fingertip each way', () => {
+    expect(PHONE_THUMB_PRESS).toEqual({ display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44 })
   })
 
   it('has the stylesheet set the floor to 44 px at phone width and nowhere else', () => {

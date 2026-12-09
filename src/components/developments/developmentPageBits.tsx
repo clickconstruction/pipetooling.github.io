@@ -3,7 +3,7 @@
  * caps, the chips, money and day words. Kept together so every card on the page reads the same.
  */
 import type { CSSProperties, ReactNode } from 'react'
-import { phoneTall } from '../../lib/phonePressFloor'
+import { PHONE_THUMB_PRESS, phoneTall } from '../../lib/phonePressFloor'
 import { denverCalendarDaysBetweenInstantAndNow, formatDenverCalendarDayShort, formatDenverTimeOnly, startOfYmdInAppTzMs } from '../../utils/dateUtils'
 
 export const capStyle: CSSProperties = {
@@ -151,7 +151,8 @@ export function PressChip({ label, color, title, onClick, disabled, testId }: { 
 }
 
 /** The LinkButton's look, shared with the job chip (`JobChip.tsx`, v2.6353), which draws the same press with a hover card. */
-export function linkButtonStyle(strong?: boolean, nowrap?: boolean): CSSProperties {
+/** `thumb`: a fingertip each way, for a press a caller knows it draws on a phone's sheet (`PHONE_THUMB_PRESS`). */
+export function linkButtonStyle(strong?: boolean, nowrap?: boolean, thumb?: boolean): CSSProperties {
   return {
     border: 'none',
     background: 'none',
@@ -163,12 +164,13 @@ export function linkButtonStyle(strong?: boolean, nowrap?: boolean): CSSProperti
     cursor: 'pointer',
     textAlign: 'left',
     whiteSpace: nowrap ? 'nowrap' : undefined,
+    ...(thumb ? PHONE_THUMB_PRESS : null),
   }
 }
 
-export function LinkButton({ onClick, children, title, strong, nowrap }: { onClick: () => void; children: ReactNode; title?: string; strong?: boolean; nowrap?: boolean }) {
+export function LinkButton({ onClick, children, title, strong, nowrap, thumb }: { onClick: () => void; children: ReactNode; title?: string; strong?: boolean; nowrap?: boolean; thumb?: boolean }) {
   return (
-    <button type="button" onClick={onClick} title={title} style={linkButtonStyle(strong, nowrap)}>
+    <button type="button" onClick={onClick} title={title} style={linkButtonStyle(strong, nowrap, thumb)}>
       {children}
     </button>
   )
