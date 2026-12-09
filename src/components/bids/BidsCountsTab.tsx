@@ -52,6 +52,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { useRobotProgress } from '../../hooks/useRobotProgress'
 import { useRobotFixtures } from '../../hooks/useRobotFixtures'
 import { useRobotFixturesCheck } from '../../hooks/useRobotFixturesCheck'
+import { useRobotFirstCheckDone } from '../../hooks/useRobotFirstCheckDone'
 import { buildRobotStage, type RobotStageRow } from '../../lib/bids/robotStage'
 import { robotLineTime } from '../../lib/bids/robotLine'
 import { robotSteps, robotStepsYou } from '../../lib/bids/robotSteps'
@@ -230,6 +231,8 @@ export function BidsCountsTab({
   const robotCheck = useRobotFixturesCheck(robotBidId, robotCheckWanted)
   const robotCheckSettled = robotCheck.state.kind === 'ready' || robotCheck.state.kind === 'none' || robotCheck.state.kind === 'failed'
   const robotCheckPull = robotCheck.state.kind === 'ready' ? robotCheck.state.pull : null
+  // The first time (punch list #468, step 3): the shut side explains itself until her first check is done. Read only where a shut check is drawn.
+  const robotFirstCheckDone = useRobotFirstCheckDone(robotCheckWanted && robotCheckSettled && !!robotCheckPull && !robotCheckPull.check_opened_at, authUser?.id)
   const robotCheckStage = checkStage({
     beside: robotBeside,
     sent: !!selectedBidForCounts?.bid_date_sent,
@@ -1362,6 +1365,7 @@ export function BidsCountsTab({
               missed={robotCheck.state.kind === 'ready' ? robotCheck.state.missed : []}
               loading={robotCheck.state.kind === 'loading'}
               busy={robotBusy || !robotCheckPull}
+              firstTime={robotFirstCheckDone === false}
               error={robotCheckError ?? (robotCheck.state.kind === 'failed' ? robotCheck.state.message : null)}
               onOpen={robotCheckOpen}
               onAnswer={robotCheckAnswer}

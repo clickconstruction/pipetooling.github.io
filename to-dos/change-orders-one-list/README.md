@@ -2,7 +2,7 @@
 name: "Change orders: one record, one list, drawn in every place"
 number: 491
 group: ready
-status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1 and 2 of nine built the same day (v2.9544, the list on Bids → Change Order; v2.9546, the *This contract* strip on the change order's page)
+status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1, 2 and 3 of nine built the same day (v2.9544, the list on Bids → Change Order; v2.9546, the *This contract* strip on the change order's page; v2.9550, **Put on job** in one press and **Put it on a bid**)
 summary: >
   The change order in Estimates and the one Bids → Change Order makes are already one record, an
   `estimates` row. What does not overlap is the screens: the Bids tab is a form with no list, the
@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: PR 3, tie the ends (**Put on job** with the bid's job picked, **Put it on a bid**, the *For* column). PRs 4 to 9 are being built beside it in two more lanes. The live walk of PRs 1 and 2 on a ZZ Test bid is owed.
+next: the *For* column on the Estimates list, the piece PR 3 left, then PR 8 (Billed). PRs 4 to 7 and 9 are being built beside it in two more lanes. The live walk of PRs 1, 2 and 3 on a ZZ Test bid is owed.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -25,19 +25,26 @@ Designed and decided on 2026-12-08. The owner read the proposal and the mock-up 
 
 **PR 1 is built (v2.9544).** Bids → Change Order lists a bid's change orders above the form: the sum, the rows under what needs you, what waits on the customer and what is done, the path, one next press a row and the status window. **Create draft** keeps the person on the bid. What it leaves for later PRs, said in `docs/recent-features/v2.9544.md`:
 
-- **Put on job** opens the change order's page with its Create job window up. One press with the job picked is PR 3.
+- **Put on job** opened the change order's page with its Create job window up. One press with the job picked came with PR 3.
 - The path stops at *On the job*. *Billed* and **Bill it** wait for PR 8.
 - A declined row shows no day and no reason. The decline is kept on the estimate's events, which the list does not read yet.
 - It was looked at in headless Chrome on a scratch page over made-up rows, never on the live site. The walk on a ZZ Test bid under *How to verify* is owed.
 
 **PR 2 is built (v2.9546).** A change order's page in Estimates draws a *This contract* strip under its title: the bid, the job and the site as doors, the same sum as the Bids list read at that moment, a chip for each change order on the contract, **Copy & open Google Doc** on a draft and after, and on a draft **Add the final copy's link**. What it leaves, said in `docs/recent-features/v2.9546.md`:
 
-- **Put on job** is not on the strip yet. It comes with PR 3.
+- **Put on job** was not on the strip. It came with PR 3.
 - The final copy's link is set on a draft alone, because its box sits in the draft's editor. A sent or signed change order shows the link it kept.
 - The strip's sum shows to a person whose role can read the bid. The `canSeeSiteCosts` gate of call 5 is for the job window and the Development page, PRs 4 and 5.
 - Looked at in headless Chrome over made-up rows, never on the live site. Step 2 of *How to verify* is owed.
 
-The next act is PR 3 of the train.
+**PR 3 is built (v2.9550), but for one piece.** A signed change order whose bid has exactly one job offers **Put on job JP…**: one press and one confirm, which says the lines that join the job and what its price moves by, put it on that job with no search. The press is on the row in Bids → Change Order and on the page's strip. A change order with no bid offers **Put it on a bid** on its strip, a search by the bid's name or number. What it leaves, said in `docs/recent-features/v2.9550.md`:
+
+- **The *For* column on the Estimates list is not built.** It is the third piece of row 3 and comes as its own small PR.
+- **A sent or a declined change order cannot take a bid.** The database lets a person change a draft and a signed estimate alone. Of the seven rows with no bid, the one that is sent waits for its signature. Call 6's pick was a press by hand, so no server function was written for it.
+- A bid with no job or with several gets no picked job. The press opens the window where a person picks.
+- Looked at in headless Chrome over made-up rows. Neither press was pressed on the live site. Step 3 of *How to verify* is owed.
+
+The next act is the *For* column, then PR 8 once PR 7 is in.
 
 ## The ask
 
@@ -95,7 +102,7 @@ One hazard found on the way, not part of this proposal: `JobFormSourceEstimateBa
 
 1. **One kernel reads a contract's change orders.** Given a bid, a job or a development it returns the rows (number on the contract, estimate number, what changed, state, net, days, who signed and when) and the sum (original price, signed changes, revised price, and what is still waiting). It finds a job's rows by `job_ledger_id`, by the bid the job came from, and by the wizard's marker. No migration.
 2. **One card draws them**, the same in four places:
-   - **Bids → Change Order:** the list sits above the form. The form becomes *New change order* under it. A draft row reads **Keep writing**.
+   - **Bids → Change Order:** the list sits above the form. The form becomes *New change order* under it. A saved draft's row reads **Finish and send**, and a form kept on the device reads **Keep writing**.
    - **The estimate page:** a *This contract* strip under the title names the bid, the job and the development as doors, shows the sum live, and shows the sibling change orders as chips.
    - **The job window:** one money line (*Contract · change orders · now*) and a Change orders fold. A Specific Work line that came from one wears its number.
    - **The Development page:** a **Change orders** card with its place in the jump strip, a line on each piece, a count tile when one waits, and lines in What changed (sent, signed, declined, put on the job).
@@ -158,10 +165,10 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 |---|---|---|
 | 1 | **Built, v2.9544.** The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
 | 2 | **Built, v2.9546.** **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
-| 3 | **Tie the ends:** **Put on job** with the bid's job picked, **Put it on a bid**, and the Estimates list gains a *For* column | nothing |
+| 3 | **Built, v2.9550, but for the column.** **Tie the ends:** **Put on job** with the bid's job picked and **Put it on a bid**. The Estimates list's *For* column follows as its own small PR | nothing |
 | 4 | **Built, v2.9551.** **The job window:** on the Bill tab, the money line above Specific Work and the card *Change orders on this job* under it. A job's rows are read three ways until PR 7. What it leaves is in `docs/recent-features/v2.9551.md` | nothing |
 | 5 | **Built, v2.9549.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
-| 6 | **GC desk rows** in the list on a job and a Development page (call 2) | nothing |
+| 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line follows PR 4. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
 | 8 | **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N* and the bill names the change order | a migration push that restates one function, then one types PR |
 | 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
@@ -174,7 +181,7 @@ Each PR that changes a screen carries its help guide (`write-a-change-order` and
 
 Each PR is checked on a ZZ Test bid with a job, never on a real row.
 
-1. Make a change order from Bids → Change Order on the ZZ Test bid. The list above the form shows it as a draft with **Keep writing** (PR 1).
+1. Make a change order from Bids → Change Order on the ZZ Test bid. The list above the form shows it as a draft with **Finish and send** (PR 1). **Keep writing** is for a form kept on this device and not saved yet.
 2. Open it in Estimates. The *This contract* strip names the bid, the job and the site, and the sum matches the Bids list (PR 2).
 3. Send it to an `example.com` address and sign it on the accept page. The row reads *Signed, not on the job* in amber, and **Put on job** has the job picked (PR 3).
 4. Press **Put on job**. The job window's money line and Change orders fold show it (PR 4), and the Development page's card, tile, piece line and What changed line show it (PR 5).
@@ -189,3 +196,11 @@ The list reads a job's change orders three ways until PR 7, so a test of PRs 1 t
 - No live page was opened in a browser. Everything above is from the code and from counts through the dev seat.
 - The GC desk's screens were not read line by line. Its tables, RPCs and files were.
 - How the new card fits a real site's page was not measured. The mock-up is drawn at 1180 and 380 pixels with made-up rows.
+
+## What the live walk asked
+
+The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two findings, 1054 and 1055. Both are mended in v2.9560. It also asked these, which stand as they are until someone calls them:
+
+- **The heading's count and the band's count differ by the device's form.** The heading counts saved change orders. *Needs you* counts a form kept on this device too, so a bid can read *1* beside *Needs you · 2*.
+- **The page's copy is shorter than the Bids form's.** The copy made on a change order's page has no Contract Summary, no Terms and no Date issued. The clipboard holds rich text alone, with no plain text beside it.
+- **A job's number reads two ways.** The strip gives a job its trade's letters. The contract question after **Create Job** gives it the plain letter.

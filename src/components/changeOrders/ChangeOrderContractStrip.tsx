@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { ContractChangeOrders } from '../../lib/changeOrders/contractChangeOrders'
@@ -27,6 +27,10 @@ export type ChangeOrderContractStripProps = {
   onAddFinalCopy?: () => void
   /** Copy this change order and open the Google Doc template. */
   onCopyDoc: () => void
+  /** A signed change order that is on no job yet: the words and the press that puts it on one. */
+  needsYou?: { words: ReactNode; press: ReactNode } | null
+  /** A change order that names no bid: the press that puts it on one, or the words that say why it cannot yet. */
+  noBidPress?: ReactNode
 }
 
 const SIDE = 12
@@ -36,7 +40,7 @@ const SIDE = 12
  * as doors to the bid, the job and the site, the contract's sum as it stands now, the other change orders on
  * it as chips, and the Google Doc copy with the link to the final copy.
  */
-export function ChangeOrderContractStrip({ loading, failure, onRetry, doors, hasBid, list, chips, showMoney, finalCopyUrl, onAddFinalCopy, onCopyDoc }: ChangeOrderContractStripProps) {
+export function ChangeOrderContractStrip({ loading, failure, onRetry, doors, hasBid, list, chips, showMoney, finalCopyUrl, onAddFinalCopy, onCopyDoc, needsYou = null, noBidPress = null }: ChangeOrderContractStripProps) {
   const narrow = useNarrowViewport640()
   const thumb: CSSProperties = narrow ? { minHeight: 44, display: 'inline-flex', alignItems: 'center' } : {}
   const rowPad: CSSProperties = { padding: `7px ${SIDE}px` }
@@ -69,7 +73,14 @@ export function ChangeOrderContractStrip({ loading, failure, onRetry, doors, has
               </span>
             ))}
             {!hasBid ? <span style={{ color: 'var(--text-muted)' }}>This change order names no bid, so its contract cannot be added up here.</span> : null}
+            {!hasBid ? noBidPress : null}
           </div>
+          {needsYou ? (
+            <div data-testid="co-contract-needs-you" style={{ ...rowPad, borderTop: '1px solid var(--border)', background: 'var(--bg-amber-tint)', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '6px 12px' }}>
+              <span style={{ color: 'var(--text-amber-800)' }}>{needsYou.words}</span>
+              {needsYou.press}
+            </div>
+          ) : null}
           {list && showMoney ? (
             <div style={{ borderTop: '1px solid var(--border)' }}>
               <ContractSum sum={list.sum} padding={`8px ${SIDE}px`} />

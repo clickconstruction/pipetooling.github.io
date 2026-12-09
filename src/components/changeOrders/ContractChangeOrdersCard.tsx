@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Money } from '../Money'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
@@ -10,7 +10,7 @@ import {
 import { changeOrderLineTone } from '../../lib/changeOrders/changeOrderContractStrip'
 import { ChangeOrderStatusWindow } from './ChangeOrderStatusWindow'
 import { ContractSum } from './ContractSum'
-import { CHANGE_ORDER_DOOR_STYLE, CHANGE_ORDER_TONE_FILL, CHANGE_ORDER_TONE_WORDS, changeOrderPressStyle } from './changeOrderLooks'
+import { CHANGE_ORDER_DOOR_STYLE, CHANGE_ORDER_TONE_FILL, CHANGE_ORDER_TONE_WORDS, changeOrderDoorThumb, changeOrderPressStyle } from './changeOrderLooks'
 
 export type ContractChangeOrdersCardProps = {
   /** The card's heading: "Change orders on this bid". */
@@ -49,8 +49,23 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
   const hasLiveGroup = list.groups.some((g) => g.group !== 'done')
   const showDone = doneOpen ?? !hasLiveGroup
   const statusLine = statusKey ? (list.lines.find((l) => l.key === statusKey) ?? null) : null
+  // When the status window closes, the keyboard goes back to the bars that opened it, never to the page.
+  const statusOpenerRef = useRef<HTMLElement | null>(null)
+  const statusWasOpenRef = useRef(false)
+  useEffect(() => {
+    if (statusKey) {
+      statusWasOpenRef.current = true
+      return
+    }
+    if (!statusWasOpenRef.current) return
+    statusWasOpenRef.current = false
+    const opener = statusOpenerRef.current
+    statusOpenerRef.current = null
+    if (opener && opener.isConnected) opener.focus()
+  }, [statusKey])
 
-  const pressFor = (line: ContractChangeOrderLine, then?: () => void): ReactNode => {
+  // In the status window the press has room to name the job a signed change order goes on.
+  const pressFor = (line: ContractChangeOrderLine, then?: () => void, long = false): ReactNode => {
     if (!line.press) return null
     const press = line.press
     const busy = busyKey === line.key
@@ -65,7 +80,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
         }}
         style={changeOrderPressStyle(go ? 'go' : 'quiet', narrow, busy)}
       >
-        {busy ? 'Working…' : press.label}
+        {busy ? 'Working…' : long && press.kind === 'put_on_job' && line.jobWords ? `${press.label} ${line.jobWords}` : press.label}
       </button>
     )
   }
@@ -88,7 +103,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
       >
         <div style={{ gridArea: 'what', minWidth: 0 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '0 6px' }}>
-            <button type="button" onClick={() => onOpen(line)} title={line.row ? 'Open the change order' : 'Keep writing'} style={{ ...CHANGE_ORDER_DOOR_STYLE, fontSize: 'inherit', fontWeight: 400, color: 'var(--text-strong)', textAlign: 'left', minWidth: 0 }}>
+            <button type="button" onClick={() => onOpen(line)} title={line.row ? 'Open the change order' : 'Keep writing'} style={{ ...CHANGE_ORDER_DOOR_STYLE, ...changeOrderDoorThumb(narrow), fontSize: 'inherit', fontWeight: 400, color: 'var(--text-strong)', textAlign: 'left', minWidth: 0 }}>
               {leadFor?.(line) ? (
                 <span data-testid="co-row-lead" style={{ marginRight: 6, padding: '0 5px', border: '1px solid var(--border)', borderRadius: 4, background: 'var(--bg-subtle)', fontSize: '0.72rem', fontWeight: 600, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                   {leadFor(line)}
@@ -98,14 +113,17 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
               {line.what}
             </button>
             {line.finalCopyUrl ? (
-              <a href={line.finalCopyUrl} target="_blank" rel="noopener noreferrer" style={{ ...CHANGE_ORDER_DOOR_STYLE, fontSize: '0.72rem' }}>
+              <a href={line.finalCopyUrl} target="_blank" rel="noopener noreferrer" style={{ ...CHANGE_ORDER_DOOR_STYLE, ...changeOrderDoorThumb(narrow, true), fontSize: '0.72rem' }}>
                 ▤ Final copy
               </a>
             ) : null}
           </div>
           <button
             type="button"
-            onClick={() => setStatusKey(line.key)}
+            onClick={(e) => {
+              statusOpenerRef.current = e.currentTarget
+              setStatusKey(line.key)
+            }}
             aria-label={`Status of change order ${line.number}: ${line.stateWord}`}
             title="See every step"
             style={{ display: 'block', width: '100%', minHeight: narrow ? 44 : 24, marginTop: 2, padding: 0, background: 'none', border: 'none', textAlign: 'left', fontFamily: 'inherit', fontSize: '0.8125rem', color: 'var(--text-muted)', cursor: 'pointer' }}
@@ -174,7 +192,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
           line={statusLine}
           lead={leadFor?.(statusLine) ?? null}
           showMoney={showMoney}
-          press={pressFor(statusLine, () => setStatusKey(null))}
+          press={pressFor(statusLine, () => setStatusKey(null), true)}
           onClose={() => setStatusKey(null)}
           foot={
             <>
@@ -184,17 +202,17 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
                   setStatusKey(null)
                   onOpen(statusLine)
                 }}
-                style={CHANGE_ORDER_DOOR_STYLE}
+                style={{ ...CHANGE_ORDER_DOOR_STYLE, ...changeOrderDoorThumb(narrow) }}
               >
                 {statusLine.row ? 'Open the change order ›' : 'Keep writing ›'}
               </button>
               {statusLine.finalCopyUrl ? (
-                <a href={statusLine.finalCopyUrl} target="_blank" rel="noopener noreferrer" style={CHANGE_ORDER_DOOR_STYLE}>
+                <a href={statusLine.finalCopyUrl} target="_blank" rel="noopener noreferrer" style={{ ...CHANGE_ORDER_DOOR_STYLE, ...changeOrderDoorThumb(narrow, true) }}>
                   ▤ Final copy ›
                 </a>
               ) : null}
               {statusLine.row && onCopyDoc ? (
-                <button type="button" onClick={() => onCopyDoc(statusLine)} style={CHANGE_ORDER_DOOR_STYLE}>
+                <button type="button" onClick={() => onCopyDoc(statusLine)} style={{ ...CHANGE_ORDER_DOOR_STYLE, ...changeOrderDoorThumb(narrow) }}>
                   Copy &amp; open Google Doc
                 </button>
               ) : null}

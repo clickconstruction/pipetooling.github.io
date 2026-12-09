@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drawing: a person's breakdown on the Bid Board</title>
+<style>
+  /* Token values copied from src/index.css so the drawing reads like the app. A drawing, not app code. */
+  :root, [data-theme="light"] {
+    --bg-page:#f0f2f5; --surface:#ffffff; --bg-subtle:#f9fafb; --bg-muted:#f3f4f6;
+    --border:#cfd4db; --border-strong:#aab2bd;
+    --text-strong:#111827; --text-700:#374151; --text-muted:#6b7280; --text-link:#2563eb;
+    --text-green-700:#15803d; --text-green-600:#059669; --text-red-700:#b91c1c; --text-amber-800:#92400e;
+    --text-blue-800:#1e40af; --text-violet-800:#5b21b6;
+    --bg-green-100:#dcfce7; --bg-red-100:#fee2e2; --bg-amber-100:#fef3c7; --bg-blue-200:#dbeafe; --bg-violet-100:#ede9fe;
+    --border-green:#bbf7d0; --border-amber-soft:#fde68a; --border-red:#fecaca;
+    --shadow: 0 18px 50px rgba(17,24,39,.22);
+  }
+  [data-theme="dark"] {
+    --bg-page:#111827; --surface:#1f2937; --bg-subtle:#18212f; --bg-muted:#374151;
+    --border:#374151; --border-strong:#4b5563;
+    --text-strong:#f9fafb; --text-700:#d1d5db; --text-muted:#9ca3af; --text-link:#60a5fa;
+    --text-green-700:#4ade80; --text-green-600:#34d399; --text-red-700:#f87171; --text-amber-800:#fcd34d;
+    --text-blue-800:#93c5fd; --text-violet-800:#c4b5fd;
+    --bg-green-100:#14532d; --bg-red-100:#4c1d1d; --bg-amber-100:#45390f; --bg-blue-200:#24407a; --bg-violet-100:#332457;
+    --border-green:#166534; --border-amber-soft:#78350f; --border-red:#7f1d1d;
+    --shadow: 0 18px 50px rgba(0,0,0,.55);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg-page); color:var(--text-strong);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:1.4; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 14px 20px 28px; }
+  .drawing { font-size:.72rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--text-amber-800);
+    background:var(--bg-amber-100); border:1px solid var(--border-amber-soft); border-radius:6px; padding:.25rem .55rem; display:inline-block; }
+  .step { margin: 16px 0 8px; font-size:.74rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted); }
+  .muted { color:var(--text-muted); }
+  .small { font-size:.78rem; }
+  .num { font-variant-numeric: tabular-nums; }
+  small.c { font-size:.72em; font-weight:inherit; opacity:.85; }
+
+  /* ---- the cards ---- */
+  .cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:.85rem; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:.6rem .85rem .7rem; position:relative; }
+  .card.you { border-color: var(--text-link); box-shadow: 0 0 0 1px var(--text-link); }
+  .card .x { position:absolute; top:.4rem; right:.45rem; color:var(--text-muted); opacity:.6; font-size:.8rem; }
+  .namepress { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; padding:0 1.2rem 0 0; width:100%;
+    background:none; border:0; color:inherit; font-family:inherit; text-align:left; cursor:pointer; flex-wrap:wrap; }
+  .namepress b { font-size:.95rem; }
+  .namepress .go { color:var(--text-link); font-weight:700; font-size:.78rem; margin-left:.4rem; }
+  .tag-you { font-size:.6rem; font-weight:800; letter-spacing:.05em; text-transform:uppercase; border-radius:4px; padding:.08rem .35rem;
+    background:var(--bg-blue-200); color:var(--text-blue-800); margin-left:.35rem; vertical-align:middle; }
+  .spark { display:flex; align-items:flex-end; gap:2px; height:20px; margin-top:.25rem; }
+  .spark i { flex:1; background:var(--border-strong); border-radius:1px; min-height:2px; }
+  .spark i.z { background:var(--bg-muted); }
+  .role { display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; margin-top:.45rem; }
+  .rl { font-size:.6rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; border-radius:4px; padding:.1rem .35rem; }
+  .rl.est { background:var(--bg-blue-200); color:var(--text-blue-800); }
+  .rl.am { background:var(--bg-violet-100); color:var(--text-violet-800); }
+  .chip { font-size:.68rem; font-weight:700; border-radius:999px; padding:.08rem .45rem; display:inline-block; white-space:nowrap; }
+  .chip.w { background:var(--bg-green-100); color:var(--text-green-600); border:1px solid var(--border-green); }
+  .chip.l { background:var(--bg-red-100); color:var(--text-red-700); border:1px solid var(--border-red); }
+  .chip.h { background:var(--bg-amber-100); color:var(--text-amber-800); border:1px solid var(--border-amber-soft); }
+  .band { position:relative; height:7px; border-radius:999px; flex:1 1 130px; min-width:48px; border:1px solid var(--border);
+    background: linear-gradient(90deg, var(--bg-red-100) 0 20%, var(--bg-amber-100) 20% 40%, var(--bg-green-100) 40% 60%, var(--bg-amber-100) 60% 80%, var(--bg-red-100) 80% 100%); }
+  .band s { position:absolute; top:-3px; width:4px; height:11px; border-radius:2px; background:var(--text-strong); transform:translateX(-50%); }
+  .t72 { font-size:.72rem; color:var(--text-muted); }
+
+  /* ---- the breakdown ---- */
+  .sheet { background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding: 1rem 1.15rem 1.1rem; }
+  .sheet-head { display:flex; justify-content:space-between; align-items:flex-start; gap:.75rem; }
+  .sheet-head h2 { margin:0; font-size:1.2rem; }
+  .btn { font-family:inherit; font-size:.8125rem; font-weight:600; border-radius:6px; padding:.4rem .7rem; border:1px solid var(--border); background:var(--bg-muted); color:var(--text-strong); cursor:pointer; }
+  .pills { display:flex; gap:.35rem; flex-wrap:wrap; margin:.6rem 0 .2rem; }
+  .pill { font-size:.78rem; font-weight:600; border-radius:999px; padding:.3rem .7rem; border:1px solid var(--border); color:var(--text-700); background:var(--surface); }
+  .pill.on { background:#2563eb; border-color:#2563eb; color:#fff; }
+  .cols { display:grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 1.4rem; margin-top:.8rem; }
+  .sec { margin-top:1rem; }
+  .sec:first-child { margin-top:0; }
+  .sec h4 { margin:0 0 .1rem; font-size:.92rem; }
+  .sec > p { margin:0 0 .45rem; }
+
+  /* values in place: one fact a line, the values in a column */
+  .lines { display:grid; grid-template-columns: max-content max-content minmax(0,1fr); gap: .28rem .8rem; align-items:baseline; }
+  .lines .k { font-size:.84rem; color:var(--text-700); }
+  .lines .v { font-size:.95rem; font-weight:700; text-align:right; }
+  .lines .why { font-size:.76rem; color:var(--text-muted); }
+  .lines .rule { grid-column: 1 / -1; border-top:1px solid var(--border); margin:.15rem 0; }
+
+  .group { border:1px solid var(--border); border-radius:10px; margin-top:.45rem; overflow:hidden; }
+  .group > .gh { display:flex; align-items:center; gap:.55rem; padding:.5rem .7rem; background:var(--bg-subtle); min-height:44px; }
+  .group > .gh .tw { color:var(--text-muted); font-size:.75rem; width:.8rem; }
+  .group > .gh b { font-size:.86rem; }
+  .group > .gh .sum { margin-left:auto; font-size:.84rem; font-weight:700; white-space:nowrap; }
+  .group > .gh .n { font-size:.78rem; color:var(--text-muted); white-space:nowrap; }
+  .bid { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:.1rem .75rem; padding:.5rem .7rem; border-top:1px solid var(--border); align-items:baseline; }
+  .bid .nm { font-weight:600; font-size:.86rem; color:var(--text-link); }
+  .bid .amt { font-weight:700; font-size:.86rem; text-align:right; }
+  .bid .sub { font-size:.74rem; color:var(--text-muted); }
+  .bid .age { font-size:.74rem; text-align:right; color:var(--text-amber-800); font-weight:600; white-space:nowrap; }
+  .bid .age.old { color:var(--text-red-700); }
+
+  .size { display:grid; grid-template-columns: minmax(6rem, 7.6rem) minmax(0,1fr) auto; gap:.15rem .7rem; align-items:center; padding:.42rem 0; border-top:1px solid var(--border); }
+  .size b { font-size:.86rem; }
+  .track { position:relative; height:14px; border-radius:3px; background:var(--bg-muted); box-shadow: inset 0 0 0 1px var(--border); }
+  .track > i { position:absolute; left:0; top:0; bottom:0; background:#16a34a; border-radius:3px; }
+  .track > s { position:absolute; top:-4px; bottom:-4px; width:3px; background:var(--text-strong); border-radius:2px; transform:translateX(-50%); }
+  .size .r { font-size:.88rem; font-weight:800; text-align:right; white-space:nowrap; }
+  .size .ln { grid-column: 1 / -1; font-size:.74rem; color:var(--text-muted); }
+  .key { display:flex; gap:1rem; font-size:.72rem; color:var(--text-muted); margin:.1rem 0 .2rem; flex-wrap:wrap; }
+  .key i { display:inline-block; width:14px; height:8px; background:#16a34a; border-radius:2px; margin-right:.3rem; }
+  .key s { display:inline-block; width:3px; height:12px; background:var(--text-strong); border-radius:2px; margin-right:.35rem; vertical-align:-2px; }
+
+  table.gc { width:100%; border-collapse:collapse; font-size:.82rem; }
+  table.gc th { text-align:right; font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); padding:.25rem .3rem; }
+  table.gc th:first-child, table.gc td:first-child { text-align:left; padding-left:0; }
+  table.gc td { text-align:right; padding:.42rem .3rem; border-top:1px solid var(--border); }
+  table.gc td:first-child { color:var(--text-link); font-weight:600; }
+  table.gc td b { font-weight:800; }
+  .up { color:var(--text-green-700); font-weight:700; } .dn { color:var(--text-red-700); font-weight:700; }
+
+  .weeks { display:flex; align-items:flex-end; gap:3px; height:74px; margin-top:.3rem; }
+  .weeks .w { flex:1; display:flex; flex-direction:column-reverse; border-radius:2px; overflow:hidden; min-height:3px; background:var(--bg-muted); }
+  .weeks .w i { display:block; }
+  .weeks .w .g { background:#16a34a; } .weeks .w .a { background:#f59e0b; } .weeks .w .r { background:#fca5a5; }
+  .axis { display:flex; justify-content:space-between; font-size:.68rem; color:var(--text-muted); margin-top:.2rem; }
+  .foot { margin-top:1rem; padding-top:.6rem; border-top:1px solid var(--border); font-size:.76rem; color:var(--text-muted); display:flex; gap:.8rem; flex-wrap:wrap; align-items:center; }
+  .foot a { color:var(--text-link); font-weight:600; text-decoration:none; }
+
+  @media (max-width: 760px) {
+    .page { padding: 10px 10px 20px; }
+    .cols { grid-template-columns: minmax(0,1fr); gap:0; }
+    .cols > div + div { margin-top:1rem; }
+    .cards { grid-template-columns: minmax(0,1fr); }
+    .cards .card.other { display:none; }
+    .sheet { border-radius:0; border-left:0; border-right:0; margin: 0 -10px; padding:.85rem .8rem 1rem; box-shadow:none; }
+    .lines { grid-template-columns: minmax(0,1fr) max-content; }
+    .lines .why { grid-column: 1 / -1; margin-top:-.2rem; margin-bottom:.15rem; }
+    .btn { min-height:44px; }
+    .pill { min-height:44px; display:inline-flex; align-items:center; }
+    .namepress { min-height:44px; align-items:center; }
+    table.gc .hide-s { display:none; }
+    .bid { padding:.6rem .7rem; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <span class="drawing">A drawing. Every name and figure is made up.</span>
+
+  <div class="step">1 · The card. Its name line is the new press</div>
+  <div class="cards">
+    <div class="card you">
+      <span class="x">✕</span>
+      <button class="namepress" type="button">
+        <span><b>Avery</b><span class="tag-you">You</span><span class="go">Breakdown ›</span></span>
+        <span class="t72 num" style="font-size:.78rem">40 bids touched · $4.0M</span>
+      </button>
+      <div class="spark" id="spark-a"></div>
+      <div class="role"><span class="rl est">Estimator</span><span class="t72 num">36 · $3.6M</span>
+        <span class="chip w">W 7</span><span class="chip l">L 11</span><span class="chip h">⏳ 18</span>
+        <span class="band"><s style="left:39%"></s></span><span class="t72 num">39% · 28% $</span></div>
+      <div class="role"><span class="rl am">Account man</span><span class="t72 num">10 · $1.2M</span>
+        <span class="chip w">W 3</span><span class="chip l">L 2</span><span class="chip h">⏳ 5</span>
+        <span class="band"><s style="left:60%"></s></span><span class="t72 num">60% · 45% $</span></div>
+    </div>
+    <div class="card other">
+      <span class="x">✕</span>
+      <div class="namepress"><span><b>Blake</b><span class="go">Breakdown ›</span></span><span class="t72 num" style="font-size:.78rem">30 bids touched · $2.5M</span></div>
+      <div class="spark" id="spark-b"></div>
+      <div class="role"><span class="rl est">Estimator</span><span class="t72 num">30 · $2.5M</span>
+        <span class="chip w">W 6</span><span class="chip l">L 9</span><span class="chip h">⏳ 15</span>
+        <span class="band"><s style="left:40%"></s></span><span class="t72 num">40% · 32% $</span></div>
+    </div>
+    <div class="card other">
+      <span class="x">✕</span>
+      <div class="namepress"><span><b>Casey</b><span class="go">Breakdown ›</span></span><span class="t72 num" style="font-size:.78rem">20 bids touched · $1.5M</span></div>
+      <div class="spark" id="spark-c"></div>
+      <div class="role"><span class="rl am">Account man</span><span class="t72 num">20 · $1.5M</span>
+        <span class="chip w">W 5</span><span class="chip l">L 5</span><span class="chip h">⏳ 10</span>
+        <span class="band"><s style="left:50%"></s></span><span class="t72 num">50% · 40% $</span></div>
+    </div>
+  </div>
+
+  <div class="step">2 · What the press opens: Avery's breakdown</div>
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2>Avery's bids</h2>
+        <div class="small muted">Follows the board: Plumbing, every bid sent. Today is Dec 8.</div>
+      </div>
+      <button class="btn" type="button">Close</button>
+    </div>
+    <div class="pills">
+      <span class="pill on">Both roles, each bid once</span>
+      <span class="pill">Estimator · 36</span>
+      <span class="pill">Account manager · 10</span>
+    </div>
+
+    <div class="cols">
+      <div>
+        <div class="sec">
+          <h4>The numbers, and the rule behind each</h4>
+          <div class="lines" style="margin-top:.4rem">
+            <span class="k">Bids touched</span><span class="v num">40</span><span class="why">A sent bid that names Avery as estimator or account manager. A bid held in both roles counts once.</span>
+            <span class="k">Worth</span><span class="v num">$4,000,000<small class="c">.00</small></span><span class="why">The bid value of those 40 bids.</span>
+            <span class="rule"></span>
+            <span class="k">Won</span><span class="v num">8</span><span class="why">Marked won, or started or complete. Worth $600,000<small class="c">.00</small>.</span>
+            <span class="k">Lost</span><span class="v num">12</span><span class="why">Marked lost. Worth $1,400,000<small class="c">.00</small>.</span>
+            <span class="k">Waiting</span><span class="v num">20</span><span class="why">Sent, with no mark yet. Worth $2,000,000<small class="c">.00</small>.</span>
+            <span class="rule"></span>
+            <span class="k">Won rate by count</span><span class="v num">40%</span><span class="why">8 won of the 20 marked. Waiting bids are left out.</span>
+            <span class="k">Won rate by dollars</span><span class="v num">30%</span><span class="why">$600,000<small class="c">.00</small> won of $2,000,000<small class="c">.00</small> marked.</span>
+            <span class="k">With age counted</span><span class="v num">25%</span><span class="why">A waiting bid counts as 50% lost after 90 days and 95% lost after 180 days. That adds $390,000<small class="c">.00</small> of losses.</span>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h4>The bids behind them</h4>
+          <p class="small muted">Press a group to open it. Press a bid to open the bid.</p>
+          <div class="group"><div class="gh"><span class="tw">▸</span><span class="chip w">W</span><b>Won</b><span class="n num">8 bids</span><span class="sum num">$600,000<small class="c">.00</small></span></div></div>
+          <div class="group"><div class="gh"><span class="tw">▸</span><span class="chip l">L</span><b>Lost</b><span class="n num">12 bids</span><span class="sum num">$1,400,000<small class="c">.00</small></span></div></div>
+          <div class="group"><div class="gh"><span class="tw">▸</span><span class="chip h">⏳</span><b>Waiting, under 90 days</b><span class="n num">14 bids</span><span class="sum num">$1,400,000<small class="c">.00</small></span></div></div>
+          <div class="group">
+            <div class="gh"><span class="tw">▾</span><span class="chip h">⏳</span><b>Waiting 90 days or more</b><span class="n num">6 bids</span><span class="sum num">$600,000<small class="c">.00</small></span></div>
+            <div class="bid"><span class="nm">Maple Court Apartments ›</span><span class="amt num">$150,000<small class="c">.00</small></span><span class="sub">Northgate Builders · sent Aug 12 · estimator</span><span class="age num">118 days · 50% lost</span></div>
+            <div class="bid"><span class="nm">Riverbend Townhomes, phase 2 ›</span><span class="amt num">$90,000<small class="c">.00</small></span><span class="sub">Harbor Line Construction · sent Jul 29 · both roles</span><span class="age num">132 days · 50% lost</span></div>
+            <div class="bid"><span class="nm">Elm Street Clinic ›</span><span class="amt num">$100,000<small class="c">.00</small></span><span class="sub">Cedar and Stone · sent Aug 26 · estimator</span><span class="age num">104 days · 50% lost</span></div>
+            <div class="bid"><span class="nm">Juniper Plaza Retail ›</span><span class="amt num">$60,000<small class="c">.00</small></span><span class="sub">Summit Row Homes · sent Aug 5 · estimator</span><span class="age num">125 days · 50% lost</span></div>
+            <div class="bid"><span class="nm">Lakeside Senior Living ›</span><span class="amt num">$120,000<small class="c">.00</small></span><span class="sub">Northgate Builders · sent May 20 · account manager</span><span class="age old num">202 days · 95% lost</span></div>
+            <div class="bid"><span class="nm">Orchard Park School Addition ›</span><span class="amt num">$80,000<small class="c">.00</small></span><span class="sub">Cedar and Stone · sent Apr 29 · estimator</span><span class="age old num">223 days · 95% lost</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec">
+          <h4>By the size of the bid, against the company</h4>
+          <div class="key"><span><i></i>Avery, won by dollars</span><span><s></s>The company</span></div>
+          <div class="size"><b>Under $10k</b><div class="track"><i style="width:67%"></i><s style="left:55%"></s></div><span class="r num">67% <span class="up small">+12</span></span>
+            <span class="ln num">3 won for $20k, 2 lost for $10k, 4 with no mark. The company wins 55%.</span></div>
+          <div class="size"><b>$10k to $50k</b><div class="track"><i style="width:40%"></i><s style="left:35%"></s></div><span class="r num">40% <span class="up small">+5</span></span>
+            <span class="ln num">3 won for $80k, 4 lost for $120k, 8 with no mark. The company wins 35%.</span></div>
+          <div class="size"><b>$50k to $500k</b><div class="track"><i style="width:39%"></i><s style="left:30%"></s></div><span class="r num">39% <span class="up small">+9</span></span>
+            <span class="ln num">2 won for $500k, 5 lost for $770k, 7 with no mark. The company wins 30%.</span></div>
+          <div class="size"><b>Over $500k</b><div class="track"><i style="width:0%"></i><s style="left:12%"></s></div><span class="r num">0% <span class="dn small">−12</span></span>
+            <span class="ln num">0 won, 1 lost for $500k, 1 with no mark. A small sample. The company wins 12%.</span></div>
+        </div>
+
+        <div class="sec">
+          <h4>By GC, against the company</h4>
+          <table class="gc num" style="margin-top:.3rem">
+            <thead><tr><th>GC</th><th>Sent</th><th class="hide-s">W</th><th class="hide-s">L</th><th class="hide-s">⏳</th><th>Avery</th><th>Company</th></tr></thead>
+            <tbody>
+              <tr><td>Northgate Builders ›</td><td>12</td><td class="hide-s">4</td><td class="hide-s">3</td><td class="hide-s">5</td><td><b>57%</b></td><td>45%</td></tr>
+              <tr><td>Cedar and Stone ›</td><td>9</td><td class="hide-s">2</td><td class="hide-s">4</td><td class="hide-s">3</td><td><b>33%</b></td><td>38%</td></tr>
+              <tr><td>Harbor Line Construction ›</td><td>7</td><td class="hide-s">1</td><td class="hide-s">3</td><td class="hide-s">3</td><td><b>25%</b></td><td>20%</td></tr>
+              <tr><td>Summit Row Homes ›</td><td>5</td><td class="hide-s">1</td><td class="hide-s">1</td><td class="hide-s">3</td><td><b>50%</b></td><td>41%</td></tr>
+              <tr><td>4 more GCs ▸</td><td>7</td><td class="hide-s">0</td><td class="hide-s">1</td><td class="hide-s">6</td><td><b>0%</b></td><td>30%</td></tr>
+            </tbody>
+          </table>
+          <div class="small muted" style="margin-top:.3rem">Won by count, among marked bids. Under 5 marked bids is a small sample.</div>
+        </div>
+
+        <div class="sec">
+          <h4>Avery's weeks</h4>
+          <div class="small muted">Dollars sent each week, the last 26. Green is won, amber is waiting, red is lost. Press a week to list its bids.</div>
+          <div class="weeks" id="weeks"></div>
+          <div class="axis"><span>Jun 14</span><span>Sep 6</span><span>This week</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>This breakdown has its own address, so it can be kept or sent.</span>
+      <a href="#">Copy the link</a>
+    </div>
+  </div>
+</div>
+<script>
+  // ?theme=dark|light picks the theme for a picture.
+  var q = new URLSearchParams(location.search)
+  document.documentElement.setAttribute('data-theme', q.get('theme') === 'light' ? 'light' : 'dark')
+  function spark(id, vals) {
+    var el = document.getElementById(id), max = Math.max.apply(null, vals)
+    vals.forEach(function (v) { var i = document.createElement('i'); if (!v) i.className = 'z'; i.style.height = (v ? Math.max(2, Math.sqrt(v / max) * 18) : 2) + 'px'; el.appendChild(i) })
+  }
+  spark('spark-a', [1,2,0,3,4,2,5,3,2,1,2,3,0,2,1,4,2,2,3,1,0,2,3,1,2,1])
+  spark('spark-b', [0,1,2,2,5,1,0,0,2,3,1,0,1,2,2,1,0,3,2,1,1,0,2,1,0,1])
+  spark('spark-c', [0,0,1,0,2,1,1,0,3,1,0,2,1,0,0,1,2,1,0,1,1,2,0,1,1,0])
+  // [won, waiting, lost] per week, made up
+  var wk = [[1,0,2],[0,0,3],[2,0,1],[0,1,4],[3,0,2],[0,0,2],[1,1,5],[0,2,1],[0,0,0],[2,1,1],[0,2,2],[1,2,0],[0,3,1],[0,0,0],[1,3,0],[0,4,1],[0,2,0],[2,3,0],[0,3,0],[0,4,0],[0,1,0],[0,5,0],[0,2,0],[0,3,0],[0,4,0],[0,1,0]]
+  var wmax = Math.max.apply(null, wk.map(function (w) { return w[0] + w[1] + w[2] }))
+  var we = document.getElementById('weeks')
+  wk.forEach(function (w) {
+    var d = document.createElement('div'); d.className = 'w'
+    var tot = w[0] + w[1] + w[2]
+    d.style.height = (tot ? Math.max(6, Math.sqrt(tot / wmax) * 74) : 3) + 'px'
+    ;[['g', w[0]], ['a', w[1]], ['r', w[2]]].forEach(function (p) { if (!p[1]) return; var i = document.createElement('i'); i.className = p[0]; i.style.flex = p[1]; d.appendChild(i) })
+    we.appendChild(d)
+  })
+</script>
+</body>
+</html>

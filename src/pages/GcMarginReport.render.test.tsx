@@ -15,7 +15,7 @@ const COMPANY = '11111111-2222-4333-8444-555555555555'
 
 const { auth, io, costs } = vi.hoisted(() => ({
   auth: { role: 'dev' as string },
-  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn(), fetchGcMarginCrew: vi.fn() },
+  io: { fetchGcMarginJobs: vi.fn(), fetchGcChoices: vi.fn(), fetchInKindCostByJob: vi.fn(), fetchGcMarginCrew: vi.fn(), fetchGcMarginBids: vi.fn() },
   costs: { read: undefined as unknown, attempts: [] as number[], readFor: null as null | ((attempt: number) => unknown) },
 }))
 
@@ -25,7 +25,7 @@ vi.mock('../hooks/useAuth', async () => {
   return { useAuth, useOptionalAuth: useAuth }
 })
 vi.mock('../lib/gcMargin/fetchGcMarginJobs', () => ({ fetchGcMarginJobs: io.fetchGcMarginJobs, fetchGcChoices: io.fetchGcChoices, fetchInKindCostByJob: io.fetchInKindCostByJob }))
-vi.mock('../lib/gcMargin/fetchGcMarginCrew', () => ({ fetchGcMarginCrew: io.fetchGcMarginCrew }))
+vi.mock('../lib/gcMargin/fetchGcMarginCrew', () => ({ fetchGcMarginCrew: io.fetchGcMarginCrew, fetchGcMarginBids: io.fetchGcMarginBids }))
 vi.mock('../hooks/useSiteCosts', () => ({
   useSiteCosts: (ids: string[], enabled: boolean, attempt = 0) => {
     if (!enabled || !ids.length) return undefined
@@ -97,6 +97,7 @@ beforeEach(() => {
   io.fetchInKindCostByJob.mockReset().mockResolvedValue(new Map())
   // An account that does not read pay, unless a test says otherwise: no wage is counted.
   io.fetchGcMarginCrew.mockReset().mockResolvedValue({ payAccess: false })
+  io.fetchGcMarginBids.mockReset().mockResolvedValue({ payAccess: false })
   io.fetchGcChoices.mockReset().mockResolvedValue([{ id: COMPANY, name: 'Made-up Builders' }, { id: '99999999-2222-4333-8444-555555555555', name: 'Made-up Homes' }])
 })
 
@@ -110,7 +111,7 @@ describe('a GC’s margin report', () => {
     expect(screen.getByTestId('gmr-lead').textContent).toBe('Our margin on this GC’s work is 24.0%, or 20.0% if the unpaid money is counted in full. Both meet the 20% we aim for.'.replace('’', "'"))
     const summary = within(screen.getByTestId('gmr-summary'))
     expect(summary.getByText('2 jobs with nothing paid')).toBeTruthy()
-    expect(summary.getByText(/The cost of bidding their work is not on this page yet/)).toBeTruthy()
+    expect(summary.getByText(/Your account does not read pay, so the cost of bidding their work is not on this page/)).toBeTruthy()
     const ledger = within(screen.getByTestId('gmr-ledger'))
     expect(ledger.getByText('This company is the customer, 3 jobs')).toBeTruthy()
     expect(ledger.getByText('This company is the GC only, 2 jobs')).toBeTruthy()
@@ -183,6 +184,42 @@ describe('a GC’s margin report', () => {
     expect(within(screen.getByTestId('gmr-ledger')).queryByText('Open bill')).toBeNull()
     expect(within(screen.getByTestId('gmr-job-j4')).getByText('Bill open since Sep 14, 2026')).toBeTruthy()
     expect(screen.queryByTestId('gmr-crew-left-out')).toBeNull()
+  })
+
+  it('takes the cost of bidding off both margins, the stretch marked as an estimate beside the measured wages', async () => {
+    const bid = (id: string, over: Record<string, unknown> = {}) => ({ id, project_name: 'Made-up bid', outcome: null, bid_date_sent: '2026-05-01', created_at: '2026-04-20T15:00:00Z', trade: 'Plumbing', ...over })
+    const crew = (hours: number, wages: number) => ({ hours, wages, hoursAtTodaysWage: 0, hoursNoPay: 0 })
+    io.fetchGcMarginBids.mockResolvedValue({
+      payAccess: true,
+      // Four bids count, one with hours: 10 hours and 250 of wages, stretched to 1,000. The fifth was sent before April.
+      bids: [bid('b1', { outcome: 'won' }), bid('b2', { outcome: 'lost' }), bid('b3'), bid('b4', { trade: 'Electrical' }), bid('b5', { bid_date_sent: '2026-02-01' })],
+      byBid: new Map([['b1', crew(10, 250)], ['b5', crew(40, 1000)]]),
+    })
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    // 30,000 less 6,000 less the 1,000 estimate is 23.0%, and less 10,000 it is 19.0%.
+    expect(screen.getByTestId('gmr-at-cost').textContent).toBe('23.0%')
+    expect(screen.getByTestId('gmr-in-full').textContent).toBe('19.0%')
+    expect(screen.getByTestId('gmr-bidding-row').textContent).toContain('Bidding all 4 of their bids, an estimate')
+    expect(screen.getByTestId('gmr-summary').textContent).toContain('The app holds time on 1 of the 4 bids.')
+    expect(screen.queryByTestId('gmr-bidding-not-read')).toBeNull()
+  })
+
+  it('says so when the company has no bid from that day on', async () => {
+    io.fetchGcMarginBids.mockResolvedValue({ payAccess: true, bids: [], byBid: new Map() })
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-summary')).toBeTruthy())
+    expect(screen.getByTestId('gmr-no-bids')).toBeTruthy()
+    expect(screen.queryByTestId('gmr-bidding-row')).toBeNull()
+    expect(screen.getByTestId('gmr-at-cost').textContent).toBe('24.0%')
+  })
+
+  it('draws no margin when the cost of bidding does not read', async () => {
+    io.fetchGcMarginBids.mockRejectedValue(new Error('the bids read did not finish'))
+    open()
+    await waitFor(() => expect(screen.getByTestId('gmr-costs-failed')).toBeTruthy())
+    expect(screen.getByTestId('gmr-costs-failed').textContent).toContain('the bids read did not finish')
+    expect(screen.queryByTestId('gmr-summary')).toBeNull()
   })
 
   it('counts no wage for an account that does not read pay, and says why', async () => {

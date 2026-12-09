@@ -16,6 +16,11 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     }
   })
 
+  it('the robot’s fixtures that wait open the bid on Counts, where the check is', () => {
+    expect(needsYouDoor({ key: 'robot-fixtures-wait' }, { ...base, robotFixturesWaitBidId: 'b-9001' }, 'dashboard')).toEqual({ kind: 'href', href: '/bids?tab=counts&bidId=b-9001' })
+    expect(needsYouDoor({ key: 'robot-fixtures-wait' }, base, 'quickfill')).toEqual({ kind: 'href', href: '/bids?tab=bid-board' })
+  })
+
   it('the six windows open in place on both hosts', () => {
     for (const key of ['ar-deposits', 'tally-team', 'lien-unconditional', 'lien-waivers-to-sign', 'todays-sends', 'statement-round'] as const) {
       expect(needsYouDoor({ key }, base, 'dashboard')).toEqual({ kind: 'window', window: key })

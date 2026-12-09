@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MemberBid, MemberJob, Members } from './overview'
 import type { PieceRow } from './pieces'
+import { gcDeskChangeOrderLines } from '../changeOrders/gcDeskChangeOrders'
 import {
   buildSiteChangeOrders,
   changeOrderCountCard,
@@ -10,6 +11,7 @@ import {
   changeOrdersLookWords,
   pieceChangeOrderTags,
   signedMoneyWords,
+  siteGcDeskLines,
   siteSumLines,
   type SiteChangeOrderRow,
 } from './siteChangeOrders'
@@ -236,5 +238,34 @@ describe('signedMoneyWords', () => {
   it('leads an amount with its sign', () => {
     expect(signedMoneyWords(465000, money)).toBe('+$4,650')
     expect(signedMoneyWords(-139000, money)).toBe('−$1,390')
+  })
+})
+
+describe('the GC desk’s change orders on a site (PR 6)', () => {
+  const gcLines = gcDeskChangeOrderLines({
+    projects: [
+      { id: 'p-b', billing_job_id: 'job-b' },
+      { id: 'p-x', billing_job_id: 'job-not-on-site' },
+    ],
+    rows: [
+      { id: 'g1', project_id: 'p-b', number: 2, description: 'Owner adds a dog wash station', status: 'sent', sent_on: '2026-12-05', answered_on: null, days: 6, price: 18400 },
+      { id: 'g2', project_id: 'p-x', number: 1, description: 'Elsewhere', status: 'draft', sent_on: null, answered_on: null, days: 0, price: 100 },
+    ],
+    money: true,
+    now: NOW,
+  })
+
+  it('leads each line with its job, as the site’s own rows do, and leaves out a job that is not shown', () => {
+    const got = siteGcDeskLines({ members: MEMBERS, lines: gcLines, jobLabel: (j) => `JP-${j.id.slice(-1)}` })
+    expect(got.lines.map((l) => l.key)).toEqual(['gc:g1'])
+    expect([...got.leads]).toEqual([['gc:g1', 'JP-b Bldg B']])
+  })
+
+  it('counts them apart in the card’s words and with the rest on the strip, and never in what needs a person', () => {
+    expect(changeOrdersCardMeta(build().counts, 2)).toBe('5 on this site · 2 on the GC desk')
+    expect(changeOrdersCardMeta(build([]).counts, 1)).toBe('1 on the GC desk')
+    expect(changeOrdersCardMeta(build([]).counts)).toBe('0 on this site')
+    expect(changeOrdersLookWords(build().counts, 2)).toEqual({ n: 7, count: '7', need: '2 need you' })
+    expect(changeOrdersLookWords(build([]).counts, 1)).toEqual({ n: 1, count: '1', need: null })
   })
 })

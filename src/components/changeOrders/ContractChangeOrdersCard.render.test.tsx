@@ -149,4 +149,18 @@ describe('ContractChangeOrdersCard', () => {
     fireEvent.click(busy)
     expect(onPress).not.toHaveBeenCalled()
   })
+
+  it('names the job on the press in the status window, where there is room, and keeps the row’s press short', () => {
+    const signed = row({ id: 's', estimate_number: 340, status: 'customer_accepted', total_cents: 50000, acceptor_consented_at: '2026-12-03T15:00:00Z' })
+    const onPress = vi.fn()
+    const list = contractChangeOrders({ bid: { agreed_value: 184500 }, rows: [signed], jobWords: 'JP2231', now: NOW })
+    renderWithProviders(<ContractChangeOrdersCard title="Change orders on this bid" list={list} onPress={onPress} onOpen={vi.fn()} />)
+    const rowEl = screen.getByTestId('co-row-s')
+    expect(within(rowEl).getByRole('button', { name: 'Put on job' })).toBeTruthy()
+    expect(rowEl.textContent).toContain('not on JP2231 yet')
+    fireEvent.click(within(rowEl).getByRole('button', { name: /Status of change order 1/ }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Put on job JP2231' }))
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(onPress.mock.calls[0]?.[1]).toMatchObject({ kind: 'put_on_job' })
+  })
 })
