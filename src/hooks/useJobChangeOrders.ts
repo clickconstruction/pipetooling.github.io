@@ -47,7 +47,7 @@ export function useJobChangeOrders(input: { jobId: string | null; bidId: string 
     loadJobChangeOrders({ id: jobId, bidId })
       .then(async (rows) => {
         // Only this job's own rows have lines here. The rows and their bills land in one draw, so no row jumps groups.
-        const billing = await loadChangeOrderBilling(changeOrderIdsOnJob(rows.filter((r) => r.job_ledger_id === jobId)))
+        const billing = await loadChangeOrderBilling(changeOrderIdsOnJob(rows, jobId))
         if (live) setRead({ jobId, bidId, rows, billing, failure: null })
       })
       .catch((e: unknown) => {
