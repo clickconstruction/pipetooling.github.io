@@ -109,7 +109,7 @@ describe('Shared from this job', () => {
   })
 
   it('a row says how many photos, how often it was opened, and offers the off press only while it opens', () => {
-    expect(linkLine(row(), NOW)).toEqual({ id: 'l1', state: 'live', photos: 2, opened: 'Not opened yet', stateWords: '', canCut: true })
+    expect(linkLine(row(), NOW)).toEqual({ id: 'l1', state: 'live', photos: 2, madeDay: 'Dec 8', opened: 'Not opened yet', stateWords: '', canCut: true })
     expect(linkLine(row({ opens: 1 }), NOW).opened).toBe('Opened 1 time')
     expect(linkLine(row({ opens: 3, cut_at: '2026-12-08T17:30:00Z' }), NOW)).toMatchObject({ opened: 'Opened 3 times', stateWords: 'Turned off', canCut: false })
     expect(linkLine(row({ ends_at: '2026-12-01T00:00:00Z' }), NOW)).toMatchObject({ stateWords: 'Ended', canCut: false })

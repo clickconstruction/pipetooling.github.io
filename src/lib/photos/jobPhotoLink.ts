@@ -15,6 +15,7 @@
 import { countedLabel, pluralNoun } from '../batchWords'
 import { JOB_PHOTO_SHARE_MAX, type ShareWay } from './jobPhotoShare'
 import { photoSharePath } from './photoSharePage'
+import { photoDayWords } from './jobPhotos'
 
 /** The random bytes behind one link. Sixteen bytes read as 22 letters, more than anyone could guess. */
 export const JOB_PHOTO_LINK_BYTES = 16
@@ -133,6 +134,8 @@ export type JobPhotoLinkLine = {
   state: JobPhotoLinkState
   /** How many photos the link opens. */
   photos: number
+  /** The day it was made, in the company's calendar: *Dec 8*. */
+  madeDay: string
   /** *Opened 3 times*, or *Not opened yet*. */
   opened: string
   /** *Turned off*, *Ended*, or nothing while it opens. */
@@ -147,6 +150,7 @@ export function linkLine(row: JobPhotoLinkRow, now: Date): JobPhotoLinkLine {
     id: row.id,
     state,
     photos: row.photo_ids.length,
+    madeDay: photoDayWords(row.made_at),
     opened: row.opens > 0 ? `Opened ${row.opens} ${row.opens === 1 ? 'time' : 'times'}` : 'Not opened yet',
     stateWords: state === 'cut' ? 'Turned off' : state === 'ended' ? 'Ended' : '',
     canCut: state === 'live',
@@ -162,10 +166,11 @@ export function linkLines(rows: ReadonlyArray<JobPhotoLinkRow>, now: Date): JobP
 
 export const JOB_PHOTO_LINK_WORDS = {
   listTitle: 'Shared from this job',
-  /** Empty is the usual state here, so it names the press that fills it. */
-  listEmpty: 'Nothing waiting on a link. Add photos, then press Make a link.',
   cut: 'Turn the link off',
   cutConfirmTitle: 'Turn this link off?',
+  cutConfirmLabel: 'Turn the link off',
+  notCut: 'The link was not turned off.',
+  notRead: 'The links did not read.',
   cutConfirmBody: 'Anyone who has the link sees a page that says it was turned off. A link turned off stays off.',
   /** Under a link just made. The table keeps its hash, so nobody can read the link back later. */
   shownOnce: 'This link is shown once. Share it or copy it now.',
