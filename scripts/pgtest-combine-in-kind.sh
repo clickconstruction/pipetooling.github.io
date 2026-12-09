@@ -5,8 +5,8 @@
 #   npm run test:pg:combine-in-kind
 #
 # The same bed as scripts/pgtest-primary-money-desks.sh: the Supabase Postgres image migrated through pgtest_migrate
-# (every file in supabase/migrations in order, or in CI the leg's migrated copy), then the migration a second time,
-# which must change nothing and must pass its own guard on the body it has already written. The scenario, inside one
+# (every file in supabase/migrations in order, or in CI the leg's migrated copy), then the newest file that
+# restates the combine a second time, which must change nothing and must pass its own guard. The scenario, inside one
 # transaction that rolls back, with a made-up landlord who pays in kind: five combines as the dev, one for each thing
 # that can become of the source job's deal (carried to a kept job of the same customer on no deal; left when the kept
 # job has a deal of its own or is another customer's; the same deal; none), the lines that count on the source as
@@ -22,9 +22,11 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55962}"
 NAME="pgtest-combine-in-kind"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-# The migration, applied a second time below.
+# The newest file that restates the combine, applied a second time below. This bed's own migration is no longer it
+# (20261208214500 restated the combine with the in-kind block whole), and its guard refuses a newer body, so it is
+# not applied twice here: the scenario plays the in-kind block on the body prod has.
 PRESSES=(
-  supabase/migrations/*_combine_carries_in_kind.sql
+  "$(grep -l 'CREATE OR REPLACE FUNCTION public.migrate_job_ledger_costs_and_delete' supabase/migrations/*.sql | sort | tail -1)"
 )
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }

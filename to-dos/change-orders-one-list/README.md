@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: the *For* column on the Estimates list, the piece PR 3 left, then PR 8 (Billed). PRs 4 to 7 and 9 are being built beside it in two more lanes. The live walk of PRs 1, 2 and 3 on a ZZ Test bid is owed.
+next: PR 8 (Billed), whose migration waits for PR 7's. The *For* column on the Estimates list, the piece PR 3 left, is built (v2.9558). PRs 4 to 7 and 9 are being built beside it in two more lanes. The live walk of PRs 1, 2 and 3 on a ZZ Test bid is owed.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -39,12 +39,12 @@ Designed and decided on 2026-12-08. The owner read the proposal and the mock-up 
 
 **PR 3 is built (v2.9550), but for one piece.** A signed change order whose bid has exactly one job offers **Put on job JP…**: one press and one confirm, which says the lines that join the job and what its price moves by, put it on that job with no search. The press is on the row in Bids → Change Order and on the page's strip. A change order with no bid offers **Put it on a bid** on its strip, a search by the bid's name or number. What it leaves, said in `docs/recent-features/v2.9550.md`:
 
-- **The *For* column on the Estimates list is not built.** It is the third piece of row 3 and comes as its own small PR.
+- **The *For* column on the Estimates list came after, as v2.9558.** A change order's row names its bid and its job as doors, and one on neither reads *not on a bid yet*. A plain estimate's cell is empty, and so is a bid's signed proposal's.
 - **A sent or a declined change order cannot take a bid.** The database lets a person change a draft and a signed estimate alone. Of the seven rows with no bid, the one that is sent waits for its signature. Call 6's pick was a press by hand, so no server function was written for it.
 - A bid with no job or with several gets no picked job. The press opens the window where a person picks.
 - Looked at in headless Chrome over made-up rows. Neither press was pressed on the live site. Step 3 of *How to verify* is owed.
 
-The next act is the *For* column, then PR 8 once PR 7 is in.
+The next act is PR 8 once PR 7 is in.
 
 ## The ask
 
@@ -125,6 +125,11 @@ The owner took all eight picks on 2026-12-08, in the words *Take all eight*. Eac
 7. **The Bids form: keep it long, or make it a starter?** *Pick: keep it.* It gained cost lines, days and terms two releases ago (v2.9502, v2.9503). Cost: none. A later card can ask whether the draft should be kept on the database from the first keystroke.
 8. **A punch-list card?** *Pick: yes, one card with this proposal and the mock-up, one docs PR.* This card is it.
 
+Two more calls came up while the train was built. The owner answered both on 2026-12-08 at 21:40 UTC, in the words *Picks stand*.
+
+- **J1. Who sees the amounts on a job's change orders?** *Pick: everyone who opens the job's Bill tab, as built in v2.9551.* The Bill tab already shows them the job total and every line. The `canSeeSiteCosts` gate of call 5 stays the Development page's.
+- **K1. May a job hold more than one change order?** *Pick: yes. Lift the one-per-job rule for change orders alone.* **Built, v2.9561:** a job still holds one estimate, a combine of two jobs carries the change orders, and it owes a migration push after PR 8's. What it leaves is in `docs/recent-features/v2.9561.md`.
+
 ## The Google Doc copy stays
 
 Asked by the owner on 2026-12-08, after the picks:
@@ -165,10 +170,10 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 |---|---|---|
 | 1 | **Built, v2.9544.** The kernel `contractChangeOrders` and its read, with tests. **Bids → Change Order** draws the list above the form, and the form's **Copy** and **Copy & open Google Doc** stay as they are | nothing |
 | 2 | **Built, v2.9546.** **The estimate page:** the *This contract* strip, the doors, the sibling chips, the live sum, **Copy & open Google Doc** on the page and on each row, and the **Final copy** link | nothing |
-| 3 | **Built, v2.9550, but for the column.** **Tie the ends:** **Put on job** with the bid's job picked and **Put it on a bid**. The Estimates list's *For* column follows as its own small PR | nothing |
+| 3 | **Built, v2.9550 and v2.9558.** **Tie the ends:** **Put on job** with the bid's job picked and **Put it on a bid**, and the Estimates list's *For* column in its own small PR | nothing |
 | 4 | **Built, v2.9551.** **The job window:** on the Bill tab, the money line above Specific Work and the card *Change orders on this job* under it. A job's rows are read three ways until PR 7. What it leaves is in `docs/recent-features/v2.9551.md` | nothing |
 | 5 | **Built, v2.9549.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
-| 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line follows PR 4. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
+| 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line is PR 6b, built, v2.9569. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
 | 8 | **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N* and the bill names the change order | a migration push that restates one function, then one types PR |
 | 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |

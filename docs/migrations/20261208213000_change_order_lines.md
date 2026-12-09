@@ -18,7 +18,7 @@ A Specific Work line remembers the change order it came from ([v2.9555](../recen
 - **`create_job_from_estimate` is left as it was.** A change order made into a job of its own has lines with no source.
 - **A save of the job's form keeps the source.** The form upserts the columns it holds and names no other, as it keeps `trip_id`.
 - **A later file that restates `apply_estimate_to_job` must start from this one**, or the lines forget again. The bed below would catch it only if it names this file, so it names the newest file called `*_change_order_lines.sql`.
-- **A job takes one estimate or change order today.** `estimates_job_ledger_id_unique` refuses a second, and the bed's first run met it: its second change order goes on a job of its own. This file leaves that rule as it is. Whether a job should take several change orders is card #491's call, not this column's.
+- **A job takes one estimate or change order today.** `estimates_job_ledger_id_unique` refuses a second, and the bed's first run met it: its second change order goes on a job of its own. This file leaves that rule as it is. Whether a job should take several change orders was card #491's call, not this column's: the owner said yes on 2026-12-08, and [`20261208214500_change_orders_many_on_a_job`](20261208214500_change_orders_many_on_a_job.md) lifts the rule for change orders alone.
 - No policy changes. The column is read and written under the row policies `jobs_ledger_fixtures` already has.
 
 ## Safety
