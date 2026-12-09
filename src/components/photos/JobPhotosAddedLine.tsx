@@ -6,6 +6,7 @@
 import { useState, type CSSProperties } from 'react'
 import * as S from '../jobMode/sheetStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import type { JobPhotoShareIo } from '../../lib/photos/jobPhotoShareIo'
 import { JOB_PHOTO_SHARE_WORDS, addedLineHead, shareHeldWords, sharePress, shareSet, shareText, shareWayWords, sharedDoneWords, type AddedShot, type ShareWay } from '../../lib/photos/jobPhotoShare'
@@ -21,6 +22,8 @@ const small: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--t
 const held: CSSProperties = { ...small, color: 'var(--text-amber-800)' }
 const row: CSSProperties = { display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }
 const dead: CSSProperties = { ...S.hereBtn, background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' }
+/** The second press, a fingertip tall: the shared quiet link alone drew 34 px at a phone's width (finding 1061). */
+const quiet: CSSProperties = { ...S.quietLink, minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT }
 
 export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -75,7 +78,7 @@ export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClo
             {press.label}
           </button>
         ) : null}
-        <button type="button" style={S.quietLink} onClick={onClose}>
+        <button type="button" style={quiet} onClick={onClose}>
           {done ? 'Close' : JOB_PHOTO_SHARE_WORDS.notNow}
         </button>
       </div>
