@@ -77,6 +77,29 @@ describe('a person’s breakdown', () => {
     expect(small.textContent).toContain('No sent bid of this size. The company has none marked.')
     expect(small.querySelector('[data-breakdown-company-mark]')).toBeNull()
 
+    // By GC, against the company: one GC here. Avery won one of her two marked, and the company three of five.
+    const gcs = within(win.getByTestId('person-breakdown-gcs'))
+    expect(gcs.getByRole('heading', { name: 'By GC, against the company' })).toBeTruthy()
+    expect(gcs.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['GC', 'Sent', 'W', 'L', '⏳', 'Avery', 'Company'])
+    const gcRow = document.querySelector('[data-breakdown-gc="c:c-1"]') as HTMLElement
+    expect(within(gcRow).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Northgate Builders›', '3', '1', '1', '1', '50% *', '60%'])
+    expect(document.querySelector('[data-breakdown-gc-rest]')).toBeNull()
+    // A GC lists her bids with it, over the window. Escape closes the list and leaves the window.
+    fireEvent.click(within(gcRow).getByRole('button', { name: 'Northgate Builders' }))
+    const list = within(screen.getByRole('dialog', { name: 'Sent bids' }))
+    expect(list.getByText('Avery · Northgate Builders')).toBeTruthy()
+    expect(list.getByText('Maple Court Apartments')).toBeTruthy()
+    expect(list.queryByText('Juniper Plaza Retail')).toBeNull()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Sent bids' })).toBeNull()
+    expect(screen.getByTestId('person-breakdown')).toBeTruthy()
+    // A bid opened from the list closes the list and leaves the window too.
+    fireEvent.click(within(gcRow).getByRole('button', { name: 'Northgate Builders' }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Sent bids' })).getByText('Elm Street Clinic'))
+    expect(openBid).toHaveBeenLastCalledWith(BIDS[1])
+    expect(screen.queryByRole('dialog', { name: 'Sent bids' })).toBeNull()
+    expect(screen.getByTestId('person-breakdown')).toBeTruthy()
+
     // Avery holds both roles, so the picks are drawn.
     expect(win.getByRole('button', { name: 'Both roles, each bid once' }).getAttribute('aria-pressed')).toBe('true')
     expect(win.getByRole('button', { name: 'Account manager · 1' })).toBeTruthy()
