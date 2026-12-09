@@ -9,6 +9,10 @@
  *
  * A job's change orders are found three ways until the typed job column lands: the row's own job, the bid the
  * job came from, and the job the field's write-up named. Pure. The rows come from `fetchDevelopmentPage.ts`.
+ *
+ * Since a line on a job remembers its change order (PR 8), a row on a job also says where its money stands. One
+ * whose lines are on no bill, or on a draft nobody sent, needs a person and carries **Bill it** or the door to
+ * its bill. The site's amber line then reads *Signed, not billed yet* and takes both kinds.
  */
 import { pluralNoun } from '../batchWords'
 import {
@@ -20,6 +24,8 @@ import {
   type ContractChangeOrders,
   type ContractSumLine,
 } from '../changeOrders/contractChangeOrders'
+import type { ChangeOrderBilling } from '../changeOrders/changeOrderBilling'
+import { gcDeskCountWords, type GcDeskChangeOrderLine } from '../changeOrders/gcDeskChangeOrders'
 import { COUNT_CARD_CAP, type CountCard, type CountRow } from './countCards'
 import type { MemberBid, MemberJob, Members } from './overview'
 import type { PieceRow } from './pieces'
@@ -50,6 +56,11 @@ export type SiteChangeOrderCounts = {
   /** Signed by the customer and not on a job yet. */
   notOnJob: number
   notOnJobCents: number
+  /** On a job with a line on no bill, or on a bill nobody sent. The amount is the whole change order's. */
+  notBilled: number
+  notBilledCents: number
+  /** Of those, the ones with some lines on a bill already: the sum line then says *not all billed*. */
+  partBilled: number
   /** Sent, with no answer yet. */
   waiting: number
   waitingCents: number
@@ -75,7 +86,7 @@ function shortName(name: string | null | undefined): string {
 }
 
 /** Within a group the money that waits leads: signed before drafts. After that, the oldest first. */
-const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, declined: 1, replaced: 2 }
+const STATE_RANK: Record<ChangeOrderState, number> = { signed: 0, device: 1, draft: 1, sent: 0, on_job: 0, billed: 0, declined: 1, replaced: 2 }
 
 function byWaiting(a: ContractChangeOrderLine, b: ContractChangeOrderLine): number {
   const rank = STATE_RANK[a.state] - STATE_RANK[b.state]
@@ -84,6 +95,11 @@ function byWaiting(a: ContractChangeOrderLine, b: ContractChangeOrderLine): numb
   const bt = b.row?.created_at ?? ''
   if (at !== bt) return at < bt ? -1 : 1
   return (a.row?.estimate_number ?? 0) - (b.row?.estimate_number ?? 0)
+}
+
+/** On a job and not billed yet: a line on no bill, or every line on a bill nobody sent. */
+function owesBill(billing: ChangeOrderBilling | null | undefined): boolean {
+  return !!billing && (billing.kind === 'open' || billing.kind === 'part' || billing.kind === 'draft')
 }
 
 const GROUP_ORDER: ChangeOrderGroup[] = ['you', 'customer', 'done']
@@ -96,6 +112,13 @@ export function buildSiteChangeOrders(input: {
   jobLabel: (job: MemberJob) => string
   /** No row carries a press: the Development window reads and never writes. */
   readOnly?: boolean
+  /**
+   * Where each change order's money stands, by its id (`changeOrderBilling.ts`). Leave it out, or pass null, while
+   * the lines were not read: a row on a job then says nothing about a bill.
+   */
+  billing?: Readonly<Record<string, ChangeOrderBilling>> | null
+  /** False for a reader the Job window is closed to: a row keeps its words and loses **Bill it** and the bill's door. */
+  canBill?: boolean
   now?: Date
 }): SiteChangeOrders {
   const bidsById = new Map(input.members.bids.map((b) => [b.id, b]))
@@ -135,9 +158,11 @@ export function buildSiteChangeOrders(input: {
 
   const lines: ContractChangeOrderLine[] = []
   for (const contract of contracts.values()) {
-    for (const line of contractChangeOrders({ bid: contract.bid ?? {}, rows: contract.rows, ...(input.now ? { now: input.now } : {}) }).lines) {
+    for (const line of contractChangeOrders({ bid: contract.bid ?? {}, rows: contract.rows, ...(input.billing ? { billing: input.billing } : {}), ...(input.now ? { now: input.now } : {}) }).lines) {
       // Write it again fills the form on Bids, so that press stays on the bid. Here the row's name opens the change order.
-      lines.push(input.readOnly || line.press?.kind === 'write_again' ? { ...line, press: null } : line)
+      const kind = line.press?.kind
+      const noBill = input.canBill === false && (kind === 'bill_it' || kind === 'open_bill')
+      lines.push(input.readOnly || kind === 'write_again' || noBill ? { ...line, press: null } : line)
     }
   }
   lines.sort(byWaiting)
@@ -145,14 +170,18 @@ export function buildSiteChangeOrders(input: {
   const cents = (ls: ContractChangeOrderLine[]) => ls.reduce((sum, l) => sum + (l.netCents ?? 0), 0)
   const inState = (...states: ChangeOrderState[]) => lines.filter((l) => states.includes(l.state))
   const notOnJob = inState('signed')
-  const signed = inState('signed', 'on_job')
+  const signed = inState('signed', 'on_job', 'billed')
   const waiting = inState('sent')
+  const notBilled = lines.filter((l) => owesBill(l.billing))
   const counts: SiteChangeOrderCounts = {
     total: lines.length,
     needsYou: lines.filter((l) => l.group === 'you').length,
     drafts: inState('draft').length,
     notOnJob: notOnJob.length,
     notOnJobCents: cents(notOnJob),
+    notBilled: notBilled.length,
+    notBilledCents: cents(notBilled),
+    partBilled: notBilled.filter((l) => l.billing?.kind === 'part').length,
     waiting: waiting.length,
     waitingCents: cents(waiting),
     signed: signed.length,
@@ -178,12 +207,21 @@ export function buildSiteChangeOrders(input: {
 export type SiteSumLine = ContractSumLine & { warn?: boolean }
 
 /**
- * The site's sum, one fact a line. The amber line is the work the customer signed that is not on a job yet.
- * It becomes *signed and not billed yet* once a job's line remembers its change order (PR 8 of the train).
+ * The site's sum, one fact a line. The amber line is the one to watch: the work the customer signed that no bill
+ * sent to the customer carries yet (the second pass, point 8). It takes the signed ones not on a job and the ones
+ * on a job whose lines are on no bill or on a draft nobody sent. It counts a change order's whole amount, since
+ * a line's own amount is not read, and says *not all billed* when one has lines on a bill already.
+ *
+ * While no line on a job says it is not billed, the line keeps its narrower name, *Signed, not on the job yet*:
+ * a change order put on its job before a line remembered it is unknown, and the sum claims nothing about it.
  */
 export function siteSumLines(counts: SiteChangeOrderCounts): SiteSumLine[] {
   const lines: SiteSumLine[] = [{ label: `Signed on this site (${counts.signed})`, cents: counts.signedCents, signed: true }]
-  if (counts.notOnJob > 0) lines.push({ label: `Signed, not on the job yet (${counts.notOnJob})`, cents: counts.notOnJobCents, signed: true, warn: true })
+  if (counts.notBilled > 0) {
+    lines.push({ label: `Signed, ${counts.partBilled > 0 ? 'not all billed yet' : 'not billed yet'} (${counts.notOnJob + counts.notBilled})`, cents: counts.notOnJobCents + counts.notBilledCents, signed: true, warn: true })
+  } else if (counts.notOnJob > 0) {
+    lines.push({ label: `Signed, not on the job yet (${counts.notOnJob})`, cents: counts.notOnJobCents, signed: true, warn: true })
+  }
   if (counts.waiting > 0) lines.push({ label: `Waiting on the customer (${counts.waiting})`, cents: counts.waitingCents, signed: true, quiet: true })
   return lines
 }
@@ -191,13 +229,35 @@ export function siteSumLines(counts: SiteChangeOrderCounts): SiteSumLine[] {
 const needWords = (n: number): string => `${n} ${n === 1 ? 'needs' : 'need'} you`
 
 /** What the look says of itself on the strip and on its folded card: the count, and in amber what needs a person. */
-export function changeOrdersLookWords(counts: SiteChangeOrderCounts): { n: number; count: string; need: string | null } {
-  return { n: counts.total, count: String(counts.total), need: counts.needsYou > 0 ? needWords(counts.needsYou) : null }
+export function changeOrdersLookWords(counts: SiteChangeOrderCounts, gcDesk = 0): { n: number; count: string; need: string | null } {
+  return { n: counts.total + gcDesk, count: String(counts.total + gcDesk), need: counts.needsYou > 0 ? needWords(counts.needsYou) : null }
 }
 
-/** What the card says beside its name: *7 on this site*. */
-export function changeOrdersCardMeta(counts: SiteChangeOrderCounts): string {
-  return `${counts.total} on this site`
+/** What the card says beside its name: *7 on this site*, and *2 on the GC desk* where the GC desk has some (PR 6). */
+export function changeOrdersCardMeta(counts: SiteChangeOrderCounts, gcDesk = 0): string {
+  const desk = gcDeskCountWords(gcDesk)
+  if (counts.total === 0 && desk) return desk
+  return [`${counts.total} on this site`, desk].filter(Boolean).join(' · ')
+}
+
+/**
+ * The job that leads each of the GC desk's lines on a site (punch list #491, PR 6), by the line's key: the same tag
+ * the site's own rows lead with. A line whose job is not shown on the site is left out, with its lead.
+ */
+export function siteGcDeskLines(input: {
+  members: Members
+  lines: ReadonlyArray<GcDeskChangeOrderLine>
+  jobLabel: (job: MemberJob) => string
+}): { lines: GcDeskChangeOrderLine[]; leads: ReadonlyMap<string, string> } {
+  const jobs = new Map(input.members.jobs.map((j) => [j.id, j]))
+  const leads = new Map<string, string>()
+  const lines = input.lines.filter((line) => {
+    const job = jobs.get(line.jobId)
+    if (!job) return false
+    leads.set(line.key, `${input.jobLabel(job)} ${shortName(job.job_name)}`.trim())
+    return true
+  })
+  return { lines, leads }
 }
 
 /** The small tag on a piece: *2 CO · 1 needs you*. It jumps to the card. */
@@ -228,7 +288,7 @@ export function changeOrderTileWords(counts: SiteChangeOrderCounts): { cap: stri
   if (counts.needsYou === 0 && counts.waiting === 0) return null
   const withCustomer = counts.waiting > 0 ? `${counts.waiting} with the customer` : null
   if (counts.needsYou === 0) return { cap: 'Change orders', value: `${counts.waiting} waiting`, sub: 'on the customer' }
-  const sub = [counts.notOnJob > 0 ? `${counts.notOnJob} signed, not on the job` : null, counts.drafts > 0 ? `${counts.drafts} ${pluralNoun('draft', counts.drafts)}` : null, withCustomer].filter((p): p is string => !!p).join(' · ')
+  const sub = [counts.notOnJob > 0 ? `${counts.notOnJob} signed, not on the job` : null, counts.notBilled > 0 ? `${counts.notBilled} not billed` : null, counts.drafts > 0 ? `${counts.drafts} ${pluralNoun('draft', counts.drafts)}` : null, withCustomer].filter((p): p is string => !!p).join(' · ')
   return { cap: 'Change orders', value: needWords(counts.needsYou), sub, tone: 'amber' }
 }
 
@@ -271,7 +331,7 @@ export function changeOrderCountCard(site: SiteChangeOrders, money: ((n: number)
     more,
     folded: counts.done > 0 ? `${counts.done} done` : null,
     foot: { door: 'changeOrders', label: 'Go to Change orders ›', note: null },
-    empty: open === 0 ? { lead: 'Nothing waiting on a change order.', rest: 'A draft, a signed one not on its job and one out with the customer show here.' } : null,
+    empty: open === 0 ? { lead: 'Nothing waiting on a change order.', rest: 'A draft, a signed one not on its job, one not billed and one out with the customer show here.' } : null,
   }
 }
 
@@ -290,7 +350,7 @@ export function changeOrderHistoryLines(site: SiteChangeOrders, money: ((n: numb
     const base = { kind: 'change_order' as const, about: place.about, detail, waitingDays: null }
     if (row.created_at) out.push({ ...base, id: `co-written:${row.id}`, at: row.created_at, verb: 'Change order written', by: (row.created_by_name ?? '').trim() || null })
     if (row.sent_at) out.push({ ...base, id: `co-sent:${row.id}`, at: row.sent_at, verb: 'Change order sent', by: null })
-    if (row.acceptor_consented_at && (line.state === 'signed' || line.state === 'on_job')) {
+    if (row.acceptor_consented_at && (line.state === 'signed' || line.state === 'on_job' || line.state === 'billed')) {
       out.push({ ...base, id: `co-signed:${row.id}`, at: row.acceptor_consented_at, verb: 'Change order signed', by: (row.acceptor_printed_name ?? '').trim() || null })
     }
   }

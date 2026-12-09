@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { MemberBid, MemberJob, Members } from './overview'
 import type { PieceRow } from './pieces'
+import { gcDeskChangeOrderLines } from '../changeOrders/gcDeskChangeOrders'
+import type { ChangeOrderBilling } from '../changeOrders/changeOrderBilling'
 import {
   buildSiteChangeOrders,
   changeOrderCountCard,
@@ -10,6 +12,7 @@ import {
   changeOrdersLookWords,
   pieceChangeOrderTags,
   signedMoneyWords,
+  siteGcDeskLines,
   siteSumLines,
   type SiteChangeOrderRow,
 } from './siteChangeOrders'
@@ -71,7 +74,7 @@ const ROWS: SiteChangeOrderRow[] = [
   row({ id: 'c0', estimate_number: 309, bid_id: 'bid-c', status: 'declined', total_cents: 930000, created_at: '2026-11-14T16:00:00Z', sent_at: '2026-11-14T18:00:00Z', change_order_fields: { description_of_change: 'Upgrade to tankless heaters' } }),
 ]
 
-const build = (rows: SiteChangeOrderRow[] = ROWS, over: { readOnly?: boolean } = {}) =>
+const build = (rows: SiteChangeOrderRow[] = ROWS, over: { readOnly?: boolean; billing?: Record<string, ChangeOrderBilling> | null; canBill?: boolean } = {}) =>
   buildSiteChangeOrders({ members: MEMBERS, rows, bidLabel: (b) => `B-${b.id.slice(-1)}`, jobLabel: (j) => `JP-${j.id.slice(-1)}`, now: NOW, ...over })
 
 describe('buildSiteChangeOrders', () => {
@@ -119,7 +122,7 @@ describe('buildSiteChangeOrders', () => {
   })
 
   it('counts what needs a person, what waits and what is signed', () => {
-    expect(build().counts).toEqual({ total: 5, needsYou: 2, drafts: 1, notOnJob: 1, notOnJobCents: 465000, waiting: 1, waitingCents: 320000, signed: 2, signedCents: 680000, done: 2 })
+    expect(build().counts).toEqual({ total: 5, needsYou: 2, drafts: 1, notOnJob: 1, notOnJobCents: 465000, notBilled: 0, notBilledCents: 0, partBilled: 0, waiting: 1, waitingCents: 320000, signed: 2, signedCents: 680000, done: 2 })
   })
 
   it('keeps Write it again on the bid: a declined row carries no press here', () => {
@@ -236,5 +239,112 @@ describe('signedMoneyWords', () => {
   it('leads an amount with its sign', () => {
     expect(signedMoneyWords(465000, money)).toBe('+$4,650')
     expect(signedMoneyWords(-139000, money)).toBe('−$1,390')
+  })
+})
+
+describe('the GC desk’s change orders on a site (PR 6)', () => {
+  const gcLines = gcDeskChangeOrderLines({
+    projects: [
+      { id: 'p-b', billing_job_id: 'job-b' },
+      { id: 'p-x', billing_job_id: 'job-not-on-site' },
+    ],
+    rows: [
+      { id: 'g1', project_id: 'p-b', number: 2, description: 'Owner adds a dog wash station', status: 'sent', sent_on: '2026-12-05', answered_on: null, days: 6, price: 18400 },
+      { id: 'g2', project_id: 'p-x', number: 1, description: 'Elsewhere', status: 'draft', sent_on: null, answered_on: null, days: 0, price: 100 },
+    ],
+    money: true,
+    now: NOW,
+  })
+
+  it('leads each line with its job, as the site’s own rows do, and leaves out a job that is not shown', () => {
+    const got = siteGcDeskLines({ members: MEMBERS, lines: gcLines, jobLabel: (j) => `JP-${j.id.slice(-1)}` })
+    expect(got.lines.map((l) => l.key)).toEqual(['gc:g1'])
+    expect([...got.leads]).toEqual([['gc:g1', 'JP-b Bldg B']])
+  })
+
+  it('counts them apart in the card’s words and with the rest on the strip, and never in what needs a person', () => {
+    expect(changeOrdersCardMeta(build().counts, 2)).toBe('5 on this site · 2 on the GC desk')
+    expect(changeOrdersCardMeta(build([]).counts, 1)).toBe('1 on the GC desk')
+    expect(changeOrdersCardMeta(build([]).counts)).toBe('0 on this site')
+    expect(changeOrdersLookWords(build().counts, 2)).toEqual({ n: 7, count: '7', need: '2 need you' })
+    expect(changeOrdersLookWords(build([]).counts, 1)).toEqual({ n: 1, count: '1', need: null })
+  })
+})
+
+describe('a change order on a job and its bill (PR 8)', () => {
+  // a1 is on job-a. A second one on the same job has some lines on a bill.
+  const A3 = row({ id: 'a3', estimate_number: 317, bid_id: 'bid-a', status: 'customer_accepted', total_cents: 90000, created_at: '2026-11-12T16:00:00Z', sent_at: '2026-11-13T16:00:00Z', acceptor_consented_at: '2026-11-20T15:00:00Z', job_ledger_id: 'job-a', change_order_fields: { description_of_change: 'Floor drain at the mech room' } })
+  const BILL_2 = { id: 'inv-2', name: 'bill 2', draft: false, paid: false }
+  const OPEN: ChangeOrderBilling = { kind: 'open', lineCount: 2, openLineIds: ['l1', 'l2'] }
+  const PART: ChangeOrderBilling = { kind: 'part', lineCount: 3, openLineIds: ['l5'], bills: [BILL_2] }
+  const BILLED: ChangeOrderBilling = { kind: 'billed', lineCount: 2, bills: [BILL_2], paid: false }
+
+  it('says nothing of a bill while the lines are not read: the row stays done, with no press', () => {
+    for (const billing of [undefined, null]) {
+      const site = build(ROWS, { billing })
+      const a1 = site.list.lines.find((l) => l.key === 'a1')!
+      expect([a1.state, a1.group, a1.press, a1.billing]).toEqual(['on_job', 'done', null, null])
+      expect(site.counts.notBilled).toBe(0)
+    }
+  })
+
+  it('moves one on a job with lines on no bill up to Needs you, with Bill it, and counts it', () => {
+    const site = build(ROWS, { billing: { a1: OPEN } })
+    const a1 = site.list.lines.find((l) => l.key === 'a1')!
+    expect([a1.state, a1.group, a1.press?.kind]).toEqual(['on_job', 'you', 'bill_it'])
+    expect(site.counts).toMatchObject({ needsYou: 3, notBilled: 1, notBilledCents: 215000, partBilled: 0, signed: 2, signedCents: 680000, done: 1 })
+  })
+
+  it('reads Billed once every line is on a bill that went out, still counted as signed, and needs nobody', () => {
+    const site = build(ROWS, { billing: { a1: BILLED } })
+    const a1 = site.list.lines.find((l) => l.key === 'a1')!
+    expect([a1.state, a1.group, a1.press?.kind, a1.press?.label]).toEqual(['billed', 'done', 'open_bill', 'Open bill 2'])
+    expect(site.counts).toMatchObject({ needsYou: 2, notBilled: 0, signed: 2, signedCents: 680000 })
+  })
+
+  it('reads one put on its job before a line remembered it as unknown: no claim, no press, no count', () => {
+    const site = build(ROWS, { billing: {} })
+    const a1 = site.list.lines.find((l) => l.key === 'a1')!
+    expect([a1.state, a1.group, a1.press, a1.billing?.kind]).toEqual(['on_job', 'done', null, 'unknown'])
+    expect(site.counts.notBilled).toBe(0)
+  })
+
+  it('keeps the words and drops Bill it and the bill’s door for a reader the Job window is closed to', () => {
+    const site = build(ROWS, { billing: { a1: OPEN }, canBill: false })
+    const a1 = site.list.lines.find((l) => l.key === 'a1')!
+    expect([a1.group, a1.press]).toEqual(['you', null])
+    expect(site.list.lines.find((l) => l.key === 'a2')?.press?.kind).toBe('put_on_job')
+    expect(build(ROWS, { billing: { a1: BILLED }, canBill: false }).list.lines.find((l) => l.key === 'a1')?.press).toBeNull()
+  })
+
+  it('turns the amber line into Signed, not billed yet: the one not on a job and the one on a job with no bill', () => {
+    expect(siteSumLines(build(ROWS, { billing: { a1: OPEN } }).counts)).toEqual([
+      { label: 'Signed on this site (2)', cents: 680000, signed: true },
+      { label: 'Signed, not billed yet (2)', cents: 680000, signed: true, warn: true },
+      { label: 'Waiting on the customer (1)', cents: 320000, signed: true, quiet: true },
+    ])
+  })
+
+  it('keeps the narrower name while no line says not billed, and draws no amber line once all is billed', () => {
+    expect(siteSumLines(build(ROWS, { billing: {} }).counts)[1]?.label).toBe('Signed, not on the job yet (1)')
+    expect(siteSumLines(build([ROWS[0]!], { billing: { a1: BILLED } }).counts)).toEqual([{ label: 'Signed on this site (1)', cents: 215000, signed: true }])
+  })
+
+  it('says not all billed when one has lines on a bill already, and counts the whole change order', () => {
+    const counts = build([...ROWS, A3], { billing: { a1: OPEN, a3: PART } }).counts
+    expect(counts).toMatchObject({ notBilled: 2, notBilledCents: 305000, partBilled: 1 })
+    expect(siteSumLines(counts)[1]).toEqual({ label: 'Signed, not all billed yet (3)', cents: 770000, signed: true, warn: true })
+  })
+
+  it('names the ones not billed on the tile, and tags the piece with one more that needs a person', () => {
+    const site = build(ROWS, { billing: { a1: OPEN } })
+    expect(changeOrderTileWords(site.counts)).toEqual({ cap: 'Change orders', value: '3 need you', sub: '1 signed, not on the job · 1 not billed · 1 draft · 1 with the customer', tone: 'amber' })
+    const pieceA = { key: 'job:job-a', job: MEMBERS.jobs[0]!, bid: MEMBERS.bids[0]! } as unknown as PieceRow
+    expect(pieceChangeOrderTags(site, [pieceA]).get('job:job-a')).toEqual({ count: 2, needsYou: 2, words: '2 CO · 2 need you' })
+  })
+
+  it('writes History’s signed line for a billed one too', () => {
+    const lines = changeOrderHistoryLines(build(ROWS, { billing: { a1: BILLED } }), money)
+    expect(lines.some((l) => l.id === 'co-signed:a1')).toBe(true)
   })
 })

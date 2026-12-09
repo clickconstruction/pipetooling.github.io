@@ -2,7 +2,7 @@
 title: see everything on a development in one place
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: development, site, subdivision, change orders on a site, change order not on the job, signed change order, CO tag, development window, bid board house line, pipeline house line, job window house line, open a development from a bid, open a development from a job row, open a development from a job, the proof, make the packet, who signed, show the client, print the packet, download the packet, signed copies, mail tied to a job, email on a bid, tagged email, open in messages, print cost summary, cost summary pdf, print the scoreboard, builder, estimator, no money, history, what the marks mean, icons, legend, keep what happened, email came in, ask a question, ask the estimators, ask dispatch, questions on this job, questions on this bid, pieces, money, plans, questions, photos, gallery, crew photos, house icon, not in it, pair bids with jobs, job number, hover, job card, press and hold, plans by date, sheet count, sheets in hand, how many sheets, bid schedule, schedule start and end, days left on the schedule, drawings over time, sets by date, when did the drawings change, print the plans chart
+keywords: development, site, subdivision, change orders on a site, change order not on the job, signed change order, change order not billed, bill a change order from a site, CO tag, development window, bid board house line, pipeline house line, job window house line, open a development from a bid, open a development from a job row, open a development from a job, the proof, make the packet, who signed, show the client, print the packet, download the packet, signed copies, mail tied to a job, email on a bid, tagged email, open in messages, print cost summary, cost summary pdf, print the scoreboard, builder, estimator, no money, history, what the marks mean, icons, legend, keep what happened, email came in, ask a question, ask the estimators, ask dispatch, questions on this job, questions on this bid, pieces, money, plans, questions, photos, gallery, crew photos, house icon, not in it, pair bids with jobs, job number, hover, job card, press and hold, plans by date, sheet count, sheets in hand, how many sheets, bid schedule, schedule start and end, days left on the schedule, drawings over time, sets by date, when did the drawings change, print the plans chart
 order: 75
 ---
 A development is one site with many bids and jobs on it. The Development page shows the whole site on one screen, in six looks.
@@ -167,11 +167,17 @@ The look lists every change order on the site's bids and jobs. What needs you co
 
 1. Press **Change orders** on the strip.
 2. Read the lines at the top. They add up what the customer signed on this site.
-3. Watch the amber line. It is work the customer signed that is not on a job yet.
+3. Watch the amber line. It is work the customer signed that no bill carries yet.
 4. Find a row. It starts with its job, then its number on that contract.
 5. Press the row's button to take its next step.
 
 {{button:blue|Finish and send}} opens a draft so you can send it. {{button:outline|Remind}} emails the customer the same letter and link again. {{button:blue|Put on job}} opens the change order with its job window up.
+
+A change order on its job says where its money stands. It reads not billed yet until a bill carries its lines. {{button:blue|Bill it}} opens the job on its Bill tab. The lines that are on no bill are ticked for you.
+
+A billed change order folds under Done. Its button opens the job at its bill.
+
+An older change order may not say whether it is billed. Look on the Bill tab of its job.
 
 Press the small bars on a row to see every step. The window names the day and the person for each one.
 
@@ -182,6 +188,14 @@ A job with a change order carries a small tag under Jobs & bids. It reads {{chip
 History gains a line when a change order is written, sent or signed.
 
 The amounts show to the people who read the site's costs. Everyone else sees each row, where it stands and its days.
+
+A job we build as the GC can have change orders from its owner. They show last, under From the GC desk. You read them here and you change them on the GC desk.
+
+1. Find a row under From the GC desk. It carries a {{chip:gray|GC desk}} chip.
+2. Read where it stands and the days it adds.
+3. Press **GC desk ›** to open it on the GC desk.
+
+These rows add to no sum on this page. Their price shows to the people who see the GC desk's money.
 
 The guide [start a change order from Bids](/help/start-a-change-order-from-bids) covers the list on one bid.
 

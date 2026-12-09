@@ -1,7 +1,7 @@
 ---
 title: read the Estimating Health section
 category: Office
-roles: dev, master_technician, assistant, estimator
+roles: dev, master_technician, assistant, controller, estimator
 keywords: estimating health, pulse, weekly bids sent, won rate, win rate, scoreboard, bands, charging too much, field, people cards, waiting, hide people, hidden, archived, bid size, won by size, no mark
 order: 69
 ---
@@ -39,6 +39,22 @@ There is one card per person. Their **Estimator** and **Account Man** sides live
 - the marker on the mini-band is their won % for that role. The numbers after it read like ***28% · 23% $***, by count, then by dollars. A `*` marks a small sample. Hover the line for the full sentence.
 
 Every number follows the same outcome rules the old Scoreboard used. So historic comparisons still hold. The Pulse just shows them at a glance.
+
+## A person's breakdown
+
+Press a card's name line, where it says **Breakdown**. A window opens over the board. On a phone it takes the whole screen.
+
+The window follows the board. It reads the same bids, under the same trade and filters.
+
+The top of the window lists the card's numbers. Each number has its rule beside it. So a number you doubt can be traced to its bids.
+
+Under the numbers are the bids, in four groups. They are **Won**, **Lost**, **Waiting, under 90 days** and **Waiting 90 days or more**. Press a group to open it. Press a bid to open the bid. Close the bid and the breakdown is still there.
+
+A person with both roles gets three picks at the top. **Both roles, each bid once** matches the card's header. **Estimator** and **Account manager** each match one role line.
+
+**With age counted** is a second won rate. It counts a waiting bid as half lost after 90 days. It counts it as 95% lost after 180 days. The card's own rate leaves waiting bids out.
+
+Your own card comes first and carries a **You** tag. The window has its own address. Copy the page's address to keep it or to send it.
 
 ## Hiding people
 

@@ -27,6 +27,8 @@ You press New estimate, realise the customer already has one, and go back to the
 
 Drafts you opened from the list are never removed this way. A draft with anything typed into it stays. Some empty drafts are left over from before, or from a tab closed mid-way. Those drafts still collapse behind the Pipeline's **Clean up empty drafts** button.
 
+A change order that is on a bid or on a job is never one of them. It stays in the list even while it is empty, and the button does not count it. A change order you put on a bid stays when you leave its page.
+
 ## Pressing Save draft keeps your place
 
 You press {{button:outline|Save draft}} and the page stays where it is. The boxes keep what you typed. An open section stays open. You stay at the same spot on the page.

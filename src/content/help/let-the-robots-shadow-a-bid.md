@@ -47,6 +47,20 @@ Every other bid keeps the tick for now. A dev turns **Live bids too** on from **
 
 A test bid set **Beside me** shows the robot's side on **Counts**. It appears once the robot has found its fixtures. You do not wait for the robot to finish its bid.
 
+The Dashboard tells you when they are ready. A line under **Needs you** names the bid and how many fixtures the robot found. Press **Check them** to open the bid on Counts. The line shows for bids where you are the estimator. It goes when you finish the check or send the bid.
+
+:::example The line on the Dashboard, under Needs you
+
+**The robot found 8 fixtures on ZZ Test Ridgeway medical office**
+
+Check them to see them. About 3 minutes.
+
+{{button:outline|Check them}}
+
+:::
+
+The first time, the box on Counts explains the check in three sentences. The words go once you have finished one check.
+
 :::steps
 
 1. Open the bid on **Counts**. The box named **The robot's fixtures** says how many it found. It also says about how long the check takes.

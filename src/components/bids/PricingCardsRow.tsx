@@ -52,6 +52,8 @@ export type PricingCardsRowProps = {
   /** "as sent" while the lock holds the sent figure on the ★ card (v2.6510, `lockedQuote.ts`). */
   sentTag?: string | null
   revenueOf: (id: string) => number | null
+  /** #508: the open price's total under the solver's drafts, null with none. Its card keeps the saved price and wears this beside it. */
+  draftRevenue?: number | null
   totalCost: number
   baseMaterials: number
   altVersionData: Readonly<Record<string, AlternateVersionCardData>>
@@ -92,7 +94,7 @@ export type PricingCardsRowProps = {
 
 export function PricingCardsRow(props: PricingCardsRowProps) {
   const {
-    mode, scenarios, altVersions, selectedPricingVersionId, selectedBidVersionId, customerFacingPricingId, sentTag = null, revenueOf, totalCost, baseMaterials, altVersionData, marginColor, copySource,
+    mode, scenarios, altVersions, selectedPricingVersionId, selectedBidVersionId, customerFacingPricingId, sentTag = null, revenueOf, draftRevenue = null, totalCost, baseMaterials, altVersionData, marginColor, copySource,
     cloning, copyingPrices, doorOpen, doorGcLabel, onOpenDoor, onCloseDoor, onAnotherPrice, onOwnTakeoff, onAdopt,
     ownTakeoff, creatingOwnTakeoff, ownTakeoffGcLabel, onOwnTakeoffName, onCancelOwnTakeoff, onCreateOwnTakeoff,
     onView, onEdit, onMakeBase, onSetOffered, onCopyPrices, onOpenAlternate, onOpenAlternateTakeoff,
@@ -332,6 +334,13 @@ export function PricingCardsRow(props: PricingCardsRowProps) {
       </div>
     )
   }
+  // #508: the open price's card keeps the saved price. The solver's drafts ride beside it, marked as not applied.
+  const draftChip =
+    draftRevenue != null ? (
+      <span data-testid="pricing-card-draft" style={{ fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap', color: 'var(--text-violet-700)', background: 'var(--bg-violet-tint)', border: '1px dashed var(--border-violet)', borderRadius: 999, padding: '0.08rem 0.55rem', fontVariantNumeric: 'tabular-nums' }}>
+        draft <AmountSmallCents value={draftRevenue} /> · not applied
+      </span>
+    ) : null
   // Nothing priced yet on a solo bid: skip the status band entirely — the solver is the next
   // move and sits first; ＋ Add price rides at the solver line's end (artifact 0a627c7c), which
   // the tab draws from the same `mode`.
@@ -362,6 +371,7 @@ export function PricingCardsRow(props: PricingCardsRowProps) {
           ) : (
             <>
               <b style={{ fontSize: '0.9rem', fontVariantNumeric: 'tabular-nums' }}>{rev != null ? <AmountSmallCents value={rev} /> : '…'}</b>
+              {draftChip}
               <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                 {m == null ? '' : <MoneyText text={`${Math.round(m * 100)}% margin · profit ${fmtM((rev ?? 0) - totalCost)}`} />}
               </span>
@@ -440,7 +450,10 @@ export function PricingCardsRow(props: PricingCardsRowProps) {
                   <span style={{ fontSize: '0.62rem', fontWeight: 700, whiteSpace: 'nowrap', color: 'var(--text-amber-700)', border: '1px solid var(--border)', background: 'var(--bg-amber-tint)', borderRadius: 999, padding: '0.05rem 0.45rem' }}>No prices yet</span>
                 ) : null}
               </div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: unpriced ? 'var(--text-muted)' : undefined }}>{rev != null ? <AmountSmallCents value={rev} /> : '…'}</div>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.15rem 0.45rem', flexWrap: 'wrap' }}>
+                <div style={{ fontSize: '0.92rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums', color: unpriced ? 'var(--text-muted)' : undefined }}>{rev != null ? <AmountSmallCents value={rev} /> : '…'}</div>
+                {viewing ? draftChip : null}
+              </div>
               <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums', marginBottom: '0.4rem' }}>
                 {m == null ? '—' : <MoneyText text={`${Math.round(m * 100)}% margin · profit ${fmtM((rev ?? 0) - totalCost)}`} />}
               </div>

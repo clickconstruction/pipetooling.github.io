@@ -6,7 +6,10 @@ import {
   ledgerRowPasses,
   countMeaningfulEstimateLines,
   estimateDraftMeaningfulLineCount,
+  estimateIsOnBidOrJob,
   isEmptyEstimateDraft,
+  isEmptyEstimateDraftDebris,
+  splitUnsentDrafts,
   readinessDots,
   splitFollowupRows,
   type EstimatePipelineRowLike,
@@ -200,5 +203,48 @@ describe('splitFollowupRows', () => {
     expect(b.sent.map((r) => r.id)).toEqual(['newer', 'older'])
     expect(b.accepted).toEqual([])
     expect(b.declined).toEqual([])
+  })
+})
+
+describe('debris: an empty draft that is on nothing', () => {
+  const emptyChangeOrder = (over: Partial<EstimatePipelineRowLike>) => row({ doc_kind: 'change_order', ...over })
+
+  it('an empty draft on no bid and no job is debris', () => {
+    expect(isEmptyEstimateDraftDebris(row({}))).toBe(true)
+    expect(isEmptyEstimateDraftDebris(emptyChangeOrder({}))).toBe(true)
+    expect(isEmptyEstimateDraftDebris(emptyChangeOrder({ bid_id: null, job_ledger_id: null, contract_job_id: null }))).toBe(true)
+  })
+
+  it('an empty change order on a bid is not debris: it is that bid’s next number', () => {
+    const onBid = emptyChangeOrder({ bid_id: 'bid-1' })
+    // Still empty by what it holds, which is all the delete on leave reads.
+    expect(isEmptyEstimateDraft(onBid)).toBe(true)
+    expect(estimateIsOnBidOrJob(onBid)).toBe(true)
+    expect(isEmptyEstimateDraftDebris(onBid)).toBe(false)
+  })
+
+  it('each of the three links keeps a row out of the sweep', () => {
+    expect(isEmptyEstimateDraftDebris(emptyChangeOrder({ job_ledger_id: 'job-1' }))).toBe(false)
+    expect(isEmptyEstimateDraftDebris(emptyChangeOrder({ contract_job_id: 'job-1' }))).toBe(false)
+    expect(isEmptyEstimateDraftDebris(row({ bid_id: 'bid-1' }))).toBe(false)
+    expect(estimateIsOnBidOrJob(row({}))).toBe(false)
+  })
+
+  it('a draft with something in it was never debris', () => {
+    expect(isEmptyEstimateDraftDebris(row({ title: 'Repipe' }))).toBe(false)
+    expect(isEmptyEstimateDraftDebris(row({ status: 'sent' }))).toBe(false)
+  })
+
+  it('splits the unsent lane: the sweep counts the debris, the lane draws the rest in its order', () => {
+    const rows = [
+      { id: 'a', ...row({ title: 'Repipe' }) },
+      { id: 'b', ...row({}) },
+      { id: 'c', ...emptyChangeOrder({ bid_id: 'bid-1' }) },
+      { id: 'd', ...emptyChangeOrder({}) },
+    ]
+    const { debris, visible } = splitUnsentDrafts(rows)
+    expect(debris.map((r) => r.id)).toEqual(['b', 'd'])
+    expect(visible.map((r) => r.id)).toEqual(['a', 'c'])
+    expect(splitUnsentDrafts([])).toEqual({ debris: [], visible: [] })
   })
 })

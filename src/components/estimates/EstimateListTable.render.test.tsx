@@ -93,6 +93,64 @@ describe('EstimateListTable', () => {
   })
 })
 
+// A change order on a bid and a job, one on a bid alone, and a stray one (punch list #491).
+const changeOrderRows = [
+  row({ id: 'co-1', estimate_number: 61, title: 'Add two hose bibs', doc_kind: 'change_order', status: 'customer_accepted', bid_id: 'bid-1', job_ledger_id: 'job-1', bids: { id: 'bid-1', bid_number: '412', project_name: 'Cedar Hollow Lot 9', service_type_id: null }, jobs_ledger: { hcp_number: '2087', click_number: null, job_name: 'Cedar Hollow Lot 9', service_type_id: null } }),
+  row({ id: 'co-2', estimate_number: 62, title: 'Move the cleanout', doc_kind: 'change_order', bid_id: 'bid-1', bids: { id: 'bid-1', bid_number: '412', project_name: 'Cedar Hollow Lot 9', service_type_id: null } }),
+  row({ id: 'co-3', estimate_number: 63, title: 'Upsize the gas line', doc_kind: 'change_order' }),
+  row({ id: 'est-9', estimate_number: 64, title: 'Tankless install' }),
+]
+
+describe('the For column', () => {
+  it('the table has no For column while no row is a change order', async () => {
+    await renderSettled(
+      <EstimateListTable rows={rows} setAcceptanceModalEstimateId={() => {}} setCreateJobFromListRow={() => {}} />,
+      { loaded: () => screen.findByText('Second-floor rough-in') },
+    )
+    expect(screen.queryByRole('columnheader', { name: 'For' })).toBeNull()
+    expect(screen.queryByTestId('estimate-list-for')).toBeNull()
+    expect(screen.queryByTestId('estimate-list-for-stray')).toBeNull()
+  })
+
+  it('the table names a change order’s bid and job as doors, and says when one is on neither', async () => {
+    await renderSettled(
+      <EstimateListTable rows={changeOrderRows} setAcceptanceModalEstimateId={() => {}} setCreateJobFromListRow={() => {}} />,
+      { loaded: () => screen.findByText('Add two hose bibs') },
+    )
+    expect(screen.getByRole('columnheader', { name: 'For' })).toBeTruthy()
+    // Every row keeps the same count of cells, the plain estimate's For cell empty.
+    const counts = screen.getAllByRole('row').map((tr) => tr.querySelectorAll('th,td').length)
+    expect(new Set(counts).size).toBe(1)
+    const doors = screen.getAllByRole('link', { name: 'B412 Cedar Hollow Lot 9' })
+    expect(doors).toHaveLength(2)
+    expect(doors[0]?.getAttribute('href')).toBe('/bids?tab=change-order&bidId=bid-1')
+    expect(screen.getByRole('link', { name: 'J2087' }).getAttribute('href')).toBe('/jobs?edit=job-1')
+    expect(screen.getAllByTestId('estimate-list-for')).toHaveLength(2)
+    expect(screen.getByTestId('estimate-list-for-stray').textContent).toBe('not on a bid yet')
+    // Finding 1062: the column holds a floor, or a door's words break it down to a few letters a line.
+    expect(screen.getByRole('columnheader', { name: 'For' }).style.minWidth).toBe('14rem')
+    expect((screen.getByTestId('estimate-list-for-stray').closest('td') as HTMLElement).style.minWidth).toBe('14rem')
+    // A desk's door keeps its own line height.
+    expect(screen.getByRole('link', { name: 'J2087' }).style.minHeight).toBe('')
+  })
+
+  it('a phone card carries the same doors under the customer', async () => {
+    await renderSettled(
+      <EstimateListCards rows={changeOrderRows} setAcceptanceModalEstimateId={() => {}} setCreateJobFromListRow={() => {}} />,
+      { loaded: () => screen.findByText('Add two hose bibs') },
+    )
+    expect(screen.getAllByRole('link', { name: 'B412 Cedar Hollow Lot 9' })).toHaveLength(2)
+    expect(screen.getByRole('link', { name: 'J2087' }).getAttribute('href')).toBe('/jobs?edit=job-1')
+    expect(screen.getByTestId('estimate-list-for-stray').textContent).toBe('not on a bid yet')
+    // Three change orders carry a For line. The plain estimate has none.
+    expect(screen.getAllByText('For')).toHaveLength(3)
+    // Finding 1063: on a card every door is a thumb tall.
+    for (const door of [...screen.getAllByRole('link', { name: 'B412 Cedar Hollow Lot 9' }), screen.getByRole('link', { name: 'J2087' })]) {
+      expect(door.style.minHeight).toBe('44px')
+    }
+  })
+})
+
 describe('EstimateListCards', () => {
   it('renders the same rows as cards with their titles and the customer line', async () => {
     await renderSettled(

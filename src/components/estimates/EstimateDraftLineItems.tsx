@@ -17,13 +17,15 @@ import {
 } from '../../lib/estimateLineItemNormalize'
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { MoneyText } from '../Money'
+import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
+import { coPromptChipBox, draftLineRowGap } from '../../lib/estimates/draftLineLayout'
 
 type LineItem = EstimateLineItemNormalized
 
 /** Guided CO cost-entry chips (“+ Added work” / “− Credit / removed work”). */
-function coPromptChipStyle(kind: 'add' | 'credit'): CSSProperties {
+function coPromptChipStyle(kind: 'add' | 'credit', narrow: boolean): CSSProperties {
   return {
-    padding: '0.45rem 1rem',
+    ...coPromptChipBox(narrow),
     fontWeight: 600,
     fontSize: '0.85rem',
     borderRadius: 9999,
@@ -99,6 +101,53 @@ export default function EstimateDraftLineItems({
   catalogIconHovered,
   setCatalogIconHovered,
 }: EstimateDraftLineItemsProps) {
+  const narrow = useNarrowViewport640()
+  /** The line-item catalog's book: beside the add row, and across from the total on a phone. */
+  const catalogBook = (
+    <button
+      type="button"
+      aria-label="Open line item catalog"
+      onClick={() => setCatalogModalOpen(true)}
+      disabled={!canManageEstimateCatalog && catalogLineItems.length === 0}
+      title={
+        !canManageEstimateCatalog && catalogLineItems.length === 0
+          ? 'No catalog items'
+          : canManageEstimateCatalog && catalogLineItems.length === 0
+            ? 'Open catalog to add preset line items'
+            : 'Preset line items (edit catalog in modal)'
+      }
+      onMouseEnter={() => {
+        if (canManageEstimateCatalog || catalogLineItems.length > 0) setCatalogIconHovered(true)
+      }}
+      onMouseLeave={() => setCatalogIconHovered(false)}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        margin: 0,
+        padding: 0,
+        border: 'none',
+        background: 'transparent',
+        lineHeight: 0,
+        flexShrink: 0,
+        // A thumb's room on a phone, with the book at its left edge.
+        ...(narrow ? { minWidth: 44, minHeight: 44, justifyContent: 'flex-start' } : null),
+        cursor:
+          !canManageEstimateCatalog && catalogLineItems.length === 0 ? 'not-allowed' : 'pointer',
+        color:
+          !canManageEstimateCatalog && catalogLineItems.length === 0 ? 'var(--text-faint)'
+          : catalogIconHovered ? 'var(--text-blue-700)'
+          : 'var(--text-link)',
+      }}
+    >
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={22} height={22} aria-hidden>
+        <path
+          fill="currentColor"
+          d="M192 576L512 576C529.7 576 544 561.7 544 544C544 526.3 529.7 512 512 512L512 445.3C530.6 438.7 544 420.9 544 400L544 112C544 85.5 522.5 64 496 64L448 64L448 233.4C448 245.9 437.9 256 425.4 256C419.4 256 413.6 253.6 409.4 249.4L368 208L326.6 249.4C322.4 253.6 316.6 256 310.6 256C298.1 256 288 245.9 288 233.4L288 64L192 64C139 64 96 107 96 160L96 480C96 533 139 576 192 576zM160 480C160 462.3 174.3 448 192 448L448 448L448 512L192 512C174.3 512 160 497.7 160 480z"
+        />
+      </svg>
+    </button>
+  )
   return (
     <>
       {(() => {
@@ -169,10 +218,10 @@ export default function EstimateDraftLineItems({
             Each line becomes part of the signed contract change.
           </p>
           <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <button type="button" onClick={() => addCoLine('add')} style={coPromptChipStyle('add')}>
+            <button type="button" onClick={() => addCoLine('add')} style={coPromptChipStyle('add', narrow)}>
               + Added work
             </button>
-            <button type="button" onClick={() => addCoLine('credit')} style={coPromptChipStyle('credit')}>
+            <button type="button" onClick={() => addCoLine('credit')} style={coPromptChipStyle('credit', narrow)}>
               − Credit / removed work
             </button>
           </div>
@@ -208,7 +257,7 @@ export default function EstimateDraftLineItems({
         {lines.map((ln, i) => {
           const coCredit = isCO && isCoCreditLine(ln.line_item, ln.unit_price_cents)
           return (
-          <li key={i} style={{ marginBottom: '0.35rem' }}>
+          <li key={i} data-testid="est-draft-line" style={draftLineRowGap()}>
             <div
               style={{
                 display: 'flex',
@@ -327,10 +376,10 @@ export default function EstimateDraftLineItems({
           >
             {isCO ? (
               <>
-                <button type="button" onClick={() => addCoLine('add')} style={coPromptChipStyle('add')}>
+                <button type="button" onClick={() => addCoLine('add')} style={coPromptChipStyle('add', narrow)}>
                   + Added work
                 </button>
-                <button type="button" onClick={() => addCoLine('credit')} style={coPromptChipStyle('credit')}>
+                <button type="button" onClick={() => addCoLine('credit')} style={coPromptChipStyle('credit', narrow)}>
                   − Credit / removed work
                 </button>
               </>
@@ -361,53 +410,15 @@ export default function EstimateDraftLineItems({
               +
             </button>
             )}
-            <button
-              type="button"
-              aria-label="Open line item catalog"
-              onClick={() => setCatalogModalOpen(true)}
-              disabled={!canManageEstimateCatalog && catalogLineItems.length === 0}
-              title={
-                !canManageEstimateCatalog && catalogLineItems.length === 0
-                  ? 'No catalog items'
-                  : canManageEstimateCatalog && catalogLineItems.length === 0
-                    ? 'Open catalog to add preset line items'
-                    : 'Preset line items (edit catalog in modal)'
-              }
-              onMouseEnter={() => {
-                if (canManageEstimateCatalog || catalogLineItems.length > 0) setCatalogIconHovered(true)
-              }}
-              onMouseLeave={() => setCatalogIconHovered(false)}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: 0,
-                padding: 0,
-                border: 'none',
-                background: 'transparent',
-                lineHeight: 0,
-                flexShrink: 0,
-                cursor:
-                  !canManageEstimateCatalog && catalogLineItems.length === 0 ? 'not-allowed' : 'pointer',
-                color:
-                  !canManageEstimateCatalog && catalogLineItems.length === 0 ? 'var(--text-faint)'
-                  : catalogIconHovered ? 'var(--text-blue-700)'
-                  : 'var(--text-link)',
-              }}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" width={22} height={22} aria-hidden>
-                <path
-                  fill="currentColor"
-                  d="M192 576L512 576C529.7 576 544 561.7 544 544C544 526.3 529.7 512 512 512L512 445.3C530.6 438.7 544 420.9 544 400L544 112C544 85.5 522.5 64 496 64L448 64L448 233.4C448 245.9 437.9 256 425.4 256C419.4 256 413.6 253.6 409.4 249.4L368 208L326.6 249.4C322.4 253.6 316.6 256 310.6 256C298.1 256 288 245.9 288 233.4L288 64L192 64C139 64 96 107 96 160L96 480C96 533 139 576 192 576zM160 480C160 462.3 174.3 448 192 448L448 448L448 512L192 512C174.3 512 160 497.7 160 480z"
-                />
-              </svg>
-            </button>
+            {narrow ? null : catalogBook}
           </div>
         </li>
         )}
       </ul>
-      <p style={{ fontWeight: 600, textAlign: 'right' }}>
-        {isCO ? <>Net change to contract: <MoneyText text={formatSignedCentsUsd(totalCents)} /></> : <>Total: <MoneyText text={formatMoney(totalCents)} /></>}
+      {/* On a phone the catalog's book sits across from the total, where the row of chips has no room for it. */}
+      <p data-testid="est-draft-total" style={{ fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', minWidth: 0 }}>{narrow && !(isCO && lines.length === 0) ? catalogBook : null}</span>
+        <span style={{ textAlign: 'right' }}>{isCO ? <>Net change to contract: <MoneyText text={formatSignedCentsUsd(totalCents)} /></> : <>Total: <MoneyText text={formatMoney(totalCents)} /></>}</span>
       </p>
     </>
   )

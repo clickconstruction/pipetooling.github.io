@@ -503,6 +503,7 @@ export const CUSTOMER_CONTRACT_CATALOG: readonly ContractCatalogEntry[] = [
 /** Customer-facing public routes with no contract wording of ours, and why. */
 export const CONTRACT_ROUTE_REASONS: Readonly<Record<string, string>> = {
   '/pay/:id': 'Names the bill and hands over to Stripe, which takes the payment on its own page.',
+  '/ph/:link': 'A few photos of a job with their own words, each one to save; no terms are offered and nothing is agreed to.',
   '/rate': 'Five stars, the customer’s own words and, at five, the ask to put it on Google; no terms are offered.',
   '/show/:code': 'Photos and a short video of a problem, where it is and the customer’s own words; no terms are offered and nothing is agreed to.',
   '/submittal': 'The reviewer approves or returns submittals; no terms are offered.',

@@ -302,6 +302,15 @@ describe('bidHistoryCaption · PR 5', () => {
     expect(bidHistoryCaption([p('c1')])).toBe('Brushed 1 price')
   })
 
+  it("the solver's Apply and the way back each read as one action over the prices they wrote (punch list #508)", () => {
+    const p = (countRowId: string, action: string, table = 'bid_pricing_assignments') => row({ table, op: 'update', countRowId, changed: ['unit_price_override'], action, byApp: false })
+    expect(bidHistoryCaption([p('c1', 'price-apply'), p('c2', 'price-apply'), p('c3', 'price-apply', 'bid_count_row_custom_prices')])).toBe('Applied 3 solver prices')
+    expect(bidHistoryCaption([p('c1', 'price-apply')])).toBe('Applied 1 solver price')
+    // A row whose typed price is replaced writes twice (the assignment, then its custom price removed): still one price.
+    expect(bidHistoryCaption([p('c1', 'price-back'), p('c1', 'price-back', 'bid_count_row_custom_prices'), p('c2', 'price-back')])).toBe('Went back to the opening price, 2 prices')
+    expect(bidHistoryCaption([p('c1', 'price-back')])).toBe('Went back to the opening price, 1 price')
+  })
+
   it('a book switch reads as one action, with the prices its copy brought', () => {
     const copy = (t: string) => row({ table: t, op: 'insert', action: 'book-switch', byApp: false })
     expect(bidHistoryCaption([row({ table: 'bids', op: 'update', label: null, changed: ['selected_price_book_version_id'], action: 'book-switch', byApp: false })])).toBe('Switched the price book')

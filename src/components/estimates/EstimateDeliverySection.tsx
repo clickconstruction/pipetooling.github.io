@@ -6,6 +6,9 @@ import { SearchableMultiSelect } from '../SearchableMultiSelect'
 import { SearchableSelect, type SearchableSelectOption } from '../SearchableSelect'
 import { estInputBase } from './estimatesPageStyles'
 
+/** Who reads the internal notes, said under their name. */
+const INTERNAL_NOTES_WHO_SEES = 'Only your team reads these. The customer never sees them.'
+
 export interface EstimateDeliverySectionProps {
   /** The step rail just jumped here: the section pulses. */
   flash: boolean
@@ -164,6 +167,10 @@ export default function EstimateDeliverySection({
     </div>
     <label style={{ display: 'block', marginTop: '1rem' }}>
       <span style={{ fontWeight: 500 }}>Internal notes</span>
+      {/* Said at the box itself: the section's own line is a screen above on a phone. */}
+      <span data-testid="est-internal-notes-who" style={{ display: 'block', fontSize: '0.8125rem', color: 'var(--text-muted)' }}>
+        {INTERNAL_NOTES_WHO_SEES}
+      </span>
       <AutosizeTextarea
         value={internalNotes}
         onChange={(e) => setInternalNotes(e.target.value)}

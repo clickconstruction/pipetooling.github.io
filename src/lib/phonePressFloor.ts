@@ -27,3 +27,11 @@ export function phoneTall(desk: number): string {
 export function phoneGiveBack(desk: number): string {
   return `min(0px, calc((${desk}px - var(${PHONE_PRESS_FLOOR_VAR}, 0px)) / 2))`
 }
+
+/**
+ * A press of words on a phone's sheet (finding 1059: a count tile's card stood its rows' doors 28 by 19 and its close
+ * mark 14 by 16 at a phone's width): a fingertip each way, its words in the middle of its height. For a caller that
+ * already knows it draws on a phone, so it takes the floor itself and not the stylesheet's property: the same press at
+ * a desk is drawn without it and stays the size of its words.
+ */
+export const PHONE_THUMB_PRESS = { display: 'inline-flex', alignItems: 'center', minWidth: PHONE_PRESS_FLOOR_PX, minHeight: PHONE_PRESS_FLOOR_PX } as const

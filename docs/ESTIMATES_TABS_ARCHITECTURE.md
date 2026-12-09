@@ -83,7 +83,7 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 
 - **What it is:** `/estimates`, moved whole (v2.7629). Two tabs on `listTab: 'followup' | 'all'` (labels **Pipeline** and **Ledger**; DOM ids `estimates-tab-stages` / `estimates-tab-ledger`). The header (⚙ for `canOpenBillingNotifications`, **New change order**, **New estimate**), the `?customer=` banner, the Ledger's filters and totals, the Pipeline's four lanes with the empty-draft sweep, and four windows. Both tabs draw `EstimateListTable` / `EstimateListCards` ([`EstimateListTable.tsx`](../src/components/estimates/EstimateListTable.tsx), 1,003 lines; the card variant by `useNarrowViewport640`).
 - **Owns:** all its state — `listTab`, the Ledger's three filters, `listSearch` (**one state for both tabs**), `rows`, `loading`, `creating`, the three window states, `listCustomerEvents`, `cleaningEmpties`; and the [`useEstimateThreadNotes`](../src/hooks/useEstimateThreadNotes.ts) engine for the Pipeline's threads.
-- **Reads and writes:** `load` (`estimates` `*, customers(name, address, contact_info), jobs_ledger(hcp_number)`, optional `?customer=`, newest first, **limit 200**); one chunked `estimate_customer_events` read (best effort); `cleanUpEmptyDrafts` (bulk DELETE, draft-gated); `createDraft(projectId?, docKind, trigger)` (the company owner via `resolveMasterUserId`, INSERT, then navigate with `state.freshEstimateDraft`); the `?newEstimate=true&project=` deep link, which `src/lib/search/doors.ts` names this file for.
+- **Reads and writes:** `load` (`estimates` through `ESTIMATE_LIST_SELECT` in `lib/estimates/estimateListRows.ts`: the row, its customer, its job and its bid, the last two for the *For* column that `lib/estimates/estimateListFor.ts` works out, optional `?customer=`, newest first, **limit 200**); one chunked `estimate_customer_events` read (best effort); `cleanUpEmptyDrafts` (bulk DELETE, draft-gated); `createDraft(projectId?, docKind, trigger)` (the company owner via `resolveMasterUserId`, INSERT, then navigate with `state.freshEstimateDraft`); the `?newEstimate=true&project=` deep link, which `src/lib/search/doors.ts` names this file for.
 - **Not cut per tab:** the tabs share the search, the filtered list, the windows and the empty words.
 
 ### The engine — `useEstimateDetailData({ routeSegment })`
@@ -124,7 +124,7 @@ Each lists: the file and its anchor (as of `e21d65161b`), what it **owns**, what
 - **`EstimateChangeOrderFields`** — what is changing, why, the impact on schedule, the response-by day.
 - **`EstimateDraftLineItems`** — the note a bridged change order carries, the heading with the recent picks, the catalog window's mount, the guided added-work and credit presses, the rows, the toolbar, the total.
 - **`EstimateSupportingDocumentFieldset`** — the label, the link, Check link with its answer handed in. On a change order it reads *Final copy or supporting document* and its link's box carries an id the strip's **Add the final copy's link** brings the person to.
-- **`EstimateChangeOrderContract`** — the *This contract* strip of a change order, on a draft and after: the doors to the bid, the job and the site, the contract's sum read now, the other change orders as chips, and **Copy & open Google Doc** (punch list #491).
+- **`EstimateChangeOrderContract`** — the *This contract* strip of a change order, on a draft and after: the doors to the bid, the job and the site, the contract's sum read now, the other change orders as chips, **Copy & open Google Doc**, **Put on job** in one press on a signed change order whose bid has one job, **Put it on a bid** on one that names no bid, and once it is on a job where its money stands, with **Bill it** or the door to its bill (punch list #491).
 - **`EstimateDeliverySection`** — who is told on acceptance, the project, the notes; the people and the projects are handed in.
 - **Still inline** (1204–1641): the customer view, the title editor, the For and Expires slots of `AcceptHeaderBrandPicker`, the attachment preview card, Terms, the button row (Save draft · autosave status · Send · Publish to bid room · Delete draft).
 
@@ -193,7 +193,7 @@ The pure logic the surface stands on, all with tests. The five marked 2026-11-17
 | `lib/estimates/estimateDraftPersist.ts` | the draft's save payload and the held dates |
 | `lib/estimates/estimateDraftLines.ts` | a line's math, the stub line, a catalog pick |
 | `lib/estimates/estimateOptions.ts` | options: the default selection, the star, kinds, the freeze on acceptance |
-| `lib/estimates/estimateListRows.ts`, `lib/estimatePipelineRefresh.ts`, `lib/estimateOpenState.ts` | what a list row says, the lanes, the Ledger's filters and totals, opened or never opened |
+| `lib/estimates/estimateListRows.ts`, `lib/estimates/estimateListFor.ts`, `lib/estimatePipelineRefresh.ts`, `lib/estimateOpenState.ts` | what a list row says, what a change order is for, the lanes, the Ledger's filters and totals, opened or never opened |
 | `lib/estimates/estimateTitle.ts`, `estimateNotifyOptions.ts`, `estimateAcceptUrlSession.ts`, `changeOrderRoomPick.ts`, `estimateCatalogView.ts` | the title rules, the Also-notify grouping, the accept link's session memory, the bid room pick, the catalog's filter and history words |
 | `lib/estimateDraftSteps.ts`, `lib/estimateFreshDraftDiscard.ts`, `lib/estimateCustomerExperience.ts`, `lib/estimateChangeOrder.ts` | the step rail, the fresh-draft discard, the customer copy, a change order's fields |
 | `supabase/functions/_shared/estimateLinkResend.ts`, `estimateDecline.ts` | the resend and decline verdicts, shared with the edge |
@@ -226,7 +226,7 @@ Still with no test of their own: `addCalendarDaysYmd`, `formatEstimateListUpdate
 14. **Line money**: `updateLine` → `patchDraftLine(…, { allowNegative: isCO })`; a CO credit line renders negative; quantities ≤ 0 coerce to 1 (`estimateDraftLines`).
 15. **An empty estimate draft hydrates to the stub line; an empty CO draft to no lines**, so Impact on cost opens on the guided prompt. With options, `lines` is the recommended option's.
 16. **`lines` is the viewed option's lines** while options exist; a switch folds them into the option being left first. A CO never carries options. The payload mirrors the ★ option into the legacy fields.
-17. **Pipeline buckets**: Declined has its own bucket, drawn only when non-empty; superseded rows are omitted; signed bid-room proposals are skipped; empty drafts collapse behind the sweep button.
+17. **Pipeline buckets**: Declined has its own bucket, drawn only when non-empty; superseded rows are omitted; signed bid-room proposals are skipped; empty drafts that are on no bid and no job collapse behind the sweep button (`isEmptyEstimateDraftDebris`), and an empty one on a bid or a job is a row of the lane.
 18. **One `listSearch` serves both list tabs** through two inputs.
 19. **The list caps at 200 rows**, newest first, and the Ledger's filters and totals — *All time* included — are computed over those 200.
 20. **`customers` is loaded whole and unpaginated**; `filterActiveCustomersForPicker` keeps an archived-but-selected customer visible.

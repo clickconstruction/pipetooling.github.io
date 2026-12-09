@@ -64,7 +64,8 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
     if (opener && opener.isConnected) opener.focus()
   }, [statusKey])
 
-  const pressFor = (line: ContractChangeOrderLine, then?: () => void): ReactNode => {
+  // In the status window the press has room to name the job a signed change order goes on.
+  const pressFor = (line: ContractChangeOrderLine, then?: () => void, long = false): ReactNode => {
     if (!line.press) return null
     const press = line.press
     const busy = busyKey === line.key
@@ -79,7 +80,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
         }}
         style={changeOrderPressStyle(go ? 'go' : 'quiet', narrow, busy)}
       >
-        {busy ? 'Working…' : press.label}
+        {busy ? 'Working…' : long && press.kind === 'put_on_job' && line.jobWords ? `${press.label} ${line.jobWords}` : press.label}
       </button>
     )
   }
@@ -191,7 +192,7 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
           line={statusLine}
           lead={leadFor?.(statusLine) ?? null}
           showMoney={showMoney}
-          press={pressFor(statusLine, () => setStatusKey(null))}
+          press={pressFor(statusLine, () => setStatusKey(null), true)}
           onClose={() => setStatusKey(null)}
           foot={
             <>

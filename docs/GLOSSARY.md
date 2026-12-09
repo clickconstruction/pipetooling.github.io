@@ -434,6 +434,9 @@ It is listed apart from the jobs the company is the customer of.
 **Crew wages** on it (v2.9553) are our own crew's clocked hours on the jobs at the **pay of the day**, taken off both margins as their own line under the app's profit.
 The **pay of the day** is what the person was paid an hour for that day on a pay report (`pay_stub_days`), else their wage today for a day no pay report holds yet, else nothing, and the sheet counts the last two apart.
 The **old figure** is what a margin read before the wages were counted, and the sheet keeps it beside the new one.
+The **cost of bidding** on it (v2.9563) is the wages of the hours clocked on the GC's bids, at the pay of the day.
+Where some bids have no clocked time the sheet stretches the average across every bid and marks that line as an **estimate**, with the **measured** wages kept in a row of their own.
+A bid is the GC's when the GC is its customer, when it was sent to the GC among others, or when it names a builder of the GC's name.
 
 **The Scoreboard** (`/scoreboard`, punch list #466, the working v2.9235, the read v2.9309, the page v2.9310, its tab in the Bridge's row v2.9329) is the owner's and a dev's page for our place among the plumbers the permits name, across the five cities the app reads (`src/lib/scoreboard/scoreboard.ts` over `plumbersCounted` in `permitMarketShape.ts`, `src/pages/Scoreboard.tsx`).
 The page reads once, through `scoreboard_permits` (`20261204083200`), which answers twelve months of every permit of kind plumbing, grouped, with each one's own type, and the commercial jobs that name a plumber as the Market counts them.
@@ -3901,6 +3904,9 @@ The author's name is not part of the wording: a **copy** is signed by whoever pr
 ### Bid / Bid Board
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
+Its **Health** section, at the foot, is the estimating record: the stat cards, the weekly bars, the field of won rates and one **People** card per person (`BidBoardEstimatingPulseSection.tsx`, `estimatingPulse.ts`).
+**A person's breakdown** (v2.9575, punch list #509) is the window a People card's **Breakdown** press opens: the card's figures each with its rule, and the bids behind them in four groups (`BidBoardPersonBreakdownModal.tsx`, `pulsePersonBreakdown.ts`, `pulseBreakdownWords.ts`).
+Its address is `person=<id>` beside `tab=bid-board`.
 
 **Database**: `bids` table
 
@@ -4109,23 +4115,35 @@ Guide: *see the email a customer gets with an estimate* → Extend the good-thro
 A change order is an **estimate flavor** (v2.1826–v2.1835, CO train): a row in `estimates` with **`doc_kind = 'change_order'`**, so it rides the entire estimate lifecycle — draft editor, send email, public accept page, typed signature, accepted notifications, statuses.
 Created via **New change order** on `/estimates`, or from **Bids → Change Order → Send for signature** (prefills from the bids form and links `estimates.bid_id`).
 Since v2.9554 a change order names its job in **`estimates.contract_job_id`**, filled by the trigger `estimates_fill_contract_job`: the job it is on, else the job the field wizard wrote it for, else the bid's job when the bid has exactly one.
+Since v2.9561 a job holds any number of change orders and still one estimate (the unique index `estimates_job_one_estimate` leaves change orders out), and a combine of two jobs carries the source job's change orders to the job that is kept.
 Since v2.9544 (punch list #491) **Bids → Change Order** lists the bid's change orders above the form: the sum (**Contract**, **Signed change orders**, **Now**, **Waiting on the customer**), then the rows under **Needs you**, **Waiting on the customer** and **Done**.
-Each row carries its number on the contract (**CO N**, in the order written), a **path** of five steps (written, sent, signed, on the job, billed) and one next press, which is **Finish and send**, **Remind**, **Put on job**, **Write it again** or **Keep writing**.
+Each row carries its number on the contract (**CO N**, in the order written), a **path** of five steps (written, sent, signed, on the job, billed) and one next press, which is **Finish and send**, **Remind**, **Put on job**, **Bill it**, the door to its bill, **Write it again** or **Keep writing**.
 On the path green is done, amber is our move, blue is the customer's and red is stopped.
 A press on the path opens the **status window**, the steps with their days and people.
 The kernel is `contractChangeOrders.ts` under `src/lib/changeOrders/` and the card is `ContractChangeOrdersCard.tsx`.
 Since v2.9551 the job window's Bill tab draws the same card as **Change orders on this job** under Specific Work, and above it the job's **money line**: **Contract** (the job total less the change orders on the job), **Change orders on the job**, **Now** (the job total), then *Signed, not on the job* in amber and *Waiting on the customer*.
 A job's rows are read three ways until the typed job column lands, `job_ledger_id`, the job's bid and the wizard's marker in `estimates.field_write_up`, by `jobChangeOrders.ts` and `JobChangeOrders.tsx`.
-The path stops at *On the job*: until a Specific Work line remembers its change order the app cannot tell whether a bill carries it.
+Since v2.9557 a change order on a job reads where its money stands, from the Specific Work lines that remember it (`jobs_ledger_fixtures.source_estimate_id`, v2.9555) and the bill each line is on: *not billed yet*, part on a bill, on a draft nobody sent, or **Billed** on bill N (`changeOrderBilling.ts`).
+One that is on the job and not on a sent bill sits under **Needs you** with **Bill it**, which opens the job's Bill tab with its open lines ticked.
+A change order put on a job before the lines remembered stops at *On the job*, and the app claims nothing about a bill.
 **Create draft** keeps the person on the bid, and the form waits behind **+ New change order** on a bid that has a change order.
 Since v2.9546 a change order's page in Estimates draws a **This contract** strip under its title (`ChangeOrderContractStrip`): the bid, the job and the site as doors, the same sum as the list on Bids, and one chip for each change order on the contract (**CO N · this one** on the page's own).
 The strip offers **Copy & open Google Doc** on a draft, a sent and a signed change order, and on a draft **Add the final copy's link**, which leads to the attached-document box.
 The **final copy** is the finished Google Doc of a change order: its link is kept in `estimates.customer_attachment_url`, the customer sees it with the change order, and a row shows it as the door **Final copy**.
+Since v2.9550 **Put on job** carries the job's number when the bid has exactly one job (**Put on job JP…**): one press and one confirm put the signed change order on that job through `apply_estimate_to_job`, with no search, from the row on Bids and from the *This contract* strip.
+A bid with no job or with several keeps the window where a person picks or makes the job.
+**Put it on a bid** is the press on the strip of a change order that names no bid: a search by the bid's name or number, a pick and a confirm set `estimates.bid_id`, on a draft or a signed change order and never on a sent or a declined one (`changeOrderOnJob.ts`, `PutOnBidSearch`).
 Since v2.9549 (punch list #491, PR 5) the **Development page** lists a site's change orders in a look named **Change orders**, after Jobs & bids, drawn on a site that has one.
 The rows of every contract on the site sit under **Needs you**, **Waiting on the customer** and **Done**, each row leading with its job, and the sum reads **Signed on this site**, **Signed, not on the job yet** in amber and **Waiting on the customer**.
 A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
 The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
 A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
+Since v2.9579 a row on a job says there where its money stands (`readSiteChangeOrderBilling`), one with a line on no bill sits under **Needs you** with **Bill it**, and the amber line reads **Signed, not billed yet** while a row says so.
+Since v2.9556 (punch list #491, PR 6) the **GC desk's change orders** on a job join that list as a group named **From the GC desk**, in the Development page's Change orders look and window.
+Since v2.9569 (PR 6b) the same group shows on the job window's Bill tab, under **Change orders on this job**, in a frame of its own (`JobGcDeskChangeOrders`).
+A row there is read only, with a *GC desk* chip, where it stands, its days and the door **GC desk ›**, and it adds to no sum, tile, tag or History line.
+Its price shows to the GC money team alone, who read `gc_change_orders`, and the rest of the GC office reads the view `gc_change_orders_office` with no money in it (`gcDeskSeatFor`, `gcDeskChangeOrders.ts`, `GcDeskChangeOrderRows`).
+Since v2.9558 the Estimates list has a **For** column (`estimateListFor`): a change order's row names its bid and its job as doors, the bid's to that bid's Change Order tab, and a change order on neither reads *not on a bid yet*.
 Since v2.9503 the Bids form takes **cost lines** of item, quantity and unit price, where a named line with no price reads *To be priced* and stays out of the net, plus **days added or removed** and a **revised completion date**.
 The form's **contract summary** (original price, earlier signed change orders, this change, revised price) is worked out from the bid's agreed value and the `customer_accepted` change orders on that bid.
 The draft the form makes carries the priced lines as estimate lines, the standard terms in `terms_snapshot` and *Change order No. N* in its title, by the kernels `changeOrderLines.ts`, `changeOrderContract.ts`, `changeOrderSchedule.ts`, `changeOrderTerms.ts` and `changeOrderFormDraft.ts` under `src/lib/bidDocuments/`.
@@ -4323,6 +4341,7 @@ Since v2.7702 a site with a trip offers a fourth cut, by trip (*Trip*, below).
  **Ask a question** (v2.6047): the page writes the lane's own request (`estimator_requests` / `dispatch_requests`) with one reference, the site (`development_id`) or a piece;
  the inbox's reference line opens the page;
  the office team reads every request that carries a reference.
+Since v2.9571 (finding 1060) the head's **On site** line reads *nobody yet on* the job when the working jobs have nobody on their teams, where it read *a crew on* the job (`onSiteNames`).
 
 **Trip** (punch list #379;
 the rules v2.7653, the tables v2.7655, the Trips look v2.7661, Looks like a trip and What shows it v2.7676, the Job window's line, the clock line's tag and the Plans by date lane v2.7685, the phone v2.7701, What it cost, the Scoreboard's cut by trip and the trip log v2.7702, the number and the link v2.7707): one going-out to a site away from home and coming back, kept on the development as its own record and never as a job.
@@ -6149,6 +6168,8 @@ A bid no robot has is never blank: it says that the next round picks it up, or t
 The bar's five parts are Plans, Counts, Takeoff, Pricing and The number, read from the `robot_progress()` row's stamps (`read_at`, `fixtures_at`, `counted_at`, `priced_at`, `locked_at`).
 What waits on her is said first and in amber: on a bid set *Beside me*, fixtures found and not yet checked read *Waits on you*, with the press *Check them to see them*.
 Her finished check is `bid_fixture_pulls.checked_at`, read for the bids set Beside me alone (`useRobotFixturesChecked`).
+Since v2.9552 the same question puts one line on the Dashboard's **Needs you** for the bid's own estimator (`robotFixturesWaiting` over `useRobotFixturesWaiting`, source `robotFixturesWait`, key `robot-fixtures-wait`), whose press opens the bid on Counts.
+The shut side of a check carries three sentences and the guide's link until her first check is done (`useRobotFirstCheckDone`, `bid_fixture_pulls.check_opened_by`).
 A press on the words opens what the mark opened (`robotLineOpens`): the status sheet, the needs sheet, the comparison, or the sheet of a bid left to her.
 The line takes the place of the ring of seven and its key on the Bid Board, the owner's answer of 2026-12-01.
 Chips over the board count the bids in each of the line's six states and narrow the board to one (`RobotLineChips`, `robotLineGroupCounts`): *Not picked up*, *Robot working*, *Waits on you*, *Done*, *Blind*, *Left to you*.
@@ -8414,6 +8435,9 @@ the press reads *Add 2 photos to the job* (`countedLabel`, dead while a shot is 
 the private `job-photo-notes` bucket;
 the job's own gate `can_report_stage_progress`;
 a row with no `added_at` is a window closed without the press and the client discards it).
+Since v2.9562 the window keeps a line after the add, *2 photos added to the job*, with **Share 2 photos** on a phone and **Download 2 photos** at a desk (`JobPhotosAddedLine.tsx` over `lib/photos/jobPhotoShare.ts`, punch list #501).
+Since v2.9573 the same line has **Make a link to 2 photos**, then **Share the link** or **Copy the link**, and the window lists a job's links under **Shared from this job** with **Turn the link off** (`JobPhotosLinkPress.tsx` and `JobPhotosSharedList.tsx` over `lib/photos/jobPhotoLink.ts`).
+A link opens the small public page `/ph/:link`, is shown once because the table keeps its hash alone, and is not offered at a secret site.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).

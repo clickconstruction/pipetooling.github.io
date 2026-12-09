@@ -2,7 +2,7 @@
 title: write a change order and send it for signature
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job
+keywords: change order, CO, signature, net change, credit, scope change, GC, estimates, confirm sheet, net change to contract, apply to job, bids change order tab, this contract, bid, job, site, contract sum, final copy, google doc, copy and open google doc, change orders on this job, job window, bill tab, contract, signed not on the job, put on job, put it on a bid, bill it, billed, not billed yet
 order: 87
 ---
 1. On **Estimates**, press {{button:outline|New change order}} and pick the customer.
@@ -62,6 +62,10 @@ Every change order on the contract is a chip under the sum. The chip that reads 
 
 A change order that names no bid says so. Its strip shows no sum.
 
+Press {{button:outline|Put it on a bid}} to give it one. Type part of the bid's name or number. Pick the bid, then confirm with {{button:blue|Put on this bid}}. The change order joins that bid's list.
+
+You can do this on a draft or on a signed change order. A sent one can take a bid once the customer signs it.
+
 :::example The strip on the third change order of a contract
 Bid **BP412 Cedar Hollow Bldg C** · Job **JP2231** · Site **Cedar Hollow Phase 2** · {{chip:green|CO 1 · On the job}} {{chip:gray|CO 3 · this one}}
 :::
@@ -82,7 +86,13 @@ The customer sees that link with the change order. Every list of the contract's 
 
 ## After the customer signs
 
-An accepted change order's money needs to land on a job. On the accepted row or the detail page, you tap {{button:outline|Apply to job}}:
+An accepted change order's money needs to land on a job.
+
+When its bid has one job, the **This contract** strip reads *Signed and not on JP2231 yet*. Press {{button:blue|Put on job JP2231}}. A window says how many lines join the job and what the job price moves by. Confirm, and the change order is on that job. You search for nothing.
+
+When the bid has no job yet, or has several, the strip's press reads {{button:blue|Put on job}}. It opens the window below.
+
+A change order with no bid has no such press. On the accepted row or the detail page, you tap {{button:outline|Apply to job}}:
 
 - **Add to an existing job**: the usual case. You search for the job. Any job the search finds will do. It does not have to be a job you made. The preview shows exactly what will happen. The preview shows how many lines join the job's Specific Work. The preview also shows the job total before → after, moved by the **net change**. Credits subtract. You tap **Apply to job** and the job's activity feed gets a note. The note reads *"Change order #52 applied: +$2,450.00 — …"*, so the office sees the change in Pipeline and Job Detail.
 - **Create a new job**: for change-order work you want billed on its own job number. This choice works exactly like creating a job from an estimate. The lines carry over as Specific Work.
@@ -90,9 +100,33 @@ An accepted change order's money needs to land on a job. On the accepted row or 
 
 Applying is one-time: once a change order is linked to a job, the button becomes a link to that job.
 
+A job can hold more than one change order. A job that was made from an estimate takes them too.
+
+## Billing it
+
+A change order on a job is not money yet. Its lines still have to go on a bill.
+
+The **This contract** strip says where it stands. *On JP2231 and not billed yet* means no line is on a bill. Press {{button:blue|Bill it}}. The job opens on its **Bill** tab with the change order's lines already ticked. Make the bill there.
+
+When only part of it is on a bill, the strip says how much. {{button:blue|Bill it}} ticks the lines that are left.
+
+When the lines sit on a bill nobody sent, the press reads {{button:blue|Open bill 3}}. Send the bill from the job.
+
+Once the bill goes out the strip reads *Billed on bill 3*. It adds *paid* when the customer has paid.
+
+:::example A change order on its job, with no bill yet
+**On JP2231** and not billed yet. {{button:blue|Bill it}}
+:::
+
+An older change order may say nothing about a bill. It went on its job before the app kept track.
+
 ## Keeping track
 
 Change orders appear in the Estimates Pipeline and Ledger alongside estimates. The amber chip tells them apart. Statuses are the same: Draft → Sent → Accepted, or Declined.
+
+The list has a **For** column. It names the bid and the job of each change order. Press the bid to open its list of change orders. Press the job to open the job.
+
+A change order on no bid and no job reads *not on a bid yet*. Open it and press {{button:outline|Put it on a bid}}.
 
 ## The change orders on a job
 
@@ -123,6 +157,20 @@ A press on a row opens that change order in Estimates. The job saves and closes 
 {{button:outline|+ New change order}} opens the job's bid on **Change Order**. A job with no bid opens Estimates.
 
 A job with no change order shows one folded line. Press it to see where to write the first.
+
+A job we build as the GC can have change orders from its owner. They show under the card, in a group named **From the GC desk**.
+
+1. Find a row under From the GC desk. It carries a {{chip:gray|GC desk}} chip.
+2. Read where it stands and how many days it adds.
+3. Press **GC desk ›** to open it on the GC desk. The job saves and closes first.
+
+These rows add nothing to the job's price. Their price shows to the people who see the GC desk's money.
+
+## Finding one from anywhere
+
+The search at the top of the app finds a change order. Type **CO** and its number, such as **CO 315**. That number is the change order's own number in Estimates. Its row comes first.
+
+You can type **CO** and a job or a bid instead, such as **CO BP648**. Every change order on that job or bid is listed. Each row says what changed and where it stands. Press one to open it.
 
 ## Reference
 

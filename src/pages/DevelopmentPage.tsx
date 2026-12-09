@@ -22,8 +22,10 @@ import { DevelopmentJumpStrip, DEVELOPMENT_JUMP_ANCHOR, DEVELOPMENT_PHONE_QUERY,
 import { DevelopmentPieces } from '../components/developments/DevelopmentPieces'
 import { SiteChangeOrdersList } from '../components/developments/SiteChangeOrdersList'
 import { useChangeOrderRemind } from '../components/changeOrders/useChangeOrderRemind'
+import { useOpenJobOnBill } from '../hooks/useOpenJobOnBill'
+import { billItLineIds } from '../lib/changeOrders/changeOrderBilling'
 import type { ChangeOrderPress, ContractChangeOrderLine } from '../lib/changeOrders/contractChangeOrders'
-import { buildSiteChangeOrders, changeOrderCountCard, changeOrderHistoryLines, changeOrderTileWords, changeOrdersCardMeta, changeOrdersLookWords, pieceChangeOrderTags } from '../lib/developments/siteChangeOrders'
+import { buildSiteChangeOrders, changeOrderCountCard, changeOrderHistoryLines, changeOrderTileWords, changeOrdersCardMeta, changeOrdersLookWords, pieceChangeOrderTags, siteGcDeskLines } from '../lib/developments/siteChangeOrders'
 import type { PairingProps } from '../components/developments/DevelopmentPairCells'
 import { DevelopmentBackfillSheet, type BackfillSheetValues } from '../components/developments/DevelopmentBackfillSheet'
 import { DevelopmentGcContactSheet } from '../components/developments/DevelopmentGcContactSheet'
@@ -81,7 +83,7 @@ import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../contexts/ToastContext'
 import { useMatchMedia } from '../hooks/useMatchMedia'
 import { fetchDevelopmentPage, readHistoryBodies, readHistoryBody, type DevelopmentPageData } from '../lib/developments/fetchDevelopmentPage'
-import { bidMoney, bidStatusWord, bidUndecided, headCounts, requestIsOpen, shadowBidIds, sharedAddressWords, sitePeople, withoutShadowBids, type MemberBid, type MemberJob, type MemberRequest, type Members } from '../lib/developments/overview'
+import { bidMoney, bidStatusWord, bidUndecided, headCounts, NOBODY_ON_SITE_WORDS, onSiteNames, requestIsOpen, shadowBidIds, sharedAddressWords, sitePeople, withoutShadowBids, type MemberBid, type MemberJob, type MemberRequest, type Members } from '../lib/developments/overview'
 import { buildPieceRows } from '../lib/developments/pieces'
 import { buildPlansView, plansAskOnRecord, type PlanCarrier } from '../lib/developments/plans'
 import { buildSitePlansView, sitePlansCountWords, sitePlansNeedWords } from '../lib/plans/sitePlans'
@@ -116,6 +118,7 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/
 import { telHrefFor } from '../lib/phoneContact'
 import { formatErrorMessage } from '../utils/errorHandling'
 import { canOpenMessages } from '../lib/gc/access'
+import { gcDeskChangeOrderLines, gcDeskSeatFor } from '../lib/changeOrders/gcDeskChangeOrders'
 import { changeOrdersHref } from '../lib/gc/changeOrdersLink'
 import { useBidPlanSetsByBid } from '../hooks/useBidPlanSetsByBid'
 import { threadHrefByKind } from '../lib/messages/customerThread'
@@ -200,11 +203,14 @@ export default function DevelopmentPage() {
   const bidPreview = useBidPreview()
   const jobDetail = useJobDetailModal()
   const jobForm = useJobFormModal()
+  const openJobOnBill = useOpenJobOnBill()
   const { user: authUser, role, loading: authLoading, profileName } = useAuth()
   // The reader's door (PR 6): the office reads every table and the money; an estimator reads the pieces through the definer read and sees no dollar and no Job window.
   const door = developmentDoorFor(role)
   // Who reads the mail tied to the site's bids and jobs, and gets its door: the roles that open Messages (v2.7479).
   const readsMail = canOpenMessages(role)
+  // The reader's place on the GC desk (punch list #491, PR 6): the money team reads its change orders with their price, the rest of the GC office without, anyone else none.
+  const gcDeskSeat = gcDeskSeatFor(role)
   // A set kept from a History line's window (punch list #368): the page reads again when the window closes, not under it.
   const [setsGen, setSetsGen] = useState(0)
   const keptFilesInWindow = useRef(false)
@@ -297,13 +303,13 @@ export default function DevelopmentPage() {
     setFailure(null)
     try {
       // The tied mail is read for the roles that open Messages, under the rows' own policies (v2.7479).
-      setData(await fetchDevelopmentPage(developmentId, includeAddress, door, { mail: readsMail }))
+      setData(await fetchDevelopmentPage(developmentId, includeAddress, door, { mail: readsMail, gcDesk: gcDeskSeat }))
     } catch (e) {
       setFailure(recoveryFailureFromError(e, 'The development could not be read.'))
     } finally {
       setLoading(false)
     }
-  }, [developmentId, includeAddress, authLoading, door, readsMail])
+  }, [developmentId, includeAddress, authLoading, door, readsMail, gcDeskSeat])
 
   useEffect(() => {
     void load()
@@ -643,9 +649,23 @@ export default function DevelopmentPage() {
   // A trip's lines in History (punch list #379): the day it leaves and the day it is back, read from its days.
   const tripLines = useMemo(() => (data && siteTrips.records ? tripHistoryLines({ trips: siteTrips.records.map((record) => ({ record, trip: tripOfRecord(record, NO_TRIP_PEOPLE) })), siteName: data.development.name, todayYmd: todayYmdInAppTz() }) : []), [data, siteTrips.records])
   // The site's change orders (punch list #491): one list for the card, the strip, the tile, the pieces' tags and History.
-  const siteChangeOrders = useMemo(() => buildSiteChangeOrders({ members: shown ?? { bids: [], jobs: [] }, rows: data?.changeOrders ?? [], bidLabel, jobLabel }), [shown, data, bidLabel, jobLabel])
+  // A row on a job says where its money stands (PR 8). Bill it opens the Job window, so it shows by the office door alone.
+  const siteChangeOrders = useMemo(
+    () => buildSiteChangeOrders({ members: shown ?? { bids: [], jobs: [] }, rows: data?.changeOrders ?? [], billing: data?.changeOrderBilling ?? null, canBill: door === 'office', bidLabel, jobLabel }),
+    [shown, data, door, bidLabel, jobLabel],
+  )
   // The amounts are for whoever reads the site's money: everyone else reads the row, its state and its days.
   const changeOrderMoney = canSeeSiteCosts(role)
+  // The GC desk's change orders on the site's jobs (PR 6): a group of their own under the list, read only, each a door to the GC desk.
+  const siteGcDesk = useMemo(
+    () =>
+      siteGcDeskLines({
+        members: shown ?? { bids: [], jobs: [] },
+        lines: gcDeskChangeOrderLines({ projects: data?.gcDeskChangeOrders?.projects ?? [], rows: data?.gcDeskChangeOrders?.rows ?? [], money: gcDeskSeat === 'money' }),
+        jobLabel,
+      }),
+    [shown, data, jobLabel, gcDeskSeat],
+  )
   const changeOrderLines = useMemo(() => changeOrderHistoryLines(siteChangeOrders, changeOrderMoney ? money : null), [siteChangeOrders, changeOrderMoney])
   const changeOrderTags = useMemo(() => pieceChangeOrderTags(siteChangeOrders, pieces), [siteChangeOrders, pieces])
   const changeOrderRemind = useChangeOrderRemind()
@@ -1277,7 +1297,7 @@ export default function DevelopmentPage() {
     },
     photos: photosLookWords(sitePhotos.census, door),
     // Change orders, only on a site with one (punch list #491): the strip draws it after Jobs & bids.
-    ...(siteChangeOrders.counts.total > 0 ? { changeOrders: changeOrdersLookWords(siteChangeOrders.counts) } : {}),
+    ...(siteChangeOrders.counts.total > 0 || siteGcDesk.lines.length > 0 ? { changeOrders: changeOrdersLookWords(siteChangeOrders.counts, siteGcDesk.lines.length) } : {}),
     // The seventh look, only on a site with a trip or far from the shop.
     ...(siteTrips.shows ? { trips: tripsStripWords(siteTrips.records ?? [], todayYmdInAppTz(), tripOffers) } : {}),
     // Schedule, only on a site with a stage line this person is on the desk of.
@@ -1374,10 +1394,13 @@ export default function DevelopmentPage() {
     if (line.row) navigate(`/estimates/${line.row.estimate_number}`)
   }
   // A row's one press goes where the Bids tab sends it: the change order's page finishes and sends it and puts it on its job.
+  // Bill it and the bill's door open the job on its Bill tab, the lines on no bill ticked, and the page reads again after a save.
   const pressChangeOrder = (line: ContractChangeOrderLine, press: ChangeOrderPress) => {
     if (!line.row) return
     if (press.kind === 'remind') void changeOrderRemind.remind(line)
-    else if (press.kind === 'put_on_job') navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
+    else if (press.kind === 'bill_it' || press.kind === 'open_bill') {
+      if (line.row.job_ledger_id) openJobOnBill(line.row.job_ledger_id, billItLineIds(line.billing), () => void load())
+    } else if (press.kind === 'put_on_job') navigate(`/estimates/${line.row.estimate_number}?createJob=1`)
     else navigate(`/estimates/${line.row.estimate_number}`)
   }
   const openCountRow = (door: CountDoor) => {
@@ -1566,7 +1589,7 @@ export default function DevelopmentPage() {
           <span style={capStyle}>On site</span>{' '}
           {people.onSite ? (
             <>
-              <strong style={{ color: 'var(--text-strong)' }}>{people.onSite.names.length ? people.onSite.names.join(', ') : 'a crew'}</strong>
+              {onSiteNames(people.onSite) ? <strong style={{ color: 'var(--text-strong)' }}>{onSiteNames(people.onSite)}</strong> : <span data-testid="on-site-nobody" style={{ color: 'var(--text-faint)' }}>{NOBODY_ON_SITE_WORDS}</span>}
               <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobWords}</span>
               {people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(people.onSite.since)}</span> : null}
             </>
@@ -1787,16 +1810,21 @@ export default function DevelopmentPage() {
             id={DEVELOPMENT_JUMP_ANCHOR.changeOrders}
             title="Change orders"
             fold={{ open: !isFolded(lookFolds, 'changeOrders', false), onToggle: () => toggleLook('changeOrders'), line: lineOf(looks.changeOrders) }}
-            meta={changeOrdersCardMeta(siteChangeOrders.counts)}
+            meta={changeOrdersCardMeta(siteChangeOrders.counts, siteGcDesk.lines.length)}
           >
             {/* The list runs to the card's edges, as it does on Bids. */}
             <div style={{ margin: '-10px -14px' }} data-testid="development-change-orders">
-              <SiteChangeOrdersList site={siteChangeOrders} showMoney={changeOrderMoney} onPress={pressChangeOrder} onOpen={openChangeOrder} busyKey={changeOrderRemind.busyKey} />
+              <SiteChangeOrdersList site={siteChangeOrders} showMoney={changeOrderMoney} onPress={pressChangeOrder} onOpen={openChangeOrder} busyKey={changeOrderRemind.busyKey} gcDesk={siteGcDesk} onOpenGcDesk={(href) => navigate(href)} />
             </div>
           </Card>
         ) : data.changeOrdersError ? (
           <p role="status" data-testid="development-change-orders-failed" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
             The change orders on this site did not come: {data.changeOrdersError} Every other look is here.
+          </p>
+        ) : null}
+        {data.gcDeskChangeOrdersError ? (
+          <p role="status" data-testid="development-gc-desk-failed" style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            The GC desk’s change orders on this site did not come: {data.gcDeskChangeOrdersError}
           </p>
         ) : null}
 

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { supabase } from '../../lib/supabase'
 import { useMeasuredWidth } from '../../hooks/useMeasuredWidth'
@@ -24,6 +25,11 @@ import {
 import { BID_BOARD_WEEKLY_SENT_DEFAULT_MAX_WEEKS } from '../../lib/bidBoardWeeklySentStats'
 import { getDefaultWeekRange } from '../../utils/dateUtils'
 import { BidBoardWeeklySentCellModal } from './BidBoardWeeklySentCellModal'
+import { BidBoardPersonBreakdownModal } from './BidBoardPersonBreakdownModal'
+import { PULSE_BREAKDOWN_PARAM, pulsePeopleWithReaderFirst } from '../../lib/bids/pulsePersonBreakdown'
+import { PULSE_BREAKDOWN_PRESS, PULSE_BREAKDOWN_YOU } from '../../lib/bids/pulseBreakdownWords'
+import { useOptionalAuth } from '../../hooks/useAuth'
+import { useIsMobile } from '../../hooks/useIsMobile'
 
 /** Chart geometry (px). Bars √-scale so one huge week doesn't flatten the rest. */
 const BAR_W = 34
@@ -233,10 +239,18 @@ function PersonCard({
   person,
   onOpenList,
   onHide,
+  onOpenBreakdown,
+  isYou,
+  tall,
 }: {
   person: PulsePersonRow
   onOpenList: (m: ListModalState) => void
   onHide: () => void
+  onOpenBreakdown: () => void
+  /** The reader's own card: it carries the You tag. */
+  isYou: boolean
+  /** A phone: the name line is a full 44 px press. */
+  tall: boolean
 }) {
   const openRoleList = (roleName: string, stats: PulseRoleStats) => (kind: 'won' | 'lost' | 'wait') => {
     const bidIds = kind === 'won' ? stats.wonBidIds : kind === 'lost' ? stats.lostBidIds : stats.waitingBidIds
@@ -275,12 +289,55 @@ function PersonCard({
       >
         ✕
       </button>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '0.5rem', paddingRight: '1.2rem' }}>
-        <h4 style={{ margin: 0, fontSize: '0.95rem' }}>{person.displayName}</h4>
-        <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
+      {/* The name line is the card's own press (punch list #509): it opens the person's breakdown. The chips
+          and the ✕ keep theirs, so the whole card is not the press. */}
+      <button
+        type="button"
+        data-breakdown-press={person.userId}
+        onClick={onOpenBreakdown}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'baseline',
+          flexWrap: 'wrap',
+          gap: '0 0.5rem',
+          width: '100%',
+          minHeight: tall ? 44 : undefined,
+          padding: '0 1.2rem 0 0',
+          border: 'none',
+          background: 'transparent',
+          color: 'var(--text-strong)',
+          fontFamily: 'inherit',
+          textAlign: 'left',
+          cursor: 'pointer',
+        }}
+      >
+        <span>
+          <b style={{ fontSize: '0.95rem' }}>{person.displayName}</b>
+          {isYou ? (
+            <span
+              style={{
+                marginLeft: '0.35rem',
+                fontSize: '0.6rem',
+                fontWeight: 800,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                borderRadius: 4,
+                padding: '0.08rem 0.35rem',
+                background: 'var(--bg-blue-200)',
+                color: 'var(--text-blue-800)',
+                verticalAlign: 'middle',
+              }}
+            >
+              {PULSE_BREAKDOWN_YOU}
+            </span>
+          ) : null}
+          <span style={{ marginLeft: '0.4rem', fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-link)' }}>{PULSE_BREAKDOWN_PRESS} ›</span>
+        </span>
+        <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
           {person.touchedCount} bid{person.touchedCount !== 1 ? 's' : ''} touched · {formatPulseMoney(person.touchedDollars)}
-        </div>
-      </div>
+        </span>
+      </button>
       <PersonSparkline weekly={person.weeklyTouchedDollars} />
       {person.estimator ? (
         <RoleLine roleKey="est" roleLabel="Estimator" stats={person.estimator} onOpenList={openRoleList('estimator', person.estimator)} />
@@ -352,6 +409,33 @@ export function BidBoardEstimatingPulseSection({ filteredBids, openBid }: { filt
     () => buildPulsePeopleView(people, directory, hiddenState),
     [people, directory, hiddenState],
   )
+  // A person's breakdown (punch list #509). The reader's own card goes first. Which person is open lives in
+  // the address (`person`), so Back closes the window and the link can be kept or sent.
+  const myUserId = useOptionalAuth()?.user?.id ?? null
+  const isMobile = useIsMobile()
+  const cardPeople = useMemo(() => pulsePeopleWithReaderFirst(visiblePeople, myUserId), [visiblePeople, myUserId])
+  const [searchParams, setSearchParams] = useSearchParams()
+  const breakdownUserId = searchParams.get(PULSE_BREAKDOWN_PARAM)
+  const setBreakdownPerson = (userId: string | null) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (userId) next.set(PULSE_BREAKDOWN_PARAM, userId)
+        else next.delete(PULSE_BREAKDOWN_PARAM)
+        return next
+      },
+      { replace: userId === null },
+    )
+  }
+  // Any person the board's bids name can be opened, a hidden one included: hiding only clears a card.
+  const breakdownPerson = useMemo(() => {
+    if (!breakdownUserId) return null
+    const row = people.find((p) => p.userId === breakdownUserId)
+    if (!row) return null
+    const shown = visiblePeople.find((p) => p.userId === breakdownUserId)
+    return { userId: row.userId, displayName: shown?.displayName ?? directory.get(row.userId)?.name?.trim() ?? row.displayName }
+  }, [breakdownUserId, people, visiblePeople, directory])
+
   // The field band spans the section's full width, so the section's width is the band's.
   const [sectionRef, sectionPx] = useMeasuredWidth<HTMLDivElement>()
   const bandItems = useMemo(
@@ -745,10 +829,13 @@ export function BidBoardEstimatingPulseSection({ filteredBids, openBid }: { filt
             </div>
           ) : null}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '0.85rem' }}>
-            {visiblePeople.map((p) => (
+            {cardPeople.map((p) => (
               <PersonCard
                 key={p.userId}
                 person={p}
+                isYou={p.userId === myUserId}
+                tall={isMobile}
+                onOpenBreakdown={() => setBreakdownPerson(p.userId)}
                 onOpenList={setListModal}
                 onHide={() => {
                   const archived = directory.get(p.userId)?.archived ?? false
@@ -767,6 +854,18 @@ export function BidBoardEstimatingPulseSection({ filteredBids, openBid }: { filt
           No estimator or account manager assigned on these bids.
         </p>
       )}
+
+      {breakdownPerson ? (
+        <BidBoardPersonBreakdownModal
+          key={breakdownPerson.userId}
+          person={breakdownPerson}
+          bids={filteredBids}
+          currentWeekStart={currentWeekStart}
+          windowWeeks={windowWeeks}
+          onClose={() => setBreakdownPerson(null)}
+          openBid={openBid}
+        />
+      ) : null}
 
       <BidBoardWeeklySentCellModal
         open={listModal != null}

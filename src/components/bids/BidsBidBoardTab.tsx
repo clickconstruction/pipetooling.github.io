@@ -2115,7 +2115,7 @@ export function BidsBidBoardTab({
               />
             </span>
           </nav>
-          {robotChipsShown && robotGroupCounts ? <RobotLineChips counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} /> : null}
+          {robotChipsShown && robotGroupCounts ? <RobotLineChips counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} thumb={narrowViewport} /> : null}
           {/* v2.3162: the map is a second view of the same filtered list — pins follow the search
               and the trade pill; a pin lights its row below. Collapsible per device. */}
           {showMap ? (

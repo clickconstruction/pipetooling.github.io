@@ -186,6 +186,7 @@ when_to_read:
    - [resolve-ip-geolocation](#resolve-ip-geolocation)
    - [street-view-preview](#street-view-preview)
    - [job-share](#job-share)
+   - [photo-share](#photo-share)
    - [job-rating](#job-rating)
    - [geocode-address-batch](#geocode-address-batch)
    - [geocode-one](#geocode-one)
@@ -1131,6 +1132,8 @@ The frontend (`src/pages/DevLogin.tsx`, v2.1526) no longer follows the returned 
 > **v2.9444 (server 0.141.0) — a job's team** (the owner, 2026-12-07: "add a verb so you can do stuff like this in the future"): `plan_job_team` → `apply_job_team` add people to a job's team and take people off it, the rows of `jobs_ledger_team_members` the Edit Job form's Team row writes, inserted and deleted one at a time as the dev under the table's own RLS, so no RPC and no migration. `team = { job_id, add?, remove? }` names `users` ids. The plan answers the team before and after by name with each role, what it drops because it already holds, and what follows from each row (the crew line on the job's Activity, the Account Man cleared on a removal, Tally for a Helper or a subcontractor, the papers gate, a superintendent's email when a sub reports); it refuses a person the Team row's picker does not list, a person on both lists, an add on a billing-only job and a plan that changes nothing. It sends nothing. The plan commits to the team's rows, so a team changed since refuses the apply and the same plan cannot land twice; apply keeps going past a refused row and names it with its reason. The form's diff and the picker's roles now live in `_shared/jobTeam.ts`, read by the form through `src/lib/jobs/jobTeam.ts` and by the seat's kernel `_shared/devMcpJobTeam.ts`. One hundred and fifty-eight verbs.
 >
 > **v2.9502 (server 0.142.0) — a change order draft on a bid** (the owner, 2026-12-07, wanted an agent to fill out the change order that Bids → Change order makes): `plan_change_order` → `apply_change_order` make the draft that the tab's Send for signature → Create draft makes in Estimates, one `estimates` row inserted as the dev under the table's own RLS, so no RPC and no migration. `change_order = { bid_id, description, reason?, cost_lines?, impact_on_cost?, net_change?, schedule_days?, revised_completion_date?, impact_on_schedule?, response_by?, submitted_to?, company?, contact?, phone_email? }`. The draft and its row come from the tab's own kernel, moved to `_shared/changeOrderBridge.ts` with the four kernels it reads (`changeOrderLines`, `changeOrderContract`, `changeOrderSchedule`, `changeOrderTerms`) and read by the tab through the files of the same names in `src/lib/bidDocuments/`: a change order linked to the bid and numbered on it, with the standard terms and the contract price before and after on its internal note. Priced cost lines are the draft's lines and their sum its total; with none, the net change is its total and its one cost line, the cost text kept as the tab keeps it. A net change left out is read off the cost text by the sheet's own rule, and where the sheet would ask a person the plan is refused. A credit is refused in words, since `estimates_total_cents_check` holds a total at $0 or more. The fields the draft has no column for are named as not kept. It sends nothing and never sends the draft for signature. The plan commits to the change orders on the bid, so the apply is state guarded. One hundred and sixty verbs. It takes a deploy of `dev-mcp`.
+>
+> **v2.9564 (server 0.143.0) — a bid's change orders in `get_bid`, a job's in `get_job`** (punch list #491, PR 9): `get_bid`'s reply carries `change_orders`, whole and short alike, read from the bid's `estimates` rows of kind `change_order` (at most 200) and answered through the list's own kernel, `contractChangeOrders`, which `scripts/edge-kernels.mjs` copies to the edge. It holds `count`, `contract` in dollars (`original`, `signed`, `signed_count`, `now`, `waiting_on_the_customer`, `waiting_count`) and `groups`, the card's three (*Needs you*, *Waiting on the customer*, *Done*), each line with its `number` on the contract, `estimate_number`, `what`, `state`, `stands` in plain words, `net`, `days`, `on_job` and `page`. `get_job` carries `change_orders` too, through the job window's kernel `jobChangeOrders`: the rows on the job, the rows written for it (`contract_job_id`) and its bid's, with `money` in dollars (`contract`, `change_orders_on_the_job`, `now`, `signed_not_on_the_job`, `waiting_on_the_customer`) and the same `groups`. A read that fails is reported in place and sinks nothing else. `_shared/devMcpChangeOrders.ts` is their home. A change to either kernel or to what it imports needs `npm run gen:edge-kernels` in the same PR and a `dev-mcp` redeploy.
 >
 > **v2.9510 (server 0.142.0, no new version) — `plan_affidavit_draft` says where the draft will show** (finding 1021): for a paper due more than 30 days out the plan said the draft shows under Affidavits only once its day is within 30 days, untrue since v2.7261, which keeps a started paper on the desk whatever its day. The plan now answers `on_the_desk_once_drafted` for a paper due in 31 to 180 days: the draft shows under Affidavits at once. `not_on_the_desk_yet` is kept for a paper past the 180 days the desk reads for a started paper (`LIEN_DESK_STARTED_READ_DAYS`), with that number in its sentence. No verb, schema or instruction changed.
 >
@@ -3959,6 +3962,29 @@ curl -sS "${SUPABASE_URL}/functions/v1/get-estimate-public-terms" \
 **Implementation**: [`supabase/functions/job-share/index.ts`](../supabase/functions/job-share/index.ts); table: `job_share_links` (`20260807201349`); client mint + share: [`src/lib/jobShare.ts`](../src/lib/jobShare.ts) (token URL swap ships in the follow-up client PR).
 
 ---
+
+### photo-share
+
+**Purpose**: **Public** open door of a link to a few of a job's photos (punch list #501, step 2, v2.9566). The page `/ph/<link>` asks it once and draws the photos it answers. The link is the key, found by its SHA-256 in `job_photo_shares.token_hash`. The app makes a link itself, by an insert under the table's own policy, so this function has no signed-in door.
+
+**Endpoint**:
+
+- **Answer** (**200** JSON): `GET /functions/v1/photo-share?t=<link>` answers `{ kind: 'photos', job, sentAt, endsAt, photos: [{ id, words, url }] }`. A link turned off or ended answers `{ kind: 'off', why }` with **410**, and an unknown one with **404**. One outside open is counted on the row (`job_photo_share_opened`). A teammate signed in on the browser, or `?preview=1`, is not counted.
+- **Picture** (**200** binary): `GET /functions/v1/photo-share?t=<link>&p=<photo id>` streams that photo, for a photo the link holds. The bytes come from the job's Drive folder once the sweep has filed the photo, and from the private `job-photo-notes` bucket before that. Nothing is held whole, and nothing past 25 MB is streamed.
+
+**What the answer carries**: the job's name and each photo's own words. Never the address, the taker, the stage or where a photo was taken. A streamed picture is named by its place in the set.
+
+**A secret site**: a link on a job whose site has secrecy on (#439) answers as turned off while it is on (`job_site_secret_core`). A read of that rule that fails closes the door.
+
+**Headers**: none needed. A staff session's bearer, when the browser has one, keeps the open from being counted.
+
+**Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `GOOGLE_SERVICE_ACCOUNT_JSON`.
+
+**Config**: `verify_jwt = false`, since a link opens with no sign-in.
+
+**Rules**: `supabase/functions/_shared/photoShare.ts`, pure, tested from `src/lib/photos/photoSharePage.test.ts`.
+
+**Deploy**: `supabase functions deploy photo-share`, after `20261208215500_job_photo_shares.sql` is pushed.
 
 ### geocode-address-batch
 

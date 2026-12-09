@@ -4,7 +4,7 @@
  * line sits above the lines and reads the form's own total as Now, the card sits under them, and the read is
  * asked for the job and the bid it came from only once the Bill region shows.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import type { JobChangeOrderReadRow } from '../../lib/changeOrders/jobChangeOrders'
 
@@ -21,6 +21,8 @@ vi.mock('../../lib/supabase', async () => {
 })
 vi.mock('../../lib/fetchJobWithDetailsById', () => ({ fetchJobWithDetailsById: async () => db.job }))
 vi.mock('../../lib/changeOrders/jobChangeOrdersIo', () => ({ loadJobChangeOrders }))
+const { readGcDeskChangeOrders } = vi.hoisted(() => ({ readGcDeskChangeOrders: vi.fn() }))
+vi.mock('../../lib/changeOrders/gcDeskChangeOrdersIo', () => ({ readGcDeskChangeOrders }))
 
 import { makeJob, renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import JobFormModal from './JobFormModal'
@@ -88,10 +90,21 @@ async function open(region: 'edit' | 'bill') {
   await screen.findByDisplayValue('Rough-in, 24 units')
 }
 
+/** The owner's change order on the GC project that bills Cedar Hollow, as the GC desk holds it. */
+const GC_DESK = {
+  projects: [{ id: 'p-ch', billing_job_id: 'job-ch' }],
+  rows: [{ id: 'g1', project_id: 'p-ch', number: 2, description: 'Owner adds a dog wash station', status: 'signed', sent_on: '2026-11-20', answered_on: '2026-11-24', days: 6, price: 18400 }],
+  error: null,
+}
+
 describe('the job’s change orders on the Bill tab (punch list #491, PR 4)', () => {
+  beforeEach(() => {
+    readGcDeskChangeOrders.mockResolvedValue({ projects: [], rows: [], error: null })
+  })
   afterEach(() => {
     cleanup()
     loadJobChangeOrders.mockReset()
+    readGcDeskChangeOrders.mockReset()
   })
 
   it('draws the money line above the lines with the form’s total as Now, and the card under them', async () => {
@@ -118,6 +131,29 @@ describe('the job’s change orders on the Bill tab (punch list #491, PR 4)', ()
     await open('edit')
     await waitFor(() => expect(screen.queryByTestId('job-co-reading')).toBeNull())
     expect(loadJobChangeOrders).not.toHaveBeenCalled()
+    expect(readGcDeskChangeOrders).not.toHaveBeenCalled()
     expect(screen.queryByTestId('job-co-money')).toBeNull()
+  })
+
+  it('draws the GC desk’s change orders under the job’s own card, read only, and out of the job’s price (PR 6b)', async () => {
+    loadJobChangeOrders.mockResolvedValue(ROWS)
+    readGcDeskChangeOrders.mockResolvedValue(GC_DESK)
+    await open('bill')
+    const group = await screen.findByTestId('co-gc-desk')
+    expect(readGcDeskChangeOrders).toHaveBeenCalledWith(['job-ch'], true)
+    expect(group.textContent).toContain('From the GC desk')
+    expect(group.textContent).toContain('Owner adds a dog wash station')
+    const card = screen.getByTestId('job-co-card')
+    expect(card.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Another contract with another party: the job's price does not move.
+    expect(screen.getByTestId('job-co-money').textContent).toContain('Now$190,740.00')
+  })
+
+  it('draws no GC desk group on a job no GC project bills', async () => {
+    loadJobChangeOrders.mockResolvedValue(ROWS)
+    await open('bill')
+    await screen.findByTestId('job-co-card')
+    expect(readGcDeskChangeOrders).toHaveBeenCalledWith(['job-ch'], true)
+    expect(screen.queryByTestId('co-gc-desk')).toBeNull()
   })
 })

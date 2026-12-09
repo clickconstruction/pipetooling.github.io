@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import type { CheckRow } from '../../lib/bids/robotFixturesCheck'
 import { RobotFixturesCheck, type RobotFixturesCheckProps } from './RobotFixturesCheck'
 
@@ -143,5 +144,13 @@ describe('RobotFixturesCheck', () => {
   it('names the reason a press was refused', () => {
     draw({ error: 'Beside me is for ZZ test bids only, for now.' })
     expect(screen.getByText('Beside me is for ZZ test bids only, for now.')).toBeTruthy()
+  })
+  it('the first time, the shut side explains itself in three sentences with the guide', () => {
+    const { rerender } = render(<MemoryRouter><RobotFixturesCheck {...{ stage: 'shut', found: 8, rows: [], missed: [], onOpen: vi.fn(), onAnswer: vi.fn(), onAddMissed: vi.fn(), onRemoveMissed: vi.fn(), onTake: vi.fn(), onOpenWindow: vi.fn() }} firstTime /></MemoryRouter>)
+    const words = screen.getByTestId('robot-check-first-time')
+    expect(words.textContent).toContain('A robot has done this step too. You see its work by checking it, a row at a time. What you fix, it keeps.')
+    expect(within(words).getByRole('link', { name: 'How this works' }).getAttribute('href')).toBe('/help/let-the-robots-shadow-a-bid#check-the-robot-s-fixtures-on-a-test-bid')
+    rerender(<MemoryRouter><RobotFixturesCheck {...{ stage: 'shut', found: 8, rows: [], missed: [], onOpen: vi.fn(), onAnswer: vi.fn(), onAddMissed: vi.fn(), onRemoveMissed: vi.fn(), onTake: vi.fn(), onOpenWindow: vi.fn() }} /></MemoryRouter>)
+    expect(screen.queryByTestId('robot-check-first-time')).toBeNull()
   })
 })

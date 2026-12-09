@@ -2,7 +2,7 @@
 name: "A GC's margin report: pick a general contractor, print what we made on their work"
 number: 485
 group: gated
-status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · step 5 is not built · the walker's look at the page passed 2026-12-07 on a ZZ Test company, reads only, at 1280 and at 375 · calls 3 and 4 answered 2026-12-08: the picks stand · call 3 drawn into the mock-up and shown to the person 2026-12-08, who said to build step 5 · step 5's first half, crew wages, is v2.9553 · its second half, the read behind the bidding line, is not built
+status: asked 2026-12-03 (UTC) in the managing session of run 18 · two reports were made by hand on 2026-12-02 from read-only looks · the card and a mock-up written · built at the card's own picks from 2026-12-05, under the person's rule of that day to choose where the pick is written · step 1, the kernel, is v2.9358 · steps 2 to 4, the read, the page and the day field, are v2.9362 · the walker's look at the page passed 2026-12-07 on a ZZ Test company, reads only, at 1280 and at 375 · calls 3 and 4 answered 2026-12-08: the picks stand · call 3 drawn into the mock-up and shown to the person 2026-12-08, who said to build step 5 · step 5's first half, crew wages, is v2.9553 · its second half, the read behind the bidding line, is v2.9563 · all five steps are built · the rest of call 1, the press on a builder's row in Bids and in a GC's opened row in GC Review, is v2.9565 · the walker's look on 2026-12-09 opened the page as a dev and under View as and saw neither the wages nor the bidding line: no ZZ Test company has a job with crew hours or a bid with crew bid days
 summary: >
   Two reports were made by hand in one evening, one for each of two general contractors. Each
   puts the bottom line first: our margin on that GC's work, set against the 20% we aim for,
@@ -11,9 +11,9 @@ summary: >
   ask is to make this a press in the app: pick a GC, pick the date jobs count from, print. The
   app already holds most of the figures. It does not hold a job's start date, the crew's wages
   on a job, or the hours on most bids, and those three gaps are this card's calls.
-next: The read behind the bidding line (call 4), the last half of step 5. The owner's look at the live page, on the company's own **Margin report** press, is still theirs to make.
+next: The owner's look at the live page, on the company's own **Margin report** press. The wages and the bidding line have not been seen on the live page by the walker. That look waits on a ZZ Test company with crew hours and bids, or on the owner's word to read a real company's report by its words alone.
 size: L as a train of five (S · M · M · S · M)
-blocker: None for the bidding read. The page already draws the bidding line and its tables from the kernel, and no read fills them yet.
+blocker: None. The five steps are built. The owner's look is the owner's to make.
 opinion: build, in steps — steps 1 to 3 give the printed report from figures the app already holds, and each gap is its own later step with its own line on the page
 mockup: "`mockup.html` in this folder. The report as it would print, with the bar that picks the GC and the date, and calls 3 and 4 drawn at their picks. Every name and figure on it is made up."
 ---
@@ -96,7 +96,7 @@ Each of these was a line of small print on the hand-made pages. Each is a call b
 
 Step 1 is built (v2.9358): `buildGcMarginReport` in `src/lib/gcMargin/gcMarginReport.ts`, with the mock-up's five jobs and twenty bids as its first test. The picks it was built on are listed in `docs/recent-features/v2.9358.md`.
 
-Steps 2 to 4 are built (v2.9362): the page at `/customers/:id/margin-report`, its read, its print and the day jobs count from, with the **Margin report** press on the company's page. Its picks are in `docs/recent-features/v2.9362.md`. Left of call 1: the same press on a GC's row where GCs are listed.
+Steps 2 to 4 are built (v2.9362): the page at `/customers/:id/margin-report`, its read, its print and the day jobs count from, with the **Margin report** press on the company's page. Its picks are in `docs/recent-features/v2.9362.md`. The same press on a GC's row, the rest of call 1, is v2.9565: a builder's row in Bids → By builder and a GC's opened row in GC Review.
 
 Finding 951 is mended (v2.9371, 2026-12-05): when the jobs' costs did not read, the page's line ended on two full stops and said *Try again* with nothing to press. The line now draws on the retry panel with one full stop, and **Retry** reads the costs again with no reload. A look on a phone passed for the panel (2026-12-05, the run's iPhone walker, a ZZ TEST GC): four copies opened at once brought up the page's own failed read on the same panel, with one full stop and **Retry**, and one press read the report whole with no reload. The costs' own failed read did not come up and rests on its tests: `docs/recent-features/v2.9371.md`.
 
@@ -110,7 +110,7 @@ Finding 951 is mended (v2.9371, 2026-12-05): when the jobs' costs did not read, 
 
 Steps 1 to 3 print a report from what the app already holds. Steps 4 and 5 close the gaps.
 
-Step 5's first half is built (v2.9553, 2026-12-08): our crew's wages on the jobs, as the mock-up draws them and the person saw them. Its picks are in `docs/recent-features/v2.9553.md`. One pick goes past the drawing: a day no pay report holds yet costs the person's wage today, and the sheet says how many hours that is. Left of step 5: the read of a GC's bids with their hours and wages, which the kernel and the page already take.
+Step 5's first half is built (v2.9553, 2026-12-08): our crew's wages on the jobs, as the mock-up draws them and the person saw them. Its picks are in `docs/recent-features/v2.9553.md`. One pick goes past the drawing: a day no pay report holds yet costs the person's wage today, and the sheet says how many hours that is. Step 5's second half is built (v2.9563, 2026-12-08): the read of a GC's bids with their hours and wages, which fills the bidding line the kernel and the page already drew. Its picks are in `docs/recent-features/v2.9563.md`.
 
 Step 5 as the mock-up draws it. The mock-up's blue *new* marks are call 3, and they do not print.
 

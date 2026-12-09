@@ -2,7 +2,7 @@
 title: add a photo to a job and find it later
 category: Jobs & Scheduling
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent, helpers, subcontractor
-keywords: photo, photos, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
+keywords: photo, photos, share, share photos, send photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
 where: /jobs?tab=stages
 order: 31
 ---
@@ -48,6 +48,52 @@ Several photos at once? Type the words under the first one. Then press **Use the
 The press waits while a photo is still sending. A photo that did not send says why under its tile and offers {{button:outline|Retry}}.
 
 Close the window without pressing Add and the new photos are let go. Nothing lands on the job.
+
+## Share the photos you just added
+
+The window keeps a line after the add. The line reads *2 photos added to the job*.
+
+On a phone:
+
+1. Press {{button:blue|Share 2 photos}}. Your phone's share sheet opens.
+2. Pick Messages or Mail.
+3. Pick who gets them and send.
+
+The photos go as pictures, from your own number or mail. One line of words goes with them. The line names the job and what each photo shows. The job's address is not in the words.
+
+At a desk the press reads {{button:blue|Download 2 photos}}. The files land in Downloads, ready to attach to an email.
+
+Ten photos go at once. The others stay on the job.
+
+The job's activity gets one line each time. The line says how many photos left and which ones. The app cannot see who received them.
+
+Press **Not now** to let the line go. The photos stay on the job.
+
+## Send one link to the photos
+
+The same line has a second press. It makes one link to the photos you just added.
+
+1. Press {{button:outline|Make a link to 2 photos}}. The link shows under the press.
+2. On a phone, press {{button:outline|Share the link}}. Pick Messages or Mail and send it.
+3. At a desk, press {{button:outline|Copy the link}}. Paste it into a text or an email.
+
+The link opens a small page with those photos and their words. The person needs no sign-in. They can save each photo.
+
+The link is shown once. Share it or copy it before you close the line.
+
+A link works for 30 days. One link carries ten photos at most.
+
+The job's activity gets one line when a link is made. The line names the photos and never the link.
+
+A job at a secret site offers no link and no share. The line says why.
+
+## Turn a link off
+
+Open the job's photos. **Shared from this job** lists each link the job gave out. Each row says how many photos it opens. It also says the day it was made and how often it was opened.
+
+Press **Turn the link off** on a row. The app asks first. After that, the link's page says it was turned off. A link turned off stays off.
+
+You can turn off a link you made. The office can turn off any link.
 
 ## Keep a photo's spot on the job
 

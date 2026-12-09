@@ -26,7 +26,7 @@ export const WORKBENCH_TOUR_STEPS: SpotlightTourStep[] = [
   {
     anchor: 'workbench-summary',
     title: 'Read the strip',
-    body: 'The strip shows revenue, cost, profit and margin. Margin is profit as a share of the price. The numbers are for the price you are viewing. An amber dashed border means the numbers hold a preview. A preview is a price you have not saved yet. Tap Apply to keep the previews or Discard to drop them.',
+    body: 'The strip shows revenue, cost, profit and margin. Margin is profit as a share of the price. The numbers are for the price you are viewing. An amber dashed border means the numbers hold a preview. A preview is a price you have not saved yet. Tap Apply to keep the previews, or ↩ Back to return to the saved price.',
   },
   {
     anchor: 'workbench-solver',
@@ -36,7 +36,7 @@ export const WORKBENCH_TOUR_STEPS: SpotlightTourStep[] = [
   {
     anchor: 'workbench-rows',
     title: 'Type to price, Solve to preview',
-    body: 'Type a price in a row. It saves when you press Enter or leave the field. Solver prices are different. They land in amber as previews. A preview stays on this device until you tap Apply or Discard. It survives a reload and a closed tab. Tap 📌 on a row to pin its price so the solver leaves it alone.',
+    body: 'Type a price in a row. It saves when you press Enter or leave the field. Solver prices are different. They land in amber as previews. A preview stays on this device until you tap Apply or ↩ Back. It survives a reload and a closed tab. Tap 📌 on a row to pin its price so the solver leaves it alone.',
   },
 ]
 

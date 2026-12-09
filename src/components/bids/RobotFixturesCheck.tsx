@@ -1,4 +1,6 @@
 import { useState, type CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { ROBOT_FIRST_TIME_GUIDE, ROBOT_FIRST_TIME_LINK, ROBOT_FIRST_TIME_WORDS } from '../../lib/bids/robotFixturesNeedsYou'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import {
   CHECK_ANSWER_WORDS,
@@ -63,6 +65,8 @@ export type RobotFixturesCheckProps = {
   /** The rows are being read, after the press that opened the check. */
   loading?: boolean
   busy?: boolean
+  /** She has not finished a check before: the shut side explains itself in three sentences, with the guide. */
+  firstTime?: boolean
   error?: string | null
   onOpen: () => void
   onAnswer: (row: CheckRow, answer: CheckAnswer, count: number | null, reason: string | null) => void
@@ -106,6 +110,12 @@ export function RobotFixturesCheck(props: RobotFixturesCheckProps) {
         <div style={{ ...SMALL, margin: '0.15rem 0 0.6rem' }}><ValueSentence text={checkCostWords(found)} /></div>
         <button type="button" style={{ ...VIOLET_PRESS, ...(busy ? DEAD : null) }} disabled={busy} onClick={props.onOpen} data-testid="robot-check-open">{CHECK_OPEN_LABEL}</button>
         <p style={{ ...SMALL, margin: '0.6rem 0 0' }}>{CHECK_BLIND_WORDS}</p>
+        {props.firstTime ? (
+          <p style={{ fontSize: '0.85rem', margin: '0.6rem 0 0', paddingTop: '0.6rem', borderTop: '1px dashed var(--border)' }} data-testid="robot-check-first-time">
+            {ROBOT_FIRST_TIME_WORDS.join(' ')}{' '}
+            <Link to={ROBOT_FIRST_TIME_GUIDE} style={{ color: 'var(--text-link)', whiteSpace: 'nowrap' }}>{ROBOT_FIRST_TIME_LINK}</Link>
+          </p>
+        ) : null}
         {error ? <p role="alert" style={{ margin: '0.5rem 0 0', fontSize: '0.8rem', color: 'var(--text-red-700)' }}>{error}</p> : null}
       </section>
     )

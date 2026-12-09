@@ -348,10 +348,145 @@ describe('BidsPricingTab render smoke', () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()
     const text = strip().textContent ?? ''
-    expect(text).toContain('Revenue$8,150.00')
-    expect(text).toContain('Profit$5,418.00')
+    // #508: a draft figure says it is one, with the saved figure under it.
+    expect(text).toContain('Revenue · draft$8,150.00was $6,800.00')
+    expect(text).toContain('Profit · draft$5,418.00was $4,068.00')
     // The rows' own cells keep the saved prices until Apply.
     expect((screen.getByLabelText('Sale price per unit for Water closet') as HTMLInputElement).value).toBe('$800.00')
+  })
+
+  it("the solver's margin box opens at the bid's own margin, a step moves every figure, and Back to $… puts them back (punch list #508)", async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const box = () => screen.getByLabelText('Margin percent for the costed rows') as HTMLInputElement
+    const total = () => screen.getByLabelText('Target bid total') as HTMLInputElement
+    // $6,800 over $2,732 of cost is 60% on the costed rows: the box reads it, never a fixed 45.
+    expect(box().value).toBe('60')
+    expect(total().value).toBe('6,800')
+    // The line under the controls names where the price stands, and no card wears a draft.
+    const stands = () => screen.getByTestId('workbench-price-stands').textContent ?? ''
+    expect(stands()).toBe('This price is $6,800.0060% on the 2 costed rows60% on the whole bid')
+    expect(screen.queryByTestId('pricing-card-draft')).toBeNull()
+    // The box's own arrow presses no key: one step solves at once.
+    fireEvent.change(box(), { target: { value: '61' } })
+    expect(box().value).toBe('61')
+    expect(strip().textContent ?? '').toContain('2 drafts')
+    expect(strip().textContent ?? '').not.toContain('Revenue$6,800.00')
+    expect(total().value).not.toBe('6,800')
+    // Every tile says draft with the saved figure under it, and the total field reads the draft total.
+    const revenue = /Revenue · draft\$([\d,]+)\.\d\dwas \$6,800\.00/.exec(strip().textContent ?? '')?.[1]
+    expect(total().value).toBe(revenue)
+    expect(strip().textContent ?? '').toContain('Margin · draft61%was 60%')
+    expect(stands()).toBe('Drafts. Nothing is saved yet.You started at $6,800.0060% on costed rows')
+    expect(screen.getByTestId('workbench-margin-start')).toBeTruthy()
+    // The open price's card keeps the saved price, with the draft beside it.
+    expect(screen.getByTestId('pricing-card-draft').textContent).toBe('draft $' + revenue + '.00 · not applied')
+    expect(within(strip()).getByRole('button', { name: 'Apply 2' })).toBeTruthy()
+    fireEvent.click(within(strip()).getByRole('button', { name: '↩ Back to $6,800' }))
+    expect(strip().textContent ?? '').toContain('Revenue$6,800.00')
+    expect(screen.queryByTestId('pricing-card-draft')).toBeNull()
+    expect(box().value).toBe('60')
+    expect(total().value).toBe('6,800')
+  })
+
+  it('a margin typed in the box waits: the first digit alone is never solved, and Enter solves at once (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const box = () => screen.getByLabelText('Margin percent for the costed rows') as HTMLInputElement
+    fireEvent.keyDown(box(), { key: '7' })
+    fireEvent.change(box(), { target: { value: '7' } })
+    expect(box().value).toBe('7')
+    expect(strip().textContent ?? '').toContain('Revenue$6,800.00')
+    expect(strip().textContent ?? '').not.toContain('drafts')
+    fireEvent.keyDown(box(), { key: '0' })
+    fireEvent.change(box(), { target: { value: '70' } })
+    expect(strip().textContent ?? '').not.toContain('drafts')
+    fireEvent.keyDown(box(), { key: 'Enter' })
+    expect(box().value).toBe('70')
+    expect(strip().textContent ?? '').toContain('2 drafts')
+  })
+
+  it('Apply writes the drafts under one tag and keeps the price she opened at on the device (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    fireEvent.change(screen.getByLabelText('Margin percent for the costed rows'), { target: { value: '61' } })
+    // The first solve keeps where the price stood: each row's own typed price, the total and the margin.
+    const kept = () => JSON.parse(window.localStorage.getItem('bids_wb_opening_v1:price-base') ?? 'null')
+    expect(kept()).toMatchObject({ overrides: { 'cr-wc': 800, 'cr-lav': 500, 'cr-fd': null }, revenue: 6800, costedPct: 60, applied: false })
+    fireEvent.click(within(strip()).getByRole('button', { name: 'Apply 2' }))
+    await waitFor(() => expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices' && w.op === 'update')).toHaveLength(2))
+    await waitFor(() => expect(kept()).toMatchObject({ revenue: 6800, applied: true }))
+  })
+
+  it('after an Apply the line names the price she opened at, and Back to $… writes it back and forgets it (punch list #508)', async () => {
+    // The price opened at $900 a water closet, $7,400 in all. An Apply since wrote the $800 the fixture now holds.
+    window.localStorage.setItem('bids_wb_opening_v1:price-base', JSON.stringify({ overrides: { 'cr-wc': 900, 'cr-lav': 500 }, revenue: 7400, costedPct: 63, at: 1790000000000, applied: true }))
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    expect(screen.getByTestId('workbench-price-stands').textContent).toBe('Applied.You opened this price at $7,400.0063% on costed rows↩ Back to $7,400')
+    fireEvent.click(within(strip()).getByRole('button', { name: '↩ Back to $7,400' }))
+    // Only the row whose typed price moved is written. The lavatories never moved, and the floor drains were not kept.
+    await waitFor(() => expect(db.writes.filter((w) => w.table === 'bid_count_row_custom_prices')).toEqual([{ table: 'bid_count_row_custom_prices', op: 'update', payload: { unit_price: 900 } }]))
+    await waitFor(() => expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull())
+    expect(screen.getByTestId('workbench-price-stands').textContent).toContain('This price is $6,800.00')
+  })
+
+  it('the way back is not offered before an Apply, when nothing would change, or on a sent bid (punch list #508)', async () => {
+    const seed = (over: Record<string, unknown>) =>
+      window.localStorage.setItem('bids_wb_opening_v1:price-base', JSON.stringify({ overrides: { 'cr-wc': 900, 'cr-lav': 500 }, revenue: 7400, costedPct: 63, at: 1790000000000, applied: true, ...over }))
+    const offered = async (bid?: Bid) => {
+      const view = renderWithProviders(<BidsPricingTab {...pricedProps({}, bid)} />)
+      await settle()
+      // Open or folded is remembered on the device, so the door is there only the first time.
+      const door = within(strip()).queryByRole('button', { name: /Solver ›/ })
+      if (door) fireEvent.click(door)
+      expect(screen.getByTestId('workbench-price-stands')).toBeTruthy()
+      const there = screen.queryByRole('button', { name: /Back to \$/ }) != null
+      view.unmount()
+      return there
+    }
+    seed({ applied: false })
+    expect(await offered()).toBe(false)
+    seed({ overrides: { 'cr-wc': 800, 'cr-lav': 500 } })
+    expect(await offered()).toBe(false)
+    seed({})
+    expect(await offered(makeBid({ bid_date_sent: '2026-06-02', bid_value: 6500 }))).toBe(false)
+    // A sent bid drops what was kept.
+    expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull()
+  })
+
+  it('on a phone the price cards and the strip reach out over the card\'s padding, and the strip and the ring take less of their own (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps({ narrowViewport640: true })} />)
+    await settle()
+    const door = within(strip()).queryByRole('button', { name: /Solver ›/ })
+    if (door) fireEvent.click(door)
+    const ring = screen.getByTestId('workbench-solver-ring')
+    expect(ring.style.padding).toBe('0.3rem 0.4rem')
+    expect(strip().style.padding).toBe('0.5rem 0.45rem')
+    // The tab's card keeps its padding, which clears the × in its corner. The price cards and the strip reach out over it.
+    expect([strip().style.marginLeft, strip().style.marginRight]).toEqual(['-1.4rem', '-1.4rem'])
+    expect(screen.getByTestId('workbench-cards-bleed').style.marginLeft).toBe('-1.4rem')
+  })
+
+  it('a total typed in "or total" stands after she leaves the field, and Solve lands on it (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps()} />)
+    await settle()
+    fireEvent.click(within(strip()).getByRole('button', { name: /Solver ›/ }))
+    const total = () => screen.getByLabelText('Target bid total') as HTMLInputElement
+    fireEvent.focus(total())
+    fireEvent.change(total(), { target: { value: '9,000' } })
+    fireEvent.blur(total())
+    expect(total().value).toBe('9,000')
+    fireEvent.click(within(strip()).getByRole('button', { name: 'Solve' }))
+    expect(strip().textContent ?? '').toContain('2 drafts')
+    // Each unit price rounds up to $5, so the total lands at or a little over what she typed, and the field reads where it landed.
+    const landed = Number(total().value.replace(/,/g, ''))
+    expect(landed).toBeGreaterThanOrEqual(9000)
+    expect(landed).toBeLessThan(9100)
   })
 
   it('the grid draws a row per counted fixture with its cost, its price cell and its kind', async () => {

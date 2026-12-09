@@ -52,6 +52,7 @@ import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { useRobotProgress } from '../../hooks/useRobotProgress'
 import { useRobotFixtures } from '../../hooks/useRobotFixtures'
 import { useRobotFixturesCheck } from '../../hooks/useRobotFixturesCheck'
+import { useRobotFirstCheckDone } from '../../hooks/useRobotFirstCheckDone'
 import { buildRobotStage, type RobotStageRow } from '../../lib/bids/robotStage'
 import { robotLineTime } from '../../lib/bids/robotLine'
 import { robotSteps, robotStepsYou } from '../../lib/bids/robotSteps'
@@ -230,6 +231,8 @@ export function BidsCountsTab({
   const robotCheck = useRobotFixturesCheck(robotBidId, robotCheckWanted)
   const robotCheckSettled = robotCheck.state.kind === 'ready' || robotCheck.state.kind === 'none' || robotCheck.state.kind === 'failed'
   const robotCheckPull = robotCheck.state.kind === 'ready' ? robotCheck.state.pull : null
+  // The first time (punch list #468, step 3): the shut side explains itself until her first check is done. Read only where a shut check is drawn.
+  const robotFirstCheckDone = useRobotFirstCheckDone(robotCheckWanted && robotCheckSettled && !!robotCheckPull && !robotCheckPull.check_opened_at, authUser?.id)
   const robotCheckStage = checkStage({
     beside: robotBeside,
     sent: !!selectedBidForCounts?.bid_date_sent,
@@ -1304,7 +1307,8 @@ export function BidsCountsTab({
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
               {/* v2.2385 (Wendi): Import on the right, Edit Bid retired — the bid title link already opens the bid. Old/New pills retired v2.2707. */}
-              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', flex: '0 0 auto' }}>
+              {/* Finding 1057: the title's group takes the room Import leaves and wraps inside it. It never shrank, so a robot line widened the page. */}
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', flex: '1 1 0', minWidth: 0 }}>
                 <BidWorkflowTabTitleWithPreview
                   bid={selectedBidForCounts}
                   previewEnabled={bidPreview != null}
@@ -1362,6 +1366,7 @@ export function BidsCountsTab({
               missed={robotCheck.state.kind === 'ready' ? robotCheck.state.missed : []}
               loading={robotCheck.state.kind === 'loading'}
               busy={robotBusy || !robotCheckPull}
+              firstTime={robotFirstCheckDone === false}
               error={robotCheckError ?? (robotCheck.state.kind === 'failed' ? robotCheck.state.message : null)}
               onOpen={robotCheckOpen}
               onAnswer={robotCheckAnswer}

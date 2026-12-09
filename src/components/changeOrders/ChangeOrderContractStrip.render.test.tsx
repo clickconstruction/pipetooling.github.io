@@ -73,6 +73,20 @@ describe('ChangeOrderContractStrip', () => {
     expect(sum).toContain('Waiting on the customer (1)+$11,875.00')
   })
 
+  it('rules the sum over the amounts alone, so it never reads as one more line between the panel’s sections', () => {
+    renderStrip()
+    const ruled = screen.getByTestId('co-list-sum').querySelectorAll<HTMLElement>('[data-sum-rule="amounts"]')
+    expect(ruled).toHaveLength(1)
+    const amount = ruled[0]!
+    expect(amount.textContent).toBe('$190,740.00')
+    expect(amount.style.borderTop).toBe('2px solid var(--text-muted)')
+    // The word beside it keeps the same room and draws no rule.
+    const label = amount.previousElementSibling as HTMLElement
+    expect(label.textContent).toBe('Now')
+    expect(label.style.borderTop).toBe('2px solid transparent')
+    expect(label.style.paddingTop).toBe(amount.style.paddingTop)
+  })
+
   it('draws a chip for each change order: the others open their pages, this one does not', () => {
     renderStrip()
     const chips = within(screen.getByTestId('co-contract-chips'))
@@ -135,5 +149,28 @@ describe('ChangeOrderContractStrip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Read it again' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
     expect(screen.queryByTestId('co-contract-doors')).toBeNull()
+  })
+
+  it('draws what needs you above the copy, with its press', () => {
+    renderStrip({ needsYou: { words: 'Signed and not on JP2231 yet.', press: <button type="button">Put on job JP2231</button> } })
+    const band = screen.getByTestId('co-contract-needs-you')
+    expect(band.textContent).toContain('Signed and not on JP2231 yet.')
+    expect(within(band).getByRole('button', { name: 'Put on job JP2231' })).toBeTruthy()
+  })
+
+  it('draws a billed change order’s standing as a quiet line with the door to its bill, and no amber band', () => {
+    renderStrip({ standing: { words: 'Billed on bill 2.', press: <button type="button">Open bill 2</button> } })
+    const line = screen.getByTestId('co-contract-standing')
+    expect(line.textContent).toContain('Billed on bill 2.')
+    expect(within(line).getByRole('button', { name: 'Open bill 2' })).toBeTruthy()
+    expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
+  })
+
+  it('draws the no-bid press beside the words that say it names none, and never on a change order with a bid', () => {
+    renderStrip({ hasBid: false, doors: [], list: null, chips: [], noBidPress: <button type="button">Put it on a bid</button> })
+    expect(within(screen.getByTestId('co-contract-doors')).getByRole('button', { name: 'Put it on a bid' })).toBeTruthy()
+    cleanup()
+    renderStrip({ noBidPress: <button type="button">Put it on a bid</button> })
+    expect(screen.queryByRole('button', { name: 'Put it on a bid' })).toBeNull()
   })
 })
