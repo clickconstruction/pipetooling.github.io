@@ -7,14 +7,16 @@
  * contract, the signed change orders, the price now, and what still waits on the customer).
  *
  * Pure. The rows come from `src/lib/bidDocuments/changeOrderContractIo.ts`. The Bids tab is the first place that draws the list.
- * Until a Specific Work line remembers the change order it came from, the app cannot tell a change order that
- * is on the job from one a bill already carries, so the path stops at *On the job* and the last step says so.
+ * Since a Specific Work line remembers the change order it came from (PR 8), a row on a job says where its
+ * money stands: not billed yet, part on a bill, on a draft nobody sent, or billed. A change order put on a job
+ * before the lines remembered has no such line, so its path stops at *On the job* and the last step says so.
  */
 import { val } from '../valuesInPlace'
 import { calendarYmdInAppTzFromIso, formatWorkDateYmdMonthDayShort, todayYmdInAppTz, ymdDaysBetween } from '../../utils/dateUtils'
 import { changeOrderDocDisplayTitle, parseEstimateChangeOrderFields } from '../estimateChangeOrder'
 import { originalContractCents } from '../bidDocuments/changeOrderContract'
 import { notOnJobWords } from './changeOrderOnJob'
+import { BILLING_UNKNOWN, billingDetailWords, billingStepWords, openBillLabel, type ChangeOrderBilling } from './changeOrderBilling'
 
 /** One change order as the list reads it off `estimates`. */
 export type ContractChangeOrderRow = {
@@ -46,14 +48,14 @@ export type DeviceChangeOrderDraft = {
   savedAt: string
 }
 
-export type ChangeOrderState = 'device' | 'draft' | 'sent' | 'signed' | 'on_job' | 'declined' | 'replaced'
+export type ChangeOrderState = 'device' | 'draft' | 'sent' | 'signed' | 'on_job' | 'billed' | 'declined' | 'replaced'
 
 /** A step's look on the path: done (green), our move (amber), the customer's (blue), stopped (red), or ahead. */
 export type ChangeOrderStepTone = 'done' | 'ours' | 'theirs' | 'dead' | 'ahead'
 
 export type ChangeOrderGroup = 'you' | 'customer' | 'done'
 
-export type ChangeOrderPressKind = 'keep_writing' | 'finish_and_send' | 'remind' | 'put_on_job' | 'write_again'
+export type ChangeOrderPressKind = 'keep_writing' | 'finish_and_send' | 'remind' | 'put_on_job' | 'bill_it' | 'open_bill' | 'write_again'
 
 export type ChangeOrderPress = { kind: ChangeOrderPressKind; label: string }
 
@@ -78,6 +80,11 @@ export type ContractChangeOrderLine = {
   finalCopyUrl: string | null
   /** The one job a signed change order goes on in one press, as its door reads ("JP2231"), or null. */
   jobWords: string | null
+  /**
+   * Where its money stands once it is on a job, from the lines it put there. Null on a row that is on no job, and
+   * while the lines were not read: the row then says nothing about a bill.
+   */
+  billing: ChangeOrderBilling | null
 }
 
 export type ContractChangeOrderSum = {
@@ -107,6 +114,8 @@ const PRESS: Record<ChangeOrderPressKind, ChangeOrderPress> = {
   finish_and_send: { kind: 'finish_and_send', label: 'Finish and send' },
   remind: { kind: 'remind', label: 'Remind' },
   put_on_job: { kind: 'put_on_job', label: 'Put on job' },
+  bill_it: { kind: 'bill_it', label: 'Bill it' },
+  open_bill: { kind: 'open_bill', label: 'Open the bills' },
   write_again: { kind: 'write_again', label: 'Write it again' },
 }
 
@@ -116,6 +125,7 @@ const STATE_WORDS: Record<ChangeOrderState, string> = {
   sent: 'Sent',
   signed: 'Signed',
   on_job: 'On the job',
+  billed: 'Billed',
   declined: 'Declined',
   replaced: 'Replaced',
 }
@@ -126,6 +136,7 @@ const PATHS: Record<ChangeOrderState, ChangeOrderStepTone[]> = {
   sent: ['done', 'theirs', 'ahead', 'ahead', 'ahead'],
   signed: ['done', 'done', 'ours', 'ahead', 'ahead'],
   on_job: ['done', 'done', 'done', 'done', 'ahead'],
+  billed: ['done', 'done', 'done', 'done', 'done'],
   declined: ['done', 'dead', 'ahead', 'ahead', 'ahead'],
   replaced: ['done', 'dead', 'ahead', 'ahead', 'ahead'],
 }
@@ -136,6 +147,7 @@ const GROUPS: Record<ChangeOrderState, ChangeOrderGroup> = {
   sent: 'customer',
   signed: 'you',
   on_job: 'done',
+  billed: 'done',
   declined: 'done',
   replaced: 'done',
 }
@@ -146,12 +158,13 @@ const PRESSES: Record<ChangeOrderState, ChangeOrderPress | null> = {
   sent: PRESS.remind,
   signed: PRESS.put_on_job,
   on_job: null,
+  billed: null,
   declined: PRESS.write_again,
   replaced: null,
 }
 
 /** Where a saved change order stands. A status the app does not know reads as a draft. */
-export function changeOrderState(row: Pick<ContractChangeOrderRow, 'status' | 'job_ledger_id'>): Exclude<ChangeOrderState, 'device'> {
+export function changeOrderState(row: Pick<ContractChangeOrderRow, 'status' | 'job_ledger_id'>): Exclude<ChangeOrderState, 'device' | 'billed'> {
   switch (row.status) {
     case 'sent':
       return 'sent'
@@ -223,7 +236,7 @@ function join(parts: Array<string | null>): string {
   return parts.filter((p): p is string => Boolean(p)).join(' · ')
 }
 
-function rowDetail(row: ContractChangeOrderRow, state: Exclude<ChangeOrderState, 'device'>, days: number | null, now: Date, jobWords: string | null): string {
+function rowDetail(row: ContractChangeOrderRow, state: Exclude<ChangeOrderState, 'device'>, days: number | null, now: Date, jobWords: string | null, billing: ChangeOrderBilling | null): string {
   const daysPart = days !== null ? val('days', changeOrderDaysWords(days)) : null
   switch (state) {
     case 'draft': {
@@ -241,13 +254,22 @@ function rowDetail(row: ContractChangeOrderRow, state: Exclude<ChangeOrderState,
     }
     case 'on_job': {
       const signed = day(row.acceptor_consented_at)
-      return join([signed ? `signed ${val('date', signed)}` : null, daysPart])
+      return join([signed ? `signed ${val('date', signed)}` : null, billing ? billingDetailWords(billing) || null : null, daysPart])
     }
+    case 'billed':
+      return join([billing ? billingDetailWords(billing) : null, daysPart])
     case 'declined':
       return ''
     case 'replaced':
       return 'by a newer copy'
   }
+}
+
+/** The press a row on a job carries: **Bill it** while lines are on no bill, then the door to its bill. */
+function billPress(billing: ChangeOrderBilling | null): ChangeOrderPress | null {
+  if (!billing || billing.kind === 'unknown') return null
+  if (billing.kind === 'open' || billing.kind === 'part') return PRESS.bill_it
+  return { kind: 'open_bill', label: openBillLabel(billing) }
 }
 
 function byWritten(a: ContractChangeOrderRow, b: ContractChangeOrderRow): number {
@@ -265,20 +287,30 @@ function deviceHasWords(device: DeviceChangeOrderDraft | null | undefined): devi
 /**
  * The list. `rows` are every change order on the contract, in any order. `device` is the form kept on this
  * device, or null when it is untouched. `bid` gives the contract's price. `jobWords` names the one job made
- * from the bid, when there is exactly one: a signed row then says which job it is not on yet.
+ * from the bid, when there is exactly one: a signed row then says which job it is not on yet. `billing` is where
+ * each change order's money stands, by its id, from the lines it put on its job (`changeOrderBilling.ts`). Leave it
+ * out while those lines are not read: a row on a job then says nothing about a bill.
+ *
+ * A row on a job whose lines are on no bill, or on a draft nobody sent, needs a person: it moves up to *Needs
+ * you* with **Bill it** or the door to its bill. Once every line is on a bill that went out it reads *Billed*.
  */
 export function contractChangeOrders(input: {
   bid: { agreed_value?: number | string | null; bid_value?: number | string | null }
   rows: ReadonlyArray<ContractChangeOrderRow>
   device?: DeviceChangeOrderDraft | null
   jobWords?: string | null
+  billing?: Readonly<Record<string, ChangeOrderBilling>> | null
   now?: Date
 }): ContractChangeOrders {
   const now = input.now ?? new Date()
   const jobWords = (input.jobWords ?? '').trim() || null
   const ordered = [...input.rows].sort(byWritten)
   const lines: ContractChangeOrderLine[] = ordered.map((row, i) => {
-    const state = changeOrderState(row)
+    const onRow = changeOrderState(row)
+    const billing = onRow === 'on_job' && input.billing ? (input.billing[row.id] ?? BILLING_UNKNOWN) : null
+    const state: Exclude<ChangeOrderState, 'device'> = billing?.kind === 'billed' ? 'billed' : onRow
+    // On a job and not billed yet, or on a draft nobody sent: the last step is ours.
+    const owesBill = billing !== null && (billing.kind === 'open' || billing.kind === 'part' || billing.kind === 'draft')
     const days = scheduleDaysFromText(parseEstimateChangeOrderFields(row.change_order_fields).impact_on_schedule)
     return {
       key: row.id,
@@ -287,14 +319,15 @@ export function contractChangeOrders(input: {
       what: changeOrderWhat(row),
       state,
       stateWord: STATE_WORDS[state],
-      detail: rowDetail(row, state, days, now, jobWords),
-      path: PATHS[state],
-      group: GROUPS[state],
-      press: PRESSES[state],
+      detail: rowDetail(row, state, days, now, jobWords, billing),
+      path: owesBill ? ['done', 'done', 'done', 'done', 'ours'] : PATHS[state],
+      group: owesBill ? 'you' : GROUPS[state],
+      press: billPress(billing) ?? PRESSES[state],
       netCents: row.total_cents === null ? null : Math.round(row.total_cents),
       days,
       finalCopyUrl: (row.customer_attachment_url ?? '').trim() || null,
       jobWords: state === 'signed' ? jobWords : null,
+      billing,
     }
   })
   if (deviceHasWords(input.device)) {
@@ -314,6 +347,7 @@ export function contractChangeOrders(input: {
       days: null,
       finalCopyUrl: null,
       jobWords: null,
+      billing: null,
     })
   }
 
@@ -419,13 +453,15 @@ export function changeOrderStatusSteps(line: ContractChangeOrderLine): ChangeOrd
     draft: 'Written · needs you',
     sent: 'Sent · waiting on the customer',
     signed: 'Signed · needs you',
+    on_job: line.billing?.kind === 'draft' ? 'On a bill nobody sent · needs you' : 'Not billed yet · needs you',
   }
   const currentIndex = line.path.findIndex((t) => t === 'ours' || t === 'theirs')
   return CHANGE_ORDER_STEP_LABELS.map((label, i) => {
     const tone = line.path[i] ?? 'ahead'
     const current = i === currentIndex
     let detail = tone === 'ahead' ? AHEAD[label] : (happened[i] ?? '')
-    if (label === 'Billed' && line.state === 'on_job') detail = 'The app cannot tell yet whether a bill carries it. Look on the Bill tab of the job.'
+    if (label === 'Billed' && line.billing) detail = billingStepWords(line.billing)
+    else if (label === 'Billed' && line.state === 'on_job') detail = 'The app cannot tell yet whether a bill carries it. Look on the Bill tab of the job.'
     if (current && (line.state === 'draft' || line.state === 'device')) detail = join([detail, 'not sent yet'])
     return { label, tone, heading: current ? (currentHeadings[line.state] ?? label) : label, detail, current }
   })
