@@ -38,7 +38,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 | # | What | Owes on prod |
 |---|---|---|
 | 1 | **Built, v2.9584.** **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill. What it decided is in `docs/recent-features/v2.9584.md` | a `dev-mcp` deploy, since the kernel is copied to the edge. The dev seat's answer does not change |
-| 2 | **Built, v2.9588.** **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows. The Development page followed in v2.9620 (*What is left*) | a `dev-mcp` deploy |
+| 2 | **Built, v2.9588.** **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows. The Development page is left (*What is left*) | a `dev-mcp` deploy |
 
 ### PR 1, Billed and Bill it on the job window
 
