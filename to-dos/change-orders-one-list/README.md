@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page (v2.9579) and on the job window's Bill tab (v2.9584, card #511). The job's read goes by the typed column since v2.9588, so card #511 (`to-dos/change-orders-bill-it-on-a-job.md`) holds only the Development page's read. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed, and the three notes under *What the live walk asked* wait for a call.
+next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page (v2.9579) and on the job window's Bill tab (v2.9584, card #511). The job's read goes by the typed column since v2.9588, so card #511 (`to-dos/change-orders-bill-it-on-a-job.md`) holds only the Development page's read. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed. The three notes under *What the live walk asked* are built (v2.9624), with two things left there: the clipboard's plain text and the sweep of a job's plain *J*.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -218,11 +218,11 @@ Two second looks are carried from the run of 2026-12-09. Both are on the live si
 
 ## What the live walk asked
 
-The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two findings, 1054 and 1055. Both are mended in v2.9560. It also asked these, which stand as they are until someone calls them:
+The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two findings, 1054 and 1055. Both are mended in v2.9560. It also asked these three, which the person called on 2026-12-09 and v2.9624 builds:
 
-- **The heading's count and the band's count differ by the device's form.** The heading counts saved change orders. *Needs you* counts a form kept on this device too, so a bid can read *1* beside *Needs you · 2*.
-- **The page's copy is shorter than the Bids form's.** The copy made on a change order's page has no Contract Summary, no Terms and no Date issued. The clipboard holds rich text alone, with no plain text beside it.
-- **A job's number reads two ways.** The strip gives a job its trade's letters. The contract question after **Create Job** gives it the plain letter.
+- **The heading's count and the band's count differed by the device's form.** The heading counted saved change orders and *Needs you* counted a form kept on this device too, so a bid could read *1* beside *Needs you · 2*. **Built:** the heading counts every row its bands list, the device's form included.
+- **The page's copy was shorter than the Bids form's.** The copy made on a change order's page had no Contract Summary, no Terms and no Date issued. **Built:** a saved change order's copy prints all three, in the form's own words, on its page and on its row in the list. The clipboard still holds rich text alone: the copy helper writes it so on purpose, since Google Docs took the plain text when both were there, and that half waits on a paste that proves otherwise.
+- **A job's number read two ways.** The strip gave a job its trade's letters and the contract question after **Create Job** gave it the plain letter. **Built** for that flow: the contract question and the contract window write the trade's letters. About sixty other places in the app still write a plain *J*, which is a mechanical sweep of its own.
 
 The walker passed the *For* column on the live site on 2026-12-09 and numbered two more, 1062 and 1063: the column was squeezed to a few letters a line, and its door on a phone was 35 px tall. Both are mended in v2.9577.
 

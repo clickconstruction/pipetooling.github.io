@@ -127,6 +127,13 @@ describe('EstimateChangeOrderContract', () => {
     expect(html).toContain('410 Cedar Hollow Dr')
     expect(html).toContain('Reroute the 4-inch main at the footing')
     expect(text).toContain('11,875.00')
+    // The form's three sections ride along (card #491): the day, the contract summary over the bid's other
+    // signed change order, and the terms.
+    expect(text).toMatch(/^Change Order No\. 2\nDate issued: [A-Z][a-z]+ \d{1,2}, \d{4}\n/)
+    expect(text).toContain('Contract Summary\nOriginal contract price: $184,500.00\nEarlier signed change orders (1): $6,240.00\nThis change order: $11,875.00\nRevised contract price: $202,615.00')
+    expect(text).toContain('\nTerms\n1. ')
+    expect(html).toContain('<strong>Contract Summary</strong>')
+    expect(html).toContain('<strong>Terms</strong>')
     // The electrical template, since the bid is an electrical one.
     expect(String(h.open.mock.calls[0]?.[0])).toContain('1WO7egdTaavsl3YABBc7cR9va-IwmF9PTdIubxDw7ips')
     expect(screen.getByText('Change order 2 is copied. Paste it into the Google Doc that opens.')).toBeTruthy()
@@ -141,6 +148,10 @@ describe('EstimateChangeOrderContract', () => {
     const [html] = h.copy.mock.calls[0] as [string, string]
     expect(html).not.toContain('Change Order No.')
     expect(html).toContain('88 Quarry Ln')
+    // No bid, so no contract to sum. The day and the terms still print.
+    expect(html).not.toContain('Contract Summary')
+    expect(html).toContain('Date issued: ')
+    expect(html).toContain('<strong>Terms</strong>')
     expect(screen.getByText('The change order is copied. Paste it into the Google Doc that opens.')).toBeTruthy()
   })
 

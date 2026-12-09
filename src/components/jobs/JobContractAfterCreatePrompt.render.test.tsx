@@ -13,6 +13,11 @@ vi.mock('../../hooks/useAuth', () => ({
   useAuth: () => ({ user: { id: 'u1' }, role: 'dev' }),
 }))
 
+// The trades' letters, as Settings keeps them: a plumbing job reads JP, and a job with no trade reads J.
+vi.mock('../../contexts/LedgerDisplayPrefixContext', () => ({
+  useLedgerPrefixMap: () => ({ plumbing: { job: 'JP', bid: 'BP' } }),
+}))
+
 let mockJob: Record<string, unknown> | null = null
 vi.mock('../../lib/fetchJobWithDetailsById', () => ({
   fetchJobWithDetailsById: () => Promise.resolve(mockJob),
@@ -81,6 +86,14 @@ function job(p: Record<string, unknown>): Record<string, unknown> {
 }
 
 describe('JobContractAfterCreatePrompt', () => {
+  it('writes the job’s number with its trade’s letters, as the strip and the Pipeline do (card #491)', async () => {
+    mockJob = job({ service_type_id: 'plumbing' })
+    mockCoverage = { kind: 'none' }
+    renderWithProviders(<JobContractAfterCreatePrompt jobId="j1" onClose={vi.fn()} />)
+    await waitFor(() => expect(screen.getByText('Does JP523 need a contract?')).toBeTruthy())
+    expect(screen.queryByText('Does J523 need a contract?')).toBeNull()
+  })
+
   it('a GC job leads with filing the builder’s subcontract and opens the Contract modal on the filing sheet', async () => {
     mockJob = job({ gc_customer_id: 'gc1', gcCustomer: { id: 'gc1', name: 'Selwick GC' }, customer_name: 'Tire Barn' })
     mockCoverage = { kind: 'none' }
