@@ -145,6 +145,7 @@ Above the lines the job adds up its price.
 - **Contract** is the job total without the change orders on it.
 - **Change orders on the job** is what you already put on the job.
 - **Now** is the job total.
+- **On the job, not billed yet** is in amber. It is part of **Now**, and no bill has gone out for it.
 - **Signed, not on the job** is in amber. The customer signed it and no line carries it yet.
 - **Waiting on the customer** is sent and not signed yet.
 
@@ -153,6 +154,22 @@ Above the lines the job adds up its price.
 :::
 
 A press on a row opens that change order in Estimates. The job saves and closes first. {{button:outline|Remind}} stays on the job.
+
+A change order on the job says where its money stands. *Not billed yet* sits under **Needs you**.
+
+1. Press {{button:blue|Bill it}} on the row. Nothing else opens.
+2. The tab ticks the change order's lines and moves to the bill press.
+3. Press **Bill the 1 picked** to make the bill. The number is how many lines are ticked.
+
+:::example A change order on its job, on the job's own Bill tab
+**CO 1** · On the job · not billed yet · {{button:blue|Bill it}}
+:::
+
+When the lines sit on a bill nobody sent, the press reads {{button:blue|Open bill 3}}. It moves to that bill lower on the tab.
+
+Once the bill goes out the row reads *Billed* under **Done**. Its button still moves to the bill.
+
+An older change order says nothing about a bill here either. It keeps *On the job* and has no press.
 
 {{button:outline|+ New change order}} opens the job's bid on **Change Order**. A job with no bid opens Estimates.
 

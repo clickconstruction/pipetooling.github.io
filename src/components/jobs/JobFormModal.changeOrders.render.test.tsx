@@ -5,8 +5,9 @@
  * asked for the job and the bid it came from only once the Bill region shows.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { JobChangeOrderReadRow } from '../../lib/changeOrders/jobChangeOrders'
+import type { ChangeOrderBilling } from '../../lib/changeOrders/changeOrderBilling'
 
 const db = vi.hoisted(() => ({ job: null as unknown }))
 const { loadJobChangeOrders } = vi.hoisted(() => ({ loadJobChangeOrders: vi.fn() }))
@@ -21,20 +22,25 @@ vi.mock('../../lib/supabase', async () => {
 })
 vi.mock('../../lib/fetchJobWithDetailsById', () => ({ fetchJobWithDetailsById: async () => db.job }))
 vi.mock('../../lib/changeOrders/jobChangeOrdersIo', () => ({ loadJobChangeOrders }))
+const { loadChangeOrderBilling } = vi.hoisted(() => ({ loadChangeOrderBilling: vi.fn() }))
+vi.mock('../../lib/changeOrders/changeOrderBillingIo', async () => {
+  const actual = await vi.importActual<typeof import('../../lib/changeOrders/changeOrderBillingIo')>('../../lib/changeOrders/changeOrderBillingIo')
+  return { ...actual, loadChangeOrderBilling }
+})
 const { readGcDeskChangeOrders } = vi.hoisted(() => ({ readGcDeskChangeOrders: vi.fn() }))
 vi.mock('../../lib/changeOrders/gcDeskChangeOrdersIo', () => ({ readGcDeskChangeOrders }))
 
-import { makeJob, renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import { makeInvoice, makeJob, renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import JobFormModal from './JobFormModal'
 
-const line = (id: string, name: string, price: number, seq: number) => ({
+const line = (id: string, name: string, price: number, seq: number, invoiceId: string | null = null) => ({
   id,
   job_id: 'job-ch',
   name,
   count: 1,
   line_unit_price: price,
   line_description: null,
-  invoice_id: null,
+  invoice_id: invoiceId,
   sequence_order: seq,
   line_kind: 'work',
   stage_kind: 'any',
@@ -68,7 +74,7 @@ const ROWS = [
 ]
 
 /** Cedar Hollow Bldg C: 184,500 of contract lines and 6,240 a change order added. */
-function cedarHollow() {
+function cedarHollow(over: Record<string, unknown> = {}) {
   return makeJob({
     id: 'job-ch',
     hcp_number: '2231',
@@ -78,11 +84,12 @@ function cedarHollow() {
     revenue: 190_740,
     fixtures: [line('f-rough', 'Rough-in, 24 units', 117_600, 0), line('f-trim', 'Top-out and trim, 24 units', 66_900, 1), line('f-drain', 'Floor drains, mech room', 6_240, 2)],
     invoices: [],
+    ...over,
   })
 }
 
-async function open(region: 'edit' | 'bill') {
-  db.job = cedarHollow()
+async function open(region: 'edit' | 'bill', job: unknown = cedarHollow()) {
+  db.job = job
   renderWithProviders(
     <JobFormModal mode="edit" editJobId="job-ch" initialJob={null} billingCustomerHighlightInitial={false} fixturesSectionHighlightInitial={false} jobPicturesLinkHighlightInitial={false} alsoOpenCreateCustomerModal={false} onClose={() => {}} onSaved={() => {}} embeddedRegion={region} />,
   )
@@ -100,11 +107,14 @@ const GC_DESK = {
 describe('the job’s change orders on the Bill tab (punch list #491, PR 4)', () => {
   beforeEach(() => {
     readGcDeskChangeOrders.mockResolvedValue({ projects: [], rows: [], error: null })
+    // The bills could not be read: every row reads as it did before the lines remembered.
+    loadChangeOrderBilling.mockResolvedValue(null)
   })
   afterEach(() => {
     cleanup()
     loadJobChangeOrders.mockReset()
     readGcDeskChangeOrders.mockReset()
+    loadChangeOrderBilling.mockReset()
   })
 
   it('draws the money line above the lines with the form’s total as Now, and the card under them', async () => {
@@ -155,5 +165,91 @@ describe('the job’s change orders on the Bill tab (punch list #491, PR 4)', ()
     await screen.findByTestId('job-co-card')
     expect(readGcDeskChangeOrders).toHaveBeenCalledWith(['job-ch'], true)
     expect(screen.queryByTestId('co-gc-desk')).toBeNull()
+  })
+})
+
+describe('Billed and Bill it on the job window (punch list #511)', () => {
+  const OPEN: ChangeOrderBilling = { kind: 'open', lineCount: 1, openLineIds: ['f-drain'] }
+  const BILLED: ChangeOrderBilling = { kind: 'billed', lineCount: 1, bills: [{ id: 'inv-2', name: 'bill 2', draft: false, paid: false }], paid: false }
+  const ticked = (card: HTMLElement): string[] => (within(card).getAllByRole('checkbox') as HTMLInputElement[]).filter((c) => c.checked).map((c) => c.getAttribute('aria-label') ?? '')
+
+  beforeEach(() => {
+    readGcDeskChangeOrders.mockResolvedValue({ projects: [], rows: [], error: null })
+    loadJobChangeOrders.mockResolvedValue(ROWS)
+  })
+  afterEach(() => {
+    cleanup()
+    vi.restoreAllMocks()
+    loadJobChangeOrders.mockReset()
+    readGcDeskChangeOrders.mockReset()
+    loadChangeOrderBilling.mockReset()
+  })
+
+  it('asks for the bills of the change orders on this job alone, and says not billed yet with the amber line', async () => {
+    loadChangeOrderBilling.mockResolvedValue({ a: OPEN })
+    await open('bill')
+    const card = await screen.findByTestId('job-co-card')
+    // Row c is sent and on no job: its lines are not asked for.
+    expect(loadChangeOrderBilling).toHaveBeenCalledWith(['a'])
+    const rowA = within(card).getByTestId('co-row-a')
+    expect(rowA.textContent).toContain('not billed yet')
+    expect(within(rowA).getByRole('button', { name: 'Bill it' })).toBeTruthy()
+    expect(screen.getByTestId('job-co-money').textContent).toContain('On the job, not billed yet (1)+$6,240.00')
+  })
+
+  it('Bill it ticks the change order’s line on the tab the person is on, and Bill the 1 picked names its dollars', async () => {
+    loadChangeOrderBilling.mockResolvedValue({ a: OPEN })
+    await open('bill')
+    const money = await screen.findByTestId('money-card')
+    expect(ticked(money)).toEqual([])
+    fireEvent.click(within(await screen.findByTestId('co-row-a')).getByRole('button', { name: 'Bill it' }))
+    await waitFor(() => expect(ticked(money)).toEqual(['Pick ◆ Floor drains, mech room for a bill']))
+    expect(within(money).getByTestId('bill-picked').textContent).toContain('Bill the 1 picked')
+    expect(within(money).getByTestId('bill-picked').textContent).toContain('6,240')
+    // The window is still up, on its Bill tab.
+    expect(screen.getByDisplayValue('Rough-in, 24 units')).toBeTruthy()
+  })
+
+  it('Bill it on lines the tab cannot tick says why and reads the card again', async () => {
+    // The card read the line as on no bill, and the tab has it on a bill already.
+    loadChangeOrderBilling.mockResolvedValue({ a: OPEN })
+    const job = cedarHollow({
+      fixtures: [line('f-rough', 'Rough-in, 24 units', 117_600, 0), line('f-trim', 'Top-out and trim, 24 units', 66_900, 1), line('f-drain', 'Floor drains, mech room', 6_240, 2, 'inv-2')],
+      invoices: [makeInvoice({ id: 'inv-2', job_id: 'job-ch', amount: 6_240, status: 'billed', sequence_order: 1, billed_at: '2026-12-01T15:00:00Z' })],
+    })
+    await open('bill', job)
+    const money = await screen.findByTestId('money-card')
+    const before = loadJobChangeOrders.mock.calls.length
+    fireEvent.click(within(await screen.findByTestId('co-row-a')).getByRole('button', { name: 'Bill it' }))
+    expect(await screen.findByText(/None of its lines can be ticked/)).toBeTruthy()
+    expect(ticked(money)).toEqual([])
+    await waitFor(() => expect(loadJobChangeOrders.mock.calls.length).toBeGreaterThan(before))
+  })
+
+  it('a billed row’s door goes to its bill in the list below and lights it, with the window still up', async () => {
+    loadChangeOrderBilling.mockResolvedValue({ a: BILLED })
+    const job = cedarHollow({
+      fixtures: [line('f-rough', 'Rough-in, 24 units', 117_600, 0), line('f-trim', 'Top-out and trim, 24 units', 66_900, 1), line('f-drain', 'Floor drains, mech room', 6_240, 2, 'inv-2')],
+      invoices: [
+        makeInvoice({ id: 'inv-1', job_id: 'job-ch', amount: 1_000, status: 'billed', sequence_order: 0, billed_at: '2026-11-01T15:00:00Z' }),
+        makeInvoice({ id: 'inv-2', job_id: 'job-ch', amount: 6_240, status: 'billed', sequence_order: 1, billed_at: '2026-12-01T15:00:00Z' }),
+      ],
+    })
+    // The page here draws nothing with a height and cannot scroll: give it both, so the landing lands.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 10, width: 10, top: 0, left: 0, right: 10, bottom: 10, x: 0, y: 0, toJSON: () => ({}) })
+    const scrolled: string[] = []
+    HTMLElement.prototype.scrollIntoView = function (this: HTMLElement) {
+      scrolled.push(this.dataset.billId ?? '')
+    }
+    await open('bill', job)
+    const card = await screen.findByTestId('job-co-card')
+    fireEvent.click(within(card).getByRole('button', { name: /Done/ }))
+    const rowA = within(card).getByTestId('co-row-a')
+    expect(rowA.textContent).toContain('Billed')
+    fireEvent.click(within(rowA).getByRole('button', { name: 'Open bill 2' }))
+    await waitFor(() => expect(document.querySelector('[data-bill-id="inv-2"]')?.getAttribute('data-landed')).toBe('yes'))
+    expect(scrolled).toEqual(['inv-2'])
+    expect(document.querySelector('[data-bill-id="inv-1"]')?.getAttribute('data-landed')).toBeNull()
+    expect(screen.getByDisplayValue('Rough-in, 24 units')).toBeTruthy()
   })
 })

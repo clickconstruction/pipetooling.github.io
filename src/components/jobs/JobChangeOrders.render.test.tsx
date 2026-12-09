@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
 import { jobChangeOrders, newChangeOrderHref, type JobChangeOrderReadRow } from '../../lib/changeOrders/jobChangeOrders'
+import type { ChangeOrderBilling } from '../../lib/changeOrders/changeOrderBilling'
 import type { JobChangeOrdersRead } from '../../hooks/useJobChangeOrders'
 import { JobChangeOrdersCard, JobChangeOrdersMoneyLine } from './JobChangeOrders'
 
@@ -54,14 +55,15 @@ const ROWS = [
   row({ id: 'e', estimate_number: 322, status: 'draft', total_cents: -139000, created_at: '2026-12-06T16:00:00Z', change_order_fields: { description_of_change: 'Delete rooftop hose bibbs' } }),
 ]
 
-function readOf(rows: JobChangeOrderReadRow[], over: Partial<JobChangeOrdersRead> = {}): JobChangeOrdersRead {
-  return { result: jobChangeOrders({ job: JOB, rows, jobTotalCents: 19074000, now: NOW }), reading: false, failure: null, reload: vi.fn(), ...over }
+function readOf(rows: JobChangeOrderReadRow[], over: Partial<JobChangeOrdersRead> = {}, billing: Record<string, ChangeOrderBilling> | null = null): JobChangeOrdersRead {
+  return { result: jobChangeOrders({ job: JOB, rows, jobTotalCents: 19074000, billing, now: NOW }), reading: false, failure: null, reload: vi.fn(), ...over }
 }
 
 function renderCard(read: JobChangeOrdersRead, bidId: string | null = 'bid-1') {
   const onLeave = vi.fn()
-  renderWithProviders(<JobChangeOrdersCard read={read} bidId={bidId} onLeave={onLeave} />)
-  return { onLeave }
+  const onBill = vi.fn()
+  renderWithProviders(<JobChangeOrdersCard read={read} bidId={bidId} onLeave={onLeave} onBill={onBill} />)
+  return { onLeave, onBill }
 }
 
 describe('JobChangeOrdersMoneyLine', () => {
@@ -190,5 +192,71 @@ describe('JobChangeOrdersCard', () => {
     renderCard({ result: null, reading: false, failure: { kind: 'server', message: 'The change orders on this job did not load.' }, reload })
     expect(screen.getByTestId('job-co-failed').textContent).toContain('The change orders on this job did not load.')
     expect(screen.queryByTestId('co-list')).toBeNull()
+  })
+})
+
+describe('a change order’s bill on the job window (punch list #511)', () => {
+  afterEach(() => {
+    cleanup()
+  })
+  const OPEN: ChangeOrderBilling = { kind: 'open', lineCount: 2, openLineIds: ['f-1', 'f-2'] }
+  const PART: ChangeOrderBilling = { kind: 'part', lineCount: 3, openLineIds: ['f-3'], bills: [{ id: 'inv-2', name: 'bill 2', draft: false, paid: false }] }
+  const BILLED: ChangeOrderBilling = { kind: 'billed', lineCount: 2, bills: [{ id: 'inv-2', name: 'bill 2', draft: false, paid: false }], paid: false }
+  const DRAFT: ChangeOrderBilling = { kind: 'draft', lineCount: 1, bills: [{ id: 'inv-3', name: 'bill 3', draft: true, paid: false }] }
+
+  it('a row on no bill sits under Needs you as not billed yet, and Bill it hands the Bill tab its lines and leaves nothing', () => {
+    const { onBill, onLeave } = renderCard(readOf(ROWS, {}, { a: OPEN }))
+    const text = screen.getByTestId('co-list').textContent ?? ''
+    expect(text).toContain('Needs you · 3')
+    const rowA = screen.getByTestId('co-row-a')
+    expect(rowA.textContent).toContain('On the job')
+    expect(rowA.textContent).toContain('not billed yet')
+    fireEvent.click(within(rowA).getByRole('button', { name: 'Bill it' }))
+    expect(onBill).toHaveBeenCalledWith({ kind: 'bill_it', lineIds: ['f-1', 'f-2'] })
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('a part billed row hands over only the lines on no bill', () => {
+    const { onBill } = renderCard(readOf(ROWS, {}, { a: PART }))
+    fireEvent.click(within(screen.getByTestId('co-row-a')).getByRole('button', { name: 'Bill it' }))
+    expect(onBill).toHaveBeenCalledWith({ kind: 'bill_it', lineIds: ['f-3'] })
+  })
+
+  it('a billed row reads Billed under Done, and its door names the bill to go to', () => {
+    const { onBill, onLeave } = renderCard(readOf(ROWS, {}, { a: BILLED }))
+    expect(screen.getByTestId('co-list').textContent).toContain('Needs you · 2')
+    // Done is folded while something needs a person.
+    fireEvent.click(screen.getByRole('button', { name: /Done/ }))
+    const rowA = screen.getByTestId('co-row-a')
+    expect(rowA.textContent).toContain('Billed')
+    fireEvent.click(within(rowA).getByRole('button', { name: 'Open bill 2' }))
+    expect(onBill).toHaveBeenCalledWith({ kind: 'open_bill', billIds: ['inv-2'] })
+    expect(onLeave).not.toHaveBeenCalled()
+  })
+
+  it('a row on a draft nobody sent needs a person and its door goes to that draft', () => {
+    const { onBill } = renderCard(readOf(ROWS, {}, { a: DRAFT }))
+    const rowA = screen.getByTestId('co-row-a')
+    expect(rowA.textContent).toContain('not sent yet')
+    fireEvent.click(within(rowA).getByRole('button', { name: 'Open bill 3' }))
+    expect(onBill).toHaveBeenCalledWith({ kind: 'open_bill', billIds: ['inv-3'] })
+  })
+
+  it('a row no line remembers keeps On the job with no press and no word about a bill', () => {
+    renderCard(readOf(ROWS, {}, {}))
+    fireEvent.click(screen.getByRole('button', { name: /Done/ }))
+    const rowA = screen.getByTestId('co-row-a')
+    expect(rowA.textContent).toContain('On the job')
+    expect(rowA.textContent).not.toContain('billed')
+    expect(within(rowA).queryByRole('button', { name: /Bill it|Open bill|Open the bills/ })).toBeNull()
+  })
+
+  it('the money line adds On the job, not billed yet in amber, inside Now', () => {
+    renderWithProviders(<JobChangeOrdersMoneyLine money={readOf(ROWS, {}, { a: OPEN }).result!.money} />)
+    const text = screen.getByTestId('job-co-money').textContent ?? ''
+    expect(text).toContain('Now$190,740.00')
+    expect(text).toContain('On the job, not billed yet (1)+$6,240.00')
+    expect(text.indexOf('Now')).toBeLessThan(text.indexOf('On the job, not billed yet'))
+    expect(text.indexOf('On the job, not billed yet')).toBeLessThan(text.indexOf('Signed, not on the job'))
   })
 })
