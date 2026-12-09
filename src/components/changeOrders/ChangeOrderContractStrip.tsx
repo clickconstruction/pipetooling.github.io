@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { ContractChangeOrders } from '../../lib/changeOrders/contractChangeOrders'
-import type { ContractDoor, SiblingChip } from '../../lib/changeOrders/changeOrderContractStrip'
+import type { ContractDoor, ContractNoPrice, SiblingChip } from '../../lib/changeOrders/changeOrderContractStrip'
 import { ContractSum } from './ContractSum'
 import { CHANGE_ORDER_DOOR_STYLE, CHANGE_ORDER_TONE_WORDS, changeOrderPressStyle } from './changeOrderLooks'
 
@@ -21,6 +21,8 @@ export type ChangeOrderContractStripProps = {
   chips: SiblingChip[]
   /** The contract's amounts show only when the bid's price was read. */
   showMoney: boolean
+  /** The bid keeps no price, so the sum's *Contract* and *Now* are blank: the line that says why, with the bid's door. */
+  noPrice?: ContractNoPrice | null
   /** The link kept to the finished Google Doc, or null. */
   finalCopyUrl: string | null
   /** A draft with no link yet: the press that takes the person to the box the link goes in. */
@@ -42,7 +44,7 @@ const SIDE = 12
  * as doors to the bid, the job and the site, the contract's sum as it stands now, the other change orders on
  * it as chips, and the Google Doc copy with the link to the final copy.
  */
-export function ChangeOrderContractStrip({ loading, failure, onRetry, doors, hasBid, list, chips, showMoney, finalCopyUrl, onAddFinalCopy, onCopyDoc, needsYou = null, standing = null, noBidPress = null }: ChangeOrderContractStripProps) {
+export function ChangeOrderContractStrip({ loading, failure, onRetry, doors, hasBid, list, chips, showMoney, noPrice = null, finalCopyUrl, onAddFinalCopy, onCopyDoc, needsYou = null, standing = null, noBidPress = null }: ChangeOrderContractStripProps) {
   const narrow = useNarrowViewport640()
   const thumb: CSSProperties = narrow ? { minHeight: 44, display: 'inline-flex', alignItems: 'center' } : {}
   const rowPad: CSSProperties = { padding: `7px ${SIDE}px` }
@@ -92,6 +94,14 @@ export function ChangeOrderContractStrip({ loading, failure, onRetry, doors, has
           {list && showMoney ? (
             <div style={{ borderTop: '1px solid var(--border)' }}>
               <ContractSum sum={list.sum} padding={`8px ${SIDE}px`} />
+              {noPrice ? (
+                <div data-testid="co-contract-no-price" style={{ padding: `0 ${SIDE}px 8px`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: narrow ? '0 12px' : '2px 12px', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                  <span>{noPrice.words}</span>
+                  <Link to={noPrice.door.href} style={{ ...CHANGE_ORDER_DOOR_STYLE, ...thumb, fontSize: 'inherit' }}>
+                    {noPrice.door.words} ›
+                  </Link>
+                </div>
+              ) : null}
             </div>
           ) : null}
           {chips.length > 0 ? (

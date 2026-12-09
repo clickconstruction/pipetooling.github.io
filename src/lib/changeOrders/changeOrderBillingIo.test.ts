@@ -76,4 +76,14 @@ describe('changeOrderIdsOnJob', () => {
       ]),
     ).toEqual(['a'])
   })
+
+  it('keeps one job’s alone when it is given the job, each id once', () => {
+    const rows = [
+      { id: 'a', status: 'customer_accepted', job_ledger_id: 'j' },
+      { id: 'd', status: 'customer_accepted', job_ledger_id: 'other' },
+      { id: 'a', status: 'customer_accepted', job_ledger_id: 'j' },
+    ]
+    expect(changeOrderIdsOnJob(rows, 'j')).toEqual(['a'])
+    expect(changeOrderIdsOnJob(rows)).toEqual(['a', 'd'])
+  })
 })

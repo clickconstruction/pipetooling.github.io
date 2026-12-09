@@ -58,6 +58,8 @@ Under the doors the strip adds up the contract as it stands today.
 - **Now** is the two added together.
 - **Waiting on the customer** is what is sent and not signed yet.
 
+A bid with no agreed price and no bid value leaves **Contract** and **Now** blank. A line under the sum reads *The bid has no bid value yet.* Press **Open the bid** beside it and give the bid its value.
+
 Every change order on the contract is a chip under the sum. The chip that reads *this one* is the page you are on. Press another chip to open that change order.
 
 A change order that names no bid says so. Its strip shows no sum.

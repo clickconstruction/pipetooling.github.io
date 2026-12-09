@@ -3,8 +3,10 @@ import { contractChangeOrders, type ContractChangeOrderRow } from './contractCha
 import {
   bidChangeOrderHref,
   bidDoorWords,
+  bidWindowHref,
   changeOrderLineTone,
   contractDoors,
+  contractNoPrice,
   contractSiteId,
   jobDoorWords,
   lineOnContract,
@@ -121,5 +123,27 @@ describe('the other change orders on the contract', () => {
   it('gives a line the tone of the step it stands on', () => {
     expect(changeOrderLineTone({ path: ['done', 'done', 'done', 'done', 'ahead'] })).toBe('done')
     expect(changeOrderLineTone({ path: ['done', 'done', 'ours', 'ahead', 'ahead'] })).toBe('ours')
+  })
+})
+
+describe('a bid that keeps no price (finding 1076)', () => {
+  it('says the bid has no bid value yet, with the door to the bid’s own window', () => {
+    const list = contractChangeOrders({ bid: { agreed_value: null, bid_value: null }, rows: ROWS })
+    expect(list.sum.originalCents).toBeNull()
+    expect(list.sum.nowCents).toBeNull()
+    expect(contractNoPrice(bid({ agreed_value: null }), list.sum)).toEqual({ words: 'The bid has no bid value yet.', door: { words: 'Open the bid', href: '/bids?tab=bid-board&bidId=bid-1' } })
+    expect(bidWindowHref('a b')).toBe('/bids?tab=bid-board&bidId=a%20b')
+  })
+
+  it('says nothing when the bid has an agreed price or a bid value, a price of zero included', () => {
+    for (const priced of [{ agreed_value: 184500, bid_value: null }, { agreed_value: null, bid_value: 9000 }, { agreed_value: 0, bid_value: null }]) {
+      const list = contractChangeOrders({ bid: priced, rows: ROWS })
+      expect(contractNoPrice(bid(priced), list.sum)).toBeNull()
+    }
+  })
+
+  it('says nothing when no bid or no sum was read', () => {
+    expect(contractNoPrice(null, { originalCents: null })).toBeNull()
+    expect(contractNoPrice(bid(), null)).toBeNull()
   })
 })
