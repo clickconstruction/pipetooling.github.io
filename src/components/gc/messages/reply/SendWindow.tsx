@@ -32,6 +32,7 @@ import {
 } from '../../../../lib/messages/compose'
 import { lastOurTextAt, priorTexts } from '../../../../lib/messages/replyBox'
 import type { ReplyIo } from '../../../../lib/messages/replyIo'
+import type { LinkLine } from '../../../../lib/messages/textOut'
 import { TextsWaitLine } from './TextsWaitLine'
 import { ToChip } from './ToChip'
 import { numberChoices, usualToSet } from '../../../../lib/messages/toChip'
@@ -46,6 +47,25 @@ import { useTextsOn } from './useTextsOn'
 
 type Kind = 'text' | 'email'
 
+/**
+ * Link lines a text carries under its words (punch list #501, step 6a, the Job photos window's send): drawn in the
+ * phone as they will read, counted with the words, and handed to the send as `links`. `before` runs inside the send
+ * press, ahead of the text, to make what the lines open, so a window that only opened makes nothing; a refusal there
+ * stops the send and is said.
+ */
+export interface SendTextLinks {
+  lines: readonly LinkLine[]
+  /** What the lines are, under the phone. */
+  note: string
+  before: () => Promise<void>
+}
+
+/**
+ * What the caller holds on a kind of message (punch list #501, step 6a): `left` are lines for what stays behind while
+ * the rest goes, each with its reason, and `stop` is why nothing can go this way, which keeps the send press dead.
+ */
+export type SendHolds = Partial<Record<Kind, { left?: readonly string[]; stop?: string | null }>>
+
 const note = { fontSize: '0.8rem', color: 'var(--text-600)', margin: 0 } as const
 const warn = { fontSize: '0.8rem', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', borderRadius: 6, padding: '0.35rem 0.55rem' } as const
 
@@ -55,6 +75,10 @@ const warn = { fontSize: '0.8rem', color: 'var(--text-amber-800)', background: '
  * `messages-email` sends, built by the same `buildPlainMessagesEmail`), or a text on their phone under the texts already there, with the
  * opt-out line as the app's own bubble when a rule puts it on. The subject can be changed for this one email. Email and
  * Text switch here too. Nothing goes until *Send as …*; while Send texts is off, a text says it waits.
+ *
+ * Since punch list #501, step 6a the Job photos window opens it too, with two props Messages never passes: `textLinks`
+ * (a text's link lines) and `holds` (what the caller leaves off a kind, or why a kind cannot go). With neither, the
+ * window is as it was.
  */
 export function SendWindow({
   contact,
@@ -67,6 +91,8 @@ export function SendWindow({
   audience = 'unknown',
   hasPortal = false,
   attachIo,
+  textLinks,
+  holds,
   onKind,
   onClose,
   onSent,
@@ -84,6 +110,10 @@ export function SendWindow({
   hasPortal?: boolean
   /** Reads a file from this computer for the send. */
   attachIo?: Pick<AttachIo, 'readDevice'>
+  /** A text's link lines, made as the text goes. Absent: a text of words alone, as before. */
+  textLinks?: SendTextLinks
+  /** What the caller leaves off each kind, and why a kind cannot go. Absent: nothing is held, as before. */
+  holds?: SendHolds
   onKind: (kind: Kind) => void
   onClose: () => void
   /** It went: the toast's second sentence, when what we owe changed with it. */
@@ -148,7 +178,9 @@ export function SendWindow({
   const lastText = lastOurTextAt(open?.lines ?? [], to.numberChannelId)
   const reason = optoutReason(lastText, now)
   const days = daysSinceOurLastText(lastText, now)
-  const text = textToSend({ body, reason, held, company })
+  const text = textToSend({ body, reason, held, company, ...(textLinks ? { links: textLinks.lines } : {}) })
+  // The bubble as their phone shows it: the words, then each link on a line of its own, as `textToSend` joins them.
+  const bubbleWords = textLinks ? `${body}${textLinks.lines.map((l) => `\n${l.text}${l.link}`).join('')}` : body
   const bubble = text.withLine && reason ? optoutBubble(reason, days, company) : null
   const hold = optoutHoldNote(reason, held, days, greetingName || contact.name)
   const prior = priorTexts(open?.lines ?? [], to.numberChannelId)
@@ -158,7 +190,9 @@ export function SendWindow({
   const fileNote = kind === 'email' ? emailFileNote(ways, audience, makers) : textFileNote(ways)
   const textsOn = useTextsOn()
   const waits = kind === 'text' && !textsOn
-  const goes = canSend(kind, to) && !waits && (kind === 'text' || sender !== null)
+  const left = holds?.[kind]?.left ?? []
+  const stop = holds?.[kind]?.stop ?? null
+  const goes = canSend(kind, to) && !waits && (kind === 'text' || sender !== null) && !stop
 
   const send = async () => {
     setBusy(true)
@@ -180,10 +214,12 @@ export function SendWindow({
         messageId = await io.sendEmail({ contactId: contact.id, channelId: to.emailChannelId, jobKey, draft, ...(asks.asks.length ? { files: asks.asks } : {}) })
       } else {
         if (!to.numberChannelId) return
+        // What the link lines open is made now, inside the press and ahead of everything else the send writes.
+        if (textLinks) await textLinks.before()
         // The tick first, so the thread's gray line sits above the text it explains; a refusal stops the send and is said.
         const star = usualToSet(choices, pickedNumberId, usualTick)
         if (star && io.makeUsual) await io.makeUsual(star)
-        messageId = await io.sendText({ contactId: contact.id, channelId: to.numberChannelId, jobKey, body, held })
+        messageId = await io.sendText({ contactId: contact.id, channelId: to.numberChannelId, jobKey, body, held, ...(textLinks ? { links: textLinks.lines } : {}) })
       }
       // It went. What we owe follows the press under the message; a refusal there is said, and the message stays sent.
       let more: string | null = null
@@ -389,7 +425,7 @@ export function SendWindow({
                   ))}
                   <div style={{ textAlign: 'center', fontSize: '0.7rem', color: 'var(--text-muted)' }}>Now</div>
                   <div data-send-bubble style={{ justifySelf: 'end', maxWidth: '85%', whiteSpace: 'pre-wrap', borderRadius: 12, padding: '0.35rem 0.55rem', fontSize: '0.8rem', background: 'var(--bg-blue-tint)', border: '1px solid var(--border-blue)' }}>
-                    {body}
+                    {bubbleWords}
                   </div>
                   {bubble && (
                     <div data-send-optout title={`${bubble.tip.name}. ${bubble.tip.does} ${bubble.tip.changes}`} style={{ justifySelf: 'end', maxWidth: '85%', borderRadius: 12, padding: '0.35rem 0.55rem', fontSize: '0.78rem', background: 'var(--bg-muted)', border: '1px dashed var(--border-strong)', display: 'grid', gap: '0.15rem' }}>
@@ -413,6 +449,7 @@ export function SendWindow({
                 </div>
               )}
               {fileNote && <p data-send-file-note style={note}>{fileNote}</p>}
+              {textLinks && <p data-send-link-note style={note}>{textLinks.note}</p>}
               <p style={note}>
                 {text.characters} characters · {text.segments} text{text.segments === 1 ? '' : 's'}. {TEXT_FROM_NOTE}
               </p>
@@ -424,6 +461,16 @@ export function SendWindow({
               {w}
             </div>
           ))}
+          {left.map((w) => (
+            <div key={w} role="status" data-send-left style={warn}>
+              {w}
+            </div>
+          ))}
+          {stop && (
+            <div role="status" data-send-stop style={warn}>
+              {stop}
+            </div>
+          )}
           {waits && (
             <div data-send-waits role="status" style={warn}>
               <TextsWaitLine />

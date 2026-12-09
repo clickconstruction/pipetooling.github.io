@@ -2,7 +2,7 @@
 name: "A day on the office job that kept bids: its hours split onto those bids, so a bid shows what it cost to bid"
 number: 475
 group: gated
-status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 answered by the person the same day: an opened bid takes its time, a bid added by hand takes an even share, the split reaches back, and a salaried estimator follows the same rule · asked how call 3 sits with call 1, the person asked for the best way to fit how a day on bids really goes, so nothing of the split is built until a plan has been put to them · the plan was put on 2026-12-03 as three ways on one made-up day with eight calls, and the person answered all eight · the same day they said build after card #469's steps, and answered seven more calls on two sheets · step 1 of six, the said time's column, is v2.9299, pushed the same day · step 2, the clock-out list's press, is v2.9300 · step 3, the read function, is v2.9302, armed on 2026-12-04 while the person was away on the pick of the session that built it (the new schema, and a digital twin answered nothing), both theirs to overrule by one more migration, pushed and read back the same day · step 4, a bid's hours on the chip, the Labor tab, Bid Costs and Pricing, is v2.9308 · step 5, People → Overhead counting the split as bid labor, is v2.9311 · step 6, the salaried path, was walked on 2026-12-04 and is not built: four calls are put to the person
+status: asked 2026-12-02 by the owner, answering card #469's question · what clocking onto a bid does today read in the code the same day · the first call answered by the person on 2026-12-02: only the hours seen move to a bid · calls 2 to 5 answered by the person the same day: an opened bid takes its time, a bid added by hand takes an even share, the split reaches back, and a salaried estimator follows the same rule · asked how call 3 sits with call 1, the person asked for the best way to fit how a day on bids really goes, so nothing of the split is built until a plan has been put to them · the plan was put on 2026-12-03 as three ways on one made-up day with eight calls, and the person answered all eight · the same day they said build after card #469's steps, and answered seven more calls on two sheets · step 1 of six, the said time's column, is v2.9299, pushed the same day · step 2, the clock-out list's press, is v2.9300 · step 3, the read function, is v2.9302, armed on 2026-12-04 while the person was away on the pick of the session that built it (the new schema, and a digital twin answered nothing), both theirs to overrule by one more migration, pushed and read back the same day · step 4, a bid's hours on the chip, the Labor tab, Bid Costs and Pricing, is v2.9308 · step 5, People → Overhead counting the split as bid labor, is v2.9311 · step 6, the salaried path, was walked on 2026-12-04 and is not built: four calls are put to the person · on 2026-12-09 the owner asked for the whole clocked day sized over its bids in the day's window, and took seven picks · the first step of that ask, the spread and its drawing, is v2.9630
 summary: >
   An estimator's day is clocked to the office job, so its hours are overhead. The bids of that day
   are kept as a list (card #445) and drawn as labels (card #469), and the list gives a bid no
@@ -11,7 +11,7 @@ summary: >
   the bids the person kept, by the time the app saw each one. Pay and approval do not change.
   Cost reports do: overhead goes down and bid labor goes up. The weak point is the part of the
   day the app did not see, and the rule for those hours is the first call.
-next: The person's answers. They say whether the new schema and the twin's answer stand, and answer step 6's four calls. Steps 1 to 5 are built. The looks wait on a real sign-in as a ZZ Test person who works on bids.
+next: The correction in My Time, the second step of the ask of 2026-12-09, then the takeoff tool's time. The person's answers are still owed: whether the new schema and the twin's answer stand, step 6's four calls, and which rule a bid's cost follows now that the day's window has its own. Steps 1 to 5 are built. The looks wait on a real sign-in as a ZZ Test person who works on bids.
 ask: owner · look · When step 2 is live, add a bid by hand at clock out and say whether the four presses are the right ones.
 size: L as a train of six (S the said time's column · S the clock-out list's press · M the read function with the split · M the chip, Labor, Bid Costs and Pricing · S People → Overhead · M the salaried path)
 blocker: Steps 1 to 5 are built, pushed and live. Step 6 waits on its four calls, and the looks wait on a real sign-in as a ZZ Test person who works on bids.
@@ -129,10 +129,49 @@ Asked *Build it this run?*, the person pressed **After #469's steps**. The code 
 5. **People → Overhead shows the hours under the bid (v2.9311, P7).** Client. A day's split office hours are moved at render from office labor to bid labor, one line a bid: on the week table, the pool chart, *Who makes up overhead* with the window behind a cell, and the Man hours card. No total changes, since the move is capped at the office hours the person's day holds (`lib/overheadBidSplit.ts`, `lib/overheadBidSplitReads.ts`). The kernels the edge functions copy are untouched, so the Dashboard's Overhead card, the Bridge's weekly sheet and the Review tab read what they read before.
 6. The salaried path. **Walked 2026-12-04, not built.** A salaried person's cost is their paid day, and the schedule makes their sessions where they have a workday template. On prod no salaried person has kept a day's list, so the step would change no number today. Four calls are put to the person, each with a pick: hold it until a salaried person keeps a list (the pick) or build now, the paid day as the hours that are split, the same rule for which time can go to a bid (the Office job or no job), and seen time only for a day with no session.
 
+## The whole day, spread: the owner's ask of 2026-12-09
+
+**The ask.** The owner read a day's window on People → Hours, for an estimator clocked on the office job. The window said the app saw the day's bids for about a third of the session. Their words, with the day's own figures left out:
+
+> I love that we are showing bids estimators worked on while they listed office time, and I further loved how it shows up in my time. What I am noticing is that she really had her day split up across those bids, even though she only touched them a little bit. […] It makes you think maybe we should add an additional layer that automatically sizes the full [session] across those bids based on when she probably started and probably started the Other bids because there's so much that goes into bids and a lot of it is researching online off the app
+
+A rule and seven calls were put to them. Their answer: *I like your idea. I also like your suggestions that are calls, whether or not you mean for them to be.* So the seven are the owner's picks.
+
+| The pick | What it says |
+|---|---|
+| 1. The rule. | **A quiet stretch belongs to the bid the person opens next.** A bid's time starts when the bid before it was last touched and ends at its own last touch. A bid's own gaps are its own. The time after the day's last touch goes to the last bid. The stretches add up to the whole clocked session. It is not a spread by each bid's seen share. |
+| 2. Seen and guessed stay apart. | The bar keeps its solid blocks. Guessed time draws lighter, in the bid's colour. A bid's chip reads both, as *seen 25 min · likely 2 h 22 m*. The sentence says how much was seen and how the rest is spread. A guess never overwrites a measurement. |
+| 3. The person corrects it in My Time. | A press on a quiet stretch gives it to another bid of the day, or marks it *not on a bid*: lunch, calls, a meeting. So there are three kinds of time: seen by the app, said by the person, guessed by the app. The office sees the result on People → Hours. |
+| 4. Pay is untouched. | Approval, payroll and the clocked hours do not change. |
+| 5. A bid marked sent stops earning. | No quiet time after its send goes to it. |
+| 6. Read what was seen elsewhere first. | Time in the takeoff tool for the day's bids comes in as seen time before anything is guessed. Mail sent about a bid is a second such signal, later. |
+| 7. The number feeds the day's window only. | People → Hours and My Time. Not a bid's estimating cost, not the People cards, not this card's cost split, until the guesses have been held against a few weeks of corrections. |
+
+**What was read in the code, 2026-12-09.**
+
+- **Pick 6's answer.** *Seen in Bids* counts only a bid open on this app's Bids page. The takeoff tool is another app with its own database and sends no beat (card #445's sixth step, not built). So its time is not counted today, and bringing it in is a change in that app and a door here.
+- **Two rules now read one day.** The cost split built on this card, steps 3 to 5, follows P1: the bid in hand keeps the clock, so a quiet stretch goes to the bid **before** it. The day's window follows pick 1: a quiet stretch goes to the bid opened **next**. Pick 7 keeps the two apart on purpose. So a bid's hours on the History chip, Labor, Bid Costs and People → Overhead can differ from the same bid's likely time in the day's window. **A call for the owner:** whether the cost split moves to pick 1's rule once the corrections have run a few weeks, or keeps P1.
+- **A bid's send.** `bids.bid_date_sent` is the day of the first send. The time of day is when the send row was written. A date set by hand has no time, so such a bid stops at its own last touch that day.
+
+**Chosen in the build unless the owner says otherwise.**
+
+- Quiet time after a bid's send goes to the next bid opened that is still earning, then to the last bid touched before the stretch. Failing both it is on no bid, and the sentence says how much.
+- Only a session on the office job or on no job is spread, and never one clocked onto a bid. A bid touched in another session still counts as the bid opened next.
+- A bid added by hand takes no likely time until the person gives it a stretch (pick 3).
+- A day's quiet time is read across its sessions: a morning session's last stretch goes to the bid opened in the afternoon. The break between two sessions is never counted.
+- The likely time draws thinner as well as lighter. An opened bid's seen block already draws at a lighter strength, and the two had to tell apart in the dark theme.
+- The spread shows wherever a session's labels draw with their bar: the session lists of People → Hours and the day window of My Time. One component draws both, so they cannot disagree.
+
+**The train of this ask.**
+
+1. **The spread and its drawing (v2.9630).** Client only. `spreadBidDay`, `bidDayStops` and `minutesThatAddUp` in `lib/clock/bidDaySpread.ts`, read by `buildSessionBidLabels`, drawn by `SessionBidLabels`. Picks 1, 2, 4, 5 and 7.
+2. The correction (pick 3). Not built. It needs a place to keep what the person said, which is a migration.
+3. The takeoff tool's time as seen time (pick 6). Not built.
+
 ## What this card leaves alone
 
 - Pay, approval and the session's job.
-- The labels, the bar and My Time of card #469. They are a look and stay one.
+- The labels, the bar and My Time of card #469. They are a look and stay one: since v2.9630 the look sizes the whole session, and it still feeds no cost.
 - A session clocked onto a bid. It already costs the bid.
 
 ## How to verify
@@ -140,5 +179,7 @@ Asked *Build it this run?*, the person pressed **After #469's steps**. The code 
 Every look uses ZZ Test bids and a real sign-in as a ZZ Test person who works on bids, not View as, and no real person's hours or wage.
 
 **Step 2, not made.** Add a ZZ Test bid by hand on *Your bids today*, press **1 hour**, keep the list, open it again and read **1 hour** still down.
+
+**The spread (v2.9630), not made.** As the office, open People → Hours on a day a ZZ Test person was clocked onto the office job and kept two ZZ Test bids touched an hour apart. Open that session. Read the sentence end with *is likely time. A quiet stretch goes to the bid opened next.* Read both times on each label, and add the two likely times up to the session's length. On the bar, read a thin lighter band before each strong block. As that person, open the same day in My Time and read the same.
 
 **Step 3 has no look.** Nothing on screen reads it until step 4. After its push, a dev can call `list_bid_hours` with a ZZ Test bid's id through the dev seat's `call_read` and read rows of hours with no dollars.

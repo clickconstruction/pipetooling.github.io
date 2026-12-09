@@ -710,6 +710,9 @@ Since v2.9623 the function sends a filed photo only when its Drive file is a pic
 Since v2.9573 the Job photos window offers **Make a link to 2 photos** to whoever just added photos there, and lists a job's links under **Shared from this job** to those who may read them.
 At a secret site the window offers neither that press nor **Share 2 photos**, and it offers neither until the site has been read.
 Since v2.9596 **Select** offers the same two presses on photos picked in the grid, to whoever can open the window, under the same hold at a secret site and the table's same insert rule.
+Since v2.9606 the window offers **Send 2 photos to a contact…** to the office team alone (`sendOffered` over `jobBoxOffered`, the client's copy of `gc_office_team()`), the people `quo-send` and `messages-email` let send, and to the job's customer alone.
+Neither function checks a site's secrecy, so the window does: the press is not drawn at a secret site or when the site could not be read, and it is dead until the site has been read.
+A text's link is a `job_photo_shares` row the sender inserts as themselves under the table's same insert rule, and an email reads each filed photo from the job's Drive folder as any Drive file on a message is read.
 The new `message_attachments` columns (`sent_as`, `drive_link_id`, `drive_file_id`) are written by the service role only;
 the team still writes only `paper_answer`.
 `public_page_views` takes the surface `drive_link`, written by the function, read by a dev as before.
@@ -2370,6 +2373,16 @@ Every other write is the sender's, with the service role.
 Since v2.9622 the office and the estimators may ask the sender to tell a job's people of a signed change order they just put on a job (`notify-job-change`, which reads the record itself and takes no words).
 Since v2.9625 the same people may ask it of an owner's change order they recorded as signed and of an RFI's answer they recorded on the GC desk, and the people told are the ones on the project's Pipeline job.
 The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign.
+`anon` holds nothing, and the four fences apply.
+
+### A change on a job: a trade company's receipt (v2.9628, `20261209223000_gc_company_change_receipts.sql`, punch list #494)
+
+`gc_company_change_receipts` holds one row for each trade company told of a change on a GC job: a signed change order or an answered RFI, the day it was told, and when the company pressed **We saw it**.
+The schedule's team for the job reads and adds rows (`gc_on_schedule_team`: the GC office and the job's project manager), through `gc_record_change_tells`, which runs as its caller.
+That verb reads the change order and the RFI under the caller's own policies, so while Building's records are a dev's only a dev finds a change to tell.
+Nobody signed in edits or deletes a row.
+**We saw it** is `gc_trade_saw_change`, the service role's alone, called by the trade portal's function for the company its link turned into, and the first press stands.
+A company reads its rows through that function and never through a policy.
 `anon` holds nothing, and the four fences apply.
 
 ### Contract documents: type/expiry/identity columns (v2.1213, `20260801200000_contract_doc_types_expiry.sql`)

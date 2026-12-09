@@ -2,7 +2,7 @@
 title: approve my team's hours
 category: Field Work
 roles: master_technician, assistant, controller, dev
-keywords: my team, approve hours, bids of the day, labels, a day spent on bids, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid
+keywords: my team, approve hours, bids of the day, labels, a day spent on bids, likely time, seen and likely, quiet stretch, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid
 order: 67
 ---
 If you approve hours, your Dashboard has a My Team section. The clock sessions of the people you supervised this week come there for approval.
@@ -100,6 +100,28 @@ Each label says what was done, such as *priced* or *counted*. A size shows only 
 Under the line is a bar as long as the session. A coloured block marks where a bid was in front. Grey is time the app did not see. The hours are written under the bar.
 
 The line also says how much of the session the app saw. It reads like **Seen in Bids for 1 hour 20 minutes of 7h 29m.** A list kept before the bar was built draws no bar.
+
+### The whole session over its bids
+
+The app sees a bid only while it is open in Bids. Much of a bid is worked away from it. So a session on the office job sizes all of its time over the day's bids.
+
+The rule is short. A quiet stretch goes to the bid the person opened next. The time after the last bid goes to that bid.
+
+:::example What a label says on such a session
+A label says two times, like {{chip:gray|seen 25 min · likely 2 h 22 m}}.
+*Seen* is the time the app saw the bid in front. *Likely* is the bid's whole time in the session, with its quiet time.
+The likely times of a session add up to its length.
+:::
+
+On the bar a strong block is time the app saw. A thin lighter band of the same colour is likely time. Grey is time on no bid.
+
+The line says both. It reads like **The other 4 hours 40 minutes is likely time. A quiet stretch goes to the bid opened next.**
+
+A bid that was sent takes no quiet time after its send. That time goes to the next bid opened. With no bid opened after, the time is on no bid, and the line says how much.
+
+A session clocked onto a bid is not spread. Neither is a session on a job in the field. A bid added by hand takes no likely time.
+
+The likely time is a guess. Pay, approval and the clocked hours do not change. A bid's cost does not read it.
 
 The first three labels show. Press {{button:outline|All 9 bids}} to see the rest. Press a label to read what was done on that bid. **Open the bid** in that box takes you to the bid.
 

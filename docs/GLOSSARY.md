@@ -4692,6 +4692,12 @@ Since v2.9300 the clock-out list asks **About how long?** under a kept bid the p
 Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
 Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
 A day kept before v2.9160 draws its labels on the day's last session with no bar, and its sentence says *about … that day*.
+Since v2.9630 (punch list #475) a session on the office job or on no job, not clocked onto a bid, is **spread**: its whole time is sized over the day's bids (`spreadBidDay` in [`bidDaySpread.ts`](../src/lib/clock/bidDaySpread.ts)).
+A quiet stretch goes to the bid opened next, a bid's own gaps are its own, and the time after the day's last touch goes to the last bid, so a session's stretches add up to its length.
+**Seen** is time the app measured and **likely** is the guess: a label says both as *seen 25 min · likely 2 h 22 m*, and the bar draws the likely time as a thinner, lighter band of the bid's colour.
+The session's sentence then says how much of the rest is likely time, and that a quiet stretch goes to the bid opened next.
+A bid that was sent stops earning quiet time at its send (`bidDayStops`, from `bids.bid_date_sent` and the time its send row was written), and quiet time nobody takes is on no bid.
+The spread is a look alone: pay, approval and `list_bid_hours` do not read it, and the cost split keeps its own rule, *the bid in hand keeps the clock*.
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.
@@ -8459,6 +8465,10 @@ Since v2.9600 the production app hands the link out as `my.clickplumbing.com/ph/
 A dev server or a preview hands the link out on its own origin, since the Worker bounces to the production app alone.
 Since v2.9596 **Select** beside the window's search box turns ticks on in the grid, and the window's foot becomes the bar with both presses on the picked photos, ten at most (`lib/photos/jobPhotoPick.ts`).
 Only a photo added through the window and shrunk takes a tick, and an open photo's **Share this photo** turns the ticks on with that photo picked.
+Since v2.9606 the office team has a third press on the kept line and on the bar, **Send 2 photos to a contact…** (`JobPhotosSendPress.tsx` over `lib/photos/jobPhotoSend.ts`), which opens Messages' send window (`SendWindow`) to the job's customer, tied to the job.
+A text from it carries one link to the photos as `quo-send`'s `links`, the link press's own link, whose `job_photo_shares` row is written inside the window's send press and never by a window that only opened.
+An email from it carries each photo the sweep has filed, as a `drive` file ask by its Drive id under the share's plain name, so `messages-email` files nothing a second time.
+A photo not filed yet is left off the email with its reason while the rest go, an email that would carry none is not sent, and the press is not drawn at a secret site.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).
