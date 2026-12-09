@@ -26,8 +26,12 @@ Each row has one press, and it is the next step.
 - {{button:blue|Finish and send}} opens a draft in Estimates. You send it from there.
 - {{button:outline|Remind}} emails the customer the same letter and the same link again.
 - {{button:blue|Put on job JP2231}} puts a signed change order on the bid's job. A window first says what the job price moves by. A bid with no job, or with several, shows **Put on job**. That press opens the change order's page.
+- {{button:blue|Bill it}} opens the job on its **Bill** tab. The change order's lines are already ticked.
+- {{button:blue|Open bill 3}} opens a bill the change order is on. The row shows it while nobody has sent that bill.
 - {{button:outline|Write it again}} puts the words of a declined change order back in the form. You price it again.
 - {{button:blue|Keep writing}} opens a form you started on this device.
+
+A change order that is on the job and not billed sits under **Needs you**. Once its bill goes out it reads *Billed* and moves to **Done**.
 
 Press the name on a row to open that change order in Estimates. Its page names the bid, the job and the site under **This contract**.
 
@@ -43,7 +47,11 @@ The foot of the window has {{button:outline|Copy & open Google Doc}}. It copies 
 
 The change order's page in Estimates has the same press, and a place to keep the finished Doc's link. See [the final copy in a Google Doc](/help/write-a-change-order#the-final-copy-in-a-google-doc).
 
-A change order that is on the job stops at that step. The app cannot tell yet whether a bill carries it. On a phone the window is a sheet from the bottom.
+The last step says where the money stands. It reads *not billed yet*, or it names the bill the lines are on.
+
+An older change order may stop at *On the job*. It went on its job before the app kept track, so the app cannot tell. Look on the Bill tab of the job.
+
+On a phone the window is a sheet from the bottom.
 
 ## Starting from Bids
 

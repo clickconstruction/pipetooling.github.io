@@ -1,6 +1,8 @@
 import { supabase } from '../supabase'
 import { loadBidChangeOrders } from '../bidDocuments/changeOrderContractIo'
 import { loadBidJobs } from './changeOrderOnJobIo'
+import type { ChangeOrderBilling } from './changeOrderBilling'
+import { changeOrderIdsOnJob, loadChangeOrderBilling } from './changeOrderBillingIo'
 import type { ContractChangeOrderRow } from './contractChangeOrders'
 import { contractSiteId, type ContractStripBid, type ContractStripJob, type ContractStripSite } from './changeOrderContractStrip'
 
@@ -15,6 +17,8 @@ export type ChangeOrderContractRead = {
   site: ContractStripSite | null
   /** Every change order on the bid. Empty when the change order names no bid. */
   rows: ContractChangeOrderRow[]
+  /** Where each change order on a job stands with its bill, by its id, or null when the lines were not read. */
+  billing: Record<string, ChangeOrderBilling> | null
 }
 
 const BID_COLUMNS = 'id, bid_number, project_name, service_type_id, agreed_value, bid_value, development_id, address, service_types(name)'
@@ -29,7 +33,7 @@ type BidRead = Omit<ContractStripBid, 'service_type_name'> & { service_types: { 
  * The change orders are the read that must not fail quietly, so it throws. The bid, the jobs and the site are
  * doors: a person whose role may not read one gets the strip without that door.
  */
-export async function loadChangeOrderContract(input: { bidId: string | null; jobLedgerId: string | null }): Promise<ChangeOrderContractRead> {
+export async function loadChangeOrderContract(input: { estimateId?: string | null; bidId: string | null; jobLedgerId: string | null }): Promise<ChangeOrderContractRead> {
   const { bidId, jobLedgerId } = input
   const [rows, bidRead, ownJobRead, bidJobs] = await Promise.all([
     bidId ? loadBidChangeOrders(bidId) : Promise.resolve([] as ContractChangeOrderRow[]),
@@ -51,5 +55,10 @@ export async function loadChangeOrderContract(input: { bidId: string | null; job
     const { data } = await supabase.from('developments').select('id, name').eq('id', siteId).maybeSingle()
     site = (data ?? null) as ContractStripSite | null
   }
-  return { bid, jobs, bidJobs, site, rows }
+  // The lines each change order put on its job, with their bills. This page's own change order is asked for by
+  // name, since one that names no bid is in no list.
+  const onJob = changeOrderIdsOnJob(rows)
+  if (input.estimateId && jobLedgerId && !onJob.includes(input.estimateId)) onJob.push(input.estimateId)
+  const billing = await loadChangeOrderBilling(onJob)
+  return { bid, jobs, bidJobs, site, rows, billing }
 }

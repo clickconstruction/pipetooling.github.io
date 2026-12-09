@@ -2,7 +2,7 @@
 name: "Change orders: one record, one list, drawn in every place"
 number: 491
 group: ready
-status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1, 2 and 3 of nine built the same day (v2.9544, the list on Bids → Change Order; v2.9546, the *This contract* strip on the change order's page; v2.9550, **Put on job** in one press and **Put it on a bid**)
+status: asked 2026-12-08 · a look across the app, a proposal and a mock-up the same day · the owner took all eight picks the same day · PRs 1, 2, 3 and 8 of nine built the same day (v2.9544, the list on Bids → Change Order; v2.9546, the *This contract* strip on the change order's page; v2.9550, **Put on job** in one press and **Put it on a bid**; v2.9555 and v2.9557, a line remembers its change order, *Billed* and **Bill it**)
 summary: >
   The change order in Estimates and the one Bids → Change Order makes are already one record, an
   `estimates` row. What does not overlap is the screens: the Bids tab is a form with no list, the
@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: PR 8 (Billed), whose migration waits for PR 7's. The *For* column on the Estimates list, the piece PR 3 left, is built (v2.9558). PRs 4 to 7 and 9 are being built beside it in two more lanes. The live walk of PRs 1, 2 and 3 on a ZZ Test bid is owed.
+next: the migration that lets a job take more than one change order (the owner's call, under *Where it stands*), then PR 9. The live walk of PRs 3 and 8 on a ZZ Test bid is owed.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
@@ -26,7 +26,7 @@ Designed and decided on 2026-12-08. The owner read the proposal and the mock-up 
 **PR 1 is built (v2.9544).** Bids → Change Order lists a bid's change orders above the form: the sum, the rows under what needs you, what waits on the customer and what is done, the path, one next press a row and the status window. **Create draft** keeps the person on the bid. What it leaves for later PRs, said in `docs/recent-features/v2.9544.md`:
 
 - **Put on job** opened the change order's page with its Create job window up. One press with the job picked came with PR 3.
-- The path stops at *On the job*. *Billed* and **Bill it** wait for PR 8.
+- The path stopped at *On the job*. *Billed* and **Bill it** came with PR 8.
 - A declined row shows no day and no reason. The decline is kept on the estimate's events, which the list does not read yet.
 - It was looked at in headless Chrome on a scratch page over made-up rows, never on the live site. The walk on a ZZ Test bid under *How to verify* is owed.
 
@@ -44,7 +44,15 @@ Designed and decided on 2026-12-08. The owner read the proposal and the mock-up 
 - A bid with no job or with several gets no picked job. The press opens the window where a person picks.
 - Looked at in headless Chrome over made-up rows. Neither press was pressed on the live site. Step 3 of *How to verify* is owed.
 
-The next act is PR 8 once PR 7 is in.
+**PR 8 is built in two parts (v2.9555, the migration; v2.9557, the client).** A Specific Work line remembers the change order it came from (`jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`). A change order on a job then says where its money stands: *not billed yet*, part on a bill, on a draft nobody sent, or *Billed on bill N*. One that is on the job and not on a sent bill moves up to *Needs you* with **Bill it**, which opens the job's Bill tab with its lines ticked. What it leaves, said in `docs/recent-features/v2.9557.md`:
+
+- Nothing is filled backwards. A change order put on a job before the push reads *On the job* and says nothing about a bill.
+- A change order made into a job of its own, or linked with no cost change, adds no remembered line.
+- The Bill tab does not name the change order on its line. The job window is PR 4's surface.
+
+**A rule the look missed, found by PR 8's bed: a job takes one estimate or change order.** The unique index `estimates_job_ledger_id_unique` lets one `estimates` row name a job, so `apply_estimate_to_job` raises a duplicate key on the second. A contract's second change order cannot go on the same job, and a job made from an estimate cannot take its first. **Put on job JP…** fails with the database's words on such a job, as the Apply to job window always did. The owner's call, 2026-12-08: **lift the rule for change orders alone.** One small migration, stamped after PR 8's, holds a job to one plain estimate and frees change orders, and restates the combine of two jobs so an applied change order follows its job. It is built in the job window's lane.
+
+The next act is that migration, then the live walk of PR 8.
 
 ## The ask
 
@@ -175,7 +183,7 @@ Small PRs, each one screen. *Owes on prod* is what a person must run after the m
 | 5 | **Built, v2.9549.** **The Development page and window:** the card, the jump strip, the piece line, the count tile, What changed | nothing |
 | 6 | **Built, v2.9556.** **GC desk rows** in the list on a job and a Development page (call 2): a group *From the GC desk*, read only, each row a door, the price for the GC money team alone. The job window's line is PR 6b, built, v2.9569. What it leaves is in `docs/recent-features/v2.9556.md`. | nothing |
 | 7 | **Built, v2.9554.** **One typed job column** (`estimates.contract_job_id`), filled by one trigger for the Bids form, the wizard, the dev seat and **Apply to job**, and the banner's `maybeSingle` mended. The job window's three reads become one in the types PR | a migration push, then one types PR |
-| 8 | **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N* and the bill names the change order | a migration push that restates one function, then one types PR |
+| 8 | **Built, v2.9555 and v2.9557.** **Billed:** `jobs_ledger_fixtures.source_estimate_id`, set by `apply_estimate_to_job`. The state reads *Billed on bill N*, and **Bill it** opens the job's Bill tab with the lines ticked. The Bill tab's own line does not name the change order yet | a migration push that restates one function, then one types PR |
 | 9 | **Search and the dev seat:** *CO* and a number find a change order. `get_bid` and `get_job` list them | a `dev-mcp` deploy |
 
 PRs 1 to 6 write nothing new on the database and can ship in a few days. PRs 7 to 9 are the ones that owe prod, and each can wait.
@@ -209,3 +217,5 @@ The walker passed steps 1 and 2 on the live site on 2026-12-08 and numbered two 
 - **The heading's count and the band's count differ by the device's form.** The heading counts saved change orders. *Needs you* counts a form kept on this device too, so a bid can read *1* beside *Needs you · 2*.
 - **The page's copy is shorter than the Bids form's.** The copy made on a change order's page has no Contract Summary, no Terms and no Date issued. The clipboard holds rich text alone, with no plain text beside it.
 - **A job's number reads two ways.** The strip gives a job its trade's letters. The contract question after **Create Job** gives it the plain letter.
+
+The walker passed the *For* column on the live site on 2026-12-09 and numbered two more, 1062 and 1063: the column was squeezed to a few letters a line, and its door on a phone was 35 px tall. Both are mended in v2.9577.

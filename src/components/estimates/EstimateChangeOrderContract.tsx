@@ -3,6 +3,8 @@ import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useChangeOrderContract } from '../../hooks/useChangeOrderContract'
+import { useOpenJobOnBill } from '../../hooks/useOpenJobOnBill'
+import { BILLING_UNKNOWN, billItLineIds, billingDetailWords, openBillLabel } from '../../lib/changeOrders/changeOrderBilling'
 import { bidDoorWords, contractDoors, jobDoorWords, lineOnContract, siblingChips } from '../../lib/changeOrders/changeOrderContractStrip'
 import { canPutOnBid, putOnBidConfirmWords, putOnBidHeldWords, putOnJobConfirmWords, putOnJobDoneWords, putOnJobPayload, putOnJobPlan } from '../../lib/changeOrders/changeOrderOnJob'
 import { putChangeOrderOnBid, putChangeOrderOnJob, searchBidsToPutOn, type BidPick } from '../../lib/changeOrders/changeOrderOnJobIo'
@@ -14,6 +16,7 @@ import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { ChangeOrderContractStrip } from '../changeOrders/ChangeOrderContractStrip'
 import { PutOnBidSearch } from '../changeOrders/PutOnBidSearch'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { changeOrderPressStyle } from '../changeOrders/changeOrderLooks'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 
@@ -53,9 +56,9 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
   const stamp = `${row.status ?? ''}|${row.total_cents ?? ''}|${row.job_ledger_id ?? ''}`
   const contract = useChangeOrderContract({ off: false, estimateId: row.id, bidId: row.bid_id, jobLedgerId: row.job_ledger_id, stamp })
   const read = contract.read
-  const list = useMemo(() => (read?.bid ? contractChangeOrders({ bid: read.bid, rows: read.rows }) : null), [read])
+  const list = useMemo(() => (read?.bid ? contractChangeOrders({ bid: read.bid, rows: read.rows, billing: read.billing }) : null), [read])
   // A person who may not read the bid still sees the other change orders, without the contract's sum.
-  const chipList = useMemo(() => list ?? (read && read.rows.length > 0 ? contractChangeOrders({ bid: {}, rows: read.rows }) : null), [list, read])
+  const chipList = useMemo(() => list ?? (read && read.rows.length > 0 ? contractChangeOrders({ bid: {}, rows: read.rows, billing: read.billing }) : null), [list, read])
   const doors = useMemo(() => (read ? contractDoors({ bid: read.bid, jobs: read.jobs, site: read.site, prefixes }) : []), [read, prefixes])
   const chips = useMemo(() => (chipList ? siblingChips(chipList, row.id) : []), [chipList, row.id])
 
@@ -115,9 +118,58 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
     }
   }
 
-  const needsYou = !signedOffJob || contract.loading
+  // Once it is on a job: where its money stands, from the lines it put there (PR 8).
+  const openJobOnBill = useOpenJobOnBill()
+  const onJob = row.status === 'customer_accepted' && Boolean(row.job_ledger_id)
+  const billing = onJob && read?.billing ? (read.billing[row.id] ?? BILLING_UNKNOWN) : null
+  const ownJob = onJob && read ? (read.jobs.find((j) => j.id === row.job_ledger_id) ?? null) : null
+  const ownJobWords = ownJob ? jobDoorWords(ownJob, prefixes) : 'the job'
+  const openBill = () => {
+    if (row.job_ledger_id) openJobOnBill(row.job_ledger_id, billItLineIds(billing), contract.retry)
+  }
+  const owesBill = billing !== null && (billing.kind === 'open' || billing.kind === 'part' || billing.kind === 'draft')
+  const billNeedsYou = owesBill
+    ? {
+        words: (
+          <>
+            <strong>On {ownJobWords}</strong>
+            {billing.kind === 'open' ? (
+              ' and not billed yet.'
+            ) : (
+              <>
+                , <ValueSentence text={billingDetailWords(billing)} />.
+              </>
+            )}
+          </>
+        ),
+        press: (
+          <button type="button" onClick={openBill} style={changeOrderPressStyle('go', narrow)}>
+            {billing.kind === 'draft' ? openBillLabel(billing) : 'Bill it'}
+          </button>
+        ),
+      }
+    : null
+  const standing =
+    billing?.kind === 'billed'
+      ? {
+          words: (
+            <>
+              <strong>Billed</strong> <ValueSentence text={billingDetailWords(billing)} />.
+            </>
+          ),
+          press: (
+            <button type="button" onClick={openBill} style={changeOrderPressStyle('quiet', narrow)}>
+              {openBillLabel(billing)}
+            </button>
+          ),
+        }
+      : null
+
+  const needsYou = contract.loading
     ? null
-    : oneJobWords
+    : !signedOffJob
+      ? billNeedsYou
+      : oneJobWords
       ? {
           words: (
             <>
@@ -164,6 +216,7 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
       onAddFinalCopy={onAddFinalCopy}
       onCopyDoc={copyDoc}
       needsYou={needsYou}
+      standing={contract.loading ? null : standing}
       noBidPress={noBidPress}
     />
   )
