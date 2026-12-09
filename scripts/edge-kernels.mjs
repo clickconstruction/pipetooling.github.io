@@ -356,6 +356,8 @@ export const ENTRIES = {
   // The research note (punch list #464, step 4): `permit-research` reads every waiting permit into the skim's own
   // three bands and writes the note of each one a robot reads, with the kernel the browser draws it with.
   'lib/research/researchNote.ts': { values: [], types: [] },
+  // The lots read ahead at the county (punch list #464): which lots a run asks, and its three counts.
+  'lib/research/lotsAhead.ts': { values: [], types: [] },
   // The sheet of what we want as the office has changed it, folded for the same read.
   'lib/research/permitSheet.ts': { values: [], types: [] },
   // What was looked up about a name, folded as Builders folds it, for the note's *Who to call*.

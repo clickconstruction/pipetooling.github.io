@@ -374,6 +374,7 @@
 //   src/lib/research/builderAnswers.ts
 //   src/lib/research/builderLookups.ts
 //   src/lib/research/howTheyPay.ts
+//   src/lib/research/lotsAhead.ts
 //   src/lib/research/nameAnswers.ts
 //   src/lib/research/nameLikeness.ts
 //   src/lib/research/ourBids.ts

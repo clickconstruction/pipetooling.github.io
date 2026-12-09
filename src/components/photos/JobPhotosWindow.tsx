@@ -401,7 +401,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
       reasonFirst={site === 'secret' || site === 'unread'}
       picked={{
         head: pickHead(standing.length),
-        notes: [...(pickFull ? [PICK_FULL_WORDS] : []), ...pickReadWords({ reading: standing.filter((id) => !(id in pickFiles)).length, notRead: standing.filter((id) => pickFiles[id] === null).length })],
+        notes: [...(pickFull ? [PICK_FULL_WORDS] : []), ...pickReadWords({ reading: standing.filter((id) => !(id in pickFiles)).length, notRead: standing.filter((id) => pickFiles[id] === null).length, link: site === 'open' && !!authUserId })],
         closeLabel: JOB_PHOTO_PICK_WORDS.done,
       }}
     >

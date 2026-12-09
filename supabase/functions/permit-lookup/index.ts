@@ -1,9 +1,8 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient, type SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 import { permitCity } from '../_shared/permitCities.ts'
 import {
-  addressQuery,
   askableParcelId,
   askablePoint,
   askedBexarLayer,
@@ -11,41 +10,14 @@ import {
   askedWithoutId,
   askedWithoutNeighbours,
   askedWithoutPoint,
-  bexarAddressQuery,
   bexarAddressWhere,
-  bexarLotIdsOf,
-  bexarNeedsPoint,
-  factsInCounty,
-  idQuery,
-  neighbourPointQuestion,
-  neighbourSources,
-  parcelFactsByAddress,
-  parcelFactsFromBexarAddress,
-  parcelFactsById,
-  parcelFactsByPoint,
   parcelSourceFor,
-  pointQuery,
-  pointQueryOf,
-  pointQuestion,
   QUESTION_JOIN,
   sourceForId,
-  streetDirections,
   streetParts,
-  type ParcelSource,
 } from '../_shared/permitParcels.ts'
-import {
-  BEXAR_PARCEL_FIELDS,
-  BEXAR_PARCELS_QUERY,
-  companyFactsFromPlaces,
-  companyLookupKey,
-  keptDays,
-  lookupIsFresh,
-  parcelFactsFromCounty,
-  parcelFactsFromCountyAtPoint,
-  parcelLookupKey,
-  placesQuery,
-  situsWhere,
-} from '../_shared/permitLookup.ts'
+import { companyFactsFromPlaces, companyLookupKey, keptDays, lookupIsFresh, parcelLookupKey, placesQuery } from '../_shared/permitLookup.ts'
+import { askCountyForLot, parcelIdOnPermit } from '../_shared/permitParcelAsk.ts'
 
 /**
  * Research, Who pulled it (punch list #292, PR 4, v2.6786): the two lookups behind the card,
@@ -92,24 +64,6 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 type Body = { kind?: unknown; contact?: unknown; address?: unknown; city?: unknown; refresh?: unknown; lat?: unknown; lng?: unknown; permit_id?: unknown }
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-/**
- * The parcel id the permit's own feed row carries, as the feed wrote it, when the city's county
- * has an id to ask by. Read with the service client: the list the app reads (`research_permits_v2`)
- * does not carry the row. Held to the permit at the address being looked up, since the answer is
- * kept under that address. Null on any miss, so the lookup falls back to the address and the point.
- */
-async function parcelIdOnPermit(admin: SupabaseClient, home: ParcelSource, permitId: unknown, key: string): Promise<string | null> {
-  if (!home.id || typeof permitId !== 'string' || !UUID.test(permitId)) return null
-  const { data, error } = await admin.from('permits').select(`city, address, parcel_id:raw->>${home.id.permitKey}`).eq('id', permitId).maybeSingle()
-  if (error) console.warn(JSON.stringify({ fn: 'permit-lookup', permit: error.message }))
-  const row = data as { city?: string | null; address?: string | null; parcel_id?: unknown } | null
-  if (!row || parcelLookupKey(row.city ?? '', row.address) !== key) return null
-  const text = typeof row.parcel_id === 'string' || typeof row.parcel_id === 'number' ? String(row.parcel_id).trim() : ''
-  return text === '' ? null : text
-}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -192,104 +146,13 @@ serve(async (req) => {
           }
         }
       }
-    } else if (countySource && homeSource) {
-      // Travis, Hays, Comal, Guadalupe, and Williamson for Austin over the county line: the id the permit carries where the county has one, then the number and the street name, then the permit's point when the street address has no parcel.
-      const source = countySource
-      const byId = idQuery(source, parcelId)
-      const parts = streetParts(typeof body.address === 'string' ? body.address : null)
-      const point = askablePoint(body.lat, body.lng)
-      const askAt = async (layer: ParcelSource, params: URLSearchParams): Promise<unknown> => {
-        const res = await fetch(`${layer.queryUrl}?${params.toString()}`, { headers: { Accept: 'application/json' } })
-        const json = await res.json().catch(() => ({}))
-        if (!res.ok || (json as { error?: unknown }).error) throw new Error(`the county answered ${res.status}: ${JSON.stringify((json as { error?: unknown }).error ?? {}).slice(0, 160)}`)
-        return json
-      }
-      const ask = (params: URLSearchParams) => askAt(source, params)
-      if (!byId && !parts && !point) error = 'nothing to look up'
-      else {
-        let f = null
-        // The layer whose parcel answers: the one asked first, or a neighbour at the point.
-        let answered = source
-        const asked: string[] = []
-        // Each question is written down before it is asked, so a failure's row says how far the asking got.
-        const noteAsked = (q: string) => {
-          asked.push(q)
-          query = asked.join(QUESTION_JOIN)
-        }
-        if (byId) {
-          noteAsked(byId.get('where') ?? '')
-          f = parcelFactsById(source, await ask(byId))
-        }
-        if (!f && parts) {
-          const params = addressQuery(source, parts)
-          noteAsked(params.get('where') ?? '')
-          f = parcelFactsByAddress(source, await ask(params), parts)
-        }
-        if (!f && point) {
-          noteAsked(pointQuestion(point))
-          f = parcelFactsByPoint(source, await ask(pointQuery(source, point)))
-        }
-        // The city's own county holds nothing at the point: the lot may be over the county line.
-        if (!f && point) {
-          for (const neighbour of neighbourSources(source)) {
-            noteAsked(neighbourPointQuestion(neighbour, point))
-            f = parcelFactsByPoint(neighbour, await askAt(neighbour, pointQuery(neighbour, point)))
-            if (f) {
-              answered = neighbour
-              break
-            }
-          }
-        }
-        if (f) {
-          found = true
-          facts = factsInCounty(homeSource, answered, f)
-        }
-      }
     } else {
-      // Bexar: the house number and the street name, then the permit's point when the address has no parcel. An address with no house number is asked as one string, as before.
-      const parts = streetParts(typeof body.address === 'string' ? body.address : null)
-      const where = parts ? bexarAddressWhere(parts) : situsWhere(typeof body.address === 'string' ? body.address : null)
-      const point = askablePoint(body.lat, body.lng)
-      const ask = async (params: URLSearchParams): Promise<unknown> => {
-        const res = await fetch(`${BEXAR_PARCELS_QUERY}?${params.toString()}`, { headers: { Accept: 'application/json' } })
-        const json = await res.json().catch(() => ({}))
-        if (!res.ok || (json as { error?: unknown }).error) throw new Error(`the county answered ${res.status}: ${JSON.stringify((json as { error?: unknown }).error ?? {}).slice(0, 160)}`)
-        return json
-      }
-      if (!where && !point) error = 'nothing to look up'
-      else {
-        let f = null
-        let atPoint: unknown = null
-        if (where) {
-          query = where
-          if (parts) {
-            const answered = await ask(bexarAddressQuery(parts))
-            // Several lots under one address (a centre on a loop, a campus), or a row there on the opposite stretch of the street ("N LOOP 1604 E" for "N 1604 W"): the address cannot say which lot, so the permit's point is asked and the lot under it is the one.
-            const asked = streetDirections(typeof body.address === 'string' ? body.address : null)
-            let underPoint: Set<string> | null = null
-            if (point && bexarNeedsPoint(answered, parts, asked)) {
-              query = [query, pointQuestion(point)].join(QUESTION_JOIN)
-              atPoint = await ask(pointQueryOf(BEXAR_PARCEL_FIELDS, point))
-              underPoint = bexarLotIdsOf(atPoint)
-            }
-            f = parcelFactsFromBexarAddress(answered, parts, underPoint, asked)
-          } else {
-            f = parcelFactsFromCounty(await ask(new URLSearchParams({ where, outFields: BEXAR_PARCEL_FIELDS, returnGeometry: 'false', resultRecordCount: '3', f: 'json' })))
-          }
-        }
-        if (!f && point) {
-          // The point's answer is read once: it was asked above when every row at the address was passed by.
-          if (atPoint === null) {
-            query = [query, pointQuestion(point)].filter(Boolean).join(QUESTION_JOIN)
-            atPoint = await ask(pointQueryOf(BEXAR_PARCEL_FIELDS, point))
-          }
-          f = parcelFactsFromCountyAtPoint(atPoint)
-        }
-        if (f) {
-          found = true
-          facts = f
-        }
-      }
+      // The county's record of the lot, asked the one way the morning's robot asks it too (`_shared/permitParcelAsk.ts`).
+      const answer = await askCountyForLot({ homeSource, countySource, parcelId, address: typeof body.address === 'string' ? body.address : null, lat: body.lat, lng: body.lng })
+      query = answer.query
+      found = answer.found
+      facts = answer.facts
+      error = answer.error
     }
   } catch (e) {
     error = e instanceof Error ? e.message : String(e)
