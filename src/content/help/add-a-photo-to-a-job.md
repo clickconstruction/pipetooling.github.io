@@ -122,7 +122,7 @@ A text carries one link to the photos. The link is made as the text goes. It ope
 
 An email carries the photos as files. Each file is named by the job and a number. The name never says who took the photo.
 
-A photo goes on an email once it is filed in Drive. Filing takes about five minutes after the add. The window lists each photo it leaves off and says why. The other photos still go. A text carries every photo right away.
+A photo goes on an email right after the add. It does not wait to be filed in Drive. Sometimes the app has no picture of a photo to attach. The window lists each photo it leaves off and says why. The other photos still go. A text carries every photo by the link.
 
 Want other words? Press **Change it** in the window. A box with the words shows on the line. Change the words, then use the send press again.
 

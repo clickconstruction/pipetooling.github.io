@@ -2,6 +2,8 @@
  * Messages, cut 7e: a file on the message as `messages-email` takes it (`_shared/messagesEmailFiles.ts`'s `EmailFileAsk`).
  * The one list's key says where the file lives (`jobFiles.ts`): `drive:<id>`, `plans:<set>` with its Drive folder,
  * `arrived:<id>`, `sent:<copy>:<path>` and `paper:<paper>:<id>`. A file from this computer or a photo carries its bytes.
+ * A job photo from the Job photos window is `jobphoto:<id>`, its `job_photo_notes` row (punch list #501, step 6b): the
+ * function reads the picture where the row says it is, so no bytes and no Drive id travel with it.
  * How it goes is `outgoing.ts`'s `waysOut`; a link names their portal's page when `linkFor` would, so the function opens
  * their portal there. Pure.
  */
@@ -9,7 +11,7 @@ import { driveLink } from '../gc/drive'
 import { portalHasPage, type JobFile, type PortalPage } from './jobFiles'
 import type { Audience, FileWay, WayOut } from './outgoing'
 
-export type EmailFileSource = 'drive' | 'arrived' | 'sent' | 'paper' | 'device' | 'portal'
+export type EmailFileSource = 'drive' | 'arrived' | 'sent' | 'paper' | 'device' | 'portal' | 'jobPhoto'
 
 export interface EmailFileAsk {
   key: string
@@ -60,5 +62,7 @@ export function emailFileAsk(w: FileWay, ctx: { audience: Audience; hasPortal: b
     return at > 0 ? { ...base, source: 'sent', ref: tail.slice(0, at), path: tail.slice(at + 1), mime: '' } : null
   }
   if (head === 'paper' && tail) return { ...base, source: 'paper', ref: tail, path: null, mime: '' }
+  // A job photo has no Drive file of its own to make our link to, so it goes as the file or it cannot go from here.
+  if (head === 'jobphoto' && tail) return w.way === 'link' ? null : { ...base, source: 'jobPhoto', ref: tail, path: null, mime: '' }
   return null
 }

@@ -74,6 +74,18 @@ describe('emailFileAsk', () => {
     expect(emailFileAsk(w!, { audience: 'arch', hasPortal: true })).toBeNull()
   })
 
+  it('sends a job photo by its row as the file, and has no way to send one as a link', () => {
+    const ID = '1a2b3c4d-0001-4a1b-8c2d-000000000001'
+    const photo = { key: `jobphoto:${ID}`, name: 'zz-test-job-photo.jpg', bytes: 310 * KB, kind: 'image' as const, from: 'job' as const, planSet: false, portalPage: null }
+    const [w] = waysOut([photo], 'email')
+    expect(emailFileAsk(w!, { audience: 'customer', hasPortal: true })).toEqual({ key: `jobphoto:${ID}`, source: 'jobPhoto', ref: ID, path: null, name: 'zz-test-job-photo.jpg', mime: '', way: 'file', page: null })
+    // Of no known size it would go as our link, and a job photo has no Drive file to link to: it cannot go from here.
+    const [unknown] = waysOut([{ ...photo, bytes: null }], 'email')
+    expect(unknown!.way).toBe('link')
+    expect(emailFileAsk(unknown!, { audience: 'customer', hasPortal: true })).toBeNull()
+    expect(emailFileAsk({ ...w!, file: { ...photo, key: 'jobphoto:' } }, { audience: 'customer', hasPortal: true })).toBeNull()
+  })
+
   it('makes asks the function’s parser takes, all of them in one list', () => {
     const addendum = byName(boerne, 'Addendum 2.pdf')
     const plans = byName(boerne, 'Boerne Retail Shell plans, rev 2')
