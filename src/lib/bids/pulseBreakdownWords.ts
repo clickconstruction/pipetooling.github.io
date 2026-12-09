@@ -227,7 +227,8 @@ export function pulseBreakdownSizeLines(b: Pick<PulsePersonBreakdown, 'sizes'>):
 
 export const PULSE_BREAKDOWN_GCS_HEAD = 'By GC, against the company'
 export const PULSE_BREAKDOWN_GCS_HINT = 'Press a GC to list its bids.'
-export const PULSE_BREAKDOWN_GCS_NOTE = `Won by count, among marked bids. A rate with * has under ${PULSE_SMALL_SAMPLE_DECIDED} marked bids.`
+/** Finding 1075: the dash is said on the screen too. *None marked* alone was the cell's spoken name, which no eye reads. */
+export const PULSE_BREAKDOWN_GCS_NOTE = `Won by count, among marked bids. A rate with * has under ${PULSE_SMALL_SAMPLE_DECIDED} marked bids. A dash means none is marked yet.`
 export const PULSE_BREAKDOWN_NONE_MARKED = 'None marked'
 
 /** The table's columns. The three marks are the card's own, and each carries its word for a screen reader. */
@@ -246,7 +247,7 @@ export const pulseBreakdownGcMore = (gcCount: number): string => `${gcCount} mor
 /** What follows a rate read from a small sample. */
 export const PULSE_BREAKDOWN_SMALL_MARK = ' *'
 
-/** A person's rate by count in a cell: `57%`, `50% *` on a small sample, a dash with nothing marked. */
+/** A rate by count in a cell, the person's or the company's: `57%`, `50% *` on a small sample, a dash with nothing marked. */
 export function pulseRateCell(rates: Pick<PulseRates, 'byCount' | 'smallSample'>): string {
   if (rates.byCount == null) return '—'
   return `${pulsePct(rates.byCount)}${rates.smallSample ? PULSE_BREAKDOWN_SMALL_MARK : ''}`

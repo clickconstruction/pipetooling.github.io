@@ -8,7 +8,6 @@ import {
   PULSE_BREAKDOWN_NONE_MARKED,
   PULSE_BREAKDOWN_SMALL_MARK,
   pulseBreakdownGcMore,
-  pulseCompanyRateCell,
   pulseRateCell,
 } from '../../lib/bids/pulseBreakdownWords'
 
@@ -26,12 +25,20 @@ const tdBase: CSSProperties = { textAlign: 'right', borderTop: '1px solid var(--
 const tdOf = (compact: boolean): CSSProperties => ({ ...tdBase, padding: compact ? '0.1rem 0.3rem' : '0.42rem 0.3rem' })
 const first: CSSProperties = { textAlign: 'left', paddingLeft: 0, whiteSpace: 'normal' }
 
-function Counts({ person, companyByCount, sent, compact }: { person: PulseRates; companyByCount: number | null; sent: number; compact: boolean }) {
-  const personCell = pulseRateCell(person)
-  const companyCell = pulseCompanyRateCell(companyByCount)
+/** A rate with the small-sample mark in a slot of its own, so the percents of every row end at one place. */
+function Rate({ rates }: { rates: Pick<PulseRates, 'byCount' | 'smallSample'> }) {
+  const cell = pulseRateCell(rates)
+  const star = cell.endsWith(PULSE_BREAKDOWN_SMALL_MARK)
+  return (
+    <>
+      {star ? cell.slice(0, -PULSE_BREAKDOWN_SMALL_MARK.length) : cell}
+      <span style={{ display: 'inline-block', width: '0.9em', textAlign: 'right', whiteSpace: 'pre' }}>{star ? PULSE_BREAKDOWN_SMALL_MARK : ''}</span>
+    </>
+  )
+}
+
+function Counts({ person, company, sent, compact }: { person: PulseRates; company: PulseRates; sent: number; compact: boolean }) {
   const td = tdOf(compact)
-  // The small-sample mark has a slot of its own, so the percents of every row end at one place.
-  const star = personCell.endsWith(PULSE_BREAKDOWN_SMALL_MARK)
   return (
     <>
       <td style={td}>{sent}</td>
@@ -43,11 +50,11 @@ function Counts({ person, companyByCount, sent, compact }: { person: PulseRates;
         </>
       )}
       <td style={{ ...td, fontWeight: 800 }} aria-label={person.byCount == null ? PULSE_BREAKDOWN_NONE_MARKED : undefined}>
-        {star ? personCell.slice(0, -PULSE_BREAKDOWN_SMALL_MARK.length) : personCell}
-        <span style={{ display: 'inline-block', width: '0.9em', textAlign: 'right', whiteSpace: 'pre' }}>{star ? PULSE_BREAKDOWN_SMALL_MARK : ''}</span>
+        <Rate rates={person} />
       </td>
-      <td style={{ ...td, color: 'var(--text-700)' }} aria-label={companyByCount == null ? PULSE_BREAKDOWN_NONE_MARKED : undefined}>
-        {companyCell}
+      <td style={{ ...td, color: 'var(--text-700)' }} aria-label={company.byCount == null ? PULSE_BREAKDOWN_NONE_MARKED : undefined}>
+        {/* Finding 1075: the company's rate carries the mark as the person's does, since the note under the table speaks of any rate. */}
+        <Rate rates={company} />
       </td>
     </>
   )
@@ -96,7 +103,7 @@ export function BidBoardPersonBreakdownByGc({
           <span aria-hidden>›</span>
         </button>
       </td>
-      <Counts person={g.person} companyByCount={g.companyByCount} sent={g.sent} compact={compact} />
+      <Counts person={g.person} company={g.company} sent={g.sent} compact={compact} />
     </tr>
   )
   const cols = PULSE_BREAKDOWN_GC_COLUMNS
@@ -145,7 +152,7 @@ export function BidBoardPersonBreakdownByGc({
                   <span aria-hidden>{restOpen ? '▾' : '▸'}</span>
                 </button>
               </td>
-              <Counts person={fold.rest.person} companyByCount={fold.rest.companyByCount} sent={fold.rest.sent} compact={compact} />
+              <Counts person={fold.rest.person} company={fold.rest.company} sent={fold.rest.sent} compact={compact} />
             </tr>
           ) : null}
           {/* The folded GCs open under the row that adds them up. */}

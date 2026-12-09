@@ -84,6 +84,8 @@ export type PulseBreakdownGcRest = {
   gcCount: number
   sent: number
   person: PulseRates
+  /** The company's tallies over the same GCs, so its rate can carry the small-sample mark too. */
+  company: PulseRates
   companyByCount: number | null
   rows: PulseBreakdownGcRow[]
 }
@@ -203,13 +205,15 @@ export const PULSE_BREAKDOWN_GCS_SHOWN = 5
 export function foldPulseGcRows(gcs: ReadonlyArray<PulseBreakdownGcRow>, shown: number = PULSE_BREAKDOWN_GCS_SHOWN): { shown: PulseBreakdownGcRow[]; rest: PulseBreakdownGcRest | null } {
   if (gcs.length <= shown + 1) return { shown: [...gcs], rest: null }
   const rows = gcs.slice(shown)
+  const company = pulseRatesSum(rows.map((g) => g.company))
   return {
     shown: gcs.slice(0, shown),
     rest: {
       gcCount: rows.length,
       sent: rows.reduce((n, g) => n + g.sent, 0),
       person: pulseRatesSum(rows.map((g) => g.person)),
-      companyByCount: pulseRatesSum(rows.map((g) => g.company)).byCount,
+      company,
+      companyByCount: company.byCount,
       rows,
     },
   }

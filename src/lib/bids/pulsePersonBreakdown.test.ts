@@ -280,6 +280,9 @@ describe('the GC rows, folded', () => {
     expect(fold.rest?.person.smallSample).toBe(true)
     // The company: her three wins and Blake's three losses.
     expect(fold.rest?.companyByCount).toBe(0.5)
+    // Finding 1075: the row keeps the company's tallies, so its rate can say when its sample is small. Six marked is not.
+    expect(fold.rest?.company.byCount).toBe(0.5)
+    expect(fold.rest?.company.smallSample).toBe(false)
   })
 
   it('folds nothing when one GC or none is past the few', () => {

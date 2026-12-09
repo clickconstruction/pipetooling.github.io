@@ -212,7 +212,7 @@ describe('by GC, against the company', () => {
 
   it('keeps its sentences to plain words', () => {
     expect([PULSE_BREAKDOWN_GCS_HINT, PULSE_BREAKDOWN_GCS_NOTE].flatMap((w) => plainWordsFailures(w))).toEqual([])
-    expect(PULSE_BREAKDOWN_GCS_NOTE).toBe('Won by count, among marked bids. A rate with * has under 5 marked bids.')
+    expect(PULSE_BREAKDOWN_GCS_NOTE).toBe('Won by count, among marked bids. A rate with * has under 5 marked bids. A dash means none is marked yet.')
   })
 })
 
