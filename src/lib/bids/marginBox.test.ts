@@ -11,10 +11,11 @@ import {
 } from './marginBox'
 
 // Made-up figures: 24 costed rows are stood in for by two, the no-cost rows by one.
+const noCost = { id: 'n', rowCost: 0, group_tag: null, revenue: 30000 }
 const rows = [
   { id: 'a', rowCost: 12000, group_tag: null, revenue: 30000 },
   { id: 'b', rowCost: 8000, group_tag: null, revenue: 20000 },
-  { id: 'n', rowCost: 0, group_tag: null, revenue: 30000 },
+  noCost,
 ]
 
 describe('marginBox: where the box opens', () => {
@@ -27,7 +28,7 @@ describe('marginBox: where the box opens', () => {
     expect(openingMarginPct(rows, 'whole', [], 5000)).toBe(50)
   })
   it('has no margin to read when no costed row has a price', () => {
-    expect(openingMarginPct([{ id: 'a', rowCost: 500, group_tag: null, revenue: 0 }, rows[2]], 'whole', [], 0)).toBeNull()
+    expect(openingMarginPct([{ id: 'a', rowCost: 500, group_tag: null, revenue: 0 }, noCost], 'whole', [], 0)).toBeNull()
     expect(openingMarginPct([], 'whole', [], 0)).toBeNull()
   })
   it('is held to 1 to 95, so a bid priced under its cost opens at 1', () => {
