@@ -8,6 +8,7 @@
  * from every receipt of one change. Pure: the rows and today are handed in, and nothing here reads or writes.
  */
 import { APP_CALENDAR_TZ, calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
+import { isOfficeRole } from '../doorRoles'
 import type { JobThreadEventActivityItem } from '../jobActivityEvent'
 import { val } from '../valuesInPlace'
 import type { JobChangeKind } from './changePushWords'
@@ -158,6 +159,14 @@ export function onThisJobNowWords(parts: ReadonlyArray<string | null | undefined
 
 // ---------- The office's line ----------
 
+/**
+ * Who reads the office's line: the roles the table hands every receipt of a job, which are the office and the
+ * estimators. Anyone else reads only their own row, and a line counted from one row would say one person was told.
+ */
+export function readsEveryChangeReceipt(role: string | null | undefined): boolean {
+  return isOfficeRole(role) || role === 'estimator'
+}
+
 /** A person the office may call: their name and number as the roster has them. */
 export interface ToldPerson {
   name: string | null
@@ -193,6 +202,42 @@ export interface ToldLine {
   notSeen: ToldLinePerson[]
   /** The people the change was for who were not told, because they still owe the job a paper. */
   papersOwed: ToldLinePerson[]
+}
+
+/** What the line says of a person who was not told: they owe the job a paper, and the job is shut to them until then. */
+export const NOT_TOLD_PAPERS_OWED = 'not told, owes the job a paper'
+
+/** What the line says of a person told who has not pressed and whose push was sent. */
+export const NOT_SEEN_YET = 'has not seen it'
+
+/** The words beside one name on the office's line: why they may not have seen it, or that they have not. */
+export function toldPersonWords(person: Pick<ToldLinePerson, 'why'>): string {
+  return person.why === NOT_SEEN_WHY.papers_owed ? NOT_TOLD_PAPERS_OWED : person.why ? `${NOT_SEEN_YET}, ${person.why}` : NOT_SEEN_YET
+}
+
+/** True while someone the change was for has not seen it: a row folded away as done still opens for it. */
+export function changeNeedsCall(line: Pick<ToldLine, 'notSeen' | 'papersOwed'> | null | undefined): boolean {
+  return !!line && line.notSeen.length + line.papersOwed.length > 0
+}
+
+/**
+ * The office's line for each change of one kind on a job, keyed by the change's id. A change with no receipt has no
+ * line: nobody was on the job to tell, or it was made before the sender kept receipts.
+ */
+export function toldLinesByChange(receipts: ReadonlyArray<ChangeReceipt>, changeKind: JobChangeKind, people: ReadonlyMap<string, ToldPerson>, nowIso: string): Map<string, ToldLine> {
+  const byChange = new Map<string, ChangeReceipt[]>()
+  for (const r of receipts) {
+    if (r.changeKind !== changeKind) continue
+    const list = byChange.get(r.changeId)
+    if (list) list.push(r)
+    else byChange.set(r.changeId, [r])
+  }
+  const lines = new Map<string, ToldLine>()
+  for (const [changeId, rows] of byChange) {
+    const line = toldLine(rows, people, nowIso)
+    if (line) lines.set(changeId, line)
+  }
+  return lines
 }
 
 const NO_NAME = 'Someone'

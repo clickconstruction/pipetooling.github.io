@@ -7,6 +7,8 @@ import { changeOrderPressStyle } from '../changeOrders/changeOrderLooks'
 import { useChangeOrderRemind } from '../changeOrders/useChangeOrderRemind'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import type { JobChangeOrdersRead } from '../../hooks/useJobChangeOrders'
+import { useJobChangeTold } from '../../hooks/useJobChangeTold'
+import { readsEveryChangeReceipt } from '../../lib/jobChanges/changeReceiptLines'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { jobHasMoneyLine, jobMoneyLines, newChangeOrderHref, type JobChangeOrderMoney } from '../../lib/changeOrders/jobChangeOrders'
 import { billItLineIds } from '../../lib/changeOrders/changeOrderBilling'
@@ -58,6 +60,9 @@ export type JobChangeOrdersCardProps = {
   onLeave: (href: string) => void
   /** **Bill it** and the door to a bill: the Bill tab owns its ticks and its bills, so it does the act. */
   onBill: (act: JobChangeOrderBillAct) => void
+  /** The job, and the reader's role: the office and the estimators read who was told of a signed change order and who has seen it. Either left out, no row says it. */
+  jobId?: string | null
+  role?: string | null
 }
 
 /**
@@ -65,12 +70,16 @@ export type JobChangeOrdersCardProps = {
  * with its path and its one next press. The sum is the money line above, so the card draws none. A job with no
  * change order keeps one folded line that says how to write the first. A row on the job says where its money
  * stands (punch list #511): *not billed yet* under Needs you with **Bill it**, or *Billed* with the door to its bill.
+ * A change order the customer signed says who on the job was told and who has seen it (punch list #494), with the
+ * call beside each name that has not.
  */
-export function JobChangeOrdersCard({ read, bidId, onLeave, onBill }: JobChangeOrdersCardProps) {
+export function JobChangeOrdersCard({ read, bidId, onLeave, onBill, jobId = null, role = null }: JobChangeOrdersCardProps) {
   const narrow = useNarrowViewport640()
   const { busyKey, remind } = useChangeOrderRemind()
   const [emptyOpen, setEmptyOpen] = useState(false)
   const list = read.result?.list ?? null
+  // The receipts are read once the job has a change order, and again whenever the change orders are.
+  const told = useJobChangeTold(jobId, readsEveryChangeReceipt(role) && (list?.savedCount ?? 0) > 0, read.result)
   const newHref = newChangeOrderHref(bidId)
 
   const press = (line: ContractChangeOrderLine, p: ChangeOrderPress) => {
@@ -148,6 +157,8 @@ export function JobChangeOrdersCard({ read, bidId, onLeave, onBill }: JobChangeO
           if (line.row) onLeave(`/estimates/${line.row.estimate_number}`)
         }}
         busyKey={busyKey}
+        // A signed change order's receipts are kept under the estimate's own id.
+        toldFor={(line) => told.toldFor('change_order_signed', line.row?.id)}
         head={
           <button type="button" onClick={() => onLeave(newHref)} style={changeOrderPressStyle('quiet', narrow)}>
             + New change order
