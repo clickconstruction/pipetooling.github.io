@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { JobPhotosAddedLine, type AddedShotFile } from './JobPhotosAddedLine'
 import type { JobPhotoShareIo } from '../../lib/photos/jobPhotoShareIo'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 afterEach(cleanup)
 
@@ -61,5 +62,7 @@ describe('JobPhotosAddedLine (punch list #501)', () => {
     expect(screen.getByText('The photos were let go before they could be shared. They are on the job.')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Share|Download/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy()
+    // Finding 1061: the second press is a fingertip tall, as the first is.
+    expect(screen.getByRole('button', { name: 'Not now' }).style.minHeight).toBe(`${PHONE_PRESS_MIN_HEIGHT}px`)
   })
 })
