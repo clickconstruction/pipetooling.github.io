@@ -4335,6 +4335,7 @@ Since v2.7702 a site with a trip offers a fourth cut, by trip (*Trip*, below).
  **Ask a question** (v2.6047): the page writes the lane's own request (`estimator_requests` / `dispatch_requests`) with one reference, the site (`development_id`) or a piece;
  the inbox's reference line opens the page;
  the office team reads every request that carries a reference.
+Since v2.9571 (finding 1060) the head's **On site** line reads *nobody yet on* the job when the working jobs have nobody on their teams, where it read *a crew on* the job (`onSiteNames`).
 
 **Trip** (punch list #379;
 the rules v2.7653, the tables v2.7655, the Trips look v2.7661, Looks like a trip and What shows it v2.7676, the Job window's line, the clock line's tag and the Plans by date lane v2.7685, the phone v2.7701, What it cost, the Scoreboard's cut by trip and the trip log v2.7702, the number and the link v2.7707): one going-out to a site away from home and coming back, kept on the development as its own record and never as a job.

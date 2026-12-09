@@ -361,6 +361,17 @@ export function sitePeople(args: {
   return { gcContact, estimating, onSite }
 }
 
+/** What the head says when the working jobs have nobody on their teams (finding 1060). */
+export const NOBODY_ON_SITE_WORDS = 'nobody yet'
+
+/**
+ * Who the head's *On site* names: the team on the working jobs, or null when nobody is on them. The line reads a job's
+ * status and its team, never the clock, so a working job with no team says *nobody yet on JP…* and names no crew.
+ */
+export function onSiteNames(onSite: NonNullable<SitePeople['onSite']>): string | null {
+  return onSite.names.length ? onSite.names.join(', ') : null
+}
+
 /**
  * The house line's words on a Bid window or a Job window: the name, then the two reasons to
  * open the page (a question waiting, plans that changed), then *Open ›*. With nothing waiting and

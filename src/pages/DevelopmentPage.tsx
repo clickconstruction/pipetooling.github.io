@@ -81,7 +81,7 @@ import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useToastContext } from '../contexts/ToastContext'
 import { useMatchMedia } from '../hooks/useMatchMedia'
 import { fetchDevelopmentPage, readHistoryBodies, readHistoryBody, type DevelopmentPageData } from '../lib/developments/fetchDevelopmentPage'
-import { bidMoney, bidStatusWord, bidUndecided, headCounts, requestIsOpen, shadowBidIds, sharedAddressWords, sitePeople, withoutShadowBids, type MemberBid, type MemberJob, type MemberRequest, type Members } from '../lib/developments/overview'
+import { bidMoney, bidStatusWord, bidUndecided, headCounts, NOBODY_ON_SITE_WORDS, onSiteNames, requestIsOpen, shadowBidIds, sharedAddressWords, sitePeople, withoutShadowBids, type MemberBid, type MemberJob, type MemberRequest, type Members } from '../lib/developments/overview'
 import { buildPieceRows } from '../lib/developments/pieces'
 import { buildPlansView, plansAskOnRecord, type PlanCarrier } from '../lib/developments/plans'
 import { buildSitePlansView, sitePlansCountWords, sitePlansNeedWords } from '../lib/plans/sitePlans'
@@ -1579,7 +1579,7 @@ export default function DevelopmentPage() {
           <span style={capStyle}>On site</span>{' '}
           {people.onSite ? (
             <>
-              <strong style={{ color: 'var(--text-strong)' }}>{people.onSite.names.length ? people.onSite.names.join(', ') : 'a crew'}</strong>
+              {onSiteNames(people.onSite) ? <strong style={{ color: 'var(--text-strong)' }}>{onSiteNames(people.onSite)}</strong> : <span data-testid="on-site-nobody" style={{ color: 'var(--text-faint)' }}>{NOBODY_ON_SITE_WORDS}</span>}
               <span style={{ color: 'var(--text-muted)' }}> on {people.onSite.jobWords}</span>
               {people.onSite.since ? <span style={{ color: 'var(--text-muted)' }}> · last work {shortDay(people.onSite.since)}</span> : null}
             </>
