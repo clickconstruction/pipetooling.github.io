@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { RobotLineChips } from './RobotLineChips'
+import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 
 afterEach(() => cleanup())
 
@@ -28,6 +29,14 @@ describe('RobotLineChips', () => {
     expect(screen.getByRole('button', { name: /Waits on you/ }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: /Waits on you/ }))
     expect(onPick).toHaveBeenLastCalledWith(null)
+  })
+
+  it('on a phone every chip stands a fingertip tall, and at a desk none is made taller (finding 1056)', () => {
+    const { container, rerender } = render(<RobotLineChips counts={counts} active={null} onPick={() => {}} thumb />)
+    const heights = () => [...container.querySelectorAll<HTMLElement>('[data-robot-chip]')].map((c) => c.style.minHeight)
+    expect(heights()).toEqual(Array(6).fill(`${PHONE_PRESS_MIN_HEIGHT}px`))
+    rerender(<RobotLineChips counts={counts} active={null} onPick={() => {}} />)
+    expect(heights()).toEqual(Array(6).fill(''))
   })
 
   it('the lit chip stays a press when its last bid moves on, so the board is never stuck narrowed', () => {
