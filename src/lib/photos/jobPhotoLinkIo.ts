@@ -2,6 +2,7 @@
  * The browser's and the database's half of a link to a few of a job's photos (punch list #501, step 3,
  * `jobPhotoLink.ts`). Not pure. The interface stands alone so the press is drawn and tested with a stand-in.
  */
+import { supabase } from '../supabase'
 import type { JobPhotoLinkRow } from './jobPhotoLink'
 
 export interface JobPhotoLinkIo {
@@ -25,4 +26,46 @@ export interface JobPhotoLinkIo {
   shareText: (text: string) => Promise<boolean>
   /** Puts the link on the clipboard. Throws when the browser refused. */
   copy: (text: string) => Promise<void>
+}
+
+async function shareLinkText(text: string): Promise<boolean> {
+  try {
+    await navigator.share({ text })
+    return true
+  } catch (e) {
+    if ((e as { name?: string }).name === 'AbortError') return false
+    throw e
+  }
+}
+
+const LINK_COLUMNS = 'id, photo_ids, made_by, made_at, ends_at, cut_at, opens, last_opened_at'
+
+export const browserJobPhotoLinkIo: JobPhotoLinkIo = {
+  randomBytes: (count) => crypto.getRandomValues(new Uint8Array(count)),
+  sha256: (text) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)),
+  // The origin that served the app is the one the link's page opens on.
+  origin: () => window.location.origin,
+  secret: async (jobId) => {
+    const { data, error } = await supabase.rpc('job_site_is_secret', { p_job_id: jobId })
+    if (error) throw error
+    return data === true
+  },
+  make: async (row) => {
+    const { error } = await supabase.from('job_photo_shares').insert(row)
+    if (error) throw error
+  },
+  list: async (jobId) => {
+    const { data, error } = await supabase.from('job_photo_shares').select(LINK_COLUMNS).eq('job_id', jobId).order('made_at', { ascending: false }).limit(50)
+    if (error) throw error
+    return data ?? []
+  },
+  // The database stamps the time and the person itself; a link turned off stays off.
+  cut: async (id) => {
+    const { error } = await supabase.from('job_photo_shares').update({ cut_at: new Date().toISOString() }).eq('id', id)
+    if (error) throw error
+  },
+  // A phone's share sheet, as the photos' own press reads it: a touch device that can share.
+  canShareText: () => typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0 && typeof navigator.share === 'function',
+  shareText: shareLinkText,
+  copy: (text) => navigator.clipboard.writeText(text),
 }

@@ -3,7 +3,7 @@
  * one press that hands them on, **Share 2 photos** on a phone and **Download 2 photos** at a desk. The rules and every
  * word are `lib/photos/jobPhotoShare.ts`; the files are in hand before the press, read by the window as the add landed.
  */
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import * as S from '../jobMode/sheetStyles'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
@@ -25,7 +25,7 @@ const dead: CSSProperties = { ...S.hereBtn, background: DEAD_PRESS_FILL, color: 
 /** The second press, a fingertip tall: the shared quiet link alone drew 34 px at a phone's width (finding 1061). */
 const quiet: CSSProperties = { ...S.quietLink, minHeight: PHONE_PRESS_MIN_HEIGHT, minWidth: PHONE_PRESS_MIN_HEIGHT }
 
-export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void }) {
+export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClose, children }: { added: number; shots: ReadonlyArray<AddedShotFile>; jobLabel: string; io: JobPhotoShareIo; onShared: (way: ShareWay, shots: ReadonlyArray<AddedShot>) => void; onClose: () => void; /** The link press, under the share press (step 3). */ children?: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<string | null>(null)
   const [why, setWhy] = useState<string | null>(null)
@@ -82,6 +82,7 @@ export function JobPhotosAddedLine({ added, shots, jobLabel, io, onShared, onClo
           {done ? 'Close' : JOB_PHOTO_SHARE_WORDS.notNow}
         </button>
       </div>
+      {children}
     </section>
   )
 }

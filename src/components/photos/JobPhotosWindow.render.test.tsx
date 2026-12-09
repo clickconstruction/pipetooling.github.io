@@ -40,6 +40,7 @@ vi.mock('../../lib/photos/shrink', async (importOriginal) => {
 })
 
 import { JobPhotosWindow, type JobPhotosWindowIo } from './JobPhotosWindow'
+import type { JobPhotoLinkIo } from '../../lib/photos/jobPhotoLinkIo'
 
 let noSignal = false
 
@@ -195,6 +196,42 @@ describe('JobPhotosWindow', () => {
     expect(shared[0]!.text).not.toContain(job.job_address ?? 'no address')
     await waitFor(() => expect(io.threads).toContain('Shared 2 photos from the phone: Cleanout by the back fence'))
     expect(await screen.findByText('2 photos handed to your phone. The job’s activity says so.')).toBeTruthy()
+  })
+
+  it('after the add the window offers Make a link, writes a hash and not the link, tells the job, and lists the link (punch list #501, step 3)', async () => {
+    const io = makeIo()
+    const made: Array<{ token_hash: string; job_id: string; photo_ids: string[]; made_by: string }> = []
+    const shareIo = { fileOf: (_url: string, name: string) => Promise.resolve(new File(['x'], name, { type: 'image/jpeg' })), canShare: () => false, share: () => Promise.resolve(true), download: () => undefined }
+    const linkIo: JobPhotoLinkIo = {
+      randomBytes: (n) => new Uint8Array(n).fill(7),
+      sha256: async () => new Uint8Array([171, 205]).buffer,
+      origin: () => 'https://example.test',
+      secret: async () => false,
+      make: async (row) => {
+        made.push(row)
+      },
+      list: async () => made.map((m, i) => ({ id: `l${i}`, photo_ids: m.photo_ids, made_by: m.made_by, made_at: '2026-12-08T17:00:00Z', ends_at: '2099-01-01T00:00:00Z', cut_at: null, opens: 0, last_opened_at: null })),
+      cut: async () => {},
+      canShareText: () => false,
+      shareText: async () => true,
+      copy: async () => {},
+    }
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={io} shareIo={shareIo} linkIo={linkIo} />)
+    await screen.findByRole('button', { name: 'Add a photo' })
+    expect(screen.queryByText('Shared from this job')).toBeNull()
+    pick([new File([new Uint8Array(4_200_000)], 'a.jpg', { type: 'image/jpeg' }), new File([new Uint8Array(3_800_000)], 'b.jpg', { type: 'image/jpeg' })])
+    await waitFor(() => expect(screen.getByText('Add 2 photos to the job')).toBeTruthy())
+    fireEvent.change(document.querySelectorAll<HTMLTextAreaElement>('textarea[data-shot-words]')[0]!, { target: { value: 'Cleanout by the back fence' } })
+    fireEvent.click(screen.getByText('Add 2 photos to the job'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Make a link to 2 photos' }))
+    expect(await screen.findByRole('button', { name: 'Copy the link' })).toBeTruthy()
+    expect(made).toHaveLength(1)
+    expect(made[0]).toMatchObject({ token_hash: 'abcd', job_id: job.id })
+    expect(made[0]!.photo_ids).toHaveLength(2)
+    await waitFor(() => expect(io.threads).toContain('Made a link to 2 photos: Cleanout by the back fence'))
+    // The thread never carries the link itself.
+    expect(io.threads.join(' ')).not.toContain('/ph/')
+    expect(await screen.findByText('Shared from this job')).toBeTruthy()
   })
 
   it('a read that fails says why and Retry reads again', async () => {
