@@ -459,6 +459,17 @@ describe('BidsPricingTab render smoke', () => {
     expect(window.localStorage.getItem('bids_wb_opening_v1:price-base')).toBeNull()
   })
 
+  it('on a phone the three boxes around the solver give their side padding back (punch list #508)', async () => {
+    renderWithProviders(<BidsPricingTab {...pricedProps({ narrowViewport640: true })} />)
+    await settle()
+    const door = within(strip()).queryByRole('button', { name: /Solver ›/ })
+    if (door) fireEvent.click(door)
+    const ring = screen.getByTestId('workbench-solver-ring')
+    expect(ring.style.padding).toBe('0.3rem 0.4rem')
+    expect(strip().style.padding).toBe('0.5rem 0.45rem')
+    expect((strip().parentElement?.closest('div[style*="padding: 0.75rem 0.5rem"]')) != null).toBe(true)
+  })
+
   it('a total typed in "or total" stands after she leaves the field, and Solve lands on it (punch list #508)', async () => {
     renderWithProviders(<BidsPricingTab {...pricedProps()} />)
     await settle()

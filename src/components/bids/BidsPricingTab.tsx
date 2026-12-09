@@ -2365,7 +2365,8 @@ export function BidsPricingTab({
             style={{
               border: '1px solid var(--border)',
               borderRadius: 8,
-              padding: '1.5rem 2rem',
+              // #508: three boxes sit inside one another here, and on a phone their side padding took a third of the screen.
+              padding: narrowViewport640 ? '0.75rem 0.5rem' : '1.5rem 2rem',
               background: 'var(--surface)',
               marginBottom: '1.5rem',
               ...(narrowViewport640 ? { position: 'relative' } : {}),
@@ -2827,7 +2828,7 @@ export function BidsPricingTab({
                         background: 'var(--surface)',
                         border: wbPreview && previewCount + vetoCount > 0 ? '1px dashed #8b5cf6' : '1px solid var(--border)',
                         borderRadius: 10,
-                        boxShadow: '0 4px 14px rgba(0,0,0,0.08)', marginBottom: '0.9rem', padding: '0.5rem 0.9rem',
+                        boxShadow: '0 4px 14px rgba(0,0,0,0.08)', marginBottom: '0.9rem', padding: narrowViewport640 ? '0.5rem 0.45rem' : '0.5rem 0.9rem',
                       }}
                     >
                       {/* v2.2203 (1B): the stats and the solver share one line that wraps; Apply/Discard join it on preview. */}
@@ -3108,7 +3109,7 @@ export function BidsPricingTab({
                               {markupControl}
                               {taxControl}
                               {/* #508 PR 2: the ring takes a line of its own, so its controls sit in one row and its line reads under them; it never stands wider than the strip. */}
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem 0.8rem', flexWrap: 'wrap', flex: '1 1 100%', minWidth: 'min(300px, 100%)', border: '1.5px solid #3b82f6', borderRadius: 9, padding: '0.3rem 0.6rem', background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem 0.8rem', flexWrap: 'wrap', flex: '1 1 100%', minWidth: 'min(300px, 100%)', border: '1.5px solid #3b82f6', borderRadius: 9, padding: narrowViewport640 ? '0.3rem 0.4rem' : '0.3rem 0.6rem', background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 3px rgba(59, 130, 246, 0.15)' }} data-testid="workbench-solver-ring">
                                 <button
                                   type="button"
                                   onClick={() => setAndRememberWbSolverOpen(false)}
