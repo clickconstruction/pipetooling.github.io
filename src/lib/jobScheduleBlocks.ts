@@ -2,6 +2,8 @@ import { supabase } from './supabase'
 import type { Database } from '../types/database'
 import { scheduleFormatTimeHm, pgTimeToMinutes } from './jobScheduleChicago'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
+import type { JobTold } from './jobChanges/tellJob'
+import { tellJobOfChange } from './jobChanges/tellJobIo'
 
 export type JobScheduleBlockRow =
   Database['public']['Tables']['job_schedule_blocks']['Row']
@@ -546,16 +548,30 @@ export async function insertJobScheduleBlocks(
   }
 }
 
+/**
+ * A saved move of a block, or of a linked group, tells the people whose own days changed (punch list #494, PR 4). The
+ * function reads the move back from the schedule's own ledger, so this hands it the id alone. The tell runs beside
+ * the save and never fails it: the promise answers null for a refusal, a failure and a slow answer.
+ */
+function tellDayMoved(blockOrGroupId: string): Promise<JobTold | null> {
+  return tellJobOfChange(supabase, { kind: 'day_moved', id: blockOrGroupId })
+}
+
+/** What a write that may move a day answers: `told` is the tell as it runs, only when the write named a day or a person. */
+export type ScheduleMoveResult = { error: string | null; told?: Promise<JobTold | null> }
+
 export async function updateJobScheduleBlock(
   id: string,
   patch: Database['public']['Tables']['job_schedule_blocks']['Update'],
-): Promise<{ error: string | null }> {
+): Promise<ScheduleMoveResult> {
   try {
     await withSupabaseRetry(
       async () =>
         await supabase.from('job_schedule_blocks').update(patch).eq('id', id),
       'updateJobScheduleBlock',
     )
+    // Only a write that names a day or a person can move one: hours and notes tell nobody.
+    if (patch.work_date !== undefined || patch.assignee_user_id !== undefined) return { error: null, told: tellDayMoved(id) }
     return { error: null }
   } catch (e) {
     return { error: formatErrorMessage(e) }
@@ -571,7 +587,7 @@ export async function moveJobScheduleBlockGroupViaRpc(
   jobId: string | null,
   sharedBlockGroupId: string,
   newWorkDate: string,
-): Promise<{ error: string | null }> {
+): Promise<ScheduleMoveResult> {
   try {
     await withSupabaseRetry(
       async () =>
@@ -584,7 +600,7 @@ export async function moveJobScheduleBlockGroupViaRpc(
         }),
       'move linked schedule blocks to new day',
     )
-    return { error: null }
+    return { error: null, told: tellDayMoved(sharedBlockGroupId) }
   } catch (e) {
     return { error: formatErrorMessage(e) }
   }

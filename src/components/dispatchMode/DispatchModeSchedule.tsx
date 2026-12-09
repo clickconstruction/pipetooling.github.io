@@ -18,6 +18,7 @@ import { LockedJobText } from '../jobs/JobPapersGate'
 import { useToastContext } from '../../contexts/ToastContext'
 import { CAN_USE_SCHEDULE_DISPATCH_EDIT_ROLES } from '../../lib/scheduleDispatchEditRoles'
 import { saveEditedScheduleBlockTimes } from '../../lib/scheduleDispatchAddBlockSave'
+import { sayDayMoved } from '../../lib/jobChanges/tellJob'
 import { deleteJobScheduleBlock, type JobScheduleBlockRow } from '../../lib/jobScheduleBlocks'
 import { supabase } from '../../lib/supabase'
 import { moveScheduleDispatchBlockTo } from '../../lib/scheduleDispatchDragEnd'
@@ -325,6 +326,7 @@ export default function DispatchModeSchedule({ selfUserId }: { selfUserId?: stri
       setEditError(res.error)
       return
     }
+    sayDayMoved(res.told, showToast)
     // A moved block leaves the day on screen, so name where it went.
     showToast(
       movedTo ? `Moved to ${scheduleFormatWeekdayLong(movedTo)}.` : 'Block updated.',

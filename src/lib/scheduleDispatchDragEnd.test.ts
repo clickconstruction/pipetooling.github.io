@@ -106,3 +106,34 @@ describe('executeScheduleDispatchBlockReassign', () => {
     expect(mocks.update).not.toHaveBeenCalled()
   })
 })
+
+describe('a moved day tells its people (#494, PR 4)', () => {
+  const answer = (told: number) => Promise.resolve({ told, pushed: told, held: 0, already: false })
+  const settled = () => new Promise((r) => setTimeout(r, 0))
+
+  it('says how many were told when the tell answers, after the move is already done', async () => {
+    mocks.update.mockResolvedValue({ error: null, told: answer(1) })
+    const d = deps([block()])
+    expect(await moveScheduleDispatchBlockTo('b1', { workDate: '2026-09-04', assigneeUserId: 'abraham' }, d)).toBe(true)
+    expect(d.onSuccess).toHaveBeenCalledTimes(1)
+    await settled()
+    expect(d.showToast).toHaveBeenCalledWith('Told 1 person their day moved.', 'success')
+  })
+
+  it('says it for a linked group moved through the RPC', async () => {
+    mocks.moveGroup.mockResolvedValue({ error: null, told: answer(2) })
+    const d = deps([block({ shared_block_group_id: 'g1' })])
+    expect(await moveScheduleDispatchBlockTo('b1', { workDate: '2026-09-04', assigneeUserId: 'abraham' }, d)).toBe(true)
+    await settled()
+    expect(d.showToast).toHaveBeenCalledWith('Told 2 people their days moved.', 'success')
+  })
+
+  it('says nothing when nobody was told or the tell did not answer', async () => {
+    mocks.update.mockResolvedValueOnce({ error: null, told: answer(0) }).mockResolvedValueOnce({ error: null, told: Promise.resolve(null) })
+    const d = deps([block()])
+    await moveScheduleDispatchBlockTo('b1', { workDate: '2026-09-04', assigneeUserId: 'abraham' }, d)
+    await moveScheduleDispatchBlockTo('b1', { workDate: '2026-09-05', assigneeUserId: 'abraham' }, d)
+    await settled()
+    expect(d.showToast).not.toHaveBeenCalled()
+  })
+})

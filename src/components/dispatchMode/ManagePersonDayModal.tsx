@@ -16,6 +16,7 @@ import { computeManageDaySummary, crewNamesByGroup } from '../../lib/dispatchMan
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
 import { saveEditedScheduleBlockTimes } from '../../lib/scheduleDispatchAddBlockSave'
+import { sayDayMoved } from '../../lib/jobChanges/tellJob'
 import { nudgeScheduleBlockTimes, type PersonDayNudgeAction } from '../../lib/personDayBlockNudge'
 import { deleteJobScheduleBlock, updateJobScheduleBlock } from '../../lib/jobScheduleBlocks'
 import { effectiveJobLedgerNumber } from '../../lib/ledgerDisplayPrefixes'
@@ -220,6 +221,7 @@ export default function ManagePersonDayModal({
       setEditError(res.error)
       return
     }
+    sayDayMoved(res.told, showToast)
     const moved = edit.workDate !== ymd
     showToast(moved ? `Moved to ${dispatchModeAgendaHeading(edit.workDate, todayYmd)}.` : 'Block updated.', 'success')
     setEdit(null)

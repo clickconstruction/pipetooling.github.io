@@ -7,9 +7,10 @@
 /**
  * The kinds of change a press of ours may tell a job's people of. Each names the record the function reads back.
  * `change_order_signed` is a change order of ours the customer signed, by its estimate. `gc_change_order_signed` is an
- * owner's change order on the GC desk, signed. `rfi_answered` is an answered RFI on the GC desk.
+ * owner's change order on the GC desk, signed. `rfi_answered` is an answered RFI on the GC desk. `day_moved` is a
+ * block of the schedule the caller just moved, by its id or its linked group's.
  */
-export type TellJobKind = 'change_order_signed' | 'gc_change_order_signed' | 'rfi_answered'
+export type TellJobKind = 'change_order_signed' | 'gc_change_order_signed' | 'rfi_answered' | 'day_moved'
 
 /** What the press asks: the kind of change and the record's id. Never the words. */
 export interface TellJobAsk {
@@ -52,4 +53,28 @@ export function toldOnJobWords(told: JobTold | null | undefined): string {
 export function withToldWords(notice: string, told: JobTold | null | undefined): string {
   const words = toldOnJobWords(told)
   return words ? `${notice.trim()} ${words}` : notice
+}
+
+/**
+ * The words a saved move of the schedule adds: *Told 1 person their day moved.* Only the people whose own days changed
+ * are told, so the count is of them. Empty when nobody was told now.
+ */
+export function toldDayMovedWords(told: JobTold | null | undefined): string {
+  const n = told?.told ?? 0
+  if (n <= 0) return ''
+  return n === 1 ? 'Told 1 person their day moved.' : `Told ${n} people their days moved.`
+}
+
+/**
+ * Says a saved move's tell when it answers, through the screen's own notice. The move never waits on it: the tell is
+ * handed over as it runs, and one that fails or tells nobody says nothing.
+ */
+export function sayDayMoved(told: Promise<JobTold | null> | null | undefined, say: (words: string, type: 'success') => void): void {
+  if (!told) return
+  void told
+    .then((answer) => {
+      const words = toldDayMovedWords(answer)
+      if (words) say(words, 'success')
+    })
+    .catch(() => undefined)
 }

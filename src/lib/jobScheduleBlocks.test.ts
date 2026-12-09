@@ -33,10 +33,18 @@ function recorder(kind: 'from' | 'rpc', name: string, args: unknown[]) {
   )
   return p
 }
+/** The tells a saved move asked of `notify-job-change` (#494, PR 4): the function's name and the body, nothing more. */
+const tells: Array<{ name: string; body: unknown }> = []
 vi.mock('./supabase', () => ({
   supabase: {
     from: (table: string) => recorder('from', table, []),
     rpc: (fn: string, args: unknown) => recorder('rpc', fn, [args]),
+    functions: {
+      invoke: (name: string, options: { body: unknown }) => {
+        tells.push({ name, body: options.body })
+        return Promise.resolve({ data: { success: true, told: 1, pushed: 1, held: 0, already: false }, error: null })
+      },
+    },
   },
 }))
 // The retry wrapper's own behaviour (backoff, classification) is covered elsewhere;
@@ -307,12 +315,37 @@ describe('writes — the payloads that reach PostgREST', () => {
   })
 
   it('moving a linked group goes through the RPC with the job id passed as-is (null for bid-anchored groups)', async () => {
-    expect(await moveJobScheduleBlockGroupViaRpc('j1', 'g1', '2026-09-08')).toEqual({ error: null })
+    tells.length = 0
+    const moved = await moveJobScheduleBlockGroupViaRpc('j1', 'g1', '2026-09-08')
+    expect(moved.error).toBeNull()
+    // A saved move tells the people whose days changed: the group's id goes to the function, and the tell is handed back.
+    expect(tells).toEqual([{ name: 'notify-job-change', body: { kind: 'day_moved', id: 'g1' } }])
+    expect(await moved.told).toEqual({ told: 1, pushed: 1, held: 0, already: false })
     expect(last()).toMatchObject({ kind: 'rpc', name: 'move_job_schedule_block_group', args: [{ p_job_id: 'j1', p_shared_block_group_id: 'g1', p_new_work_date: '2026-09-08' }] })
     await moveJobScheduleBlockGroupViaRpc(null, 'g2', '2026-09-08')
     expect(last().args).toEqual([{ p_job_id: null, p_shared_block_group_id: 'g2', p_new_work_date: '2026-09-08' }])
+    tells.length = 0
     results.push({ data: null, error: { message: 'overlap' } })
     expect(await moveJobScheduleBlockGroupViaRpc('j1', 'g1', '2026-09-08')).toEqual({ error: 'overlap' })
+    expect(tells).toEqual([]) // a refused move tells nobody
+  })
+
+  it('a block’s update tells only when it names a day or a person, and never when it was refused', async () => {
+    tells.length = 0
+    expect(await updateJobScheduleBlock('b1', { note: 'late start', time_start: '09:00' })).toEqual({ error: null })
+    expect(tells).toEqual([])
+    const day = await updateJobScheduleBlock('b1', { work_date: '2026-09-09' })
+    expect(await day.told).toEqual({ told: 1, pushed: 1, held: 0, already: false })
+    const person = await updateJobScheduleBlock('b2', { assignee_user_id: 'u2' })
+    expect(person.told).toBeTruthy()
+    expect(tells).toEqual([
+      { name: 'notify-job-change', body: { kind: 'day_moved', id: 'b1' } },
+      { name: 'notify-job-change', body: { kind: 'day_moved', id: 'b2' } },
+    ])
+    tells.length = 0
+    results.push({ data: null, error: { message: 'row level security' } })
+    expect(await updateJobScheduleBlock('b1', { work_date: '2026-09-09' })).toEqual({ error: 'row level security' })
+    expect(tells).toEqual([])
   })
 
   it('a failed write surfaces the message', async () => {
