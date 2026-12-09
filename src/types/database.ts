@@ -22290,6 +22290,68 @@ export type Database = {
           },
         ]
       }
+      job_change_receipts: {
+        Row: {
+          body: string
+          change_id: string
+          change_kind: string
+          id: string
+          job_id: string
+          push: string
+          seen_at: string | null
+          title: string
+          told_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          change_id: string
+          change_kind: string
+          id?: string
+          job_id: string
+          push: string
+          seen_at?: string | null
+          title: string
+          told_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          change_id?: string
+          change_kind?: string
+          id?: string
+          job_id?: string
+          push?: string
+          seen_at?: string | null
+          title?: string
+          told_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_change_receipts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_change_receipts_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_change_receipts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_charge_adjustments: {
         Row: {
           amount: number | null
