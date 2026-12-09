@@ -5,10 +5,13 @@ import { plainSentence } from '../valuesInPlace'
 import { buildPulsePersonBreakdown, pulsePeopleWithReaderFirst, type PulseBreakdownRole } from './pulsePersonBreakdown'
 import {
   PULSE_BREAKDOWN_FOLLOWS,
+  PULSE_BREAKDOWN_GCS_HINT,
+  PULSE_BREAKDOWN_GCS_NOTE,
   PULSE_BREAKDOWN_GROUPS_HINT,
   pulseAgeRuleSentence,
   pulseBreakdownBidAge,
   pulseBreakdownBidSub,
+  pulseBreakdownGcMore,
   pulseBreakdownGroupCount,
   pulseBreakdownHasRolePick,
   pulseBreakdownLines,
@@ -16,8 +19,10 @@ import {
   pulseBreakdownRolePicks,
   pulseBreakdownSizeKey,
   pulseBreakdownSizeLines,
+  pulseCompanyRateCell,
   pulsePct,
   pulsePointsGap,
+  pulseRateCell,
   pulseTalliesSentence,
 } from './pulseBreakdownWords'
 
@@ -177,5 +182,28 @@ describe('by the size of the bid, against the company', () => {
   it('keeps every sentence to plain words', () => {
     const words = [...sizes.map((s) => plainSentence(s.why)), pulseBreakdownSizeKey('Avery')]
     expect(words.flatMap((w) => plainWordsFailures(w))).toEqual([])
+  })
+})
+
+describe('by GC, against the company', () => {
+  it('writes a rate by count in a cell, marked on a small sample', () => {
+    expect(pulseRateCell({ byCount: 0.571, smallSample: false })).toBe('57%')
+    expect(pulseRateCell({ byCount: 0.5, smallSample: true })).toBe('50% *')
+    expect(pulseRateCell({ byCount: 0, smallSample: true })).toBe('0% *')
+    expect(pulseRateCell({ byCount: null, smallSample: true })).toBe('—')
+    // Her one GC here: one won of two marked.
+    expect(pulseRateCell(read().gcs[0]!.person)).toBe('50% *')
+    expect(pulseCompanyRateCell(0.45)).toBe('45%')
+    expect(pulseCompanyRateCell(null)).toBe('—')
+  })
+
+  it('names the row that stands for the GCs past the few', () => {
+    expect(pulseBreakdownGcMore(4)).toBe('4 more GCs')
+    expect(pulseBreakdownGcMore(1)).toBe('1 more GC')
+  })
+
+  it('keeps its sentences to plain words', () => {
+    expect([PULSE_BREAKDOWN_GCS_HINT, PULSE_BREAKDOWN_GCS_NOTE].flatMap((w) => plainWordsFailures(w))).toEqual([])
+    expect(PULSE_BREAKDOWN_GCS_NOTE).toBe('Won by count, among marked bids. A rate with * has under 5 marked bids.')
   })
 })
