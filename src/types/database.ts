@@ -24969,6 +24969,81 @@ export type Database = {
           },
         ]
       }
+      job_photo_shares: {
+        Row: {
+          cut_at: string | null
+          cut_by: string | null
+          ends_at: string
+          first_opened_at: string | null
+          id: string
+          job_id: string
+          last_opened_at: string | null
+          made_at: string
+          made_by: string | null
+          opens: number
+          photo_ids: string[]
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          cut_at?: string | null
+          cut_by?: string | null
+          ends_at?: string
+          first_opened_at?: string | null
+          id?: string
+          job_id: string
+          last_opened_at?: string | null
+          made_at?: string
+          made_by?: string | null
+          opens?: number
+          photo_ids: string[]
+          token_hash: string
+        }
+        Update: {
+          cut_at?: string | null
+          cut_by?: string | null
+          ends_at?: string
+          first_opened_at?: string | null
+          id?: string
+          job_id?: string
+          last_opened_at?: string | null
+          made_at?: string
+          made_by?: string | null
+          opens?: number
+          photo_ids?: string[]
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_photo_shares_cut_by_fkey"
+            columns: ["cut_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_photo_shares_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "job_photo_shares_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_photo_shares_made_by_fkey"
+            columns: ["made_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_places: {
         Row: {
           created_at: string
@@ -26488,6 +26563,7 @@ export type Database = {
           progress_report_id: string | null
           sequence_order: number
           shared_with_gc: boolean
+          source_estimate_id: string | null
           stage_kind: string | null
           trip_id: string | null
         }
@@ -26519,6 +26595,7 @@ export type Database = {
           progress_report_id?: string | null
           sequence_order?: number
           shared_with_gc?: boolean
+          source_estimate_id?: string | null
           stage_kind?: string | null
           trip_id?: string | null
         }
@@ -26549,6 +26626,7 @@ export type Database = {
           progress_report_id?: string | null
           sequence_order?: number
           shared_with_gc?: boolean
+          source_estimate_id?: string | null
           stage_kind?: string | null
           trip_id?: string | null
         }
@@ -26579,6 +26657,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_ledger_fixtures_source_estimate_id_fkey"
+            columns: ["source_estimate_id"]
+            isOneToOne: false
+            referencedRelation: "estimates"
             referencedColumns: ["id"]
           },
           {
@@ -53199,12 +53284,15 @@ export type Database = {
       }
       job_papers_roster: { Args: { p_job_id: string }; Returns: Json }
       job_papers_roster_now: { Args: { p_job_id: string }; Returns: Json }
+      job_photo_share_opened: { Args: { p_id: string }; Returns: undefined }
       job_rider_fees: { Args: { p_job_id: string }; Returns: number }
       job_shut_to_me: { Args: { p_job_id: string }; Returns: boolean }
       job_shut_to_user: {
         Args: { p_job_id: string; p_user_id: string }
         Returns: boolean
       }
+      job_site_is_secret: { Args: { p_job_id: string }; Returns: boolean }
+      job_site_secret_core: { Args: { p_job_id: string }; Returns: boolean }
       jobs_closed_to_me: { Args: Record<PropertyKey, never>; Returns: string[] }
       jobs_ledger_row_visible_for_tally_assign: {
         Args: { p_job_id: string; p_user_id: string }
