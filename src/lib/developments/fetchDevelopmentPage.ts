@@ -310,24 +310,19 @@ export async function readTiedMail(bidIds: readonly string[], jobIds: readonly s
 }
 
 const CHANGE_ORDER_COLUMNS =
-  'id, estimate_number, title, status, total_cents, created_at, created_by, sent_at, acceptor_consented_at, acceptor_printed_name, customer_email, job_ledger_id, bid_id, change_order_fields, customer_attachment_url, field_write_up'
+  'id, estimate_number, title, status, total_cents, created_at, created_by, sent_at, acceptor_consented_at, acceptor_printed_name, customer_email, job_ledger_id, contract_job_id, bid_id, change_order_fields, customer_attachment_url'
 const CHANGE_ORDER_MAX = 500
 
-type ChangeOrderReadRow = Omit<SiteChangeOrderRow, 'created_by_name' | 'marker_job_id'> & { created_by: string | null; field_write_up: unknown }
-export type SiteChangeOrdersRead = { rows: Array<Omit<SiteChangeOrderRow, 'created_by_name'> & { created_by: string | null }>; error: string | null }
-
-/** The job the field's write-up named on a change order (`field_write_up.job.id`), or null on an office-made one. */
-export function changeOrderMarkerJobId(fieldWriteUp: unknown): string | null {
-  const marker = typeof fieldWriteUp === 'object' && fieldWriteUp !== null && !Array.isArray(fieldWriteUp) ? (fieldWriteUp as { job?: unknown }).job : null
-  const id = typeof marker === 'object' && marker !== null ? (marker as { id?: unknown }).id : null
-  return typeof id === 'string' && id ? id : null
-}
+type ChangeOrderReadRow = Omit<SiteChangeOrderRow, 'created_by_name'> & { created_by: string | null }
+export type SiteChangeOrdersRead = { rows: ChangeOrderReadRow[]; error: string | null }
 
 /**
- * The change orders on the site's bids and jobs (punch list #491): the `estimates` rows of kind `change_order`
- * found three ways, since a change order names its job three ways until the typed job column lands. The bid it
- * was written on, the job it was put on, and the job the field's write-up named. The read is the reader's own,
- * so the policies on `estimates` decide what comes. It fails soft: the page stands without the card and says why.
+ * The change orders on the site's bids and jobs (punch list #491, and #511 for the typed column): the
+ * `estimates` rows of kind `change_order`, found two ways. A change order names its job in
+ * `estimates.contract_job_id`, so the rows of the site's jobs are one read. The rows on the site's bids are a
+ * second: they come whole, so each keeps its number on its contract, and a row the column does not name still
+ * shows. The read is the reader's own, so the policies on `estimates` decide what comes. It fails soft: the page
+ * stands without the card and says why.
  */
 export async function readSiteChangeOrders(bidIds: readonly string[], jobIds: readonly string[]): Promise<SiteChangeOrdersRead> {
   if (bidIds.length === 0 && jobIds.length === 0) return { rows: [], error: null }
@@ -335,18 +330,17 @@ export async function readSiteChangeOrders(bidIds: readonly string[], jobIds: re
     const reads: Array<Promise<ChangeOrderReadRow[]>> = []
     for (const [column, ids] of [
       ['bid_id', bidIds],
-      ['job_ledger_id', jobIds],
-      ['field_write_up->job->>id', jobIds],
+      ['contract_job_id', jobIds],
     ] as const) {
       for (const slice of slices(ids, MAIL_ID_SLICE)) {
         reads.push(
-          withSupabaseRetry(() => supabase.from('estimates').select(CHANGE_ORDER_COLUMNS).eq('doc_kind', 'change_order').in(column as 'bid_id', slice).limit(CHANGE_ORDER_MAX), 'read change order list').then((data) => (data ?? []) as unknown as ChangeOrderReadRow[]),
+          withSupabaseRetry(() => supabase.from('estimates').select(CHANGE_ORDER_COLUMNS).eq('doc_kind', 'change_order').in(column, slice).limit(CHANGE_ORDER_MAX), 'read change order list').then((data) => (data ?? []) as unknown as ChangeOrderReadRow[]),
         )
       }
     }
-    const byId = new Map<string, SiteChangeOrdersRead['rows'][number]>()
-    for (const { field_write_up, ...row } of (await Promise.all(reads)).flat()) {
-      if (!byId.has(row.id)) byId.set(row.id, { ...row, marker_job_id: changeOrderMarkerJobId(field_write_up) })
+    const byId = new Map<string, ChangeOrderReadRow>()
+    for (const row of (await Promise.all(reads)).flat()) {
+      if (!byId.has(row.id)) byId.set(row.id, row)
     }
     return { rows: [...byId.values()], error: null }
   } catch (e) {

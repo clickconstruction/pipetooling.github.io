@@ -9,7 +9,9 @@
  * A change order put on a job before the lines remembered, or one made into a job of its own, has no such line.
  * That reads *unknown*, and the app claims nothing about a bill.
  *
- * Pure. The read is in `changeOrderBillingIo.ts`.
+ * Pure. The read is in `changeOrderBillingIo.ts`. What that read asks for and how its rows become a standing live
+ * here (`CHANGE_ORDER_LINE_COLUMNS`, `changeOrderIdsOnJob`, `billingFromLineRows`), because the dev seat makes the
+ * same read through its own door (finding 1080): one rule says which lines are read and what they mean.
  */
 import { val } from '../valuesInPlace'
 
@@ -73,6 +75,47 @@ export function changeOrderBilling(lines: ReadonlyArray<ChangeOrderLineOnJob>): 
   return { kind: 'billed', lineCount: lines.length, bills, paid: bills.every((b) => b.paid) }
 }
 
+/** The table the lines live in. */
+export const CHANGE_ORDER_LINE_TABLE = 'jobs_ledger_fixtures'
+
+/** What the read asks of each line: its id, its change order and the bill it is on, by the line's own bill key. */
+export const CHANGE_ORDER_LINE_COLUMNS = 'id, source_estimate_id, invoice_id, jobs_ledger_invoices!jobs_ledger_fixtures_invoice_id_fkey(id, sequence_order, status)'
+
+/** The column the read filters on: the change order a line came from. */
+export const CHANGE_ORDER_LINE_KEY = 'source_estimate_id'
+
+/** One line as the read hands it over. */
+export type ChangeOrderLineRow = {
+  id: string
+  source_estimate_id: string | null
+  invoice_id: string | null
+  jobs_ledger_invoices: { id: string; sequence_order: number | null; status: string | null } | null
+}
+
+/** The rows as the kernel reads them. A line whose bill could not be read still counts as on a bill. */
+export function linesOnJobFromRows(rows: ReadonlyArray<ChangeOrderLineRow>): ChangeOrderLineOnJob[] {
+  const out: ChangeOrderLineOnJob[] = []
+  for (const row of rows) {
+    if (!row.source_estimate_id) continue
+    const bill = row.jobs_ledger_invoices
+      ? { id: row.jobs_ledger_invoices.id, sequenceOrder: row.jobs_ledger_invoices.sequence_order, status: row.jobs_ledger_invoices.status }
+      : row.invoice_id
+        ? { id: row.invoice_id, sequenceOrder: null, status: null }
+        : null
+    out.push({ id: row.id, estimateId: row.source_estimate_id, bill })
+  }
+  return out
+}
+
+/**
+ * The ids of the change orders whose lines are worth reading: signed and on a job. Give it `jobId` and it keeps
+ * the ones on that job alone, as the job window asks, since only those have lines there.
+ */
+export function changeOrderIdsOnJob(rows: ReadonlyArray<{ id: string; status: string | null; job_ledger_id: string | null }>, jobId?: string | null): string[] {
+  const ids = rows.filter((r) => r.status === 'customer_accepted' && r.job_ledger_id && (!jobId || r.job_ledger_id === jobId)).map((r) => r.id)
+  return [...new Set(ids)]
+}
+
 /** Every change order's standing, by its id. A change order with no line is left out and reads unknown. */
 export function billingByChangeOrder(lines: ReadonlyArray<ChangeOrderLineOnJob>): Record<string, ChangeOrderBilling> {
   const byEstimate = new Map<string, ChangeOrderLineOnJob[]>()
@@ -84,6 +127,11 @@ export function billingByChangeOrder(lines: ReadonlyArray<ChangeOrderLineOnJob>)
   const out: Record<string, ChangeOrderBilling> = {}
   for (const [estimateId, held] of byEstimate) out[estimateId] = changeOrderBilling(held)
   return out
+}
+
+/** The standings straight from the rows of the read. */
+export function billingFromLineRows(rows: ReadonlyArray<ChangeOrderLineRow>): Record<string, ChangeOrderBilling> {
+  return billingByChangeOrder(linesOnJobFromRows(rows))
 }
 
 /** "bill 2", "bills 2 and 3", "bills 1, 2 and 4": each name marked as a value. */

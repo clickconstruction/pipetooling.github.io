@@ -61,7 +61,7 @@ Until the first judged bid is awarded, the card shows how many priced bids can b
 
 ## A bid says so before it goes out
 
-The estimator hears it while the bid is still on the desk. The Pricing workbench shows a line under the margin when the bid cannot be scored. It names the reason and offers **Open Labor**.
+The estimator hears it while the bid is still on the desk. The Pricing workbench shows a line under the margin when the bid cannot be scored. It names the reason and offers the tab that mends it. For missing hours the press is **Open Labor**. For a row with no takeoff cost it is **Open Takeoffs**.
 
 :::example The line on the Pricing workbench
 {{chip:yellow|Can’t be scored}} Labor not estimated: 3 of 14 rows have hours. The cost has little or no labor in it, so this bid cannot be scored. Fill the hours on the Labor tab before it goes out.

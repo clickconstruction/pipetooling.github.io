@@ -14,7 +14,7 @@ import { jobCardChargesCountedFromLines, jobCardLineStatus, mercuryCardTotalFrom
 import { buildJobProfitSummary } from './jobProfitSummary.ts'
 import { bidPricedTotal, type BidForPricing } from './devMcpBidPricing.ts'
 import { BID_LIST_ROWS } from './devMcpShortFirst.ts'
-import { bidChangeOrders, CHANGE_ORDER_SELECT, CHANGE_ORDERS_MAX, JOB_CHANGE_ORDER_SELECT, jobChangeOrderReads, jobChangeOrdersOut } from './devMcpChangeOrders.ts'
+import { bidChangeOrders, CHANGE_ORDER_SELECT, CHANGE_ORDERS_MAX, changeOrderBillingFromRows, changeOrderLinesRead, JOB_CHANGE_ORDER_SELECT, jobChangeOrderReads, jobChangeOrdersOut, type ChangeOrderBillingRead } from './devMcpChangeOrders.ts'
 import { DRIVE_SETTING_KEYS, jobSubLaborInputsFromRows, type SubLaborItemRow, type SubLaborSheetRow } from './jobSubLaborInputs.ts'
 import { formatBidLedgerNumberLabel, formatJobLedgerNumberLabel } from './ledgerDisplayPrefixes.ts'
 import { overheadPartsAccountingBucketFromDefaultKey } from './gcKernels/lib/overheadPartsAccountingBuckets.ts'
@@ -247,6 +247,21 @@ function cardRuleSummary(lines: JobMercuryAllocLine[], exclusions: CardChargeExc
   }
 }
 
+/**
+ * Where each change order on a job stands with its bills (finding 1080): the lines that remember it, read as the
+ * two screens read them. Null when the read fails, as on the screens: the list then says nothing about a bill.
+ * `jobId` keeps the read to the change orders on that job.
+ */
+async function readChangeOrderBilling(reader: Reader, rows: readonly Row[], jobId?: string): Promise<ChangeOrderBillingRead> {
+  const ask = changeOrderLinesRead(rows, jobId)
+  if (ask.ids.length === 0) return {}
+  try {
+    return changeOrderBillingFromRows(await readRowsByIds(reader, ask.table, ask.select, ask.ids, ask.column))
+  } catch {
+    return null
+  }
+}
+
 export async function getJob(reader: Reader, ref: string, todayYmd: string) {
   const resolved = await resolve(ref, () => findJob(reader, ref) as Promise<{ matches: Row[] }>, 'job')
   if ('refused' in resolved) return resolved
@@ -345,6 +360,9 @@ export async function getJob(reader: Reader, ref: string, todayYmd: string) {
     }
   })
 
+  // Where each change order on this job stands with its bills, read after the rows as the Bill tab reads it.
+  const changeOrderBills = failed(changeOrders) ? null : await readChangeOrderBilling(reader, changeOrders, id)
+
   const { materials: _m, invoices, payments, team, ...header } = job
   return {
     job: { label: jobLabel(job, failed(prefixes) ? {} : prefixes), ...header, team: asRows(team).map((t) => (t.users as Row | null)?.name).filter(Boolean) },
@@ -355,7 +373,7 @@ export async function getJob(reader: Reader, ref: string, todayYmd: string) {
     stages: { enrichment: stages, progress: stageProgress },
     hours,
     activity: { notes, status_events: statusEvents, reports },
-    change_orders: failed(changeOrders) ? changeOrders : jobChangeOrdersOut(job, changeOrders),
+    change_orders: failed(changeOrders) ? changeOrders : jobChangeOrdersOut(job, changeOrders, changeOrderBills),
   }
 }
 
@@ -440,12 +458,15 @@ export async function getBid(reader: Reader, ref: string) {
     part(() => reader.rows('estimates', { select: CHANGE_ORDER_SELECT, filters: [...by('bid_id'), { column: 'doc_kind', op: 'eq', value: 'change_order' }], order: [{ column: 'created_at' }], limit: CHANGE_ORDERS_MAX })),
   ])
 
+  // Where each change order that is on a job stands with its bills, read after the rows as Bids → Change Order reads it.
+  const changeOrderBills = failed(changeOrders) ? null : await readChangeOrderBilling(reader, changeOrders)
+
   return {
     bid: { label: bidLabel(bid, failed(prefixes) ? {} : prefixes), ...bid },
     header,
     totals: priced,
     // Through the list's own kernel (devMcpChangeOrders.ts): the contract's sum and each change order where it stands.
-    change_orders: failed(changeOrders) ? changeOrders : bidChangeOrders(bid, changeOrders),
+    change_orders: failed(changeOrders) ? changeOrders : bidChangeOrders(bid, changeOrders, changeOrderBills),
     count_rows: countRows,
     pricing_assignments: assignments,
     versions,

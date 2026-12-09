@@ -107,6 +107,20 @@ describe('EstimateChangeOrderContract', () => {
     expect(screen.getByText('CO 2 · this one')).toBeTruthy()
   })
 
+  it('says the bid has no bid value yet when the bid keeps no price, and stays quiet when it has one (finding 1076)', async () => {
+    h.load.mockResolvedValue({ ...READ, bid: { ...READ.bid!, agreed_value: null, bid_value: null } })
+    renderWithProviders(<EstimateChangeOrderContract {...PROPS} />)
+    const line = await screen.findByTestId('co-contract-no-price')
+    expect(line.textContent).toContain('The bid has no bid value yet.')
+    expect(within(line).getByRole('link', { name: /Open the bid/ }).getAttribute('href')).toBe('/bids?tab=bid-board&bidId=bid-1')
+    expect(screen.getByTestId('co-list-sum').textContent).toContain('Now—')
+    cleanup()
+    h.load.mockResolvedValue(READ)
+    renderWithProviders(<EstimateChangeOrderContract {...PROPS} />)
+    await screen.findByTestId('co-contract-doors')
+    expect(screen.queryByTestId('co-contract-no-price')).toBeNull()
+  })
+
   it('reads the contract again when the change order’s own standing changes', async () => {
     const view = renderWithProviders(<EstimateChangeOrderContract {...PROPS} />)
     await screen.findByTestId('co-contract-doors')

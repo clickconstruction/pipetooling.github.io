@@ -11,8 +11,8 @@ size: M as a train of two (S · S)
 ver: —
 mockup: not required — the card on the Bill tab draws PR 8's row as Bids and the Development page do, and the second PR changes no screen
 group: ready
-status: written 2026-12-09 from what card #491's train left · PR 1 (v2.9584) and PR 2 (v2.9588) built the same day, neither walked on the live site yet · the Development page's read is left
-next: The walk on a ZZ Test job, steps 1 to 5 of *How to verify*. Then the Development page's read by the typed column (*What is left*), a small PR of its own.
+status: written 2026-12-09 from what card #491's train left · PR 1 (v2.9584) and PR 2 (v2.9588) built the same day, neither walked on the live site yet · the Development page's read built too (v2.9620), not walked yet
+next: The walk on a ZZ Test job, steps 1 to 6 of *How to verify*.
 blocker: Nothing.
 ---
 
@@ -37,7 +37,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 
 | # | What | Owes on prod |
 |---|---|---|
-| 1 | **Built, v2.9584.** **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill. What it decided is in `docs/recent-features/v2.9584.md` | a `dev-mcp` deploy, since the kernel is copied to the edge. The dev seat's answer does not change |
+| 1 | **Built, v2.9584.** **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill. What it decided is in `docs/recent-features/v2.9584.md` | a `dev-mcp` deploy, since the kernel is copied to the edge. The dev seat's answer did not change then, which the walk caught as finding 1080: the seat still said *Done* for a row the tab drew under *Needs you*. v2.9619 gives the seat the tab's read of the bills |
 | 2 | **Built, v2.9588.** **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows. The Development page is left (*What is left*) | a `dev-mcp` deploy |
 
 ### PR 1, Billed and Bill it on the job window
@@ -63,7 +63,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 
 ## What is left
 
-The Development page still reads a site's change orders three ways (`readSiteChangeOrders` in `fetchDevelopmentPage.ts`, `marker_job_id` in `siteChangeOrders.ts`). PR 2 left it: there the typed column would also name a job for a row that only names its bid, and the site's kernel places a row by the job it names, so the move needs its own look at where each row lands. It is a client PR that owes nothing on prod.
+Nothing to build. The Development page's read moved to the typed column in v2.9620, a client PR that owed nothing on prod: `readSiteChangeOrders` in `fetchDevelopmentPage.ts` reads two ways, and `siteChangeOrders.ts` places a row by the job window's rule. PR 2 had left it because the typed column names a job for a row that only names its bid, and the site's kernel places a row by the job it names. Where each row lands, before and now, is the table in `docs/recent-features/v2.9620.md`. On prod that day no row landed differently.
 
 ## How to verify
 
@@ -72,6 +72,7 @@ The Development page still reads a site's change orders three ways (`readSiteCha
 3. Press **Bill it**. The change order's lines are ticked on the tab and nothing else opens. This is a look only until a bill is saved.
 4. Save a bill on a ZZ Test job. The row reads *Billed* under Done, and its button reaches the bill.
 5. For PR 2, open a ZZ Test job with change orders written three ways (on the bid, on the job, by the field's write-up). The card lists the same rows as before the PR. Then ask the dev seat `get_job` for that job: `change_orders` lists the same rows.
+6. For the Development page, open a site that holds a ZZ Test job with change orders written those three ways. The look *Change orders* lists the same rows as before v2.9620, each led by the same job.
 
 ## What this card does not cover
 

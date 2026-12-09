@@ -2231,7 +2231,7 @@ The gate is the Scoreboard's: a dev, the owner, anyone with payroll access (`can
   Until the first judged bid is awarded the card reads the **ramp**, *N of M* priced bids that can be judged.
 - **Can’t be scored** (`scoreReadiness.ts`;
   `bidScoreReadiness` is the tab's own hold, `estimateHoldWords`): a bid with a priced margin is held when hours sit on fewer than nine labor rows in ten (a sub's row aside), or when priced revenue sits on a row with no cost.
-  Said, never enforced: the line `BidScoreHoldLine.tsx` under the Workbench's priced-margin line (with **Open Labor** while the bid is on the desk), at the top of **Share with a teammate** and under the Cover Letter's **Mark sent today**, and the chip `BidScoreHoldChip.tsx` beside the GC on the Bid Board, for every priced bid that is not lost.
+  Said, never enforced: the line `BidScoreHoldLine.tsx` under the Workbench's priced-margin line (with the press `scoreHoldDoor` names while the bid is on the desk, **Open Labor** for hours and **Open Takeoffs** for a takeoff cost), at the top of **Share with a teammate** and under the Cover Letter's **Mark sent today**, and the chip `BidScoreHoldChip.tsx` beside the GC on the Bid Board, for every priced bid that is not lost.
   A sent bid whose stamp carries the labor count is judged by that count (*Labor not estimated when it went out: 1 of 10 rows had hours.*);
   a bid still on the desk, and a stamp older than v2.7370, by the Labor tab as it stands.
 - **Read on the server**: the edge function `team-scores` makes the reads as the service role and answers hours and dollars by job, never a wage (`EDGE_FUNCTIONS.md` → team-scores;
@@ -4149,6 +4149,7 @@ Since v2.9549 (punch list #491, PR 5) the **Development page** lists a site's ch
 The rows of every contract on the site sit under **Needs you**, **Waiting on the customer** and **Done**, each row leading with its job, and the sum reads **Signed on this site**, **Signed, not on the job yet** in amber and **Waiting on the customer**.
 A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
 The site's kernel is `siteChangeOrders.ts` under `src/lib/developments/`, which hands each contract to `contractChangeOrders`, and the rows come from `readSiteChangeOrders` in `fetchDevelopmentPage.ts`.
+Since v2.9620 that read is two, by the site's bids and by `estimates.contract_job_id` in the site's jobs, and the site places a row by the job's rule: a row that names a job is that job's alone, and a row that names none follows its bid (`siteChangeOrderJobId`).
 A change order's amount shows there to whoever reads the site's costs (`canSeeSiteCosts`), and the Development window draws the same list with no press on a row.
 Since v2.9579 a row on a job says there where its money stands (`readSiteChangeOrderBilling`), one with a line on no bill sits under **Needs you** with **Bill it**, and the amber line reads **Signed, not billed yet** while a row says so.
 Since v2.9556 (punch list #491, PR 6) the **GC desk's change orders** on a job join that list as a group named **From the GC desk**, in the Development page's Change orders look and window.
