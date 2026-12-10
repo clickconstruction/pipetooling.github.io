@@ -58,6 +58,8 @@ export type NeedsYouSource =
   | 'stagesDone'
   // What customers owe us before a stage starts (punch list #382, PR 6), the office's.
   | 'startAnswersOwed'
+  // A load whose day passed, or one due today that holds work about to start (punch list #502), the office's.
+  | 'loadsToCall'
   // The card charges waiting on a receipt the text cannot get (punch list #299, the step after PR 2), the office's.
   | 'receiptChases'
   | 'lineBudgetsReview'
@@ -137,6 +139,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'baselineGaps',
   'stagesDone',
   'startAnswersOwed',
+  'loadsToCall',
   'receiptChases',
   'lineBudgetsReview',
   'materialsOnSite',
@@ -227,6 +230,7 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'inKindCredits':
     case 'baselineGaps':
     case 'stagesDone':
+    case 'loadsToCall':
     case 'jobPaperProposals':
     case 'startAnswersOwed':
     case 'receiptChases':

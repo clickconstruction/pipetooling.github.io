@@ -276,6 +276,21 @@ describe('buildNeedsYouItems', () => {
     expect(buildNeedsYouItems(inputs({ inKindCreditsEnabled: true, inKindCredits: null }))).toEqual([])
   })
 
+  it('a load that needs a call (punch list #502, decision 10): one Deliveries line, red when it holds work, gated by the flag', () => {
+    const row = (title: string, holdsNextWork = false) => ({ title, status: 'due Dec 5, not in', holdsNextWork })
+    const one = buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: { rows: [row('ZZ Test water heaters')], holding: 0 } }))
+    expect(one.map((i) => i.key)).toEqual(['loads-to-call'])
+    expect(one[0]).toMatchObject({ severity: 'amber', kicker: 'Deliveries', title: 'A load needs a call', actionLabel: 'Open Deliveries' })
+    expect(one[0]!.detail).toBe('ZZ Test water heaters, due Dec 5, not in. Open Deliveries to call who brings it.')
+    const two = buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: { rows: [row('ZZ Test cast iron', true), row('ZZ Test water heaters')], holding: 1 } }))
+    expect(two[0]).toMatchObject({ severity: 'red', title: '2 loads need a call' })
+    expect(two[0]!.detail).toBe('ZZ Test cast iron, due Dec 5, not in. 1 more. One holds work that starts by the next working day. Open Deliveries to call who brings it.')
+    expect(NEEDS_YOU_RANK['loads-to-call']).toBe(40)
+    expect(buildNeedsYouItems(inputs({ loadsToCallEnabled: false, loadsToCall: { rows: [row('ZZ Test water heaters')], holding: 0 } }))).toEqual([])
+    expect(buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: { rows: [], holding: 0 } }))).toEqual([])
+    expect(buildNeedsYouItems(inputs({ loadsToCallEnabled: true, loadsToCall: null }))).toEqual([])
+  })
+
   it('a stage at 100% that is not billed (punch list #397, PR 7): one amber billing line, gated by the flag', () => {
     const row = (name: string, priceUsd: number, jobLabel = '#900 ZZ Test Oak') => ({ fixtureId: name, jobId: 'j1', jobLabel, name, priceUsd })
     const one = buildNeedsYouItems(inputs({ stagesDoneEnabled: true, stagesDone: { rows: [row('Rough In', 14_400)], usd: 14_400 } }))
