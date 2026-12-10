@@ -2,20 +2,43 @@
 name: "My numbers"
 number: 506
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the list, built 2026-12-10 (v2.9654) with seven readings · the person answered seven calls the same day · the Bid Board's reading is open with the person
 summary: >
   The site promises custom KPI dashboards. Today every person with a role sees the same sections, and nobody can
   put the three numbers they watch at the top. This card adds My numbers under Needs you: up to six tiles
   from a fixed list of readings the app already works out, each saying which way it moved and opening its own
   page, with three suggested for the person's role.
-next: PR 1, the list of numbers as a kernel.
+next: PR 2, the section under Needs you, reading each of the list's seven numbers as its page does.
 size: M as a train of four (S · M · S · S)
-blocker: Nothing. PR 2 owes one small migration push for a person's picks, unless the Dashboard's own picks can hold them.
+blocker: Nothing. The Dashboard's own picks hold a person's picks, so no PR here owes a push. It does not wait on card #493.
 ---
 
 # My numbers
 
 Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
+
+## Left to do
+
+Read against main on 2026-12-10, hand-off run 32.
+
+- **Built.** PR 1, the list (`src/lib/dashboard/myNumbers.ts`, v2.9654), with seven readings.
+- **Next.** PR 2, the section under Needs you, which reads each number as its page does. PR 3, Change. PR 4, the short Dashboard and a guide.
+- **No migration.** A person's picks are rows of `user_dashboard_buttons` under `my_number:<key>`. The tiles draw in the list's order.
+- **It does not wait on card #493.** Only the tile *A customer waited* does.
+
+**The seven calls of 2026-12-10.** The code said seven things the card did not. Each went to the person with a pick, and the person answered the same day: *Yes to all seven on 506*.
+
+1. **Where a person's picks are kept.** The Dashboard's own picks table, so no push.
+2. **A pile cannot say which way it moved.** The app keeps no earlier value for *Ready to bill* or *Jobs working*. A pile draws its size and one grey fact, in neither colour.
+3. ***Hours waiting* is off the list.** It is a count that needs a press, and it is the Needs you line `hours-approvals` already.
+4. ***Thin margins* is off the first list.** It lives on Job Summary and needs that page's whole read. Its target is kept per device.
+5. ***Milestones made* and *Done as planned* are summed over the projects on GC projects,** this quarter against last, and open `/gc`. Each is worked out per project today.
+6. **A superintendent's three wait on card #495.** A superintendent cannot open Building, and a number a seat may not open is never listed. Until then a superintendent sees no section. Verify with the owner's seat and an office seat.
+7. **The first list.** *Ready to bill*, *Jobs working*, *Answered within the hour*, *Crew in use*, *Field contribution*, *Milestones made*, *Done as planned*, and one reading off the Bid Board. The owner starts on Ready to bill, Field contribution and Crew in use. The office starts on Ready to bill, Answered within the hour and Jobs working.
+
+**Open with the person.** The Bid Board's reading. The call said *Bids won*. The Bid Board counts a bid in the week it was sent, so won dollars always read down, and *Bids sent* is the fair reading. Neither is on the list until the person says which. The estimator's third suggested tile waits on the same word.
+
+**Two facts for whoever builds PR 2.** There is no Billing tab: *Ready to bill* opens the Pipeline's Ready to Bill section. Four screens work out a ready-to-bill figure and they differ, so the tile reads the Pipeline's header figure, the one its page shows.
 
 ## The ask
 
