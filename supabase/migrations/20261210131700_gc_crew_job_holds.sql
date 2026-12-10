@@ -13,6 +13,11 @@ SET lock_timeout = '3s';
 -- job's activity without its money: `can_read_job_activity(job, false)`, which lets in the job's master, its team,
 -- the office and a primary among the job's people.
 --
+-- The function is SECURITY DEFINER, so no restrictive row policy runs inside it. It says the two seals itself, as
+-- `gc_bench_holds` does: an archived caller reads no row (`caller_is_archived()`; the job rule's master and team legs
+-- read no `archived_at`), and a digital twin reads no row (`is_digital_twin()`; a twin is an estimator, and the job
+-- rule's office leg would open every job to it). A training account may read it: it writes nothing.
+--
 -- It creates no table, so the four fences have nothing to add. It is additive and can run again as written.
 
 CREATE OR REPLACE FUNCTION public.gc_crew_job_holds(p_job_ids uuid[])
@@ -30,7 +35,10 @@ AS $fn$
   JOIN public.gc_scope_items s ON s.package_id = k.id
   JOIN public.gc_change_order_holds h ON h.scope_item_id = s.id
   JOIN public.gc_change_orders co ON co.id = h.change_order_id
-  WHERE k.job_ledger_id = ANY (COALESCE(p_job_ids, ARRAY[]::uuid[]))
+  WHERE (SELECT auth.uid()) IS NOT NULL
+    AND NOT public.is_digital_twin()
+    AND NOT public.caller_is_archived()
+    AND k.job_ledger_id = ANY (COALESCE(p_job_ids, ARRAY[]::uuid[]))
     AND co.status::text IN ('draft', 'sent')
     AND NOT EXISTS (SELECT 1 FROM public.gc_change_order_hold_lifts l WHERE l.change_order_id = co.id)
     AND public.can_read_job_activity(k.job_ledger_id, false)
@@ -41,4 +49,4 @@ REVOKE ALL ON FUNCTION public.gc_crew_job_holds(uuid[]) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.gc_crew_job_holds(uuid[]) FROM anon;
 GRANT EXECUTE ON FUNCTION public.gc_crew_job_holds(uuid[]) TO authenticated;
 
-COMMENT ON FUNCTION public.gc_crew_job_holds(uuid[]) IS 'Punch list #507, PR 3b (v2.9678): for each job asked about that the caller may read (can_read_job_activity(job, false)), the unsigned change orders that hold a scope line of the GC trade linked to that job and that the office has not let start: status (draft or sent) and description only. No price, cost, number, day or name.';
+COMMENT ON FUNCTION public.gc_crew_job_holds(uuid[]) IS 'Punch list #507, PR 3b (v2.9678): for each job asked about that the caller may read (can_read_job_activity(job, false)), the unsigned change orders that hold a scope line of the GC trade linked to that job and that the office has not let start: status (draft or sent) and description only. No price, cost, number, day or name. A digital twin and an archived caller read no row.';

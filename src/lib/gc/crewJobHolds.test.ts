@@ -1,6 +1,7 @@
 /**
  * Punch list #507, PR 3b: what an unsigned change order holds on our own crew's job, as the Job Mode card says it.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { onThisJobNowParts } from '../jobChanges/changeReceiptLines'
 import { CREW_HOLDS_STALE_MS, crewHoldPart, crewHoldsAreStale, crewJobHoldsFromRows } from './crewJobHolds'
@@ -53,5 +54,16 @@ describe('the work on hold on our own crew’s job (punch list #507, PR 3b)', ()
     expect(crewHoldsAreStale(null, 1000)).toBe(true)
     expect(crewHoldsAreStale(1000, 1000 + CREW_HOLDS_STALE_MS - 1)).toBe(false)
     expect(crewHoldsAreStale(1000, 1000 + CREW_HOLDS_STALE_MS)).toBe(true)
+  })
+
+  it('is answered by a function that says its own seals, since no row policy runs inside it', () => {
+    const sql = readFileSync('supabase/migrations/20261210131700_gc_crew_job_holds.sql', 'utf8')
+    const body = sql.slice(sql.indexOf('AS $fn$'), sql.indexOf('$fn$;'))
+    expect(sql.startsWith("SET lock_timeout = '3s';")).toBe(true)
+    expect(sql).toContain('SECURITY DEFINER')
+    for (const seal of ['(SELECT auth.uid()) IS NOT NULL', 'NOT public.is_digital_twin()', 'NOT public.caller_is_archived()', 'public.can_read_job_activity(k.job_ledger_id, false)']) expect(body).toContain(seal)
+    // Whose move it is and the added work, and no other column of the change order.
+    expect(body.match(/co\.[a-z_]+/g)?.filter((c, at, all) => all.indexOf(c) === at).sort()).toEqual(['co.description', 'co.id', 'co.number', 'co.status'])
+    expect(sql).toContain('RETURNS TABLE (job_id uuid, status text, description text)')
   })
 })
