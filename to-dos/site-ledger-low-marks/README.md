@@ -2,13 +2,13 @@
 name: "The site's ledger says what is running low"
 number: 503
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), built 2026-12-09
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), and PR 2b, the same on the Tally's On site tab (v2.9641), built 2026-12-09
 summary: >
   The site promises automated inventory management. The app keeps a ledger of what is in every cage and box on
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: PR 2b, a Running low section above the boxes on the Tally's On site tab.
+next: PR 3, Ask for N more over Ask for more, and Tell the office for a seat that cannot file.
 size: M as a train of three (S · M · S)
 blocker: Nothing. The office's own mark (v2.9647) owes prod one push of two files: one column and one read-only function.
 ---
@@ -131,7 +131,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **The kernel** (S). Pace, days left, the order count, and the too-little-use case, with unit tests. Owes nothing on prod. **Built 2026-12-09, v2.9637** (`src/lib/materials/runningLow.ts`).
-2. **Running low** (M). The section, the tile, and the Settings number. **PR 2a built 2026-12-09, v2.9640**: the site's materials screen. PR 2b is the Tally's On site tab.
+2. **Running low** (M). The section, the tile, and the Settings number. **PR 2a built 2026-12-09, v2.9640**: the site's materials screen. **PR 2b built 2026-12-09, v2.9641**: the Tally's On site tab.
 3. **The ask** (S). **Ask for N more** over Ask for more, and **Tell the office** for a seat that cannot file. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
