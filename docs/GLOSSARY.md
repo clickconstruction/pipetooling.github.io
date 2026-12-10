@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -5638,8 +5638,10 @@ A **load** is one delivery on its way to a job, read from what the app already k
 **Needs a call** is the first section: a load whose day has passed and is not in, or one due today that holds work starting by the next working day.
 Then come **Today**, each day ahead, and **No day yet**.
 **Call the rep** on a late load's row dials the supply house's rep: the job's account rep at the house the load names, else the house's default contact, and the row says *No rep is on file* where neither has a phone.
+Since v2.9651 a delivery wait that names no supplier says *This delivery names no supplier.* with **Open GC projects**, and a load off the order log whose job the reader may not open is named by its bid's number and name.
 **Set the day** is the load's day as a value changed in place, and it writes the wait's expected day or the order log's expected day.
 A load that came stays under Today for the day it came.
+What an arrival keeps has its table and its press since v2.9650 (`delivery_arrivals`, `delivery_arrive`), which no screen calls yet (`ACCESS_CONTROL.md`).
 Guide *see every delivery by day*.
 
 ### Supply house bill lines — every line on a bill as a row, counted only when it adds up (punch list #298, v2.6817 · v2.6819 · v2.6882 · v2.6897)
@@ -6433,6 +6435,7 @@ it stays a line of the thread tagged *Change*, and the Job Mode card reads *On t
 Since v2.9618 the office and the estimators read who was told and who has seen it under a signed change order's row on the job window's Bill tab (`ChangeToldLine`, `useJobChangeTold`), with **Call** beside each name that has not.
 The people told are the job's team and whoever is on its schedule this week (`onTheJob` in `lib/jobChanges/`), less the person who made the change.
 A change is told when the customer signs a change order whose bid has exactly one job (v2.9617), when the office puts a signed change order on a job (v2.9622), and since v2.9625 when the GC desk records an owner's change order as signed or an RFI's answer (`EDGE_FUNCTIONS.md` → *notify-job-change*).
+Since v2.9629 a saved move on Schedule or Dispatch that changes whose day it is, from today through seven days out, tells the person who lost the day and the person who gained it (the kind `day_moved`), and the mover reads *Told 1 person their day moved.*
 Since v2.9638 those two GC desk changes tell the project's superintendents, its project manager and the person who asked the RFI, who read the change on the Dashboard under **Changed on your projects** until they press **I saw it** (`DashboardProjectChanges`).
 A person who set no **Push me** hours is pushed of a change only between 6 AM and 8 PM (`lib/jobChanges/quietHours.ts`), and a change held at night is named under the Dashboard's **While you were off** in the morning.
 A trade company's side has its table and its kernel since v2.9628 (`gc_company_change_receipts`, `lib/gc/changesToTell.ts`), which the trade's portal reads since v2.9635 and the GC desk since v2.9636.
@@ -8387,6 +8390,7 @@ Since v2.9640 (punch list #503) the site's screen says what is **running low**: 
 Since v2.9641 the Tally's On site tab lists the same running low parts of one job above its boxes (`TallyRunningLow.tsx`), with no tile.
 Since v2.9645 a low part's row on the Tally ends in one press (`runningLowAsk.ts`): **Ask for 6 more** for the office and a primary, which opens the part's own ask on the count that covers two more weeks, and **Tell the office** for every other seat, which writes one plain line on the job's thread with no push.
 Since v2.9646 the Job Mode card's **On this job now** line says *1 part running low* for the job it names (`runningLowDoor.ts`, `useJobRunningLowCount`), the same count as the Tally's list, read without loading the job's ledger.
+Since v2.9647 the office may set its own mark on a part, **Low on site at** in the part's window (`material_parts.low_mark`, `lowMark.ts`), a count at or under which the part is low whatever its pace, and no Running low list reads the mark yet.
 Since v2.9181 (findings 800 and 801) Worth and Ledger value say *Reading…* while the boxes are still being read, never *No price yet* or *Not set* (`worthWords`' `reading`, `ledgerValueReading`), **Undo** stands on a line of its own, and the day in *Set by …* carries its year.
 
 ### Documents page tabs (v2.9037)

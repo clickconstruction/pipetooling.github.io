@@ -2,7 +2,7 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651)
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244)
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
@@ -10,7 +10,7 @@ summary: >
   first, and a press on the phone that says all of it is here or some is missing.
 next: PR 3b, the arrival sheet. Arriving today on the Job Mode card, All of it is here or Some is missing, and the hour on the Deliveries tab.
 size: M as a train of four (S · M · M · S)
-blocker: PR 3b waits on the types PR after PR 3a's push, and on the It's here press, settled first with card 494's lane. It follows card 494's receipt.
+blocker: The types after PR 3a's push are on main (#11244, 2026-12-10). PR 3b waits on the It's here press, settled first with card 494's lane. It follows card 494's receipt.
 ---
 
 # A delivery has a day, an arrival and a place

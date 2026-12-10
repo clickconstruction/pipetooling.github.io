@@ -9,7 +9,7 @@ covers:
   - src/components/SupplyHousesTab.tsx
 mapped_at: 9c26f3f3e7
 audience: Developers, AI Agents
-last_updated: 2026-12-07
+last_updated: 2026-12-10
 ---
 
 ## Overview
@@ -195,8 +195,8 @@ Page-level modals: `PartFormModal` (extracted; opened from Parts Book, Assembly 
 
 - **Parent JSX:** `<MaterialsDeliveriesTab />` (1524, under the strip), mounted while it is the tab and the role may open it: the office roles and an estimator (`materialsTabsFor`). It takes no prop from the page.
 - **What it is:** punch list #502's PR 2. Every job's loads by the day each is due, the late one first, under **Track** after **On site**.
-- **Inside the tab:** all state. Kernels [`deliveriesByDay.ts`](../src/lib/materials/deliveriesByDay.ts) (the sections and the words) and [`deliveryLoads.ts`](../src/lib/materials/deliveryLoads.ts) (the rows as loads), both tested; reads and the one write in [`deliveryLoadsIo.ts`](../src/lib/materials/deliveryLoadsIo.ts) (paged, chunked, in `withSupabaseRetry`), a failed read on `OfflineRetryPanel`.
-- **External coupling:** none. A load with no rep links to `?tab=supply-houses`. The service-type row is hidden on this tab.
+- **Inside the tab:** all state. Kernels [`deliveriesByDay.ts`](../src/lib/materials/deliveriesByDay.ts) (the sections and the words) and [`deliveryLoads.ts`](../src/lib/materials/deliveryLoads.ts) (the rows as loads), both tested; reads and the one write in [`deliveryLoadsIo.ts`](../src/lib/materials/deliveryLoadsIo.ts) (paged, chunked, in `withSupabaseRetry`; since v2.9651 it reads `bids` for an order whose job did not come back, worded by `orderBidWords`), a failed read on `OfflineRetryPanel`.
+- **External coupling:** none. A load with no rep links to `?tab=supply-houses`, and since v2.9651 a delivery wait that names no supplier (`namesNoSupplier`, `repPress`'s door `schedule`) links to `/gc`. The service-type row is hidden on this tab.
 
 ### `what-we-buy` — What we buy (born extracted, v2.7114)
 
