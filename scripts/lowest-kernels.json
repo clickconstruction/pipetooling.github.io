@@ -182,6 +182,7 @@
     "../supabase/functions/_shared/gcPortal.ts",
     "../supabase/functions/_shared/gcPortalPage.ts",
     "../supabase/functions/_shared/gcPortalThread.ts",
+    "../supabase/functions/_shared/gcPortalWaits.ts",
     "../supabase/functions/_shared/gcScheduleRead.ts",
     "../supabase/functions/_shared/gcStages.ts",
     "../supabase/functions/_shared/gcStatementByProperty.ts",
