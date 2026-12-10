@@ -50,7 +50,7 @@ The call list on the schedule names the customer for a sent one. A draft is ours
 
 The people at the work read the hold too. A trade partner reads it on the look-ahead of its page. Our own crew reads it on the Job Mode card.
 
-Both read words like *Waits on the customer's signature: Two added hose bibs. Do not start the added work.* The words name the added work only. The words show no price.
+The trade and the crew read words like *Waits on the customer's signature: Two added hose bibs. Do not start the added work.* The words name the added work only. The words show no price.
 
 The customer reads it on their own page, beside the change order to sign. The page says *Work waits on your signature.* The page adds the planned day when the work has one.
 
