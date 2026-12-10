@@ -30,8 +30,9 @@ import { GcChangeOrdersWindow, type FromMessageLink } from '../components/gc/GcC
 import { fromMessageLine } from '../lib/changeOrders/fromMessage'
 import { loadSourceMessages, priceChangeOrder } from '../lib/changeOrders/fromMessageIo'
 import { GcScheduleWindow } from '../components/gc/GcScheduleWindow'
-import { NO_CHANGE_ORDER_HOLDS, withChangeOrderHolds, type ChangeOrderHoldTables } from '../lib/gc/changeOrderHolds'
-import { loadGcChangeOrderHoldsSoft, setChangeOrderHolds } from '../lib/gc/changeOrderHoldsIo'
+import { LET_IT_START_WORDS, NO_CHANGE_ORDER_HOLDS, changeOrderReminderStart, remindCustomerConfirm, withChangeOrderHolds, type ChangeOrderHoldTables } from '../lib/gc/changeOrderHolds'
+import { letChangeOrderStart, loadGcChangeOrderHoldsSoft, setChangeOrderHolds } from '../lib/gc/changeOrderHoldsIo'
+import { useConfirmDialog, usePromptDialog } from '../contexts/ConfirmDialogContext'
 import { withChangeOrders, withChangeRequests, type ChangeOrderRow, type ChangeRequestRow } from '../lib/gc/changeOrderRows'
 import type { CompanyChangeReceipt } from '../lib/gc/changesToTell'
 import { GcDailyLogWindow } from '../components/gc/GcDailyLog'
@@ -98,6 +99,7 @@ import {
   certifyAskMail,
   changeOrderMail,
   changeOrderMailFacts,
+  changeOrderReminderMail,
   contractMail,
   contractMailFacts,
   gcCustomerEmailRefusal,
@@ -340,6 +342,8 @@ export default function GcProjects() {
   const tourFurthest = useRef(0)
   const { showToast } = useToastContext()
   const [params, setParams] = useSearchParams()
+  const confirmDialog = useConfirmDialog()
+  const promptDialog = usePromptDialog()
   const [wordProjectId, setWordWindow] = useState<string | null>(null)
   // The call script's new tab (v2.5556): `?script=1` is read once on mount, before any write to the URL drops it.
   const [scriptAtStart] = useState(() => params.get('script') === '1')
@@ -2878,6 +2882,31 @@ export default function GcProjects() {
           writes={{
             onPrice: (id, cost, price) => changeWrite(id, priceChangeOrder(id, cost, price), 'The change order was not priced.'),
             onSetHolds: (id, lineIds) => changeWrite(id, setChangeOrderHolds(id, lineIds), 'The work it holds was not kept.'),
+            onLetStart: (id) => {
+              // Let it start (punch list #507, PR 2): the page asks why, and the function keeps the reason and the name once.
+              void promptDialog({ title: LET_IT_START_WORDS.press, message: `${LET_IT_START_WORDS.ask} ${LET_IT_START_WORDS.hint}`, confirmLabel: LET_IT_START_WORDS.keep, required: true }).then((reason) => {
+                if (reason !== null) changeWrite(id, letChangeOrderStart(id, reason), LET_IT_START_WORDS.failed)
+              })
+            },
+            onRemind: (id) => {
+              // Remind the customer (punch list #507, PR 2): the change order goes again as its own kind, with reminder
+              // words and the day the held work is planned for. Its sent copy is the record the row reads.
+              const co = projectChangeOrders(changesProject).find((c) => c.id === id)
+              if (!co) return
+              void confirmDialog(remindCustomerConfirm(co)).then((yes) => {
+                if (!yes) return
+                const held = changesSchedule && changesSchedule.id === changesProject.id && changesSchedule.schedule ? { ...changesProject, schedule: changesSchedule.schedule } : changesProject
+                const mail = changeOrderReminderMail(changeOrderMailFacts(boardWithChanges, changesProject, co), co.sentOn ?? null, changeOrderReminderStart(boardWithChanges, held, co))
+                changeWriteSaying(
+                  id,
+                  async () => {
+                    const a = await sendGcCustomerEmail({ projectId: changesProject.id, kind: 'change_order', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
+                    return a.ok ? null : `The reminder did not go. ${gcCustomerEmailRefusal(a.key)}`
+                  },
+                  'The reminder did not go.',
+                )
+              })
+            },
             onDraft: (draft) => changeWrite('new', draftChangeOrder(changesProject.id, draft), 'The change order was not drafted.'),
             onSend: (id, email) => {
               // The tick (off to start) also emails it to the customer to sign by reply (O4b-2). The change orders are

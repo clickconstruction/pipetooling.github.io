@@ -2,15 +2,15 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: PR 1a merges, then its one push, then a types PR. PR 1b merges only after that push, and four edge functions then owe a redeploy. Then PR 2, the row.
+next: The walker's looks at PR 1b and PR 2 on a ZZ Test GC project. Then the Needs you card for a hold within three days, and PR 3, the crew's words.
 size: M as a train of three (M · S · S)
-blocker: None from card 491, whose train of nine is on main. PR 1a owes one migration push and a types PR, and PR 1b waits on the push.
+blocker: None. PR 1a's migration is on prod, PR 1b's four functions are deployed, and PR 2 owes nothing.
 ---
 
 # A change order holds its work
@@ -129,7 +129,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, built 2026-12-10 as v2.9660: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it. It merges only after 1a's push.
-2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason.
+2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason. Built 2026-12-10 as v2.9672, client only. The Needs you card for a hold within three days is left for a small PR of its own.
 3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.

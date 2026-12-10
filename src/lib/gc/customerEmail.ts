@@ -177,6 +177,28 @@ export function changeOrderMail(f: ChangeOrderMailFacts): { subject: string; lin
 }
 
 /**
+ * Our reminder of a change order that still waits on the customer's signature (punch list #507, PR 2). It goes as the
+ * kind `change_order` again, so `gc-customer-email` frames and files it as it did the first. `sentOn` is the day it
+ * first went, and `startsOn` the day the work it holds is planned to start, or null when it holds none on the schedule.
+ */
+export function changeOrderReminderMail(f: ChangeOrderMailFacts, sentOn: string | null, startsOn: string | null): { subject: string; lines: string[] } {
+  const credit = f.price < 0
+  const what = f.description.trim().replace(/[.\s]+$/, '')
+  return {
+    subject: `Reminder: change order ${f.number} for ${f.job} waits on your signature`,
+    lines: [
+      helloLine(f.greeting),
+      `Change order ${f.number} for ${f.job} still waits on your signature: ${what}.`,
+      ...(sentOn ? [`We sent it on ${shortDate(sentOn)}.`] : []),
+      f.timeOnly ? 'It does not change your price.' : `It ${credit ? 'takes' : 'adds'} ${money(Math.abs(f.price))} ${credit ? 'off' : 'to'} your price.`,
+      ...(f.days > 0 ? [`It adds ${daysWords(f.days)} to the job.`] : []),
+      ...(startsOn ? [`This work waits on your signature. It is planned for ${weekdayDate(startsOn)}.`] : []),
+      'Reply to sign it, or with any questions.',
+    ],
+  }
+}
+
+/**
  * What an interest bill's email says (O6b-2): the job, what it comes to, the rate, and since v2.6158 (punch list #217,
  * outside-5) the late bills as rows, so the sum is one a stranger can check row by row.
  */
@@ -279,6 +301,18 @@ export interface BillEmailed {
 /** "Emailed to A and B on Oct 8.": each name once, on the first day. Null when none went. */
 export function emailedTo(sent: { to: string; on: string }[], lead = 'Emailed to'): string | null {
   return sent.length === 0 ? null : `${lead} ${[...new Set(sent.map((e) => e.to))].join(' and ')} on ${shortDate(sent[0]!.on)}.`
+}
+
+/**
+ * The reminders of a change order (punch list #507, PR 2): every email about it after the first is one, since the
+ * first is the change order itself. "Reminded on Dec 10.", or with a count once there are two: "Reminded 2 times, last
+ * on Dec 12." Null: none went.
+ */
+export function remindedWords(sent: { on: string }[]): string | null {
+  const reminders = sent.slice(1)
+  const last = reminders[reminders.length - 1]
+  if (!last) return null
+  return reminders.length === 1 ? `Reminded on ${shortDate(last.on)}.` : `Reminded ${reminders.length} times, last on ${shortDate(last.on)}.`
 }
 
 /** A sent bill's lines, oldest first: "Emailed to A and B on Oct 8.", then "The certified bill was emailed to A on Oct 12." */

@@ -68,3 +68,13 @@ export async function setChangeOrderHolds(changeOrderId: string, lineIds: readon
   const result = await db.rpc('gc_set_change_order_holds', { p_change_order_id: changeOrderId, p_lines: holdsPayload(lineIds) })
   checkSupabaseError(result, 'keep the work the change order holds')
 }
+
+/**
+ * **Let it start** (punch list #507, PR 2): the work a draft or a sent change order holds may start before the customer
+ * signs, with the reason. The money team's. The function keeps the reason and the caller's name once, and refuses a
+ * second press in words.
+ */
+export async function letChangeOrderStart(changeOrderId: string, reason: string): Promise<void> {
+  const result = await db.rpc('gc_let_change_order_start', { p_change_order_id: changeOrderId, p_reason: reason.trim() })
+  checkSupabaseError(result, 'let the work start')
+}

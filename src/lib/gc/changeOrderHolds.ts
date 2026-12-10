@@ -10,7 +10,8 @@
  *     start. Signed and declined hold nothing, so signing lifts the hold with no write. The rows stay as the record.
  *   - `changeOrderHoldWords`: the words say whose move it is, ours on a draft and the customer's once sent. Never a
  *     dollar figure: a trade and a crew read these words.
- *   - `changeOrderHoldLate`: no hold is late yet. The count of days until it stops a crew is the card's PR 2.
+ *   - `changeOrderHoldLate`: a hold is late once it is three days or fewer from stopping a crew (the card's PR 2,
+ *     `changeOrderHoldDaysLeft`). The day it stops a crew is the day its soonest held line is planned to start.
  *
  * The chart draws one hold a bar (`schedule/chartHolds.ts`), and there a change order fills only a line nothing else
  * holds. The call list reads `changeOrderHoldRows` itself, so the customer is asked for their signature whichever hold
@@ -18,7 +19,9 @@
  */
 import { countedLabel } from '../batchWords'
 import { val } from '../valuesInPlace'
+import { daysWords } from './ownerBilling'
 import type { GanttHold } from './schedule/gantt'
+import { daysBetween } from './schedule/network'
 import { activityName, scheduleRows } from './schedule/schedule'
 import type { ChangeOrder, GcProject, GcState } from './types'
 import { shortDate, weekdayDate } from './words'
@@ -112,9 +115,93 @@ export function changeOrderHoldWords(co: Pick<ChangeOrder, 'number' | 'status'>)
   return `change order ${co.number}, ${changeOrderHoldMove(co) === 'customer' ? "not signed yet, the customer's move" : 'not sent yet, our move'}`
 }
 
-/** Whether the hold is late. Not yet: the days until it stops a crew are counted in the card's PR 2. */
-export function changeOrderHoldLate(_state: GcState, _project: GcProject, _co: ChangeOrder): boolean {
-  return false
+/** A hold this many days or fewer from stopping a crew is late (the card's decision 7, the owner's pick of 2026-12-08). */
+export const CHANGE_ORDER_HOLD_LATE_DAYS = 3
+
+/**
+ * The days from today until the hold stops a crew: the day the soonest held line still to do is planned to start
+ * (punch list #507, PR 2). Zero: it starts today. Below zero: the start has passed, so the crew is stopped now. Null: it
+ * holds no work now, or none of its lines still to do is on the schedule, so no day can be counted.
+ */
+export function changeOrderHoldDaysLeft(state: GcState, project: GcProject, co: ChangeOrder): number | null {
+  const soonest = soonestHeldStart(state, project, co)
+  return soonest ? daysBetween(state.today, soonest) : null
+}
+
+/** The day the soonest held line still to do is planned to start. Null: it holds no work now, or none is on the schedule. */
+function soonestHeldStart(state: GcState, project: GcProject, co: ChangeOrder): string | null {
+  if (!changeOrderHoldsWork(co)) return null
+  const held = new Set(co.holds ?? [])
+  return (
+    scheduleRows(state, project)
+      .filter((r) => held.has(r.activity.lineId) && r.actual < 100)
+      .map((r) => r.activity.start)
+      .sort()[0] ?? null
+  )
+}
+
+/** Whether the hold is late: three days or fewer from stopping a crew, or stopping one now. */
+export function changeOrderHoldLate(state: GcState, project: GcProject, co: ChangeOrder): boolean {
+  const left = changeOrderHoldDaysLeft(state, project, co)
+  return left !== null && left <= CHANGE_ORDER_HOLD_LATE_DAYS
+}
+
+/** The kind of value the count's sentence marks (`valuesInPlace.ts`). */
+export type HoldCountValue = 'count'
+
+/** What a change order's row says of the days left, and whether it is late. */
+export interface ChangeOrderHoldCount {
+  /** "⟪count|3 days⟫ until it stops the crew.", "It stops the crew ⟪count|today⟫.", "It has stopped the crew for ⟪count|2 days⟫." */
+  words: string
+  late: boolean
+}
+
+/** The row's count (punch list #507, PR 2). Null: nothing to count (`changeOrderHoldDaysLeft`). */
+export function changeOrderHoldCount(state: GcState, project: GcProject, co: ChangeOrder): ChangeOrderHoldCount | null {
+  const left = changeOrderHoldDaysLeft(state, project, co)
+  if (left === null) return null
+  const late = left <= CHANGE_ORDER_HOLD_LATE_DAYS
+  if (left > 0) return { words: `${val('count', daysWords(left))} until it stops the crew.`, late }
+  if (left === 0) return { words: `It stops the crew ${val('count', 'today')}.`, late }
+  return { words: `It has stopped the crew for ${val('count', daysWords(-left))}.`, late }
+}
+
+// ---------- Let it start, and the reminder ----------
+
+/** The words of **Let it start** (punch list #507, PR 2). The reason and the name are kept by `gc_let_change_order_start`. */
+export const LET_IT_START_WORDS = {
+  press: 'Let it start',
+  ask: 'Why may this work start before the customer signs?',
+  hint: 'The reason and your name are kept with the change order. This cannot be taken back.',
+  keep: 'Let it start',
+  failed: 'The work was not let start.',
+} as const
+
+/** The press that emails the customer about a sent change order again (punch list #507, PR 2). */
+export const REMIND_CUSTOMER_PRESS = 'Remind the customer'
+
+/** What the page asks before the reminder goes, and its press. */
+export function remindCustomerConfirm(co: Pick<ChangeOrder, 'number'>): { message: string; confirmLabel: string } {
+  return { message: `Email the customer a reminder that change order ${co.number} still waits on their signature?`, confirmLabel: 'Send the reminder' }
+}
+
+/** Whether the row offers **Let it start**: it holds work now. A signed, a declined or a let start one has nothing to lift. */
+export function canLetChangeOrderStart(co: Held): boolean {
+  return changeOrderHoldsWork(co)
+}
+
+/** Whether the row offers **Remind the customer**: it is sent, so the move is theirs. A draft is ours to send. */
+export function canRemindOfChangeOrder(co: Pick<ChangeOrder, 'status'>): boolean {
+  return co.status === 'sent'
+}
+
+/**
+ * What the reminder adds to the change order's own email (`changeOrderReminderMail`, `customerEmail.ts`): the day the
+ * held work is planned to start, while the change order holds work that is on the schedule and not yet started.
+ */
+export function changeOrderReminderStart(state: GcState, project: GcProject, co: ChangeOrder): string | null {
+  const soonest = soonestHeldStart(state, project, co)
+  return soonest && daysBetween(state.today, soonest) >= 0 ? soonest : null
 }
 
 // ---------- What the chart reads ----------
