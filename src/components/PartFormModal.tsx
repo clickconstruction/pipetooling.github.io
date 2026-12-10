@@ -52,6 +52,11 @@ interface PartFormModalProps {
    */
   onSaveAndAddAnother?: (part: MaterialPart) => void | Promise<void>
   /**
+   * After a part is deleted: the caller reads its lists again and closes the window (finding 1089: a delete closed
+   * the window and read nothing, so the deleted part's row stayed in the Parts Book). Left out, the window closes.
+   */
+  onDeleted?: (part: MaterialPart) => void | Promise<void>
+  /**
    * Primary-button label in ADD mode (v2.1392) — pass when saving routes the
    * new part somewhere visible ("Save & add" on the Takeoffs pickers,
    * "Save & select" when it only pre-selects). Edit mode always shows "Save".
@@ -76,6 +81,7 @@ export function PartFormModal({
   onClose,
   onSave,
   onSaveAndAddAnother,
+  onDeleted,
   addModeSaveLabel,
   editingPart,
   initialName = '',
@@ -366,7 +372,8 @@ export function PartFormModal({
     } else {
       setDeleteConfirmOpen(false)
       setDeleteConfirmName('')
-      onClose()
+      if (onDeleted) await onDeleted(editingPart)
+      else onClose()
     }
   }
 

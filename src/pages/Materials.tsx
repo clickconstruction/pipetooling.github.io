@@ -744,6 +744,15 @@ export default function Materials() {
     }
   }
 
+  // A part deleted in the window: both lists are read again, as after a save, so its row leaves the book (finding 1089).
+  async function handlePartDeleted() {
+    await reloadPartsFirstPage()
+    if (loadAllMode) {
+      await loadAllParts()
+    }
+    setPartFormOpen(false)
+  }
+
   // "Save & add another": refresh the lists but keep the modal open for the next part.
   async function handlePartSavedAndAddAnother(_part: MaterialPart) {
     await reloadPartsFirstPage()
@@ -1604,6 +1613,7 @@ export default function Materials() {
         onClose={() => setPartFormOpen(false)}
         onSave={handlePartSaved}
         onSaveAndAddAnother={handlePartSavedAndAddAnother}
+        onDeleted={handlePartDeleted}
         editingPart={editingPart}
         initialName={partFormInitialName}
         selectedServiceTypeId={selectedServiceTypeId}
