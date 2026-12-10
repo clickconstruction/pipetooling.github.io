@@ -12,6 +12,7 @@ import {
   CALL_THE_REP,
   deliveriesByDay,
   deliveryRow,
+  loadDayWrite,
   loadFromWaitRow,
   loadNeededBy,
   loadsNeedingACall,
@@ -27,7 +28,7 @@ import {
 const TODAY = '2026-12-08'
 
 function load(over: Partial<DeliveryLoad> & { id: string }): DeliveryLoad {
-  return { source: 'wait', title: 'Cast iron, level 2', job: 'Cedar Hollow Lofts', jobId: 'job-cedar', from: 'Larkspur Supply', orderedOn: '2026-12-01', expectedOn: TODAY, shippedOn: null, arrival: null, holds: [], rep: null, ...over }
+  return { source: 'wait', title: 'Cast iron, level 2', job: 'Cedar Hollow Lofts', jobId: 'job-cedar', projectId: null, lineIds: [], from: 'Larkspur Supply', orderedOn: '2026-12-01', expectedOn: TODAY, shippedOn: null, arrival: null, holds: [], rep: null, ...over }
 }
 
 const plain = (s: string) => plainSentence(s)
@@ -291,7 +292,10 @@ describe('a delivery wait on a GC project\'s schedule as a load', () => {
 
   it('takes the delivery and leaves the decision and the utility', () => {
     const loads = rows.flatMap((r) => loadFromWaitRow(r, project) ?? [])
-    expect(loads.map((l) => [l.id.startsWith('wait:'), l.title, l.jobId, l.job])).toEqual([[true, 'Rooftop units', 'fairoaksd', project.name]])
+    expect(loads.map((l) => [l.id.startsWith('wait:'), l.title, l.projectId, l.job])).toEqual([[true, 'Rooftop units', 'fairoaksd', project.name]])
+    // The job is the ledger's, never the GC project: none until the project names its billing job (PR 2).
+    expect(loads.map((l) => [l.jobId, l.lineIds])).toEqual([[null, []]])
+    expect(rows.flatMap((r) => loadFromWaitRow(r, { ...project, billingJobId: 'job-fair-oaks' }) ?? []).map((l) => l.jobId)).toEqual(['job-fair-oaks'])
   })
 
   it('reads on the list as coming, eight days behind its work', () => {
@@ -309,5 +313,21 @@ describe('a delivery wait on a GC project\'s schedule as a load', () => {
     const inToday = loadFromWaitRow({ ...row, wait: { ...row.wait, doneOn: state.today } }, project)
     expect(inToday && deliveryRow(inToday, state.today)?.status).toBe('In')
     expect(inToday && deliveryRow(inToday, '2026-10-03')).toBeNull()
+  })
+})
+
+describe('what Set the day writes (PR 2)', () => {
+  it('a wait: its expected day, on its project', () => {
+    expect(loadDayWrite(load({ id: 'wait:w1', projectId: 'p1' }), '2026-12-11')).toEqual({ kind: 'wait', projectId: 'p1', waitId: 'w1', on: '2026-12-11' })
+  })
+
+  it('an order: every line of the load', () => {
+    expect(loadDayWrite(load({ id: 'order:l1', source: 'order', lineIds: ['l1', 'l2'] }), '2026-12-11')).toEqual({ kind: 'order', lineIds: ['l1', 'l2'], on: '2026-12-11' })
+  })
+
+  it('nothing to write to, or a day that is not one: no write', () => {
+    expect(loadDayWrite(load({ id: 'wait:w1' }), '2026-12-11')).toBeNull()
+    expect(loadDayWrite(load({ id: 'order:l1', source: 'order' }), '2026-12-11')).toBeNull()
+    expect(loadDayWrite(load({ id: 'wait:w1', projectId: 'p1' }), 'soon')).toBeNull()
   })
 })
