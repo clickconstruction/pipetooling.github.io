@@ -30,6 +30,8 @@ import { GcChangeOrdersWindow, type FromMessageLink } from '../components/gc/GcC
 import { fromMessageLine } from '../lib/changeOrders/fromMessage'
 import { loadSourceMessages, priceChangeOrder } from '../lib/changeOrders/fromMessageIo'
 import { GcScheduleWindow } from '../components/gc/GcScheduleWindow'
+import { NO_CHANGE_ORDER_HOLDS, withChangeOrderHolds, type ChangeOrderHoldTables } from '../lib/gc/changeOrderHolds'
+import { loadGcChangeOrderHoldsSoft, setChangeOrderHolds } from '../lib/gc/changeOrderHoldsIo'
 import { withChangeOrders, withChangeRequests, type ChangeOrderRow, type ChangeRequestRow } from '../lib/gc/changeOrderRows'
 import type { CompanyChangeReceipt } from '../lib/gc/changesToTell'
 import { GcDailyLogWindow } from '../components/gc/GcDailyLog'
@@ -1108,6 +1110,9 @@ export default function GcProjects() {
   // the board's projects (boardProjectFromView maps the rest), and opened at `changes=<projectId>`.
   const changesProjectId = changeOrdersFromSearch(params)
   const [changeOrderRows, setChangeOrderRows] = useState<ChangeOrderRow[]>([])
+  // The scope lines each holds until the customer signs, and the ones let start (punch list #507). A soft read: a
+  // failure leaves the change orders whole, and the window says the holds are not on its rows.
+  const [changeHolds, setChangeHolds] = useState<{ tables: ChangeOrderHoldTables; problem: string | null }>({ tables: NO_CHANGE_ORDER_HOLDS, problem: null })
   const [changeEmails, setChangeEmails] = useState<{ source_id: string; recipient_name: string | null; sent_at: string }[]>([])
   // The trades' asks for a change (O3b), and the day each email about one went to its company, by key.
   const [changeRequestRows, setChangeRequestRows] = useState<ChangeRequestRow[]>([])
@@ -1119,7 +1124,10 @@ export default function GcProjects() {
     if (!board || !canSeeGcMoney(role)) return
     const projectIds = board.projects.map((p) => p.id)
     const rows = await loadGcChangeOrders(projectIds)
+    // Read before the rows are set, so a row never draws once without the work it holds.
+    const held = await loadGcChangeOrderHoldsSoft(rows.map((r) => r.id))
     setChangeOrderRows(rows)
+    setChangeHolds(held)
     // Who each was emailed to (O4b-2), from its sent copies.
     setChangeEmails(await loadGcChangeOrderEmails(rows.map((r) => r.id)))
     // The asks are dev only until the trade wave (P4a's policy), so anyone else reads none.
@@ -1165,12 +1173,33 @@ export default function GcProjects() {
     void loadDraws().catch((e) => setDrawProblem(formatErrorMessage(e, 'The draws did not load.')))
   }, [loadDraws])
   // The draws lie innermost, so the change orders' trade side (`withTradeChanges`) lands on the change orders
-  // `withChangeOrders` lays over whole, and every reader of the board below reads the trades' money.
+  // `withChangeOrders` lays over whole, and every reader of the board below reads the trades' money. The work each
+  // change order holds (punch list #507) goes on right after the change orders, as the Schedule's own read lays it.
   const boardWithChanges = useMemo(
-    () => (board ? withChangeRequests(withTradeChanges(withChangeOrders(withDraws(board, drawTables), changeOrderRows), drawTables), changeRequestRows) : null),
-    [board, drawTables, changeOrderRows, changeRequestRows],
+    () =>
+      board
+        ? withChangeRequests(withTradeChanges(withChangeOrderHolds(withChangeOrders(withDraws(board, drawTables), changeOrderRows), changeHolds.tables), drawTables), changeRequestRows)
+        : null,
+    [board, drawTables, changeOrderRows, changeHolds, changeRequestRows],
   )
   const changesProject = changesProjectId ? (boardWithChanges?.projects.find((p) => p.id === changesProjectId) ?? null) : null
+  // The job's schedule, read when the Change orders window opens (punch list #507): the lines a change order may hold
+  // say when each starts. An extra: a read that fails leaves the lines by name alone.
+  const [changesSchedule, setChangesSchedule] = useState<{ id: string; schedule: GcProject['schedule'] | null } | null>(null)
+  useEffect(() => {
+    if (!changesProjectId || !board || !canSeeGcMoney(role)) return
+    let live = true
+    loadSchedule(board, changesProjectId)
+      .then((read) => {
+        if (live) setChangesSchedule({ id: changesProjectId, schedule: read?.project.schedule ?? null })
+      })
+      .catch(() => {
+        if (live) setChangesSchedule({ id: changesProjectId, schedule: null })
+      })
+    return () => {
+      live = false
+    }
+  }, [changesProjectId, board, role])
   // Messages cut 4b: each change order started from a customer's message, with its line back, read while its window is open.
   const [changeFromMessages, setChangeFromMessages] = useState<Record<string, FromMessageLink>>({})
   const changeSources = changesProject ? projectChangeOrders(changesProject).flatMap((co) => (co.sourceMessageId ? [`${co.id}=${co.sourceMessageId}`] : [])).join(',') : ''
@@ -2836,6 +2865,8 @@ export default function GcProjects() {
           changeReceipts={changeReceipts}
           askEmailed={askEmailed}
           fromMessages={changeFromMessages}
+          holdsProblem={changeHolds.problem}
+          schedule={changesSchedule && changesSchedule.id === changesProject.id ? changesSchedule.schedule : null}
           onOpenMessage={(contactId, messageId) => {
             // One step: the window closes and their thread opens at the message, so Back comes back to it.
             const next = withThread(params, contactId, messageId)
@@ -2846,6 +2877,7 @@ export default function GcProjects() {
           onClose={() => setChangesWindow(null)}
           writes={{
             onPrice: (id, cost, price) => changeWrite(id, priceChangeOrder(id, cost, price), 'The change order was not priced.'),
+            onSetHolds: (id, lineIds) => changeWrite(id, setChangeOrderHolds(id, lineIds), 'The work it holds was not kept.'),
             onDraft: (draft) => changeWrite('new', draftChangeOrder(changesProject.id, draft), 'The change order was not drafted.'),
             onSend: (id, email) => {
               // The tick (off to start) also emails it to the customer to sign by reply (O4b-2). The change orders are

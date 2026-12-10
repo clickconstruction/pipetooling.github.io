@@ -191,6 +191,8 @@ export function GcSchedule({
   const [read, setRead] = useState<ScheduleRead | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'gone' | 'failed'>('loading')
   const [problem, setProblem] = useState<string | null>(null)
+  // Why the work the change orders hold is not on the chart (punch list #507): a soft read, said over the chart.
+  const [holdsProblem, setHoldsProblem] = useState<string | null>(null)
   // Try again, and a draw someone else beat, read the schedule again.
   const [reloads, setReloads] = useState(0)
   const [drawing, setDrawing] = useState(false)
@@ -204,6 +206,7 @@ export function GcSchedule({
       .then((r) => {
         if (!live) return
         setRead(r)
+        setHoldsProblem(r?.changeOrderHoldsProblem ?? null)
         setStatus(r ? 'ready' : 'gone')
       })
       .catch((e) => {
@@ -517,6 +520,7 @@ export function GcSchedule({
         copy={canMove ? copy : null}
         shown={shown}
         onShow={setShown}
+        holdsProblem={holdsProblem}
         tell={
           tellOn
             ? {
@@ -643,6 +647,7 @@ function ScheduleView({
   copy,
   shown,
   onShow,
+  holdsProblem,
   tell,
   followUp,
 }: {
@@ -665,6 +670,8 @@ function ScheduleView({
   /** The copy is shown: the window reads it, and its presses go to the copy. */
   shown: boolean
   onShow: (copy: boolean) => void
+  /** Why the work the change orders hold did not load (punch list #507). Null: it is on the chart. */
+  holdsProblem: string | null
   /** Tell the trades (PR 13b): the press, through the one sender and then the record. Null: no press. */
   tell: { onTell: (companies: TradeTell[]) => Promise<TellTheTrades>; changes?: ChangesRead | null; changesProblem?: string | null } | null
   /** The Follow up sheet's log (B2b-viii-a). Null: Call only dials. */
@@ -677,7 +684,7 @@ function ScheduleView({
   const project = inCopy && copyProject ? copyProject : realProject
   const building = project.stage === 'building'
   const m = useMemo(() => scheduleMeasures(state, project), [state, project])
-  // What holds each bar: RFIs, submittals, waits, and a trade's papers not in (G-77).
+  // What holds each bar: RFIs, submittals, waits, a change order not signed (#507), and a trade's papers not in (G-77).
   const holds = useMemo(() => chartHolds(state, project), [state, project])
   // Days a signed change order adds that are not on the dates yet (G-76). Empty until the schedule reads change orders (PR 16).
   const tails = useMemo(() => changeOrderTails(project, state.today), [project, state.today])
@@ -885,6 +892,12 @@ function ScheduleView({
         {!inCopy && copy?.problem && (
           <div role="alert" style={{ color: 'var(--text-red-700)', fontSize: '0.85rem', padding: '0 0 0.4rem' }}>
             {copy.problem}
+          </div>
+        )}
+        {/* The change orders' holds did not read (punch list #507): the chart is whole without them, and says so. */}
+        {holdsProblem && (
+          <div data-change-order-holds-problem role="status" style={{ color: 'var(--text-amber-800)', fontSize: '0.85rem', padding: '0 0 0.4rem' }}>
+            {holdsProblem} The bars show no change order’s hold until the schedule is opened again.
           </div>
         )}
         {/* After a Keep (PR 11's call 8): the companies the kept moves have not told, with Tell the trades. */}

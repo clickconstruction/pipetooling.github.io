@@ -807,6 +807,7 @@ once sent it keeps what it said.
 Since v2.5025 the customer can sign or decline a sent one in their portal, a decline with an optional line of why (`declined_note`).
 A signed one raises the customer's price, adds its days to the contract time, and bills as a line of its own.
 A **time extension** is a change order with no price that asks for the days the customer's schedule moves cost (G-141).
+Since v2.9660 one that is a draft or sent **holds the scope lines ticked on it** (`gc_change_order_holds`, **Work it holds**) until the customer signs or declines or the office lets it start, its bars hatched on the schedule in words that say whose move it is and never a price (`src/lib/gc/changeOrderHolds.ts`).
 Since Messages cut 4b anyone in the office can **start a change order from a customer's message**: it is drafted on the job the message is tied to, signed by the customer who wrote, at no cost and no price, and the message carries *became CO 2*;
 the money team prices it (**Price it**) and sends it.
 On a Pipeline job's line the press is **Line on the estimate** instead (v2.5430).

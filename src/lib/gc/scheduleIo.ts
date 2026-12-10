@@ -9,7 +9,8 @@
  * PR 9d, the window reads the job's submittals and RFIs over the board first (`loadScheduleWithHolds`), so their holds
  * stop a pull as they hold a start. Since the schedule's PR 16a, it reads the job's daily logs and our crew's clock-ins
  * too, for whoever may (`ScheduleReads`), so the log against the chart, the days lost, the crew projection, people on
- * site and the walk's lost days read them (to-dos/gc-mode/mockups/schedule-pr16.md).
+ * site and the walk's lost days read them (to-dos/gc-mode/mockups/schedule-pr16.md). Since punch list #507 it reads the
+ * work the job's change orders hold too, softly: a failed read leaves the chart whole and is said beside it.
  */
 import { supabase } from '../supabase'
 import type { Json } from '../../types/database'
@@ -22,6 +23,8 @@ import { withCrewClockIns, withDailyLogs } from './dailyLogRows'
 import { loadGcCrewOnSite, loadGcDailyLogs } from './dailyLogIo'
 import { withOfficeChangeOrders } from './changeOrderOfficeRows'
 import { loadGcChangeOrdersOffice } from './changeOrderOfficeIo'
+import { withChangeOrderHolds } from './changeOrderHolds'
+import { loadGcChangeOrderHoldsSoft } from './changeOrderHoldsIo'
 import { withDraws, withTradeChanges } from './drawRows'
 import { loadGcDraws } from './drawsIo'
 import { loadGcBillingRows, loadGcChangeOrders } from './gcIo'
@@ -105,13 +108,33 @@ export interface ScheduleReads {
   draws?: boolean
 }
 
+/** The board with what the schedule reads over it, and what of it did not read. */
+export interface ScheduleHoldsRead {
+  state: GcState
+  /**
+   * Why the work the change orders hold did not load (punch list #507), in plain words. The state then carries no hold
+   * of a change order, and every other hold is whole. Null: it was read, or there was no change order to read it for.
+   */
+  changeOrderHoldsProblem: string | null
+}
+
 /**
  * The board with what the schedule reads over it, before its own rows: the job's daily logs with our crew's clock-ins
  * laid in (U8's `withDailyLogs`, then `withCrewClockIns`, as the log window lays them), its change orders' non-money
- * half through `gc_change_orders_office` (PR 16b-ii; the view returns none to anyone outside the office), then its
- * submittals and RFIs. A reader without `logs` reads no logs, and its logs read empty as before.
+ * half through `gc_change_orders_office` (PR 16b-ii; the view returns none to anyone outside the office) with the work
+ * each holds (punch list #507), then its submittals and RFIs. A reader without `logs` reads no logs, and its logs read
+ * empty as before.
  */
 export async function scheduleHoldsState(state: GcState, projectId: string, reads: ScheduleReads = {}): Promise<GcState> {
+  return (await scheduleHoldsRead(state, projectId, reads)).state
+}
+
+/**
+ * `scheduleHoldsState` with what did not read. The change orders' holds are read after the change orders, by their ids,
+ * since the office team reads those through a view. That one read is soft: a hold is an extra on the chart, and a
+ * failure must never take the schedule down.
+ */
+export async function scheduleHoldsRead(state: GcState, projectId: string, reads: ScheduleReads = {}): Promise<ScheduleHoldsRead> {
   const startedOn = state.projects.find((p) => p.id === projectId)?.startedOn ?? null
   const packageIds = state.projects.find((p) => p.id === projectId)?.packages.map((k) => k.id) ?? []
   const [submittals, rfis, changeOrders, draws, logs, clockIns] = await Promise.all([
@@ -122,11 +145,12 @@ export async function scheduleHoldsState(state: GcState, projectId: string, read
     reads.logs ? loadGcDailyLogs([projectId]) : Promise.resolve(null),
     reads.logs && startedOn && reads.today ? loadGcCrewOnSite(projectId, startedOn, reads.today) : Promise.resolve([]),
   ])
+  const held = await loadGcChangeOrderHoldsSoft(changeOrders.flatMap((c) => (c.id ? [c.id] : [])))
   const logged = logs ? withCrewClockIns(withDailyLogs(state, logs), clockIns) : state
-  const ordered = withOfficeChangeOrders(logged, changeOrders)
+  const ordered = withChangeOrderHolds(withOfficeChangeOrders(logged, changeOrders), held.tables)
   // A hired trade's reported percent and our sent-back percent on its bar (16c), behind the draws gate.
   const drawn = draws ? withTradeChanges(withDraws(ordered, draws), draws) : ordered
-  return withRfis(withSubmittals(drawn, submittals), rfis)
+  return { state: withRfis(withSubmittals(drawn, submittals), rfis), changeOrderHoldsProblem: held.problem }
 }
 
 /**
@@ -143,9 +167,14 @@ export async function loadScheduleMoney(projectId: string, packageIds: string[])
  * its PR 16): the job's daily logs, submittals and RFIs laid over the board as their own windows read them, then the
  * schedule. Building's tables are a dev's until its door, so anyone else reads none and their holds read empty.
  */
-export async function loadScheduleWithHolds(state: GcState, projectId: string, reads: ScheduleReads = {}): Promise<ScheduleRead | null> {
-  return loadSchedule(await scheduleHoldsState(state, projectId, reads), projectId)
+export async function loadScheduleWithHolds(state: GcState, projectId: string, reads: ScheduleReads = {}): Promise<ScheduleReadWithHolds | null> {
+  const held = await scheduleHoldsRead(state, projectId, reads)
+  const read = await loadSchedule(held.state, projectId)
+  return read ? { ...read, changeOrderHoldsProblem: held.changeOrderHoldsProblem } : null
 }
+
+/** A job's schedule as the window first reads it, with why the change orders' holds are not on it, if they are not. */
+export type ScheduleReadWithHolds = ScheduleRead & Pick<ScheduleHoldsRead, 'changeOrderHoldsProblem'>
 
 /**
  * One job's schedule laid over the board's state (`boardStateFromRows`), with the version every plan

@@ -9,12 +9,14 @@ import { rfiRows } from '../buildingRfis'
 import { submittalHolding, submittalNeededBy } from '../buildingSubmittals'
 import type { CallPerson } from './callList'
 import { callList, callListFollowPeople, callListTitle } from './callList'
+import { chartHolds } from './chartHolds'
+import { withChangeOrderHolds } from '../changeOrderHolds'
 import type { GanttHold } from './gantt'
 import { withNotReady } from './notReady'
 import { scheduleMeasures } from './schedule'
 import { initialGcState } from './testState'
 import { waitHolds } from './waits'
-import type { GcProject, GcState } from '../types'
+import type { ChangeOrder, GcProject, GcState } from '../types'
 
 const ID = 'fairoaksd'
 
@@ -177,5 +179,55 @@ describe('the Follow up sheet walks the same list', () => {
     const architect = people[4]!
     expect(architect.items.map((i) => `${i.due ? '*' : ''}${i.label}`)).toEqual(['RFI-003 · Fair Oaks Shops, Building D', 'Submittal 28 31 11-01 · Fair Oaks Shops, Building D'])
     for (const p of people) for (const i of p.items.filter((x) => x.kind === 'schedule')) for (const lang of ['en', 'es'] as const) expect(Object.values(i.words[lang]).every((w) => w.length > 0)).toBe(true)
+  })
+})
+
+describe('a change order not signed on the call list (punch list #507)', () => {
+  const order = (number: number, status: ChangeOrder['status']): ChangeOrder => ({
+    id: `co-${number}`, number, description: 'A second balancing pass', reason: 'owner', schedule: 'none', packageId: 'fhvac', cost: 4200, price: 4830, status,
+    sentOn: status === 'draft' ? null : '2026-09-28', answeredOn: null, pctDone: 0,
+  })
+  /** Fair Oaks D with one change order holding these lines. */
+  function held(co: ChangeOrder, lines: string[]): GcState {
+    const s = initialGcState()
+    return withChangeOrderHolds(
+      { ...s, projects: s.projects.map((p) => (p.id === ID ? { ...p, changeOrders: [co] } : p)) },
+      { holds: lines.map((scope_item_id) => ({ change_order_id: co.id, scope_item_id })), lifts: [] },
+    )
+  }
+  const list = (s: GcState) => callList(s, job(s), chartHolds(s, job(s)))
+  const customerOf = (s: GcState) => list(s).people.find((p) => p.customerId === job(s).customerId)
+  const about = (p: CallPerson | undefined) => texts(p).filter((t) => t.includes('hange order'))
+  const everyone = (s: GcState) => list(s).people.flatMap((p) => texts(p)).filter((t) => t.includes('hange order'))
+
+  it('asks the customer for their signature once it is sent, and tells the trade as an aside', () => {
+    const s = held(order(1, 'sent'), ['fhvac-4'])
+    // Follow up's own line says it was sent; the schedule's adds the work it holds and the day that work starts.
+    expect(about(customerOf(s))).toEqual([
+      '● amber Change order 1 is waiting on their signature, sent Sep 28.',
+      '● grey Change order 1 holds Test and balance, which starts Mon Nov 30. It waits on their signature.',
+    ])
+    const reason = customerOf(s)!.reasons.find((r) => r.call?.hold === 'change_order')!
+    expect(reason.call).toEqual({ kind: 'held', hold: 'change_order', lineId: 'fhvac-4', label: 'Change order 1' })
+    expect(reason.words?.en.ask).toBe('Could you sign it this week?')
+    // The trade doing the work is never asked to clear it: it hears it, and reads no dollar figure.
+    expect(everyone(s).filter((t) => t.startsWith('○'))).toEqual(['○ grey Test and balance waits on change order 1. It is with the customer to sign.'])
+    expect(everyone(s).join(' ')).not.toMatch(/\$|4,?200|4,?830/)
+  })
+
+  it('asks nobody while it is a draft: it is ours to send, said to the trade as an aside', () => {
+    const s = held(order(2, 'draft'), ['fhvac-4'])
+    expect(everyone(s)).toEqual(['○ grey Test and balance waits on change order 2. It is not sent to the customer yet, so it is ours to send.'])
+  })
+
+  it('still asks the customer where an RFI took the bar’s words', () => {
+    const s = held(order(1, 'sent'), ['fhvac-1'])
+    expect(chartHolds(s, job(s)).get('fhvac-1')?.kind).toBe('rfi')
+    expect(about(customerOf(s))).toContain('● grey Change order 1 holds Rooftop units, which starts Mon Oct 12. It waits on their signature.')
+  })
+
+  it('says nothing once it is signed', () => {
+    const s = held({ ...order(1, 'signed'), answeredOn: '2026-09-30' }, ['fhvac-4'])
+    expect(everyone(s)).toEqual([])
   })
 })

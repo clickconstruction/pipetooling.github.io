@@ -5,6 +5,7 @@
 import type { RfiRow } from '../buildingRfis'
 import { rfiRows } from '../buildingRfis'
 import { submittalHolding, submittalNeededBy, submittalState } from '../buildingSubmittals'
+import { changeOrderHoldMove, changeOrderHoldRows } from '../changeOrderHolds'
 import type { FollowItem, FollowPerson } from '../followUpSheet'
 import { partnerReach } from '../followUpSheet'
 import { partnerById } from '../lookups'
@@ -29,7 +30,7 @@ import { companiesToTell, datesAsksOpen, untoldMoves } from './tellTrades'
 import type { ScheduleMove } from './types'
 import type { WaitRow } from './waits'
 import { waitRows } from './waits'
-import type { GcCustomer, GcProject, GcState, Partner, Submittal, TradePackage } from '../types'
+import type { ChangeOrder, GcCustomer, GcProject, GcState, Partner, Submittal, TradePackage } from '../types'
 import { daysUntil, shortDate, weekdayDate } from '../words'
 
 /** What a line on the call list is about on the schedule, for the Follow up sheet and the call's answer. */
@@ -202,10 +203,11 @@ class Rows {
 interface HoldOnBar {
   lineId: string
   hold: GanttHold
-  /** The record behind it, when it has one: the wait (a delivery, a decision, a permit, the utility), the RFI, the submittal. */
+  /** The record behind it, when it has one: the wait (a delivery, a decision, a permit, the utility), the RFI, the submittal, the change order. */
   wait?: WaitRow
   rfi?: RfiRow
   submittal?: Submittal
+  changeOrder?: ChangeOrder
 }
 
 /** What a resolver gets: the bar, the hold, the trade doing the bar, and where to put the reasons. */
@@ -371,6 +373,31 @@ const HOLD_OWNERS: Partial<Record<string, (ctx: HoldCtx) => void>> = {
     })
   },
 
+  // A change order the customer has not signed (punch list #507): never the trade's to clear. A draft is ours to send,
+  // so the trade hears it as an aside. A sent one is the customer's to sign, so the call is to them. No dollar figure:
+  // the trade reads the aside.
+  change_order: (ctx) => {
+    const co = ctx.on.changeOrder
+    if (!co) return
+    const work = workOf(ctx.item)
+    if (changeOrderHoldMove(co) === 'ours') return aside(ctx, `${work} waits on change order ${co.number}. It is not sent to the customer yet, so it is ours to send.`)
+    aside(ctx, `${work} waits on change order ${co.number}. It is with the customer to sign.`)
+    const customer = ctx.state.customers.find((c) => c.id === ctx.project.customerId)
+    if (!customer) return
+    const start = ctx.item.activity.start
+    ctx.rows.customer(customer, 'customer', {
+      text: `Change order ${co.number} holds ${work}, which starts ${weekdayDate(start)}. It waits on their signature.`,
+      tone: neededTone(start, ctx.state.today),
+      lineId: ctx.on.lineId,
+      code: 'schedule',
+      call: { kind: 'held', hold: 'change_order', lineId: ctx.on.lineId, label: `Change order ${co.number}` },
+      words: {
+        en: { about: `change order ${co.number} on ${ctx.project.name}`, detail: `${work} waits on your signature and starts ${weekdayDate(start)}`, ask: 'Could you sign it this week?' },
+        es: { about: `la orden de cambio ${co.number} de ${ctx.project.name}`, detail: `${work} espera su firma y empieza el ${pWeekday('es', start)}`, ask: '¿La puede firmar esta semana?' },
+      },
+    })
+  },
+
   // A trade not ready to start (G-77): its own papers, by name. The chart folds a hold already on the
   // bar into the same words ("current insurance and submittal 28 31 11-01"); that hold reaches its
   // own owner from its record, so the trade is not asked for the architect's submittal.
@@ -390,12 +417,13 @@ const HOLD_OWNERS: Partial<Record<string, (ctx: HoldCtx) => void>> = {
 }
 
 /** The holds with a record of their own: each reaches its owner from the record, whichever took the chart's pill. */
-const RECORD_KINDS = new Set<string>(['rfi', 'submittal', 'delivery', 'decision', 'permit', 'utility'])
+const RECORD_KINDS = new Set<string>(['rfi', 'submittal', 'delivery', 'decision', 'permit', 'utility', 'change_order'])
 
 /**
  * Every hold on a bar. The chart draws one a bar, so a bar held by a submittal and an RFI shows
- * one of them, and G-77 folds both into its paperwork words. Here a submittal, an RFI and a wait
- * come from their own records, by the chart's own rules, and every other kind from the chart's map.
+ * one of them, and G-77 folds both into its paperwork words. Here a submittal, an RFI, a wait and a
+ * change order not signed (punch list #507) come from their own records, by the chart's own rules, and
+ * every other kind from the chart's map.
  */
 function holdsOnBars(state: GcState, project: GcProject, holds: Map<string, GanttHold>, rfis: RfiRow[]): HoldOnBar[] {
   const out: HoldOnBar[] = []
@@ -413,6 +441,7 @@ function holdsOnBars(state: GcState, project: GcProject, holds: Map<string, Gant
     if (r.state === 'done' || !r.late) continue
     for (const h of r.holds) out.push({ lineId: h.lineId, hold: { kind: r.wait.kind, words: r.wait.title, late: true }, wait: r })
   }
+  for (const h of changeOrderHoldRows(state, project)) out.push({ lineId: h.lineId, hold: h.hold, changeOrder: h.changeOrder })
   for (const [lineId, hold] of holds) if (!RECORD_KINDS.has(hold.kind)) out.push({ lineId, hold })
   return out
 }
