@@ -285,6 +285,15 @@ describe('a held line on the trade’s look-ahead (punch list #507, PR 3a)', () 
     expect(json).toContain('Two added floor drains')
   })
 
+  it('changes nothing else of the answer: the same bars, dates, doors and to-dos with the change orders laid on', () => {
+    const plain = JSON.stringify(portalScheduleWorkFromRows(rowsOf(), MINE, TODAY, 'en'))
+    const withHolds = JSON.stringify(portalScheduleWorkFromRows(held, MINE, TODAY, 'en'))
+    // The slab sits in two weeks of the look-ahead, so its hold is said twice.
+    const held2 = '"hold":{"status":"sent","description":"Two added floor drains"}'
+    expect(withHolds.split(held2).length - 1).toBe(2)
+    expect(withHolds.split(held2).join('"hold":null')).toBe(plain)
+  })
+
   it('answers as before on a read from before the holds', () => {
     for (const i of items(rowsOf(), MINE)) expect(i.hold).toBeNull()
   })

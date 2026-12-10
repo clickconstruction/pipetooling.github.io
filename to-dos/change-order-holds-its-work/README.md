@@ -130,7 +130,7 @@ The map was read against the app and against the other fourteen cards, and asked
 
 1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, built 2026-12-10 as v2.9660: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it. It merges only after 1a's push.
 2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason. Built 2026-12-10 as v2.9672, client only. The Needs you line for a hold within three days followed the same day as v2.9674, shown to the GC money team alone until the person says whether the whole office sees it.
-3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide. Cut in two on 2026-12-10. PR 3a, v2.9675: the trade partner's look-ahead and the customer's change order to sign, owing the redeploy of fourteen edge functions. PR 3b: our own crew's line on the Job Mode card, and the guide.
+3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide. Cut in two on 2026-12-10. PR 3a, v2.9675: the trade partner's look-ahead and the customer's change order to sign, owing the redeploy of four edge functions. PR 3b: our own crew's line on the Job Mode card, and the guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
