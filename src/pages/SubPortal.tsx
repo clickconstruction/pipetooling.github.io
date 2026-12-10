@@ -25,6 +25,8 @@ import { SUB_PORTAL_FOCUS_PARAM, isSubPortalFocused, parseSubPortalFocus, subPor
 import { PlansPill, SubPortalGuideButton, SubPortalGuideSheet } from '../components/subPortal/SubPortalGuide'
 import { SubPortalDatePicker } from '../components/subPortal/SubPortalDatePicker'
 import { SubPortalYourDays } from '../components/subPortal/SubPortalYourDays'
+import { SubPortalMilesCard, type SubPortalMilesAnswer, type SubPortalMilesResult } from '../components/subPortal/SubPortalMilesCard'
+import { mileRefusalKind, parseMilesCard } from '../lib/pay/mileReports'
 import { SubPortalStatementsView, type SubPortalAnswer, type SubPortalAnswerResult } from '../components/subPortal/SubPortalStatementsView'
 import { parseSubPortalAnswer } from '../lib/subPortal/subPortalPapersPayload'
 import { paperDay } from '../../supabase/functions/_shared/subPapers'
@@ -237,6 +239,27 @@ export default function SubPortal() {
     }
   }
 
+  /**
+   * One press on the miles card (punch list #500): the miles a contractor typed, or none. It goes to the page's own
+   * function as a POST, with the link in the body. The sample and demo pages send nothing.
+   */
+  const milesFromPage = async (a: SubPortalMilesAnswer): Promise<SubPortalMilesResult> => {
+    if (demoMode || sample) return { ok: true, miles: null }
+    try {
+      const res = await fetch(`${supabaseUrl}/functions/v1/sub-portal${preview ? `?${PUBLIC_PREVIEW_PARAM}=1` : ''}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await staffAwarePublicHeaders()) },
+        body: JSON.stringify({ ...(submitToken ? { token: submitToken } : { slug }), ...a }),
+      })
+      const json = (await res.json().catch(() => null)) as { ok?: boolean; error?: unknown; miles?: unknown } | null
+      // A refusal the function words is said in the page's own language.
+      if (!res.ok || !json?.ok) return { ok: false, failure: portalFailureCause(res.status, json, 'send'), refusal: mileRefusalKind(json?.error) }
+      return { ok: true, miles: parseMilesCard(json.miles) }
+    } catch (e) {
+      return { ok: false, failure: portalFailureKind(e) }
+    }
+  }
+
   return (
     <div
       data-theme="light"
@@ -379,7 +402,7 @@ export default function SubPortal() {
             return (
               <>
                 <div className={showing === 'statements' ? 'sp-today-off' : undefined}>
-                  <SubPortalStatement payload={state.payload} lang={lang} t={t} submitToken={submitToken} focus={focus} switcher={switcher} />
+                  <SubPortalStatement payload={state.payload} lang={lang} t={t} submitToken={submitToken} focus={focus} switcher={switcher} onMiles={milesFromPage} />
                 </div>
                 {papers && showing === 'statements' ? <SubPortalStatementsView papers={papers} subName={state.payload.subName} lang={lang} t={t} switcher={switcher} onAnswer={answerFromPage} /> : null}
               </>
@@ -423,12 +446,15 @@ function SubPortalStatement({
   submitToken,
   focus,
   switcher,
+  onMiles,
 }: {
   payload: SubPortalPayload
   lang: SubPortalLang
   t: T
   submitToken: string
   focus: SubPortalFocus | null
+  /** The miles card's two presses (punch list #500). */
+  onMiles: (answer: SubPortalMilesAnswer) => Promise<SubPortalMilesResult>
   /** The Today and Statements switch (v2.7597), drawn under the head. Null when the page has no papers. */
   switcher?: ReactNode
 }) {
@@ -735,6 +761,13 @@ function SubPortalStatement({
           </div>
         ) : null}
       </div>
+
+      {payload.miles ? (
+        <section style={{ marginTop: 22 }} data-screen-only>
+          <h2 style={sectionTitleStyle}>{t('milesTitle')}</h2>
+          <SubPortalMilesCard miles={payload.miles} lang={lang} t={t} onAnswer={onMiles} phone={payload.company.phone || null} />
+        </section>
+      ) : null}
 
       {(payload.days.bookings.length > 0 || payload.days.offDays.length > 0 || payload.sheets.length > 0) && (
         <section style={{ marginTop: 22 }} data-screen-only>

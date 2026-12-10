@@ -2,15 +2,15 @@
 name: "Miles on a contractor's pay stub"
 number: 500
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · read against the code on 2026-12-10, and the person took five more picks the same day · PR 1, the week's report and its table, built 2026-12-10 (v2.9690)
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · read against the code on 2026-12-10, and the person took five more picks the same day · PR 1, the week's report and its table, built and pushed 2026-12-10 (v2.9690) · PR 2, the portal's card, built 2026-12-10 (v2.9694)
 summary: >
   The site says the pay stub carries the miles reported. The standalone pay tool does, and the app's own pay
   report has no miles line. This card has a contractor report their own miles once a week on the portal they
   already use, in one box, and prints one line on the stub that says who reported it and that it is not part of
   pay.
-next: the push of PR 1's migration, then PR 2, the portal's card and the function's write.
+next: the deploy of PR 2's function after its merge, then PR 3, the stub's line, once whoever does the company's books has read it.
 size: S as a train of three (S · S · XS)
-blocker: PR 1 owes one migration push, and PR 2 one deploy. Whoever does the company's books reads the stub's line before PR 3.
+blocker: PR 2 owes one deploy of `sub-portal`. Whoever does the company's books reads the stub's line before PR 3.
 ---
 
 # Miles on a contractor's pay stub
@@ -21,9 +21,9 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 
 Read against main on 2026-12-10, hand-off run 33.
 
-- **Built.** PR 1 (v2.9690): the table `contractor_mile_reports` and the kernel `src/lib/pay/mileReports.ts`, with tests. Nothing on a screen yet.
-- **Owed on prod.** One push, `20261210204100_contractor_mile_reports.sql`, after PR 1 merges. Nothing live reads the table, so the push is safe on either side of the client.
-- **Next.** PR 2, the portal's card. The sub's portal is opened by link, and its function (`sub-portal`) writes with the service role, so PR 2 owes a deploy. The function asks only a sub on the pay roster, for the pay week just ended.
+- **Built.** PR 1 (v2.9690): the table `contractor_mile_reports` and the kernel, with tests. Its migration was pushed on 2026-12-10 at 21:11 UTC.
+- **Built.** PR 2 (v2.9694): the card **Miles you drove for us** on the sub's page, in both of the page's languages, and the function's read and write. The kernel moved to `supabase/functions/_shared/mileReports.ts`, where the function reads it, and the app reads it through `src/lib/pay/mileReports.ts`.
+- **Owed on prod.** One deploy, `bash scripts/deploy-functions.sh sub-portal`, after PR 2 merges. It is safe on either side of the client: the page draws no card until the function sends `miles`, and the function live today sends none.
 - **Then.** PR 3, the stub's line, in `src/lib/peopleDocuments/buildPayStubHtml.ts` and `fetchPayReportInputs`. Build nothing of it before whoever does the company's books reads the line's last words.
 - **Who has not reported** has no line to sit beside today. The pay week's run shows a count on Draft Payroll's Generate button, so its line is new there, with PR 3.
 
@@ -145,7 +145,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **The week's report** (S). Built (v2.9690). One migration: the table with the four fences, read by pay access and written by the portal's function alone. The kernel with tests.
-2. **The portal's card** (S). *Miles you drove for us*, the two presses, and the function's write. It owes a deploy.
+2. **The portal's card** (S). Built (v2.9694). *Miles you drove for us*, the two presses, and the function's write. It owes a deploy.
 3. **The stub's line** (XS). In the stub's builder, and *No miles reported*. A guide's paragraph.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
