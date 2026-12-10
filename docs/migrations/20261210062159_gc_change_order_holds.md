@@ -22,7 +22,7 @@ An RFI holds the scope lines it is about, and a submittal does the same. A chang
 ## What a reader should know
 
 - **Safe for the client already live.** Both tables are new and the live client reads neither. The live client sends no `holds`, and a draft with none takes the path it took before.
-- **No screen reads it yet.** Ticking lines, the hatched bar and the row's two presses are PR 1b. Until then no change order holds a line.
+- **The screens came after.** Ticking lines and the hatched bar are v2.9660. The row's count of days and its two presses are v2.9672, the Dashboard's line v2.9674, the two portals' words v2.9675, and our own crew's read v2.9678 (`20261210131700`).
 - **A hold is a row beside the change order, never a column of it.** So a tick on a sent change order changes nothing the customer was sent, and `gc_change_orders_keep_what_went` is not asked. That trigger is on `gc_change_orders` alone and this file leaves it as it was.
 - **Ticks may change while the change order is a draft or sent.** Once it is signed or declined `gc_set_change_order_holds` refuses in words.
 - **The rows stay after the answer.** Whether a hold still counts is read from the change order: a draft or a sent one with no lift holds its lines, a signed one's work is free, and a declined one's hold has lifted. The rows are then the record of what it held.
@@ -61,12 +61,12 @@ Two `CREATE TABLE` statements with foreign keys take a brief lock on `gc_change_
 
 ## Push
 
-Not pushed. `bash scripts/db-push.sh` after the PR merges, with the dry run first.
+Pushed 2026-12-10 with `bash scripts/db-push.sh`, after the PR merged. The dev seat's ledger, read the same day, holds `20261210062159` among 1598 applied versions, against 1598 files on main. The rule the push went by:
 
 - The dry run must list `20261210062159_gc_change_order_holds.sql`.
 - Any other file on the list is a reason to stop and ask.
 
-The live client calls none of the new names, so the push waits on nothing. PR 1b reads both tables and calls both functions, so the push comes before PR 1b merges.
+The live client calls none of the new names, so the push waits on nothing. PR 1b (v2.9660) reads both tables and calls `gc_set_change_order_holds`, and v2.9672 calls `gc_let_change_order_start`, so the push came before either merged.
 
 ## Verify after the push
 
@@ -76,4 +76,4 @@ The live client calls none of the new names, so the push waits on nothing. PR 1b
 - A count of each table reads 0: nothing fills them until PR 1b.
 - Drafting a change order in the app still works as it did.
 
-`src/types/database.ts` is regenerated after the push, in its own PR.
+`src/types/database.ts` was regenerated after the push, in its own PR (#11262).

@@ -16,7 +16,8 @@ Three nullable columns on `clock_sessions`, and one check.
 
 ## What a reader should know
 
-- **Safe for the client already live, both ways.** The columns are new and nullable, and the live client names none of them. The client that writes them (PR 2b) merges after this is pushed, and saves the place without the accuracy when the database does not know the column.
+- **Safe for the client already live, both ways.** The columns are new and nullable, and the live client names none of them. The client that writes them (PR 2b, v2.9658) merged after this was pushed, and saves the place without the accuracy when the database does not know the column.
+- **Applied.** Pushed 2026-12-10. The dev seat's ledger, read the same day, holds `20261210062000` among 1598 applied versions, against 1598 files on main, and the types after it are on main (#11255).
 - **It keeps no new place.** Where a person was is in the columns the clock has always written. These three say what the person answered and how sure the place is. Nobody is followed between presses.
 - **No policy changes.** A person writes these on their own session by the rule that already lets the clock patch the place after the press. Whoever reads the session reads them.
 - **`clock_sessions` is busy.** A column with no default is added without a rewrite. The check is added `NOT VALID` and validated in a second statement, so the table is not scanned under the lock that adds it. With `lock_timeout` the file fails fast when a query holds the table, and is pushed again in a quieter moment.
