@@ -62,6 +62,8 @@ Did the customer say yes by phone? Press {{button:outline|Let it start}}. A wind
 
 The stripes come off the bars. The reason and your name are kept with the change order. This press cannot be taken back. Only the money team sees these two presses.
 
+The Dashboard warns the money team too. A red line under **Needs you** reads like *An unsigned change order is about to stop a crew*. The line shows at three days or fewer. Press {{button:outline|Change orders}} on the line to open the window.
+
 Did the held work fail to load? The window says so above the rows. The rows then show no held work, and you can still send and record answers. The schedule says the same above its chart, and draws no change order's hold.
 
 ## Price a draft from a message

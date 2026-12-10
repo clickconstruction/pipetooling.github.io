@@ -3,7 +3,7 @@ import { isAssistantLike } from './subcontractorLikeRole'
 import { canTagInJobNotes } from './jobs/noteTags'
 import { canAccessBanking } from './bankingAccess'
 import { canWorkRobotAudits } from './bids/bidAudits'
-import { canOpenGcProjects } from './gc/access'
+import { canOpenGcProjects, canSeeGcMoney } from './gc/access'
 import { canUseDocumentBuilder } from './documentBuilder/access'
 import { canActOnAgreements } from './documents/agreementsLedger'
 import { canRoleSeeArBankUnallocatedDashboardBanner } from './arBankUnallocatedRoles'
@@ -77,6 +77,8 @@ export type NeedsYouSource =
   // Looks like a customer (punch list #307): names on permits that may be one of our customers, the researchers'.
   | 'lookAlikes'
   | 'gcFollowUp'
+  // An unsigned change order about to stop a crew (punch list #507, decision 7): the GC money team's.
+  | 'gcHoldsStopCrew'
   | 'contractClauses'
   | 'robotBacklog'
   | 'robotSilence'
@@ -149,6 +151,7 @@ export const NEEDS_YOU_SOURCES: readonly NeedsYouSource[] = [
   'permitSkim',
   'lookAlikes',
   'gcFollowUp',
+  'gcHoldsStopCrew',
   'contractClauses',
   'robotBacklog',
   'robotSilence',
@@ -302,6 +305,10 @@ export function needsYouSourceEnabled(source: NeedsYouSource, role: UserRole | n
     case 'lookAlikes':
       // The people who may research permits and answer on a name (`user_can_research_permits`).
       return office || role === 'estimator'
+    case 'gcHoldsStopCrew':
+      // The GC money team alone (pick 507-i): the Change orders window and both presses are theirs. The card's
+      // decision 7 says the office: `canOpenGcProjects(role)` here is the one line that widens it.
+      return canSeeGcMoney(role)
     case 'gcFollowUp':
     case 'customerMessages':
     case 'todaysSends':
