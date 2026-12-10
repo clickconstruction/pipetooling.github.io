@@ -3,7 +3,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { EMAIL_FROM } from '../_shared/emailFrom.ts'
 import { mailboxWithName } from '../_shared/mailboxWithName.ts'
 import { buildPlainMessagesEmail, letterheadFor, MESSAGES_EMAIL_KIND, parseMessagesEmailBody } from '../_shared/messagesEmail.ts'
-import { emailLinkLines, parseEmailFiles } from '../_shared/messagesEmailFiles.ts'
+import { emailLinkLines } from '../_shared/messagesEmailFiles.ts'
+import { parseEmailAsks } from '../_shared/messagesEmailJobPhoto.ts'
 // The box their answer comes back to (R6), straight from the copy, not its index.
 import { BOXES_SETTINGS_KEY, boxForReply, mailboxFor, NO_BOX_FALLBACK, parseBoxSettings, type Mailbox } from '../_shared/gcKernels/lib/messages/boxes.ts'
 import { KIT_DOOR_WORDS, isFixtureAccount, isWalkTester, kitDoorVerdict } from '../_shared/gcKernels/lib/walk/kitDoor.ts'
@@ -51,6 +52,8 @@ import { fileSentEmailBestEffort } from '../_shared/fileSentCopy.ts'
  * Team only first. Once the line has its id, each link is made (their portal at its page, or our link to the Drive
  * file), each file that goes as the file is copied under `out/` and attached, and every file is written on the line as
  * it went. The links go under the words. If the email does not go, the links and the copies are taken back too.
+ * Since punch list #501's step 6b a file may be a job photo (`parseEmailAsks`, `_shared/messagesEmailJobPhoto.ts`), read
+ * by its row from the photo's own bucket, on an email tied to that photo's job at a site that is not kept secret.
  *
  * verify_jwt is off in config.toml, as for quo-send: the caller's session is checked here.
  */
@@ -103,7 +106,7 @@ serve(async (req) => {
 
     const input = parseMessagesEmailBody(raw)
     if (!input) return refuse('badRequest', 'The email is missing its person, address, subject or words.', 400)
-    const asks = parseEmailFiles(raw?.files)
+    const asks = parseEmailAsks(raw?.files)
     if (!asks) return refuse('badRequest', 'One of the files is not one this email can take. Take it off and add it again.', 400)
 
     const { data: channel } = await admin.from('contact_channels').select('id, contact_id, kind, value').eq('id', input.channelId).maybeSingle()

@@ -711,8 +711,13 @@ Since v2.9573 the Job photos window offers **Make a link to 2 photos** to whoeve
 At a secret site the window offers neither that press nor **Share 2 photos**, and it offers neither until the site has been read.
 Since v2.9596 **Select** offers the same two presses on photos picked in the grid, to whoever can open the window, under the same hold at a secret site and the table's same insert rule.
 Since v2.9606 the window offers **Send 2 photos to a contact…** to the office team alone (`sendOffered` over `jobBoxOffered`, the client's copy of `gc_office_team()`), the people `quo-send` and `messages-email` let send, and to the job's customer alone.
-Neither function checks a site's secrecy, so the window does: the press is not drawn at a secret site or when the site could not be read, and it is dead until the site has been read.
-A text's link is a `job_photo_shares` row the sender inserts as themselves under the table's same insert rule, and an email reads each filed photo from the job's Drive folder as any Drive file on a message is read.
+The window holds a secret site: the press is not drawn at a secret site or when the site could not be read, and it is dead until the site has been read.
+`quo-send` does not check a site's secrecy, so for a text the window's hold is the only one.
+A text's link is a `job_photo_shares` row the sender inserts as themselves under the table's same insert rule.
+Since v2.9608 an email carries a job photo as the `jobPhoto` file source of `messages-email`, which reads the photo's `job_photo_notes` row and its picture with the service role, behind the function's own caller gate.
+The function takes a job photo only on an email tied to a Pipeline job, and only a row of that job with `added_at` set, so a guessed id of another job's photo is answered as a photo that is not there.
+For that source alone the function refuses a job whose site has secrecy on (`job_site_secret_core`, asked as the service role), in the window's own words, and refuses when that read fails.
+The function's other file sources do not check a site's secrecy.
 The new `message_attachments` columns (`sent_as`, `drive_link_id`, `drive_file_id`) are written by the service role only;
 the team still writes only `paper_answer`.
 `public_page_views` takes the surface `drive_link`, written by the function, read by a dev as before.
@@ -2619,6 +2624,8 @@ A company reads its rows through that function and never through a policy.
 - **The Schedule's read** (v2.9289, `20261203173245_schedule_bid_days.sql`, punch list #469 step 6): `list_schedule_bid_days()` is `SECURITY DEFINER` and answers, to the five roles the Schedule page opens for and never to a person who has left, the kept bids of a person with an office block that day as a number, a name, changed or added, and one tab.
 - It hands out no size and no time of day, and through it a superintendent reads those numbers and names though they open no bid (the person's answer *Count and labels*, 2026-12-03).
 - **The time said for a bid added by hand** (v2.9299, `20261203221937_bid_day_said_seconds.sql`): `bid_day_entries.said_seconds` is written by the person alone through `save_my_bid_day()`, only on a row whose source is `person`, and is read by whoever reads the row.
+- **What a person says of a quiet stretch** (v2.9631, `20261209233000_bid_day_said_stretches.sql`, punch list #475): `bid_day_said_stretches` is written by the person alone, for their own last seven days, through `save_my_bid_day_stretch()`, which is `SECURITY INVOKER` and refuses under View as, in training mode and for a digital twin.
+- It is read by the person, a dev, pay access and the office, and not by a reader of the row's bid, since a stretch on no bid has no bid to read by.
 - **A bid's hours** (v2.9302, `20261203231056_bid_hours_read.sql`, punch list #475 step 3): `list_bid_hours()` runs as its caller, keeps the bids the caller reads from `bids` under their own rules, and answers each person's hours on them a day, split from office days and clocked straight on, with no dollars, no wage and no time of day.
 - It reads through `app_private.bid_hours_core()`, which is `SECURITY DEFINER`, does not ask who its caller is and sits in a schema the API does not serve, so `app_private` is never added to the API's schemas.
 - The core refuses a request whose path names it, a digital twin is answered nothing, and `app_private` holds no table and no function open to `PUBLIC` or `anon`.

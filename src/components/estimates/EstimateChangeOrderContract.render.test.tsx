@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { OPEN_BID_EDIT_QUERY } from '../../contexts/BidPreviewModalContext'
 import type { ChangeOrderContractRead } from '../../lib/changeOrders/changeOrderContractStripIo'
 import type { ContractChangeOrderRow } from '../../lib/changeOrders/contractChangeOrders'
 
@@ -112,7 +113,9 @@ describe('EstimateChangeOrderContract', () => {
     renderWithProviders(<EstimateChangeOrderContract {...PROPS} />)
     const line = await screen.findByTestId('co-contract-no-price')
     expect(line.textContent).toContain('The bid has no bid value yet.')
-    expect(within(line).getByRole('link', { name: /Open the bid/ }).getAttribute('href')).toBe('/bids?tab=bid-board&bidId=bid-1')
+    // The address opens the bid's window, by the word the Bids page itself reads (finding 1082).
+    expect(OPEN_BID_EDIT_QUERY).toBe('openBidEdit')
+    expect(within(line).getByRole('link', { name: /Open the bid/ }).getAttribute('href')).toBe(`/bids?tab=bid-board&bidId=bid-1&${OPEN_BID_EDIT_QUERY}=1`)
     expect(screen.getByTestId('co-list-sum').textContent).toContain('Now—')
     cleanup()
     h.load.mockResolvedValue(READ)

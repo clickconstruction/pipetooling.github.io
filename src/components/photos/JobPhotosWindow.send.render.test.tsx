@@ -82,7 +82,7 @@ const customer: Contact = { id: 'c-zz', kind: 'customer', name: 'ZZ Test Custome
 const sendIo = (): JobPhotoSendIo => ({
   customer: vi.fn(async () => 'cust-1'),
   contact: vi.fn(async () => customer),
-  filed: vi.fn(async (ids: ReadonlyArray<string>) => ids.map((id) => ({ id, drive_file_id: null, bytes: 310_000, fail_why: null }))),
+  kept: vi.fn(async (ids: ReadonlyArray<string>) => ids.map((id) => ({ id, storage_path: `job-1/${id}.jpg`, drive_file_id: null, bytes: 310_000 }))),
   boxes: vi.fn(async () => null),
 })
 

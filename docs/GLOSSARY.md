@@ -4688,6 +4688,7 @@ A hover or a press on the strip says **Bids · 3** under the cell, a phone's day
 A bid has one colour on the strip, the labels and the bar (`bidDayColorOrder`), and only a day that drew a label on one of its sessions has a strip.
 Since v2.9160 the clock out keeps the day's stretches with the list: `bid_day_entries.seen` holds, for each kept bid, pairs of a five-minute start and the seconds seen in it (`20261202123544_bid_day_entries_seen.sql`).
 Since v2.9299 (punch list #475) a kept bid the person added by hand can hold about how long it took, `bid_day_entries.said_seconds` in whole seconds (`20261203221937_bid_day_said_seconds.sql`), taken by `save_my_bid_day` and handed back by `get_my_bid_day`.
+Since v2.9631 (punch list #475) the table `bid_day_said_stretches` keeps what a person says of a quiet stretch of their day, a start, an end and a bid, where no bid means the stretch was on no bid (`20261209233000_bid_day_said_stretches.sql`), written through `save_my_bid_day_stretch`, which keeps a day's rows from overlapping.
 Since v2.9300 the clock-out list asks **About how long?** under a kept bid the person added by hand, with four presses, **15 min**, **30 min**, **1 hour** and **2 hours**, one always down and a new row on **15 min** (`BID_DAY_SAID_CHOICES`, `bidDaySaidFromKept`, `say` on `useClockOutBidDay`).
 Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
 Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
@@ -4724,7 +4725,7 @@ Since v2.9308 the pages read it: the History window's **On the clock** chip, the
 A day kept before 2 Dec 2026 holds no times of day, so its split is the time the app saw and the pages say *seen time only* (`bidHoursSeenOnlyLine`).
 Its hours are of two kinds: a day's office hours split onto the bids the person kept, where the bid being changed keeps the clock and a bid added by hand takes the time said, and the hours clocked straight onto the bid.
 
-**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
+**Database**: `user_bid_activity`, `bid_day_entries`, `bump_user_bid_activity`, `get_my_bid_day`, `save_my_bid_day`, `list_schedule_bid_days`, `list_bid_hours`, `bid_day_said_stretches`, `save_my_bid_day_stretch` · kernels `lib/bids/bidInFront.ts`, `lib/clock/bidDay.ts`, `lib/clock/bidDayLabels.ts` · hooks `useBidActivityBeat`, `useClockOutBidDay`, `useSessionsBidDay` · guides `/help/clock-out-with-the-bids-of-the-day`, `/help/approve-my-teams-hours`
 
 ### Gap line (off the clock, between two sessions)
 The quiet line Hours and My time draw between two sessions of one person's day: *off the clock 12:00 PM to 12:30 PM · 30 min* (punch list #473, step 2).
@@ -8467,8 +8468,9 @@ Since v2.9596 **Select** beside the window's search box turns ticks on in the gr
 Only a photo added through the window and shrunk takes a tick, and an open photo's **Share this photo** turns the ticks on with that photo picked.
 Since v2.9606 the office team has a third press on the kept line and on the bar, **Send 2 photos to a contact…** (`JobPhotosSendPress.tsx` over `lib/photos/jobPhotoSend.ts`), which opens Messages' send window (`SendWindow`) to the job's customer, tied to the job.
 A text from it carries one link to the photos as `quo-send`'s `links`, the link press's own link, whose `job_photo_shares` row is written inside the window's send press and never by a window that only opened.
-An email from it carries each photo the sweep has filed, as a `drive` file ask by its Drive id under the share's plain name, so `messages-email` files nothing a second time.
-A photo not filed yet is left off the email with its reason while the rest go, an email that would carry none is not sent, and the press is not drawn at a secret site.
+Since v2.9608 an email from it carries every photo by its `job_photo_notes` row, as a `jobPhoto` file ask (`jobphoto:<id>`) under the share's plain name, so `messages-email` reads the picture where the row says it is and files nothing a second time.
+A photo added a moment ago goes from the private `job-photo-notes` bucket, and a filed one from Drive by the row's own id once the sweep has let the bucket copy go.
+A photo with no picture kept or of no known size is left off the email with its reason while the rest go, an email that would carry none is not sent, and the press is not drawn at a secret site.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).

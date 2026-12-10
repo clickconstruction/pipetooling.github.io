@@ -1,21 +1,24 @@
 /**
- * Send a job's photos to its customer from the Job photos window (punch list #501, step 6a): the rules and the words
- * of the office's press **Send 2 photos to a contact…**. Pure.
+ * Send a job's photos to its customer from the Job photos window (punch list #501, steps 6a and 6b): the rules and the
+ * words of the office's press **Send 2 photos to a contact…**. Pure.
  *
  * The press opens the send window the office already uses in Messages (`SendWindow`), to the job's customer, tied to
  * the job. Nothing goes until that window's own *Send as …*.
  *
  * - **Who.** The office team alone, the people `quo-send` and `messages-email` let send (`jobBoxOffered`, the client's
  *   copy of `gc_office_team()`). Anyone else is offered no press.
- * - **A secret site.** Neither function checks secrecy, so the press does: it is not drawn at a secret site, nor when
- *   the site could not be checked, and the link press over it says why in its own words.
+ * - **A secret site.** The press is not drawn at a secret site, nor when the site could not be checked, and the link
+ *   press over it says why in its own words. `quo-send` does not check secrecy, so the window holds a text. Since
+ *   step 6b `messages-email` refuses a job photo at a secret site too, in the same words.
  * - **Which photos.** The set one link carries (`linkSet`): shrunk photos, ten at most.
  * - **A text** carries one link to the photos, the same link the link press makes. Its row is written inside the send
  *   press, never by a window that only opened (`SendWindow`'s `textLinks.before`).
- * - **An email** carries each photo already filed in Drive, by its Drive id and under a plain name (`shareFileName`),
- *   never the Drive file's own name, which carries the taker's. A photo not filed yet is left off with its reason and
- *   the rest go. A photo's bytes are never sent from here: `messages-email` would file a second copy in the job's
- *   Drive. Step 6b gives the function a way to read an unfiled photo.
+ * - **An email** carries every photo by its `job_photo_notes` row (`jobphoto:<id>`, the `jobPhoto` source of step 6b)
+ *   under a plain name (`shareFileName`), never the Drive file's own name, which carries the taker's. The function
+ *   reads the picture where the row says it is: the photo's own bucket, or Drive once the sweep has filed it. So a
+ *   photo added a moment ago goes, and one road carries a photo whichever side of the sweep it is on when the email
+ *   is sent. A photo's bytes are never sent from here: `messages-email` would file a second copy in the job's Drive.
+ *   A photo with no picture kept, or of no known size, is left off with its reason and the rest go.
  *
  * The io is `jobPhotoSendIo.ts`; the press is `components/photos/JobPhotosSendPress.tsx`.
  */
@@ -89,71 +92,70 @@ export function sendTextNote(count: number): string {
   return `A text cannot carry a picture. This one carries one link to ${count === 1 ? 'this photo' : `these ${count} photos`}. The link works for ${JOB_PHOTO_LINK_DAYS} days, and you can turn it off.`
 }
 
-/** Where one photo stands in Drive, as `job_photo_notes` keeps it. */
-export interface SendFiledRow {
+/** Where one photo's picture is kept and how big it is, as `job_photo_notes` has it. */
+export interface SendKeptRow {
   id: string
+  /** Its object in the photo's own bucket, until the sweep files it and lets that copy go. */
+  storage_path: string | null
+  /** Its file in Drive, once the sweep has filed it. */
   drive_file_id: string | null
   bytes: number | null
-  fail_why: string | null
 }
 
-/** Why a photo is left off an email: the sweep has not filed it yet, or there is no file in Drive to attach. */
-export type EmailHold = 'filing' | 'stuck'
-
-/** Why a photo is left off an email, or null when it goes. A row that was not read counts as not filed yet. */
-export function emailHold(row: SendFiledRow | undefined): EmailHold | null {
-  if (!row) return 'filing'
-  if (row.drive_file_id && (row.bytes ?? 0) > 0) return null
-  // A filing that failed, or a filed photo whose size the app does not know, cannot be promised to fit an email.
-  return row.drive_file_id || row.fail_why ? 'stuck' : 'filing'
+/**
+ * Whether an email can carry this photo. Not one whose row was not read, one of no known size, which nobody can
+ * promise fits an email, or one with no picture kept in the bucket or in Drive. A photo the sweep has not filed yet
+ * goes, and so does one whose filing failed: its picture is still in the bucket.
+ */
+export function emailCarries(row: SendKeptRow | undefined): row is SendKeptRow {
+  return !!row && (row.bytes ?? 0) > 0 && Boolean(row.storage_path || row.drive_file_id)
 }
 
 export interface SendEmailSet {
-  /** The photos an email carries, as the send window takes a job's Drive file, each under its plain name. */
+  /** The photos an email carries, each a job photo by its row under its plain name. */
   files: ReplyFile[]
-  /** Photos left off since the sweep has not filed them yet. */
-  filing: number
-  /** Photos left off since Drive holds no file the app can attach. */
+  /** Photos left off since the app has no picture of them it can attach. */
   stuck: number
 }
 
 /**
- * What an email carries and what it leaves off. A filed photo goes by its Drive id (`drive:<id>`, the one list's key
- * for a Drive file), so the function reads it where it lives and files nothing again. Its name is the plain one a
- * share gives, numbered among the photos that go.
+ * What an email carries and what it leaves off. Every photo goes by its row (`jobphoto:<id>`), so the function reads
+ * the picture where it is kept as the email goes and files nothing in Drive. Its name is the plain one a share gives,
+ * numbered among the photos that go.
  */
-export function sendEmailSet(input: { jobLabel: string; shots: ReadonlyArray<Pick<AddedShot, 'id'>>; filed: ReadonlyArray<SendFiledRow> }): SendEmailSet {
-  const byId = new Map(input.filed.map((r) => [r.id, r]))
-  const ready: SendFiledRow[] = []
-  let filing = 0
-  let stuck = 0
-  for (const s of input.shots) {
-    const row = byId.get(s.id)
-    const hold = emailHold(row)
-    if (hold === 'filing') filing += 1
-    else if (hold === 'stuck') stuck += 1
-    else if (row) ready.push(row)
-  }
+export function sendEmailSet(input: { jobLabel: string; shots: ReadonlyArray<Pick<AddedShot, 'id'>>; kept: ReadonlyArray<SendKeptRow> }): SendEmailSet {
+  const byId = new Map(input.kept.map((r) => [r.id, r]))
+  const ready = input.shots.map((s) => byId.get(s.id)).filter(emailCarries)
   const files: ReplyFile[] = ready.map((row, i) => ({
-    draft: { key: `drive:${row.drive_file_id}`, name: shareFileName(input.jobLabel, i, ready.length), bytes: row.bytes, kind: 'image', from: 'job', planSet: false, portalPage: null },
+    draft: { key: `jobphoto:${row.id}`, name: shareFileName(input.jobLabel, i, ready.length), bytes: row.bytes, kind: 'image', from: 'job', planSet: false, portalPage: null },
     job: null,
     device: null,
   }))
-  return { files, filing, stuck }
+  return { files, stuck: input.shots.length - ready.length }
 }
 
-/** What an email leaves off, one line a reason. Empty when every photo goes. */
-export function sendEmailHeldWords(set: Pick<SendEmailSet, 'filing' | 'stuck'>): string[] {
-  const out: string[] = []
-  const { filing, stuck } = set
-  if (filing > 0) out.push(`${filing} ${pluralNoun('photo', filing)} ${filing === 1 ? 'is' : 'are'} still being filed, so ${filing === 1 ? 'it is' : 'they are'} left off this email. ${filing === 1 ? 'It is' : 'They are'} ready within about five minutes.`)
-  if (stuck > 0) out.push(`${stuck} ${pluralNoun('photo', stuck)} ${stuck === 1 ? 'is' : 'are'} left off this email, since the app cannot attach ${stuck === 1 ? 'it' : 'them'} from Drive. A text carries ${stuck === 1 ? 'it' : 'them'} by the link.`)
-  return out
+/** What an email leaves off, with its reason. Empty when every photo goes. */
+export function sendEmailHeldWords(set: Pick<SendEmailSet, 'stuck'>): string[] {
+  const { stuck } = set
+  if (stuck <= 0) return []
+  return [`${stuck} ${pluralNoun('photo', stuck)} ${stuck === 1 ? 'is' : 'are'} left off this email, since the app has no picture of ${stuck === 1 ? 'it' : 'them'} to attach. A text carries ${stuck === 1 ? 'it' : 'them'} by the link.`]
 }
 
 /** Why no email can go at all: none of the photos is ready for one. Null when at least one goes. */
 export function sendEmailStop(set: Pick<SendEmailSet, 'files'>): string | null {
   return set.files.length > 0 ? null : 'No photo can go on this email, so it is not sent. Send a text, which carries every photo by the link.'
+}
+
+/**
+ * What `messages-email` answers to a file it does not know (its `badRequest` on the list of files). The function as it
+ * ran before step 6b's deploy says it of a job photo, and its *take it off* names a press this window does not have.
+ */
+export const EMAIL_FILES_NOT_TAKEN = 'One of the files is not one this email can take. Take it off and add it again.'
+
+/** A refused email's words as this window says them: the function's own, but for the one that names a missing press. */
+export function sendEmailRefusalWords(words: string): string {
+  if (words.trim() !== EMAIL_FILES_NOT_TAKEN) return words
+  return 'The email could not take the photos just now, so nothing went. Send a text, which carries every photo by the link, or try the email again in a few minutes.'
 }
 
 /**
