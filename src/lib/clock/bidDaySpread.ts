@@ -14,6 +14,11 @@
  *   - Only a session on the office job, or on no job, is spread. A session on a job in the field or clocked onto a
  *     bid keeps its hours where they are, though a bid touched in it still says which bid came next.
  *   - It feeds a look alone. Pay, approval and a bid's cost do not read it.
+ *
+ * What the person said. A person may say where a quiet stretch went: to a bid of the day, or to no bid. What they
+ * said is laid over the quiet time before anything is guessed, so the day holds three kinds of time: seen, said and
+ * guessed. A stretch the app saw stays seen, whatever was said over it. A stretch the person gave to a bid stays that
+ * bid's though the bid was sent before it: the person was there, and the app was not.
  */
 
 import { calendarYmdInAppTzFromIso } from '../../utils/dateUtils'
@@ -37,23 +42,82 @@ export type SpreadSession = {
  */
 export type SpreadStop = number | 'last-touch'
 
-/** 'seen' is measured. 'likely' is the guess. 'none' is quiet time that goes to no bid. */
-export type SpreadStretchKind = 'seen' | 'likely' | 'none'
+/** Where the person said a stretch of the day went: to a bid, or to no bid when `bidId` is null. */
+export type SpreadSaid = { from: number; to: number; bidId: string | null }
+
+/**
+ * 'seen' is measured. 'said' is quiet time the person placed, on a bid or on no bid. 'likely' is the guess. 'none' is
+ * quiet time the guess gives to no bid.
+ */
+export type SpreadStretchKind = 'seen' | 'said' | 'likely' | 'none'
 export type SpreadStretch = { kind: SpreadStretchKind; bidId: string | null; from: number; to: number }
 
 export type SessionSpread = {
   sessionId: string
   /** The whole session, end to end, in order. */
   stretches: SpreadStretch[]
-  /** Each bid's time in this session. A bid with neither is left out. */
-  byBid: Map<string, { seenMs: number; likelyMs: number }>
+  /** Each bid's time in this session: seen, said by the person, and guessed. A bid with none is left out. */
+  byBid: Map<string, { seenMs: number; saidMs: number; likelyMs: number }>
   seenMs: number
+  /** Quiet time the person gave to a bid. */
+  saidMs: number
+  /** Quiet time the guess gave to a bid. */
   likelyMs: number
-  /** Quiet time that went to no bid. */
+  /** Quiet time the guess gave to no bid. */
   noneMs: number
+  /** Quiet time the person marked as on no bid. */
+  saidNoneMs: number
 }
 
 const EPS = 1
+
+/** What a rule for quiet time is asked: one quiet stretch, the day's touches in order, and when each bid stops earning. */
+export type QuietTimeRuleInput = { from: number; to: number; touches: readonly SpreadTouch[]; stopOf: (bidId: string) => number }
+/** A rule for quiet time: one quiet stretch in, its pieces out, in order and end to end, each `likely` or `none`. */
+export type QuietTimeRule = (input: QuietTimeRuleInput) => SpreadStretch[]
+
+/**
+ * THE RULE of the day's window, whole and in one place: a quiet stretch goes to the bid opened NEXT. It is offered to
+ * each bid touched at or after its end, in turn, each for as long as that bid still earns. What is left goes to the
+ * last bid touched before it, which is how the time after the day's last touch reaches the last bid. What is still
+ * left is on no bid.
+ *
+ * A bid's cost follows another rule, *the bid in hand keeps the clock* (`list_bid_hours`, the card's plan of
+ * 2026-12-03), which gives a quiet stretch to the bid BEFORE it. The owner chose on 2026-12-09 to keep both: this one
+ * for the window, that one for cost, until the corrections people make show which guesses better. To try another
+ * rule in the window, write it as a `QuietTimeRule` and name it in `QUIET_TIME_RULE` below. Nothing else changes.
+ */
+export const quietGoesToTheBidOpenedNext: QuietTimeRule = ({ from, to, touches, stopOf }) => {
+  const out: SpreadStretch[] = []
+  let at = from
+  const tried = new Set<string>()
+  const offer = (bidId: string): void => {
+    if (!(to - at > EPS) || tried.has(bidId)) return
+    tried.add(bidId)
+    const until = Math.min(to, stopOf(bidId))
+    if (!(until - at > EPS)) return
+    out.push({ kind: 'likely', bidId, from: at, to: until })
+    at = until
+  }
+  for (const t of touches) {
+    if (!(to - at > EPS)) break
+    if (t.from >= to - EPS) offer(t.bidId)
+  }
+  if (to - at > EPS) {
+    // Nobody opened next: the time after the last touch goes to the last bid.
+    let before: SpreadTouch | null = null
+    for (const t of touches) if (t.to <= from + EPS) before = t
+    if (before) {
+      tried.delete(before.bidId)
+      offer(before.bidId)
+    }
+  }
+  if (to - at > 0) out.push({ kind: 'none', bidId: null, from: at, to })
+  return out
+}
+
+/** The rule the day's window follows. The one place to swap it. */
+const QUIET_TIME_RULE: QuietTimeRule = quietGoesToTheBidOpenedNext
 
 function push(list: SpreadStretch[], next: SpreadStretch): void {
   if (!(next.to - next.from > 0)) return
@@ -66,7 +130,12 @@ function push(list: SpreadStretch[], next: SpreadStretch): void {
  * The day's spread, a session at a time. A day the app saw no bid on answers nothing, and so does a session that is
  * not spread: each draws as it did before this file.
  */
-export function spreadBidDay(input: { sessions: readonly SpreadSession[]; stops?: ReadonlyMap<string, SpreadStop> }): Map<string, SessionSpread> {
+export function spreadBidDay(input: {
+  sessions: readonly SpreadSession[]
+  stops?: ReadonlyMap<string, SpreadStop>
+  /** What the person said of the day's quiet time. Where two overlap, the one that starts first holds its part. */
+  said?: readonly SpreadSaid[]
+}): Map<string, SessionSpread> {
   const out = new Map<string, SessionSpread>()
   const sessions = input.sessions.filter((s) => Number.isFinite(s.inMs) && s.endMs > s.inMs).sort((a, b) => a.inMs - b.inMs || a.id.localeCompare(b.id))
   // Every touch of the day in order, whatever session it fell in: a touch says which bid the person turned to.
@@ -83,32 +152,33 @@ export function spreadBidDay(input: { sessions: readonly SpreadSession[]; stops?
     return stop === 'last-touch' ? (lastTouchEnd.get(bidId) ?? Number.NEGATIVE_INFINITY) : stop
   }
 
-  /** One quiet stretch, given out: to the bids opened after it in turn, then to the last one touched before it. */
+  /** One quiet stretch, given out by the window's rule. */
   const giveOut = (from: number, to: number, into: SpreadStretch[]): void => {
+    for (const st of QUIET_TIME_RULE({ from, to, touches, stopOf })) push(into, st)
+  }
+
+  const said = (input.said ?? [])
+    .filter((x) => Number.isFinite(x.from) && Number.isFinite(x.to) && x.to - x.from > 0)
+    .sort((a, b) => a.from - b.from || a.to - b.to)
+
+  /** One quiet stretch: what the person said of it first, and the guess for the rest. */
+  const layQuiet = (from: number, to: number, into: SpreadStretch[]): void => {
     let at = from
-    const tried = new Set<string>()
-    const offer = (bidId: string): void => {
-      if (!(to - at > EPS) || tried.has(bidId)) return
-      tried.add(bidId)
-      const until = Math.min(to, stopOf(bidId))
-      if (!(until - at > EPS)) return
-      push(into, { kind: 'likely', bidId, from: at, to: until })
-      at = until
+    for (const x of said) {
+      if (x.to <= at + EPS) continue
+      if (x.from >= to - EPS) break
+      const saidFrom = Math.max(x.from, at)
+      const saidTo = Math.min(x.to, to)
+      if (!(saidTo - saidFrom > EPS)) continue
+      if (saidFrom - at > EPS) giveOut(at, saidFrom, into)
+      push(into, { kind: 'said', bidId: x.bidId, from: saidFrom - at > EPS ? saidFrom : at, to: saidTo })
+      at = saidTo
     }
-    for (const t of touches) {
-      if (!(to - at > EPS)) break
-      if (t.from >= to - EPS) offer(t.bidId)
+    if (to - at > EPS) giveOut(at, to, into)
+    else if (to - at > 0) {
+      const last = into[into.length - 1]
+      if (last) last.to = to
     }
-    if (to - at > EPS) {
-      // Nobody opened next: the time after the last touch goes to the last bid.
-      let before: SpreadTouch | null = null
-      for (const t of touches) if (t.to <= from + EPS) before = t
-      if (before) {
-        tried.delete(before.bidId)
-        offer(before.bidId)
-      }
-    }
-    if (to - at > 0) push(into, { kind: 'none', bidId: null, from: at, to })
   }
 
   for (const s of sessions) {
@@ -121,35 +191,41 @@ export function spreadBidDay(input: { sessions: readonly SpreadSession[]; stops?
       .sort((a, b) => a.from - b.from)
     for (const t of mine) {
       const from = Math.max(t.from, at)
-      if (from - at > EPS) giveOut(at, from, stretches)
+      if (from - at > EPS) layQuiet(at, from, stretches)
       if (t.to - from > 0) {
         push(stretches, { kind: 'seen', bidId: t.bidId, from, to: t.to })
         at = t.to
       }
     }
-    if (s.endMs - at > EPS) giveOut(at, s.endMs, stretches)
+    if (s.endMs - at > EPS) layQuiet(at, s.endMs, stretches)
 
-    const byBid = new Map<string, { seenMs: number; likelyMs: number }>()
+    const byBid = new Map<string, { seenMs: number; saidMs: number; likelyMs: number }>()
     let seenMs = 0
+    let saidMs = 0
     let likelyMs = 0
     let noneMs = 0
+    let saidNoneMs = 0
     for (const st of stretches) {
       const ms = st.to - st.from
-      if (st.kind === 'none' || !st.bidId) {
-        noneMs += ms
+      if (!st.bidId || st.kind === 'none') {
+        if (st.kind === 'said') saidNoneMs += ms
+        else noneMs += ms
         continue
       }
-      const bid = byBid.get(st.bidId) ?? { seenMs: 0, likelyMs: 0 }
+      const bid = byBid.get(st.bidId) ?? { seenMs: 0, saidMs: 0, likelyMs: 0 }
       if (st.kind === 'seen') {
         bid.seenMs += ms
         seenMs += ms
+      } else if (st.kind === 'said') {
+        bid.saidMs += ms
+        saidMs += ms
       } else {
         bid.likelyMs += ms
         likelyMs += ms
       }
       byBid.set(st.bidId, bid)
     }
-    out.set(s.id, { sessionId: s.id, stretches, byBid, seenMs, likelyMs, noneMs })
+    out.set(s.id, { sessionId: s.id, stretches, byBid, seenMs, saidMs, likelyMs, noneMs, saidNoneMs })
   }
   return out
 }

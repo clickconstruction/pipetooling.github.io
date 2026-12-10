@@ -11,7 +11,8 @@ import type { SessionBidDay } from '../../hooks/useSessionsBidDay'
  * person typed. The words, the order and the bar's blocks are the kernel's (`bidDayLabels.ts`).
  *
  * On a session whose quiet time is spread over its bids (punch list #475) the bar draws the likely time too, as a
- * lighter block of the bid's colour under the blocks the app saw, and a label says both times.
+ * lighter block of the bid's colour under the blocks the app saw, and a label says both times. Quiet time the person
+ * placed draws as a band of the same height at full strength, striped where they marked it as not on a bid.
  */
 
 const muted: CSSProperties = { color: 'var(--text-muted)' }
@@ -53,16 +54,19 @@ const bidHref = (bidId: string) => `/bids?tab=bid-board&bidId=${encodeURICompone
 
 /** How strong a likely block draws. An opened bid's seen block draws at 0.55, so the guess sits well under it. */
 const LIKELY_OPACITY = 0.5
+/** Quiet time the person marked as not on a bid: stripes, so it reads apart from the grey of time nobody placed. */
+const SAID_NONE_FILL = 'repeating-linear-gradient(135deg, var(--text-muted) 0 2px, transparent 2px 5px)'
 
 function DayBar({ bar }: { bar: BidDayBar }) {
-  const spread = bar.likely.length > 0
+  const said = bar.said.length > 0
+  const spread = bar.likely.length > 0 || said
   return (
     <div style={{ marginTop: 6 }} data-bid-day-bar>
       <div
         role="img"
         aria-label={
           spread
-            ? 'Where the bids fell in the session. A strong block is time the app saw. A lighter block is likely time. Grey is on no bid.'
+            ? `Where the bids fell in the session. A strong block is time the app saw. A lighter block is likely time.${said ? ' A thin strong band is time placed by hand. Stripes are marked as not on a bid.' : ''} Grey is on no bid.`
             : 'Where the bids fell in the session. Grey is time the app did not see.'
         }
         style={{ position: 'relative', height: 14, borderRadius: 4, background: 'var(--bg-200)', overflow: 'hidden' }}
@@ -73,6 +77,14 @@ function DayBar({ bar }: { bar: BidDayBar }) {
             title={b.title}
             data-likely-block
             style={{ position: 'absolute', top: 4, bottom: 4, left: `${b.leftPct}%`, width: `${b.widthPct}%`, background: b.color, opacity: LIKELY_OPACITY }}
+          />
+        ))}
+        {bar.said.map((b, i) => (
+          <span
+            key={`said-${b.bidId}-${i}`}
+            title={b.title}
+            data-said-block={b.bidId ? 'bid' : 'none'}
+            style={{ position: 'absolute', top: 4, bottom: 4, left: `${b.leftPct}%`, width: `${b.widthPct}%`, background: b.color || SAID_NONE_FILL }}
           />
         ))}
         {bar.blocks.map((b, i) => (

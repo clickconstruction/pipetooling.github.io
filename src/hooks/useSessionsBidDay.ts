@@ -1,9 +1,19 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { bidBoardJobLinkLabel } from '../lib/bids/bidBoardJobLinks'
 import { loadJobsOpenedFromBids } from '../lib/bids/bidJobsOpenedIo'
-import { bidDayJobWords, bidDaySeenFromDb, bidDayTypedNote, buildSessionBidLabels, type BidDayKeptRow, type SessionBidLabels } from '../lib/clock/bidDayLabels'
+import {
+  bidDayColorOrder,
+  bidDayJobWords,
+  bidDaySeenFromDb,
+  bidDayTypedNote,
+  buildSessionBidLabels,
+  type BidDayKeptRow,
+  type SessionBidLabels,
+} from '../lib/clock/bidDayLabels'
 import { buildBidDayStrip, type BidDayStrip } from '../lib/clock/bidDayStrip'
 import { fetchBidLabelNames, fetchKeptBidDays, type BidDayBidNameRow, type BidDayKeptDbRow } from '../lib/clock/bidDayLabelsIo'
+import { saidStretchesFromDb, type SaidStretchDbRow } from '../lib/clock/bidDaySaid'
+import { fetchSaidStretches } from '../lib/clock/bidDaySaidIo'
 import { fetchBidSends, type BidSendRow } from '../lib/clock/bidDaySendsIo'
 import { bidDayStops } from '../lib/clock/bidDaySpread'
 import { formatBidLedgerNumberLabel, formatBidLedgerShortLine, resolveBidLedgerPrefix, type LedgerPrefixMap } from '../lib/ledgerDisplayPrefixes'
@@ -18,6 +28,11 @@ export type SessionBidDay = {
   typedNote: string
   /** 'Bids · 9' where the session sits on the office job: the day reads as its bids. Null keeps the job's own words. */
   jobWords: string | null
+  /**
+   * The kept bids of the session's day, in the day's order: what a quiet stretch can be given to (punch list #475).
+   * Left out by a screen that builds a day by hand and changes nothing.
+   */
+  dayBids?: ReadonlyArray<{ bidId: string; number: string; name: string }>
 }
 
 /** What the hook reads of a session. A `ClockSessionRow` fits, and so does a day editor's session with its person. */
@@ -34,6 +49,8 @@ type Loaded = {
   officeJobId: string | null
   /** The send rows of the bids sent on a day on screen, which give that day's send a time (punch list #475). */
   sends: BidSendRow[]
+  /** What the people on screen said of their quiet time, for the days on screen (punch list #475, pick 3). */
+  said: SaidStretchDbRow[]
 }
 
 const dayKey = (userId: string, workDate: string) => `${userId}|${workDate}`
@@ -43,6 +60,11 @@ export type SessionsBidDays = {
   ofSession: (sessionId: string) => SessionBidDay | undefined
   /** The strip of a person's day (punch list #488). Undefined for a day that kept no list, or drew no label. */
   ofDay: (userId: string, workDate: string) => BidDayStrip | undefined
+  /**
+   * Reads again what was said of the quiet time, after a save: the labels then draw the new rows. It answers when
+   * the rows are in. A read that fails leaves the rows as they were.
+   */
+  reloadSaid: () => Promise<void>
 }
 
 /** The labels alone, for a screen that draws sessions and no grid. One read, the one `useSessionsBidDays` makes. */
@@ -76,15 +98,17 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
         const rows = await fetchKeptBidDays(span.users, span.from, span.to)
         if (stale) return
         if (rows.length === 0) {
-          setLoaded({ key: span.key, rows, names: [], jobs: new Map(), officeJobId: null, sends: [] })
+          setLoaded({ key: span.key, rows, names: [], jobs: new Map(), officeJobId: null, sends: [], said: [] })
           return
         }
         const bidIds = [...new Set(rows.map((r) => r.bid_id))]
-        const [names, opened, officeJobId] = await Promise.all([
+        const [names, opened, officeJobId, said] = await Promise.all([
           fetchBidLabelNames(bidIds),
           loadJobsOpenedFromBids(bidIds).catch(() => []),
           // Not read: a session on a job keeps its job's words.
           fetchOverheadOfficeJobLedgerIdFromAppSettings().catch(() => null),
+          // Not read: every quiet stretch draws as the app's guess.
+          fetchSaidStretches(span.users, span.from, span.to).catch(() => []),
         ])
         if (stale) return
         // Only a bid sent on a day it was kept needs its send's time. Not read: such a bid stops at its last touch.
@@ -96,7 +120,7 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
         const jobs = new Map<string, string>()
         // Newest first: a bid that opened two jobs shows the newest.
         for (const j of opened) if (!jobs.has(j.bidId)) jobs.set(j.bidId, bidBoardJobLinkLabel(j.hcpNumber))
-        setLoaded({ key: span.key, rows, names, jobs, officeJobId, sends })
+        setLoaded({ key: span.key, rows, names, jobs, officeJobId, sends, said })
       } catch {
         /* no labels: each row draws its note as it always has */
       }
@@ -104,6 +128,13 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
     return () => {
       stale = true
     }
+  }, [span])
+
+  const reloadSaid = useCallback(async () => {
+    if (!span.key) return
+    const key = span.key
+    const said = await fetchSaidStretches(span.users, span.from, span.to).catch(() => null)
+    if (said) setLoaded((prev) => (prev && prev.key === key ? { ...prev, said } : prev))
   }, [span])
 
   const read = useMemo(() => {
@@ -144,6 +175,11 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
       list.push(s)
       sessionsByDay.set(key, list)
     }
+    const saidByDay = new Map<string, SaidStretchDbRow[]>()
+    for (const r of loaded.said) {
+      const key = dayKey(r.user_id, r.work_date)
+      saidByDay.set(key, [...(saidByDay.get(key) ?? []), r])
+    }
     const nowMs = Date.now()
     const sends = loaded.sends.map((s) => ({ bidId: s.bid_id, sentOn: s.sent_on, createdAt: s.created_at }))
     for (const [key, daySessions] of sessionsByDay) {
@@ -165,6 +201,11 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
         nowMs,
         nameOf,
         stops: bidDayStops({ workDate, bids: rows.map((r) => ({ id: r.bidId, sentOn: nameRow.get(r.bidId)?.bid_date_sent })), sends }),
+        said: saidStretchesFromDb(saidByDay.get(key) ?? []),
+      })
+      const dayBids = bidDayColorOrder(rows).map((o) => {
+        const name = nameOf(o.row.bidId)
+        return { bidId: o.row.bidId, number: name.number, name: name.name }
       })
       const strip = labels.size > 0 ? buildBidDayStrip(rows) : null
       if (strip) strips.set(key, strip)
@@ -178,6 +219,7 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
           labels: mine,
           typedNote: bidDayTypedNote(s.notes, listNames),
           jobWords: bidDayJobWords({ bids: mine?.labels.length ?? 0, onBid: !!s.bid_id, jobId: s.job_ledger_id, officeJobId: loaded.officeJobId }),
+          dayBids,
         })
       }
     }
@@ -188,7 +230,8 @@ export function useSessionsBidDays(sessions: readonly BidDaySession[], prefixMap
     () => ({
       ofSession: (sessionId: string) => read.bySession.get(sessionId),
       ofDay: (userId: string, workDate: string) => read.byDay.get(dayKey(userId, workDate)),
+      reloadSaid,
     }),
-    [read],
+    [read, reloadSaid],
   )
 }

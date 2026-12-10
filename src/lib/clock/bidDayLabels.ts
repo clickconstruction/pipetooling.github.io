@@ -16,16 +16,25 @@
  * (`bidDaySpread.ts`), a label says two times, *seen* and *likely*, the bar draws the likely time as lighter blocks of
  * the bid's colour, and the sentence says how much was seen and where the rest went. The likely times of a session
  * add up to its length. Seen stays seen: a guess never takes a block's place.
+ *
+ * What the person said (pick 3 of that ask). A person may say where a quiet stretch went: to a bid of the day, or to
+ * no bid. A label then says three times, *seen*, *said* and *likely*, the bar draws the said time as a band at full
+ * strength, and each quiet stretch of five minutes or more is a line the person's own day can change.
  */
 
 import { denverHourMarksBetween, formatDenverTimeOnly } from '../../utils/dateUtils'
 import { val } from '../valuesInPlace'
 import { BID_DAY_COLORS, bidDaySize, bidDayTabLabel } from './bidDay'
-import { minutesThatAddUp, spreadBidDay, spreadShortTime, type SessionSpread, type SpreadStop, type SpreadTouch } from './bidDaySpread'
+import { minutesThatAddUp, spreadBidDay, spreadShortTime, type SessionSpread, type SpreadSaid, type SpreadStop, type SpreadTouch } from './bidDaySpread'
 
 const BUCKET_MS = 5 * 60_000
 /** A label says a size only from here up. Under it, *1 minute* may be a few seconds. */
 export const LABEL_SIZE_MIN_SECONDS = 300
+/** A quiet stretch is a line of its own from here up. A shorter one is a pause inside the work on a bid. */
+export const QUIET_LINE_MIN_MS = 5 * 60_000
+
+/** Where the person said a stretch of the day went, as the table holds it: to a bid, or to no bid when null. */
+export type BidDaySaidStretch = { fromMs: number; toMs: number; bidId: string | null }
 
 /** One row of `bid_day_entries` as a reader holds it. */
 export type BidDayKeptRow = {
@@ -72,13 +81,34 @@ export type BidDayLabel = {
   /** What a pressed label says, with its values marked for `ValueSentence`. */
   detail: string
   /**
-   * On a session that is spread: the two times a label says, marked for `ValueSentence`, as 'seen 25 min · likely
-   * 2 h 22 m'. The likely time is the bid's whole time in the session, the time seen in it. '' on any other session,
-   * which says `size`.
+   * On a session that is spread: the times a label says, marked for `ValueSentence`, as 'seen 25 min · likely
+   * 2 h 22 m', with 'said 40 min' between them when the person placed quiet time on the bid. The likely time is the
+   * bid's whole time in the session, the seen and the said in it. '' on any other session, which says `size`.
    */
   times: string
-  /** The bid's whole likely seconds in the session, the seen in them. 0 on a session that is not spread. */
+  /** The bid's whole likely seconds in the session, the seen and the said in them. 0 on a session that is not spread. */
   likelySeconds: number
+  /** The quiet seconds the person placed on the bid in this session. */
+  saidSeconds: number
+}
+
+/**
+ * One quiet stretch of a session that is spread, as a line: when it was, how long, and where it went. `by` says who
+ * placed it: the app's guess, or the person. `bidId` is null for time on no bid.
+ */
+export type BidDayQuietStretch = {
+  fromMs: number
+  toMs: number
+  by: 'guess' | 'said'
+  bidId: string | null
+  /** '10:05 AM to 11:40 AM' */
+  when: string
+  /** '1 h 35 m' */
+  length: string
+  /** 'BP905 · Ridgeway Medical Office', or 'Not on a bid'. */
+  where: string
+  /** The bid's colour, or null on no bid. */
+  color: string | null
 }
 
 export type BidDayBarBlock = { bidId: string; leftPct: number; widthPct: number; color: string; changed: boolean; title: string }
@@ -89,6 +119,8 @@ export type BidDayBar = {
   blocks: BidDayBarBlock[]
   /** The likely time of a session that is spread, drawn lighter and under the blocks. Empty on any other session. */
   likely: BidDayBarBlock[]
+  /** The quiet time the person placed, drawn as a band at full strength. One on no bid has no `bidId` and no colour. */
+  said: BidDayBarBlock[]
   ticks: BidDayBarTick[]
 }
 
@@ -108,6 +140,12 @@ export type SessionBidLabels = {
   likelySeconds: number
   /** Quiet seconds that went to no bid: after a bid was sent, with no bid opened after it. */
   noneSeconds: number
+  /** Quiet seconds the person placed on a bid. */
+  saidSeconds: number
+  /** Quiet seconds the person marked as on no bid. */
+  saidNoneSeconds: number
+  /** The session's quiet stretches in order, each a line. Empty on a session that is not spread. */
+  quiet: BidDayQuietStretch[]
 }
 
 const DID: Record<string, string> = {
@@ -194,22 +232,27 @@ function detailWords(kind: BidDayLabelKind, row: BidDayKeptRow, size: string): s
 }
 
 /** What a pressed label adds on a session that is spread: where the bid's likely time comes from. */
-function spreadDetailWords(input: { seenMin: number; likelyMin: number; sent: boolean }): string {
+function spreadDetailWords(input: { seenMin: number; saidMin: number; likelyMin: number; sent: boolean }): string {
   const quiet = Math.max(0, input.likelyMin - input.seenMin)
   const sent = input.sent ? ' It was sent, so no quiet time after that goes to it.' : ''
   if (!(quiet > 0)) return `No quiet time went to it.${sent}`
-  return `Likely ${val('likely', spreadShortTime(input.likelyMin))} in all. ${val('quiet', spreadShortTime(quiet))} of that is quiet time.${sent}`
+  const said = input.saidMin > 0 ? ` ${val('said', spreadShortTime(Math.min(input.saidMin, quiet)))} of the quiet time was placed by hand.` : ''
+  return `Likely ${val('likely', spreadShortTime(input.likelyMin))} in all. ${val('quiet', spreadShortTime(quiet))} of that is quiet time.${said}${sent}`
 }
 
-/** The two times of a label on a session that is spread: 'seen 25 min · likely 2 h 22 m'. */
-function spreadTimesWords(seenSeconds: number, likelyMin: number): string {
-  const likely = `likely ${val('likely', spreadShortTime(likelyMin))}`
-  if (!(seenSeconds > 0)) return likely
-  const seen = seenSeconds < LABEL_SIZE_MIN_SECONDS ? 'under 5 min' : spreadShortTime(seenSeconds / 60)
-  return `seen ${val('seen', seen)} · ${likely}`
+/** The times of a label on a session that is spread: 'seen 25 min · said 40 min · likely 2 h 22 m'. */
+function spreadTimesWords(seenSeconds: number, saidMin: number, likelyMin: number): string {
+  const parts: string[] = []
+  if (seenSeconds > 0) parts.push(`seen ${val('seen', seenSeconds < LABEL_SIZE_MIN_SECONDS ? 'under 5 min' : spreadShortTime(seenSeconds / 60))}`)
+  if (saidMin > 0) parts.push(`said ${val('said', spreadShortTime(saidMin))}`)
+  parts.push(`likely ${val('likely', spreadShortTime(likelyMin))}`)
+  return parts.join(' · ')
 }
 
 const KIND_RANK: Record<BidDayLabelKind, number> = { changed: 0, opened: 1, added: 2 }
+
+/** The words for quiet time that is on no bid, wherever a person picks it or reads it. */
+export const NOT_ON_A_BID = 'Not on a bid'
 
 /**
  * A day's kept bids in the day's order, each with its colour. The order gives a bid its colour: as each first shows
@@ -233,7 +276,7 @@ function sentenceWords(
   labels: readonly BidDayLabel[],
   seen: { known: boolean; seconds: number },
   lengthMs: number,
-  spread?: { likelyMin: number; noneMin: number } | null,
+  spread?: { likelyMin: number; noneMin: number; saidMin?: number; saidNoneMin?: number } | null,
 ): string {
   const n = labels.length
   const count = (kind: BidDayLabelKind) => labels.filter((l) => l.kind === kind).length
@@ -247,16 +290,20 @@ function sentenceWords(
     .join(', ')
   const head = `${val('bids', n === 1 ? '1 bid' : `${n} bids`)}. ${kinds}.`
   const rule = 'A quiet stretch goes to the bid opened next.'
-  const none = spread && spread.noneMin > 0 ? ` ${val('none', bidDaySeenWords(spread.noneMin * 60))} after a bid was sent goes to no bid.` : ''
+  const sent = spread && spread.noneMin > 0 ? ` ${val('none', bidDaySeenWords(spread.noneMin * 60))} after a bid was sent goes to no bid.` : ''
+  // What the person placed: the part of the likely time they gave to a bid, then the time they marked as on no bid.
+  const saidBid = spread && (spread.saidMin ?? 0) > 0 ? ` ${val('said', bidDaySeenWords((spread.saidMin ?? 0) * 60))} of it was placed by hand.` : ''
+  const saidNone = spread && (spread.saidNoneMin ?? 0) > 0 ? ` ${val('said-none', bidDaySeenWords((spread.saidNoneMin ?? 0) * 60))} was marked as not on a bid.` : ''
+  const none = `${saidNone}${sent}`
   if (!(seen.seconds > 0)) {
     const base = `${head} The app saw none of it in Bids.`
     if (!spread || !(spread.likelyMin > 0)) return `${base}${none}`
-    return `${base} Its ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}${none}`
+    return `${base} Its ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}${saidBid}${none}`
   }
   if (!seen.known) return `${head} Seen in Bids for about ${val('seen', bidDaySeenWords(seen.seconds))} that day.`
   const base = `${head} Seen in Bids for ${val('seen', bidDaySeenWords(seen.seconds))} of ${sessionLengthWords(lengthMs)}.`
   if (!spread) return base
-  const likely = spread.likelyMin > 0 ? ` The other ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}` : ''
+  const likely = spread.likelyMin > 0 ? ` The other ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}${saidBid}` : ''
   return `${base}${likely}${none}`
 }
 
@@ -272,6 +319,8 @@ export function buildSessionBidLabels(input: {
   nameOf: (bidId: string) => BidLabelName
   /** When a bid of the day stopped earning quiet time, for the sessions that are spread: see `SpreadStop`. */
   stops?: ReadonlyMap<string, SpreadStop>
+  /** What the person said of the day's quiet time. One that names a bid off the day's list is not read. */
+  said?: readonly BidDaySaidStretch[]
 }): Map<string, SessionBidLabels> {
   const out = new Map<string, SessionBidLabels>()
   const ordered = bidDayColorOrder(input.rows)
@@ -345,6 +394,10 @@ export function buildSessionBidLabels(input: {
           touches: (laidBySession.get(s.id) ?? []).map((b): SpreadTouch => ({ bidId: b.bidId, from: b.from, to: b.to })),
         })),
         stops: input.stops,
+        // A bid taken off the list since is no bid of the day: its stretch goes back to the guess.
+        said: (input.said ?? [])
+          .filter((x) => x.bidId == null || colorOf.has(x.bidId))
+          .map((x): SpreadSaid => ({ from: x.fromMs, to: x.toMs, bidId: x.bidId })),
       })
     : new Map()
 
@@ -358,11 +411,17 @@ export function buildSessionBidLabels(input: {
     // Each bid's likely minutes, and the minutes on no bid, rounded so that they add up to the session's own.
     const likelyMin = new Map<string, number>()
     let noneMin = 0
+    let saidNoneMin = 0
     if (spread) {
       const ids = [...spread.byBid.keys()]
-      const minutes = minutesThatAddUp([...ids.map((id) => (spread.byBid.get(id)?.seenMs ?? 0) + (spread.byBid.get(id)?.likelyMs ?? 0)), spread.noneMs], lengthMs)
+      const whole = (id: string) => {
+        const b = spread.byBid.get(id)
+        return (b?.seenMs ?? 0) + (b?.saidMs ?? 0) + (b?.likelyMs ?? 0)
+      }
+      const minutes = minutesThatAddUp([...ids.map(whole), spread.noneMs, spread.saidNoneMs], lengthMs)
       ids.forEach((id, i) => likelyMin.set(id, minutes[i] ?? 0))
       noneMin = minutes[ids.length] ?? 0
+      saidNoneMin = minutes[ids.length + 1] ?? 0
     }
     const labels: BidDayLabel[] = here.map((r) => {
       const kind: BidDayLabelKind = r.source === 'person' ? 'added' : r.changes > 0 ? 'changed' : 'opened'
@@ -371,6 +430,7 @@ export function buildSessionBidLabels(input: {
       const name = input.nameOf(r.bidId)
       const mine = spread?.byBid.get(r.bidId)
       const likely = likelyMin.get(r.bidId) ?? 0
+      const saidMin = Math.min(likely, Math.round((mine?.saidMs ?? 0) / 60_000))
       const base = detailWords(kind, r, size)
       return {
         bidId: r.bidId,
@@ -382,9 +442,13 @@ export function buildSessionBidLabels(input: {
         size,
         color: colorOf.get(r.bidId) ?? BID_DAY_COLORS[0],
         seconds: sec,
-        detail: spread && mine ? `${base} ${spreadDetailWords({ seenMin: Math.round(mine.seenMs / 60_000), likelyMin: likely, sent: input.stops?.has(r.bidId) === true })}` : base,
-        times: spread && mine ? spreadTimesWords(mine.seenMs / 1000, likely) : '',
-        likelySeconds: spread && mine ? (mine.seenMs + mine.likelyMs) / 1000 : 0,
+        detail:
+          spread && mine
+            ? `${base} ${spreadDetailWords({ seenMin: Math.round(mine.seenMs / 60_000), saidMin, likelyMin: likely, sent: input.stops?.has(r.bidId) === true })}`
+            : base,
+        times: spread && mine ? spreadTimesWords(mine.seenMs / 1000, saidMin, likely) : '',
+        likelySeconds: spread && mine ? (mine.seenMs + mine.saidMs + mine.likelyMs) / 1000 : 0,
+        saidSeconds: spread && mine ? mine.saidMs / 1000 : 0,
       }
     })
     labels.sort(
@@ -424,11 +488,41 @@ export function buildSessionBidLabels(input: {
               changed: changed.has(st.bidId ?? ''),
               title: `${titleOf.get(st.bidId ?? '') ?? ''} · likely`,
             })),
+          said: (spread?.stretches ?? [])
+            .filter((st) => st.kind === 'said')
+            .map((st) => ({
+              bidId: st.bidId ?? '',
+              leftPct: ((st.from - s.inMs) / lengthMs) * 100,
+              widthPct: ((st.to - st.from) / lengthMs) * 100,
+              color: st.bidId ? (colorOf.get(st.bidId) ?? BID_DAY_COLORS[0]) : '',
+              changed: st.bidId ? changed.has(st.bidId) : false,
+              title: st.bidId ? `${titleOf.get(st.bidId) ?? ''} · said` : 'Not on a bid · said',
+            })),
           ticks: barTicks(s.inMs, s.endMs),
         }
       : null
     // The sentence's likely minutes are the session's minutes less the seen and the ones on no bid, so they add up.
-    const spreadMin = spread ? { likelyMin: Math.max(0, Math.round(lengthMs / 60_000) - Math.round(seenSeconds / 60) - noneMin), noneMin } : null
+    const spreadMin = spread
+      ? {
+          likelyMin: Math.max(0, Math.round(lengthMs / 60_000) - Math.round(seenSeconds / 60) - noneMin - saidNoneMin),
+          noneMin,
+          saidMin: Math.round(spread.saidMs / 60_000),
+          saidNoneMin,
+        }
+      : null
+    // Each quiet stretch as a line. A short one the app guessed is a pause inside a bid, and gets no line.
+    const quiet: BidDayQuietStretch[] = (spread?.stretches ?? [])
+      .filter((st) => st.kind !== 'seen' && (st.kind === 'said' ? st.to - st.from >= 60_000 : st.to - st.from >= QUIET_LINE_MIN_MS))
+      .map((st) => ({
+        fromMs: st.from,
+        toMs: st.to,
+        by: st.kind === 'said' ? 'said' : 'guess',
+        bidId: st.bidId,
+        when: `${formatDenverTimeOnly(st.from)} to ${formatDenverTimeOnly(st.to)}`,
+        length: spreadShortTime((st.to - st.from) / 60_000),
+        where: st.bidId ? (titleOf.get(st.bidId) ?? 'A bid') : NOT_ON_A_BID,
+        color: st.bidId ? (colorOf.get(st.bidId) ?? null) : null,
+      }))
     out.set(s.id, {
       sessionId: s.id,
       labels,
@@ -438,6 +532,9 @@ export function buildSessionBidLabels(input: {
       spread: spread != null,
       likelySeconds: spread ? spread.likelyMs / 1000 : 0,
       noneSeconds: spread ? spread.noneMs / 1000 : 0,
+      saidSeconds: spread ? spread.saidMs / 1000 : 0,
+      saidNoneSeconds: spread ? spread.saidNoneMs / 1000 : 0,
+      quiet,
     })
   }
   return out

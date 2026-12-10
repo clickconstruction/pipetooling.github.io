@@ -3,7 +3,9 @@
  * The My Time day editor, the bids of the day (punch list #469, step 3). Above the timeline the editor draws the
  * list the person kept as the sentence and labels People → Hours draws. It makes one read of the kept rows, draws
  * nothing when none came back, makes no read on a person's own day when their role does not work on bids, and a
- * pressed label has no door to the bid. Every person, bid and time here is made up.
+ * pressed label has no door to the bid. Under a session that is spread it lists the quiet stretches, and on the
+ * person's own day of the last seven a line is a press that says where the stretch went (punch list #475, pick 3).
+ * Every person, bid and time here is made up.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
@@ -25,6 +27,11 @@ vi.mock('../../lib/clock/bidDayLabelsIo', () => ({
   ],
 }))
 vi.mock('../../lib/bids/bidJobsOpenedIo', () => ({ loadJobsOpenedFromBids: async () => [] }))
+const said = vi.hoisted(() => ({ fetch: vi.fn(async (): Promise<unknown[]> => []), save: vi.fn() }))
+vi.mock('../../lib/clock/bidDaySaidIo', () => ({ fetchSaidStretches: said.fetch, saveSaidStretch: said.save }))
+// The company's today, two days after the made-up day, so the day is one a person may still change.
+const clock = vi.hoisted(() => ({ today: '2026-10-08' }))
+vi.mock('../../utils/dateUtils', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../utils/dateUtils')>()), todayYmdInAppTz: () => clock.today }))
 vi.mock('../../lib/overheadOfficeJobSettings', () => ({ fetchOverheadOfficeJobLedgerIdFromAppSettings: async () => 'job-office' }))
 
 function session(id: string, inHm: string, outHm: string): DayEditorSession {
@@ -56,6 +63,10 @@ const keptRow = (bidId: string, changes: number) => ({
 afterEach(() => {
   cleanup()
   fetchKept.mockReset()
+  said.fetch.mockReset()
+  said.fetch.mockResolvedValue([])
+  said.save.mockReset()
+  clock.today = '2026-10-08'
   auth.role = 'estimator'
 })
 
@@ -143,5 +154,121 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
     fetchKept.mockResolvedValue([])
     renderWithProviders(<MyTimeDayBids userId="u-other" editingSelf={false} sessions={[session('s1', '14:00', '16:00')]} />)
     await waitFor(() => expect(fetchKept).toHaveBeenCalledWith(['u-other'], DAY, DAY))
+  })
+
+  describe('the quiet stretches, and the press that says where one went (punch list #475, pick 3)', () => {
+    const secs = (hm: string) => Date.parse(`${DAY}T${hm}:00Z`) / 1000
+    // Two bids in a two-hour office session: the first seen 14:30 to 14:40, the second 15:30 to 15:35.
+    const kept = () => [
+      { ...keptRow('b1', 4), seen: [[secs('14:30'), 300], [secs('14:35'), 300]] },
+      { ...keptRow('b2', 0), seen: [[secs('15:30'), 300]] },
+    ]
+    const lines = (container: HTMLElement) => [...container.querySelectorAll('[data-quiet-line]')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
+    const mount = (props: { userId?: string; editingSelf?: boolean } = {}) =>
+      renderWithProviders(<MyTimeDayBids userId={props.userId ?? 'u-dana'} editingSelf={props.editingSelf ?? true} sessions={[session('s1', '14:00', '16:00')]} />)
+
+    it('lists each quiet stretch with the bid the app guessed, and a press to change it', async () => {
+      fetchKept.mockResolvedValue(kept())
+      said.fetch.mockResolvedValue([])
+      const { container } = mount()
+      await waitFor(() => expect(container.querySelector('[data-quiet-lines]')).toBeTruthy())
+      expect(said.fetch).toHaveBeenCalledWith(['u-dana'], DAY, DAY)
+      expect(lines(container)).toEqual([
+        '30 min on B901 · ZZ Test Medical Office guess Change',
+        '50 min on B902 · ZZ Test Warehouse guess Change',
+        '25 min on B902 · ZZ Test Warehouse guess Change',
+      ])
+      // The length and the bid are values, drawn apart from the words.
+      expect([...container.querySelectorAll('[data-quiet-lines] [data-value="worked-out"]')].map((el) => el.textContent)).toEqual(
+        expect.arrayContaining(['30 min', 'B901 · ZZ Test Medical Office', '50 min']),
+      )
+    })
+
+    it('saves the bid the person picks for a stretch, then reads the day again and draws it as said', async () => {
+      fetchKept.mockResolvedValue(kept())
+      said.fetch.mockResolvedValueOnce([])
+      said.fetch.mockResolvedValue([{ user_id: 'u-dana', work_date: DAY, from_at: `${DAY}T14:40:00Z`, to_at: `${DAY}T15:30:00Z`, bid_id: 'b1' }])
+      said.save.mockResolvedValue(undefined)
+      const { container } = mount()
+      await waitFor(() => expect(container.querySelectorAll('[data-quiet-line]').length).toBe(3))
+      fireEvent.click(container.querySelectorAll('[data-quiet-line] button')[1] as HTMLElement)
+      const select = container.querySelector('[data-quiet-lines] select') as HTMLSelectElement
+      // The choices are the bids of the day, then time on no bid.
+      expect([...select.options].map((o) => o.textContent)).toEqual(['Pick one', 'B901 · ZZ Test Medical Office', 'B902 · ZZ Test Warehouse', 'Not on a bid'])
+      fireEvent.change(select, { target: { value: 'b1' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+      await waitFor(() => expect(said.save).toHaveBeenCalledTimes(1))
+      expect(said.save).toHaveBeenCalledWith({
+        p_work_date: DAY,
+        p_from: `${DAY}T14:40:00.000Z`,
+        p_to: `${DAY}T15:30:00.000Z`,
+        p_say: 'bid',
+        p_bid: 'b1',
+      })
+      await waitFor(() => expect(container.querySelector('[data-quiet-line="said"]')).toBeTruthy())
+      expect(lines(container)[1]).toBe('50 min on B901 · ZZ Test Medical Office said')
+      const chips = [...container.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
+      expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 10 min · said 50 min · likely 1 h 30 m')
+      expect(chips.find((c) => c.includes('ZZ Test Warehouse'))).toContain('seen 5 min · likely 30 min')
+      expect(container.querySelectorAll('[data-said-block="bid"]').length).toBe(1)
+      expect(container.querySelector('[data-my-time-day-bids]')?.textContent).toContain('50 minutes of it was placed by hand.')
+    })
+
+    it('marks a stretch as not on a bid, and hands a stretch back to the guess', async () => {
+      fetchKept.mockResolvedValue(kept())
+      said.fetch.mockResolvedValue([{ user_id: 'u-dana', work_date: DAY, from_at: `${DAY}T14:40:00Z`, to_at: `${DAY}T15:30:00Z`, bid_id: null }])
+      said.save.mockResolvedValue(undefined)
+      const { container } = mount()
+      await waitFor(() => expect(container.querySelector('[data-quiet-line="said"]')).toBeTruthy())
+      expect(lines(container)[1]).toBe('50 min on Not on a bid said')
+      expect(container.querySelectorAll('[data-said-block="none"]').length).toBe(1)
+      expect(container.querySelector('[data-my-time-day-bids]')?.textContent).toContain('50 minutes was marked as not on a bid.')
+      fireEvent.click(container.querySelector('[data-quiet-line="said"] button') as HTMLElement)
+      fireEvent.click(screen.getByRole('button', { name: "Back to the app's guess" }))
+      await waitFor(() => expect(said.save).toHaveBeenCalledTimes(1))
+      expect(said.save).toHaveBeenCalledWith({ p_work_date: DAY, p_from: `${DAY}T14:40:00.000Z`, p_to: `${DAY}T15:30:00.000Z`, p_say: 'guess', p_bid: null })
+    })
+
+    it('shows the reason under the field when the save is refused, and keeps the line as it was', async () => {
+      fetchKept.mockResolvedValue(kept())
+      said.fetch.mockResolvedValue([])
+      said.save.mockRejectedValue({ message: 'A day can be changed for seven days.', code: 'P0001' })
+      const { container } = mount()
+      await waitFor(() => expect(container.querySelectorAll('[data-quiet-line]').length).toBe(3))
+      fireEvent.click(container.querySelectorAll('[data-quiet-line] button')[0] as HTMLElement)
+      fireEvent.change(container.querySelector('[data-quiet-lines] select') as HTMLSelectElement, { target: { value: 'none' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Keep' }))
+      await waitFor(() => expect(container.querySelector('[data-quiet-lines]')?.textContent).toContain('A day can be changed for seven days.'))
+      expect(said.fetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('only reads on another person’s day, and says why', async () => {
+      fetchKept.mockResolvedValue(kept().map((r) => ({ ...r, user_id: 'u-other' })))
+      said.fetch.mockResolvedValue([])
+      const { container } = mount({ userId: 'u-other', editingSelf: false })
+      await waitFor(() => expect(container.querySelector('[data-quiet-lines]')).toBeTruthy())
+      expect(container.querySelectorAll('[data-quiet-lines] button').length).toBe(0)
+      expect(container.querySelector('[data-quiet-lines]')?.textContent).toContain('Only the person can say where their own quiet time went.')
+      expect(lines(container)[0]).toBe('30 min on B901 · ZZ Test Medical Office guess')
+    })
+
+    it('only reads on a day older than seven days', async () => {
+      clock.today = '2026-10-20'
+      fetchKept.mockResolvedValue(kept())
+      said.fetch.mockResolvedValue([])
+      const { container } = mount()
+      await waitFor(() => expect(container.querySelector('[data-quiet-lines]')).toBeTruthy())
+      expect(container.querySelectorAll('[data-quiet-lines] button').length).toBe(0)
+      expect(container.querySelector('[data-quiet-lines]')?.textContent).toContain('A day can be changed for 7 days. This one is older.')
+    })
+
+    it('lists nothing under a session that is not spread', async () => {
+      fetchKept.mockResolvedValue(kept())
+      said.fetch.mockResolvedValue([])
+      const field = { ...session('s1', '14:00', '16:00'), job_ledger_id: 'job-in-the-field' }
+      const { container } = renderWithProviders(<MyTimeDayBids userId="u-dana" editingSelf sessions={[field]} />)
+      await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
+      expect(container.querySelector('[data-quiet-lines]')).toBeNull()
+    })
   })
 })

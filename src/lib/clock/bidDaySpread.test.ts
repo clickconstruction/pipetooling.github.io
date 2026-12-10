@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { bidDayStops, minutesThatAddUp, spreadBidDay, spreadShortTime, type SessionSpread, type SpreadSession, type SpreadStop, type SpreadTouch } from './bidDaySpread'
+import {
+  bidDayStops,
+  minutesThatAddUp,
+  quietGoesToTheBidOpenedNext,
+  spreadBidDay,
+  spreadShortTime,
+  type SessionSpread,
+  type SpreadSaid,
+  type SpreadSession,
+  type SpreadStop,
+  type SpreadTouch,
+} from './bidDaySpread'
 
 // A made-up day, 2026-12-08 in the company's zone (six hours behind UTC that day). Every bid and time is invented.
 const at = (hhmm: string) => Date.parse(`2026-12-08T${hhmm}:00-06:00`)
@@ -12,7 +23,9 @@ const read = (s: SessionSpread | undefined) =>
     const hhmm = (ms: number) => new Date(ms - 6 * 3_600_000).toISOString().slice(11, 16)
     return `${st.kind} ${st.bidId ?? '-'} ${hhmm(st.from)}-${hhmm(st.to)}`
   })
-const spread = (sessions: SpreadSession[], stops?: Record<string, SpreadStop>) => spreadBidDay({ sessions, stops: stops ? new Map(Object.entries(stops)) : undefined })
+const spread = (sessions: SpreadSession[], stops?: Record<string, SpreadStop>, said?: SpreadSaid[]) =>
+  spreadBidDay({ sessions, stops: stops ? new Map(Object.entries(stops)) : undefined, said })
+const say = (bidId: string | null, from: string, to: string): SpreadSaid => ({ bidId, from: at(from), to: at(to) })
 
 describe('spreadBidDay, the rule: a quiet stretch belongs to the bid opened next', () => {
   it('gives the time before the first touch to the first bid', () => {
@@ -156,7 +169,7 @@ describe('spreadBidDay, a bid that was sent stops earning', () => {
 
   it('gives a bid sent before the day no quiet time at all, and keeps what was seen of it', () => {
     const out = spread(day(), { A: Number.NEGATIVE_INFINITY })
-    expect(out.get('s1')?.byBid.get('A')).toEqual({ seenMs: 35 * 60_000, likelyMs: 0 })
+    expect(out.get('s1')?.byBid.get('A')).toEqual({ seenMs: 35 * 60_000, saidMs: 0, likelyMs: 0 })
     expect(read(out.get('s1'))).toEqual([
       'likely B 09:00-10:00',
       'seen A 10:00-10:30',
@@ -181,6 +194,99 @@ describe('spreadBidDay, a bid that was sent stops earning', () => {
       'seen A 15:00-15:05',
       'none - 15:05-17:00',
     ])
+  })
+})
+
+describe('spreadBidDay, what the person said of a quiet stretch', () => {
+  const day = () => [office('s1', '09:00', '15:00', [touch('A', '09:00', '09:10'), touch('B', '12:00', '12:10')])]
+
+  it('gives a quiet stretch to the bid the person named, in place of the guess', () => {
+    const out = spread(day(), undefined, [say('A', '09:10', '12:00')])
+    expect(read(out.get('s1'))).toEqual(['seen A 09:00-09:10', 'said A 09:10-12:00', 'seen B 12:00-12:10', 'likely B 12:10-15:00'])
+    const a = out.get('s1')?.byBid.get('A')
+    expect([minutes(a?.seenMs ?? 0), minutes(a?.saidMs ?? 0), minutes(a?.likelyMs ?? 0)]).toEqual([10, 170, 0])
+    expect(minutes(out.get('s1')?.saidMs ?? 0)).toBe(170)
+  })
+
+  it('marks a stretch as on no bid when the person said so, apart from the time the guess left on no bid', () => {
+    const out = spread(day(), { B: at('12:10') }, [say(null, '09:10', '10:00')])
+    expect(read(out.get('s1'))).toEqual([
+      'seen A 09:00-09:10',
+      'said - 09:10-10:00',
+      'likely B 10:00-12:00',
+      'seen B 12:00-12:10',
+      'none - 12:10-15:00',
+    ])
+    expect(minutes(out.get('s1')?.saidNoneMs ?? 0)).toBe(50)
+    expect(minutes(out.get('s1')?.noneMs ?? 0)).toBe(170)
+  })
+
+  it('never puts what was said over a measurement: the seen stays seen', () => {
+    const out = spread(day(), undefined, [say('A', '09:00', '15:00')])
+    expect(read(out.get('s1'))).toEqual(['seen A 09:00-09:10', 'said A 09:10-12:00', 'seen B 12:00-12:10', 'said A 12:10-15:00'])
+    expect(minutes(out.get('s1')?.byBid.get('B')?.seenMs ?? 0)).toBe(10)
+  })
+
+  it('guesses the rest of a stretch that was said only in part', () => {
+    const out = spread(day(), undefined, [say(null, '10:00', '11:00')])
+    expect(read(out.get('s1'))).toEqual([
+      'seen A 09:00-09:10',
+      'likely B 09:10-10:00',
+      'said - 10:00-11:00',
+      'likely B 11:00-12:00',
+      'seen B 12:00-12:10',
+      'likely B 12:10-15:00',
+    ])
+  })
+
+  it('still adds up to the whole session', () => {
+    const s1 = spread(day(), undefined, [say('A', '09:10', '10:00'), say(null, '13:00', '14:00')]).get('s1')
+    expect(minutes((s1?.seenMs ?? 0) + (s1?.saidMs ?? 0) + (s1?.likelyMs ?? 0) + (s1?.noneMs ?? 0) + (s1?.saidNoneMs ?? 0))).toBe(360)
+    expect(s1?.stretches[0]?.from).toBe(at('09:00'))
+    expect(s1?.stretches[s1.stretches.length - 1]?.to).toBe(at('15:00'))
+  })
+
+  it('keeps a stretch on the bid the person named though the bid was sent before it', () => {
+    const out = spread(day(), { A: at('09:10') }, [say('A', '12:10', '13:00')])
+    expect(read(out.get('s1')).slice(-2)).toEqual(['said A 12:10-13:00', 'likely B 13:00-15:00'])
+  })
+
+  it('reads two that overlap in the order they start: the first holds its part', () => {
+    const out = spread(day(), undefined, [say('A', '09:10', '11:00'), say(null, '10:00', '12:00')])
+    expect(read(out.get('s1')).slice(0, 4)).toEqual(['seen A 09:00-09:10', 'said A 09:10-11:00', 'said - 11:00-12:00', 'seen B 12:00-12:10'])
+  })
+
+  it('reads nothing said outside the session, and nothing in a session that is not spread', () => {
+    const out = spread(
+      [{ ...office('field', '07:00', '08:00', [touch('A', '07:30', '07:35')]), spreads: false }, office('s1', '09:00', '10:00', [touch('B', '09:30', '09:35')])],
+      undefined,
+      [say('A', '07:00', '08:00'), say(null, '11:00', '12:00')],
+    )
+    expect(out.has('field')).toBe(false)
+    expect(read(out.get('s1'))).toEqual(['likely B 09:00-09:30', 'seen B 09:30-09:35', 'likely B 09:35-10:00'])
+  })
+
+  it('drops one that runs backwards or has no length', () => {
+    const out = spread(day(), undefined, [say('A', '11:00', '10:00'), say('A', '10:00', '10:00')])
+    expect(read(out.get('s1'))[1]).toBe('likely B 09:10-12:00')
+  })
+})
+
+describe('quietGoesToTheBidOpenedNext, the rule of the window in one function', () => {
+  const touches = [touch('A', '09:00', '09:10'), touch('B', '12:00', '12:10')]
+  const never = () => Number.POSITIVE_INFINITY
+  const words = (list: Array<{ kind: string; bidId: string | null; from: number; to: number }>) => list.map((st) => `${st.kind} ${st.bidId ?? '-'} ${minutes(st.to - st.from)}`)
+
+  it('gives a quiet stretch to the bid opened next, and the stretch after the last touch to the last bid', () => {
+    expect(words(quietGoesToTheBidOpenedNext({ from: at('09:10'), to: at('12:00'), touches, stopOf: never }))).toEqual(['likely B 170'])
+    expect(words(quietGoesToTheBidOpenedNext({ from: at('12:10'), to: at('15:00'), touches, stopOf: never }))).toEqual(['likely B 170'])
+  })
+
+  it('answers the whole stretch, end to end, with what no bid takes on no bid', () => {
+    const out = quietGoesToTheBidOpenedNext({ from: at('09:10'), to: at('12:00'), touches, stopOf: (bid) => (bid === 'B' ? at('11:00') : at('09:10')) })
+    expect(words(out)).toEqual(['likely B 110', 'none - 60'])
+    expect(out[0]?.from).toBe(at('09:10'))
+    expect(out[out.length - 1]?.to).toBe(at('12:00'))
   })
 })
 
