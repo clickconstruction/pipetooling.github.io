@@ -115,7 +115,6 @@ import { PHONE_DOCK_CHANGED_EVENT, readPhoneDockSlotsRaw, resolveDockSlots, swap
 import { IMPERSONATION_CHROME_BUTTON_STYLE } from '../lib/impersonationSession'
 import { leaveViewAsHere } from '../lib/impersonationExit'
 import { useIsPartner } from '../hooks/useIsPartner'
-import { useOwnLogbookShown } from '../hooks/useOwnLogbookShown'
 import { BookOpen, Smartphone, Wrench } from 'lucide-react'
 import { useModeRowAtOpen } from '../hooks/useModeRowAtOpen'
 import { useNewPhoneLayout } from '../hooks/useNewPhoneLayout'
@@ -200,7 +199,9 @@ export default function Layout() {
   useKeptBoxPhotos(authUser?.id)
   // Partner nav (v2.2165): the Statement link shows only for accounts with a live partnership.
   const partnerNav = useIsPartner(role, authUser?.id)
-  const ownLogbookShown = useOwnLogbookShown(authUser?.id)
+  // My logbook is in the menu for every signed-in person (punch list #504, PR 4): it holds the places the app
+  // keeps from their own clock presses, which are theirs to read whether or not the office showed the logbook.
+  const showMyLogbook = Boolean(authUser?.id) && !isDigitalTwin
   const { theme, override: themeOverride, setOverride: setThemeOverride } = useTheme()
   useAppActivityHeartbeat(authUser?.id, appActivityPageKey(location.pathname, location.search))
   // The bids of the day (punch list #445): the bid in the Bids page's address, while the person is at work on it.
@@ -2179,7 +2180,7 @@ export default function Layout() {
                 )}
                 </Fragment>))}
                 {!taskModeActive && <GearSectionLabel label={GEAR_SECTION_LABELS.help} />}
-                {!taskModeActive && ownLogbookShown && (
+                {!taskModeActive && showMyLogbook && (
                 <NavLink
                   to="/my-logbook"
                   onClick={() => setGearOpen(false)}
@@ -2610,7 +2611,7 @@ export default function Layout() {
           onReset={() => writePhoneDockSlots(authUser?.id, null)}
           modes={phoneDockModes}
           onSignOut={signOutEverywhere}
-          ownLogbookShown={ownLogbookShown}
+          showMyLogbook={showMyLogbook}
         />
       ) : null}
       {jobModeFooterActive ? <DispatchModeFooter variant="job" shortHome={jobModeShortHome} compact={phoneBars} /> : null}

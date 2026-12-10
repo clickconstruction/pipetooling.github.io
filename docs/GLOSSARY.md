@@ -2948,6 +2948,8 @@ The hours and months a teammate has banked toward the next license in each trade
 the dev seat's `check_license` / `plan_license` / `apply_license` since v2.6475).
 Since v2.6483 the office shows it to its teammate one at a time: **Show … this logbook** on the page writes a `logbook_shares` row, and `my_logbook()` then answers the teammate at `/my-logbook` (**My logbook** in the gear menu and, in Dispatch Mode on a phone, in the dock's More sheet, every role since v2.6502;
 no Edit there).
+Since v2.9669 `/my-logbook` also lists **Where the app knows I was** for every signed-in person, shown or not: each of their own clock presses (clock in, On my way, I'm here, clock out) with the place it kept, the kernel [`lib/logbook/myPlaces.ts`](../src/lib/logbook/myPlaces.ts).
+A clock in there reads the measure the people who approve hours read, On my way reads a time and no place, and **My logbook** is in every person's gear menu so the list can be reached.
 The TDLR check reads a technician's level off `license_subtype` (REG / CER), takes a Class B `TACLB` number and gives up after 10 seconds, and a top-held class with no seeded rule reads *next … Its rule is not seeded yet* instead of *top rung* (v2.6485).
 Since v2.6626 the office sets a goal a trade (**Set the goal** / **Edit the goal**, `license_targets`): the license worked toward and the board's own number in place of the seeded rule, and the hours before the clock started with their source, which the goal card, Your week and the Monday email add to the approved hours.
 The map is `docs/PEOPLE_TABS_ARCHITECTURE.md` → *licenses*;

@@ -177,7 +177,7 @@ The shell is everything around a page. `App.tsx` decides which of **69 `<Route>`
 | Gear: Job Mode toggle | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 1323 (`canLeaveJobFieldReport`) |
 | Gear: Dispatch Mode · PO tab | D·PO | D·PO | D·PO | D·PO (PO since v2.5011) | — | — | — | — | 1374, 1423 |
 | Gear: Task · Pin · Dark · Calendar · Help · Settings · Sign out · Hard Reload (Job Parts Tally moved to the Settings rail, v2.4061) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | 1472–1634, 1797–1950 |
-| Gear: My logbook (`useOwnLogbookShown`, v2.6483: only once the office pressed Show on `/logbook/:userId`; the More sheet carries the same row, v2.6502) | shown | shown | shown | shown | shown | shown | shown | shown | 1853 |
+| Gear: My logbook (every signed-in person but a digital twin since v2.9669, since the page holds their own places; the license part still waits for the office's Show on `/logbook/:userId`; the More sheet carries the same row, v2.6502) | shown | shown | shown | shown | shown | shown | shown | shown | 1853 |
 | Gear: Roadmap (`canOpenRoadmap`; above Partnerships since v2.6258 — the header and phone drawer lost the link) | ✓ | ✓ | ✓ | ✓ | — | ✓ | — | — | 1649 |
 | Gear: Documents | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | — | 1658–1686 |
 | Gear: Banking (`canAccessBanking`) — the AR link left the menu in v2.4041 | B | B | — | B | — | — | — | — | 1753–1774 |
