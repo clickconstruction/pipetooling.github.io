@@ -1081,6 +1081,49 @@ export type Database = {
           },
         ]
       }
+      bid_day_said_stretches: {
+        Row: {
+          bid_id: string | null
+          from_at: string
+          saved_at: string
+          to_at: string
+          user_id: string
+          work_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          bid_id?: string | null
+          from_at: string
+          saved_at?: string
+          to_at: string
+          user_id: string
+          work_date: string
+        }
+        Update: {
+          bid_id?: string | null
+          from_at?: string
+          saved_at?: string
+          to_at?: string
+          user_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bid_day_said_stretches_bid_id_fkey"
+            columns: ["bid_id"]
+            isOneToOne: false
+            referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_day_said_stretches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bid_difficulty: {
         Row: {
           bid_id: string
@@ -57200,6 +57243,16 @@ export type Database = {
       }
       save_my_bid_day: {
         Args: { p_entries: Json; p_work_date: string }
+        Returns: number
+      }
+      save_my_bid_day_stretch: {
+        Args: {
+          p_bid?: string
+          p_from: string
+          p_say: string
+          p_to: string
+          p_work_date: string
+        }
         Returns: number
       }
       save_my_time_day: {
