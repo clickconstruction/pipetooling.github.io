@@ -85,7 +85,10 @@ import { JOB_MODE_SHORT_WORDS } from '../../lib/jobMode/jobModeShort'
 import SuperintendentCard from './SuperintendentCard'
 import { paceNextStopJobId } from '../../lib/jobMode/paceNextStop'
 import { useKeptRead } from '../../hooks/useKeptRead'
+import { useCrewJobHolds } from '../../hooks/useCrewJobHolds'
 import { useJobRunningLowCount } from '../../hooks/useJobRunningLow'
+import { crewHoldPart } from '../../lib/gc/crewJobHolds'
+import { changeOrderHoldCrewWords } from '../../lib/gc/holdCrewWords'
 import { runningLowPart } from '../../lib/materials/runningLowDoor'
 import { useSiteDoorFacts } from '../../hooks/useSiteDoorFacts'
 import { siteBoxDoorHref, siteBoxDoorWords, siteDoorNews } from '../../lib/materials/siteBoxCount'
@@ -830,8 +833,19 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
 
   // On this job now (punch list #494, PR 3): the reader's own changes not yet seen on the job the header names, with
   // Open to the job's window, where each is held until I saw it. A job still closed by its papers says nothing.
+  const holdsOn = (jobId: string) => (jobId === jobCalendarTarget?.id ? crewHolds : [])
   const changesLine = (jobId: string) =>
-    maskedJobs.has(jobId) ? null : <JobModeChangesLine changes={unseenChangeCount(myChanges.receipts, userId, jobId)} more={[jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null]} onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null} />
+    maskedJobs.has(jobId) ? null : (
+      <>
+        <JobModeChangesLine changes={unseenChangeCount(myChanges.receipts, userId, jobId)} more={[jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null, crewHoldPart(holdsOn(jobId))]} onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null} />
+        {/* What the held work waits on, in the words a trade's look-ahead says (punch list #507, PR 3b). No dollar figure. */}
+        {holdsOn(jobId).map((hold, i) => (
+          <div key={`${hold.status}-${i}`} role="note" data-testid="job-mode-hold" style={{ marginTop: 4, textAlign: 'center', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
+            {changeOrderHoldCrewWords(hold)}
+          </div>
+        ))}
+      </>
+    )
 
   // Header content depends on state.
   function renderHeader() {
@@ -1037,6 +1051,8 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   // Running low (punch list #503): how many of the job's parts need an order, for On this job now. Read only where
   // the site holds a cage or a box.
   const lowPartCount = useJobRunningLowCount(jobCalendarTarget?.id, (siteDoorFacts?.boxes ?? 0) > 0)
+  // The work an unsigned change order holds on this job (punch list #507, PR 3b): our own crew reads what a trade reads.
+  const crewHolds = useCrewJobHolds(jobCalendarTarget?.id)
 
   // The day's press (the right button): its six states are the kernel's (`pickJobModeDayPress`),
   // read once here for the desktop grid and the phone's press bar alike.
