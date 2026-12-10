@@ -8712,6 +8712,55 @@ export type Database = {
           },
         ]
       }
+      contractor_mile_reports: {
+        Row: {
+          link_id: string | null
+          miles: number
+          none_this_week: boolean | null
+          person_id: string
+          reported_at: string
+          reported_day: string
+          said_from: string | null
+          week_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          link_id?: string | null
+          miles: number
+          none_this_week?: never
+          person_id: string
+          reported_at?: string
+          reported_day?: string
+          said_from?: string | null
+          week_start: string
+        }
+        Update: {
+          link_id?: string | null
+          miles?: number
+          none_this_week?: never
+          person_id?: string
+          reported_at?: string
+          reported_day?: string
+          said_from?: string | null
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contractor_mile_reports_link_id_fkey"
+            columns: ["link_id"]
+            isOneToOne: false
+            referencedRelation: "sub_portal_links"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contractor_mile_reports_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cost_batch_ops: {
         Row: {
           after_image: Json | null

@@ -2,7 +2,7 @@
 
 Miles on a contractor's pay stub (punch list #500, `to-dos/miles-on-a-pay-stub/README.md`, PR 1). The site says the pay stub carries the miles reported, and the app's stub has no miles line. This file is where a contractor's own answer for a pay week is kept.
 
-**Not applied yet.** It is pushed with `bash scripts/db-push.sh` once this file is on `main`.
+**Applied 2026-12-10 at 21:11 UTC** with `bash scripts/db-push.sh`. The drift check then read 1600 local files and 1600 remote versions, fully applied.
 
 ## What it changes
 
