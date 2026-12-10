@@ -2,7 +2,7 @@
 title: see what is on every job site and what walked away
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: materials on site, materials desk, move everything on site, wrong job, move boxes to another job, read the plan, retire every box, archive a job's materials, job done, print future stickers, future sticker, reserve stickers, reserved sticker, sticker for a box to come, blank stickers, print blank stickers, sticker run, stickers before boxes, reprint, print the rest, whole site, site's materials, every part on a site, by part, by place, spellings, last recorded, materials page, on site tab, track, find a part on any job, scan a label, needs you, procure step, walked away this week, boxes due a count, cages, boxes, stencil, missing material, walked away, count, deliveries, land an invoice, manifest, print the manifest, laminate, document holder, print labels, box label, prts.co, map, drive folders, parts book price, price checked, invoice price, price rows one at a time, no price, offer, price a site, ledger value, multiplier, worth times, set the multiplier
+keywords: materials on site, materials desk, running low, days left, what to reorder, low stock, move everything on site, wrong job, move boxes to another job, read the plan, retire every box, archive a job's materials, job done, print future stickers, future sticker, reserve stickers, reserved sticker, sticker for a box to come, blank stickers, print blank stickers, sticker run, stickers before boxes, reprint, print the rest, whole site, site's materials, every part on a site, by part, by place, spellings, last recorded, materials page, on site tab, track, find a part on any job, scan a label, needs you, procure step, walked away this week, boxes due a count, cages, boxes, stencil, missing material, walked away, count, deliveries, land an invoice, manifest, print the manifest, laminate, document holder, print labels, box label, prts.co, map, drive folders, parts book price, price checked, invoice price, price rows one at a time, no price, offer, price a site, ledger value, multiplier, worth times, set the multiplier
 order: 45
 ---
 The Materials tab on Jobs is the office side of the cages and boxes on a big site. It reads the same ledger the crew writes on the phone. You see what came in, what is on site, what was used and what is missing, job by job.
@@ -34,6 +34,7 @@ The top row of figures reads the site at a glance.
 - **Due a count** counts the boxes past 14 days. An empty box is not counted. A smaller line says how many more fall due this week.
 - **Can't find** and **Short at a count** count the lines to chase.
 - **Missing this week** is the money that walked away.
+- **Running low** counts the parts with under a week left.
 - **This week** is what came in and what was used.
 - **Worth** is the money of the material that has a price. A smaller line says how many lines have one.
 
@@ -88,6 +89,26 @@ Press **By place** to read the boxes by where they stand. A place name that two 
 Nothing on this screen changes a count. A count and a correction stay on the job's page and the phone.
 
 Press **Print the material location report** at the top to print the site. The [report](/help/print-the-material-location-report) opens on the site's Development page. The report's **By part** chip prints this same list.
+
+### See what is running low
+
+The app works out how many days of each part are left. Nobody sets a low mark.
+
+The app reads how many of a part the crew pressed **Used** in the last two weeks. The count is the part's pace. What is on hand lasts so many days at that pace.
+
+A part with under a week left is low. **Running low** lists the low parts above **By part**, soonest first.
+
+Each row shows what is on hand, the pace, the boxes and the days left. Press a box's stencil to open that job's page.
+
+Each row also says how many cover two more weeks. *6 covers two more weeks* means six more last two weeks at this pace.
+
+A part pressed **Used** only once in two weeks is never listed. One press is too little to tell a pace.
+
+A part used down to none reads *none left*. The part leaves the list when a load lands. The part also leaves two weeks after its last use.
+
+Only **Used** sets the pace. **Taken**, **Can't find** and **Damaged, scrap** lower what is on hand. Those presses do not change the pace.
+
+A dev can change the week to another number of days. Press the underlined **7 days** in the section's first line. Type a number and press **Keep**.
 
 ### Read the ledger value
 

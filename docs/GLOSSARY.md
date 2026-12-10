@@ -8365,6 +8365,7 @@ The ledger value is the office's own working figure: it is worked out after the 
 Since v2.9127 a site's prices are read by the office roles alone (`on_site_can_read_money()`), never by a primary.
 Since v2.9209 **Print materials at our price** on the site's screen opens the paper a customer sees (`OurPricePaperModal`, kernel `src/lib/materials/ourPricePaper.ts`): each part with its count and our price, adding up to the Ledger value to the cent, with no cost, no price of one and no multiplier on it.
 A print of that paper keeps its copy under Sent copies as `materials_our_price`, in the *Statements and reports* group.
+Since v2.9640 (punch list #503) the site's screen says what is **running low**: a part with under a week left at the pace of its Used rows of the last two weeks (`runningLow.ts`), counted on a **Running low** tile and listed above By part soonest first with its days left and the count that covers two more weeks (`SiteRunningLow.tsx`), the week being one `app_settings` number a dev changes where it sits.
 Since v2.9181 (findings 800 and 801) Worth and Ledger value say *Reading…* while the boxes are still being read, never *No price yet* or *Not set* (`worthWords`' `reading`, `ledgerValueReading`), **Undo** stands on a line of its own, and the day in *Set by …* carries its year.
 
 ### Documents page tabs (v2.9037)

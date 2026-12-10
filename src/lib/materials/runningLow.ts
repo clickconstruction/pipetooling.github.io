@@ -202,3 +202,46 @@ export function usedAWeekWords(pace: Pick<PartPace, 'used' | 'perDay'>): string 
   const count = Math.max(1, Math.round(fortnight / PACE_WINDOW_DAYS)).toLocaleString('en-US')
   return even ? `${val('pace', count)} used a week` : `about ${val('pace', count)} used a week`
 }
+
+// ---------- The site's screen (PR 2a) ----------
+
+export const RUNNING_LOW = 'Running low'
+/** Said under the list when the ledger read came back full inside the window (`paceWindowWhole`). */
+export const PACE_IS_A_FLOOR = 'Part of the last two weeks was not read on this long ledger. A part may run out sooner than this says.'
+/** Why a person who cannot change the Settings number reads it plain. */
+export const LOW_DAYS_LOCKED_WHY = 'A dev sets how many days left count as low.'
+
+/** The Settings number as the screen prints it: *7 days*. */
+export function lowDaysText(days: number): string {
+  return `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`
+}
+
+/** The tile: how many parts are low, and under it what low means. */
+export function runningLowTile(count: number, lowUnderDays: number): { big: string; small: string } {
+  const days = lowDaysSetting(lowUnderDays)
+  const span = days === 7 ? 'a week' : days === 1 ? 'a day' : lowDaysText(days)
+  return { big: count.toLocaleString('en-US'), small: `under ${span} left` }
+}
+
+/** The section's own rule, with the Settings number marked as its value: *Under 7 days left at the pace of the last two weeks.* */
+export function runningLowRule(lowUnderDays: number): string {
+  return `Under ${val('lowDays', lowDaysText(lowDaysSetting(lowUnderDays)))} left at the pace of the last two weeks.`
+}
+
+/** *2 on hand*. */
+export function onHandWords(pace: Pick<PartPace, 'onHand'>): string {
+  return `${val('onHand', pace.onHand.toLocaleString('en-US'))} on hand`
+}
+
+/** *6 covers two more weeks*. Empty with no pace: the count is then the person's. */
+export function askForWords(pace: Pick<PartPace, 'askFor'>): string {
+  return pace.askFor == null ? '' : `${val('ask', pace.askFor.toLocaleString('en-US'))} covers two more weeks`
+}
+
+/** The Settings number as typed: a whole number of days in its range, or why it cannot be kept. */
+export function lowDaysCheck(draft: string): string | null {
+  const n = Number(draft)
+  if (draft.trim() === '' || !Number.isInteger(n)) return 'Type a whole number of days.'
+  if (n < LOW_DAYS_MIN || n > LOW_DAYS_MAX) return `Type a number from ${LOW_DAYS_MIN} to ${LOW_DAYS_MAX}.`
+  return null
+}

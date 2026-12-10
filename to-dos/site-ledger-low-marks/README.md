@@ -2,13 +2,13 @@
 name: "The site's ledger says what is running low"
 number: 503
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel, built 2026-12-09 (v2.9637) · no screen reads it yet
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), built 2026-12-09
 summary: >
   The site promises automated inventory management. The app keeps a ledger of what is in every cage and box on
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: PR 2, the Running low section, its tile and the Settings number.
+next: PR 2b, a Running low section above the boxes on the Tally's On site tab.
 size: M as a train of three (S · M · S)
 blocker: Nothing. Nothing on prod is owed unless the office's own mark on a part is built, which is one column.
 ---
@@ -131,7 +131,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **The kernel** (S). Pace, days left, the order count, and the too-little-use case, with unit tests. Owes nothing on prod. **Built 2026-12-09, v2.9637** (`src/lib/materials/runningLow.ts`).
-2. **Running low** (M). The section, the tile, and the Settings number.
+2. **Running low** (M). The section, the tile, and the Settings number. **PR 2a built 2026-12-09, v2.9640**: the site's materials screen. PR 2b is the Tally's On site tab.
 3. **The ask** (S). **Ask for N more** over Ask for more, and **Tell the office** for a seat that cannot file. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
@@ -152,7 +152,8 @@ What the three PRs do not place:
 - **The office's own mark** (call 2). A count, and a part at or under it is low whatever the pace. The kernel takes it. Its one column and its field are a fourth PR, the only one that owes prod.
 - **The Job Mode card's row** (decision 8). Its own small PR after PR 2. The line's files are card #494's, so the change is settled with that lane first.
 - **A part used down to none** has no row on By part. PR 2 draws it from its use, as *none left*.
-- **The Settings number** is a key in `app_settings`, so PR 2 owes no migration.
+- **The Settings number** is a key in `app_settings`, so PR 2 owes no migration. A dev changes it on the section's first line. The office changing it needs a policy, which is a migration.
+- **Where it is drawn.** The card named one Tally screen with three tiles and By part. Main has none. The person's word of 2026-12-10 UTC, *Yes, build picks*: PR 2a is the site's materials screen, PR 2b the Tally's On site tab, and the office's desk for one job is left as it is.
 
 ## How to verify
 

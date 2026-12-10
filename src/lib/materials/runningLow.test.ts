@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence, sentenceParts } from '../valuesInPlace'
 import type { Movement, MovementReason } from './onSite'
-import { LOW_DAYS_MAX, LOW_DAYS_MIN, LOW_UNDER_DAYS, NONE_LEFT, TOO_LITTLE_USE, daysLeftWords, lowDaysSetting, paceWindowWhole, partPace, runningLowRows, useByRow, usedAWeekWords, type PartUse } from './runningLow'
+import { LOW_DAYS_MAX, LOW_DAYS_MIN, LOW_UNDER_DAYS, NONE_LEFT, TOO_LITTLE_USE, askForWords, daysLeftWords, lowDaysCheck, lowDaysSetting, lowDaysText, onHandWords, paceWindowWhole, partPace, runningLowRows, runningLowRule, runningLowTile, useByRow, usedAWeekWords, type PartUse } from './runningLow'
 import type { SitePartRow } from './siteRollup'
 
 const NOW = new Date('2026-12-09T18:00:00Z')
@@ -198,5 +198,32 @@ describe('a ledger read that came back full', () => {
   })
   it('is a floor when it was capped inside the window', () => {
     expect(paceWindowWhole([{ at: daysAgo(1) }, { at: daysAgo(9) }], true, NOW)).toBe(false)
+  })
+})
+
+describe('the words on the site’s screen', () => {
+  it('the tile counts the low parts and says what low means', () => {
+    expect(runningLowTile(2, 7)).toEqual({ big: '2', small: 'under a week left' })
+    expect(runningLowTile(0, 10)).toEqual({ big: '0', small: 'under 10 days left' })
+    expect(runningLowTile(1, 1)).toEqual({ big: '1', small: 'under a day left' })
+  })
+  it('the rule marks the Settings number as its value', () => {
+    expect(sentenceParts(runningLowRule(7))).toEqual(['Under ', { kind: 'lowDays', text: '7 days' }, ' left at the pace of the last two weeks.'])
+    expect(plainSentence(runningLowRule(1))).toBe('Under 1 day left at the pace of the last two weeks.')
+    expect(lowDaysText(30)).toBe('30 days')
+  })
+  it('a row reads what is on hand and the count that covers two more weeks', () => {
+    const pace = partPace({ onHand: 2, used: 6, usedRows: 3 })
+    expect(plainSentence(onHandWords(pace))).toBe('2 on hand')
+    expect(plainSentence(askForWords(pace))).toBe('6 covers two more weeks')
+    expect(askForWords(partPace({ onHand: 2, used: 6, usedRows: 1 }))).toBe('')
+  })
+  it('the Settings number is a whole number of days from 1 to 60', () => {
+    expect(lowDaysCheck('7')).toBeNull()
+    expect(lowDaysCheck('60')).toBeNull()
+    expect(lowDaysCheck('')).toBe('Type a whole number of days.')
+    expect(lowDaysCheck('2.5')).toBe('Type a whole number of days.')
+    expect(lowDaysCheck('0')).toBe('Type a number from 1 to 60.')
+    expect(lowDaysCheck('61')).toBe('Type a number from 1 to 60.')
   })
 })
