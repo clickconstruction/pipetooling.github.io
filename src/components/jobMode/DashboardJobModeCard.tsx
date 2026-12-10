@@ -85,6 +85,8 @@ import { JOB_MODE_SHORT_WORDS } from '../../lib/jobMode/jobModeShort'
 import SuperintendentCard from './SuperintendentCard'
 import { paceNextStopJobId } from '../../lib/jobMode/paceNextStop'
 import { useKeptRead } from '../../hooks/useKeptRead'
+import { useJobRunningLowCount } from '../../hooks/useJobRunningLow'
+import { runningLowPart } from '../../lib/materials/runningLowDoor'
 import { useSiteDoorFacts } from '../../hooks/useSiteDoorFacts'
 import { siteBoxDoorHref, siteBoxDoorWords, siteDoorNews } from '../../lib/materials/siteBoxCount'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
@@ -829,7 +831,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   // On this job now (punch list #494, PR 3): the reader's own changes not yet seen on the job the header names, with
   // Open to the job's window, where each is held until I saw it. A job still closed by its papers says nothing.
   const changesLine = (jobId: string) =>
-    maskedJobs.has(jobId) ? null : <JobModeChangesLine changes={unseenChangeCount(myChanges.receipts, userId, jobId)} onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null} />
+    maskedJobs.has(jobId) ? null : <JobModeChangesLine changes={unseenChangeCount(myChanges.receipts, userId, jobId)} more={[jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null]} onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null} />
 
   // Header content depends on state.
   function renderHeader() {
@@ -1032,6 +1034,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const siteBoxWords = siteBoxDoorWords(siteDoorFacts?.boxes)
   // What on the site wants a hand (v2.8103): the boxes due a count and the printed stickers waiting. Null when nothing does.
   const siteNews = siteDoorNews(siteDoorFacts)
+  // Running low (punch list #503): how many of the job's parts need an order, for On this job now. Read only where
+  // the site holds a cage or a box.
+  const lowPartCount = useJobRunningLowCount(jobCalendarTarget?.id, (siteDoorFacts?.boxes ?? 0) > 0)
 
   // The day's press (the right button): its six states are the kernel's (`pickJobModeDayPress`),
   // read once here for the desktop grid and the phone's press bar alike.
