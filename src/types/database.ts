@@ -50430,6 +50430,10 @@ export type Database = {
         Args: { p_rows: Json }
         Returns: number
       }
+      bump_takeoff_tool_activity: {
+        Args: { p_ct_user: string; p_seconds?: number; p_tokens: string[] }
+        Returns: string
+      }
       bump_user_app_activity: {
         Args: { p_page?: string; p_seconds?: number }
         Returns: undefined

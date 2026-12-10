@@ -2,7 +2,7 @@
 
 The takeoff tool's time as seen time ([v2.9633](../recent-features/v2.9633.md), punch list #475, `to-dos/bid-hours-split.md`, the owner's ask of 2026-12-09, pick 6). The app sees a bid only while it is open on its own Bids page. Time in the takeoff tool, CountTooling, was quiet time here. This is the database half of the door that takes that time in.
 
-**Not applied yet.** It owes prod one `supabase db push` after its PR merges, the function `takeoff-beat` one deploy, and `dev-mcp` one deploy for its catalog.
+**Applied 2026-12-10 at 00:47 UTC** with `bash scripts/db-push.sh`. The drift check then read 1590 local files and 1590 remote versions, fully applied.
 
 ## What it changes
 
