@@ -382,7 +382,8 @@ Each lane adds to its own line below, never to the paragraph above, so two lanes
   the door migration's own comment says 23) open to its team since the schedule's PR 10 (v2.5114, `20261021000000_gc_schedule_team_door.sql`): `gc_on_schedule_team(project)` lets in the GC office (`gc_office_team()`) and the job's project manager (`gc_projects.project_manager_user_id`), a what-if copy stays its own person's, and the templates take anyone on a GC job's team (`gc_on_any_schedule_team()`).
   The job's superintendent joins in that one helper at Building's door.
   Their one door on `/gc`, the **Schedule** button on each project's card and its window, takes the office's five roles (`canUseGcSchedule` / `GC_SCHEDULE_TEAM` in `src/lib/gc/access.ts`).
-  Ten of the tables stay append-only by privilege, which no policy can open (`GC_SCHEDULE_APPEND_ONLY` in `src/lib/gc/doors.ts`;
+  Since v2.9628 `doors.ts` lists 24 tables at the schedule's door, the newest `gc_company_change_receipts`.
+  Eleven of the tables stay append-only by privilege, `gc_company_change_receipts` the eleventh since v2.9628, which no policy can open (`GC_SCHEDULE_APPEND_ONLY` in `src/lib/gc/doors.ts`;
   `doors.test.ts` reads every grant).
   Tell the trades' two writes (the schedule's PR 13a, v2.5173, `20261010110000_gc_schedule_tells.sql`): `gc_schedule_record_tells`, the office's record of who it told, is `SECURITY INVOKER`, and writes `gc_schedule_move_tells`, one of the 22 the team door opens, so the team is its gate since PR 10 (the client's **Tell the trades** still shows to whoever may send a trade email, `canTell`);
   `gc_trade_answer_dates`, a company's answer, is granted to the service role only, for `submit-gc-trade-portal` once it has turned a link into its company (the Portal's P5d).

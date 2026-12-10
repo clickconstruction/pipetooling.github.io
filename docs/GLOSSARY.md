@@ -422,6 +422,7 @@ Since v2.9607 the run **reads the lots ahead** (`lotsAhead.ts`, `_shared/permitP
 A lot the county does not hold reads *The county holds no parcel at this address* under *Could not find*, and a lot not reached yet reads *Nobody has opened it at the county yet*.
 Since v2.9447 the skim's card draws the note (`PermitNote.tsx`, `researchNoteIo.ts`, `researchNoteWords.ts`): a violet chip *Read by a robot* with the time, one violet line under *Watch for*, and the list **The robot's read** with each fact's source and *Could not find* last.
 Under the three band presses the skim says the newest run's count over every city, *A robot read 12 of 12 in We want it…*, and how many wait for the next run (`runLine`).
+Since v2.9612 the line ends with how many lots the run read at the county and how many lots wait (`lotsWords` in `researchNoteWords.ts`), and says nothing of lots for a run that asked for none and leaves none waiting.
 Since v2.9530 the note's *Us and them* says **why we lost** (`ourLosses.ts`): how many of the name's bids were lost and under which of the office's six loss buckets, as *3 lost: 2 the GC lost the project, 1 on price.*, a bid with no bucket as *with no reason kept*, and never a loss's free words.
 Since v2.9532 the note has a fact **How they pay** (`howTheyPay.ts`): the Collect desk's own pace for the customers a name is, or was tied to on Builders, as *They pay in about 41 days, over 3 payments.*, with how all our payers pay beside it, and a name with no payment of its own never read at a borrowed pace, and named under *Could not find* only when it is a customer of ours or has a bid of ours in two years (v2.9542).
 An offered change's press keeps the number as the sheet's own field does, and a left offer is remembered on the device until its pattern grows.
@@ -4145,6 +4146,7 @@ The **final copy** is the finished Google Doc of a change order: its link is kep
 Since v2.9550 **Put on job** carries the job's number when the bid has exactly one job (**Put on job JP…**): one press and one confirm put the signed change order on that job through `apply_estimate_to_job`, with no search, from the row on Bids and from the *This contract* strip.
 A bid with no job or with several keeps the window where a person picks or makes the job.
 **Put it on a bid** is the press on the strip of a change order that names no bid: a search by the bid's name or number, a pick and a confirm set `estimates.bid_id`, on a draft or a signed change order and never on a sent or a declined one (`changeOrderOnJob.ts`, `PutOnBidSearch`).
+Since v2.9602 the search also finds a bid by its number as it is printed, its trade's letters included (*BP651*): `putOnBidAsk` in `putOnBidSearch.ts` reads the bare number out of the words, and `putOnBidRows` lists only the trade that was typed.
 Since v2.9549 (punch list #491, PR 5) the **Development page** lists a site's change orders in a look named **Change orders**, after Jobs & bids, drawn on a site that has one.
 The rows of every contract on the site sit under **Needs you**, **Waiting on the customer** and **Done**, each row leading with its job, and the sum reads **Signed on this site**, **Signed, not on the job yet** in amber and **Waiting on the customer**.
 A count tile **Change orders** draws while one needs a person or waits on the customer, a piece under Jobs & bids carries a tag such as *2 CO · 1 needs you*, and History says *Change order written*, *sent* and *signed*.
@@ -5689,6 +5691,7 @@ the field reads the **Job accounts strip** (v2.3424 — `list_job_account_strip`
 No reason was given.*;
 on My Schedule's cards the chips fold to one press, *none yet at 3 houses*, while two or more houses all read none yet (v2.7753, punch list #384, `foldNone` over `stripFoldsToOneLine`), and a press opens them;
 the question that opens when a hand-made job saves (`JobAccountsAfterCreatePrompt`) asks why before **None needed…** marks every unanswered house, one of three one-tap reasons or the office's own words kept as each row's `note` (`lib/jobs/jobAccountsNewJob.ts`);
+since v2.9627 every question after **Create Job**, the contract, the job accounts and the submittals, writes the job's number with its trade's letters (`lib/newJobQuestionJob.ts` over the one read `readNewJobTrade`, and `formatJobLedgerNumberLabel` in the contract question since v2.9624), and a trade that was not read leaves the number alone;
 the PO code and the invoice default follow (train PRs 3–5).
 Distinct from the **Held for suppliers (Materials tab)** money lens (named *Job Accounts* until v2.3641) and from the **`on_job_account`** invoice flag (v2.2669), which classifies whose exposure an unpaid invoice is.
 Kernel: **[`src/lib/materials/jobSupplyHouseAccounts.ts`](../src/lib/materials/jobSupplyHouseAccounts.ts)**.
@@ -6407,6 +6410,10 @@ the crew's *clock in and out with Job Mode* → The job window on a phone.
 Since v2.9611 (punch list #494) a change on the job the reader was told of and has not seen is held at the top of **What's happening** until they press **I saw it** (`JobChangeHeldRows`, their own rows of `job_change_receipts`);
 it stays a line of the thread tagged *Change*, and the Job Mode card reads *On this job now · 2 changes* with **Open** under the job's name (`JobModeChangesLine`).
 Since v2.9618 the office and the estimators read who was told and who has seen it under a signed change order's row on the job window's Bill tab (`ChangeToldLine`, `useJobChangeTold`), with **Call** beside each name that has not.
+The people told are the job's team and whoever is on its schedule this week (`onTheJob` in `lib/jobChanges/`), less the person who made the change.
+A change is told when the customer signs a change order whose bid has exactly one job (v2.9617), when the office puts a signed change order on a job (v2.9622), and since v2.9625 when the GC desk records an owner's change order as signed or an RFI's answer, for the people on the project's Pipeline job (`EDGE_FUNCTIONS.md` → *notify-job-change*).
+A person who set no **Push me** hours is pushed of a change only between 6 AM and 8 PM (`lib/jobChanges/quietHours.ts`), and a change held at night is named under the Dashboard's **While you were off** in the morning.
+A trade company's side has its table and its kernel since v2.9628 (`gc_company_change_receipts`, `lib/gc/changesToTell.ts`), which no screen reads yet.
 Help: *see what changed on my job*.
 
 ### Pipeline on a phone (Jobs → Pipeline, ≤ 640 px with Mobile cards)
