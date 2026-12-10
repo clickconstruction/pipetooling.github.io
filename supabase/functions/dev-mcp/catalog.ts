@@ -1205,6 +1205,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "gc_company_paper": [{"args":{"p_book_entry_id":"string","p_company_id":"string"},"returns":"string"}],
   "gc_company_paper_states": [{"args":{"p_company_ids?":"string[]"},"returns":"{ company_id: string created_at: string doc_type: string expires_at: string id: string sent_at: string signed_at: string status: string }[]"}],
   "gc_create_project": [{"args":{"draft":"Json"},"returns":"string"}],
+  "gc_crew_job_holds": [{"args":{"p_job_ids":"string[]"},"returns":"{ description: string job_id: string status: string }[]"}],
   "gc_crew_on_site": [{"args":{"p_from":"string","p_project_id":"string","p_to":"string"},"returns":"{ package_id: string people: number work_date: string }[]"}],
   "gc_customer_sign_owner_contract": [{"args":{"p_customer_id":"string","p_ip":"string","p_paper_lang?":"string","p_paper_revision?":"number","p_printed_name":"string","p_send_id":"string","p_signature_path":"string","p_user_agent":"string"},"returns":"string"}],
   "gc_difficulty_can_rate": [{"args":{},"returns":"boolean"}],

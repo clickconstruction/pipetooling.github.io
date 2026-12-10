@@ -52105,6 +52105,14 @@ export type Database = {
         }[]
       }
       gc_create_project: { Args: { draft: Json }; Returns: string }
+      gc_crew_job_holds: {
+        Args: { p_job_ids: string[] }
+        Returns: {
+          description: string
+          job_id: string
+          status: string
+        }[]
+      }
       gc_crew_on_site: {
         Args: { p_from: string; p_project_id: string; p_to: string }
         Returns: {
