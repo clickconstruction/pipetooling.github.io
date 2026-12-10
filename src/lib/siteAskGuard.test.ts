@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SITE_ASK_CAPS, SITE_ASK_PER_DAY, SITE_ASK_PER_HOUR, SITE_ASK_WORDS, readSiteAsk, siteAskAllowed, siteAskPhone } from '../../supabase/functions/_shared/siteAskGuard'
+import { SITE_ASK_CAPS, SITE_ASK_DOOR_PER_DAY, SITE_ASK_PER_DAY, SITE_ASK_PER_HOUR, SITE_ASK_SOURCE, SITE_ASK_WORDS, readSiteAsk, siteAskAllowed, siteAskLine, siteAskNotes, siteAskPhone } from '../../supabase/functions/_shared/siteAskGuard'
 
 /** Every name and number is made up. */
 const form = { name: ' ZZ Test Visitor ', email: 'ZZ.Test@Example.com', phone: '(512) 555-0142', company: 'ZZ Test Owner LLC', role: 'Owner', city: 'Austin', project_type: 'Multifamily', stage: 'Stalled', message: 'Our plumber left.\n\nCan you finish  it?', website: '' }
@@ -54,5 +54,23 @@ describe('the site’s public door: its guard (punch list #499)', () => {
     expect(siteAskAllowed({ lastHour: SITE_ASK_PER_HOUR, lastDay: SITE_ASK_PER_HOUR })).toBe(false)
     expect(siteAskAllowed({ lastHour: 0, lastDay: SITE_ASK_PER_DAY })).toBe(false)
     expect(SITE_ASK_PER_DAY).toBeLessThanOrEqual(20)
+  })
+  it('the whole door has a ceiling of its own, whatever the address', () => {
+    expect(siteAskAllowed({ lastHour: 0, lastDay: 0, doorLastDay: SITE_ASK_DOOR_PER_DAY - 1 })).toBe(true)
+    expect(siteAskAllowed({ lastHour: 0, lastDay: 0, doorLastDay: SITE_ASK_DOOR_PER_DAY })).toBe(false)
+  })
+
+  it('the line on Messages opens with the mark, then the job, then their words', () => {
+    const read = readSiteAsk(form)
+    if (!read.ok) throw new Error('the form reads')
+    expect(siteAskLine(read.ask)).toBe(`${SITE_ASK_SOURCE}. Project type: Multifamily. City: Austin. Stage: Stalled.\n\nOur plumber left.\n\nCan you finish it?`)
+    expect(siteAskLine({ ...read.ask, projectType: '', city: '', stage: '' })).toBe(`${SITE_ASK_SOURCE}.\n\nOur plumber left.\n\nCan you finish it?`)
+  })
+
+  it('the prospect’s notes keep the company and the role, and leave out a box left empty', () => {
+    const read = readSiteAsk(form)
+    if (!read.ok) throw new Error('the form reads')
+    expect(siteAskNotes(read.ask).split('\n')).toEqual([`${SITE_ASK_SOURCE}.`, 'Project type: Multifamily', 'Stage: Stalled', 'City: Austin', 'Company: ZZ Test Owner LLC', 'Role: Owner', '', 'Their words:', 'Our plumber left.', '', 'Can you finish it?'])
+    expect(siteAskNotes({ ...read.ask, company: '', role: '', city: '' })).not.toMatch(/Company|Role|City/)
   })
 })

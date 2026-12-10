@@ -17,6 +17,8 @@ export const SITE_ASK_CAPS = { name: 120, email: 200, phone: 40, company: 160, r
 /** How many asks one address may send. A person sends one and maybe a second; a loop sends hundreds. */
 export const SITE_ASK_PER_HOUR = 5
 export const SITE_ASK_PER_DAY = 20
+/** How many asks the whole door takes in a day, whatever the address: a script that changes its address stops here. */
+export const SITE_ASK_DOOR_PER_DAY = 60
 
 export interface SiteAsk {
   name: string
@@ -89,7 +91,47 @@ export const SITE_ASK_WORDS: Record<Exclude<Extract<SiteAskRead, { ok: false }>[
   limited: 'We have several notes from you already. Please call us, or try again later.',
 }
 
-/** The limit per address, given how many asks that address sent in the last hour and the last day. */
-export function siteAskAllowed(counts: { lastHour: number; lastDay: number }): boolean {
-  return counts.lastHour < SITE_ASK_PER_HOUR && counts.lastDay < SITE_ASK_PER_DAY
+/** How many asks were kept: from one address in the last hour and the last day, and through the whole door in the last day. */
+export interface SiteAskCounts {
+  lastHour: number
+  lastDay: number
+  /** Missing reads none: the door's own ceiling is then not asked. */
+  doorLastDay?: number
+}
+
+/** The limit: per address an hour and a day, and the whole door a day. `site_ask_land` holds the same numbers under its lock. */
+export function siteAskAllowed(counts: SiteAskCounts): boolean {
+  return counts.lastHour < SITE_ASK_PER_HOUR && counts.lastDay < SITE_ASK_PER_DAY && (counts.doorLastDay ?? 0) < SITE_ASK_DOOR_PER_DAY
+}
+
+// ---------- What is kept, and in which words ----------
+
+/** The mark on the Prospects row (`prospects.source`) and the opening words of the line on Messages. The card's words. */
+export const SITE_ASK_SOURCE = 'Asked on the site'
+
+/** What the page says once the ask is kept. The trap hears the same words. */
+export const SITE_ASK_THANKS = 'Thank you. A person has your note and will answer you.'
+
+/** What the page says when the door itself failed. */
+export const SITE_ASK_FAILED = 'That did not go through. Please try again, or call us.'
+
+const fact = (label: string, value: string): string[] => (value ? [`${label}: ${value}`] : [])
+
+/**
+ * The Prospects row's notes: the mark, the job's three facts, then the company and the role they gave (pick 499-E
+ * keeps those two here and nowhere else), then their words.
+ */
+export function siteAskNotes(ask: SiteAsk): string {
+  const facts = [...fact('Project type', ask.projectType), ...fact('Stage', ask.stage), ...fact('City', ask.city), ...fact('Company', ask.company), ...fact('Role', ask.role)]
+  return [`${SITE_ASK_SOURCE}.`, ...facts, '', 'Their words:', ask.message].join('\n')
+}
+
+/**
+ * The one line on their Messages thread: the mark, the job and where it stands on one line, then their own words.
+ * The New list shows a line's opening words, so the mark comes first.
+ */
+export function siteAskLine(ask: SiteAsk): string {
+  const facts = [...fact('Project type', ask.projectType), ...fact('City', ask.city), ...fact('Stage', ask.stage)]
+  const head = facts.length ? `${SITE_ASK_SOURCE}. ${facts.join('. ')}.` : `${SITE_ASK_SOURCE}.`
+  return `${head}\n\n${ask.message}`
 }
