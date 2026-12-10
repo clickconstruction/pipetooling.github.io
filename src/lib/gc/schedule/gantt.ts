@@ -17,10 +17,10 @@ export { holidayOn, holidaysIn, holidaysOf, isWeekend, isWorkingDay, workingDays
 // Each bar's standing
 // ---------------------------------------------------------------------------------------------
 
-/** What holds an activity: a submittal not approved, a question not answered, or something the work waits on from outside (a delivery, a decision, a permit, the utility; G-73 to G-75). `paperwork`: the trade's papers are not in before it starts (G-77, `gcNotReady.ts`). */
+/** What holds an activity: a submittal not approved, a question not answered, or something the work waits on from outside (a delivery, a decision, a permit, the utility; G-73 to G-75). `paperwork`: the trade's papers are not in before it starts (G-77, `gcNotReady.ts`). `change_order`: a change order to the customer that is not signed holds the work it changes (punch list #507, `changeOrderHolds.ts`). */
 export interface GanttHold {
-  kind: 'submittal' | 'rfi' | 'delivery' | 'decision' | 'permit' | 'utility' | 'paperwork'
-  /** "submittal 07 62 00-01", "RFI-003", "Rooftop units, expected Oct 20, 8 days after this starts". */
+  kind: 'submittal' | 'rfi' | 'delivery' | 'decision' | 'permit' | 'utility' | 'paperwork' | 'change_order'
+  /** "submittal 07 62 00-01", "RFI-003", "Rooftop units, expected Oct 20, 8 days after this starts", "change order 3, not sent yet, our move". */
   words: string
   late: boolean
 }

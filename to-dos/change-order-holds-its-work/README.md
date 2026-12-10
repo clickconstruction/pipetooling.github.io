@@ -2,15 +2,15 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, not built
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: PR 1a merges, then its one push, then a types PR. Then PR 1b, the client of the hold.
+next: PR 1a merges, then its one push, then a types PR. PR 1b merges only after that push, and four edge functions then owe a redeploy. Then PR 2, the row.
 size: M as a train of three (M · S · S)
-blocker: None from card 491, whose train of nine is on main. PR 1a owes one migration push and a types PR, and PR 1b waits on both.
+blocker: None from card 491, whose train of nine is on main. PR 1a owes one migration push and a types PR, and PR 1b waits on the push.
 ---
 
 # A change order holds its work
@@ -128,13 +128,15 @@ The map was read against the app and against the other fourteen cards, and asked
 
 ## The plan
 
-1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, not built: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it.
+1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, built 2026-12-10 as v2.9660: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it. It merges only after 1a's push.
 2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason.
 3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
 **What PR 1a decided.** These are the builder's picks, sent to the owner on 2026-12-10 and not yet answered. Ticks may change until the change order is signed or declined. A declined one lifts its hold. The GC money team ticks and the GC office team reads. **Let it start** keeps its reason and name in a table of its own, because a row of `gc_schedule_moves` needs a bar's four dates and makes a schedule version. It is kept once a change order, and a second press is refused. A line an RFI or a submittal also holds shows that one.
+
+**What PR 1b decided.** These are the builder's picks too, each one function of `src/lib/gc/changeOrderHolds.ts`. A draft's bar reads *waits on change order 3, not sent yet, our move*, and a sent one's reads *not signed yet, the customer's move*, since the chart writes *waits on* before every hold's words. No hold is late yet: PR 2's count decides that. On the schedule's call list a sent one is a line under the customer and a draft is an aside under the trade, never the trade's to clear. A lift row is honoured before **Let it start** has a press. A failed read of the holds leaves the Schedule and the window whole, and each says so.
 
 ## How to verify
 
@@ -144,6 +146,7 @@ On a ZZ Test GC project:
 2. As a test crew member, open the look-ahead. The bar's words name the added work and carry no dollar figure.
 3. Press **Let it start** and give a reason. The hatch lifts, and the reason and the name are kept beside the change order, in the table PR 1a made for them.
 4. On a second change order, sign it in the portal. The hold lifts by itself.
+5. On a draft that holds two lines, press the held lines on its row, untick one and press **Hold 1 line**. That bar's hatch lifts. The other bar reads *not sent yet, our move*, and reads *not signed yet, the customer's move* once it is sent.
 
 ## What it rests on
 

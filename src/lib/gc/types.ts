@@ -1060,6 +1060,17 @@ export interface ChangeOrder {
    */
   sourceMessageId?: string
   signerContactId?: string
+  /**
+   * The scope lines it holds until the customer signs (punch list #507, `gc_change_order_holds`). Absent or empty: it
+   * holds nothing, as a credit or a paper change does. The lines stay once it is signed or declined, as the record of
+   * what it held: whether a hold still counts is `changeOrderHolds.ts`'s to say, never this list alone.
+   */
+  holds?: string[]
+  /**
+   * The office let its held work start before the customer signed (`gc_change_order_hold_lifts`): the company's day, who
+   * as their name read that day, and the reason they gave. Absent: not let start.
+   */
+  holdLift?: { on: string; by: string; reason: string }
 }
 
 /** What an RFI's answer changes: nothing, the plans (a new set follows from Plans), or cost and days. */

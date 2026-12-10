@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest'
+import {
+  NO_CHANGE_ORDER_HOLDS,
+  changeOrderHeldLines,
+  changeOrderHoldChoices,
+  changeOrderHoldLine,
+  changeOrderHoldMove,
+  changeOrderHoldRows,
+  changeOrderHoldWords,
+  changeOrderHolds,
+  changeOrderHoldsWork,
+  holdsPayload,
+  keepHoldsLabel,
+  withChangeOrderHolds,
+  type ChangeOrderHoldTables,
+} from './changeOrderHolds'
+import { initialGcState } from './schedule/testState'
+import type { ChangeOrder, GcState } from './types'
+import { plainSentence } from '../valuesInPlace'
+
+const ID = 'fairoaksd'
+const job = (s: GcState) => s.projects.find((p) => p.id === ID)!
+
+/** A change order on the made-up job, as the board's read lays one. */
+function order(number: number, status: ChangeOrder['status'], more: Partial<ChangeOrder> = {}): ChangeOrder {
+  return {
+    id: `co-${number}`,
+    number,
+    description: 'Two added hose bibs',
+    reason: 'owner',
+    schedule: 'none',
+    packageId: 'fplumb',
+    cost: 0,
+    price: 0,
+    status,
+    sentOn: status === 'draft' ? null : '2026-09-28',
+    answeredOn: status === 'signed' || status === 'declined' ? '2026-09-30' : null,
+    pctDone: 0,
+    ...more,
+  }
+}
+
+/** Fair Oaks D on Fri Oct 2, with these change orders and what the two tables hold for them. */
+function stateWith(orders: ChangeOrder[], tables: ChangeOrderHoldTables = NO_CHANGE_ORDER_HOLDS): GcState {
+  const s = initialGcState()
+  return withChangeOrderHolds({ ...s, projects: s.projects.map((p) => (p.id === ID ? { ...p, changeOrders: orders } : p)) }, tables)
+}
+
+const holds = (changeOrderId: string, ...lines: string[]) => lines.map((scope_item_id) => ({ change_order_id: changeOrderId, scope_item_id }))
+const lift = (changeOrderId: string) => ({ change_order_id: changeOrderId, lifted_on: '2026-10-01', lifted_by_name: 'The office', reason: 'The customer said yes by phone.' })
+
+describe('the rows of the two tables, laid over the change orders', () => {
+  it('gives each change order its own lines, each once and sorted, and its lift', () => {
+    const s = stateWith([order(1, 'sent'), order(2, 'draft'), order(3, 'sent')], {
+      holds: [...holds('co-1', 'fplumb-4', 'fhvac-4', 'fplumb-4'), ...holds('co-3', 'fhvac-4'), ...holds('co-gone', 'fplumb-3')],
+      lifts: [lift('co-3')],
+    })
+    const [one, two, three] = job(s).changeOrders!
+    expect(one!.holds).toEqual(['fhvac-4', 'fplumb-4'])
+    expect(one!.holdLift).toBeUndefined()
+    expect(two!.holds).toBeUndefined()
+    expect(three!.holds).toEqual(['fhvac-4'])
+    expect(three!.holdLift).toEqual({ on: '2026-10-01', by: 'The office', reason: 'The customer said yes by phone.' })
+  })
+
+  it('reads again whole: a change order keeps nothing of an older read', () => {
+    const first = stateWith([order(1, 'sent')], { holds: holds('co-1', 'fplumb-4'), lifts: [lift('co-1')] })
+    const again = withChangeOrderHolds(first, NO_CHANGE_ORDER_HOLDS)
+    expect(job(again).changeOrders![0]).not.toHaveProperty('holds')
+    expect(job(again).changeOrders![0]).not.toHaveProperty('holdLift')
+  })
+
+  it('leaves a job with no change orders read as it was', () => {
+    const s = initialGcState()
+    expect(withChangeOrderHolds(s, { holds: holds('co-1', 'fplumb-4'), lifts: [] }).projects).toEqual(s.projects)
+  })
+})
+
+describe('whether a change order holds its work', () => {
+  it('holds while it is a draft or sent, with a line ticked and no lift', () => {
+    expect(changeOrderHoldsWork(order(1, 'draft', { holds: ['fplumb-4'] }))).toBe(true)
+    expect(changeOrderHoldsWork(order(1, 'sent', { holds: ['fplumb-4'] }))).toBe(true)
+  })
+
+  it('holds nothing once it is signed or declined: signing lifts it with no write', () => {
+    expect(changeOrderHoldsWork(order(1, 'signed', { holds: ['fplumb-4'] }))).toBe(false)
+    expect(changeOrderHoldsWork(order(1, 'declined', { holds: ['fplumb-4'] }))).toBe(false)
+  })
+
+  it('holds nothing with no line ticked, as a credit or a paper change', () => {
+    expect(changeOrderHoldsWork(order(1, 'sent'))).toBe(false)
+    expect(changeOrderHoldsWork(order(1, 'sent', { holds: [] }))).toBe(false)
+  })
+
+  it('holds nothing once the office let it start', () => {
+    expect(changeOrderHoldsWork(order(1, 'sent', { holds: ['fplumb-4'], holdLift: { on: '2026-10-01', by: 'The office', reason: 'Said yes by phone.' } }))).toBe(false)
+  })
+})
+
+describe('the hold’s words', () => {
+  it('say whose move it is: ours on a draft, the customer’s once sent', () => {
+    expect(changeOrderHoldMove(order(3, 'draft'))).toBe('ours')
+    expect(changeOrderHoldMove(order(3, 'sent'))).toBe('customer')
+    expect(changeOrderHoldWords(order(3, 'draft'))).toBe('change order 3, not sent yet, our move')
+    expect(changeOrderHoldWords(order(3, 'sent'))).toBe("change order 3, not signed yet, the customer's move")
+  })
+
+  it('never carry a dollar figure, whatever the change order costs', () => {
+    const s = stateWith([order(3, 'sent', { cost: 4200, price: 4830 })], { holds: holds('co-3', 'fplumb-4'), lifts: [] })
+    const words = [...changeOrderHolds(s, job(s)).values()].map((h) => h.words).join(' ') + plainSentence(changeOrderHoldLine(s, job(s), job(s).changeOrders![0]!)!.words)
+    expect(words).not.toMatch(/\$|4,?200|4,?830/)
+  })
+})
+
+describe('what the chart reads', () => {
+  it('is each held line with the change order’s words, the kind change_order', () => {
+    const s = stateWith([order(1, 'sent'), order(2, 'draft')], { holds: [...holds('co-1', 'fplumb-4'), ...holds('co-2', 'fhvac-4')], lifts: [] })
+    expect([...changeOrderHolds(s, job(s))].sort(([a], [b]) => a.localeCompare(b))).toEqual([
+      ['fhvac-4', { kind: 'change_order', words: 'change order 2, not sent yet, our move', late: false }],
+      ['fplumb-4', { kind: 'change_order', words: "change order 1, not signed yet, the customer's move", late: false }],
+    ])
+  })
+
+  it('leaves out a signed, a declined and a let start one, whose rows stay as the record', () => {
+    const s = stateWith([order(1, 'signed'), order(2, 'declined'), order(3, 'sent'), order(4, 'sent')], {
+      holds: [...holds('co-1', 'fplumb-4'), ...holds('co-2', 'fhvac-4'), ...holds('co-3', 'fplumb-3'), ...holds('co-4', 'fhvac-3')],
+      lifts: [lift('co-3')],
+    })
+    expect([...changeOrderHolds(s, job(s)).keys()]).toEqual(['fhvac-3'])
+  })
+
+  it('says a line two change orders hold once, by the lower number', () => {
+    const s = stateWith([order(5, 'sent'), order(2, 'draft')], { holds: [...holds('co-5', 'fplumb-4'), ...holds('co-2', 'fplumb-4')], lifts: [] })
+    const rows = changeOrderHoldRows(s, job(s))
+    expect(rows.map((r) => [r.lineId, r.changeOrder.number])).toEqual([['fplumb-4', 2]])
+  })
+
+  it('is empty on a job with no change orders', () => {
+    const s = initialGcState()
+    expect(changeOrderHolds(s, job(s)).size).toBe(0)
+  })
+})
+
+describe('the lines to tick', () => {
+  it('are the job’s scope lines, the ones on the schedule soonest first with their start, work done left out', () => {
+    const s = initialGcState()
+    const choices = changeOrderHoldChoices(s, job(s))
+    const names = choices.map((c) => c.name)
+    // Plumbing's Underground and Rough in are done on Oct 2; Top out is under way and Trim is not started.
+    expect(names).not.toContain('Plumbing · Underground')
+    expect(names).toContain('Plumbing · Top out')
+    expect(names).toContain('Plumbing · Trim')
+    const starts = choices.flatMap((c) => (c.start ? [c.start] : []))
+    expect(starts).toEqual([...starts].sort())
+    // Every line is a scope line of this job.
+    const scope = new Set(job(s).packages.flatMap((k) => k.scope.map((l) => l.id)))
+    expect(choices.every((c) => scope.has(c.lineId))).toBe(true)
+  })
+
+  it('keep a done line that is ticked, so its tick can come off', () => {
+    const s = initialGcState()
+    expect(changeOrderHoldChoices(s, job(s), ['fplumb-1']).map((c) => c.name)).toContain('Plumbing · Underground')
+  })
+
+  it('are every scope line by name on a job with no schedule', () => {
+    const s = initialGcState()
+    const { schedule: _schedule, ...bare } = job(s)
+    const choices = changeOrderHoldChoices(s, bare)
+    expect(choices.length).toBe(bare.packages.reduce((n, k) => n + k.scope.length, 0))
+    expect(choices.every((c) => c.start === null)).toBe(true)
+    expect(choices.find((c) => c.lineId === 'fplumb-4')?.name).toBe('Plumbing · Trim')
+  })
+})
+
+describe('the row’s words', () => {
+  it('say what a sent one holds, soonest first, in the RFI row’s style', () => {
+    const s = stateWith([order(1, 'sent')], { holds: holds('co-1', 'fhvac-4', 'fplumb-3'), lifts: [] })
+    const co = job(s).changeOrders![0]!
+    expect(changeOrderHeldLines(s, job(s), co).map((l) => l.name)).toEqual(['Plumbing · Top out', 'HVAC · Test and balance'])
+    const line = changeOrderHoldLine(s, job(s), co)!
+    expect(plainSentence(line.words)).toBe('Holds Plumbing · Top out, HVAC · Test and balance, starts Mon Sep 28.')
+    expect(line.open).toBe(true)
+    expect(line.ticked).toEqual(['fhvac-4', 'fplumb-3'])
+  })
+
+  it('say a draft or a sent one with no tick holds no work, and its ticks are open', () => {
+    const s = stateWith([order(1, 'draft')])
+    const line = changeOrderHoldLine(s, job(s), job(s).changeOrders![0]!)!
+    expect(plainSentence(line.words)).toBe('Holds no work.')
+    expect(line.open).toBe(true)
+    expect(line.ticked).toEqual([])
+  })
+
+  it('say what a signed or a declined one held, closed', () => {
+    const s = stateWith([order(1, 'signed'), order(2, 'declined')], { holds: [...holds('co-1', 'fplumb-4'), ...holds('co-2', 'fplumb-4')], lifts: [] })
+    const [signed, declined] = job(s).changeOrders!
+    expect(plainSentence(changeOrderHoldLine(s, job(s), signed!)!.words)).toBe('Held Plumbing · Trim until it was signed.')
+    expect(plainSentence(changeOrderHoldLine(s, job(s), declined!)!.words)).toBe('Held Plumbing · Trim until it was declined.')
+    expect(changeOrderHoldLine(s, job(s), signed!)!.open).toBe(false)
+  })
+
+  it('say a let start one held its work and the day the office let it start, closed', () => {
+    const s = stateWith([order(1, 'sent')], { holds: holds('co-1', 'fplumb-4'), lifts: [lift('co-1')] })
+    const line = changeOrderHoldLine(s, job(s), job(s).changeOrders![0]!)!
+    expect(plainSentence(line.words)).toBe('Held Plumbing · Trim. The office let it start Oct 1.')
+    expect(line.open).toBe(false)
+  })
+
+  it('say nothing of a signed or a declined one that held nothing', () => {
+    const s = stateWith([order(1, 'signed'), order(2, 'declined')])
+    expect(job(s).changeOrders!.map((co) => changeOrderHoldLine(s, job(s), co))).toEqual([null, null])
+  })
+
+  it('name the lines by the scope alone on a job with no schedule', () => {
+    const s = stateWith([order(1, 'sent')], { holds: holds('co-1', 'fplumb-4'), lifts: [] })
+    const { schedule: _schedule, ...bare } = job(s)
+    expect(plainSentence(changeOrderHoldLine(s, bare, bare.changeOrders![0]!)!.words)).toBe('Holds Plumbing · Trim.')
+  })
+})
+
+describe('the press that keeps the ticks', () => {
+  it('names what it will hold, with its count', () => {
+    expect(keepHoldsLabel(2)).toBe('Hold 2 lines')
+    expect(keepHoldsLabel(1)).toBe('Hold 1 line')
+    expect(keepHoldsLabel(0)).toBe('Hold no work')
+  })
+
+  it('sends each line once', () => {
+    expect(holdsPayload(['fplumb-4', ' fhvac-4 ', 'fplumb-4', ''])).toEqual(['fplumb-4', 'fhvac-4'])
+  })
+})

@@ -67,6 +67,12 @@ export interface ChangeOrderDraft {
   cost: number
   price: number
   days: number
+  /**
+   * This job's scope lines it holds until the customer signs (punch list #507; `gc_draft_change_order` keeps them in
+   * `gc_change_order_holds`). Absent or empty: it holds nothing, as a credit or a paper change does. A draft started
+   * from a customer's message sends none: `gc_draft_change_order_from_message` takes none, and its row is ticked after.
+   */
+  holds?: string[]
 }
 
 /** The board's projects with their change orders laid over them (`boardProjectFromView` maps the rest). */

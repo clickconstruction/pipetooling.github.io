@@ -2,7 +2,7 @@
 title: change our contract with the customer on a GC job
 category: Bids & Estimating
 roles: dev, master_technician, controller
-keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job
+keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job, work it holds, holds, held, hold, schedule bar, stripes, not signed
 where: /gc
 order: 98
 ---
@@ -19,9 +19,36 @@ A change order is for a job we won. Each one gets the next number on the job. On
 5. Type the days it adds to the job.
 6. Press **Added work** or **Credit, work coming out**. Type what it costs us.
 7. The price starts at the cost plus our fee. Type over it to change it.
-8. Press {{button:blue|Save the draft}}.
+8. Under **Work it holds**, tick each line of work this change holds. Tick none for a credit or a change on paper.
+9. Press {{button:blue|Save the draft}}.
 
 A draft can be deleted. Press {{button:outline|Delete the draft}} under it.
+
+## The work it holds
+
+A change order can hold work until the customer signs it. Then no crew builds what nobody agreed to pay for.
+
+The lines under **Work it holds** are the lines of the job's scope. A line on the schedule says the day it starts. Work that is done is left off the list.
+
+The schedule draws the bar of each ticked line with stripes. The bar says whose move it is. A draft reads *waits on change order 3, not sent yet, our move*. A sent one reads *waits on change order 3, not signed yet, the customer's move*. Nobody reads a price on the schedule.
+
+A bar that an RFI, a submittal or a wait already holds keeps those words. The change order still holds the line.
+
+The change order's row says what it holds. The row reads like *Holds Plumbing · Trim, starts Mon Dec 14.* A change order with no tick reads *Holds no work.*
+
+Change the ticks on a draft or a sent change order:
+
+1. Press the underlined lines on the row.
+2. Tick or untick the lines.
+3. Press the blue button. The button says what it will hold, like {{button:blue|Hold 2 lines}}.
+
+**Cancel** leaves the ticks as they were. A tick changes nothing the customer was sent.
+
+The hold lifts by itself when the customer signs. Nobody presses anything. A declined change order lifts its hold too. The row then reads like *Held Plumbing · Trim until it was signed.*
+
+The call list on the schedule names the customer for a sent one. A draft is ours to send, so the call list asks nobody. Read [see who to call about the schedule](/help/see-who-to-call-about-the-schedule).
+
+Did the held work fail to load? The window says so above the rows. The rows then show no held work, and you can still send and record answers. The schedule says the same above its chart, and draws no change order's hold.
 
 ## Price a draft from a message
 
