@@ -2,15 +2,15 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), owes one push
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651)
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: Push PR 3a's migration, then PR 3b, the arrival sheet. Arriving today on the Job Mode card, All of it is here or Some is missing, and the hour on the Deliveries tab.
+next: PR 3b, the arrival sheet. Arriving today on the Job Mode card, All of it is here or Some is missing, and the hour on the Deliveries tab.
 size: M as a train of four (S · M · M · S)
-blocker: PR 3a owes one migration push. PR 3b waits on that push and the types, and follows card 494's receipt.
+blocker: PR 3b waits on the types PR after PR 3a's push, and on the It's here press, settled first with card 494's lane. It follows card 494's receipt.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -166,7 +166,7 @@ What reading the app corrected:
 What the tab settles (PR 2, v2.9642, each one in `docs/recent-features/v2.9642.md`):
 
 - **The tab is the office's and an estimator's.** A primary and a superintendent do not get it.
-- **A load's job is the job on the ledger, for both sources.** A wait carries its GC project beside it, and its job is the project's billing job.
+- **A load's job is the job on the ledger, for both sources.** A wait carries its GC project beside it, and its job is the project's billing job. A reader who cannot open the job sees an order's load named from its bid (v2.9651).
 - **One load is one purchase order's lines due the same day.** A line with no number is a load of its own. Lines that came today stand apart from the ones still out.
 - **The day is changed on the row, on every load that is not in.** Set the day is the same field on a load with none. It writes the schedule's wait or the order log's line.
 - **On a phone the office's Track opens a row of two tabs.** A primary's Track is still On site in one press.
@@ -174,12 +174,12 @@ What the tab settles (PR 2, v2.9642, each one in `docs/recent-features/v2.9642.m
 What the tab leaves open:
 
 - **A tag's stage comes from the takeoff and is not read by the list.** Such a load holds no work here, so it needs a call only once its day has passed. Reading the split is one more read for each bid.
-- **The rep is found by the house's exact name.** A wait typed as *the supplier*, or with a name no supply house has, says no rep is on file.
+- **The rep is found by the house's exact name.** A name no supply house has says no rep is on file. A wait with nobody named, or typed as *the supplier*, says the delivery names no supplier and opens GC projects (v2.9651).
 - **The header's search has no door to the tab.**
 
 PR 3, the arrival, is split in two:
 
-- **PR 3a is the table and its functions** (v2.9650, `docs/migrations/20261210031118_delivery_arrivals.md`). It is built, and **it owes one push**. No screen calls it.
+- **PR 3a is the table and its functions** (v2.9650, `docs/migrations/20261210031118_delivery_arrivals.md`). It is pushed, and a types PR follows it. No screen calls it yet.
 - **PR 3b is the screen**, after that push and the types: the arrival sheet with its two presses and the ticket's photo, this card's part of the Job Mode card's line, and the hour on the Deliveries tab.
 - **Landing the lines in Unsorted is left.** The card's call 5 needs the site ledger's own landing path. It is a PR after 3b, or a card of its own.
 
