@@ -288,6 +288,14 @@ export function lookAheadHoldWords(state: GcState, project: GcProject, lineId: s
   return held ? changeOrderHoldCrewWords(held.changeOrder, lang) : null
 }
 
+/**
+ * What the customer reads on the change order they are asked to sign, on their own page: that work waits on them,
+ * and its planned day when there is one. `day` is the day already in the page's words.
+ */
+export function changeOrderWaitsOnYouWords(day: string | null): string {
+  return day ? `Work waits on your signature. It is planned to start ${day}.` : 'Work waits on your signature.'
+}
+
 // ---------- The lines, by name ----------
 
 /** A scope line a change order may hold: its name, and its start once it is on the schedule. */

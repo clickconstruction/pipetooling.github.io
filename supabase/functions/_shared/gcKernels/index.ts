@@ -462,8 +462,6 @@ export type { CustomerSchedulePicture, CustomerStage } from './lib/gc/schedule/c
 export { lateFinish } from './lib/gc/lateFinish.ts'
 export { withOfficeChangeOrders } from './lib/gc/changeOrderOfficeRows.ts'
 export type { ChangeOrderOfficeRow } from './lib/gc/changeOrderOfficeRows.ts'
-export { withChangeOrderHolds, lookAheadHold } from './lib/gc/changeOrderHolds.ts'
-export type { ChangeOrderHoldTables, LookAheadHold } from './lib/gc/changeOrderHolds.ts'
 export { photoDriveName } from './lib/photos/photoName.ts'
 export { photosToSave, PHOTO_SAVE_BATCH } from './lib/photos/photoSave.ts'
 export type { PhotoRow, PhotoSwitch } from './lib/photos/photoSave.ts'

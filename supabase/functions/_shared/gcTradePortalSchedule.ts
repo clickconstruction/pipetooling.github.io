@@ -21,18 +21,15 @@ import {
   lateDoor,
   lateTarget,
   lateWaiting,
-  lookAheadHold,
   portalCrewAsks,
   portalLateNotice,
   portalLookAhead,
   portalSchedule,
   portalTodos,
-  withChangeOrderHolds,
   withDraws,
   withOfficeChangeOrders,
   withScheduleRows,
   type BoardRows,
-  type ChangeOrderHoldTables,
   type ChangeOrderOfficeRow,
   type CompanyRow,
   type CustomerStage,
@@ -41,13 +38,14 @@ import {
   type GcProjectRows,
   type GcState,
   type InviteRow,
-  type LookAheadHold,
   type PortalSchedule,
   type PortalTodo,
   type ScheduleRows,
   type SowLineRow,
   type SowRow,
 } from './gcKernels/index.ts'
+// Read by path, not through the index: a name on the index rides every portal's deploy (punch list #359).
+import { lookAheadHold, withChangeOrderHolds, type ChangeOrderHoldTables, type LookAheadHold } from './gcKernels/lib/gc/changeOrderHolds.ts'
 
 /** One job's rows: the project as `gcProjectFromRows` takes it, and the schedule tables the chart reads. */
 export interface TradeScheduleJob {
