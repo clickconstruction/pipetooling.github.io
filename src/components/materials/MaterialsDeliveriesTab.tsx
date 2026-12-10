@@ -24,6 +24,9 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 
 /** Where a load with no rep on file sends the person: the supply houses, where a rep is kept. */
 export const DELIVERIES_REP_DOOR = '/materials?tab=supply-houses'
+/** Where a wait that names no supplier sends the person: GC projects, whose Schedule window keeps the wait. */
+export const DELIVERIES_SCHEDULE_DOOR = '/gc'
+export const DELIVERIES_SCHEDULE_DOOR_WORDS = 'Open GC projects'
 export const DELIVERIES_READING = 'Reading the deliveries…'
 export const DELIVERIES_READ_FAILED = 'Could not read the deliveries.'
 
@@ -104,8 +107,8 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo }:
       return (
         <span style={beside} data-testid="delivery-no-rep">
           <span>{rep.words}</span>
-          <Link to={DELIVERIES_REP_DOOR} style={{ color: 'var(--text-link)', fontWeight: 600 }}>
-            Open {MATERIALS_TAB_LABELS['supply-houses']}
+          <Link to={rep.door === 'schedule' ? DELIVERIES_SCHEDULE_DOOR : DELIVERIES_REP_DOOR} style={{ color: 'var(--text-link)', fontWeight: 600 }}>
+            {rep.door === 'schedule' ? DELIVERIES_SCHEDULE_DOOR_WORDS : `Open ${MATERIALS_TAB_LABELS['supply-houses']}`}
           </Link>
         </span>
       )

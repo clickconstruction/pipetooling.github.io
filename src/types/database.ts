@@ -30534,6 +30534,7 @@ export type Database = {
           id: string
           is_robot: boolean
           link: string | null
+          low_mark: number | null
           manufacturer: string | null
           name: string
           notes: string | null
@@ -30549,6 +30550,7 @@ export type Database = {
           id?: string
           is_robot?: boolean
           link?: string | null
+          low_mark?: number | null
           manufacturer?: string | null
           name: string
           notes?: string | null
@@ -30563,6 +30565,7 @@ export type Database = {
           id?: string
           is_robot?: boolean
           link?: string | null
+          low_mark?: number | null
           manufacturer?: string | null
           name?: string
           notes?: string | null
@@ -55971,6 +55974,13 @@ export type Database = {
       paper_party_contact: {
         Args: { p_record_id: string; p_record_table: string }
         Returns: string
+      }
+      part_low_marks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          low_mark: number
+          part_id: string
+        }[]
       }
       partner_job_cost_buckets: { Args: { p_job_id: string }; Returns: Json }
       partner_job_costing_payload: {
