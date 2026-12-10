@@ -75,6 +75,7 @@ import { JobsWorkedTodayReportIcon } from './icons/JobsWorkedTodayReportIcon'
 import ReportViewModal, { type ReportForView } from './ReportViewModal'
 import { reportForViewFromJobLedgerRow, type ReportForJobLedgerRow } from '../lib/reportForViewFromJobLedgerRow'
 import { useAuth } from '../hooks/useAuth'
+import { useApprovesHours } from '../hooks/useApprovesHours'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
 
 const EMPTY_JOBS_WORKED_TODAY_REPORT_KEYS: ReadonlySet<string> = new Set<string>()
@@ -916,6 +917,8 @@ export function DashboardTeamActiveClockStrip({
     )
   const nowMs = useIntervalNowMs(45_000)
   const [clockedInMapOpen, setClockedInMapOpen] = useState(false)
+  // The map's amber line is for whoever approves hours (punch list #504, call 7): asked only while the map is open.
+  const approvesHoursForMap = useApprovesHours(authUserId, viewerRole, clockedInMapOpen && canApproveClockSessions === true)
   const [salaryMaterializeBusyUserId, setSalaryMaterializeBusyUserId] = useState<string | null>(null)
   const [stripApproveBusy, setStripApproveBusy] = useState<ReadonlySet<string>>(() => new Set())
   const [stripRejectConfirm, setStripRejectConfirm] = useState<StripRejectClockSessionPayload | null>(null)
@@ -3089,6 +3092,8 @@ export function DashboardTeamActiveClockStrip({
     <Suspense fallback={null}>
       <ClockedInMapModal
         canOpenFullMap={isPathAllowedForRole(viewerRole, '/map', false)}
+        showPressPlace={approvesHoursForMap}
+        viewerId={authUserId}
         sessions={sessions}
         prefixMap={prefixMap}
         nowMs={nowMs}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dayBookWeekOf } from '../lib/people/dayBook'
 import { useIntervalNowMs } from './useIntervalNowMs'
-import { CLOCK_SESSION_LIST_SELECT, CLOCK_SESSION_TODAY_STRIP_SELECT } from '../lib/clockSessionSelect'
+import { CLOCK_SESSION_HOURS_SELECT, CLOCK_SESSION_LIST_SELECT, CLOCK_SESSION_TODAY_STRIP_SELECT } from '../lib/clockSessionSelect'
 import { getPersonKeysForUser } from '../lib/cascadePersonName'
 import { supabase } from '../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
@@ -511,7 +511,7 @@ export function useDashboardMyTeamSectionState(
           async () =>
             supabase
               .from('clock_sessions')
-              .select(CLOCK_SESSION_LIST_SELECT)
+              .select(CLOCK_SESSION_HOURS_SELECT)
               .is('approved_at', null)
               .is('rejected_at', null)
               .is('revoked_at', null)
@@ -525,7 +525,7 @@ export function useDashboardMyTeamSectionState(
           async () =>
             supabase
               .from('clock_sessions')
-              .select(CLOCK_SESSION_LIST_SELECT)
+              .select(CLOCK_SESSION_HOURS_SELECT)
               .eq('origin', 'salary_schedule')
               .is('clocked_out_at', null)
               .is('rejected_at', null)
@@ -704,7 +704,7 @@ export function useDashboardMyTeamSectionState(
           async () =>
             supabase
               .from('clock_sessions')
-              .select(CLOCK_SESSION_LIST_SELECT)
+              .select(CLOCK_SESSION_HOURS_SELECT)
               .in('user_id', stripTeamUserIds)
               .is('approved_at', null)
               .is('rejected_at', null)
@@ -719,7 +719,7 @@ export function useDashboardMyTeamSectionState(
           async () =>
             supabase
               .from('clock_sessions')
-              .select(CLOCK_SESSION_LIST_SELECT)
+              .select(CLOCK_SESSION_HOURS_SELECT)
               .in('user_id', stripTeamUserIds)
               .eq('origin', 'salary_schedule')
               .is('clocked_out_at', null)

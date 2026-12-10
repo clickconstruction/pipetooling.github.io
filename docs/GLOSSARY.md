@@ -1381,6 +1381,8 @@ The press is saved before it is asked about, a place guessed from the network or
 Since v2.9667 a row of People → Hours' **Clock sessions** says where its clock in was pressed, under the pins of **Time & location**: *on the lot* in green, or an amber line with the distance, what the person said, what they pressed next and **Call** ([`PressPlaceLine`](../src/components/clock/PressPlaceLine.tsx) over [`lib/clock/pressPlaceLine.ts`](../src/lib/clock/pressPlaceLine.ts), read by [`usePressLines`](../src/hooks/usePressLines.ts)).
 The line is drawn for whoever approves hours and never on the viewer's own row, and a clock in with no kept accuracy, a guessed place or a job with no saved point is not measured.
 The reach is `app_settings` `clock_off_lot_miles_v1`, a quarter mile until a dev sets it on **Settings → Jobs, bills and liens → Clock in away from the job**, from 0.1 to 5 miles.
+Since v2.9668 the Currently In map (**Where everyone is**) counts a pin by it for a viewer who approves hours: a person measured away from the job comes off the pin's number and reads in amber in the list, with the whole line in the pin's popup (`clockedInStopCount` in [`lib/clockedInMap.ts`](../src/lib/clockedInMap.ts), [`useApprovesHours`](../src/hooks/useApprovesHours.ts)).
+Under the map every viewer reads the map's own rule, `CLOCKED_IN_MAP_PLACE_RULE`: a place is kept when a person presses, and nobody is followed between presses.
 **Pending** sessions are clocked out but not yet approved or rejected.
 **Approved** sessions have hours merged into `people_hours`;
 **Rejected** sessions are in a separate section.

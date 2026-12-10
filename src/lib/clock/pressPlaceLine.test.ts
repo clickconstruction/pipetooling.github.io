@@ -11,6 +11,7 @@ import {
   pressLine,
   pressLineAddressKeys,
   pressLineAgainst,
+  pressLineAwayShort,
   pressLineCallName,
   pressLineIsFor,
   pressLinePieces,
@@ -168,6 +169,14 @@ describe('the lines of a screen of rows', () => {
   it('draws nothing on the office job when the office has no address of its own', () => {
     const rows = [session({ id: 'office', job_ledger_id: 'job-office' })]
     expect(pressLines(rows, 'u-zz-office', { ...SETUP, officePoint: null }, POINTS).size).toBe(0)
+  })
+})
+
+describe('an amber line in a few words', () => {
+  it('reads the distance and away, and nothing for any other line', () => {
+    expect(pressLineAwayShort(pressLine(away(), job, 0.25)!)).toBe('4 mi away')
+    expect(pressLineAwayShort(pressLine(session(), job, 0.25)!)).toBeNull()
+    expect(pressLineAwayShort({ tone: 'quiet', words: 'place not sure', said: null, next: null })).toBeNull()
   })
 })
 
