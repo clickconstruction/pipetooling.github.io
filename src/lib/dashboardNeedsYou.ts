@@ -1328,6 +1328,7 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       kicker: 'Deliveries',
       title: loadsToCallTitle(d.rows.length),
       detail: loadsToCallDetail(d),
+      figure: String(d.rows.length),
       actionLabel: LOADS_TO_CALL_ACTION,
     })
   }
