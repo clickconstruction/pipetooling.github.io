@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../valuesInPlace'
-import { MY_NUMBERS, myNumberByKey, type MyNumber } from './myNumbers'
+import { MY_NUMBERS, myNumberByKey, myNumbersSheet, type MyNumber } from './myNumbers'
 import { MY_NUMBER_SOURCE } from './myNumbersIo'
 import {
   MY_NUMBER_KEYS_READ,
@@ -10,6 +10,7 @@ import {
   myNumberTileName,
   myNumberValueWords,
   myNumbersDrawn,
+  myNumbersSheetDrawn,
   readyToBillReading,
 } from './myNumbersRead'
 
@@ -99,5 +100,19 @@ describe('what the section can draw today', () => {
 
   it('leaves out a reading nothing reads yet, and keeps the list’s order', () => {
     expect(myNumbersDrawn(MY_NUMBERS).map((n) => n.key)).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour'])
+  })
+})
+
+describe('the Change sheet a section can offer', () => {
+  it('offers a number only once it has a read, keeps the order, and counts what is on over what is left', () => {
+    const owner = { role: 'master_technician' as const, payApproved: true }
+    const whole = myNumbersSheet(owner, [])
+    const sheet = myNumbersSheetDrawn(whole)
+    const rows = [...sheet.suggested, ...sheet.rest]
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.every((r) => MY_NUMBER_KEYS_READ.has(r.number.key))).toBe(true)
+    expect(sheet.suggested).toEqual(whole.suggested.filter((r) => MY_NUMBER_KEYS_READ.has(r.number.key)))
+    expect(sheet.rest).toEqual(whole.rest.filter((r) => MY_NUMBER_KEYS_READ.has(r.number.key)))
+    expect(sheet.on).toBe(rows.filter((r) => r.on).length)
   })
 })

@@ -1,5 +1,5 @@
 import { plainSentence, val } from '../valuesInPlace'
-import { myNumberMove, type MyNumber, type MyNumberKey, type MyNumberMove } from './myNumbers'
+import { myNumberMove, type MyNumber, type MyNumberKey, type MyNumberMove, type MyNumberSheet, type MyNumberSheetRow } from './myNumbers'
 
 /**
  * My numbers (punch list #506): what a tile says. `myNumbers.ts` is the list. This file turns the figure a page
@@ -106,4 +106,15 @@ export const MY_NUMBER_KEYS_READ: ReadonlySet<MyNumberKey> = new Set<MyNumberKey
 /** The tiles a section can draw: what is on, less a reading nothing reads yet. */
 export function myNumbersDrawn<T extends { key: MyNumberKey }>(shown: ReadonlyArray<T>): T[] {
   return shown.filter((n) => MY_NUMBER_KEYS_READ.has(n.key))
+}
+
+/**
+ * The Change sheet a section can offer: the sheet, less a reading nothing reads yet, counted over what is left. A
+ * number with no tile is not offered, because adding it would put nothing on the card.
+ */
+export function myNumbersSheetDrawn(sheet: MyNumberSheet): MyNumberSheet {
+  const read = (rows: MyNumberSheetRow[]) => rows.filter((r) => MY_NUMBER_KEYS_READ.has(r.number.key))
+  const suggested = read(sheet.suggested)
+  const rest = read(sheet.rest)
+  return { on: [...suggested, ...rest].filter((r) => r.on).length, suggested, rest }
 }
