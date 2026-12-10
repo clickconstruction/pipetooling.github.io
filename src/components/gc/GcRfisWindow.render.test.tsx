@@ -4,7 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { GcRfisWindow } from './GcRfisWindow'
 import { initialGcState } from '../../lib/gc/schedule/testState'
 import { plainWordsFailures } from '../../lib/plainWords'
-import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
+import { rfiCompanies, type CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import type { RfiExtra } from '../../lib/gc/rfiRows'
 import type { GcProject, GcState } from '../../lib/gc/types'
 import { installDomShims } from '../../test/renderSmokeMocks'
@@ -168,8 +168,20 @@ describe('GcRfisWindow', () => {
     const company = base.partners[0]!
     const receipt = (changeId: string): CompanyChangeReceipt => ({ id: `r-${changeId}`, projectId: 'fairoaksd', companyId: company.id, kind: 'rfi_answered', changeId, toldOn: '2026-12-09', seenAt: null })
     setup({ changeReceipts: [receipt(answered.id), receipt(open.id)] })
-    expect(document.querySelector(`[data-companies-told="${answered.id}"]`)?.textContent).toBe(`Told ${company.company} on Dec 9. It has not said it saw it.`)
+    // The company the answer should reach is not the one told here, so the line names it as still to tell (v2.9644).
+    const reach = rfiCompanies(base, base.projects.find((p) => p.id === 'fairoaksd')!, answered).map((p) => p.company)
+    expect(reach).toEqual(['Guadalupe Flatwork'])
+    expect(document.querySelector(`[data-companies-told="${answered.id}"]`)?.textContent).toBe(`Told ${company.company} on Dec 9. It has not said it saw it. Not told yet: ${reach[0]}.`)
     expect(document.querySelector(`[data-companies-told="${open.id}"]`)).toBeNull()
+  })
+
+  it('reads Not told yet under an answer a trade company should hear of, and nothing under an open RFI (punch list #494)', () => {
+    const base = initialGcState()
+    const rfis = base.projects.find((p) => p.id === 'fairoaksd')!.rfis!
+    setup()
+    expect(document.querySelector(`[data-companies-told="${rfis.find((r) => r.answer)!.id}"]`)?.textContent).toBe('Not told yet.')
+    expect(document.querySelector(`[data-companies-told="${rfis.find((r) => !r.answer)!.id}"]`)).toBeNull()
+    expect(plainWordsFailures('Not told yet.')).toEqual([])
   })
 
   it('asks nothing on a job no longer being built', () => {
