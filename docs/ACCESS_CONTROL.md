@@ -1456,6 +1456,10 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   A digital twin reads none, estimator or not.
   Nobody but a dev inserts, changes or deletes a row directly, and `anon` has no grant.
   The four fences apply.
+- **`delivery_land_order(arrival_id)`** lands an arrived order's parts in the job's Unsorted place (v2.9699, `docs/migrations/20261210223800_delivery_land_order.md`).
+  Only the person who pressed **All of it is here** lands it, and they must still pass the gate.
+  A training account, a digital twin and an archived account are refused in words.
+  It writes the site ledger's Delivered rows as its owner, so a helper who reads no purchase order still lands one.
 - **One gate, `delivery_can_touch_job(job_id)`**, SECURITY DEFINER with row security off.
   It says yes to the same people `on_site_can_touch_job(job_id)` does (→ *Materials on site*): the office on every job, anyone on the job's team list, a primary on a job they are the account manager of, and anyone on its crew or its schedule this week or last or with a clock session of their own on it.
   It says no to a person who still owes the job a paper, a digital twin, an archived account and a caller signed in to nothing.
