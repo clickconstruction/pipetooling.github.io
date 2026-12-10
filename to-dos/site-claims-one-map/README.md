@@ -2,13 +2,13 @@
 name: "The site's claims, one map by person"
 number: 510
 group: ready
-status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · the owner took every pick the same day · nothing built
+status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · the owner took every pick the same day · building since 2026-12-09: card 494's train is on main through PR 5c, and by 2026-12-10 cards 502 and 503 each have their first PRs on main
 summary: >
   Fifteen cards came from the public site's claims, each drawn alone. Read together, by the person who meets
   them, seven write on a crew's phone and five would add a line to the office's Needs you card. This card is
   the map of all fifteen by seat, the pieces they share, what reading the app again corrected, the order that
   builds each shared piece once, and the twelve questions with the answers the owner gave.
-next: The builds, in the order below, starting with PR 1 of card 494. One call is still open, card 495's, on whether Building is ready.
+next: The builds, in the order below. Step 1, card 494 through its receipt, is on main, and step 2 has begun with cards 502 and 503. The table *Where each card stands after the answers* says what each has left. One call is still open, card 495's, on whether Building is ready.
 size: the builds are the fifteen cards' own
 blocker: Nothing. Thirteen cards are ready to build, card 507 waits on card 491, and card 495 waits on the owner's call.
 pointer: true
@@ -211,15 +211,15 @@ So each pick below is the answer, and it is written into its own card. One half 
 |---|---|
 | #492 | One PR in the site's repository. The claims file, each true line a link to its guide, and the unbuilt lines off the page. |
 | #493 | PR 1, the kernel with its tests, over the reading Messages already makes. |
-| #494 | PR 1, the job's people and the push's words as kernels. This card builds first, since four cards stand on it. |
+| #494 | Its looks. The train is on main through PR 5c (v2.9591 to v2.9649): the job's people and the push's words, the sender, the receipt with **I saw it** and the office's line, a moved day, and the trade's side. Not seen yet: a signed change order and an answered RFI on a GC project (finding 1083, then finding 1084, whose mend is v2.9649), and a moved day's own line on the job. The refused Add's look passed on 2026-12-10 and met finding 1087, which is open. |
 | #495 | The owner's word on whether Building is built enough to open. Nothing is built before it. |
 | #496 | PR 1, the sentence as a kernel and under a job's photo. |
 | #497 | PR 1, the drawing and the marked copy, after card 496's kernel. |
 | #498 | PR 2, My jobs on the phone's Inbox, which needs nothing from another card. PR 1, Tell the job, follows card 494's PR 3. |
 | #499 | PR 1, the visitor's ask onto Messages' New list. |
 | #500 | PR 1, the week's report and its table. |
-| #502 | PR 3, the arrival. PR 1, the list's kernel (v2.9639), and PR 2, the Deliveries tab on Materials (v2.9642), are built. |
-| #503 | PR 2, the Running low section, its tile and the Settings number. PR 1, the days-left kernel, is built (v2.9637). |
+| #502 | PR 3, the arrival. Its first part, the table and its functions, is an open PR that waits on the person's answer on the table's shape (#11240). PR 1, the list's kernel (v2.9639), and PR 2, the Deliveries tab on Materials (v2.9642), are built. The tab's look passed on 2026-12-10 on all seven steps and met findings 1085 and 1086, whose mend is an open PR (#11239). |
+| #503 | PR 2, the Running low section, which is open as two PRs: on a site's screen (#11227) and on the Tally's On site tab (#11229). The ask from the list (#11233) and the Job Mode card's row (#11234) are open behind them. PR 1, the days-left kernel (v2.9637), and the office's own low mark on a part (v2.9647) are built. No look of this card's is in the walker's note yet. |
 | #504 | PR 1, the kernel that says on the lot or how far. |
 | #505 | PR 1, the kernel over one job's own record. |
 | #506 | PR 1, the list of numbers as a kernel. |
