@@ -169,6 +169,18 @@ export function orderJobWords(job: Pick<OrderJobLite, 'hcp_number' | 'click_numb
   return [onSiteJobNumber(job), text(job.job_name)].filter(Boolean).join(' · ')
 }
 
+/** A bid as the reader of its order log sees it: its number and its project's name. */
+export type OrderBidLite = Pick<Tables<'bids'>, 'id' | 'bid_number' | 'project_name'>
+
+/**
+ * A bid in place of a job (finding 1085): an estimator reads a bid's order log and may not read the job made from
+ * it, so a load with no job row says its bid, *Bid 398 · Cedar Hollow Lofts*, and never nothing.
+ */
+export function orderBidWords(bid: Pick<OrderBidLite, 'bid_number' | 'project_name'>): string {
+  const number = text(bid.bid_number == null ? '' : String(bid.bid_number))
+  return [number ? `Bid ${number}` : '', text(bid.project_name)].filter(Boolean).join(' · ')
+}
+
 /** A line's name on the list: the words typed on the log, else its product, else its tag. */
 function lineName(line: OrderLineLite, fact: OrderLineFact | undefined): string {
   return text(line.label) || fact?.name || text(line.tag) || 'A line on the order log'
@@ -177,6 +189,8 @@ function lineName(line: OrderLineLite, fact: OrderLineFact | undefined): string 
 export interface OrderLoadFacts {
   /** The jobs made from the lines' bids. */
   jobs: ReadonlyArray<OrderJobLite>
+  /** The bids of the lines with no job row in the reader's reach, to name a load by. */
+  bids?: ReadonlyArray<OrderBidLite>
   /** Each job's stage dates (`stageDatesFromJob`), by job id. */
   stageDates: ReadonlyMap<string, StageDates>
   /** `orderLineFacts`. */
@@ -193,6 +207,7 @@ export interface OrderLoadFacts {
  */
 export function orderLoads(lines: ReadonlyArray<OrderLineLite>, facts: OrderLoadFacts, today: string): DeliveryLoad[] {
   const jobs = newestJobByBid(facts.jobs)
+  const bids = new Map((facts.bids ?? []).map((b) => [b.id, b]))
   const groups = new Map<string, OrderLineLite[]>()
   const live = lines
     .filter((l) => l.ordered_on && (!l.delivered_on || l.delivered_on === today))
@@ -213,7 +228,7 @@ export function orderLoads(lines: ReadonlyArray<OrderLineLite>, facts: OrderLoad
       id: `order:${first.id}`,
       source: 'order',
       title: `${lineName(first, facts.lines.get(first.id))}${more > 0 ? ` and ${more} more` : ''}`,
-      job: job ? orderJobWords(job) : '',
+      job: job ? orderJobWords(job) : orderBidWords(bids.get(first.bid_id) ?? { bid_number: null, project_name: null }),
       jobId: job?.id ?? null,
       projectId: null,
       lineIds: group.map((l) => l.id),

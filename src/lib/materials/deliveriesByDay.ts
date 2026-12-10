@@ -296,14 +296,30 @@ export function arrivesTodayPart(count: number): string | null {
   return `${n} ${n === 1 ? 'load arrives' : 'loads arrive'} today`
 }
 
-/** What Call the rep does on a late load's row, or the words that say no rep is on file. */
-export type RepPress = { kind: 'call'; label: string; href: string; who: string } | { kind: 'none'; words: string }
+/** What a delivery wait says when nobody was named to bring it (finding 1086). */
+export const NO_SUPPLIER_NAMED = 'This delivery names no supplier.'
+
+/**
+ * A wait's From left blank is kept as the form's own stand-in, *The supplier*. That is nobody's name, so the load
+ * carries no `from` and its row never says a house of that name has no rep.
+ */
+export function namesNoSupplier(who: string | null | undefined): boolean {
+  const w = (who ?? '').trim().toLowerCase()
+  return w === '' || w === 'the supplier'
+}
+
+/**
+ * What Call the rep does on a late load's row, or the words that say no rep is on file. `door` is where the row
+ * sends the person: the supply houses, where a rep is kept, or the schedule, where a wait's supplier is named.
+ */
+export type RepPress = { kind: 'call'; label: string; href: string; who: string } | { kind: 'none'; words: string; door: 'supplyHouses' | 'schedule' }
 
 export function repPress(load: DeliveryLoad): RepPress {
   const from = load.from.trim()
   const name = load.rep?.name.trim() ?? ''
   const phone = load.rep?.phone.trim() ?? ''
-  if (!phone) return { kind: 'none', words: from ? `No rep is on file for ${from}.` : 'No rep is on file.' }
+  if (!from && load.source === 'wait') return { kind: 'none', words: NO_SUPPLIER_NAMED, door: 'schedule' }
+  if (!phone) return { kind: 'none', words: from ? `No rep is on file for ${from}.` : 'No rep is on file.', door: 'supplyHouses' }
   return { kind: 'call', label: CALL_THE_REP, href: telHrefFor(phone), who: joinedWho(name, from) }
 }
 
@@ -329,7 +345,7 @@ export function loadFromWaitRow(row: { wait: ScheduleWait; holds: ReadonlyArray<
     jobId: project.billingJobId ?? null,
     projectId: project.id,
     lineIds: [],
-    from: w.who,
+    from: namesNoSupplier(w.who) ? '' : w.who,
     orderedOn: w.askedOn,
     expectedOn: w.expectedOn,
     shippedOn: w.shippedOn ?? null,

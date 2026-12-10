@@ -17,7 +17,9 @@ import {
   loadNeededBy,
   loadsNeedingACall,
   loadStanding,
+  namesNoSupplier,
   NEEDS_A_CALL,
+  NO_SUPPLIER_NAMED,
   nextWorkingDay,
   NO_DAY_YET,
   repPress,
@@ -279,8 +281,17 @@ describe('Call the rep', () => {
   })
 
   it('says so where none is on file', () => {
-    expect(repPress(load({ id: 'a' }))).toEqual({ kind: 'none', words: 'No rep is on file for Larkspur Supply.' })
-    expect(repPress(load({ id: 'a', from: ' ', rep: { name: 'Dana Whitlow', phone: '' } }))).toEqual({ kind: 'none', words: 'No rep is on file.' })
+    expect(repPress(load({ id: 'a' }))).toEqual({ kind: 'none', words: 'No rep is on file for Larkspur Supply.', door: 'supplyHouses' })
+    expect(repPress(load({ id: 'a', source: 'order', from: ' ', rep: { name: 'Dana Whitlow', phone: '' } }))).toEqual({ kind: 'none', words: 'No rep is on file.', door: 'supplyHouses' })
+  })
+
+  it('a wait that names no supplier says so and points at its schedule, never at a house of that name (finding 1086)', () => {
+    expect(namesNoSupplier('The supplier')).toBe(true)
+    expect(namesNoSupplier(' the supplier ')).toBe(true)
+    expect(namesNoSupplier('')).toBe(true)
+    expect(namesNoSupplier('Larkspur Supply')).toBe(false)
+    expect(repPress(load({ id: 'a', source: 'wait', from: '' }))).toEqual({ kind: 'none', words: NO_SUPPLIER_NAMED, door: 'schedule' })
+    expect(repPress(load({ id: 'a', source: 'order', from: '' }))).toEqual({ kind: 'none', words: 'No rep is on file.', door: 'supplyHouses' })
   })
 })
 
@@ -306,6 +317,12 @@ describe('a delivery wait on a GC project\'s schedule as a load', () => {
     expect(row?.neededBy).toBe('2026-10-12')
     expect(row?.daysBehind).toBe(8)
     expect(plain(row?.detail ?? '')).toBe(`${project.name} · needed Oct 12, 8 days before it comes`)
+  })
+
+  it('a wait whose From was left blank carries no supplier (finding 1086)', () => {
+    const row = rows.find((r) => r.wait.kind === 'delivery')!
+    expect(loadFromWaitRow({ ...row, wait: { ...row.wait, who: 'The supplier' } }, project)?.from).toBe('')
+    expect(loadFromWaitRow({ ...row, wait: { ...row.wait, who: 'Larkspur Supply' } }, project)?.from).toBe('Larkspur Supply')
   })
 
   it('a wait pressed On site is in for that day alone', () => {
