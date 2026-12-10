@@ -2390,6 +2390,7 @@ That verb reads the change order and the RFI under the caller's own policies, so
 Nobody signed in edits or deletes a row.
 **We saw it** is `gc_trade_saw_change`, the service role's alone, called by the trade portal's function for the company its link turned into, and the first press stands.
 A company reads its rows through that function and never through a policy.
+Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, and `gc-trade-portal` hands the company only its receipts not yet pressed, on its own projects, each with the words its email already carried.
 `anon` holds nothing, and the four fences apply.
 
 ### Contract documents: type/expiry/identity columns (v2.1213, `20260801200000_contract_doc_types_expiry.sql`)

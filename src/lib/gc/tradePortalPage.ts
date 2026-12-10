@@ -196,6 +196,55 @@ export function tradeFilesByProject(slice: TradePortalSlice): Record<string, Por
   return out
 }
 
+/** What a change the company was told of is (`gc_company_change_receipts.change_kind`). */
+export type PortalChangedKind = 'change_order_signed' | 'rfi_answered'
+
+/** One change Tell the trades told the company of that it has not pressed We saw it on (punch list #494, PR 5c). */
+export interface PortalChangedRow {
+  /** The receipt We saw it stamps. */
+  receiptId: string
+  kind: PortalChangedKind
+  /** The change order's number or the RFI's. */
+  number: number
+  /** A change order's description, or an RFI's question. */
+  text: string
+  /** An RFI's answer. Empty on a change order. */
+  answer: string
+  /** The day Tell the trades sent it. */
+  toldOn: string
+}
+
+/**
+ * *Changed since you last opened*, by job (punch list #494, PR 5c): each change the company was told of and has not
+ * pressed **We saw it** on, the newest tell first, then change orders before RFIs, each by its number. A row the portal
+ * cannot name is left out. A slice from an older function has none.
+ */
+export function tradeChangesByProject(slice: TradePortalSlice): Record<string, PortalChangedRow[]> {
+  const out: Record<string, PortalChangedRow[]> = {}
+  for (const r of slice.changeReceipts ?? []) {
+    const kind = str(r.change_kind)
+    const projectId = str(r.project_id)
+    const receiptId = str(r.id)
+    const number = typeof r.number === 'number' ? r.number : Number.NaN
+    if (!projectId || !receiptId || !Number.isFinite(number) || (kind !== 'change_order_signed' && kind !== 'rfi_answered')) continue
+    ;(out[projectId] ??= []).push({ receiptId, kind, number, text: str(r.text).trim(), answer: str(r.answer).trim(), toldOn: str(r.told_on).slice(0, 10) })
+  }
+  for (const rows of Object.values(out)) rows.sort((a, b) => b.toldOn.localeCompare(a.toldOn) || a.kind.localeCompare(b.kind) || a.number - b.number)
+  return out
+}
+
+/**
+ * The home's Needs you line for each job with a change the company has not pressed **We saw it** on (punch list #494,
+ * PR 5c): one line a job with its count, which opens the job's page on the block. A job the page does not hold has none.
+ */
+export function changedTodos(changes: Record<string, PortalChangedRow[]>, projects: readonly { id: string; name: string }[], lang: PortalLang): PortalTodo[] {
+  return projects.flatMap((p) => {
+    const n = changes[p.id]?.length ?? 0
+    if (n === 0) return []
+    return [{ key: `changed:${p.id}`, projectId: p.id, text: n === 1 ? pt(lang, 'todoChanged', { project: p.name }) : pt(lang, 'todoChangedPl', { n, project: p.name }), tone: 'amber' as const, by: null, anchor: 'changed' }]
+  })
+}
+
 /** The Drive link of a project's set, by its number: where Look at the plans opens. Empty when it has none. */
 export function setDriveUrl(slice: TradePortalSlice, projectId: string, rev: number): string {
   const set = slice.sets.find((s) => str(s.project_id) === projectId && Number(s.rev) === rev)

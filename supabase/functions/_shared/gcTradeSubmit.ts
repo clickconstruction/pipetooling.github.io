@@ -75,6 +75,8 @@ export const TRADE_SUBMIT_KINDS = [
   // Punch list #205, PR 5: a line from the portal's Messages tab onto the company's thread (gcTradeThread.ts); the
   // function writes it, with no verb, under the thread's own hourly cap.
   'portal_message',
+  // Punch list #494, PR 5c: We saw it on a change Tell the trades told the company of (PR 5a's verb).
+  'saw_change',
 ] as const
 
 export type TradeSubmitKind = (typeof TRADE_SUBMIT_KINDS)[number]
@@ -517,6 +519,9 @@ function callOf(kind: TradeSubmitKind, b: Record<string, unknown>): TradeCall {
       // The function adds the token's hash and expiry it mints (gcTradePaper.ts) before the verb.
       if (b.paper !== 'msa' && b.paper !== 'w9') throw new Bad()
       return { rpc: 'gc_trade_paper_open', params: { p_paper: b.paper } }
+    case 'saw_change':
+      // The first press stands. A receipt of another company is the SQL's to refuse (notYours).
+      return { rpc: 'gc_trade_saw_change', params: { p_receipt_id: uuid(b.receiptId) } }
     case 'answer_dates':
       // The dates work, or another day: the SQL says dayNeeded for none and dayPassed for one gone.
       if (typeof b.ok !== 'boolean') throw new Bad()

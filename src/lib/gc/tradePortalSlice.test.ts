@@ -441,3 +441,47 @@ describe('the job’s work on its awarded trades, as the trade may read it (P5c-
     expect(JSON.stringify(theirs)).not.toContain('Cover plate missing')
   })
 })
+
+describe('the changes it was told of, until it presses We saw it (punch list #494, PR 5c)', () => {
+  const NEVER_TOLD = { toldBy: 'u-office-who-told', log: 'log-row-of-the-tell', otherAnswer: 'ANOTHER-COMPANY-ANSWER-7781', rfiCost: '918273645' }
+  const told = (): TradePortalRows => ({
+    ...workRows(),
+    changeReceipts: [
+      { id: 'rc-co', project_id: 'proj-3', company_id: ME, change_kind: 'change_order_signed', change_id: 'co-sent', told_on: '2026-10-07', told_by: NEVER_TOLD.toldBy, email_send_log_id: NEVER_TOLD.log, seen_at: null, seen_by: null },
+      { id: 'rc-rfi', project_id: 'proj-3', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-held', told_on: '2026-10-08', told_by: NEVER_TOLD.toldBy, email_send_log_id: NEVER_TOLD.log, seen_at: null, seen_by: null },
+      // Pressed already, a change order never sent to it, an RFI with no answer, another company's, and one on a job that is not its own.
+      { id: 'rc-seen', project_id: 'proj-3', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-held', told_on: '2026-10-01', seen_at: '2026-10-02T15:00:00Z' },
+      { id: 'rc-not-sent', project_id: 'proj-3', company_id: ME, change_kind: 'change_order_signed', change_id: 'co-me', told_on: '2026-10-07', seen_at: null },
+      { id: 'rc-open', project_id: 'proj-3', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-open', told_on: '2026-10-07', seen_at: null },
+      { id: 'rc-them', project_id: 'proj-3', company_id: THEM, change_kind: 'rfi_answered', change_id: 'rfi-theirs', told_on: '2026-10-07', seen_at: null },
+      { id: 'rc-elsewhere', project_id: 'proj-OTHER', company_id: ME, change_kind: 'rfi_answered', change_id: 'rfi-elsewhere', told_on: '2026-10-07', seen_at: null },
+    ],
+    changeRfis: [
+      // Asked by another trade, and it held this company's work: read by id, never by its trade.
+      { id: 'rfi-held', project_id: 'proj-3', number: 7, question: 'Does the soffit drop at grid C?', answer_text: 'Yes. It drops 8 inches.', cost: Number(NEVER_TOLD.rfiCost), answered_by: NEVER_TOLD.toldBy },
+      { id: 'rfi-open', project_id: 'proj-3', number: 8, question: 'Which finish?', answer_text: null },
+      { id: 'rfi-theirs', project_id: 'proj-3', number: 9, question: 'Theirs', answer_text: NEVER_TOLD.otherAnswer },
+      { id: 'rfi-elsewhere', project_id: 'proj-OTHER', number: 1, question: 'Elsewhere', answer_text: NEVER_TOLD.otherAnswer },
+    ],
+  })
+
+  it('reads each with its number and the words its email carried, never who told it or the email’s row', () => {
+    const slice = tradePortalSlice(told(), ME)
+    expect(slice.changeReceipts).toEqual([
+      { id: 'rc-co', project_id: 'proj-3', change_kind: 'change_order_signed', change_id: 'co-sent', told_on: '2026-10-07', number: 4, text: 'Two outlets in exam room 4.', answer: '' },
+      { id: 'rc-rfi', project_id: 'proj-3', change_kind: 'rfi_answered', change_id: 'rfi-held', told_on: '2026-10-08', number: 7, text: 'Does the soffit drop at grid C?', answer: 'Yes. It drops 8 inches.' },
+    ])
+    const json = JSON.stringify(slice.changeReceipts)
+    for (const never of Object.values(NEVER_TOLD)) expect(json).not.toContain(never)
+  })
+
+  it('leaves out one it pressed, a change order never sent to it, an open RFI, another company’s and another job’s', () => {
+    const ids = tradePortalSlice(told(), ME).changeReceipts.map((r) => r.id)
+    expect(ids).toEqual(['rc-co', 'rc-rfi'])
+    expect(tradePortalSlice(told(), THEM).changeReceipts).toEqual([])
+  })
+
+  it('is none for a caller that read none', () => {
+    expect(tradePortalSlice(workRows(), ME).changeReceipts).toEqual([])
+  })
+})

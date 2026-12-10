@@ -63,7 +63,7 @@ describe('each kind, read into its verb', () => {
       rpc: 'gc_trade_ask_question',
       params: { p_package_id: TRADE, p_text: 'Which panel?', p_sheets: ['E-101'] },
     })
-    expect(TRADE_SUBMIT_KINDS).toHaveLength(33)
+    expect(TRADE_SUBMIT_KINDS).toHaveLength(34)
   })
 
   it('reads a quote as the form builds it, and leaves what the numbers mean to the SQL', () => {
@@ -632,5 +632,23 @@ describe('the verb’s refusals', () => {
 
   it('takes a key off WAITING once it is mapped', () => {
     expect(Object.keys(WAITING).filter((k) => Object.prototype.hasOwnProperty.call(TRADE_SQL_ERRORS, k))).toEqual([])
+  })
+})
+
+describe('We saw it on a change the company was told of (punch list #494, PR 5c)', () => {
+  const RECEIPT = '99999999-9999-4999-8999-999999999999'
+
+  it('calls the verb with the receipt alone: the function adds the link’s company', () => {
+    expect(call('saw_change', { receiptId: RECEIPT })).toEqual({ rpc: 'gc_trade_saw_change', params: { p_receipt_id: RECEIPT } })
+    expect(parseTradeSubmit({ token: TOKEN, kind: 'saw_change', receiptId: RECEIPT })).toEqual({ ok: true, token: TOKEN, kind: 'saw_change', call: { rpc: 'gc_trade_saw_change', params: { p_receipt_id: RECEIPT } } })
+  })
+
+  it('refuses one with no receipt, or one that is not an id', () => {
+    expect(call('saw_change')).toBeNull()
+    expect(call('saw_change', { receiptId: 'the first one' })).toBeNull()
+  })
+
+  it('is a click, not words: it stays outside the hourly cap', () => {
+    expect(FREE_TEXT_KINDS.has('saw_change')).toBe(false)
   })
 })
