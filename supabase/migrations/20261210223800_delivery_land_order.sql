@@ -14,6 +14,8 @@ SET lock_timeout = '3s';
 --   delivery_arrivals.landed_order       its name as it stood
 --   delivery_arrivals.landed_lines       how many ledger rows it made
 --   delivery_land_order(uuid)            the landing, by the person who pressed. Answers { landed, order, why }.
+--   delivery_arrivals.office_told_at     when the office was pushed that a load came short (call 502-P4). Written by
+--                                        the sender's function alone, which claims it so the office is told once.
 --
 -- It lands once: an arrival that has landed answers what it landed, and a purchase order lands once on a job,
 -- so two loads under one number never double the count.
@@ -28,6 +30,8 @@ ALTER TABLE public.delivery_arrivals ADD COLUMN IF NOT EXISTS landed_at timestam
 ALTER TABLE public.delivery_arrivals ADD COLUMN IF NOT EXISTS landed_order_id uuid REFERENCES public.purchase_orders(id) ON DELETE SET NULL;
 ALTER TABLE public.delivery_arrivals ADD COLUMN IF NOT EXISTS landed_order text;
 ALTER TABLE public.delivery_arrivals ADD COLUMN IF NOT EXISTS landed_lines integer;
+ALTER TABLE public.delivery_arrivals ADD COLUMN IF NOT EXISTS office_told_at timestamptz;
+COMMENT ON COLUMN public.delivery_arrivals.office_told_at IS 'When the office was pushed that this load came short (#502, call 502-P4). The sender claims it before the push, so a press sent twice tells the office once. Empty on All of it is here.';
 COMMENT ON COLUMN public.delivery_arrivals.landed_at IS 'When the arrival''s purchase order landed in the job''s Unsorted place (delivery_land_order). Empty for an arrival that landed nothing.';
 COMMENT ON COLUMN public.delivery_arrivals.landed_order_id IS 'The Materials purchase order whose parts landed. A purchase order lands once on a job.';
 COMMENT ON COLUMN public.delivery_arrivals.landed_order IS 'The landed purchase order''s name as it stood.';

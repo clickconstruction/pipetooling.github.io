@@ -11,6 +11,7 @@ A helper reads neither the order log nor the purchase orders by their own row po
 ## What it adds
 
 - **Four columns on `delivery_arrivals`**, all empty until a landing: `landed_at`, `landed_order_id` (the purchase order, set to null if it is deleted), `landed_order` (its name as it stood) and `landed_lines` (how many ledger rows it wrote). An index on `(job_id, landed_order_id)` where an order landed.
+- **`delivery_arrivals.office_told_at`**, for the card's other call (502-P4): when the office was pushed that a load came short. Nothing writes it yet. The sender will claim it before its push, so a press sent twice tells the office once.
 - **`delivery_land_order(p_arrival_id uuid) RETURNS jsonb`**, granted to signed-in people. It answers `{ landed, order, why }`.
   - Who: the person who pressed, who must still pass `delivery_can_touch_job`. A training account, a digital twin and an archived account are refused in words, as on the press.
   - What lands: an arrival of source `order` with the answer `all`. Its lines' typed numbers are read as the loads are grouped (`lower(btrim(po_ref))`), and the one number must equal `lower(btrim(purchase_orders.name))` on exactly one order.
@@ -27,4 +28,4 @@ A helper reads neither the order log nor the purchase orders by their own row po
 
 ## Rollback
 
-`DROP FUNCTION public.delivery_land_order(uuid);` and drop the four columns and the index. Rows already landed stay on the ledger as ordinary Delivered rows.
+`DROP FUNCTION public.delivery_land_order(uuid);` and drop the five columns and the index. Rows already landed stay on the ledger as ordinary Delivered rows.
