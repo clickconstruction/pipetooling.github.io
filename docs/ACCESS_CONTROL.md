@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -546,6 +546,16 @@ Since Messages cut 4b (v2.5280, `20261012180000_change_orders_from_messages.sql`
 The table and every other change-order function stay the money team's, so the money team prices the draft and sends it: `gc_send_change_order_to_sign` (`SECURITY INVOKER`) writes `gc_change_order_sends`, which the money team reads and inserts into (no update or delete;
 the signer's fields are the service role's), and its file goes in the private bucket `gc-change-orders`, which the money team reads and adds to (no update or delete, never a training account or a twin).
 The office view carries the order's `signer_contact_id` and `source_message_id` since then.
+Since v2.9656 (punch list #507, PR 1a, `20261210062159_gc_change_order_holds.sql`) an unsigned change order may hold scope lines: `gc_change_order_holds` keeps the lines, and `gc_change_order_hold_lifts` keeps the one row of a change order the office let start unsigned, with the day, the name and the reason.
+The money team writes both tables through `gc_change_order_holds_money` and `gc_change_order_hold_lifts_money`, every verb on `gc_money_team()`.
+The office team reads both through `gc_change_order_holds_office_read` and `gc_change_order_hold_lifts_office_read`, `FOR SELECT` on `gc_office_team()`, since a hold carries no dollar.
+Nobody else signed in reads either, `anon` has no grant, and the four fences apply.
+A lift stays as written: `authenticated` has no UPDATE, DELETE or TRUNCATE on `gc_change_order_hold_lifts`.
+`gc_draft_change_order` takes the lines in its draft's `holds`, each a scope line of the same job, and is otherwise as it was.
+`gc_set_change_order_holds` replaces a change order's held lines while it is a draft or sent, and refuses once it is signed or declined.
+`gc_let_change_order_start` keeps the lift once, and refuses a blank reason, a change order that holds no line and one that is signed or declined.
+Both new functions are `SECURITY INVOKER`, say their refusal in words to a training account, a digital twin and anyone off the money team, and are granted to `authenticated` alone.
+No screen reads the tables or calls the two functions yet: that is PR 1b.
 
 **Messages, cut 1** (v2.5258, `20261012010000_messages_spine.sql`): `contacts`, `contact_channels`, `contact_jobs` and `messages` are the office team's, `gc_office_team()`, one policy a table (the realtime feed on `messages` and `contacts`, v2.5572, reads the same policies).
 Signed in, the team reads them and changes them only through `name_contact`, `tie_message` and `set_default_job` (`SECURITY INVOKER`, so training mode and a twin change nothing);

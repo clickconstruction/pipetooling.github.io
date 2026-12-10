@@ -1,16 +1,16 @@
 ---
 name: "A change order holds its work"
 number: 507
-group: waiting
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · it waits on the change order train of card 491 · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+group: ready
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, not built
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: The change order train of card 491 lands first. Then PR 1, the hold.
+next: PR 1a merges, then its one push, then a types PR. Then PR 1b, the client of the hold.
 size: M as a train of three (M · S · S)
-blocker: Card 491's train, which is rebuilding the change order's screens. PR 1 owes one migration push.
+blocker: None from card 491, whose train of nine is on main. PR 1a owes one migration push and a types PR, and PR 1b waits on both.
 ---
 
 # A change order holds its work
@@ -124,15 +124,17 @@ The map was read against the app and against the other fourteen cards, and asked
 
 **New.** The lines a change order holds, kept the way an RFI's are. The hold read into what holds a bar. The row with its count and its two presses. The crew's words.
 
-**Why it waits.** Punch list #491 is rebuilding the change order's list and its page in nine PRs. Ticking lines belongs on the page it leaves, so this starts when that train has landed.
+**Why it waited.** Punch list #491 rebuilt the change order's list and its page in nine PRs. Ticking lines belongs on the page it left, and that train is on main, so this has started.
 
 ## The plan
 
-1. **The hold** (M). One migration: a change order's held lines, with the four fences. Ticking lines on the change order. The bar hatched, and the hold read by `chartHolds`. Signing lifts it.
+1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, not built: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it.
 2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason.
 3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+**What PR 1a decided.** These are the builder's picks, sent to the owner on 2026-12-10 and not yet answered. Ticks may change until the change order is signed or declined. A declined one lifts its hold. The GC money team ticks and the GC office team reads. **Let it start** keeps its reason and name in a table of its own, because a row of `gc_schedule_moves` needs a bar's four dates and makes a schedule version. It is kept once a change order, and a second press is refused. A line an RFI or a submittal also holds shows that one.
 
 ## How to verify
 
@@ -140,7 +142,7 @@ On a ZZ Test GC project:
 
 1. Write a change order, tick two lines of one bar, and send it. The bar is hatched, and the row counts the days until it stops the crew.
 2. As a test crew member, open the look-ahead. The bar's words name the added work and carry no dollar figure.
-3. Press **Let it start** and give a reason. The hatch lifts, and the reason and the name are kept on the schedule's moves.
+3. Press **Let it start** and give a reason. The hatch lifts, and the reason and the name are kept beside the change order, in the table PR 1a made for them.
 4. On a second change order, sign it in the portal. The hold lifts by itself.
 
 ## What it rests on
