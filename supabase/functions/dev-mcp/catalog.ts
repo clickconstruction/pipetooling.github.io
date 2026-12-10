@@ -2477,6 +2477,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "sync-mercury-transactions",
   "sync-resend-emails",
   "sync-salary-sessions",
+  "takeoff-beat",
   "team-scores",
   "test-email",
   "travel-time-batch",

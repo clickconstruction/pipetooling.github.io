@@ -2599,6 +2599,8 @@ A company reads its rows through that function and never through a policy.
 - **`user_bid_activity`** holds the seconds a bid was in front while the person was at work on it, one row a person, a bid, a Bids tab and a five-minute bucket.
 - It follows the Activity tab's rule and goes no wider: the person reads their own rows, the owner and a dev read every row, and so does anyone on `user_app_activity_viewers`.
 - No client writes it: `bump_user_bid_activity()` writes it as the caller, never raises, and writes nothing under View as, in training mode or for a digital twin.
+- Since v2.9633 the takeoff tool's server writes it too, through `takeoff-beat` and the service-only `bump_takeoff_tool_activity()`, for the person and the bid it names by its own ids.
+- That door holds the bridge secret and no JWT, and it writes nothing for a digital twin, a person in training mode or an archived person.
 - **`bid_day_entries`** holds the list a person left at clock out, one row a person, a company day and a bid, kept or taken off.
 - It is read by whoever may read the person's clock sessions: the person, a dev, payroll access and the office (`is_assistant()`, so the controller too).
 - A person writes only their own rows, for today or yesterday by the company's day, on a bid they can read, and no one deletes a row.

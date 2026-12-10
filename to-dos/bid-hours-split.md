@@ -166,7 +166,7 @@ A rule and seven calls were put to them. Their answer: *I like your idea. I also
 
 1. **The spread and its drawing (v2.9630).** Client only. `spreadBidDay`, `bidDayStops` and `minutesThatAddUp` in `lib/clock/bidDaySpread.ts`, read by `buildSessionBidLabels`, drawn by `SessionBidLabels`. Picks 1, 2, 4, 5 and 7.
 2. The correction (pick 3). Not built. It needs a place to keep what the person said, which is a migration.
-3. The takeoff tool's time as seen time (pick 6). Not built.
+3. **The takeoff tool's time as seen time (pick 6): this app's door (v2.9633).** The edge function `takeoff-beat` and the service-only `bump_takeoff_tool_activity` (`20261209234500_takeoff_tool_beat.sql`). CountTooling's server sends `{ ct_user_id, tokens, seconds }` with the bridge secret both projects hold. The person is found by `users.counttooling_user_id`, the bid by the view link's token (`bid_count_sources.token`, then the older link on the bid), and the seconds land in the bucket the Bids page fills, under the tab `counttooling`. A call adds a minute at most, and a person's seen time in five minutes stops at five minutes. **The other half is not built**: CountTooling must send the beat, which is a change in its own repository and starts only on the owner's word. Until then nothing calls the door and nothing on screen changes. Time before a bid holds the project's link is not counted.
 
 ## What this card leaves alone
 
@@ -183,3 +183,5 @@ Every look uses ZZ Test bids and a real sign-in as a ZZ Test person who works on
 **The spread (v2.9630), not made.** As the office, open People → Hours on a day a ZZ Test person was clocked onto the office job and kept two ZZ Test bids touched an hour apart. Open that session. Read the sentence end with *is likely time. A quiet stretch goes to the bid opened next.* Read both times on each label, and add the two likely times up to the session's length. On the bar, read a thin lighter band before each strong block. As that person, open the same day in My Time and read the same.
 
 **Step 3 has no look.** Nothing on screen reads it until step 4. After its push, a dev can call `list_bid_hours` with a ZZ Test bid's id through the dev seat's `call_read` and read rows of hours with no dollars.
+
+**The takeoff tool's door (v2.9633) has no look yet.** Nothing reaches it until CountTooling sends its beat. After the push and the deploy, a call with no secret answers 403, which proves the door is up and shut. The look comes with CountTooling's half: a ZZ Test person at work in a ZZ Test project whose counts a ZZ Test bid holds, then that bid on *Your bids today* reading *in CountTooling*.

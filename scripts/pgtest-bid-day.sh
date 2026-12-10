@@ -21,7 +21,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55935}"
 NAME="pgtest-bid-day"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_bid_day_ground.sql supabase/migrations/*_bid_day_entries_seen.sql supabase/migrations/*_bid_day_read_by_bid.sql supabase/migrations/*_bid_day_said_seconds.sql supabase/migrations/*_bid_day_said_stretches.sql)"
+WRITES="$(ls supabase/migrations/*_bid_day_ground.sql supabase/migrations/*_bid_day_entries_seen.sql supabase/migrations/*_bid_day_read_by_bid.sql supabase/migrations/*_bid_day_said_seconds.sql supabase/migrations/*_bid_day_said_stretches.sql supabase/migrations/*_takeoff_tool_beat.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

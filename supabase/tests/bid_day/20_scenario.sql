@@ -9,6 +9,8 @@
 -- A person says where a quiet stretch of their day went: to a bid, to no bid, or back to the app's guess; the day's
 -- rows never overlap; the say is refused for an old day, a bid they cannot open, training mode, a twin and nobody; it
 -- is read by the person, the office and a dev (punch list #475, migration *_bid_day_said_stretches).
+-- The takeoff tool's beat counts for the person and the bid it names by its own ids, for the service role alone
+-- (punch list #475, migration *_takeoff_tool_beat).
 -- Everything rolls back. Raises on the first failed assertion; ends with "bid_day PASSED". See scripts/pgtest-bid-day.sh. Never against prod.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -176,6 +178,62 @@ INSERT INTO public.user_app_activity_viewers (viewer_user_id, granted_by) VALUES
 SET LOCAL ROLE authenticated;
 SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda03');
 SELECT bdt.same('the office reads them once put on the app activity viewers', bdt.beats(), 'B1 pricing 300; B2  45');
+
+-- 1b) The takeoff tool's beat (punch list #475, migration *_takeoff_tool_beat). The takeoff tool is another app with
+-- its own accounts. Its server says a person is at work in a project, by its own id for the person and the project's
+-- view-link tokens, and the time lands in the bucket the Bids page fills, under the tab counttooling. Kim has an
+-- account there, and so have Tess (training mode) and Robo (a twin). B2 holds a project's link as a count source, and
+-- B1 holds another project's link the older way, on the bid itself.
+RESET ROLE;
+UPDATE public.users SET counttooling_user_id = '00000000-0000-0000-0000-0000000bce02' WHERE id = '00000000-0000-0000-0000-0000000bda02';
+UPDATE public.users SET counttooling_user_id = '00000000-0000-0000-0000-0000000bce07' WHERE id = '00000000-0000-0000-0000-0000000bda07';
+UPDATE public.users SET counttooling_user_id = '00000000-0000-0000-0000-0000000bce08' WHERE id = '00000000-0000-0000-0000-0000000bda08';
+INSERT INTO public.bid_count_sources (bid_id, link, token, imported_by) VALUES
+  ('00000000-0000-0000-0000-0000000bdd02', 'https://counttooling.com/app/?t=aaaaaaaa-0000-4000-8000-0000000000b2', 'aaaaaaaa-0000-4000-8000-0000000000b2', '00000000-0000-0000-0000-0000000bda02');
+UPDATE public.bids SET count_tooling_plans_link = 'https://counttooling.com/?t=AAAAAAAA-0000-4000-8000-0000000000B1' WHERE id = '00000000-0000-0000-0000-0000000bdd01';
+-- Kim's beats as the database holds them, whoever asks: "B2 counttooling 60", or "none".
+CREATE FUNCTION bdt.kim_beats() RETURNS text LANGUAGE sql SECURITY DEFINER AS $$
+  SELECT coalesce((
+    SELECT string_agg('B' || right(a.bid_id::text, 1) || ' ' || a.tab || ' ' || a.active_seconds, '; ' ORDER BY a.bid_id, a.tab)
+    FROM public.user_bid_activity a WHERE a.user_id = '00000000-0000-0000-0000-0000000bda02'), 'none')
+$$;
+GRANT EXECUTE ON FUNCTION bdt.kim_beats() TO anon, authenticated, service_role;
+
+SET LOCAL ROLE service_role;
+SELECT bdt.same('the takeoff tool''s beat counts for the bid that holds the project''s link, whatever case the token came in', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['AAAAAAAA-0000-4000-8000-0000000000B2'], 45), 'counted');
+SELECT bdt.same('... a long beat is cut to 60 seconds, and the two add up in one bucket under the tab counttooling', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2'], 600) || ' / ' || bdt.kim_beats(), 'counted / B2 counttooling 105');
+SELECT bdt.same('a link kept the older way, on the bid itself, is found too', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['not a token', 'aaaaaaaa-0000-4000-8000-0000000000b1']) || ' / ' || bdt.kim_beats(), 'counted / B1 counttooling 60; B2 counttooling 105');
+SELECT bdt.same('a person''s seen time in one five minutes stops at five minutes over every bid: the last beat that fits is cut, and the next is not counted', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b1']) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b1']) || ' / ' || bdt.kim_beats(), 'counted / counted / counted / these five minutes are full / B1 counttooling 120; B2 counttooling 180');
+SELECT bdt.same('a project no bid holds is not counted, and says so', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000ff']), 'no bid holds this project');
+SELECT bdt.same('... nor a project with no view link, or a token that is not one', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY[]::text[]) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['t=1', NULL]) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', NULL), 'no bid holds this project / no bid holds this project / no bid holds this project');
+SELECT bdt.same('an account nobody here is linked to is not counted', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bceff', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']) || ' / ' || public.bump_takeoff_tool_activity(NULL, ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']), 'no person linked / no person linked');
+SELECT bdt.same('no seconds count nothing', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2'], 0) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2'], -30), 'nothing to count / nothing to count');
+SELECT bdt.same('a person in training mode and a twin are not counted', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce07', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']) || ' / ' || public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce08', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']), 'this person is not counted / this person is not counted');
+RESET ROLE;
+-- Nobody is signed in for these two writes: archived_at is the archive flow's own column.
+SELECT bdt.as_user(NULL);
+UPDATE public.users SET archived_at = now() WHERE id = '00000000-0000-0000-0000-0000000bda02';
+SET LOCAL ROLE service_role;
+SELECT bdt.same('an archived person is not counted, and nothing more was written', public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2']) || ' / ' || bdt.kim_beats(), 'this person is not counted / B1 counttooling 120; B2 counttooling 180');
+RESET ROLE;
+UPDATE public.users SET archived_at = NULL WHERE id = '00000000-0000-0000-0000-0000000bda02';
+
+-- Only the service role calls it: no signed-in person writes time through it, their own or another's.
+SET LOCAL ROLE authenticated;
+SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda02');
+SELECT bdt.refused('a signed-in person calling the takeoff tool''s beat', $$SELECT public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2'])$$, 'permission denied');
+SELECT bdt.same('the person reads the time as her own beats', bdt.beats(), 'B1 counttooling 120; B2 counttooling 180');
+SELECT bdt.same('... and her day holds it, so the clock-out list and the day''s window count it as seen', (SELECT string_agg('B' || right(b ->> 'bid_id', 1) || ' ' || (b ->> 'tab') || ' ' || (b ->> 'seconds'), '; ' ORDER BY b ->> 'bid_id') FROM jsonb_array_elements(public.get_my_bid_day() -> 'beats') b), 'B1 counttooling 120; B2 counttooling 180');
+SELECT bdt.as_user(NULL);
+SET LOCAL ROLE anon;
+SELECT bdt.refused('nobody calling the takeoff tool''s beat', $$SELECT public.bump_takeoff_tool_activity('00000000-0000-0000-0000-0000000bce02', ARRAY['aaaaaaaa-0000-4000-8000-0000000000b2'])$$, 'permission denied');
+-- The rest of the bed reads the day as it stood before this section.
+RESET ROLE;
+DELETE FROM public.user_bid_activity WHERE tab = 'counttooling';
+DELETE FROM public.bid_count_sources WHERE bid_id = '00000000-0000-0000-0000-0000000bdd02';
+UPDATE public.bids SET count_tooling_plans_link = NULL WHERE id = '00000000-0000-0000-0000-0000000bdd01';
+UPDATE public.users SET counttooling_user_id = NULL WHERE counttooling_user_id IS NOT NULL;
+SET LOCAL ROLE authenticated;
 
 -- 2) The read of a day
 SELECT bdt.as_user('00000000-0000-0000-0000-0000000bda01');

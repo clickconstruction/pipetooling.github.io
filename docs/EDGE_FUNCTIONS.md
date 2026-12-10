@@ -130,6 +130,7 @@ when_to_read:
    - [drive-contract-scan](#drive-contract-scan)
    - [plan-fetch](#plan-fetch)
    - [ct-bridge](#ct-bridge)
+   - [takeoff-beat](#takeoff-beat)
    - [tt-bridge](#tt-bridge)
    - [audit-finish](#audit-finish)
    - [ct-roster-audit](#ct-roster-audit)
@@ -2328,6 +2329,34 @@ The words (`_shared/gcOfficeNotices.ts`): the architect's reminder wears `buildG
 **Endpoint**: `POST /functions/v1/ct-bridge` · **Auth**: `verify_jwt = false`; JWT validated in-function via `getUser` — **devs only**. Every act is logged to the function log (no audit table in v1).
 
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, **`CT_MANAGE_USER_URL`**, **`CT_MANAGE_USER_SECRET`** (readable copy: PT main-checkout `.env.twin.local`; rotating it on both projects severs the bridge).
+
+---
+
+### takeoff-beat
+
+**Purpose** (v2.9633, punch list #475): the door through which CountTooling's time comes in as seen time. CountTooling's own server calls it once a minute while a person is at work in one of its projects. The time lands in `user_bid_activity`, in the five-minute bucket the Bids page fills, under the tab `counttooling`, so the clock-out list and the day's window count it as seen. The rules of the body are in [`_shared/takeoffBeat.ts`](../supabase/functions/_shared/takeoffBeat.ts).
+
+**Endpoint**: `POST /functions/v1/takeoff-beat` · **Auth**: `verify_jwt = false`; no JWT. The header `X-Bridge-Secret` must carry `CT_MANAGE_USER_SECRET`; anything else gets 403 before the body is read. Both sides are hashed and every byte is compared, so the compare takes the same time for any header. It sends no CORS header, so no browser calls it.
+
+**Required secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, **`CT_MANAGE_USER_SECRET`** (the bridge secret `ct-bridge` already holds).
+
+#### Request body
+
+```json
+{ "ct_user_id": "<CountTooling auth.users id>", "tokens": ["<a view link's t=uuid>"], "seconds": 60 }
+```
+
+`tokens` are the tokens of the project's view links (`project_view_links` over there), at most twenty. `seconds` is the time at work since the last beat, cut to 60. A body it cannot read gets 400 with the reason.
+
+#### Response
+
+`200 { "counted": true }`, or `200 { "counted": false, "why": "<reason>" }` where the reason is the database function's own word: `no person linked` (no `users.counttooling_user_id` holds the account), `no bid holds this project` (no `bid_count_sources.token` and no link on a bid holds a token), `this person is not counted` (a twin, training mode or archived), `nothing to count`, `these five minutes are full`. It says nothing else of a person.
+
+**Bounds**: a call adds 60 seconds at most, always to the five-minute bucket of now. A person's seen time in one bucket stops at 300 seconds over every bid and tab, so a day gains no more than the time that passed in it.
+
+**Database**: `bump_takeoff_tool_activity(p_ct_user, p_tokens, p_seconds)`, service role only (`20261209234500_takeoff_tool_beat.sql`).
+
+**Deploy**: `bash scripts/deploy-functions.sh takeoff-beat` after the `20261209234500_takeoff_tool_beat.sql` push, then `dev-mcp` for its catalog.
 
 ---
 

@@ -71,6 +71,8 @@ describe('tab words', () => {
     expect(bidDayTabLabel('cover-letter')).toBe('Cover Letter')
     expect(bidDayTabLabel('submission-followup')).toBe('Followup')
     expect(bidDayTabLabel('permit_news')).toBe('Permit News')
+    // Time in the takeoff tool comes in under a tab of its own (punch list #475).
+    expect(bidDayTabLabel('counttooling')).toBe('CountTooling')
   })
   it('joins the first two', () => {
     expect(bidDayTabsLabel(['takeoffs', 'pricing', 'counts'])).toBe('Takeoffs and Pricing')
