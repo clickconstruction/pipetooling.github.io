@@ -312,7 +312,15 @@ describe('the two presses on the row (PR 2)', () => {
 
   it('Remind the customer is offered on a sent one alone, since a draft is our move', () => {
     expect((['draft', 'sent', 'signed', 'declined'] as const).map((status) => canRemindOfChangeOrder({ status }))).toEqual([false, true, false, false])
-    expect(remindCustomerConfirm({ number: 3 })).toEqual({ message: 'Email the customer a reminder that change order 3 still waits on their signature?', confirmLabel: 'Send the reminder' })
+    // The window shows the email's own words, and its press names the act and the person.
+    const mail = { subject: 'Reminder: change order 3 for Fair Oaks waits on your signature', lines: ['Hello Elena,', 'Reply to sign it, or with any questions.'] }
+    expect(remindCustomerConfirm({ number: 3 }, 'Cibolo Creek Partners', mail)).toEqual({
+      title: 'Remind the customer',
+      message:
+        'Email Cibolo Creek Partners a reminder that change order 3 still waits on their signature?\n\nThe email will say:\n\nReminder: change order 3 for Fair Oaks waits on your signature\n\nHello Elena,\nReply to sign it, or with any questions.',
+      confirmLabel: 'Send the reminder to Cibolo Creek Partners',
+    })
+    expect(remindCustomerConfirm({ number: 3 }, null, mail).confirmLabel).toBe('Send the reminder to the customer')
   })
 
   it('the reminder names the day the held work is planned for, and no day once it has started', () => {
@@ -324,7 +332,7 @@ describe('the two presses on the row (PR 2)', () => {
   })
 
   it('says its words plainly', () => {
-    for (const words of [REMIND_CUSTOMER_PRESS, LET_IT_START_WORDS.press, LET_IT_START_WORDS.ask, LET_IT_START_WORDS.hint, LET_IT_START_WORDS.failed, remindCustomerConfirm({ number: 3 }).message]) {
+    for (const words of [REMIND_CUSTOMER_PRESS, LET_IT_START_WORDS.press, LET_IT_START_WORDS.ask, LET_IT_START_WORDS.hint, LET_IT_START_WORDS.failed, remindCustomerConfirm({ number: 3 }, null, { subject: '', lines: [] }).message.split('\n')[0]!]) {
       expect(plainWordsFailures(words), words).toEqual([])
     }
   })

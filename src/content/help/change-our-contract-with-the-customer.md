@@ -54,7 +54,7 @@ Has a held line started already? The row then reads like *It has stopped the cre
 
 A change order shows no count when none of its held lines is on the schedule.
 
-Is the customer slow to sign? Press {{button:outline|Remind the customer}} on a sent change order. A window asks before the email goes. Press {{button:blue|Send the reminder}}.
+Is the customer slow to sign? Press {{button:outline|Remind the customer}} on a sent change order. A window shows the email's words before the email goes. The blue button names the customer. Press the blue button to send.
 
 The reminder says the change still waits on their signature. The email names the day the held work is planned for. The row then reads like *Reminded on Dec 10.*
 

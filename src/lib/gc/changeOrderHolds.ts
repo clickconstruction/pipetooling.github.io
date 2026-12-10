@@ -180,9 +180,18 @@ export const LET_IT_START_WORDS = {
 /** The press that emails the customer about a sent change order again (punch list #507, PR 2). */
 export const REMIND_CUSTOMER_PRESS = 'Remind the customer'
 
-/** What the page asks before the reminder goes, and its press. */
-export function remindCustomerConfirm(co: Pick<ChangeOrder, 'number'>): { message: string; confirmLabel: string } {
-  return { message: `Email the customer a reminder that change order ${co.number} still waits on their signature?`, confirmLabel: 'Send the reminder' }
+/**
+ * What the page asks before the reminder goes: who it goes to, the email's own words under the question, and a press
+ * that names the act and the person. `customer` is the project's customer by name, the only one a reminder goes to
+ * (`gc-customer-email` picks the address from the project, so there is no address to type). Null: the name is not read.
+ */
+export function remindCustomerConfirm(co: Pick<ChangeOrder, 'number'>, customer: string | null, mail: { subject: string; lines: readonly string[] }): { title: string; message: string; confirmLabel: string } {
+  const who = customer?.trim() || 'the customer'
+  return {
+    title: REMIND_CUSTOMER_PRESS,
+    message: [`Email ${who} a reminder that change order ${co.number} still waits on their signature?`, '', 'The email will say:', '', mail.subject, '', ...mail.lines].join('\n'),
+    confirmLabel: `Send the reminder to ${who}`,
+  }
 }
 
 /** Whether the row offers **Let it start**: it holds work now. A signed, a declined or a let start one has nothing to lift. */

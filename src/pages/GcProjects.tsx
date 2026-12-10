@@ -2893,10 +2893,12 @@ export default function GcProjects() {
               // words and the day the held work is planned for. Its sent copy is the record the row reads.
               const co = projectChangeOrders(changesProject).find((c) => c.id === id)
               if (!co) return
-              void confirmDialog(remindCustomerConfirm(co)).then((yes) => {
+              const held = changesSchedule && changesSchedule.id === changesProject.id && changesSchedule.schedule ? { ...changesProject, schedule: changesSchedule.schedule } : changesProject
+              const mail = changeOrderReminderMail(changeOrderMailFacts(boardWithChanges, changesProject, co), co.sentOn ?? null, changeOrderReminderStart(boardWithChanges, held, co))
+              // It goes to the project's customer alone, at the address the function picks: the window names them and shows the words.
+              const customer = boardWithChanges.customers.find((c) => c.id === changesProject.customerId)?.name ?? null
+              void confirmDialog(remindCustomerConfirm(co, customer, mail)).then((yes) => {
                 if (!yes) return
-                const held = changesSchedule && changesSchedule.id === changesProject.id && changesSchedule.schedule ? { ...changesProject, schedule: changesSchedule.schedule } : changesProject
-                const mail = changeOrderReminderMail(changeOrderMailFacts(boardWithChanges, changesProject, co), co.sentOn ?? null, changeOrderReminderStart(boardWithChanges, held, co))
                 changeWriteSaying(
                   id,
                   async () => {
