@@ -14,7 +14,8 @@ SET lock_timeout = '3s';
 --                        older than thirty days are of no use to a count of a day, and the door drops them as it works.
 --
 --   site_ask_land        the door's one write, all of it or none: it counts the limit again under a lock (two posts
---                        at once cannot both pass on the same count), reads the owner's account by role, and writes
+--                        at once cannot both pass on the same count), reads the owner's account by role (never a
+--                        sample account, a training account or a twin), and writes
 --                        the asks row, the prospect, its contact and the line. Past the limit it writes nothing and
 --                        says so. The server's own key only.
 --
@@ -188,11 +189,12 @@ BEGIN
     RETURN jsonb_build_object('limited', true);
   END IF;
 
-  -- The owner's account, by role: the oldest one that is active and is not a training account. Nothing in the post
-  -- chooses it.
+  -- The owner's account, by role: the oldest one that is active and is not a sample account, a training account or
+  -- a digital twin. Nothing in the post chooses it.
   SELECT u.id INTO v_owner
   FROM public.users u
-  WHERE u.role = 'master_technician' AND u.archived_at IS NULL AND NOT coalesce(u.read_only, false)
+  WHERE u.role = 'master_technician' AND u.archived_at IS NULL
+    AND NOT coalesce(u.read_only, false) AND NOT coalesce(u.is_sample, false) AND NOT coalesce(u.is_digital_twin, false)
   ORDER BY u.created_at, u.id
   LIMIT 1;
   IF v_owner IS NULL THEN

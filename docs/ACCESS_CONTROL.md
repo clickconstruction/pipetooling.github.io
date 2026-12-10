@@ -1428,7 +1428,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   it has no role gate of its own, since the database answers no look to anyone else.
 - **The site's public door, no sign-in and no code** (v2.9698, punch list #499): the `site-ask` function takes a visitor's ask from the company's public site and lands it as a Prospects row, its contact and one line on Messages.
   Its guard is a hidden box, the form's shape and a limit of 5 asks an hour and 20 a day from one address and 60 a day through the whole door, and every refusal happens before any row is written.
-  Nothing in the post chooses an owner, a channel, a role or an id: the row's owner is the owner's account, read by role on the server.
+  Nothing in the post chooses an owner, a channel, a role or an id: the row's owner is the owner's account, read by role on the server, never a sample account, a training account or a digital twin.
   `site_asks`, which the limit counts, has row security on and no policy, so no signed-in user and no visitor reads or writes a row;
   `site_ask_land` is the service role's alone.
   A developer reads a count and a time, never a row, through `site_ask_counts`.

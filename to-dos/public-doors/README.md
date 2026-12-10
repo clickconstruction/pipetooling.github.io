@@ -158,7 +158,7 @@ Five calls the plan left open went to the owner, who answered *Yes to all picks 
 Six more the build met. Each was sent to the managing session with this pick, and each is undone by a small PR.
 
 - **499-F.** The row's lane on Prospects is **Jobs to build** (`gc_lead`), since the form asks about a job, its type and its stage. To undo: one word in `site_ask_land`.
-- **499-G.** Two accounts hold the owner's role. The row's owner is the oldest active one that is not a training account. To undo: the read in `site_ask_land`.
+- **499-G.** Two accounts hold the owner's role, and one of them is a sample account. The row's owner is the oldest active one that is not a sample account, a training account or a digital twin, which on prod is one account. To undo: the read in `site_ask_land`.
 - **499-H.** `contact_for_prospect` refused the server's own key. The migration lets that key through its sign-in gates, and one function, `site_ask_land`, writes all of an ask or none. To undo: restore the function as `20261028220000` wrote it and write the contact from the edge function.
 - **499-I.** The limit counts the visitor's own address, so the site's page posts straight from the browser. A forwarded address is not trusted.
 - **499-J.** The whole door takes 60 asks a day, whatever the address. To undo: `SITE_ASK_DOOR_PER_DAY` in `_shared/siteAskGuard.ts`.
