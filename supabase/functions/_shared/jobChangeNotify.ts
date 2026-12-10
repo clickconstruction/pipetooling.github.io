@@ -18,11 +18,15 @@
  * nobody here, since nobody can say whose work changed until a person picks. Best effort by design: a failed read is logged and tells nobody, and it never fails the caller,
  * since the signature is the act. The sender is handed in (`webPushSender` in `webPushSend.ts`), so this file imports
  * no `web-push` and `src/lib/jobChanges/jobChangeNotify.test.ts` runs it.
+ *
+ * A change on a GC project also reaches the project's own people (`notifyProjectChange`, the person's pick of
+ * 2026-12-10): its superintendents, its project manager and anyone the caller adds, such as the person who asked an
+ * RFI. They are on no job, so their receipt names the project, no paper is owed, and the tap lands on the Dashboard.
  */
 // deno-lint-ignore-file no-explicit-any
 import { todayYmdInAppTz } from './appTimeZone.ts'
-import { changePushes, type ChangeOrderSignedFacts, type JobChangeFacts, type JobChangePush } from './gcKernels/lib/jobChanges/changePushWords.ts'
-import { changeReceiptRows } from './gcKernels/lib/jobChanges/changeReceipts.ts'
+import { changePushes, type ChangeOrderSignedFacts, type JobChangeFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
+import { changeReceiptRows, projectChangeReceiptRows, type ChangeReceiptRow } from './gcKernels/lib/jobChanges/changeReceipts.ts'
 import { onTheJob, onTheJobWeek, type OnTheJobLeftOut } from './gcKernels/lib/jobChanges/onTheJob.ts'
 import { withQuietHours } from './gcKernels/lib/jobChanges/quietHours.ts'
 import { recipientsNotShut } from './jobPapersLock.ts'
@@ -33,6 +37,8 @@ export interface JobChangeNotifyArgs {
   facts: JobChangeFacts
   /** The person of ours who made the change, when one did: they are not told. */
   madeBy?: string | null
+  /** People told of this change already, on another job of the same project: they are not told again. */
+  skip?: ReadonlyArray<string>
   /** The instant it is read at; now when not given. */
   now?: Date
   /** Where a failed read is said; `console.error` when not given. */
@@ -68,8 +74,7 @@ const RECEIPT_ONCE = 'change_kind,change_id,user_id'
  * what became of it. Best effort, as the send is: a failed write is logged and answers 0, and the change is still
  * told.
  */
-async function keepReceipts(admin: any, jobId: string, facts: JobChangeFacts, pushes: ReadonlyArray<JobChangePush>, outcome: Pick<JobChangeNotifyResult, 'sent' | 'held' | 'noDevice' | 'papersOwed'>, log: (message: string) => void): Promise<number> {
-  const rows = changeReceiptRows(jobId, facts, pushes, outcome)
+async function keepReceipts(admin: any, rows: ChangeReceiptRow[], log: (message: string) => void): Promise<number> {
   if (rows.length === 0) return 0
   try {
     const { error } = await admin.from('job_change_receipts').upsert(rows, { onConflict: RECEIPT_ONCE, ignoreDuplicates: true })
@@ -150,7 +155,10 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
       return { ...EMPTY }
     }
 
-    const { people, leftOut } = onTheJob({ team: [...team, ...moved.map((user_id) => ({ user_id }))], blocks, users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
+    const on = onTheJob({ team: [...team, ...moved.map((user_id) => ({ user_id }))], blocks, users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
+    const skip = new Set(args.skip ?? [])
+    const people = on.people.filter((p) => !skip.has(p.userId))
+    const leftOut = on.leftOut
     const pushes = changePushes(args.facts, { id: args.jobId, name: jobRead.data.job_name ?? null }, people, todayYmd)
     const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut, receipts: 0 }
     if (pushes.length === 0) return result
@@ -168,10 +176,81 @@ export async function notifyJobChange(admin: any, args: JobChangeNotifyArgs, sen
       result.noDevice.push(...went.noDevice)
       result.devices += went.devices
     }
-    result.receipts = await keepReceipts(admin, args.jobId, args.facts, pushes, result, log)
+    result.receipts = await keepReceipts(admin, changeReceiptRows(args.jobId, args.facts, pushes, result), log)
     return result
   } catch (e) {
     log(`jobChangeNotify: failed, nobody told: ${e instanceof Error ? e.message : String(e)}`)
+    return { ...EMPTY }
+  }
+}
+
+export interface ProjectChangeNotifyArgs {
+  projectId: string
+  facts: JobChangeFacts
+  /** The person of ours who made the change, when one did: they are not told. */
+  madeBy?: string | null
+  /** People of ours to tell beside the project's superintendents and its manager: the person who asked an RFI. */
+  also?: ReadonlyArray<string | null | undefined>
+  /** People told of this change already, on a job of the project: they are not told again. */
+  skip?: ReadonlyArray<string>
+  now?: Date
+  log?: (message: string) => void
+}
+
+/**
+ * Tells a GC project's own people of one change: its superintendents (`project_superintendents`, and the one the
+ * project's row names), its project manager and the people in `also`. They are on no job, so no paper is owed, the
+ * words name the project, the tap lands on the Dashboard and each receipt names the project. Resolves to who was
+ * told and who was not; never throws.
+ */
+export async function notifyProjectChange(admin: any, args: ProjectChangeNotifyArgs, sendTo: PushToPerson | null): Promise<JobChangeNotifyResult> {
+  const log = args.log ?? console.error
+  try {
+    const now = args.now ?? new Date()
+    const todayYmd = todayYmdInAppTz(now)
+    const [projectRead, gcRead, supersRead] = await Promise.all([
+      admin.from('projects').select('id, name').eq('id', args.projectId).maybeSingle(),
+      admin.from('gc_projects').select('project_id, project_manager_user_id, superintendent_user_id').eq('project_id', args.projectId).maybeSingle(),
+      admin.from('project_superintendents').select('project_id, superintendent_id').eq('project_id', args.projectId),
+    ])
+    for (const [name, read] of [['projects', projectRead], ['gc_projects', gcRead], ['project_superintendents', supersRead]] as const) {
+      if (read.error) {
+        log(`jobChangeNotify: ${name} read error, nobody on the project told: ${read.error.message}`)
+        return { ...EMPTY }
+      }
+    }
+    if (!gcRead.data) {
+      log(`jobChangeNotify: GC project ${args.projectId} not found, nobody told`)
+      return { ...EMPTY }
+    }
+    const supers = ((supersRead.data ?? []) as { superintendent_id: string | null }[]).map((r) => r.superintendent_id)
+    const skip = new Set(args.skip ?? [])
+    // The superintendents first, then the manager, then the people the caller adds: the order the receipts keep.
+    const ids = [...new Set([...supers, gcRead.data.superintendent_user_id, gcRead.data.project_manager_user_id, ...(args.also ?? [])].map(text).filter(Boolean))].filter((id) => !skip.has(id))
+    if (ids.length === 0) return { ...EMPTY }
+    const usersRead = await admin.from('users').select('id, name, role, archived_at, is_digital_twin').in('id', ids)
+    if (usersRead.error) {
+      log(`jobChangeNotify: users read error, nobody on the project told: ${usersRead.error.message}`)
+      return { ...EMPTY }
+    }
+
+    const { people, leftOut } = onTheJob({ team: ids.map((user_id) => ({ user_id })), blocks: [], users: usersRead.data ?? [], todayYmd, madeBy: args.madeBy })
+    const pushes = changePushes(args.facts, { id: args.projectId, name: text(projectRead.data?.name) || null, onProject: true }, people, todayYmd)
+    const result: JobChangeNotifyResult = { ...EMPTY, people: people.map((p) => p.userId), sent: [], held: [], noDevice: [], papersOwed: [], leftOut, receipts: 0 }
+    if (pushes.length === 0) return result
+
+    const hours = withQuietHours(await loadPushHours(admin, log), result.people)
+    for (const push of pushes) {
+      const went = await sendPushHonouringHours(admin, push, sendTo, { now: now.toISOString(), hours, log })
+      result.sent.push(...went.sent)
+      result.held.push(...went.held.map((h) => h.userId))
+      result.noDevice.push(...went.noDevice)
+      result.devices += went.devices
+    }
+    result.receipts = await keepReceipts(admin, projectChangeReceiptRows(args.projectId, args.facts, pushes, result), log)
+    return result
+  } catch (e) {
+    log(`jobChangeNotify: failed, nobody on the project told: ${e instanceof Error ? e.message : String(e)}`)
     return { ...EMPTY }
   }
 }

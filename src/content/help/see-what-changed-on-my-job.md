@@ -56,6 +56,24 @@ The work changed. Add a floor drain at the mechanical room. Signed by the custom
 
 The change leaves the top of the window. It stays in the job's notes as a line marked *Change*, so you can read it again.
 
+## A change on a project you run
+
+A GC project has its own people. Those people are its superintendents and its project manager.
+
+The app tells those people when the customer signs a change order on the project. The app tells the same people when an RFI is answered. The person who asked the RFI is told too.
+
+A project's own people are on no job, so no job holds the change. The change waits on your Dashboard under **Changed on your projects**.
+
+1. Open the Dashboard.
+2. Read the change. The words start with the project's name.
+3. Press **I saw it**.
+
+:::example A change held on the Dashboard
+The work changed. Birch Row Annex: Add a roof drain at grid C4. Accepted by the office. Told today at 2:13 PM. {{button:outline-blue|I saw it}}
+:::
+
+The change leaves the Dashboard once you press it.
+
 ## If you see no change
 
 - You were not on the job's team or its schedule that week.
