@@ -5,7 +5,10 @@
  * schedule or a bid's order log reads none of its loads. It reads the delivery waits not yet in, or in today, with
  * the bars they hold and their names. It reads the procurement log's ordered lines not yet delivered, or delivered
  * today, with the job made from each bid and that job's stage windows. Then it reads the rep of each load whose
- * supply house it can name. The rows become loads in `deliveryLoads.ts`. Nothing here decides anything.
+ * supply house it can name. The rows become loads in `deliveryLoads.ts`. Last it reads what the phone's press kept
+ * for those loads' jobs (`delivery_arrivals`, PR 3b), which `withArrivals` lays onto them: the hour a load came, and
+ * who said some is missing. A reader the table does not answer reads none, and the list is as it was. Nothing here
+ * decides anything.
  *
  * The write is Set the day: a wait's expected day (`waitStepOf`, the Schedule window's own step) or the expected
  * day of an order's lines, which is the column Submittals → Procure writes.
@@ -18,6 +21,7 @@ import { withSupabaseRetry, type SupabaseClientResult } from '../../utils/errorH
 import { waitStepOf } from '../gc/schedule/writes'
 import { stageDatesFromJob, type StageDates } from '../submittals/procurementLog'
 import { loadDayWrite, type DeliveryLoad } from './deliveriesByDay'
+import { withArrivals, type ArrivalRowLite } from './deliveryArrival'
 import { barsToName, orderLineFacts, orderLoads, repLookups, waitLoads, withReps, type BarLite, type HouseAccountLite, type HouseContactLite, type HouseLite, type OrderBidLite, type OrderJobLite, type OrderLineLite, type SubmittalItemLite, type SubmittalPartLite, type SubmittalRevLite, type WaitLite } from './deliveryLoads'
 
 export type DeliveryLoadsIo = {
@@ -134,6 +138,13 @@ async function readReps(loads: ReadonlyArray<DeliveryLoad>, houses: ReadonlyArra
   return withReps(loads, { houses, accounts, contacts })
 }
 
+/** What the phone's press kept on the loads' jobs: one read, and none when no load has a job on the ledger. */
+async function readArrivals(loads: ReadonlyArray<DeliveryLoad>): Promise<ArrivalRowLite[]> {
+  return pagedIn<ArrivalRowLite>('read the arrivals', ids(loads.map((l) => l.jobId)), (chunk, from, to) =>
+    supabase.from('delivery_arrivals').select('id, source, wait_id, line_ids, arrived_at, arrived_on, answer, missing, by_name').in('job_id', chunk).order('id').range(from, to),
+  )
+}
+
 const isDay = (v: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(v)
 
 export const supabaseDeliveryLoadsIo: DeliveryLoadsIo = {
@@ -142,7 +153,8 @@ export const supabaseDeliveryLoadsIo: DeliveryLoadsIo = {
     if (!isDay(today)) throw new Error('The list needs today’s date to read the deliveries.')
     const housesRead = paged<HouseLite>('read the supply houses', (from, to) => supabase.from('supply_houses').select('id, name').order('id').range(from, to))
     const [houses, fromWaits, fromOrders] = await Promise.all([housesRead, readWaitLoads(today), readOrderLoads(today, housesRead)])
-    return readReps([...fromWaits, ...fromOrders], houses)
+    const loads = await readReps([...fromWaits, ...fromOrders], houses)
+    return withArrivals(loads, await readArrivals(loads))
   },
   setDay: async (load, day) => {
     const write = loadDayWrite(load, day)

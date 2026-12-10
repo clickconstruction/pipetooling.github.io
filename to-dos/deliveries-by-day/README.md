@@ -2,15 +2,15 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244)
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244) · PR 3b, the arrival sheet, built 2026-12-10 (v2.9684)
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: PR 3b, the arrival sheet. Arriving today on the Job Mode card, All of it is here or Some is missing, and the hour on the Deliveries tab.
+next: The walker's look at PR 3b on ZZ Test rows. Then landing a purchase order's lines in Unsorted on All of it is here (the card's call 5), and PR 4, the job's people told what arrives today.
 size: M as a train of four (S · M · M · S)
-blocker: The types after PR 3a's push are on main (#11244, 2026-12-10). PR 3b waits on the It's here press, settled first with card 494's lane. It follows card 494's receipt.
+blocker: None for the look. Landing in Unsorted needs the site ledger's own landing path. PR 4 follows card 494's sender.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -140,7 +140,7 @@ The people told are #494's job's people. The ticket's photo carries #496's facts
 
 1. **The kernel** (S). Loads by day and *needs a call*, with unit tests. Owes nothing on prod. **Built 2026-12-09, v2.9639** (`src/lib/materials/deliveriesByDay.ts`).
 2. **The tab** (M). Materials → Deliveries, with **Call the rep** and **Set the day**. Owes nothing on prod. **Built 2026-12-09, v2.9642** (`src/components/materials/MaterialsDeliveriesTab.tsx`, guide `see-every-delivery-by-day`).
-3. **The arrival** (M). *Arriving today* and its two presses. One migration for what an arrival keeps. The Delivered row to Unsorted. The wait is freed, or the office is told what is short.
+3. **The arrival** (M). *Arriving today* and its two presses. One migration for what an arrival keeps. The Delivered row to Unsorted. The wait is freed, or the office is told what is short. **PR 3a built 2026-12-09, v2.9650. PR 3b, the screen, built 2026-12-10, v2.9684** (`src/components/materials/DeliveryArrivalSheet.tsx`, guide `say-a-delivery-came`). The Delivered row to Unsorted is left.
 4. **Told, the guide, and the site's line back** (S). The job's people are told what arrives today.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
@@ -180,7 +180,7 @@ What the tab leaves open:
 PR 3, the arrival, is split in two:
 
 - **PR 3a is the table and its functions** (v2.9650, `docs/migrations/20261210031118_delivery_arrivals.md`). It is pushed, and a types PR follows it. No screen calls it yet.
-- **PR 3b is the screen**, after that push and the types: the arrival sheet with its two presses and the ticket's photo, this card's part of the Job Mode card's line, and the hour on the Deliveries tab.
+- **PR 3b is the screen** (v2.9684, `docs/recent-features/v2.9684.md`): the arrival sheet with its two presses and the ticket's photo, this card's part of the Job Mode card's line, and the hour on the Deliveries tab.
 - **Landing the lines in Unsorted is left.** The card's call 5 needs the site ledger's own landing path. It is a PR after 3b, or a card of its own.
 
 What PR 3a settles, each one in `docs/recent-features/v2.9650.md`:
@@ -196,6 +196,20 @@ What PR 3a leaves open:
 - **Nothing takes a press back.** The office clears the day in the Schedule window or in Procure.
 - **Nobody is told.** That is card #494's sender.
 - The Job Mode card's line is card #494's file. The part this card hands in is settled with that lane first.
+
+What PR 3b settles, each one in `docs/recent-features/v2.9684.md`. They went to the managing session as picks, and the person may change any of them:
+
+- **The It's here press is settled from card #494's code on main.** That lane closed with its plan built. Its line takes other cards' parts, so this card's part goes in the same way, and the press is one more prop on the line.
+- **It's here opens the sheet with every load of the job.** Each load has its own two answers.
+- **The ticket's photo is offered after the press, never required.**
+- **The office has It's here on each row of the Deliveries tab,** on every load that is not in and has a day and a job. That is the office's press on a schedule's wait, whose billing job has no crew.
+- **A short load stays where it was on the list, in amber,** with who said what is missing.
+
+What PR 3b leaves open:
+
+- **A ticket kept on the phone with no signal is not put with the arrival.** It still goes to the job.
+- **An estimator off the job sees It's here on the tab and is refused in words.**
+- **Nobody is told, and nothing lands in Unsorted.** Those are the two PRs left.
 
 ## How to verify
 

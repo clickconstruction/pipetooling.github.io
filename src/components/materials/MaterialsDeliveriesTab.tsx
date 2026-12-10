@@ -7,16 +7,24 @@
  * say no rep is on file with the door to Supply houses. The day a load is due is a value a person can change where
  * it sits, and **Set the day** is that same field on a load with no day yet (`CLAUDE.md` → Values in place).
  *
+ * A load that came says its hour and who took it in, and one a person called short says when and what is missing
+ * (PR 3b, `withArrivals`). **It's here** on a load that is not in opens the arrival sheet the Job Mode card opens,
+ * for the office's own press: the truck may come a day early, so every load with a day and a job has it.
+ *
  * The reads and the one write are `deliveryLoadsIo.ts`, handed in so a test draws made-up loads.
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import DeliveryArrivalSheet from './DeliveryArrivalSheet'
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
 import { ChangeableValue, ValueSentence } from '../valuesInPlace/ValuesInPlace'
+import { useAuth } from '../../hooks/useAuth'
 import { emptyWords } from '../../lib/emptyWords'
 import { weekdayDate } from '../../lib/gc/words'
 import { SET_THE_DAY, deliveriesByDay, repPress, type DeliveryLoad, type DeliveryRow } from '../../lib/materials/deliveriesByDay'
+import { ITS_HERE, jobLoadOfDelivery, type JobLoad } from '../../lib/materials/deliveryArrival'
+import type { DeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
 import { supabaseDeliveryLoadsIo, type DeliveryLoadsIo } from '../../lib/materials/deliveryLoadsIo'
 import { MATERIALS_TAB_LABELS } from '../../lib/materials/materialsGroups'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
@@ -32,9 +40,10 @@ export const DELIVERIES_READ_FAILED = 'Could not read the deliveries.'
 
 type Tone = 'red' | 'green' | 'amber' | 'blue' | 'grey'
 
-/** The colour of a row's standing: late is red, in is green, in but short is amber, shipped is blue. */
+/** The colour of a row's standing: late is red, in is green, short is amber whether in or not, shipped is blue. */
 function toneOf(row: DeliveryRow): Tone {
   if (row.standing === 'call') return 'red'
+  if (row.load.short) return 'amber'
   if (row.standing === 'in') return row.load.arrival?.answer === 'short' ? 'amber' : 'green'
   return row.load.shippedOn ? 'blue' : 'grey'
 }
@@ -55,10 +64,14 @@ const rowStyle = (first: boolean, late: boolean): CSSProperties => ({ display: '
 const chip = (tone: Tone): CSSProperties => ({ ...TONES[tone], display: 'inline-block', marginLeft: '0.5rem', padding: '0.05rem 0.5rem', borderRadius: 999, fontSize: '0.8rem', fontWeight: 600 })
 const under: CSSProperties = { marginTop: 2, fontSize: '0.875rem', color: 'var(--text-muted)' }
 const callPress: CSSProperties = { display: 'inline-flex', alignItems: 'center', minHeight: 36, padding: '0 0.9rem', borderRadius: 8, background: '#2563eb', color: '#fff', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }
+const herePress: CSSProperties = { minHeight: 36, padding: '0 0.9rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }
 const beside: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem 0.6rem', fontSize: '0.875rem', color: 'var(--text-muted)' }
 
-export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo }: { io?: DeliveryLoadsIo }) {
+export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, arrivalIo }: { io?: DeliveryLoadsIo; /** The arrival sheet's reads and its press, for a test. */ arrivalIo?: DeliveryArrivalIo }) {
   const today = todayYmdInAppTz()
+  const { user: authUser, profileName } = useAuth()
+  /** The load whose arrival sheet is open, with its job. */
+  const [arriving, setArriving] = useState<{ jobId: string; load: JobLoad } | null>(null)
   const [loads, setLoads] = useState<DeliveryLoad[] | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [busy, setBusy] = useState(false)
@@ -98,6 +111,18 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo }:
       onKeep={(day) => keepDay(load, day)}
     />
   )
+
+  /** It's here, on a load that is not in and has a day and a job: the office's own press. */
+  const here = (row: DeliveryRow) => {
+    const jobId = row.load.jobId
+    const load = row.standing === 'in' || row.standing === 'noDay' ? null : jobLoadOfDelivery(row.load)
+    if (!load || !jobId) return null
+    return (
+      <button type="button" style={herePress} data-testid="delivery-its-here" aria-label={`${ITS_HERE}: ${row.load.title}`} onClick={() => setArriving({ jobId, load })}>
+        {ITS_HERE}
+      </button>
+    )
+  }
 
   const press = (row: DeliveryRow) => {
     if (row.press === 'setDay') return <span style={beside}>{dayValue(row.load)}</span>
@@ -159,12 +184,24 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo }:
                     {row.standing !== 'in' && row.load.expectedOn ? <div style={under}>Due {dayValue(row.load)}</div> : null}
                   </div>
                   {press(row)}
+                  {here(row)}
                 </li>
               ))}
             </ul>
           </section>
         ))
       )}
+      {arriving ? (
+        <DeliveryArrivalSheet
+          jobId={arriving.jobId}
+          loads={[arriving.load]}
+          userId={authUser?.id ?? null}
+          byName={profileName ?? authUser?.email?.split('@')[0] ?? 'someone'}
+          io={arrivalIo}
+          onChanged={() => void read()}
+          onClose={() => setArriving(null)}
+        />
+      ) : null}
     </div>
   )
 }
