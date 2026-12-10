@@ -2,13 +2,13 @@
 name: "A likely finish"
 number: 505
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · PR 2, the record across jobs, built the same day (v2.9687, one migration) · the person took the seven builder's calls the same day · no screen reads it yet
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · PR 2, the record across jobs, built the same day (v2.9687, one migration) · the person took the seven builder's calls the same day · PR 3, the card and the Schedule window's measure, built the same day (v2.9692) · not seen live yet
 summary: >
   The site promises predictive delay analysis. Today the app says when a job finishes if every bar goes as
   drawn. It does not say how likely that is. This card reads a range for the finish from each trade's record of
   weeks done as planned, late deliveries and days lost, sets it against the contract's day, and leads with the
   one thing that would bring it back.
-next: PR 3, the card: the sentence, the lead with Call, the facts and the chip.
+next: PR 4, the guide of its own, and the site's line as words to paste. Then the walker's look.
 size: L as a train of four (M · M · S · S)
 blocker: Nothing. It reads thin until a few GC jobs have finished in the app, and it says so when it does.
 ---
@@ -19,15 +19,15 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 
 ## Left to do
 
-- **PR 3, the card.** The sentence under the drawn day, the lead with **Call**, the facts in the Schedule window, the chip, and **My finish date** read in as a fact. It calls `fetchTradeRecord` once for the page.
 - **PR 4, the guide.** The site's line goes on this card as words for the person to paste. Nothing of the site is built here.
 - **The types PR** after the push of `20261210202000`.
-- **The look.** Nothing to look at until PR 3.
+- **The look.** PR 3's screens, on two ZZ Test GC projects being built (*How to verify* below). The card's lines show to a dev alone until #495 opens Building.
 
 ## What is built
 
 - **PR 1, the kernel (v2.9685, 2026-12-10).** `likelyFinish` in `src/lib/gc/schedule/likelyFinish.ts`, with 22 tests on the made-up fixture. It answers *too early* under four verified weeks, else the range, the three facts with their days, the lead and the words. The fragment `docs/recent-features/v2.9685.md` has the arithmetic and the builder's picks.
 - **PR 2, the record across jobs (v2.9687, 2026-12-10).** `gc_trade_weeks_on_closed_jobs()` answers each company's weeks on closed GC jobs to the GC office team, in counts only. `fetchTradeRecord` reads it, and the kernel joins those weeks to this job's.
+- **PR 3, the card (v2.9692, 2026-12-10).** The sentence and the lead with **Call** on How the stage is going (`GcStageHealth`), the chip (`stageHealth`), and *A likely finish* among the Schedule window's measures with the facts one a line. `likelyFinishFor` in `likelyFinishReads.ts` is the one door both screens use. The fragment `docs/recent-features/v2.9692.md` has the reads.
 - **Where the daily log's line falls.** In PR 1's weather fact. The kernel reads the log where a job has one, and the schedule's own weather moves where it has none. Nothing in the train waits on #495, and nothing in it opens Building's door.
 
 ## The builder's calls, answered 2026-12-10

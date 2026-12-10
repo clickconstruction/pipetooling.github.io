@@ -15,6 +15,8 @@ import { quotesWantedOn } from './planQuestions'
 import { stageProgress } from './progress'
 import { projectPeople } from './projectPeople'
 import { daysBetween } from './schedule/network'
+import type { LikelyFinish } from './schedule/likelyFinish'
+import { likelyWatchWords } from './schedule/likelyFinishReads'
 import { milestoneRows, openInspectionFailures, scheduleSummary } from './schedule/schedule'
 import { startChecklist } from './start'
 import type { GcProject, GcState, TradePackage } from './types'
@@ -154,12 +156,18 @@ export function tradeHasNumber(state: GcState, pkg: TradePackage): boolean {
   return !(!pkg.sow && carriedFrom?.bid && quoteRanOut(carriedFrom.bid, state.today))
 }
 
+/** What the strip read beside the board's state. */
+export interface StageHealthMore {
+  /** The job's likely finish (punch list #505). A range past the contract's day turns On track to Watch. */
+  likely?: LikelyFinish | null
+}
+
 /** How the stage is going. Null for a bid we lost or a closed job: nothing is going. */
-export function stageHealth(state: GcState, project: GcProject): StageHealth | null {
+export function stageHealth(state: GcState, project: GcProject, more: StageHealthMore = {}): StageHealth | null {
   if (project.lostOn || project.closedOn) return null
   if (project.stage === 'pursuing') return biddingHealth(state, project)
   if (project.stage === 'buyout') return buyoutHealth(state, project)
-  return buildingHealth(state, project)
+  return buildingHealth(state, project, more)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -360,7 +368,7 @@ function buyoutHealth(state: GcState, project: GcProject): StageHealth {
 // Building: work against time, money against work
 // ---------------------------------------------------------------------------------------------
 
-function buildingHealth(state: GcState, project: GcProject): StageHealth {
+function buildingHealth(state: GcState, project: GcProject, more: StageHealthMore): StageHealth {
   const today = state.today
   const progress = stageProgress(state, project)
   const sum = scheduleSummary(project, today)
@@ -434,8 +442,11 @@ function buildingHealth(state: GcState, project: GcProject): StageHealth {
     ].filter(Boolean)
     why = parts.join(' ')
   } else {
-    verdict = 'on track'
-    why = `On the plan: ${donePct}% done${endOn ? `, finish ${shortDate(endOn)}` : ''}.`
+    // On the plan as drawn. A likely finish past the contract's day reads Watch (punch list #505, the owner's pick of
+    // 2026-12-08): the chip says the job's record, not only today's bars. Behind stays Behind, above.
+    const likelyWatch = likelyWatchWords(more.likely)
+    verdict = likelyWatch ? 'watch' : 'on track'
+    why = likelyWatch ? `On the plan: ${donePct}% done. ${likelyWatch}` : `On the plan: ${donePct}% done${endOn ? `, finish ${shortDate(endOn)}` : ''}.`
   }
 
   // The next step: a draw past its pay-by day is checked by the ring; here, what we can do today first.

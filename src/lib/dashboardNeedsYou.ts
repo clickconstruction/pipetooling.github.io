@@ -59,6 +59,7 @@ import { STALE_COUNT_DAYS } from './materials/onSite'
 import { nudgeWords } from './research/permitBuilders'
 import { lookAlikeNudgeWords } from './research/lookAlikeWorklist'
 import { STAGES_DONE_ACTION, stagesDoneDetail, stagesDoneTitle, type StagesDone } from './needsYou/stagesDone'
+import { LOADS_TO_CALL_ACTION, loadsToCallDetail, loadsToCallSeverity, loadsToCallTitle, type LoadsToCall } from './needsYou/loadsToCall'
 import { PAPER_PROPOSALS_ACTION, paperProposalsDetail, paperProposalsTitle, type PaperProposalsWaiting } from './needsYou/paperProposals'
 import { GC_HOLDS_STOP_CREW_ACTION, gcHoldsStopCrewDetail, gcHoldsStopCrewTitle, type GcHoldsStopCrew } from './needsYou/gcHoldsStopCrew'
 import { GC_PICKS_UNREAD_ACTION, gcPicksUnreadDetail, gcPicksUnreadTitle, type GcPicksUnread } from './needsYou/gcPicksUnread'
@@ -197,6 +198,7 @@ export type NeedsYouItem = {
     | 'in-kind-credit-due'
     | 'projects-no-baseline'
     | 'stages-done-not-billed'
+    | 'loads-to-call'
     | 'start-answers-owed'
     | 'receipts-to-chase'
     | 'line-budgets-review'
@@ -368,6 +370,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'projects-no-baseline': 60,
   // Billing tier: a stage the crew put at 100% that sits on no bill (punch list #397, PR 7). Money earned and not asked for.
   'stages-done-not-billed': 40,
+  // Scheduling: a load whose day passed or that holds work about to start (punch list #502). A crew waits on these.
+  'loads-to-call': 40,
   // Scheduling: a customer owes us answers before a stage whose day to decide is near (punch list #382, PR 6). A crew goes on these.
   'start-answers-owed': 40,
   // Billing accuracy, a step under the charges themselves: a charge with no paper that no text can ask for (punch list #299).
@@ -600,6 +604,9 @@ export type NeedsYouInputs = {
   /** Stages the crew put at 100% that sit on no bill, the most money first (punch list #397, PR 7). */
   stagesDoneEnabled?: boolean
   stagesDone?: Pick<StagesDone, 'rows' | 'usd'> | null
+  /** Loads that need a call, what holds the next work first (punch list #502, decision 10). */
+  loadsToCallEnabled?: boolean
+  loadsToCall?: LoadsToCall | null
   /** What customers owe us before a stage starts, site by site (punch list #382, PR 6). */
   startAnswersOwedEnabled?: boolean
   startAnswersOwed?: StartAnswersOwed | null
@@ -1309,6 +1316,20 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: stagesDoneDetail(d),
       figure: `$${Math.round(d.usd).toLocaleString('en-US')}`,
       actionLabel: STAGES_DONE_ACTION,
+    })
+  }
+
+  // A load arriving pushes no phone; one that needs a call is the office's line, and its press opens the list (punch list #502).
+  if (inputs.loadsToCallEnabled && (inputs.loadsToCall?.rows.length ?? 0) > 0) {
+    const d = inputs.loadsToCall!
+    items.push({
+      key: 'loads-to-call',
+      severity: loadsToCallSeverity(d),
+      kicker: 'Deliveries',
+      title: loadsToCallTitle(d.rows.length),
+      detail: loadsToCallDetail(d),
+      figure: String(d.rows.length),
+      actionLabel: LOADS_TO_CALL_ACTION,
     })
   }
 

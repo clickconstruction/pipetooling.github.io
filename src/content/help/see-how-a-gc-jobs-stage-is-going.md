@@ -2,7 +2,7 @@
 title: see how a GC job's stage is going
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator
-keywords: gc mode, stage, how the stage is going, on track, watch, behind, next step, start date, calendar, health, tiles
+keywords: gc mode, stage, how the stage is going, on track, watch, behind, next step, start date, calendar, health, tiles, likely finish, range, delay
 order: 95
 ---
 Each GC project card shows how its stage is going, under the project's name. It says whether the job is on track and the one thing to do next.
@@ -20,6 +20,21 @@ The strip shows once the job's ring on the board has read the job. Today the off
 - Press **Key** on The clock or The trades to see what its colours mean. Press **Hide the key** to put it away.
 
 The rows about money show only to the money team.
+
+## Read a likely finish
+
+A job being built says a likely finish under the chip.
+
+- The first sentence gives the day the job finishes as drawn. The second gives the days it is more likely to finish.
+- The range is set against the contract's day. It says inside, or past.
+- A range past the contract's day turns the chip to **Watch**.
+- **What would bring it back** names the one trade whose record moves the finish most. Press **Call** to call that company.
+- Our own crew is named with no **Call**.
+- A job with under 4 verified weeks says it is too early. It says how many weeks it has.
+
+Open **Schedule** to see what it read. **A likely finish** lists each fact on a line, with the days it adds.
+
+It is arithmetic over the job's own record. It moves no date, and the customer never sees it.
 
 ## Do the next step
 

@@ -3411,6 +3411,8 @@ Zero miles is the answer *No miles this week*, and no row means nobody answered.
 It is a record only: nothing that pays a person reads it, and it holds no rate and no dollar worth.
 The rules are [`mileReports.ts`](../src/lib/pay/mileReports.ts): the week asked is the pay week just ended, an answer can be changed until that week's stub is made, and the contractors asked are the subs on the pay roster.
 The table is read by a dev and by [payroll access](#payroll-access-has_payroll_access), and written by the sub portal's function alone.
+Since v2.9694 a sub on the pay roster answers on their page, on the card **Miles you drove for us**, with **Report miles** or **No miles this week** ([`SubPortalMilesCard`](../src/components/subPortal/SubPortalMilesCard.tsx)).
+The rules moved to `supabase/functions/_shared/mileReports.ts`, where the function reads them, and the app reads the same file through `src/lib/pay/mileReports.ts`.
 
 ## Payroll access (`has_payroll_access()`)
 
@@ -5678,6 +5680,7 @@ It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving tod
 The press keeps the time and where the person stands, and a place that does not come in time never stops it.
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Guide *say a delivery came*.
+Since v2.9689 the office's Needs You line *A load needs a call* (`loads-to-call`, `needsYou/loadsToCall.ts`) counts the loads the Deliveries tab puts under *Needs a call*, red when one holds work that starts by the next working day, and **Open Deliveries** opens the tab.
 
 ### Supply house bill lines — every line on a bill as a row, counted only when it adds up (punch list #298, v2.6817 · v2.6819 · v2.6882 · v2.6897)
 A bill was its total, its job and a link to its PDF;
@@ -8298,6 +8301,10 @@ The dashes and the count follow the card in view, a dash is a press that brings 
 The card right under the Needs You card on the Dashboard: up to six tiles, each a number a page of the app already works out, from the fixed list in [`myNumbers.ts`](../src/lib/dashboard/myNumbers.ts) (`MY_NUMBERS`).
 A tile says the number, then which way it moved against the span before in green or red (`myNumberLine` in [`myNumbersRead.ts`](../src/lib/dashboard/myNumbersRead.ts)), and a press opens the page the number comes from.
 A **pile** (*Ready to bill*, *Jobs working*) keeps no earlier value, so its line is one grey fact and never a direction.
+A **span** is set against an earlier span, each read by its page's own kernel ([`myNumbersSpans.ts`](../src/lib/dashboard/myNumbersSpans.ts), the reads `myNumbersSpansIo.ts`, since v2.9686): *Answered within the hour* against last week, *Bids sent* against the same stretch four weeks earlier, *Crew in use* against the week before, *Field contribution* against the four pay weeks before, *Milestones made* and *Done as planned* against last quarter.
+*Bids sent* is the Bid Board's card *Last 4 weeks* for the trade the page opens on (`bidsDefaultTrade.ts`), people's bids alone.
+*Field contribution* is the Bridge's verdict average in its short form, and reads grey with *N hours wait on approval* while a closed week's hours wait.
+*Milestones made* and *Done as planned* are summed over every project buying out or being built, by calendar quarter (`quarterMeasures.ts`).
 A number is listed only for a seat whose door opens its page (`myNumbersFor`), and a helper and a sub have no card (`canHaveMyNumbers`).
 A person who has never chosen sees the three suggested for their role (`suggestedMyNumbers`), and their picks are rows of `user_dashboard_buttons` under `my_number:<key>`.
 A number draws a tile, and the Change sheet offers it, only once something reads it (`MY_NUMBER_KEYS_READ`, `myNumbersDrawn` and `myNumbersSheetDrawn` in `myNumbersRead.ts`).

@@ -44,6 +44,7 @@ import { useJobKindGaps } from './useJobKindGaps'
 import { useInKindCreditsDue } from './useInKindCreditsDue'
 import { useBaselineGaps } from './useBaselineGaps'
 import { useStagesDone } from './useStagesDone'
+import { useLoadsToCall } from './useLoadsToCall'
 import { usePaperProposalsWaiting } from './usePaperProposalsWaiting'
 import { useGcPicksUnread } from './useGcPicksUnread'
 import { useStartAnswersOwed } from './useStartAnswersOwed'
@@ -236,6 +237,9 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   // A stage the crew put at 100% that sits on no bill (punch list #397, PR 7).
   const stagesDoneEnabled = on('stagesDone')
   const { done: stagesDone } = useStagesDone(stagesDoneEnabled)
+  // A load whose day passed, or one due today that holds work about to start (punch list #502, decision 10).
+  const loadsToCallEnabled = on('loadsToCall')
+  const { toCall: loadsToCall } = useLoadsToCall(loadsToCallEnabled)
   // What customers owe us before a stage starts (punch list #382, PR 6).
   const startAnswersOwedEnabled = on('startAnswersOwed')
   const { owed: startAnswersOwed } = useStartAnswersOwed(startAnswersOwedEnabled, undefined, hideZzTestJobs)
@@ -383,6 +387,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     baselineGaps,
     stagesDoneEnabled,
     stagesDone,
+    loadsToCallEnabled,
+    loadsToCall,
     startAnswersOwedEnabled,
     startAnswersOwed,
     receiptChasesEnabled,
