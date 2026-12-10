@@ -11,8 +11,9 @@
  * wide beside the names (a phone), the names take a row and the open group's tabs sit under them. Which groups fold is
  * `lib/materials/materialsStripFit.ts`; before v2.6871 the last group wrapped under the others.
  *
- * The row of names since v2.8282 (the owner's approved phone design): a group that holds one tab (Track, On site) is
- * opened by its name at once and draws no tab row, and while Track is open the presses are two square icons at the
+ * The row of names since v2.8282 (the owner's approved phone design): a group that holds one tab (Track with On site
+ * alone, as a primary sees it) is opened by its name at once and draws no tab row, while a Track that holds Deliveries
+ * too (the office's, punch list #502) opens its row like any group; while Track is open the presses are two square icons at the
  * right end of the names, scan and print, where three worded pills ran off a phone. Print opens the page's Print
  * sheet (`onPrint`). A phone always draws this shape (`phone`).
  */

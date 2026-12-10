@@ -1404,6 +1404,17 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   a reserved one, on no box yet, answers its number and nothing else, never the run, the job or a person;
   a lost one answers its number and the day.
 
+### Materials → Deliveries — every job's loads by day (punch list #502, v2.9642, no migration)
+
+- **The tab** is for the office roles and an estimator (`materialsTabsFor` in `materialsTabs.ts`).
+  A primary and a superintendent do not get it, and `?tab=deliveries` sends them to Parts Book.
+- **It reads under the caller's own row policies and adds none** (`deliveryLoadsIo.ts`).
+  The delivery waits, what they hold and the bars are the schedule's tables, open to the schedule's team (`gc_on_schedule_team`, → *Schedule* above), so a reader outside that team sees no schedule's load.
+  The ordered lines are `bid_procurement_items`, open to whoever may price the bid (`can_access_bid_for_pricing`).
+  The job, its stage windows, the submittal rows, the supply houses, their contacts and the jobs' accounts are each read under their own policy, and a row a policy hides is a load with no job, no hold or no rep.
+- **Set the day writes two columns and no more**: `gc_schedule_waits.expected_on`, which the schedule's team may write, and `bid_procurement_items.expected_on`, which whoever may price the bid may write.
+  A write the policy refuses changes no row, and the tab says the row is gone or not this person's to change.
+
 ### Painted maps — lines and places on a job or a development (v2.7202, `20261113220000_painted_maps.sql`, punch list #345)
 
 - **`painted_maps`**, **`painted_map_lines`** and **`painted_map_places`** (`docs/migrations/20261113220000_painted_maps.md`).

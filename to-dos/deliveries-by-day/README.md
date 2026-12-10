@@ -2,15 +2,15 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · no screen reads it yet
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642)
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: PR 2, the Deliveries tab on Materials, with Call the rep and Set the day.
+next: PR 3, the arrival. Arriving today on the Job Mode card, All of it is here or Some is missing, and one small migration.
 size: M as a train of four (S · M · M · S)
-blocker: Nothing for PRs 1 and 2. PR 3, the arrival, follows card 494's receipt and owes one small migration push.
+blocker: PR 3, the arrival, follows card 494's receipt and owes one small migration push.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -139,7 +139,7 @@ The people told are #494's job's people. The ticket's photo carries #496's facts
 ## The plan
 
 1. **The kernel** (S). Loads by day and *needs a call*, with unit tests. Owes nothing on prod. **Built 2026-12-09, v2.9639** (`src/lib/materials/deliveriesByDay.ts`).
-2. **The tab** (M). Materials → Deliveries, with **Call the rep** and **Set the day**.
+2. **The tab** (M). Materials → Deliveries, with **Call the rep** and **Set the day**. Owes nothing on prod. **Built 2026-12-09, v2.9642** (`src/components/materials/MaterialsDeliveriesTab.tsx`, guide `see-every-delivery-by-day`).
 3. **The arrival** (M). *Arriving today* and its two presses. One migration for what an arrival keeps. The Delivered row to Unsorted. The wait is freed, or the office is told what is short.
 4. **Told, the guide, and the site's line back** (S). The job's people are told what arrives today.
 
@@ -147,7 +147,7 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
 
 ## Left to do
 
-Written 2026-12-09 with PR 1. The five calls are answered. These are the builder's details under them. They went to the managing session as picks, and the person may change any of them.
+Written 2026-12-09 with PR 1 and amended the same day with PR 2. The five calls are answered. These are the builder's details under them. They went to the managing session as picks, and the person may change any of them.
 
 What the kernel settles, each one rule in `deliveriesByDay.ts`:
 
@@ -161,7 +161,21 @@ What reading the app corrected:
 
 - **A purchase order on Materials has no job and no day.** The second source is the procurement log (Submittals → Procure), which keeps an ordered day, an expected day, a delivered day and a purchase order's number, and reaches a job through its bid. **Set the day** writes that log's expected day.
 - **The Materials strip is Plan, Purchase and Track.** The drawing names tabs the app does not have. The pick is Track, after On site.
-- **A wait names who brings it in typed words.** PR 2 looks that name up among the supply houses for the rep, and says so where it finds none.
+- **A wait names who brings it in typed words.** The tab looks that name up among the supply houses for the rep, and says so where it finds none.
+
+What the tab settles (PR 2, v2.9642, each one in `docs/recent-features/v2.9642.md`):
+
+- **The tab is the office's and an estimator's.** A primary and a superintendent do not get it.
+- **A load's job is the job on the ledger, for both sources.** A wait carries its GC project beside it, and its job is the project's billing job.
+- **One load is one purchase order's lines due the same day.** A line with no number is a load of its own. Lines that came today stand apart from the ones still out.
+- **The day is changed on the row, on every load that is not in.** Set the day is the same field on a load with none. It writes the schedule's wait or the order log's line.
+- **On a phone the office's Track opens a row of two tabs.** A primary's Track is still On site in one press.
+
+What the tab leaves open:
+
+- **A tag's stage comes from the takeoff and is not read by the list.** Such a load holds no work here, so it needs a call only once its day has passed. Reading the split is one more read for each bid.
+- **The rep is found by the house's exact name.** A wait typed as *the supplier*, or with a name no supply house has, says no rep is on file.
+- **The header's search has no door to the tab.**
 
 What waits on PR 3, the arrival:
 
@@ -172,7 +186,7 @@ What waits on PR 3, the arrival:
 
 On a ZZ Test GC project with two test deliveries, one due today that holds tomorrow's work:
 
-1. Open Materials → Deliveries. That one is first, under *Needs a call*.
+1. Open Materials → Deliveries. That one is first, under *Needs a call*. Change the other's day on its row and see it move. Put the day back the same way.
 2. On a phone on that job, press **Some is missing** and take the ticket's photo. The office is told. The work stays held.
 3. On the other, press **All of it is here**. The tab shows the hour. The site's ledger has the load in Unsorted. The work it held is free.
 

@@ -1,0 +1,112 @@
+---
+title: see every delivery by day
+category: Office
+roles: dev, master_technician, assistant, controller, estimator
+keywords: deliveries, delivery, load, loads, truck, late, needs a call, call the rep, rep, supply house, set the day, expected day, due, due today, not in, shipped, no day yet, purchase order, order log, procure, schedule, wait, materials, track
+where: /materials?tab=deliveries
+---
+
+Deliveries on Materials lists every job's loads by the day each is due. A late load is first, with the call to make beside it.
+
+Open [Materials, Deliveries](/materials?tab=deliveries). You find it under **Track**, after **On site**. The office and estimators have this tab.
+
+## What the list reads
+
+Nothing new is kept for this list. The list reads two things the app already has.
+
+- A delivery on a GC job's schedule. The guide is [track what the work waits on](/help/track-what-the-work-waits-on).
+- A line marked ordered on a bid's order log. The guide is [the procurement log](/help/build-a-submittal-package#the-procurement-log).
+
+The lines of one purchase order due the same day show as one load. The load is named by its first line.
+
+## Read the list
+
+:::cards
+
+:::card Needs a call
+
+A load is here when its day has passed and it is not in. A load due today is here too when work it holds starts the next working day.
+
+:::
+
+:::card Today
+
+Today holds what is due today and what came today. A load that came says *In*.
+
+:::
+
+:::card Each day ahead
+
+Each later day has its own heading. A day with no load has no heading.
+
+:::
+
+:::card No day yet
+
+A load is here when it was ordered and nobody has said when it comes.
+
+:::
+
+:::
+
+Each row names the load, then where it stands. Under the name are the job and the work that waits on the load.
+
+:::example A late load
+**Cast iron, level 2** {{chip:red|due today, not in}}
+
+Cedar Hollow Lofts. Rough-in, level 2 starts tomorrow and cannot without it.
+
+{{button:blue|Call the rep}} Dana Whitlow at Larkspur Supply
+:::
+
+A load that came stays on the list for the day it came. After that day you find it on the site's ledger.
+
+## Call the rep
+
+:::steps
+
+1. Find the load under **Needs a call**.
+
+2. Press {{button:blue|Call the rep}}. Your phone dials the rep named beside the press.
+
+3. Ask for the new day. Then change the day on the row, as the next section says.
+
+:::
+
+The rep is the one on the job's account at that supply house. With none there, the app uses the house's default contact.
+
+A row can say *No rep is on file*. Press **Open Supply houses** on that row and add the rep with a phone. The guide is [add a rep](/help/find-a-supply-house-and-its-rep#add-a-rep).
+
+The app finds the house by its name. A delivery on a schedule must name the house exactly as Supply houses spells it.
+
+## Set the day
+
+:::steps
+
+1. Find the load under **No day yet**.
+
+2. Press **Set the day**. A date box opens on the row.
+
+3. Pick the day the supplier gave you.
+
+4. Press {{button:blue|Keep}}. Press **Cancel** to leave the load as it was.
+
+:::
+
+The load moves under its day. The same day shows on the job's schedule or on the bid's order log.
+
+## Change a day
+
+Every load that is not in shows its day after the word *Due*. The day is underlined. Press the day, pick the new one and press {{button:blue|Keep}}.
+
+:::tryit
+
+Open [Materials, Deliveries](/materials?tab=deliveries) and look under **Needs a call**. An empty list says *Nothing waiting on a delivery*.
+
+:::
+
+## What this page does not do
+
+- No truck is followed on a map. The list knows the day the supplier gave.
+- You cannot mark a load as here on this page yet. Mark a schedule's delivery **On site** on its schedule. Fill in the delivered day on the order log.
+- A load does not hold a stage when its line's stage comes from the takeoff. That load is late only once its day has passed.
