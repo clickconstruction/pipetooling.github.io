@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Btn, Chip, input } from './gcUi'
 import {
   CHANGE_ORDER_REASON_WORDS,
@@ -639,12 +639,25 @@ function ChangeOrderHoldsLine({ state, project, co, busy, onSetHolds }: { state:
   const line = changeOrderHoldLine(state, project, co)
   // The ticks while the value is open. Null: closed.
   const [ticks, setTicks] = useState<string[] | null>(null)
+  // The ticks take the focus when they open (finding 1090): the press that opened them is gone from the page, so the
+  // focus fell to the body and the next Escape closed the whole window. The first tick takes it, or the field itself
+  // when the job has no line left to tick.
+  const fieldRef = useRef<HTMLDivElement>(null)
+  const ticksOpen = ticks !== null
+  useEffect(() => {
+    if (!ticksOpen) return
+    const field = fieldRef.current
+    if (!field || field.contains(document.activeElement)) return
+    ;(field.querySelector<HTMLInputElement>('input:not(:disabled)') ?? field).focus()
+  }, [ticksOpen])
   if (!line) return null
   const canChange = line.open && Boolean(onSetHolds)
   if (ticks !== null && canChange) {
     const same = ticks.length === line.ticked.length && ticks.every((id) => line.ticked.includes(id))
     return (
       <div
+        ref={fieldRef}
+        tabIndex={-1}
         data-change-order-holds-field={co.id}
         onKeyDown={(e) => {
           if (e.key !== 'Escape') return

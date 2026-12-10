@@ -279,6 +279,16 @@ describe('GcChangeOrdersWindow', () => {
     expect(field()).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(writes.onSetHolds).not.toHaveBeenCalled()
+    // Finding 1090: the ticks take the focus as they open, so Escape pressed right after the press that opened them is
+    // heard inside the field. It closes the ticks and leaves the window.
+    open()
+    const focused = document.activeElement as HTMLElement
+    expect(field()!.contains(focused)).toBe(true)
+    expect(focused).toBe(within(field()!).getAllByRole('checkbox')[0])
+    fireEvent.keyDown(focused, { key: 'Escape' })
+    expect(field()).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+    expect(writes.onSetHolds).not.toHaveBeenCalled()
     // A draft that holds nothing says so, and the same press ticks its first line.
     expect(lineOf('co-2')?.textContent).toBe('Holds no work.')
     expect(screen.getByRole('button', { name: 'no work, the work change order 2 holds, press to change' })).toBeTruthy()
