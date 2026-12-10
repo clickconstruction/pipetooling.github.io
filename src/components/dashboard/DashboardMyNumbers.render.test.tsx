@@ -48,6 +48,7 @@ vi.mock('../../lib/dashboard/myNumbersIo', async (orig) => ({
 
 import { DashboardMyNumbers } from './DashboardMyNumbers'
 import { answeredReading, jobsWorkingReading, readyToBillReading } from '../../lib/dashboard/myNumbersRead'
+import { bidsSentReading, fieldContributionReading, milestonesMadeReading, doneAsPlannedReading } from '../../lib/dashboard/myNumbersSpans'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 
 const tile = (key: string) => document.querySelector<HTMLElement>(`[data-my-number="${key}"]`)
@@ -85,6 +86,34 @@ describe('My numbers on the Dashboard', () => {
     // One read feeds both of the Pipeline's tiles.
     expect(io.asked.filter((s) => s === 'pipeline')).toHaveLength(1)
     expect(seen[seen.length - 1]).toBe(true)
+  })
+
+  it('an estimator sees Bids sent, Answered within the hour and Milestones made, each from its own read', async () => {
+    io.reads.bids = { 'bids-sent': bidsSentReading({ now: { count: 12, dollars: 480_000 }, before: { count: 9, dollars: 300_000 } }) }
+    io.reads.building = { 'milestones-made': milestonesMadeReading({ hit: 7, of: 9 }, { hit: 5, of: 9 }), 'done-as-planned': doneAsPlannedReading({ done: 8, of: 11 }, { done: 10, of: 11 }) }
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="estimator" />)
+    await settle()
+    expect([...document.querySelectorAll('[data-my-number]')].map((el) => el.getAttribute('data-my-number'))).toEqual(['answered-within-hour', 'bids-sent', 'milestones-made'])
+    expect(tile('bids-sent')?.textContent).toContain('12')
+    expect(tile('bids-sent')?.textContent).toContain('up from 9 four weeks earlier')
+    expect(tile('bids-sent')?.textContent).toContain('$480K sent')
+    expect(tile('milestones-made')?.textContent).toContain('78%')
+    expect(tile('milestones-made')?.textContent).toContain('7 of 9')
+    expect([...io.asked].sort()).toEqual(['bids', 'building', 'messages'])
+    fireEvent.click(tile('bids-sent')!)
+    fireEvent.click(tile('milestones-made')!)
+    expect(nav.to).toEqual(['/bids?tab=bid-board', '/gc'])
+  })
+
+  it('the owner sees Field contribution in the Bridge’s short form, in grey while hours wait on approval', async () => {
+    io.reads.bridge = { 'field-contribution': fieldContributionReading({ recentUsd: 41_512, beforeUsd: 38_240, waitingHours: 212 }) }
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="master_technician" />)
+    await settle()
+    expect(tile('field-contribution')?.textContent).toContain('$41.5k')
+    expect(tile('field-contribution')?.textContent).toContain('212 hours wait on approval')
+    expect(tile('field-contribution')?.getAttribute('data-my-number-tone')).toBe('flat')
+    fireEvent.click(tile('field-contribution')!)
+    expect(nav.to).toEqual(['/bridge'])
   })
 
   it('a press opens the page the number comes from', async () => {

@@ -1,3 +1,4 @@
+import { shortK } from '../bridge/headline'
 import { plainSentence, val } from '../valuesInPlace'
 import { myNumberMove, type MyNumber, type MyNumberKey, type MyNumberMove, type MyNumberSheet, type MyNumberSheetRow } from './myNumbers'
 
@@ -10,8 +11,18 @@ import { myNumberMove, type MyNumber, type MyNumberKey, type MyNumberMove, type 
  * two numbers that read alike.
  */
 
-/** A figure as a tile prints it: whole dollars, a whole percent, or a count. */
-export type MyNumberValue = { kind: 'usd'; amount: number } | { kind: 'pct'; pct: number } | { kind: 'count'; count: number }
+/**
+ * A figure as a tile prints it: whole dollars, a whole percent, or a count. `usdShort` is dollars in the Bridge's own
+ * short form, *$41.5k*, for a number its page prints that way.
+ */
+export type MyNumberValue = { kind: 'usd'; amount: number } | { kind: 'usdShort'; amount: number } | { kind: 'pct'; pct: number } | { kind: 'count'; count: number }
+
+/** Dollars rounded to what the short form prints: the dollar under $1k, the hundred under $100k, the thousand over. */
+function shortRounded(amount: number): number {
+  const abs = Math.abs(amount)
+  const step = abs >= 100_000 ? 1000 : abs >= 1000 ? 100 : 1
+  return Math.round(amount / step) * step
+}
 
 export type MyNumberReading = {
   /** The number. Null when the page has nothing to read for the span, and the tile says so. */
@@ -25,13 +36,15 @@ export type MyNumberReading = {
 /** The number a value is compared by, rounded as it is printed. */
 export function myNumberValueNumber(v: MyNumberValue | null): number | null {
   if (!v) return null
+  if (v.kind === 'usdShort') return Number.isFinite(v.amount) ? shortRounded(v.amount) : null
   const n = v.kind === 'usd' ? v.amount : v.kind === 'pct' ? v.pct : v.count
   return Number.isFinite(n) ? Math.round(n) : null
 }
 
-/** A value as words: `$48,210`, `82%`, `36`. The tile draws a dollar value through `Money`, and the line through `MoneyText`. */
+/** A value as words: `$48,210`, `$41.5k`, `82%`, `36`. The tile draws a dollar value through `Money`, and the line through `MoneyText`. */
 export function myNumberValueWords(v: MyNumberValue): string {
   const n = myNumberValueNumber(v) ?? 0
+  if (v.kind === 'usdShort') return shortK(n)
   if (v.kind === 'usd') return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US')}`
   return v.kind === 'pct' ? `${n}%` : n.toLocaleString('en-US')
 }
@@ -100,8 +113,21 @@ export function answeredReading(thisWeek: AnsweredShare, lastWeek: AnsweredShare
   }
 }
 
-/** The readings this file can make today. A key not here has no tile yet, and the section leaves it out. */
-export const MY_NUMBER_KEYS_READ: ReadonlySet<MyNumberKey> = new Set<MyNumberKey>(['ready-to-bill', 'jobs-working', 'answered-within-hour'])
+/**
+ * The readings something reads today: these, and the spans of `myNumbersSpans.ts`. A key not here has no tile yet,
+ * and the section leaves it out. Every reading on the list is read since the spans landed, and
+ * `myNumbersRead.test.ts` holds the two lists together.
+ */
+export const MY_NUMBER_KEYS_READ: ReadonlySet<MyNumberKey> = new Set<MyNumberKey>([
+  'ready-to-bill',
+  'jobs-working',
+  'answered-within-hour',
+  'bids-sent',
+  'crew-in-use',
+  'field-contribution',
+  'milestones-made',
+  'done-as-planned',
+])
 
 /** The tiles a section can draw: what is on, less a reading nothing reads yet. */
 export function myNumbersDrawn<T extends { key: MyNumberKey }>(shown: ReadonlyArray<T>): T[] {

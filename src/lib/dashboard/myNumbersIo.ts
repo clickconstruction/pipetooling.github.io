@@ -5,6 +5,8 @@ import { answeredWithinHour, linesForPill, stripWindows, turns } from '../messag
 import { loadWeekStripLines } from '../messages/weekStripIo'
 import { MY_NUMBER_PICK_PREFIX, type MyNumberKey, type MyNumberPickRow } from './myNumbers'
 import { answeredReading, jobsWorkingReading, readyToBillReading, type MyNumberReading } from './myNumbersRead'
+import { readBidsSent, readBuildingQuarters, readCrewInUse, readFieldContribution } from './myNumbersSpansIo'
+import type { UserRole } from '../../types/userRole'
 
 /**
  * My numbers (punch list #506), the reads. A person's picks come from the Dashboard's own picks table. Each number
@@ -42,21 +44,39 @@ export async function loadPayApproved(userId: string): Promise<boolean> {
 }
 
 /** The read a number comes from. Two numbers with one source share one read. */
-export type MyNumberSource = 'pipeline' | 'messages'
+export type MyNumberSource = 'pipeline' | 'messages' | 'bids' | 'utilization' | 'bridge' | 'building'
 
-export const MY_NUMBER_SOURCE: Partial<Record<MyNumberKey, MyNumberSource>> = {
+export const MY_NUMBER_SOURCE: Record<MyNumberKey, MyNumberSource> = {
   'ready-to-bill': 'pipeline',
   'jobs-working': 'pipeline',
   'answered-within-hour': 'messages',
+  'bids-sent': 'bids',
+  'crew-in-use': 'utilization',
+  'field-contribution': 'bridge',
+  'milestones-made': 'building',
+  'done-as-planned': 'building',
 }
 
 export type MyNumberSourceRead = Partial<Record<MyNumberKey, MyNumberReading>>
 
+/** Who reads, and how: the viewer's own id and role, and their ZZ switch. */
+export type MyNumberReadOptions = {
+  /** The Pipeline's own rule (`useZzTestJobsHidden`), and the Bridge's: every role but a dev who shows them. */
+  excludeZzTestJobs: boolean
+  userId: string
+  role: UserRole | null | undefined
+  now?: Date
+}
+
 /**
- * One source, read as its page reads it. A refusal or a lost signal throws with its reason.
- * `excludeZzTestJobs` is the Pipeline's own rule (`useZzTestJobsHidden`): every role but a dev who shows them.
+ * One source, read as its page reads it. A refusal or a lost signal throws with its reason. The spans' reads are
+ * `myNumbersSpansIo.ts`.
  */
-export async function readMyNumberSource(source: MyNumberSource, opts: { excludeZzTestJobs: boolean; now?: Date }): Promise<MyNumberSourceRead> {
+export async function readMyNumberSource(source: MyNumberSource, opts: MyNumberReadOptions): Promise<MyNumberSourceRead> {
+  if (source === 'bids') return { 'bids-sent': await readBidsSent({ userId: opts.userId, role: opts.role }) }
+  if (source === 'utilization') return { 'crew-in-use': await readCrewInUse({ role: opts.role }) }
+  if (source === 'bridge') return { 'field-contribution': await readFieldContribution({ userId: opts.userId, hideZzTestJobs: opts.excludeZzTestJobs }) }
+  if (source === 'building') return readBuildingQuarters({ role: opts.role })
   const now = opts.now ?? new Date()
   if (source === 'pipeline') {
     const res = await fetchStagesHeaderStats(null, now, { excludeZzTestJobs: opts.excludeZzTestJobs })
