@@ -210,16 +210,16 @@ SELECT da.same('a twin writes no row of it, whatever the row',
   '((NOT is_digital_twin()) OR false) | ((NOT is_digital_twin()) OR false) | ((NOT is_digital_twin()) OR false)');
 SELECT da.same('and the statement block of training mode',
   (SELECT count(*)::text FROM pg_trigger WHERE tgrelid = 'public.delivery_arrivals'::regclass AND tgname = 'read_only_block_stmt'), '1');
-SELECT da.same('a deleted wait, project or job takes its arrivals with it, and a deleted ticket or account leaves them',
+SELECT da.same('a deleted wait, project or job takes its arrivals with it, and a deleted ticket, account or landed purchase order leaves them',
   (SELECT string_agg(confrelid::regclass::text || ' ' || confdeltype::text, ', ' ORDER BY confrelid::regclass::text) FROM pg_constraint WHERE conrelid = 'public.delivery_arrivals'::regclass AND contype = 'f'),
-  'counter_tickets n, gc_schedule_waits c, jobs_ledger c, projects c, users n');
+  'counter_tickets n, gc_schedule_waits c, jobs_ledger c, projects c, purchase_orders n, users n');
 SELECT da.same('the functions run as their owner, and the gate with row security off',
   (SELECT string_agg(p.proname || ' ' || p.prosecdef::text, ', ' ORDER BY p.proname) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'delivery\_%'),
-  'delivery_arrival_set_ticket true, delivery_arrive true, delivery_can_touch_job true, delivery_loads_for_job true, delivery_order_bid_of_job true');
-SELECT da.same('a signed-in caller runs four of them and not the internal one, and nobody signed out runs any',
+  'delivery_arrival_set_ticket true, delivery_arrive true, delivery_can_touch_job true, delivery_land_order true, delivery_loads_for_job true, delivery_order_bid_of_job true');
+SELECT da.same('a signed-in caller runs five of them and not the internal one, and nobody signed out runs any',
   (SELECT string_agg(p.proname || ' ' || has_function_privilege('authenticated', p.oid, 'EXECUTE')::text || ' ' || has_function_privilege('anon', p.oid, 'EXECUTE')::text, ', ' ORDER BY p.proname)
    FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'delivery\_%'),
-  'delivery_arrival_set_ticket true false, delivery_arrive true false, delivery_can_touch_job true false, delivery_loads_for_job true false, delivery_order_bid_of_job false false');
+  'delivery_arrival_set_ticket true false, delivery_arrive true false, delivery_can_touch_job true false, delivery_land_order true false, delivery_loads_for_job true false, delivery_order_bid_of_job false false');
 
 -- 1 · Who may take a delivery on a job. The same people the site ledger lets touch the job, person by person.
 SELECT da.same('on Cedar Bluff: the office, its team, its schedule, its clock, its sub and its account manager',
