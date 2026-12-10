@@ -246,6 +246,33 @@ export function changeOrderHolds(state: GcState, project: GcProject): Map<string
   return new Map(changeOrderHoldRows(state, project).map((r) => [r.lineId, r.hold]))
 }
 
+// ---------- What the people at the work read (PR 3a) ----------
+
+/** The languages a trade's page speaks (`portalLang.ts`). */
+export type HoldWordsLang = 'en' | 'es'
+
+/**
+ * The hold as the people at the work read it, on a trade's look-ahead: what it waits on, the added work by the
+ * change order's own description, and the plain order. Never a dollar figure, a number of the change order, or a
+ * name: it reads only the status and the description. The description stays as the office wrote it, in either language.
+ */
+export function changeOrderHoldCrewWords(co: Pick<ChangeOrder, 'status' | 'description'>, lang: HoldWordsLang = 'en'): string {
+  const what = co.description.trim().replace(/[.\s]+$/, '')
+  const customer = changeOrderHoldMove(co) === 'customer'
+  if (lang === 'es') {
+    const waits = customer ? 'Espera la firma del cliente' : 'Espera una orden de cambio que aún no se envía'
+    return `${waits}${what ? `: ${what}` : ''}. No empiece el trabajo agregado.`
+  }
+  const waits = customer ? "Waits on the customer's signature" : 'Waits on a change order we have not sent yet'
+  return `${waits}${what ? `: ${what}` : ''}. Do not start the added work.`
+}
+
+/** Those words for one line of a job, or null when no unsigned change order holds it now. */
+export function lookAheadHoldWords(state: GcState, project: GcProject, lineId: string, lang: HoldWordsLang = 'en'): string | null {
+  const held = changeOrderHoldRows(state, project).find((r) => r.lineId === lineId)
+  return held ? changeOrderHoldCrewWords(held.changeOrder, lang) : null
+}
+
 // ---------- The lines, by name ----------
 
 /** A scope line a change order may hold: its name, and its start once it is on the schedule. */
