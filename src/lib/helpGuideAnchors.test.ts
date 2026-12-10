@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { applyHeadingAnchors, headingAnchor, helpGuideHref, repeatedHeadings } from './helpGuideAnchors'
+import { applyHeadingAnchors, headingAnchor, headingWithAnchor, helpGuideHref, repeatedHeadings } from './helpGuideAnchors'
 
 describe('helpGuideAnchors (v2.3594)', () => {
   it('turns a heading into a stable anchor, section signs included', () => {
@@ -36,5 +36,17 @@ describe('helpGuideAnchors (v2.3594)', () => {
   it('passes a guide with one of each heading; h1, h4 and a heading with no letters are no anchors', () => {
     const body = ['# Page', '## One', '### Two', '#### Two', '#### Two', '## ?', '## ?!', ''].join('\n')
     expect(repeatedHeadings(body)).toEqual([])
+  })
+})
+
+describe('headingWithAnchor (finding 1091)', () => {
+  it('finds the stamped heading by its anchor, the second of a repeated one included, and nothing for no match', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<h2>The month rule</h2><p id="the-month-rule-2">not a heading</p><h3>The month rule</h3>'
+    applyHeadingAnchors(root)
+    expect(headingWithAnchor(root, 'the-month-rule')?.tagName).toBe('H2')
+    expect(headingWithAnchor(root, 'the-month-rule-2')?.tagName).toBe('H3')
+    expect(headingWithAnchor(root, 'no-such-heading')).toBeNull()
+    expect(headingWithAnchor(root, '')).toBeNull()
   })
 })

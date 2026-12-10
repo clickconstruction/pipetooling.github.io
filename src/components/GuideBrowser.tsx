@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { isAssistantLike } from '../lib/subcontractorLikeRole'
 import { HELP_GUIDES } from '../lib/helpGuideRegistry'
@@ -13,7 +13,7 @@ import {
 } from '../lib/helpGuides'
 import { searchHelpGuides } from '../lib/helpGuideSearch'
 import { helpGuideMarkdownToSafeHtml } from '../lib/helpGuideHtml'
-import { applyHeadingAnchors } from '../lib/helpGuideAnchors'
+import { applyHeadingAnchors, headingWithAnchor } from '../lib/helpGuideAnchors'
 import { recordNavClick } from '../lib/navClickTelemetry'
 import { GUIDE_DOOR_PARAM, guideOpenEvent, type GuideDoor } from '../lib/guideOpenTelemetry'
 import { displayLabelForUserRole } from '../lib/userRoleDisplay'
@@ -69,6 +69,8 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
   const { user, role } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const navigate = useNavigate()
+  // The address's `#heading`, as the router holds it: the scroll below reads it, and a rewrite of the address keeps it.
+  const { hash: addressHash } = useLocation()
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
   /** Role lens: null = my normal view; a role = "show me what THEY see". */
@@ -87,6 +89,8 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
   // React's double effect never write twice, and the door is then taken off the address: a copied
   // address carries the guide, not the press that opened it for someone else. An old slug leaves the
   // address the same way (v2.7050), so the address a person copies carries the name that lasts.
+  // The rewrite keeps the address's `#heading` (finding 1091): `setSearchParams` writes the search alone and
+  // drops it, so a link to a heading of another guide opened the guide and never reached the heading.
   const recordedOpen = useRef<string | null>(null)
   useEffect(() => {
     if (!selectedSlug) {
@@ -102,9 +106,10 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
       const next = new URLSearchParams(searchParams)
       next.delete(GUIDE_DOOR_PARAM)
       if (renamed) next.set(GUIDE_PARAM, selectedSlug)
-      setSearchParams(next, { replace: true })
+      const search = next.toString()
+      navigate({ search: search ? `?${search}` : '', hash: addressHash }, { replace: true })
     }
-  }, [askedSlug, selectedSlug, selectedGuide, searchParams, setSearchParams, user?.id, role])
+  }, [askedSlug, selectedSlug, selectedGuide, searchParams, navigate, addressHash, user?.id, role])
 
   // Office roles already see everything; the toggle only matters for scoped roles.
   const seesAllByDefault =
@@ -141,11 +146,10 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
     const root = articleRef.current
     if (!root || !articleHtml) return
     applyHeadingAnchors(root)
-    const hash = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : ''
+    const hash = addressHash.replace(/^#/, '')
     if (!hash) return
-    const target = root.querySelector<HTMLElement>(`[id="${CSS.escape(hash)}"]`)
-    target?.scrollIntoView({ block: 'start' })
-  }, [articleHtml])
+    headingWithAnchor(root, hash)?.scrollIntoView?.({ block: 'start' })
+  }, [articleHtml, addressHash])
 
   /** A heading of the guide (v2.4868) rides as the address's `#fragment`, which the effect above scrolls to. */
   function openGuide(slug: string, anchor?: string | null, door: GuideDoor = 'list') {
@@ -217,7 +221,7 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
               const anchor = link?.getAttribute('data-anchor')
               if (anchor) {
                 e.preventDefault()
-                articleRef.current?.querySelector<HTMLElement>(`[id="${CSS.escape(anchor)}"]`)?.scrollIntoView?.({ block: 'start' })
+                if (articleRef.current) headingWithAnchor(articleRef.current, anchor)?.scrollIntoView?.({ block: 'start' })
                 return
               }
               const slug = link?.getAttribute('data-guide')
