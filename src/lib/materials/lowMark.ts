@@ -8,8 +8,9 @@
  *   * **Empty is no mark.** The part is then low by its pace alone. Nothing is ever asked for.
  *   * **A mark is a whole number from 1 up**, held to the ledger's own cap on a count.
  *   * **A part known only by a typed name carries none.** It has no row in the parts book.
- *   * **The parts book's readers read it.** A helper and a subcontractor read no row of the parts book, so for them
- *     a part is low by its pace alone.
+ *   * **Every signed-in seat reads the marks.** A helper and a subcontractor read no row of the parts book, so the
+ *     marks reach every seat through one function that hands out part id and mark and nothing else
+ *     (`part_low_marks()`, the owner's word of 2026-12-10).
  *
  * Pure: nothing here reads or writes (`lowMarkIo.ts` does). `marksByKey` makes the map `runningLowRows` takes as
  * `marks`, which nobody filled before this.

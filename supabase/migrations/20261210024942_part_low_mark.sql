@@ -12,7 +12,8 @@ SET lock_timeout = '3s';
 --   * A mark is a whole number from 1 to 100,000, the ledger's own cap on a count.
 --   * A part known only by a name typed on site has no row here, so it carries no mark.
 --   * Who reads and who changes it is the table's own rule, unchanged: the seven roles that read the parts book.
---     A helper and a subcontractor read no row of this table, so they read no mark.
+--     A helper and a subcontractor read no row of this table: the marks reach them through part_low_marks()
+--     (20261210025618).
 --
 -- Additive: one nullable column with no default, so no row is rewritten. No table is created, so no fence is added
 -- or needed. The client live before this push never names the column.

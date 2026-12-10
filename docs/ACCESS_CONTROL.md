@@ -1247,6 +1247,11 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A sheet's fixture on a takeoff** (v2.6916) — the bundle line (`bids_takeoff_rough_part_lines`), the assembly (`material_templates`, `material_template_items`) and its bundle price (`material_template_prices`) are written by the client under the caller's own policies on those tables, as the Add Assembly window writes them;
   the functions only record the placement.
   Nobody places onto a bid they could not edit by hand.
+- **The office's low mark on a part** (v2.9647, punch list #503, `20261210024942_part_low_mark.sql`) — `material_parts.low_mark` is read and changed under the parts book's own policies, the seven roles.
+  `part_low_marks()` (`20261210025618_part_low_marks_read.sql`) is SECURITY DEFINER with `EXECUTE` revoked from anon, and hands every signed-in seat part id and mark for the marked parts and nothing else of the book.
+  A helper and a subcontractor, who read no row of `material_parts`, read the marks through it.
+  A caller with no `users` row and an archived caller read nothing, and anon cannot call it.
+  Training mode and the twin fence close writes, so both read the marks.
 - **Merging two parts** (v2.6921, `20261111120000_merge_material_parts.sql`) — `merge_material_parts(keep, drop)` is SECURITY DEFINER behind `price_sheet_gate`, `EXECUTE` to `authenticated`, revoked from `anon`;
   the bid version lock still refuses a merge that would touch a line in a version someone else locked.
   `material_part_distinct_pairs` is read, inserted and deleted by `may_edit_parts_book()`, with the four fences.
