@@ -64,6 +64,7 @@ import { useNewPhoneLayout } from '../hooks/useNewPhoneLayout'
 import { canHaveShortDashboard, isShortDashboardHomePress, SHORT_DASHBOARD_WORDS } from '../lib/dashboard/shortDashboard'
 import { useDashboardView } from '../hooks/useDashboardView'
 import DashboardShortHome from '../components/dashboard/DashboardShortView'
+import { DashboardMyNumbers } from '../components/dashboard/DashboardMyNumbers'
 import { billingPipelineFoldHeadline, crewDayFoldHeadline, myTimeFoldHeadline, recentReportsFoldHeadline, hideEmptyMySchedule, myInboxFoldHeadline, teamsInboxFoldHeadline, whosInFoldHeadline } from '../lib/dashboard/phoneFolds'
 import { todayYmdInAppTz } from '../utils/dateUtils'
 import { useFirstAssistantDispatchPhone } from '../hooks/useFirstAssistantDispatchPhone'
@@ -1466,6 +1467,8 @@ export default function Dashboard() {
             // since v2.8507: under the list, every line that waited pushed it further down the page.
             <WriteSomeoneUpDoor userId={authUser.id} role={role} surface="short-dashboard" style={{ margin: '0 0 0.9rem' }} />
           }
+          // My numbers (punch list #506, PR 4): the same card as the full page's, under what waits on him.
+          numbers={<DashboardMyNumbers userId={authUser.id} role={role} />}
           schedule={myScheduleSection}
           foot={<DashboardTrainingSection userId={authUser.id} role={role} />}
           onEverythingElse={() => {
