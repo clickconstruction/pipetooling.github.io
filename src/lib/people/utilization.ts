@@ -409,6 +409,16 @@ function teamWeeks(weeks: readonly PayWeek[], people: readonly PersonUtilization
   })
 }
 
+/**
+ * A side's last pay week that is over, and the one before it: the tab's *Field crew last week* tile reads the first,
+ * and a reader that says which way the crew moved sets it against the second (the Dashboard's *Crew in use* tile,
+ * punch list #506). The week under way is never either.
+ */
+export function lastFullWeeks(weeks: readonly TeamWeek[]): { last: TeamWeek | null; before: TeamWeek | null } {
+  const full = weeks.filter((w) => !w.partial)
+  return { last: full[full.length - 1] ?? null, before: full[full.length - 2] ?? null }
+}
+
 /** The board's lines, in plain words: the crew last week, who to add for, who to use more, the office, who has not answered. */
 export function utilizationLines(board: Pick<UtilizationBoard, 'people' | 'team' | 'office' | 'counts'>): string[] {
   const lines: string[] = []
