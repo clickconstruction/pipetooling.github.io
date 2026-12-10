@@ -577,7 +577,7 @@ function HoldTicks({ legend, choices, ticked, disabled, onChange }: { legend: st
       <legend style={{ padding: 0, marginBottom: '0.2rem' }}>
         <strong>{legend}</strong>
       </legend>
-      {choices.length === 0 && <span style={{ color: 'var(--text-muted)' }}>Nothing left on this job to hold.</span>}
+      {choices.length === 0 && <EmptyState compact main="Nothing left on this job to hold." />}
       {choices.map((l) => (
         <label key={l.lineId} style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', flexWrap: 'wrap' }}>
           <input type="checkbox" checked={ticked.includes(l.lineId)} disabled={disabled} onChange={(e) => onChange(e.target.checked ? [...ticked, l.lineId] : ticked.filter((x) => x !== l.lineId))} />

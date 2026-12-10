@@ -897,7 +897,7 @@ function ScheduleView({
         {/* The change orders' holds did not read (punch list #507): the chart is whole without them, and says so. */}
         {holdsProblem && (
           <div data-change-order-holds-problem role="status" style={{ color: 'var(--text-amber-800)', fontSize: '0.85rem', padding: '0 0 0.4rem' }}>
-            {holdsProblem} No bar shows a change order’s hold until the schedule is opened again.
+            {holdsProblem} The bars show no change order’s hold until the schedule is opened again.
           </div>
         )}
         {/* After a Keep (PR 11's call 8): the companies the kept moves have not told, with Tell the trades. */}
