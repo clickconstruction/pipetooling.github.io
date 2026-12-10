@@ -711,6 +711,8 @@ WHERE proname IN (
   - `bid_id` (uuid, nullable, FK → `bids.id` ON DELETE SET NULL) - Optional bid for pre-job work; mutually exclusive with job_ledger_id
   - `clock_in_lat`, `clock_in_lng` (numeric, nullable) - GPS at clock-in
   - `clock_out_lat`, `clock_out_lng` (numeric, nullable) - GPS at clock-out
+  - `clock_in_away_answer` (text, nullable; `supply_house` | `shop` | `on_my_way` | `elsewhere`) - what the person tapped when a clock in away from the job asked where they are (v2.9659, punch list #504)
+  - `clock_in_accuracy_m`, `arrived_accuracy_m` (numeric, nullable) - the phone's own error in meters for the clock-in place and the I'm here place (v2.9659)
   - `approved_at` (timestamptz, nullable)
   - `approved_by` (uuid, FK → `users.id`, nullable)
   - `rejected_at` (timestamptz, nullable)
