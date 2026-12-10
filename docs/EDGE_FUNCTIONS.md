@@ -4574,7 +4574,10 @@ The first kind is `change_order_signed`: a signed change order the office just p
 { "kind": "gc_change_order_signed", "id": "<gc_change_orders.id>" }
 { "kind": "rfi_answered", "id": "<gc_rfis.id>" }
 { "kind": "day_moved", "id": "<job_schedule_blocks.id, or its shared_block_group_id>" }
+{ "kind": "delivery_short", "id": "<delivery_arrivals.id>" }
 ```
+
+`delivery_short` (punch list #502, call 502-P4) tells the office, not the job's crew, that a load a person on site just took in came short ([`_shared/deliveryShortTell.ts`](../supabase/functions/_shared/deliveryShortTell.ts)). It has a path of its own beside the door and keeps no receipt. Only the person who pressed **Some is missing** may ask (403 for anyone else), the arrival must read `short` (409), and any signed-in role may be that person. The office is the roles `is_office_staff` names (dev, master_technician, assistant, controller), still with us, never a twin and never the caller. The function claims `delivery_arrivals.office_told_at` before it pushes, so the office is told once of an arrival and a second ask answers `already: true`. The push reads *A load came short*, with the job, the load, what is missing and who took it in, opens Materials, Deliveries, goes through each person's Push me hours and writes `notification_history` rows of type `delivery_short`. It answers the same counts as the other kinds.
 
 The caller sends no text. An unknown kind and an id that is not a uuid answer 400.
 
