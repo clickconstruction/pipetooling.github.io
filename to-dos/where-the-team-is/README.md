@@ -2,13 +2,13 @@
 name: "Where the team is"
 number: 504
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32)
 summary: >
   The site promises GPS location for team members. The app keeps the place of every clock press and draws it on
   People, Hours. Nothing measures that place against the job, so a clock-in from the supply house reads as on
   site. This card asks a person who clocks in away from the job where they are, draws an amber line on the hours
   being approved, and shows a person every place the app keeps about them. Nobody is followed between presses.
-next: PR 1, the kernel that says on the lot or how far.
+next: PR 2, the ask on the clock-in sheet and its one migration.
 size: M as a train of five (S · S · M · S · S)
 blocker: Nothing. PR 2 owes one migration push. Following a person between presses is not in this card, and would be a question for counsel first.
 ---
@@ -134,6 +134,13 @@ The map was read against the app and against the other fourteen cards, and asked
 5. **The guide, and the site's line back** (S). The line says *where a person pressed*, not tracking.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+## Where it stands
+
+- **PR 1, the kernel, is built** (v2.9655): `src/lib/clock/pressPlace.ts` says of one press *on the lot*, how far, or that it cannot tell. No screen reads it yet.
+- **Found in the code while building it.** A press keeps where its place came from. A place guessed from the network is never measured. The clock asks the phone for a quick place and keeps no accuracy with it, so PR 2 has a call to make on that.
+- **On my way keeps a time and no place.** The check under *Where it plugs in* is answered: there is no place of it for Hours to read.
+- **Left:** PR 2 (the ask, one migration push), PR 3 (Hours and the map), PR 4 (My logbook), PR 5 (the guide and the site's line).
 
 ## How to verify
 
