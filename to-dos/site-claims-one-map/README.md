@@ -2,15 +2,15 @@
 name: "The site's claims, one map by person"
 number: 510
 group: ready
-status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · the owner took every pick the same day · building since 2026-12-09: every PR of card 494's plan is on main, and by 2026-12-10 card 502 is on main through PR 3a and card 503 through its three PRs, the Job Mode card's row and the office's mark
+status: written 2026-12-08 from the third pass over cards 492 to 507 · seven corrections made in the cards · the owner took every pick the same day · building since 2026-12-09: every PR of card 494's plan is on main, and by 2026-12-10 card 502 is on main through PR 3a and card 503 through its three PRs, the Job Mode card's row and the office's mark · the same day cards 504 and 507 are on main through every PR of their plans, and card 506 through PR 4
 summary: >
   Fifteen cards came from the public site's claims, each drawn alone. Read together, by the person who meets
   them, seven write on a crew's phone and five would add a line to the office's Needs you card. This card is
   the map of all fifteen by seat, the pieces they share, what reading the app again corrected, the order that
   builds each shared piece once, and the twelve questions with the answers the owner gave.
-next: The builds, in the order below. Step 1, card 494 through its receipt, is on main, and step 2 has begun with cards 502 and 503. The table *Where each card stands after the answers* says what each has left. One call is still open, card 495's, on whether Building is ready.
+next: The builds, in the order below. Step 1, card 494 through its receipt, is on main. Of step 2, cards 503 and 507 are on main, card 502 has its arrival sheet left, and card 498 is not begun. Cards 504 and 506 were built ahead of their steps, since neither stood on another card. The table *Where each card stands after the answers* says what each has left. One call is still open, card 495's, on whether Building is ready.
 size: the builds are the fifteen cards' own
-blocker: Nothing. Thirteen cards are ready to build, card 507 waits on card 491, and card 495 waits on the owner's call.
+blocker: Nothing. Card 495 waits on the owner's call, and card 506's five reads wait on three calls with the person. Card 507 no longer waits on card 491, whose train is on main.
 pointer: true
 ---
 
@@ -175,7 +175,7 @@ Read one at a time, each card adds its own section, its own list and its own pus
 | | Cards | Why here |
 |---|---|---|
 | 1 | 494, through its receipt | It builds the job's people, the sender, the receipt and the Job Mode card's one line. Four cards stand on it. |
-| 2 | 498 · 502 · 503 · 507's words | Each adds its row to the line and its line to the thread. 507's hold waits on card 491. |
+| 2 | 498 · 502 · 503 · 507's words | Each adds its row to the line and its line to the thread. 507's hold followed card 491's train, which is on main. |
 | 3 | 496, then 497 | The photo's facts, then the marked copy that keeps them. |
 | 4 | 493, then 499 and 506 | The wait's kernel, then the two cards that read it. |
 | 5 | 495, then 505 | Building's door is the owner's call. The likely finish reads the superintendent's word once they are in. |
@@ -220,10 +220,10 @@ So each pick below is the answer, and it is written into its own card. One half 
 | #500 | PR 1, the week's report and its table. |
 | #502 | PR 3b, the arrival sheet. PR 1, the list's kernel (v2.9639), PR 2, the Deliveries tab on Materials (v2.9642), and PR 3a, the arrival's table and its functions (v2.9650, pushed, with its types on main), are built. The tab's look passed on 2026-12-10 on all seven steps and met findings 1085 and 1086, whose mend (v2.9651) passed its own look the same day. |
 | #503 | The Running low lists read the office's mark. Built: the days-left kernel (v2.9637), the Running low section on a site's screen (v2.9640) and on the Tally's On site tab (v2.9641), the ask from the list (v2.9645), the Job Mode card's row (v2.9646), and the office's own low mark on a part (v2.9647, pushed). The mark's look passed on 2026-12-10 and met finding 1089, which is open. The looks of the four screens are owed. |
-| #504 | PR 1, the kernel that says on the lot or how far. |
+| #504 | The look at the words on a crew's clock in, and the site's line in the site's repository (card #492). Every PR of the plan is on main: the kernel (v2.9655), what a clock in away keeps (v2.9659, pushed), the ask at clock in (v2.9658), the line on People, Hours with its Settings card (v2.9667), the pin's count and the map's plain line (v2.9668), My logbook's *Where the app knows I was* (v2.9669), the guide (v2.9670) and the word on three more lists (v2.9677). Passed on 2026-12-10: the clock in itself, the Settings card, My logbook's section and the guide's Settings link. Not seen yet: the *Where are you?* sheet, the green and amber words, the pins and Call, which need a clock in on a job from a phone that gives its place. |
 | #505 | PR 1, the kernel over one job's own record. |
-| #506 | PR 1, the list of numbers as a kernel. |
-| #507 | The change order train of card 491 lands first. Then PR 1, the hold. |
+| #506 | The reads for the five spans with no tile yet, built on a branch and waiting on three calls with the person. On main: the list (v2.9654), the section under Needs you (v2.9657), *Bids sent* on the list (v2.9661), **Change** with its sheet and its save (v2.9665), the card on the short Dashboard (v2.9666) and its **Change** naming the right list (v2.9671). The look of each passed on 2026-12-10, but for a superintendent's on the short Dashboard, which was not made. |
+| #507 | Its looks. Every PR of the plan is on main: the tables and functions (v2.9656, pushed), the ticks and the Schedule's hatch (v2.9660), the row's count with **Remind the customer** and **Let it start** (v2.9672), the Needs you line (v2.9674), the trade's look-ahead and the customer's page (v2.9675, its four functions deployed), our own crew's line on the Job Mode card (v2.9678, pushed) and the Let it start window's mend (v2.9683). Passed on 2026-12-10: the ticks, the row but for **Remind the customer**, the Needs you line, and the mends of finding 1090 and of the window. Not seen yet: **Remind the customer**, the sent and signed words, the trade's look-ahead, the customer's line and the crew's Job Mode line, which wait on a test ground on a ZZ Test GC project. |
 
 ## How this card closes
 
