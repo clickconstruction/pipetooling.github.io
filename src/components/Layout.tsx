@@ -127,6 +127,7 @@ import { MODE_ROW_SWITCH_LABEL, PIN_BAR_SWITCH_LABEL, TELL_THE_DEV_SWITCH_LABEL,
 import { GEAR_MODE_PRESS_CONTROL, GEAR_SECTION_LABELS, gearModesRows, gearPagesInOrder } from '../lib/gearMenuSections'
 import { GearSectionLabel } from './layout/GearSectionLabel'
 import { TellTheDevHeaderButton, TellTheDevRoot } from './tellTheDev/TellTheDevRoot'
+import { ClockInAwayAsk } from './clock/ClockInAwayAsk'
 import { footPadWithPillReach } from '../lib/tellTheDev/pillReach'
 import { GearAnswerDot, NavRowLinkMenuRows, PeopleNavIcon, TellTheDevMenuRow } from './layout/NavRowMenuRows'
 import { useFixMode } from '../hooks/useFixMode'
@@ -2614,6 +2615,8 @@ export default function Layout() {
       ) : null}
       {jobModeFooterActive ? <DispatchModeFooter variant="job" shortHome={jobModeShortHome} compact={phoneBars} /> : null}
       <TellTheDevRoot isMobile={isMobile} phoneWidth={viewportNarrow} modes={tellTheDevModes} fixMode={fixModeEnabled} />
+      {/* Where the team is (punch list #504): the one question a clock in away from the job asks, whichever press made it. */}
+      <ClockInAwayAsk />
       <ChecklistAddModal />
       {/* Painted maps (punch list #345): the one host that answers a line under an address, whatever window it sits in. */}
       <PaintedMapHost />

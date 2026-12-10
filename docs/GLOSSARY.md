@@ -1375,6 +1375,9 @@ Since v2.8981 a copy of a library paper names the wording it carries (`person_co
 User clock-in/clock-out records from the Dashboard.
 Each session has `clocked_in_at`, `clocked_out_at`, `work_date` (from clock-in date), required `notes` ("What are you working on?"), and optional `job_ledger_id` or `bid_id` for job/bid-level reporting (mutually exclusive).
 Since v2.5573 a session may carry two more instants, `travel_started_at` and `arrived_at` (with `arrived_lat` / `arrived_lng` / `arrived_location_source`), Job Mode's **On my way** and **I'm here**: the drive is their difference, and a visit stays one row.
+Since v2.9658 (punch list #504) a clock in more than a quarter mile from its job's point opens a one-question sheet once its place is saved, and the tap is kept on the session as `clock_in_away_answer` ([`ClockInAwayAsk`](../src/components/clock/ClockInAwayAsk.tsx), mounted once in the Layout, with the rule in [`lib/clock/pressAwayAsk.ts`](../src/lib/clock/pressAwayAsk.ts) over the measure in [`lib/clock/pressPlace.ts`](../src/lib/clock/pressPlace.ts)).
+The sheet is titled **Where are you?**
+The press is saved before it is asked about, a place guessed from the network or wider than the lot's reach asks nobody, and nobody is followed between presses.
 **Pending** sessions are clocked out but not yet approved or rejected.
 **Approved** sessions have hours merged into `people_hours`;
 **Rejected** sessions are in a separate section.
