@@ -10409,10 +10409,15 @@ export type Database = {
           created_at: string
           id: string
           job_id: string
+          landed_at: string | null
+          landed_lines: number | null
+          landed_order: string | null
+          landed_order_id: string | null
           lat: number | null
           line_ids: string[]
           lng: number | null
           missing: string | null
+          office_told_at: string | null
           project_id: string | null
           source: string
           ticket_id: string | null
@@ -10429,10 +10434,15 @@ export type Database = {
           created_at?: string
           id?: string
           job_id: string
+          landed_at?: string | null
+          landed_lines?: number | null
+          landed_order?: string | null
+          landed_order_id?: string | null
           lat?: number | null
           line_ids?: string[]
           lng?: number | null
           missing?: string | null
+          office_told_at?: string | null
           project_id?: string | null
           source: string
           ticket_id?: string | null
@@ -10448,10 +10458,15 @@ export type Database = {
           created_at?: string
           id?: string
           job_id?: string
+          landed_at?: string | null
+          landed_lines?: number | null
+          landed_order?: string | null
+          landed_order_id?: string | null
           lat?: number | null
           line_ids?: string[]
           lng?: number | null
           missing?: string | null
+          office_told_at?: string | null
           project_id?: string | null
           source?: string
           ticket_id?: string | null
@@ -10477,6 +10492,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_arrivals_landed_order_id_fkey"
+            columns: ["landed_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
             referencedColumns: ["id"]
           },
           {
@@ -51499,6 +51521,7 @@ export type Database = {
         Returns: string
       }
       delivery_can_touch_job: { Args: { p_job_id: string }; Returns: boolean }
+      delivery_land_order: { Args: { p_arrival_id: string }; Returns: Json }
       delivery_loads_for_job: { Args: { p_job_id: string }; Returns: Json }
       delivery_order_bid_of_job: { Args: { p_job_id: string }; Returns: string }
       dev_bid_write: {

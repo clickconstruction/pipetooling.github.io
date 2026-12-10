@@ -25,7 +25,9 @@ The rows about money show only to the money team.
 
 A job being built says a likely finish under the chip.
 
-- The first sentence gives the day the job finishes as drawn. The second gives the days it is more likely to finish.
+- The chip's line gives the contract's day. It reads *The contract says finish by Dec 24.*
+- The next sentence gives the day the plan finishes as drawn. The one after gives the days it is more likely to finish.
+- The **Contract finish** tile shows the contract's day too, with the days left.
 - The range is set against the contract's day. It says inside, or past.
 - A range past the contract's day turns the chip to **Watch**.
 - **What would bring it back** names the one trade whose record moves the finish most. Press **Call** to call that company.

@@ -99,7 +99,7 @@ describe('how the stage is going: building', () => {
     const state = initialGcState()
     const h = stageHealth(state, project(state, 'fairoaksd'))
     expect(h?.verdict).toBe('watch')
-    expect(h?.why).toBe('3 days behind the plan. Dry-in is 7 days late. The finish holds at Dec 11.')
+    expect(h?.why).toBe('3 days behind the plan. Dry-in is 7 days late. The contract\'s finish holds at Dec 11.')
     expect(h?.next?.tab).toBe('submittals')
     // Building is a square a week: the dry-in week late, the finish week marked, this week ringed.
     expect(h?.calendar.mode).toBe('weeks')

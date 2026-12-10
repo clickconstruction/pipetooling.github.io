@@ -145,7 +145,7 @@ describe('a likely finish on the card (punch list #505, PR 3)', () => {
     const onCall = vi.fn()
     render(<GcStageHealth state={s} project={job(s)} canOpen={any} onTab={() => undefined} moneyShown likely={likely} caller={caller} onCall={onCall} />)
     const lines = document.querySelector('[data-gc-likely-finish="range"]') as HTMLElement
-    expect(lines.textContent).toContain("As drawn it finishes Dec 8. More likely Dec 9 to Dec 11, inside the contract's Dec 11.")
+    expect(lines.textContent).toContain("As drawn, the plan finishes Dec 8. More likely Dec 9 to Dec 11, inside the contract's Dec 11.")
     const lead = lines.querySelector('[data-gc-likely-lead]') as HTMLElement
     expect(lead.textContent).toContain("What would bring it back: Cool Breeze Mechanical's test and balance.")
     expect(lead.textContent).toContain('It is on the critical path for 7 more days, and they have done 3 of 5 weeks as planned.')
