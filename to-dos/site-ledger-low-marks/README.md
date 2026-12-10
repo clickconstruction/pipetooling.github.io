@@ -8,7 +8,7 @@ summary: >
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: The Job Mode card's row, settled with card #494's lane and card #502's, then the office's own mark on a part, which owes prod one column.
+next: The Job Mode card's row, settled with card #494's lane and card #502's, then the Running low lists read the office's mark (v2.9647).
 size: M as a train of three (S · M · S)
 blocker: Nothing. The office's own mark (v2.9647) owes prod one push of two files: one column and one read-only function.
 ---
