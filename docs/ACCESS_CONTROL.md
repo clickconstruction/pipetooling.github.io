@@ -1420,6 +1420,29 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **Set the day writes two columns and no more**: `gc_schedule_waits.expected_on`, which the schedule's team may write, and `bid_procurement_items.expected_on`, which whoever may price the bid may write.
   A write the policy refuses changes no row, and the tab says the row is gone or not this person's to change.
 
+### A delivery's arrival — `delivery_arrivals` and its press (v2.9650, `20261210031118_delivery_arrivals.sql`, punch list #502)
+
+- **`delivery_arrivals`** is one row a press (`docs/migrations/20261210031118_delivery_arrivals.md`).
+  The office roles and an estimator read every row (`is_office_or_estimator`), which is the hour on the Deliveries tab.
+  Anyone else reads the rows of a job they may take a delivery on (`delivery_can_touch_job`).
+  A digital twin reads none, estimator or not.
+  Nobody but a dev inserts, changes or deletes a row directly, and `anon` has no grant.
+  The four fences apply.
+- **One gate, `delivery_can_touch_job(job_id)`**, SECURITY DEFINER with row security off.
+  It says yes to the same people `on_site_can_touch_job(job_id)` does (→ *Materials on site*): the office on every job, anyone on the job's team list, a primary on a job they are the account manager of, and anyone on its crew or its schedule this week or last or with a clock session of their own on it.
+  It says no to a person who still owes the job a paper, a digital twin, an archived account and a caller signed in to nothing.
+  It is written out and does not call `on_site_can_touch_job`, which reads `jobs_ledger` under the caller's policies and so says yes to every job inside a function that runs as its owner.
+  A change to who reads a job's row in `jobs_ledger` is restated in it, and the bed holds the two functions to the same answer person by person.
+- **The three doors run as their owner**, because a helper reads neither a schedule's waits nor a bid's order log.
+  `delivery_loads_for_job` answers a job's loads due today or overdue and not in, with no money and no other job's rows, and `[]` to a caller the gate refuses.
+  `delivery_arrive` keeps the arrival under the caller's own id, and on **All of it is here** writes `gc_schedule_waits.done_on` or `bid_procurement_items.delivered_on` and no other column.
+  `delivery_arrival_set_ticket` writes `ticket_id` on the caller's own arrival, on the company's day of the press, with a ticket the caller took and has not removed.
+  Each refuses in words a caller signed in to nothing, a training account, a digital twin, an archived account and a person the gate refuses.
+  A training account reads the loads and presses nothing.
+- **A wait's job is its project's billing job**, which has no crew, so the press on a wait is the office's today.
+  An order's job is the newest job made from the line's bid.
+- `EXECUTE` is `authenticated`'s on the four, and nobody's but the owner's on `delivery_order_bid_of_job`.
+
 ### Painted maps — lines and places on a job or a development (v2.7202, `20261113220000_painted_maps.sql`, punch list #345)
 
 - **`painted_maps`**, **`painted_map_lines`** and **`painted_map_places`** (`docs/migrations/20261113220000_painted_maps.md`).
