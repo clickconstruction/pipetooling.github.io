@@ -2,13 +2,13 @@
 name: "A likely finish"
 number: 505
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · PR 2, the record across jobs, built the same day (v2.9687, one migration) · the person took the seven builder's calls the same day · PR 3, the card and the Schedule window's measure, built the same day (v2.9692) · not seen live yet
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · PR 2, the record across jobs, built the same day (v2.9687, one migration) · the person took the seven builder's calls the same day · PR 3, the card and the Schedule window's measure, built the same day (v2.9692) · PR 4, the guide and the site's line, built the same day (v2.9693) · not seen live yet
 summary: >
   The site promises predictive delay analysis. Today the app says when a job finishes if every bar goes as
   drawn. It does not say how likely that is. This card reads a range for the finish from each trade's record of
   weeks done as planned, late deliveries and days lost, sets it against the contract's day, and leads with the
   one thing that would bring it back.
-next: PR 4, the guide of its own, and the site's line as words to paste. Then the walker's look.
+next: The walker's look at the card and the measure. Then the person pastes the site's line.
 size: L as a train of four (M · M · S · S)
 blocker: Nothing. It reads thin until a few GC jobs have finished in the app, and it says so when it does.
 ---
@@ -19,7 +19,7 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 
 ## Left to do
 
-- **PR 4, the guide.** The site's line goes on this card as words for the person to paste. Nothing of the site is built here.
+- **The site's line, pasted by the person.** The words are under *The site's line* below. Nothing of the site is built here.
 - **The types PR** after the push of `20261210202000`.
 - **The look.** PR 3's screens, on two ZZ Test GC projects being built (*How to verify* below). The card's lines show to a dev alone until #495 opens Building.
 
@@ -28,6 +28,7 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 - **PR 1, the kernel (v2.9685, 2026-12-10).** `likelyFinish` in `src/lib/gc/schedule/likelyFinish.ts`, with 22 tests on the made-up fixture. It answers *too early* under four verified weeks, else the range, the three facts with their days, the lead and the words. The fragment `docs/recent-features/v2.9685.md` has the arithmetic and the builder's picks.
 - **PR 2, the record across jobs (v2.9687, 2026-12-10).** `gc_trade_weeks_on_closed_jobs()` answers each company's weeks on closed GC jobs to the GC office team, in counts only. `fetchTradeRecord` reads it, and the kernel joins those weeks to this job's.
 - **PR 3, the card (v2.9692, 2026-12-10).** The sentence and the lead with **Call** on How the stage is going (`GcStageHealth`), the chip (`stageHealth`), and *A likely finish* among the Schedule window's measures with the facts one a line. `likelyFinishFor` in `likelyFinishReads.ts` is the one door both screens use. The fragment `docs/recent-features/v2.9692.md` has the reads.
+- **PR 4, the guide (v2.9693, 2026-12-10).** The guide `read-a-likely-finish-on-a-gc-job`, and the site's line below as words to paste.
 - **Where the daily log's line falls.** In PR 1's weather fact. The kernel reads the log where a job has one, and the schedule's own weather moves where it has none. Nothing in the train waits on #495, and nothing in it opens Building's door.
 
 ## The builder's calls, answered 2026-12-10
@@ -41,6 +42,18 @@ Seven calls came up reading the code. The person took every pick: *Yes to all pi
 5. **One range for everyone, before #495.** A dev alone reads the daily log today. Until #495 opens it, the card reads weather from the schedule's own weather moves for everyone, the dev too.
 6. **Call.** The lead's **Call** is the call list's own. Our own crew is named with no **Call**.
 7. **The site's line.** The site's source is not in this repo. PR 4 ships the guide, and the line goes here as words to paste.
+
+## The site's line
+
+The site's source is not in this repo, so the line is here as words to paste (the builder's call 7). The site's word stays only if its line names a range read from the record. This one does:
+
+> **Predictive delay analysis.** Every job gets a likely finish: a range read from each trade's record of weeks done as planned, late deliveries and days lost to weather, set against the contract's day.
+
+A shorter one, for a list of features:
+
+> A likely finish for every job, read from each trade's record and set against the contract's day.
+
+Neither line promises a model or a probability. The app does arithmetic over its own record, and the lines say that.
 
 ## The ask
 
