@@ -125,6 +125,7 @@
     "../supabase/functions/_shared/gcKernels/lib/gc/drawRows.ts",
     "../supabase/functions/_shared/gcKernels/lib/gc/exclusions.ts",
     "../supabase/functions/_shared/gcKernels/lib/gc/followUp.ts",
+    "../supabase/functions/_shared/gcKernels/lib/gc/holdCrewWords.ts",
     "../supabase/functions/_shared/gcKernels/lib/gc/lateFinish.ts",
     "../supabase/functions/_shared/gcKernels/lib/gc/lineReach.ts",
     "../supabase/functions/_shared/gcKernels/lib/gc/lookups.ts",
