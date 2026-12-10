@@ -114,9 +114,9 @@ SELECT jcr.same('the fences reached it: training mode, the twins, the archived s
   'archived_fence, digital_twin_write_fence_delete, digital_twin_write_fence_insert, digital_twin_write_fence_update, job_papers_fence, read_only_users_cannot_delete, read_only_users_cannot_insert, read_only_users_cannot_update');
 SELECT jcr.same('and the statement block of training mode',
   (SELECT count(*)::text FROM pg_trigger WHERE tgrelid = 'public.job_change_receipts'::regclass AND tgname = 'read_only_block_stmt'), '1');
-SELECT jcr.same('a deleted job or account takes its receipts with it',
+SELECT jcr.same('a deleted job, project or account takes its receipts with it',
   (SELECT string_agg(confrelid::regclass::text || ' ' || confdeltype::text, ', ' ORDER BY confrelid::regclass::text) FROM pg_constraint WHERE conrelid = 'public.job_change_receipts'::regclass AND contype = 'f'),
-  'jobs_ledger c, users c');
+  'jobs_ledger c, projects c, users c');
 
 -- 1 · The sender keeps the rows with the service key: Hector was sent to, Otis held for his hours, and no device of
 --     Tia's took it. A second run of the same change adds nothing.
@@ -233,6 +233,27 @@ SELECT jcr.same('and he cannot press what he cannot read', jcr.changed($q$UPDATE
 SELECT jcr.same('Otis starts the site rules', (public.job_paper_start((SELECT (m->'papers'->0->>'id')::uuid FROM (SELECT public.job_papers_mine(jcr.id('41')) AS m) x)) IS NOT NULL)::text, 'true');
 SELECT jcr.same('a started paper opens nothing', jcr.reads(jcr.id('41')), '0|');
 RESET ROLE;
+
+-- 6a · A change on a GC project names the project and no job (20261210012000). No paper is owed to a project, so
+--      Otis reads that row and presses it while the job is still shut to him. A row names a job or a project.
+SELECT jcr.signed_out();
+INSERT INTO public.customers (id, master_user_id, name) VALUES (jcr.id('70'), jcr.id('02'), 'Jcr Project Customer');
+INSERT INTO public.projects (id, name, customer_id) VALUES (jcr.id('71'), 'Birch Row Annex', jcr.id('70'));
+SET LOCAL ROLE service_role;
+INSERT INTO public.job_change_receipts (project_id, change_kind, change_id, user_id, title, body, push) VALUES
+  (jcr.id('71'), 'change_order_signed', 'gc-co-1', jcr.id('05'), 'Birch Row Annex · the work changed', 'Add a roof drain. Accepted by the office.', 'sent');
+SELECT jcr.refused('a row that names no job and no project',
+  $q$INSERT INTO public.job_change_receipts (change_kind, change_id, user_id, title, push) VALUES ('day_moved', 'x', '00000000-0000-0000-0000-000000494004', 'T', 'sent')$q$, 'job_change_receipts_job_or_project');
+RESET ROLE;
+SELECT jcr.as_user(jcr.id('05'));
+SET LOCAL ROLE authenticated;
+SELECT jcr.same('the job is still shut to Otis, and he reads his row on the project',
+  public.job_shut_to_me(jcr.id('41'))::text || '|' || (SELECT count(*)::text FROM public.job_change_receipts WHERE project_id = jcr.id('71')), 'true|1');
+SELECT jcr.same('and he presses I saw it on it', jcr.changed($q$UPDATE public.job_change_receipts SET seen_at = now() WHERE user_id = auth.uid() AND job_id IS NULL$q$), '1');
+RESET ROLE;
+-- The project's row is taken away again, so the steps below read the job's rows alone, as they always have.
+SELECT jcr.signed_out();
+DELETE FROM public.job_change_receipts WHERE project_id = jcr.id('71');
 UPDATE public.person_contract_documents SET status = 'signed', signed_at = public.app_today() WHERE person_id = jcr.id('25') AND job_id = jcr.id('41');
 SELECT jcr.as_user(jcr.id('05'));
 SET LOCAL ROLE authenticated;

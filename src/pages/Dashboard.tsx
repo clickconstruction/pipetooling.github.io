@@ -145,6 +145,7 @@ const DashboardMyTeamSection = lazy(() => import('../components/DashboardMyTeamS
 /** Supervision, PR 3 (v2.3613): the job-days the viewer supervised — reports owed, the crew's hours read-only. Self-gates. */
 const DashboardSupervisorSection = lazy(() => import('../components/dashboard/DashboardSupervisorSection'))
 const DashboardTrialVerdictSection = lazy(() => import('../components/dashboard/DashboardTrialVerdictSection'))
+const DashboardProjectChanges = lazy(() => import('../components/dashboard/DashboardProjectChanges'))
 import type { Database } from '../types/database'
 import type { ClockSessionRow, DashboardStripSession } from '../types/clockSessions'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
@@ -1278,6 +1279,8 @@ export default function Dashboard() {
         ) : null}
         {/* Try-out loop: a trial helper this person led today — on top until answered; self-gated. */}
         <Suspense fallback={null}>
+          {/* A change on a GC project, held for the project's own people until I saw it (punch list #494); self-gated. */}
+          <DashboardProjectChanges userId={authUser?.id} />
           <DashboardTrialVerdictSection authUserId={authUser?.id} role={role} />
         </Suspense>
         {/* The customer's words, the day they land (v2.6584, punch list #255): a four or five star answer on a job this person clocked onto. */}
@@ -1452,6 +1455,7 @@ export default function Dashboard() {
           onRateCrew={teamFeedbackHomeEnabled ? () => setTeamFeedbackWizardOpen(true) : undefined}
           top={
             <Suspense fallback={null}>
+              <DashboardProjectChanges userId={authUser.id} />
               <DashboardTrialVerdictSection authUserId={authUser.id} role={role} />
             </Suspense>
           }
@@ -1642,6 +1646,7 @@ export default function Dashboard() {
       )}
       {/* Try-out loop: a trial helper this person led today — on top until answered; self-gated. */}
       <Suspense fallback={null}>
+        <DashboardProjectChanges userId={authUser?.id} />
         <DashboardTrialVerdictSection authUserId={authUser?.id} role={role} />
       </Suspense>
       <DashboardPinnedQuickRow
