@@ -10340,6 +10340,110 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_arrivals: {
+        Row: {
+          accuracy_m: number | null
+          answer: string
+          arrived_at: string
+          arrived_on: string
+          by_name: string
+          by_user: string | null
+          created_at: string
+          id: string
+          job_id: string
+          lat: number | null
+          line_ids: string[]
+          lng: number | null
+          missing: string | null
+          project_id: string | null
+          source: string
+          ticket_id: string | null
+          wait_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accuracy_m?: number | null
+          answer: string
+          arrived_at?: string
+          arrived_on?: string
+          by_name?: string
+          by_user?: string | null
+          created_at?: string
+          id?: string
+          job_id: string
+          lat?: number | null
+          line_ids?: string[]
+          lng?: number | null
+          missing?: string | null
+          project_id?: string | null
+          source: string
+          ticket_id?: string | null
+          wait_id?: string | null
+        }
+        Update: {
+          accuracy_m?: number | null
+          answer?: string
+          arrived_at?: string
+          arrived_on?: string
+          by_name?: string
+          by_user?: string | null
+          created_at?: string
+          id?: string
+          job_id?: string
+          lat?: number | null
+          line_ids?: string[]
+          lng?: number | null
+          missing?: string | null
+          project_id?: string | null
+          source?: string
+          ticket_id?: string | null
+          wait_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_arrivals_by_user_fkey"
+            columns: ["by_user"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_arrivals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "bid_job_doors"
+            referencedColumns: ["job_id"]
+          },
+          {
+            foreignKeyName: "delivery_arrivals_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_arrivals_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_arrivals_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "counter_tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "delivery_arrivals_wait_id_fkey"
+            columns: ["wait_id"]
+            isOneToOne: false
+            referencedRelation: "gc_schedule_waits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dev_ignored_checklist_items: {
         Row: {
           checklist_item_id: string
@@ -51233,6 +51337,27 @@ export type Database = {
         Returns: Json
       }
       delete_test_portal_link: { Args: { p_link_id: string }; Returns: Json }
+      delivery_arrival_set_ticket: {
+        Args: { p_arrival_id: string; p_ticket_id: string }
+        Returns: string
+      }
+      delivery_arrive: {
+        Args: {
+          p_accuracy_m?: number
+          p_answer: string
+          p_job_id: string
+          p_lat?: number
+          p_line_ids: string[]
+          p_lng?: number
+          p_missing?: string
+          p_source: string
+          p_wait_id: string
+        }
+        Returns: string
+      }
+      delivery_can_touch_job: { Args: { p_job_id: string }; Returns: boolean }
+      delivery_loads_for_job: { Args: { p_job_id: string }; Returns: Json }
+      delivery_order_bid_of_job: { Args: { p_job_id: string }; Returns: string }
       dev_bid_write: {
         Args: { p: Json; p_dry_run?: boolean; p_link?: Json }
         Returns: Json
