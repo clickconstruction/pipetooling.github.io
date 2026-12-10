@@ -2,7 +2,7 @@
 title: add a part and its prices fast
 category: Office
 roles: dev, master_technician, assistant, estimator
-keywords: add part, new part, duplicate, already in the book, model number, same part twice, use that part, part type, supply house, prices, takeoffs, materials, parts book, keyboard, tab, save and add another, sold in, sticks, coil, box, minimum order, 20 ft
+keywords: add part, new part, duplicate, already in the book, model number, same part twice, use that part, part type, supply house, prices, takeoffs, materials, parts book, keyboard, tab, save and add another, sold in, sticks, coil, box, minimum order, 20 ft, low mark, running low, low on site, reorder
 order: 82
 ---
 The **Add Part** form is the same everywhere it appears. It is built for the keyboard, so you can add a run of parts without touching the mouse.
@@ -56,6 +56,20 @@ Pipe is sold in sticks, not by the foot. Some fittings only come in batches. **S
 :::example Six entries cover the catalog
 Copper pipe · 20 ft sticks. PVC DWV · 20 ft sticks. PEX · 100 ft coils. Black iron · 21 ft sticks. Fittings and fixtures stay by the each.
 :::
+
+## Low on site at: the office's own mark
+
+The app works out what is running low on a site by itself. It reads how fast the site used each part in the last two weeks. Nobody has to set a mark.
+
+Some parts the pace gets wrong. One is used in a burst. Another must never run out. On such a part, type a count in **Low on site at**.
+
+- A part with a mark is low on every site with that count or fewer on hand. The pace does not matter.
+- Blank means no mark. The part is then low by its pace alone.
+- A mark is a whole number, 1 or more. The line under the field says what your mark will do.
+- The mark belongs to the part, so it is the same on every site.
+- A helper and a subcontractor do not read the parts book. They do not read a mark.
+
+The Running low lists do not read the mark yet. Set a mark now and the lists will use it once they do. [See what is on every job site](/help/see-what-is-on-every-job-site-and-what-walked-away) covers those lists.
 
 ## Notes
 

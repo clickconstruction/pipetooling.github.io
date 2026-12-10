@@ -1147,6 +1147,7 @@ uuid3           | Supply House C    | 0
   - `link` (text, nullable) - Product/vendor URL
   - `notes` (text, nullable) - Can include SKU numbers
   - `service_type_id` (uuid, FK → `service_types.id`, required) - Trade category
+  - `low_mark` (integer, nullable, 1 to 100,000) - The office's own low mark (punch list #503): on a site the part is low at or under it, whatever the pace of use; null is no mark
   - `created_at`, `updated_at` (timestamptz)
 - **RLS**: Only devs and master_technicians can CRUD
 - **Filtering**: UI filters parts by selected service type
