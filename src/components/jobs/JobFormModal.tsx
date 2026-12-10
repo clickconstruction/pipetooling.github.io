@@ -121,7 +121,7 @@ import { useJobMigrate } from './useJobMigrate'
 import { JobFormInvoiceList } from './JobFormInvoiceList'
 import { JobFormMoneyCard } from './JobFormMoneyCard'
 import { JobFormMakeABill } from './JobFormMakeABill'
-import { billTabFigures, billTabLines, pickedLineIdsToSeed, wholeRestAction } from '../../lib/jobs/billTabMoney'
+import { billTabFigures, billTabLines, pickedLineIdsAdded, pickedLineIdsToSeed, wholeRestAction } from '../../lib/jobs/billTabMoney'
 import { useJobStagePlanInputs } from '../../hooks/useJobStagePlanInputs'
 import { drawLabelsByInvoiceId, stagePlanFromForm } from '../../lib/jobs/stagePlanForm'
 import { fixtureRowsFromDb } from '../../lib/jobs/jobFormFixtureHydrate'
@@ -818,14 +818,16 @@ export default function JobFormModal({
   }, [tripLinePick, billTabLineRows, landOnBillPicked])
   // A change order's bill presses on this tab's own card (punch list #511). The person is already here, so nothing
   // opens: Bill it ticks the change order's lines that are on no bill and lands on Bill the N picked, as a pick from
-  // outside does. The bill's door goes to that bill in the list below and lights its row for a moment.
+  // outside does. Here the press adds to the ticks already there (v2.9663), so two change orders go on one bill in
+  // two presses and a line ticked by hand stays ticked. A pick from outside the window still replaces them.
+  // The bill's door goes to that bill in the list below and lights its row for a moment.
   const reloadJobChangeOrders = jobChangeOrdersRead.reload
   const billChangeOrder = useCallback(
     (act: JobChangeOrderBillAct) => {
       if (act.kind === 'bill_it') {
-        const ids = pickedLineIdsToSeed(act.lineIds, billTabLineRows)
-        if (ids.length > 0) {
-          setSelectedSegmentIds(new Set(ids))
+        // Its own lines that can be ticked, already ticked or not: a second press on the row changes nothing.
+        if (pickedLineIdsToSeed(act.lineIds, billTabLineRows).length > 0) {
+          setSelectedSegmentIds((prev) => new Set(pickedLineIdsAdded(prev, act.lineIds, billTabLineRows)))
           landOnBillPicked()
           return
         }
