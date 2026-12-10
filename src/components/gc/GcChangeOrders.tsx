@@ -4,13 +4,13 @@ import {
   CHANGE_ORDER_REASON_WORDS,
   changeOrderPct,
   changeOrderPrice,
-  changeOrderScheduleSentence,
   changeOrderScheduleWords,
   changeOrderWho,
   contractDaysAdded,
   daysWords,
   projectChangeOrders,
 } from '../../lib/gc/ownerBilling'
+import { changeOrderScheduleSentence } from '../../lib/gc/changeOrderSentence'
 import {
   LET_IT_START_WORDS,
   REMIND_CUSTOMER_PRESS,

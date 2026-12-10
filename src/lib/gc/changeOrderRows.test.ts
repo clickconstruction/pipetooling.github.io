@@ -1,7 +1,8 @@
 /** A change order's row read back as the kernels read it (./changeOrderRows.ts). */
 import { describe, expect, it } from 'vitest'
 import { changeOrderFromRow, changeOrdersFromRows, withChangeRequests, type ChangeOrderRow, type ChangeRequestRow } from './changeOrderRows'
-import { changeOrderScheduleSentence, changeOrderScheduleWords, contractDaysAdded, signedChangeOrders } from './ownerBilling'
+import { changeOrderScheduleWords, contractDaysAdded, signedChangeOrders } from './ownerBilling'
+import { changeOrderScheduleSentence } from './changeOrderSentence'
 import { openChangeRequests } from './portal'
 import { initialGcState } from './schedule/testState'
 import { changeRequestFromRow } from './tradePortalState'

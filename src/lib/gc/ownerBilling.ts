@@ -375,18 +375,6 @@ export function changeOrderScheduleWords(co: ChangeOrder): string {
   return co.schedule === 'none' ? 'no days added' : `schedule: ${co.schedule}`
 }
 
-/**
- * The same fact as a whole sentence, for the words the office sends from its own email (finding 1094). The row's
- * phrase was written after *It*, which read "It no days added." on a change order that adds no days and
- * "It schedule: …" on one whose schedule is in its own words.
- */
-export function changeOrderScheduleSentence(co: ChangeOrder): string {
-  const days = changeOrderDays(co)
-  if (days > 0) return `It adds ${daysWords(days)} to the job.`
-  const own = co.schedule.trim().replace(/[.\s]+$/, '')
-  return co.schedule === 'none' || !own ? 'It adds no days to the job.' : `On the schedule: ${own}.`
-}
-
 /** The price a change order starts at: what it costs us plus the job's fee, in whole dollars. */
 export function changeOrderPrice(project: GcProject, cost: number): number {
   return Math.round(cost * (1 + project.feePct / 100))
