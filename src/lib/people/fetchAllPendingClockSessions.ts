@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { CLOCK_SESSION_LIST_SELECT } from '../clockSessionSelect'
+import { CLOCK_SESSION_HOURS_SELECT } from '../clockSessionSelect'
 import type { ClockSessionRow } from '../../types/clockSessions'
 
 /** Hard cap on one queue load — a stall of a few hundred rows is the realistic worst case (Aug 2026: 152). */
@@ -16,7 +16,7 @@ export async function fetchAllPendingClockSessions(opts: { userId?: string | nul
     async () => {
       let q = supabase
         .from('clock_sessions')
-        .select(CLOCK_SESSION_LIST_SELECT)
+        .select(CLOCK_SESSION_HOURS_SELECT)
         .not('clocked_out_at', 'is', null)
         .is('approved_at', null)
         .is('rejected_at', null)

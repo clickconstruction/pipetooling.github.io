@@ -42,7 +42,12 @@ vi.mock('../../lib/approveClockSessions', async (orig) => {
   return { ...actual, approveClockSessions: (ids: string[]) => approveMock(ids) }
 })
 
+// Where each clock in was pressed (punch list #504): the reads are the hook's seam, stood in for here.
+const pressIo = vi.hoisted(() => ({ readSetup: vi.fn(), readJobPoints: vi.fn(), readPhones: vi.fn() }))
+vi.mock('../../lib/clock/pressPlaceLineIo', () => ({ supabasePressLineIo: pressIo }))
+
 import { PeopleHoursApprovalsQueueModal } from './PeopleHoursApprovalsQueueModal'
+import { normalizeAddressForGeocodeKey } from '../../lib/map/normalizeAddressForGeocode'
 
 function session(id: string, inIso: string, outIso: string, notes: string): ClockSessionRow {
   return {
@@ -229,5 +234,48 @@ describe('PeopleHoursApprovalsQueueModal — on the schedule (v2.5223)', () => {
     await mount()
     expect(screen.queryByTestId('approve-on-schedule')).toBeNull()
     expect(screen.queryByText(/on the dispatch schedule/)).toBeNull()
+  })
+})
+
+describe('PeopleHoursApprovalsQueueModal — where a clock in was pressed (punch list #504)', () => {
+  const ADDRESS = '100 ZZ Test Way, Testville, TX 78000'
+
+  beforeEach(() => {
+    waitingBox.current = []
+    blocksBox.current = []
+    stampsBox.current = new Map()
+    pressIo.readSetup.mockReset()
+    pressIo.readSetup.mockResolvedValue({ offLotMiles: 0.25, officeJobId: null, officePoint: null })
+    pressIo.readJobPoints.mockResolvedValue(new Map([[normalizeAddressForGeocodeKey(ADDRESS), { lat: 29.88, lng: -97.94 }]]))
+    pressIo.readPhones.mockResolvedValue(new Map([['michael', '555-555-0142']]))
+    const job = { hcp_number: '1184', click_number: null, job_name: 'ZZ Test Lofts', job_address: ADDRESS }
+    rowsBox.current = [
+      // Pressed about 4 miles north of the job, with the phone's own place and its error kept, and answered.
+      { ...session('away', '2026-09-28T13:00:00Z', '2026-09-28T17:00:00Z', 'Rough in'), jobs_ledger: job, clock_in_lat: 29.938, clock_in_lng: -97.94, clock_in_location_source: 'gps', clock_in_accuracy_m: 20, clock_in_away_answer: 'shop' } as ClockSessionRow,
+      // Pressed on the lot.
+      { ...session('on-lot', '2026-09-29T13:00:00Z', '2026-09-29T17:00:00Z', 'Trim'), jobs_ledger: job, clock_in_lat: 29.8801, clock_in_lng: -97.94, clock_in_location_source: 'gps', clock_in_accuracy_m: 20 } as ClockSessionRow,
+      // No place: no word.
+      session('no-place', '2026-09-30T13:00:00Z', '2026-09-30T17:00:00Z', 'Call'),
+    ]
+  })
+
+  it('a row clocked in away from the job carries the amber line with Call, a row on the lot the green word, and a row with no place nothing', async () => {
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    const away = await screen.findByTestId('press-place-away')
+    expect(away.textContent).toContain('clocked in 4 mi from the job · said: at the shop')
+    expect(screen.getAllByTestId('press-place-away')).toHaveLength(1)
+    expect(screen.getAllByTestId('press-place-on-lot')).toHaveLength(1)
+    await waitFor(() => expect(screen.getByLabelText('Call Michael A — copies the number')).toBeTruthy())
+  })
+
+  it('draws no line on the viewer’s own rows', async () => {
+    rowsBox.current = rowsBox.current.map((r) => ({ ...r, user_id: 'viewer' }))
+    await mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    await settle()
+    expect(screen.queryByTestId('press-place-away')).toBeNull()
+    expect(screen.queryByTestId('press-place-on-lot')).toBeNull()
+    expect(pressIo.readSetup).not.toHaveBeenCalled()
   })
 })

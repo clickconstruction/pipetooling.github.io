@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { supabase } from '../../lib/supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { CLOCK_SESSION_LIST_SELECT } from '../../lib/clockSessionSelect'
+import { CLOCK_SESSION_HOURS_SELECT, CLOCK_SESSION_LIST_SELECT } from '../../lib/clockSessionSelect'
+import { usePressLines } from '../../hooks/usePressLines'
+import { pressLineAwayShort } from '../../lib/clock/pressPlaceLine'
+import { PRESS_ON_LOT_WORDS } from '../../lib/clock/pressPlace'
 import { fetchAllPendingClockSessions } from '../../lib/people/fetchAllPendingClockSessions'
 import { shortJobOrBidLabelFromEmbeds, type ClockSessionRow } from '../../types/clockSessions'
 import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
@@ -62,7 +65,7 @@ export function PeopleHoursPhoneView({
   const load = useCallback(async () => {
     try {
       const [openRows, todayRows, pendingRows] = await Promise.all([
-        withSupabaseRetry(async () => supabase.from('clock_sessions').select(CLOCK_SESSION_LIST_SELECT).is('clocked_out_at', null).is('revoked_at', null).is('rejected_at', null).order('clocked_in_at', { ascending: true }).limit(500), 'hours phone: who is in'),
+        withSupabaseRetry(async () => supabase.from('clock_sessions').select(CLOCK_SESSION_HOURS_SELECT).is('clocked_out_at', null).is('revoked_at', null).is('rejected_at', null).order('clocked_in_at', { ascending: true }).limit(500), 'hours phone: who is in'),
         withSupabaseRetry(async () => supabase.from('clock_sessions').select(CLOCK_SESSION_LIST_SELECT).eq('work_date', todayYmd).not('clocked_out_at', 'is', null).is('revoked_at', null).is('rejected_at', null).limit(1000), 'hours phone: left today'),
         fetchAllPendingClockSessions(),
       ])
@@ -94,6 +97,17 @@ export function PeopleHoursPhoneView({
     [prefixMap],
   )
   const inRows = useMemo(() => whosInRows((open ?? []).map(toPhone), Date.now()), [open, toPhone])
+  // Where each open clock in was pressed against its job (punch list #504). The row is a press, so it carries the
+  // word alone: *on the lot*, or how far away. The whole line with Call is on People, Hours, Clock sessions.
+  const openRows = useMemo(() => open ?? [], [open])
+  const pressLineOf = usePressLines(openRows, viewerUserId, view === 'in')
+  const pressWord = (sessionId: string) => {
+    const line = pressLineOf(sessionId)?.line
+    if (!line) return null
+    if (line.tone === 'on_lot') return <span data-testid="hours-phone-on-lot" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-green-700)' }}>{PRESS_ON_LOT_WORDS}</span>
+    const away = pressLineAwayShort(line)
+    return away ? <span data-testid="hours-phone-away" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-amber-800)' }}>{away}</span> : null
+  }
   const leftRows = useMemo(() => leftTodayRows(today.map(toPhone), new Set(inRows.map((r) => r.userId))), [today, toPhone, inRows])
   const waiting = useMemo(() => approvalsPhonePeople((pending ?? []).map(toPhone)), [pending, toPhone])
   const waitingSessions = waiting.reduce((n, p) => n + p.sessions, 0)
@@ -133,6 +147,7 @@ export function PeopleHoursPhoneView({
                       <span style={sub}>
                         in {timeOf(r.sinceIso)} · {r.label ?? <span style={{ color: 'var(--text-amber-800)', fontWeight: 600 }}>no job</span>}
                       </span>
+                      {pressWord(r.sessionId)}
                     </span>
                     <span style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{r.elapsed}</span>
                   </button>

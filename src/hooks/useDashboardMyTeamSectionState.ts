@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dayBookWeekOf } from '../lib/people/dayBook'
 import { useIntervalNowMs } from './useIntervalNowMs'
-import { CLOCK_SESSION_HOURS_SELECT, CLOCK_SESSION_LIST_SELECT, CLOCK_SESSION_TODAY_STRIP_SELECT } from '../lib/clockSessionSelect'
+import { CLOCK_SESSION_HOURS_SELECT, CLOCK_SESSION_TODAY_STRIP_SELECT } from '../lib/clockSessionSelect'
 import { getPersonKeysForUser } from '../lib/cascadePersonName'
 import { supabase } from '../lib/supabase'
 import { formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
@@ -882,7 +882,7 @@ export function useDashboardMyTeamSectionState(
         async () =>
           supabase
             .from('clock_sessions')
-            .select(CLOCK_SESSION_LIST_SELECT)
+            .select(CLOCK_SESSION_HOURS_SELECT)
             .in('user_id', fullDetailIds)
             .gte('work_date', dateStart)
             .lte('work_date', dateEnd)
