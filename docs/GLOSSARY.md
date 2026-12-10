@@ -4702,6 +4702,10 @@ A quiet stretch goes to the bid opened next, a bid's own gaps are its own, and t
 The session's sentence then says how much of the rest is likely time, and that a quiet stretch goes to the bid opened next.
 A bid that was sent stops earning quiet time at its send (`bidDayStops`, from `bids.bid_date_sent` and the time its send row was written), and quiet time nobody takes is on no bid.
 The spread is a look alone: pay, approval and `list_bid_hours` do not read it, and the cost split keeps its own rule, *the bid in hand keeps the clock*.
+Since v2.9632 the person may say where a quiet stretch went, on their own day in My Time for seven days: **Where the quiet time went** lists each quiet stretch of five minutes or more (`SessionQuietLines`), and **Change** gives one to another kept bid of the day or marks it **Not on a bid**.
+**Said** is that third kind of time, beside seen and likely: a label says *seen 25 min · said 50 min · likely 2 h*, the bar draws it as a band at full strength, striped on no bid, and the sentence says how much was placed by hand.
+What was said is laid over quiet time only, so seen stays seen, and it outranks the stop at a bid's send (`bidDaySaid.ts`, saved through `save_my_bid_day_stretch`).
+People → Hours draws the result and offers no press.
 Since v2.9165 the Dashboard's My Time section has **Your bids today** for the person, on the current week: the clock-out list with its strip, and **Keep my list · N bids**, which saves through `save_my_bid_day` (`dashboard/MyTimeBidDay.tsx`).
 It is closed until pressed and reads the day when it opens, it shows for the roles that work on bids (`worksOnBids`), and only on the person's own section.
 A salaried estimator, who has no clock out, keeps the day's list there.

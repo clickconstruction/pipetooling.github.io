@@ -39,6 +39,8 @@ vi.mock('../../lib/clock/bidDayLabelsIo', () => ({
   ],
 }))
 vi.mock('../../lib/bids/bidJobsOpenedIo', () => ({ loadJobsOpenedFromBids: async () => [] }))
+const fetchSaid = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []))
+vi.mock('../../lib/clock/bidDaySaidIo', () => ({ fetchSaidStretches: fetchSaid, saveSaidStretch: async () => undefined }))
 vi.mock('../../lib/overheadOfficeJobSettings', () => ({ fetchOverheadOfficeJobLedgerIdFromAppSettings: async () => 'job-office' }))
 
 function row(id: string, name: string, notes: string, extra: Partial<ClockSessionRow> = {}): ClockSessionRow {
@@ -113,6 +115,8 @@ function props(search: string): PeopleHoursSessionsProps {
 afterEach(() => {
   cleanup()
   fetchKept.mockReset()
+  fetchSaid.mockReset()
+  fetchSaid.mockResolvedValue([])
 })
 
 describe('PeopleHoursSessions, the bids of a day as labels', () => {
@@ -145,7 +149,7 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     const { container } = renderWithProviders(<PeopleHoursSessions {...props('')} />)
     fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
     await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
-    expect(container.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block])').length).toBe(2)
+    expect(container.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block]):not([data-said-block])').length).toBe(2)
     expect(container.querySelector('[data-session-bid-labels]')?.textContent).toContain('Seen in Bids for')
   })
 
@@ -163,9 +167,35 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 5 min · likely 35 min')
     expect(chips.find((c) => c.includes('ZZ Test Warehouse'))).toContain('seen 5 min · likely 1 h 25 m')
     // Two blocks the app saw, and three lighter ones around them.
-    expect(labels.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block])').length).toBe(2)
+    expect(labels.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block]):not([data-said-block])').length).toBe(2)
     expect(labels.querySelectorAll('[data-likely-block]').length).toBe(3)
     expect(labels.querySelector('[data-bid-day-bar] [role="img"]')?.getAttribute('aria-label')).toContain('A lighter block is likely time.')
+  })
+
+  it('draws what the person said of a quiet stretch, and offers no press to change it here (punch list #475, pick 3)', async () => {
+    const secs = (hm: string) => Date.parse(`${DAY}T${hm}:00Z`) / 1000
+    fetchKept.mockResolvedValue([keptRow('b1', 4, [[secs('14:30'), 300]]), keptRow('b2', 0, [[secs('15:30'), 300]])])
+    // The person said the 55 minutes after the first bid stayed on it, and the last 25 were on no bid.
+    fetchSaid.mockResolvedValue([
+      { user_id: 'u-Dana Sample', work_date: DAY, from_at: `${DAY}T14:35:00Z`, to_at: `${DAY}T15:30:00Z`, bid_id: 'b1' },
+      { user_id: 'u-Dana Sample', work_date: DAY, from_at: `${DAY}T15:35:00Z`, to_at: `${DAY}T16:00:00Z`, bid_id: null },
+    ])
+    const { container } = renderWithProviders(<PeopleHoursSessions {...props('')} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
+    await waitFor(() => expect(container.querySelector('[data-said-block]')).toBeTruthy())
+    expect(fetchSaid.mock.calls[0]).toEqual([['u-Ben Other', 'u-Dana Sample'], DAY, DAY])
+    const labels = container.querySelector('[data-session-bid-labels]')!
+    expect(labels.textContent).toContain(
+      'Seen in Bids for 10 minutes of 2h. The other 1 hour 25 minutes is likely time. A quiet stretch goes to the bid opened next. 55 minutes of it was placed by hand. 25 minutes was marked as not on a bid.',
+    )
+    const chips = [...labels.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
+    expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 5 min · said 55 min · likely 1 h 30 m')
+    expect(chips.find((c) => c.includes('ZZ Test Warehouse'))).toContain('seen 5 min · likely 5 min')
+    expect(labels.querySelectorAll('[data-said-block="bid"]').length).toBe(1)
+    expect(labels.querySelectorAll('[data-said-block="none"]').length).toBe(1)
+    expect(labels.querySelector('[data-bid-day-bar] [role="img"]')?.getAttribute('aria-label')).toContain('A thin strong band is time placed by hand.')
+    // The office reads the result. The press is the person's, in My Time.
+    expect(container.querySelector('[data-quiet-lines]')).toBeNull()
   })
 
   it('the search finds a session by a bid on its labels', async () => {

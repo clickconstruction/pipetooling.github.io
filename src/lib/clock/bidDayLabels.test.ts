@@ -12,6 +12,7 @@ import {
   buildSessionBidLabels,
   sessionLengthWords,
   type BidDayKeptRow,
+  type BidDaySaidStretch,
   type BidDaySessionSpan,
 } from './bidDayLabels'
 
@@ -413,5 +414,116 @@ describe('buildSessionBidLabels, the whole session spread over its bids (punch l
     expect(added?.kind).toBe('added')
     expect(added?.times).toBe('')
     expect(added?.likelySeconds).toBe(0)
+  })
+})
+
+describe('buildSessionBidLabels, what the person said of a quiet stretch (punch list #475, pick 3)', () => {
+  // The same made-up 6 h 40 m. The app's guess: 08:30 to 09:40 on BP905, 10:05 to 11:30 on BP897, the rest on BP880.
+  const rows = [
+    row('b905', { changes: 3, tabs: ['pricing'], seen: stretches('09:40', 5) }),
+    row('b897', { changes: 1, tabs: ['counts'], seen: stretches('11:30', 10) }),
+    row('b880', { tabs: ['cover-letter'], seen: stretches('14:00', 9) }),
+  ]
+  const office: BidDaySessionSpan[] = [{ id: 's1', inMs: at('08:30'), outMs: at('15:10'), spreads: true }]
+  const say = (bidId: string | null, from: string, to: string): BidDaySaidStretch => ({ bidId, fromMs: at(from), toMs: at(to) })
+  const saidDay = (said: BidDaySaidStretch[], kept: BidDayKeptRow[] = rows) => buildSessionBidLabels({ rows: kept, sessions: office, nowMs: at('18:00'), nameOf, said }).get('s1')
+  // The person stayed on BP905 until 11:30, and took an hour away from the bids at 12:20.
+  const corrected = () => saidDay([say('b905', '10:05', '11:30'), say(null, '12:20', '13:20')])
+
+  it('says three times on a label, and the likely times with the time on no bid add up to the session', () => {
+    const times = Object.fromEntries((corrected()?.labels ?? []).map((l) => [l.number, plainSentence(l.times)]))
+    expect(times).toEqual({
+      BP905: 'seen 25 min · said 1 h 25 m · likely 3 h',
+      BP897: 'seen 50 min · likely 50 min',
+      BP880: 'seen 45 min · likely 1 h 50 m',
+    })
+    expect(180 + 50 + 110 + 60).toBe(6 * 60 + 40)
+    expect(sentenceParts(corrected()?.labels.find((l) => l.number === 'BP905')?.times ?? '')).toEqual([
+      'seen ',
+      { kind: 'seen', text: '25 min' },
+      ' · said ',
+      { kind: 'said', text: '1 h 25 m' },
+      ' · likely ',
+      { kind: 'likely', text: '3 h' },
+    ])
+  })
+
+  it('says in the sentence how much was placed by hand and how much was marked as not on a bid', () => {
+    const s1 = corrected()
+    expect(plainSentence(s1?.sentence ?? '')).toBe(
+      '3 bids. 2 changed, 1 opened. Seen in Bids for 2 hours of 6h 40m. The other 3 hours 40 minutes is likely time. A quiet stretch goes to the bid opened next. 1 hour 25 minutes of it was placed by hand. 1 hour was marked as not on a bid.',
+    )
+    expect(Math.round((s1?.saidSeconds ?? 0) / 60)).toBe(85)
+    expect(Math.round((s1?.saidNoneSeconds ?? 0) / 60)).toBe(60)
+  })
+
+  it('lists each quiet stretch as a line, with who placed it', () => {
+    expect((corrected()?.quiet ?? []).map((q) => `${q.when} · ${q.length} · ${q.where} · ${q.by}`)).toEqual([
+      '8:30 AM to 9:40 AM · 1 h 10 m · BP905 · ZZ Test Medical Office · guess',
+      '10:05 AM to 11:30 AM · 1 h 25 m · BP905 · ZZ Test Medical Office · said',
+      '12:20 PM to 1:20 PM · 1 h · Not on a bid · said',
+      '1:20 PM to 2:00 PM · 40 min · BP880 · ZZ Test Warehouse · guess',
+      '2:45 PM to 3:10 PM · 25 min · BP880 · ZZ Test Warehouse · guess',
+    ])
+    const quiet = corrected()?.quiet ?? []
+    expect(quiet[1]?.bidId).toBe('b905')
+    expect(quiet[2]?.bidId).toBeNull()
+    expect(quiet[2]?.color).toBeNull()
+    expect([quiet[1]?.fromMs, quiet[1]?.toMs]).toEqual([at('10:05'), at('11:30')])
+  })
+
+  it('gives no line to a pause of under five minutes, or to a session that is not spread', () => {
+    // BP905 seen four minutes of every five: each pause is a minute long.
+    const paused = [row('b905', { changes: 1, seen: stretches('09:00', 6, 240) })]
+    const s1 = buildSessionBidLabels({ rows: paused, sessions: [{ id: 's1', inMs: at('09:00'), outMs: at('09:30'), spreads: true }], nowMs: at('18:00'), nameOf }).get('s1')
+    expect(s1?.quiet).toEqual([])
+    const plain = buildSessionBidLabels({ rows, sessions: [{ id: 's1', inMs: at('08:30'), outMs: at('15:10') }], nowMs: at('18:00'), nameOf, said: [say(null, '12:20', '13:20')] }).get('s1')
+    expect(plain?.quiet).toEqual([])
+    expect(plain?.bar?.said).toEqual([])
+  })
+
+  it('draws the said time as its own bands, and the bar still adds up', () => {
+    const s1 = corrected()
+    expect(s1?.bar?.said.map((b) => [b.bidId, b.title])).toEqual([
+      ['b905', 'BP905 · ZZ Test Medical Office · said'],
+      ['', 'Not on a bid · said'],
+    ])
+    expect(s1?.bar?.said[1]?.color).toBe('')
+    const width = (list: Array<{ widthPct: number }> | undefined) => (list ?? []).reduce((sum, b) => sum + b.widthPct, 0)
+    expect(width(s1?.bar?.blocks) + width(s1?.bar?.likely) + width(s1?.bar?.said)).toBeCloseTo(100, 6)
+    // The seen blocks are the ones a day with nothing said draws.
+    expect(s1?.bar?.blocks).toEqual(saidDay([])?.bar?.blocks)
+  })
+
+  it('says on a pressed label how much of its quiet time was placed by hand', () => {
+    const label = corrected()?.labels.find((l) => l.number === 'BP905')
+    expect(plainSentence(label?.detail ?? '')).toBe(
+      '3 changes on Pricing. In front for about 25 minutes. Likely 3 h in all. 2 h 35 m of that is quiet time. 1 h 25 m of the quiet time was placed by hand.',
+    )
+    expect(label?.saidSeconds).toBe(85 * 60)
+  })
+
+  it('gives a stretch to a bid added by hand, which the app never saw', () => {
+    const withAdded = [...rows, row('b866', { source: 'person', seen: null })]
+    const s1 = saidDay([say('b866', '12:20', '14:00')], withAdded)
+    const added = s1?.labels.find((l) => l.number === 'BP866')
+    expect(added?.kind).toBe('added')
+    expect(plainSentence(added?.times ?? '')).toBe('said 1 h 40 m · likely 1 h 40 m')
+    expect(plainSentence(s1?.labels.find((l) => l.number === 'BP880')?.times ?? '')).toBe('seen 45 min · likely 1 h 10 m')
+  })
+
+  it('reads nothing said for a bid that is off the day list: the stretch goes back to the guess', () => {
+    const s1 = saidDay([say('b999', '10:05', '11:30')])
+    expect(s1?.saidSeconds).toBe(0)
+    expect(s1?.quiet.every((q) => q.by === 'guess')).toBe(true)
+    expect(plainSentence(s1?.sentence ?? '')).toBe(plainSentence(saidDay([])?.sentence ?? ''))
+  })
+
+  it('reads a day with nothing said as it read before', () => {
+    const before = buildSessionBidLabels({ rows, sessions: office, nowMs: at('18:00'), nameOf }).get('s1')
+    const s1 = saidDay([])
+    expect(s1?.sentence).toBe(before?.sentence)
+    expect(s1?.labels.map((l) => l.times)).toEqual(before?.labels.map((l) => l.times))
+    expect(s1?.bar?.said).toEqual([])
   })
 })

@@ -119,7 +119,18 @@ The line says both. It reads like **The other 4 hours 40 minutes is likely time.
 
 A bid that was sent takes no quiet time after its send. That time goes to the next bid opened. With no bid opened after, the time is on no bid, and the line says how much.
 
-A session clocked onto a bid is not spread. Neither is a session on a job in the field. A bid added by hand takes no likely time.
+A session clocked onto a bid is not spread. Neither is a session on a job in the field. The app gives a bid added by hand no likely time.
+
+The person can say where a quiet stretch went. They do it on their own day in My Time, for seven days. See [say where a quiet stretch went](/help/see-the-time-i-have-added-up#say-where-a-quiet-stretch-went).
+
+:::example What you read after the person said so
+A label says three times, like {{chip:gray|seen 25 min · said 50 min · likely 2 h}}.
+*Said* is quiet time the person placed on that bid by hand.
+On the bar that time is a thin band at full strength. Time the person marked as not on a bid is striped.
+The line says how much was placed by hand, and how much was marked as not on a bid.
+:::
+
+You cannot change a stretch from People → Hours. Only the person says where their own quiet time went.
 
 The likely time is a guess. Pay, approval and the clocked hours do not change. A bid's cost does not read it.
 
