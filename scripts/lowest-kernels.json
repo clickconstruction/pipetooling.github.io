@@ -68,6 +68,7 @@
     "../supabase/functions/_shared/estimateDecline.ts",
     "../supabase/functions/_shared/estimateEmailBrandImage.ts",
     "../supabase/functions/_shared/estimateEmailLetterhead.ts",
+    "../supabase/functions/_shared/estimateEmailRefused.ts",
     "../supabase/functions/_shared/estimateLinkMisses.ts",
     "../supabase/functions/_shared/estimateLinkResend.ts",
     "../supabase/functions/_shared/estimateOptions.ts",
