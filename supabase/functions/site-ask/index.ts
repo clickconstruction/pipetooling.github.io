@@ -66,6 +66,9 @@ serve(async (req) => {
       console.log(JSON.stringify({ event: 'site_ask', outcome: 'burst' }))
       return json({ ok: false, code: 'limited', error: SITE_ASK_WORDS.limited }, 429)
     }
+    // A body that says it is far too long is refused unread; four bytes is the most one character weighs.
+    const declared = Number(req.headers.get('content-length') ?? '0')
+    if (declared > SITE_ASK_MAX_BODY * 4) return json({ ok: false, code: 'tooLong', error: SITE_ASK_FAILED }, 413)
     const raw = await req.text()
     if (raw.length > SITE_ASK_MAX_BODY) return json({ ok: false, code: 'tooLong', error: SITE_ASK_FAILED }, 413)
 
