@@ -65,6 +65,8 @@ type JobFormMoneyCardProps = {
   payerCarves?: Array<{ party: 'customer' | 'gc'; label: string; count: number; netDollars: number }> | null
   onCarveByPayer?: () => void
   carvingByPayer?: boolean
+  /** The change order a line came from (punch list #511), by line key: the line wears its number, *CO 2*. */
+  changeOrderTags?: ReadonlyMap<string, { label: string; title: string }> | null
 }
 
 const FOCUS_RING = { borderRadius: 8, background: 'var(--bg-blue-tint)', boxShadow: '0 0 0 2px #93c5fd' } as const
@@ -97,6 +99,7 @@ export function JobFormMoneyCard({
   payerCarves = null,
   onCarveByPayer,
   carvingByPayer = false,
+  changeOrderTags = null,
 }: JobFormMoneyCardProps) {
   const total = segments.reduce((s, seg) => s + seg.dollars, 0)
   const lineByKey = new Map(lines.map((l) => [l.key, l] as const))
@@ -257,6 +260,11 @@ export function JobFormMoneyCard({
                 <span className="what">
                   <b className="nm">{l.label}</b>
                   <span className={`words tone-${l.tone}`}>
+                    {changeOrderTags?.get(l.key) ? (
+                      <span className="coTag" data-testid={`money-line-co-${l.key}`} title={changeOrderTags.get(l.key)?.title}>
+                        {changeOrderTags.get(l.key)?.label}
+                      </span>
+                    ) : null}
                     {l.workWords ? `${l.workWords} · ` : ''}
                     {l.moneyWords}
                   </span>

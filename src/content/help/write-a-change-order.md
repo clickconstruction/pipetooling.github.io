@@ -177,6 +177,12 @@ Once the bill goes out the row reads *Billed* under **Done**. Its button still m
 
 An older change order says nothing about a bill here either. It keeps *On the job* and has no press.
 
+A line that came from a change order wears its number. On the Bill tab the line reads **CO 1** beside its money words. That tells you which lines **Bill it** ticked.
+
+Under the line's words in **Line Items** the same number is a door. Press **CO 1 ›** to open that change order. The job saves and closes first.
+
+The lines of an older change order wear no number.
+
 ### Who on the job has seen it
 
 When the customer signs, the app tells the people on the job. The row then says who was told and who has seen it.

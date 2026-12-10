@@ -7,12 +7,12 @@ summary: >
   window's Bill tab, the place a person bills from, still stops at *On the job*. And the job window
   still finds a job's change orders three ways, though every change order now names its job in one
   typed column. Two small PRs, built one after the other.
-size: M as a train of two (S · S)
+size: M as a train of three (S · S · S)
 ver: —
 mockup: not required — the card on the Bill tab draws PR 8's row as Bids and the Development page do, and the second PR changes no screen
 group: ready
-status: written 2026-12-09 from what card #491's train left · PR 1 (v2.9584) and PR 2 (v2.9588) built the same day, neither walked on the live site yet · the Development page's read built too (v2.9620), not walked yet
-next: The walk on a ZZ Test job, steps 1 to 6 of *How to verify*.
+status: written 2026-12-09 from what card #491's train left · PR 1 (v2.9584) and PR 2 (v2.9588) built the same day · the dev seat's read of the bills (v2.9619) and the Development page's read (v2.9620) built too · run 30's walk passed steps 1, 2, 3 and 6 and the bid's rows of step 5 on a ZZ Test job · PR 3 (v2.9653), a line wears its change order's number, built 2026-12-10 and not walked yet
+next: The walk's rest on a ZZ Test job. Step 4 was never seen, since no bill was made. Step 7 is new. A change order from the field's write-up was never in play in steps 5 and 6.
 blocker: Nothing.
 ---
 
@@ -39,6 +39,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 |---|---|---|
 | 1 | **Built, v2.9584.** **Billed and Bill it on the job window.** The Bill tab's card reads each change order's bill, a row on no bill reads *not billed yet* under *Needs you* with **Bill it**, and a billed one reads *Billed* with the door to its bill. What it decided is in `docs/recent-features/v2.9584.md` | a `dev-mcp` deploy, since the kernel is copied to the edge. The dev seat's answer did not change then, which the walk caught as finding 1080: the seat still said *Done* for a row the tab drew under *Needs you*. v2.9619 gives the seat the tab's read of the bills |
 | 2 | **Built, v2.9588.** **One read by the typed column.** The job window finds its change orders by `contract_job_id`, the kernel drops the wizard's marker, and the dev seat's copy follows. The Development page is left (*What is left*) | a `dev-mcp` deploy |
+| 3 | **Built, v2.9653.** **A line wears its change order's number.** Card #491's second pass asked it of the job window, and its train left it. On the Bill tab a line a change order put on the job reads **CO N** on the money card and carries the door **CO N ›** under its words. What it decided is in `docs/recent-features/v2.9653.md` | nothing |
 
 ### PR 1, Billed and Bill it on the job window
 
@@ -63,7 +64,7 @@ The owner's words on 2026-12-08, for card #491: *for 491, I want all of the PRs 
 
 ## What is left
 
-Nothing to build. The Development page's read moved to the typed column in v2.9620, a client PR that owed nothing on prod: `readSiteChangeOrders` in `fetchDevelopmentPage.ts` reads two ways, and `siteChangeOrders.ts` places a row by the job window's rule. PR 2 had left it because the typed column names a job for a row that only names its bid, and the site's kernel places a row by the job it names. Where each row lands, before and now, is the table in `docs/recent-features/v2.9620.md`. On prod that day no row landed differently.
+Nothing to build, and the walk's rest (the `next` line above). The Development page's read moved to the typed column in v2.9620, a client PR that owed nothing on prod: `readSiteChangeOrders` in `fetchDevelopmentPage.ts` reads two ways, and `siteChangeOrders.ts` places a row by the job window's rule. PR 2 had left it because the typed column names a job for a row that only names its bid, and the site's kernel places a row by the job it names. Where each row lands, before and now, is the table in `docs/recent-features/v2.9620.md`. On prod that day no row landed differently.
 
 ## How to verify
 
@@ -73,6 +74,9 @@ Nothing to build. The Development page's read moved to the typed column in v2.96
 4. Save a bill on a ZZ Test job. The row reads *Billed* under Done, and its button reaches the bill.
 5. For PR 2, open a ZZ Test job with change orders written three ways (on the bid, on the job, by the field's write-up). The card lists the same rows as before the PR. Then ask the dev seat `get_job` for that job: `change_orders` lists the same rows.
 6. For the Development page, open a site that holds a ZZ Test job with change orders written those three ways. The look *Change orders* lists the same rows as before v2.9620, each led by the same job.
+7. For PR 3, on the job of step 1, the line the change order put on the job reads **CO 1** beside its money words on the Bill tab's money card. Under its words in ① Line Items, **CO 1 ›** opens that change order and the job closes first. A line of the contract wears nothing.
+
+Run 30's walk (2026-12-09, job ZZ3001) passed steps 1, 2 and 3, step 5 for rows on the job's one bid, and step 6. Step 4 stopped at **Bill the N picked**, which writes a draft bill, so *on bill N, not sent yet*, *Billed* and the door to a bill are not seen on any screen yet.
 
 ## What this card does not cover
 

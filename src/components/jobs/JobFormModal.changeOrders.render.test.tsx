@@ -210,6 +210,21 @@ describe('Billed and Bill it on the job window (punch list #511)', () => {
     expect(screen.getByDisplayValue('Rough-in, 24 units')).toBeTruthy()
   })
 
+  it('a line that came from a change order wears its number, on the money card and under its words', async () => {
+    loadChangeOrderBilling.mockResolvedValue({ a: OPEN })
+    const job = cedarHollow({
+      fixtures: [line('f-rough', 'Rough-in, 24 units', 117_600, 0), line('f-trim', 'Top-out and trim, 24 units', 66_900, 1), { ...line('f-drain', 'Floor drains, mech room', 6_240, 2), source_estimate_id: 'a' }],
+    })
+    await open('bill', job)
+    // Row a is change order 1 on its contract: the one line it put on the job says so, and no other line does.
+    const tag = await screen.findByTestId('money-line-co-f-drain')
+    expect(tag.textContent).toBe('CO 1')
+    expect(tag.getAttribute('title')).toContain('This line came from change order 1')
+    expect(screen.queryByTestId('money-line-co-f-rough')).toBeNull()
+    const doors = screen.getAllByTestId('line-change-order-door')
+    expect(doors.map((d) => d.textContent)).toEqual(['CO 1 ›'])
+  })
+
   it('Bill it on lines the tab cannot tick says why and reads the card again', async () => {
     // The card read the line as on no bill, and the tab has it on a bill already.
     loadChangeOrderBilling.mockResolvedValue({ a: OPEN })

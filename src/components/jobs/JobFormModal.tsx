@@ -114,6 +114,7 @@ import { JobFormBillingHeader } from './JobFormBillingHeader'
 import { useBreakOffSlider } from './useBreakOffSlider'
 import { useJobCostSnapshot } from './useJobCostSnapshot'
 import { useJobChangeOrders } from '../../hooks/useJobChangeOrders'
+import { lineChangeOrderTags } from '../../lib/changeOrders/lineChangeOrders'
 import { JobChangeOrdersCard, JobChangeOrdersMoneyLine, type JobChangeOrderBillAct } from './JobChangeOrders'
 import { JobGcDeskChangeOrders } from './JobGcDeskChangeOrders'
 import { useJobMigrate } from './useJobMigrate'
@@ -881,6 +882,27 @@ export default function JobFormModal({
     }
     return out
   }, [lineTripDoorTargets, navigate])
+  // A line that came from a change order wears its number (punch list #511): the job's lines as the database
+  // gave them remember the change order, and the list under them holds its number on the contract. The door
+  // closes this window as any close does, then opens the change order's page.
+  const jobChangeOrderLines = jobChangeOrdersRead.result?.list.lines ?? null
+  const lineChangeOrderDoors = useMemo(() => {
+    const tags = lineChangeOrderTags(editing?.fixtures ?? NO_LINE_TRIP_ROWS, jobChangeOrderLines)
+    if (tags.size === 0) return null
+    const out = new Map<string, { label: string; title: string; onOpen: () => void }>()
+    for (const [lineId, tag] of tags) {
+      out.set(lineId, {
+        label: tag.label,
+        title: tag.title,
+        onOpen: () => {
+          void closeFormRef.current?.().then((closed) => {
+            if (closed) navigate(tag.href)
+          })
+        },
+      })
+    }
+    return out
+  }, [editing?.fixtures, jobChangeOrderLines, navigate])
 
   const [segmentGeneratorOpen, setSegmentGeneratorOpen] = useState(false)
 
@@ -3090,6 +3112,7 @@ export default function JobFormModal({
             payerTags={billToParty === 'split' ? { customerName: customerName.trim() || null, gcName: gcNameForPayerTags } : null}
             isProject={kindRead.kind === 'project'}
             tripDoors={lineTripDoors}
+            changeOrderDoors={lineChangeOrderDoors}
           />
           {/* Extra trips nothing has billed, with Put on a bill and + Trip: on a job in a development, for the roles that read every trip. */}
           {embedded && mode === 'edit' && editing?.id && developmentId && seesJobBillTrips(authRole) ? (
@@ -3162,6 +3185,7 @@ export default function JobFormModal({
                 figures={billTabFigs}
                 segments={billTabSegments}
                 lines={billTabLineRows}
+                changeOrderTags={lineChangeOrderDoors}
                 plan={stagePlan}
                 coverage={segmentCoverage}
                 onPctCommit={editing?.id ? commitPctComplete : undefined}

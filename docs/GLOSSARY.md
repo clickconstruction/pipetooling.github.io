@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-09
+last_updated: 2026-12-10
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -4140,6 +4140,7 @@ Since v2.9557 a change order on a job reads where its money stands, from the Spe
 One that is on the job and not on a sent bill sits under **Needs you** with **Bill it**, which opens the job's Bill tab with its open lines ticked.
 A change order put on a job before the lines remembered stops at *On the job*, and the app claims nothing about a bill.
 Since v2.9584 (punch list #511) the job window's own card reads the bills too (`useJobChangeOrders` over `loadChangeOrderBilling`): there **Bill it** opens nothing and ticks the change order's open lines on the Bill tab the person is on, the door to a bill moves to that bill in the list below, and the money line gains *On the job, not billed yet* in amber, a figure inside **Now**.
+Since v2.9653 (punch list #511) a line of the job that a change order put there wears that change order's number, **CO N** on the money card and the door **CO N ›** under its words in ① Line Items (`lineChangeOrderTags` in `lib/changeOrders/lineChangeOrders.ts`, from the line's `source_estimate_id` and the job's list), and a line that remembers no change order wears nothing.
 **Create draft** keeps the person on the bid, and the form waits behind **+ New change order** on a bid that has a change order.
 Since v2.9546 a change order's page in Estimates draws a **This contract** strip under its title (`ChangeOrderContractStrip`): the bid, the job and the site as doors, the same sum as the list on Bids, and one chip for each change order on the contract (**CO N · this one** on the page's own).
 The strip offers **Copy & open Google Doc** on a draft, a sent and a signed change order, and on a draft **Add the final copy's link**, which leads to the attached-document box.

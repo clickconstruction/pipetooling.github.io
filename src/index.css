@@ -3645,6 +3645,18 @@ body.my-time-boundary-dragging {
 .jobMoneyLine .words {
   font-size: 0.78125rem;
 }
+/* A line that came from a change order wears its number (punch list #511). */
+.jobMoneyLine .words .coTag {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-700);
+  font-weight: 600;
+  white-space: nowrap;
+}
 .jobMoneyLine .words.tone-green {
   color: var(--text-green-800);
 }

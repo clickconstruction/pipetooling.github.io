@@ -48,7 +48,7 @@ Designed and decided on 2026-12-08. The owner read the proposal and the mock-up 
 
 - Nothing is filled backwards. A change order put on a job before the push reads *On the job* and says nothing about a bill.
 - A change order made into a job of its own, or linked with no cost change, adds no remembered line.
-- The Bill tab does not name the change order on its line. The job window is PR 4's surface.
+- The Bill tab did not name the change order on its line until v2.9653 (card #511, PR 3): a line now wears **CO N**.
 
 **A rule the look missed, found by PR 8's bed: a job takes one estimate or change order.** The unique index `estimates_job_ledger_id_unique` lets one `estimates` row name a job, so `apply_estimate_to_job` raises a duplicate key on the second. A contract's second change order cannot go on the same job, and a job made from an estimate cannot take its first. **Put on job JP…** fails with the database's words on such a job, as the Apply to job window always did. The owner's call, 2026-12-08: **lift the rule for change orders alone.** One small migration, stamped after PR 8's, holds a job to one plain estimate and frees change orders, and restates the combine of two jobs so an applied change order follows its job. It is built in the job window's lane.
 
