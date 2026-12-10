@@ -210,6 +210,42 @@ describe('Billed and Bill it on the job window (punch list #511)', () => {
     expect(screen.getByDisplayValue('Rough-in, 24 units')).toBeTruthy()
   })
 
+  it('a second Bill it adds its line to the ticks already there, and a line ticked by hand stays ticked (v2.9663)', async () => {
+    // Two change orders on the job, each with one line on no bill.
+    loadJobChangeOrders.mockResolvedValue([
+      ...ROWS,
+      row({ id: 'b', estimate_number: 305, status: 'customer_accepted', total_cents: 465000, created_at: '2026-11-20T16:00:00Z', acceptor_consented_at: '2026-11-22T15:00:00Z', job_ledger_id: 'job-ch', contract_job_id: 'job-ch', change_order_fields: { description_of_change: 'Add a wash station, level 1' } }),
+    ])
+    loadChangeOrderBilling.mockResolvedValue({ a: OPEN, b: { kind: 'open', lineCount: 1, openLineIds: ['f-wash'] } })
+    const job = cedarHollow({
+      revenue: 195_390,
+      fixtures: [line('f-rough', 'Rough-in, 24 units', 117_600, 0), line('f-trim', 'Top-out and trim, 24 units', 66_900, 1), line('f-drain', 'Floor drains, mech room', 6_240, 2), line('f-wash', 'Wash station, level 1', 4_650, 3)],
+    })
+    await open('bill', job)
+    const money = await screen.findByTestId('money-card')
+    const names = () => ticked(money).map((label) => ['Rough-in', 'Top-out', 'Floor drains', 'Wash station'].find((n) => label.includes(n)) ?? label)
+    const billIt = async (id: string) => fireEvent.click(within(await screen.findByTestId(`co-row-${id}`)).getByRole('button', { name: 'Bill it' }))
+    await billIt('a')
+    await waitFor(() => expect(names()).toEqual(['Floor drains']))
+    // The second change order's press keeps the first's line ticked: one bill for both, in two presses.
+    await billIt('b')
+    await waitFor(() => expect(names()).toEqual(['Floor drains', 'Wash station']))
+    expect(within(money).getByTestId('bill-picked').textContent).toContain('Bill the 2 picked')
+    expect(within(money).getByTestId('bill-picked').textContent).toContain('10,890')
+    // A second press on the same row changes nothing.
+    await billIt('b')
+    await settle()
+    expect(names()).toEqual(['Floor drains', 'Wash station'])
+    // A line ticked by hand stays ticked through a Bill it.
+    fireEvent.click(within(money).getByRole('checkbox', { name: /Rough-in, 24 units/ }))
+    await waitFor(() => expect(names()).toEqual(['Rough-in', 'Floor drains', 'Wash station']))
+    await billIt('a')
+    await settle()
+    expect(names()).toEqual(['Rough-in', 'Floor drains', 'Wash station'])
+    expect(within(money).getByTestId('bill-picked').textContent).toContain('Bill the 3 picked')
+    expect(screen.queryByText(/None of its lines can be ticked/)).toBeNull()
+  })
+
   it('a line that came from a change order wears its number, on the money card and under its words', async () => {
     loadChangeOrderBilling.mockResolvedValue({ a: OPEN })
     const job = cedarHollow({

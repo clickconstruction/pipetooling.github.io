@@ -223,6 +223,21 @@ export function pickedLineIdsToSeed(asked: ReadonlyArray<string>, lines: Readonl
   return lines.filter((l) => l.selectable && want.has(l.key)).map((l) => l.key)
 }
 
+/**
+ * The ticks after a Bill it pressed inside the Job window (punch list #511, PR 4). The press adds to what is
+ * ticked, so two change orders go on one bill in two presses and a line ticked by hand stays ticked. A pick from
+ * outside the window still replaces (`pickedLineIdsToSeed`). A tick already there is kept while its line can
+ * still be ticked by hand, and an asked line joins under the same rule. In the list's own order, each once, so a
+ * second press on the same row answers the same ticks.
+ */
+export function pickedLineIdsAdded(
+  already: Iterable<string>,
+  asked: ReadonlyArray<string>,
+  lines: ReadonlyArray<Pick<BillTabLine, 'key' | 'selectable'>>,
+): string[] {
+  return pickedLineIdsToSeed([...already, ...asked], lines)
+}
+
 /** A one-line job with nothing to tick or bill needs no line list: the figures already say it all. */
 export function showBillTabLines(lines: ReadonlyArray<BillTabLine>): boolean {
   return lines.length >= 2 || lines.some((l) => l.selectable || l.billIt)

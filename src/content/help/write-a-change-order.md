@@ -165,7 +165,10 @@ A change order on the job says where its money stands. *Not billed yet* sits und
 
 1. Press {{button:blue|Bill it}} on the row. Nothing else opens.
 2. The tab ticks the change order's lines and moves to the bill press.
-3. Press **Bill the 1 picked** to make the bill. The number is how many lines are ticked.
+3. A second change order can go on the same bill. Press {{button:blue|Bill it}} on its row too. Its lines are added to the ones already ticked.
+4. Press **Bill the 1 picked** to make the bill. The number is how many lines are ticked.
+
+A line you ticked by hand stays ticked when you press {{button:blue|Bill it}}.
 
 :::example A change order on its job, on the job's own Bill tab
 **CO 1** · On the job · not billed yet · {{button:blue|Bill it}}
