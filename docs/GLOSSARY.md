@@ -5657,8 +5657,18 @@ Then come **Today**, each day ahead, and **No day yet**.
 Since v2.9651 a delivery wait that names no supplier says *This delivery names no supplier.* with **Open GC projects**, and a load off the order log whose job the reader may not open is named by its bid's number and name.
 **Set the day** is the load's day as a value changed in place, and it writes the wait's expected day or the order log's expected day.
 A load that came stays under Today for the day it came.
-What an arrival keeps has its table and its press since v2.9650 (`delivery_arrivals`, `delivery_arrive`), which no screen calls yet (`ACCESS_CONTROL.md`).
+What an arrival keeps has its table and its press since v2.9650 (`delivery_arrivals`, `delivery_arrive`, `ACCESS_CONTROL.md`).
+Since v2.9684 a load that came says its hour and who took it in, a load a person called short stays on the list in amber with who said what is missing (`withArrivals` in `deliveryArrival.ts`), and every load that is not in and has a day and a job has **It's here** for the office's own press.
 Guide *see every delivery by day*.
+
+### It's here · the arrival sheet · All of it is here · Some is missing
+**It's here** (v2.9684, punch list #502) is the press on the Job Mode card's *On this job now* line on a day a load is due on the job, beside the part *1 load arrives today* (`useJobDeliveries` over `delivery_loads_for_job`).
+It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving today*), which names each load due today or overdue and not in.
+**All of it is here** marks the load in, which frees the work it held.
+**Some is missing** takes the words for what did not come, and the load stays on the list with its work held.
+The press keeps the time and where the person stands, and a place that does not come in time never stops it.
+After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
+Guide *say a delivery came*.
 
 ### Supply house bill lines — every line on a bill as a row, counted only when it adds up (punch list #298, v2.6817 · v2.6819 · v2.6882 · v2.6897)
 A bill was its total, its job and a link to its PDF;

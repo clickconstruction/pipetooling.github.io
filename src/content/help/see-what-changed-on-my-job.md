@@ -43,6 +43,8 @@ On this job now · {{chip:blue|2 changes}} {{button:outline-blue|Open}}
 
 The count is the changes you have not marked as seen. The line goes away when you have seen them all.
 
+The same line counts a load that arrives today on the job. The guide is [say a delivery came](/help/say-a-delivery-came).
+
 ## Mark it as seen
 
 The job's window opens. Each change you have not seen is at the top, under **What's happening**.

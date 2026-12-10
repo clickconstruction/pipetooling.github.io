@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import type { DeliveryLoad } from '../../lib/materials/deliveriesByDay'
+import type { DeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
 import type { DeliveryLoadsIo } from '../../lib/materials/deliveryLoadsIo'
 import MaterialsDeliveriesTab from './MaterialsDeliveriesTab'
 
@@ -17,6 +18,8 @@ vi.mock('../../hooks/useAuth', async () => {
   const m = await import('../../test/renderSmokeMocks')
   return m.useAuthModuleMock({ role: 'assistant' })
 })
+// The arrival sheet's ticket camera is the Ticket press, which has its own tests.
+vi.mock('../tickets/TicketPress', () => ({ TicketPress: () => <span data-testid="ticket-press" /> }))
 // The mock-up's day: Tue Dec 8 2026.
 vi.mock('../../utils/dateUtils', async (orig) => ({ ...(await orig<typeof import('../../utils/dateUtils')>()), todayYmdInAppTz: () => '2026-12-08' }))
 
@@ -35,9 +38,9 @@ const LOADS: DeliveryLoad[] = [
   load({ id: 'order:l-backflow', source: 'order', projectId: null, lineIds: ['l-backflow', 'l-backflow-2'], title: 'Backflow preventers', job: '', jobId: null, from: '', orderedOn: '2026-12-03', expectedOn: null }),
 ]
 
-function mount(io: Partial<DeliveryLoadsIo> = {}) {
+function mount(io: Partial<DeliveryLoadsIo> = {}, arrivalIo?: DeliveryArrivalIo) {
   const whole: DeliveryLoadsIo = { read: vi.fn(async () => LOADS), setDay: vi.fn(async () => {}), ...io }
-  renderWithProviders(<MaterialsDeliveriesTab io={whole} />)
+  renderWithProviders(<MaterialsDeliveriesTab io={whole} arrivalIo={arrivalIo} />)
   return whole
 }
 
@@ -129,6 +132,39 @@ describe('MaterialsDeliveriesTab', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Keep' }))
     expect((await within(row).findByRole('alert')).textContent).toBe('That delivery is not on its schedule any more.')
     expect(io.read).toHaveBeenCalledTimes(1)
+  })
+
+  it('a load a person called short keeps its place, in amber, and says who said what is missing (PR 3b)', async () => {
+    const short = load({ id: 'order:l-pex', source: 'order', projectId: null, lineIds: ['l-pex'], title: 'PEX, 1 in.', job: '9003 · Juniper Row', short: { on: TODAY, at: '2026-12-08T17:40:00Z', answer: 'short', missing: '2 coils', by: 'Ana Reyes' } })
+    mount({ read: vi.fn(async () => [short]) })
+    await screen.findByRole('heading', { name: /Today/ })
+    const row = rowOf('PEX, 1 in.')
+    expect(row.getAttribute('data-standing')).toBe('due')
+    expect(within(row).getByTestId('delivery-status').textContent).toBe('due today · came short 11:40 am')
+    expect(row.textContent).toContain('9003 · Juniper Row · Ana Reyes said what is missing: 2 coils')
+    expect((within(row).getByTestId('delivery-status') as HTMLElement).style.background).toBe('var(--bg-amber-100)')
+  })
+
+  it('It’s here is on every load that is not in and has a day and a job, and a kept press reads the list again (PR 3b)', async () => {
+    const arrivalIo: DeliveryArrivalIo = { loads: vi.fn(async () => []), arrive: vi.fn(async () => 'arr-1'), setTicket: vi.fn(async () => {}) }
+    const io = mount({}, arrivalIo)
+    await screen.findByRole('heading', { name: /Needs a call/ })
+    expect(screen.getAllByTestId('delivery-row').map((r) => [within(r).getByTestId('delivery-title').textContent, within(r).queryByTestId('delivery-its-here') !== null])).toEqual([
+      ['Cast iron, level 2', true],
+      ['Water heaters, 6', false],
+      ['Copper, 3/4 in.', false],
+      ['Rooftop units', true],
+      ['Backflow preventers', false],
+    ])
+    fireEvent.click(within(rowOf('Cast iron, level 2')).getByRole('button', { name: 'It’s here: Cast iron, level 2' }))
+    const sheet = await screen.findByTestId('delivery-arrival-sheet')
+    expect(within(sheet).getAllByTestId('arrival-load-title').map((t) => t.textContent)).toEqual(['Cast iron, level 2'])
+    fireEvent.click(within(sheet).getByRole('button', { name: 'All of it is here' }))
+    await within(sheet).findByTestId('arrival-kept')
+    expect(arrivalIo.arrive).toHaveBeenCalledWith(expect.objectContaining({ p_job_id: 'job-cedar', p_source: 'wait', p_wait_id: 'w-iron', p_answer: 'all' }))
+    await waitFor(() => expect(io.read).toHaveBeenCalledTimes(2))
+    fireEvent.click(within(sheet).getByTestId('arrival-done'))
+    await waitFor(() => expect(screen.queryByTestId('delivery-arrival-sheet')).toBeNull())
   })
 
   it('with no load on its way, says nothing is waiting on a delivery', async () => {

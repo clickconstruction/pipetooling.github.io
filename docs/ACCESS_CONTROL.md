@@ -1449,6 +1449,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 
 - **`delivery_arrivals`** is one row a press (`docs/migrations/20261210031118_delivery_arrivals.md`).
   The office roles and an estimator read every row (`is_office_or_estimator`), which is the hour on the Deliveries tab.
+  Since v2.9684 the screens call it: the Job Mode card's **It's here** and the arrival sheet for anyone the gate answers, and **It's here** on a row of Materials → Deliveries for whoever has that tab, where an estimator off the job is refused in the function's words.
   Anyone else reads the rows of a job they may take a delivery on (`delivery_can_touch_job`).
   A digital twin reads none, estimator or not.
   Nobody but a dev inserts, changes or deletes a row directly, and `anon` has no grant.
