@@ -899,6 +899,9 @@ It is `SECURITY DEFINER` over `email_send_log`, a dev's and since v2.6762 the ow
   It lives on `clock_sessions` itself — trigger `clock_sessions_guard_approval` refuses the `approved_at` write, whatever screen or RPC it came from;
   `approve_clock_sessions` skips a held session instead of failing the batch and `approve_clock_sessions_v2` says how many it left (`held_own`, `held_typed`).
   Salary-schedule sessions and writes with no signed-in person (cron, service role, the agent roles) are outside it.
+- **Where a clock in was pressed** (v2.9667, punch list #504): People → Hours draws *on the lot* or an amber line on a row of **Clock sessions**, for the roles that open the Hours tab and never on the viewer's own row (`pressLineIsFor` in `src/lib/clock/pressPlaceLine.ts`).
+  It adds no policy and no role: the place, the phone's accuracy and the answer are columns of `clock_sessions` the reader's own policy already serves, the job's point is `address_geocodes`, and the person's number for **Call** is `users.phone` under the reader's own policy.
+  The reach is `app_settings` `clock_off_lot_miles_v1`, read by every signed-in user and set by a dev alone under the table's own dev policy, on the **Clock in away from the job** card of Settings → Jobs, bills and liens.
 - **Imported sessions** (v2.6425, `import_clock_sessions(p_rows jsonb)`, `SECURITY DEFINER`, EXECUTE to `authenticated`, refused inside unless `is_dev()`): a dev puts days the app never recorded into `clock_sessions` as `origin = 'imported'`, one row a person, a day and a job (a partial unique index makes a rerun skip what is there), unapproved, each note naming its source;
   the insert policies still admit only `user_punch`, so nothing else writes one.
   The typed-hours triggers record only `user_punch`, so an imported row holds nobody;

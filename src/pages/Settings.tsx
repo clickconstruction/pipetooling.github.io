@@ -122,6 +122,7 @@ import SuperintendentBonusSettingsBlock from '../components/settings/Superintend
 import PaperRemindersSettingsBlock from '../components/settings/PaperRemindersSettingsBlock'
 import GcBillDayCutoffSettingsBlock from '../components/settings/GcBillDayCutoffSettingsBlock'
 import TripFarMilesSettingsBlock from '../components/settings/TripFarMilesSettingsBlock'
+import OffLotMilesSettingsBlock from '../components/settings/OffLotMilesSettingsBlock'
 import GcCardBillSettingsBlock from '../components/settings/GcCardBillSettingsBlock'
 import GcOfficeNoticesSettingsBlock from '../components/settings/GcOfficeNoticesSettingsBlock'
 import GcCustomerDueNoticesSettingsBlock from '../components/settings/GcCustomerDueNoticesSettingsBlock'
@@ -1107,6 +1108,7 @@ export default function Settings() {
     'gc-customer-notice': <GcCustomerDueNoticesSettingsBlock />,
     'gc-cutoff': <GcBillDayCutoffSettingsBlock />,
     trips: <TripFarMilesSettingsBlock />,
+    'clock-away': <OffLotMilesSettingsBlock />,
   }
   useEffect(() => {
     const key = `${location.search}|${location.hash}`

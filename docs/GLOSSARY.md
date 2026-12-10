@@ -1378,6 +1378,9 @@ Since v2.5573 a session may carry two more instants, `travel_started_at` and `ar
 Since v2.9658 (punch list #504) a clock in more than a quarter mile from its job's point opens a one-question sheet once its place is saved, and the tap is kept on the session as `clock_in_away_answer` ([`ClockInAwayAsk`](../src/components/clock/ClockInAwayAsk.tsx), mounted once in the Layout, with the rule in [`lib/clock/pressAwayAsk.ts`](../src/lib/clock/pressAwayAsk.ts) over the measure in [`lib/clock/pressPlace.ts`](../src/lib/clock/pressPlace.ts)).
 The sheet is titled **Where are you?**
 The press is saved before it is asked about, a place guessed from the network or wider than the lot's reach asks nobody, and nobody is followed between presses.
+Since v2.9667 a row of People → Hours' **Clock sessions** says where its clock in was pressed, under the pins of **Time & location**: *on the lot* in green, or an amber line with the distance, what the person said, what they pressed next and **Call** ([`PressPlaceLine`](../src/components/clock/PressPlaceLine.tsx) over [`lib/clock/pressPlaceLine.ts`](../src/lib/clock/pressPlaceLine.ts), read by [`usePressLines`](../src/hooks/usePressLines.ts)).
+The line is drawn for whoever approves hours and never on the viewer's own row, and a clock in with no kept accuracy, a guessed place or a job with no saved point is not measured.
+The reach is `app_settings` `clock_off_lot_miles_v1`, a quarter mile until a dev sets it on **Settings → Jobs, bills and liens → Clock in away from the job**, from 0.1 to 5 miles.
 **Pending** sessions are clocked out but not yet approved or rejected.
 **Approved** sessions have hours merged into `people_hours`;
 **Rejected** sessions are in a separate section.

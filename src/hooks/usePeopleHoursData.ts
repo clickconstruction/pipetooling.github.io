@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { resolvePersonIdFromRosterName } from '../lib/payPersonSubject'
-import { CLOCK_SESSION_LIST_SELECT } from '../lib/clockSessionSelect'
+import { CLOCK_SESSION_HOURS_SELECT, CLOCK_SESSION_LIST_SELECT } from '../lib/clockSessionSelect'
 import type { ClockSessionRow } from '../types/clockSessions'
 import type { Person } from './usePeopleRoster'
 
@@ -113,7 +113,7 @@ export function usePeopleHoursData(deps: UsePeopleHoursDataDeps): UsePeopleHours
     if (!canAccessHours && !canAccessPay) return
     const { data, error } = await supabase
       .from('clock_sessions')
-      .select(CLOCK_SESSION_LIST_SELECT)
+      .select(CLOCK_SESSION_HOURS_SELECT)
       .is('approved_at', null)
       .is('rejected_at', null)
       .gte('work_date', start)
@@ -131,7 +131,7 @@ export function usePeopleHoursData(deps: UsePeopleHoursDataDeps): UsePeopleHours
     if (!canAccessHours && !canAccessPay) return
     const { data, error } = await supabase
       .from('clock_sessions')
-      .select(CLOCK_SESSION_LIST_SELECT)
+      .select(CLOCK_SESSION_HOURS_SELECT)
       .not('approved_at', 'is', null)
       .gte('work_date', start)
       .lte('work_date', end)

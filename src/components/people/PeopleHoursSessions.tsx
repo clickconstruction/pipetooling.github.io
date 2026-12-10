@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useCallback, useState, useMemo } from 'react'
 import {
   AssignSessionJobPopover,
   ClockSessionsTable,
@@ -11,6 +11,8 @@ import { approveClockSessions, heldFromApproveResult } from '../../lib/approveCl
 import { describeHeld, typedStampsVersion } from '../../lib/clock/typedHours'
 import { useTypedStamps } from '../../hooks/useTypedStamps'
 import { useSessionsBidDay, type SessionBidDay } from '../../hooks/useSessionsBidDay'
+import { usePressLines } from '../../hooks/usePressLines'
+import { PressPlaceLine } from '../clock/PressPlaceLine'
 import { bidLabelsSearchText } from '../../lib/clock/bidDayLabels'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 import { EmptyState, type EmptyStateWords } from '../EmptyState'
@@ -102,6 +104,16 @@ export function PeopleHoursSessions({
   )
   const bidDayOfOwn = useSessionsBidDay(bidDayOfPage ? NO_SESSIONS : bidDaySessions, prefixMap)
   const bidDayOf = bidDayOfPage ?? bidDayOfOwn
+  // Where each clock in was pressed against its job (punch list #504, PR 3): one read for the three lists, drawn
+  // under the pins. Nothing is drawn on the viewer's own rows, and a rejected session keeps its row as it was.
+  const pressLineOf = usePressLines(bidDaySessions, authUserId, open)
+  const renderPressPlace = useCallback(
+    (s: ClockSessionRow) => {
+      const view = pressLineOf(s.id)
+      return view ? <PressPlaceLine line={view.line} phone={view.phone} personName={s.users?.name} /> : null
+    },
+    [pressLineOf],
+  )
   const activeClockSessionsFiltered = useMemo(
     () => activeClockSessions.filter((s) => clockSessionMatchesSearch(s, hoursClockSessionsSearch, prefixMap, bidLabelsSearchText(bidDayOf(s.id)?.labels))),
     [activeClockSessions, hoursClockSessionsSearch, prefixMap, bidDayOf],
@@ -229,6 +241,7 @@ export function PeopleHoursSessions({
               empty={hoursClockSessionsSearching ? searchEmpty : ON_THE_CLOCK_EMPTY}
               bidDayOf={bidDayOf}
               gapsAmong={bidDaySessions}
+              renderPressPlace={renderPressPlace}
               renderNotesSecondary={(s) => {
                 const job = formatClockSessionJobOrBidLabel(s, prefixMap)
                 // On the office job a day of bids says Bids in the job's place; the job stays a hover away.
@@ -306,6 +319,7 @@ export function PeopleHoursSessions({
               empty={hoursClockSessionsSearching ? searchEmpty : PENDING_EMPTY}
               bidDayOf={bidDayOf}
               gapsAmong={bidDaySessions}
+              renderPressPlace={renderPressPlace}
               renderNotesSecondary={(s) => {
                 const job = formatClockSessionJobOrBidLabel(s, prefixMap)
                 const label = bidDayOf(s.id)?.jobWords ?? job
@@ -393,6 +407,7 @@ export function PeopleHoursSessions({
             onDurationClick={openHoursMyTimeFromSession}
             bidDayOf={bidDayOf}
             gapsAmong={bidDaySessions}
+            renderPressPlace={renderPressPlace}
             headerCountLabel={
               hoursClockSessionsSearching
                 ? `${approvedClockSessionsFiltered.length} of ${approvedClockSessions.length} matching`

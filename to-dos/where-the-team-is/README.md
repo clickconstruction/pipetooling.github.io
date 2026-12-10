@@ -2,13 +2,13 @@
 name: "Where the team is"
 number: 504
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32) · PR 2, the ask, in v2.9658
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32) · PR 2, the ask, in v2.9658 · PR 3a, the line on People, Hours and the Settings card, in v2.9667
 summary: >
   The site promises GPS location for team members. The app keeps the place of every clock press and draws it on
   People, Hours. Nothing measures that place against the job, so a clock-in from the supply house reads as on
   site. This card asks a person who clocks in away from the job where they are, draws an amber line on the hours
   being approved, and shows a person every place the app keeps about them. Nobody is followed between presses.
-next: PR 3, the amber line on People, Hours and the pin's count.
+next: PR 3b, the pin's count and the map's plain line.
 size: M as a train of five (S · S · M · S · S)
 blocker: Nothing. PR 2's migration is its own PR and is pushed before the ask merges. Following a person between presses is not in this card, and would be a question for counsel first.
 ---
@@ -149,8 +149,14 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
   7. The amber line is for the people the app lets approve hours today, never the person themself.
   8. The phone's own error is kept beside the place, and a place wider than the lot's reach is not sure.
 - **On my way keeps a time and no place.** My logbook lists it with its time alone, and no new place is kept for it.
-- **The Settings number has no field yet.** It reads a quarter mile until PR 3 adds the field.
-- **Left:** PR 3 (Hours, the map, the Settings field), PR 4 (My logbook), PR 5 (the site's line, and a last read of the guide).
+- **PR 3a, the line on People, Hours, is built** (v2.9667): a row of Clock sessions reads *on the lot* in green, or an amber line with the distance, what the person said, what came next and **Call**. Nobody sees it on their own row.
+- **The Settings number has its card** (v2.9667): Settings, Jobs, bills and liens, **Clock in away from the job**, set by a dev.
+- **Three picks taken while building PR 3a**, each one line to undo:
+  1. A clock in from before v2.9658 keeps no accuracy, so it is not measured and draws no word. Nothing is back-filled.
+  2. *place not sure* is drawn only when the phone gave its own place and was not sure of it. A guessed place draws no word.
+  3. What came next is *on the lot at* a time when **I'm here** was pressed on the lot, else *pressed On my way at* a time. The mock-up's *about 12 min out* is not drawn, since no minutes are kept.
+- **Three session lists draw no word yet:** the approvals queue window, the phone's Hours view, and My Team on the Dashboard. Each reads sessions its own way.
+- **Left:** PR 3b (the pin's count and the map's plain line), PR 4 (My logbook), PR 5 (the site's line, and a last read of the guide).
 
 ## How to verify
 

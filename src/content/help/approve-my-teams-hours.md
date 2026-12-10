@@ -2,7 +2,7 @@
 title: approve my team's hours
 category: Field Work
 roles: master_technician, assistant, controller, dev
-keywords: my team, approve hours, bids of the day, labels, a day spent on bids, likely time, seen and likely, quiet stretch, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid
+keywords: my team, approve hours, bids of the day, labels, a day spent on bids, likely time, seen and likely, quiet stretch, green box, still clocked in, running time, typed hours, typed by hand, pencil, second person, own hours, missed clock in, pending sessions, clock sessions, supervised crew, approve all, long day, clock strip pill, salary flat hours, midnight, who can approve, on the clock, click to review, hours grid, on the lot, away from the job, clocked in miles from the job, where a clock in was pressed, place not sure, call, location
 order: 67
 ---
 If you approve hours, your Dashboard has a My Team section. The clock sessions of the people you supervised this week come there for approval.
@@ -180,6 +180,28 @@ On **People → Hours**, a person who is still clocked in has a green box on tha
 - **An amber box that says left open** is a session nobody clocked out of on an earlier day. The amber box adds no time. Press the amber box and use **Force clock out** in My Time.
 
 When the person clocks out, the box turns back into an ordinary one within a few seconds. The session then waits for approval like any other.
+
+## Where a clock in was pressed
+
+On **People → Hours**, open **Clock sessions**. Each row shows the pins of its clock in and clock out under **Time & location**. Under the pins the app says where the clock in was pressed.
+
+- **A green word** reads {{chip:green|on the lot}}. The clock in was within a quarter mile of the job's address.
+- **An amber line** reads {{chip:yellow|clocked in 4 mi from the job}}. The clock in was farther away than that.
+- **Small grey words** read *place not sure*. The phone gave a place it was not sure of.
+
+The amber line says more. It says what the person answered when the app asked **Where are you?** It says when they pressed **On my way**. It says when they reached the lot, if they pressed **I'm here** there. On a phone the line ends in a green **Call** press. On a computer that press shows the person's number and copies it.
+
+A row with no word was not measured. That happens when the phone gave no place. It happens when the place was guessed from the network. It happens when the job's address has no point on the map. A clock in from before 10 December 2026 has no word either.
+
+Nobody reads this line on their own row. Only the people who approve hours see it. The app keeps a place when a person presses. Nobody is followed between presses.
+
+A dev sets the quarter mile in [Settings](/settings?tab=settings-jobs#settings-jobs-clock-away). The card is **Clock in away from the job**.
+
+:::example A supply run, explained before you ask
+
+Blake's row has an amber line. It reads **clocked in 4 mi from the job**. Then it reads **said: at the supply house**. Then it reads **pressed On my way at 10:42 AM**. You know where Blake was without a call. Avery's row reads {{chip:green|on the lot}} and nothing more.
+
+:::
 
 ## Everything else
 
