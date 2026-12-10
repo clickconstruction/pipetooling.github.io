@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { applyHeadingAnchors, headingAnchor, headingWithAnchor, helpGuideHref, repeatedHeadings } from './helpGuideAnchors'
+import { applyHeadingAnchors, guideLanding, headingAnchor, headingWithAnchor, helpGuideHref, repeatedHeadings } from './helpGuideAnchors'
 
 describe('helpGuideAnchors (v2.3594)', () => {
   it('turns a heading into a stable anchor, section signs included', () => {
@@ -48,5 +48,25 @@ describe('headingWithAnchor (finding 1091)', () => {
     expect(headingWithAnchor(root, 'the-month-rule-2')?.tagName).toBe('H3')
     expect(headingWithAnchor(root, 'no-such-heading')).toBeNull()
     expect(headingWithAnchor(root, '')).toBeNull()
+  })
+})
+
+describe('guideLanding (following finding 1091)', () => {
+  const opened = { heading: false, firstDraw: false, sameGuide: false, topAboveView: true }
+
+  it('a heading the address names wins, on the first draw too', () => {
+    expect(guideLanding({ ...opened, heading: true })).toBe('heading')
+    expect(guideLanding({ ...opened, heading: true, firstDraw: true })).toBe('heading')
+    expect(guideLanding({ ...opened, heading: true, sameGuide: true })).toBe('heading')
+  })
+
+  it('a guide opened with no heading starts at its top when the reader is below it', () => {
+    expect(guideLanding(opened)).toBe('top')
+  })
+
+  it('stays put when the top is already in view, on the first draw, and on a redraw of the same guide', () => {
+    expect(guideLanding({ ...opened, topAboveView: false })).toBe('stay')
+    expect(guideLanding({ ...opened, firstDraw: true })).toBe('stay')
+    expect(guideLanding({ ...opened, sameGuide: true })).toBe('stay')
   })
 })
