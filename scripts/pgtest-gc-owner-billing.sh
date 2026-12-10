@@ -5,12 +5,12 @@
 # controller's reads of pay speeds and promises; O3b: the office's answer to a trade's ask for a change; O8a: the
 # customer's card payment with its 3% fee; O8c: its switch, an app_settings row; O9: the money team's reads of the
 # trades' money; O10a: the office's notices, their record and what is due; O11b: general conditions' Pipeline job;
-# O12a: the customer's notice 3 days before a bill is due).
+# O12a: the customer's notice 3 days before a bill is due; punch list #507: the work an unsigned change order holds).
 #
 #   npm run test:pg:gc-owner-billing
 #
 # The same bed as scripts/pgtest-gc-schedule.sh: the Supabase Postgres image with every file in
-# supabase/migrations applied in order (about a minute). O4a-1's, O5b's, O6b-2's, O7a's, O7b's, O7c's, O5e's, O3b's, O8a's, O8c's, O9's, O10a's and O11b's migrations each
+# supabase/migrations applied in order (about a minute). O4a-1's, O5b's, O6b-2's, O7a's, O7b's, O7c's, O5e's, O3b's, O8a's, O8c's, O9's, O10a's and O11b's migrations, and the change order holds', each
 # run a second time where they stand in that order, which must change nothing (one service type, one trigger, one function
 # each, and O6b-2's restated send and certificate last). A later migration that restates one of their functions keeps the
 # last word: the Team leads drop (v2.5088) restates O7b's two email schedules without the table it drops. 20_scenario
@@ -32,7 +32,9 @@
 # 95_office_view reads a change order's non-money half through gc_change_orders_office as the office team, never its
 # cost, price or percent done, and no one writes through it (the schedule's PR 16b). 96_customer_due_notices reads
 # who hears the customer's notice day by day in a fixed October, on the Monday email's due day, each once, never on
-# card, and only since its switch's day. Each
+# card, and only since its switch's day. 97_change_order_holds drafts change orders that hold scope lines, changes
+# the ticks while one is a draft or sent, lets one start with its reason and name kept, and reads both tables as the
+# office team, who write neither. Each
 # raises on its first failed assertion and ends with its own "PASSED". PGTEST_KEEP=1 leaves the container up. Needs
 # docker; .github/workflows/sql-beds.yml runs it on a PR that touches Owner Billing's SQL. Never touches prod.
 set -euo pipefail
@@ -56,6 +58,7 @@ NOTICES="$(ls supabase/migrations/*_gc_office_notices.sql)"
 GCJOB="$(ls supabase/migrations/*_gc_general_conditions_job.sql)"
 VIEW="$(ls supabase/migrations/*_gc_change_orders_office.sql)"
 DUE="$(ls supabase/migrations/*_gc_customer_due_notices.sql)"
+HOLDS="$(ls supabase/migrations/*_gc_change_order_holds.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -72,10 +75,10 @@ sleep 5
 psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql -U "$user" -h localhost -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 psql_as supabase_admin -f - < supabase/tests/combined_copies/00_prod_extras.sql >/dev/null
-# A second run of each of the fifteen must change nothing: the service type's insert skips the row it made, the
+# A second run of each of the sixteen must change nothing: the service type's insert skips the row it made, the
 # columns and the index are there, and every function and the trigger are replaced as they were. It runs right
 # after the first, so a later migration's restatement is never undone, nor its dropped tables named again.
-TWICE=" $SEND $REMIND $INTEREST $ACCEPT $MONDAY $PORTAL $CONTROLLER $CHANGEREQ $CARD $SWITCH $READS $NOTICES $GCJOB $VIEW $DUE "
+TWICE=" $SEND $REMIND $INTEREST $ACCEPT $MONDAY $PORTAL $CONTROLLER $CHANGEREQ $CARD $SWITCH $READS $NOTICES $GCJOB $VIEW $DUE $HOLDS "
 files=()
 for f in supabase/migrations/*.sql; do
   files+=("$f")
@@ -125,5 +128,8 @@ if ! grep -q "gc_owner_billing_office_view PASSED" <<<"$out"; then echo "$out" |
 grep -o "ok: .*" <<<"$out"
 out="$(psql_as postgres -f - < supabase/tests/gc_owner_billing/96_customer_due_notices.sql 2>&1 || true)"
 if ! grep -q "gc_owner_billing_customer_due_notices PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
+grep -o "ok: .*" <<<"$out"
+out="$(psql_as postgres -f - < supabase/tests/gc_owner_billing/97_change_order_holds.sql 2>&1 || true)"
+if ! grep -q "gc_owner_billing_change_order_holds PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"
 echo "gc-owner-billing bed ok"

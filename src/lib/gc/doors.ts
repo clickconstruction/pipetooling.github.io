@@ -142,6 +142,11 @@ export const GC_TABLE_DOORS: Record<string, GcTableDoor> = {
   gc_change_orders: { lane: 'Owner Billing', door: 'money' },
   // A change order's sends to sign (Messages, cut 4b), in gc_owner_contract_sends' shape: the money team's.
   gc_change_order_sends: { lane: 'Owner Billing', door: 'money' },
+  // The scope lines an unsigned change order holds, and the one it was let start on (punch list #507): the money
+  // team writes both. The office team reads both through a `FOR SELECT` policy of its own (`<table>_office_read`),
+  // which `reads` cannot say: the test reads any table with a money policy as the money team's.
+  gc_change_order_holds: { lane: 'Owner Billing', door: 'money' },
+  gc_change_order_hold_lifts: { lane: 'Owner Billing', door: 'money' },
   gc_owner_pay_apps: { lane: 'Owner Billing', door: 'money' },
   gc_owner_pay_app_lines: { lane: 'Owner Billing', door: 'money' },
   gc_owner_pay_reminders: { lane: 'Owner Billing', door: 'money' },
