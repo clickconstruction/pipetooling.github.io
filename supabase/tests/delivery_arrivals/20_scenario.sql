@@ -149,7 +149,10 @@ INSERT INTO public.customers (id, name, master_user_id) VALUES (da.id('51'), 'As
 INSERT INTO public.projects (id, name, customer_id) VALUES (da.id('61'), 'Aspen Grove Clinic', da.id('51'));
 INSERT INTO public.gc_projects (project_id, stage, started_on, owner_contract_signed_on, owner_pay_days, project_manager_user_id, billing_job_id) VALUES
   (da.id('61'), 'building', public.app_today() - 40, public.app_today() - 50, 10, da.id('01'), da.id('43'));
+-- The schedule's own row, drawn as a plan write does (gc_schedule_bump's flag): its guard refuses a bare insert.
+SELECT set_config('gc.schedule_plan_write', 'on', true);
 INSERT INTO public.gc_schedules (project_id, drafted_on) VALUES (da.id('61'), public.app_today() - 35);
+SELECT set_config('gc.schedule_plan_write', '', true);
 -- Due today, overdue, due tomorrow, in already, and a permit, which is no delivery.
 INSERT INTO public.gc_schedule_waits (id, project_id, kind, title, who, expected_on, done_on) VALUES
   (da.id('71'), da.id('61'), 'delivery', 'Cast iron, level 2', 'Harbor Supply', public.app_today(), NULL),
