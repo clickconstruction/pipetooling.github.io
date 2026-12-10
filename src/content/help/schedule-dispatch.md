@@ -2,7 +2,7 @@
 title: schedule people onto jobs
 category: Jobs & Scheduling
 roles: assistant, superintendent, master_technician
-keywords: schedule, dispatch, assign, blocks, equipment, machines, machine, excavator, skid steer, not coming in, share schedule, phone, board, day strip, copy to techs, desktop view, tech card
+keywords: schedule, dispatch, assign, blocks, equipment, machines, machine, excavator, skid steer, not coming in, share schedule, phone, board, day strip, copy to techs, desktop view, tech card, your day moved, told their day moved
 order: 10
 ---
 The Schedule page is where the office puts people on jobs. Only devs, leaders, assistants, and superintendents can open it.
@@ -87,6 +87,8 @@ Each block can carry **job instructions**. You click the pencil, "Edit job instr
 ### Moving a block — no need to delete and re-add
 
 Every block has a **dotted grip** on its left edge. **Drag the grip** to any other person or day cell and the block moves there. Its times ride along. Linked crew copies move together. You get a warning if the landing spot overlaps something already scheduled. The grip turns red while a special mode is active, like multi-cell add or linked copy. It also turns red when you do not have edit rights. You tap it and it tells you why.
+
+A moved block tells the person it moves. The app tells only the people whose own day changed, for a day in the next seven days. The person who lost the day and the person who gained it are both told. A new block, a deleted block and a change of hours tell nobody. Read [see what changed on my job](/help/see-what-changed-on-my-job#when-your-day-on-a-job-moves) for what the person sees. Your notice says how many were told, such as *Told 1 person their day moved.*
 
 ## Move a block from your phone
 

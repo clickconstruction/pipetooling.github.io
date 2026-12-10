@@ -16,6 +16,10 @@
  * `gc_answer_change_order`), and an RFI's answer (`gc_answer_rfi`). Each tells the people on the project's Pipeline
  * job (`gc_projects.billing_job_id`); a project that bills no Pipeline job has no crew of ours to tell.
  *
+ * A moved day goes through it too (PR 4, the owner's picks 4-1a to 4-3a): the schedule's write helpers call it after a
+ * saved move, and the door reads the move back from `schedule_block_events`. Only the people whose own days changed
+ * are told.
+ *
  * The owner's own signature in their portal tells the same people the same way: `submit-portal-request` calls
  * `tellOfGcChangeOrderSigned` with no caller, and the words then say the customer signed.
  *
@@ -23,12 +27,14 @@
  * `web-push` and `src/lib/jobChanges/jobChangeDoor.test.ts` runs it over a canned client.
  */
 // deno-lint-ignore-file no-explicit-any
-import type { ChangeOrderSignedFacts, JobChangeFacts, RfiAnsweredFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
+import { todayYmdInAppTz } from './appTimeZone.ts'
+import type { ChangeOrderSignedFacts, DayMovedFacts, JobChangeFacts, ReaderDayMove, RfiAnsweredFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
+import { daysFrom, isYmd } from './gcKernels/lib/jobChanges/days.ts'
 import { changeOrderSignedFacts, notifyJobChange, type JobChangeNotifyResult } from './jobChangeNotify.ts'
 import type { PushToPerson } from './pushHoursSend.ts'
 
 /** The kinds of change a caller may ask the door to tell. Each is read back from its own record. */
-export const DOOR_KINDS = ['change_order_signed', 'gc_change_order_signed', 'rfi_answered'] as const
+export const DOOR_KINDS = ['change_order_signed', 'gc_change_order_signed', 'rfi_answered', 'day_moved'] as const
 export type DoorKind = (typeof DOOR_KINDS)[number]
 
 /** What the caller asks: the kind of change and the record's id. */
@@ -58,16 +64,22 @@ export function doorAskOf(body: unknown): DoorAsk | DoorRefusal {
 /** The office and the estimators: the roles that put a change order on a job, and the GC desk's own team. */
 const OFFICE_TEAM: readonly string[] = ['dev', 'master_technician', 'assistant', 'controller', 'estimator']
 
-/** The roles that make each kind of change. */
-const MAY_TELL: Record<DoorKind, readonly string[]> = {
+/**
+ * The roles that make each kind of change. A moved day names none: the schedule's own ledger holds every move with
+ * the person who made it, and the door tells only of a move the caller made, so the ledger is the proof.
+ */
+const MAY_TELL: Record<DoorKind, readonly string[] | null> = {
   change_order_signed: OFFICE_TEAM,
   gc_change_order_signed: OFFICE_TEAM,
   rfi_answered: OFFICE_TEAM,
+  day_moved: null,
 }
 
 /** True when a person of this role may ask the door to tell a job's people of this kind of change. */
 export function doorRoleMay(role: string | null | undefined, kind: DoorKind): boolean {
-  return typeof role === 'string' && MAY_TELL[kind].includes(role)
+  if (typeof role !== 'string' || !role) return false
+  const roles = MAY_TELL[kind]
+  return roles === null || roles.includes(role)
 }
 
 /** What the door answers the client: counts only, never a name. */
@@ -202,9 +214,145 @@ export async function tellOfRfiAnswered(admin: any, rfiId: string, callerId: str
   return tellOnce(admin, job.jobId, facts, callerId, sendTo, opts)
 }
 
+// ---------------------------------------------------------------------------------------------
+// A moved day (PR 4). The caller hands a block's id, or its linked group's. The door reads the move back from
+// `schedule_block_events`, the ledger a trigger keeps of every write, so a caller cannot make up a move.
+
+/** How far back the door reads a caller's own moves: a tell follows its move at once. */
+export const DAY_MOVE_FRESH_MS = 10 * 60 * 1000
+/** A move tells when the day it left or the day it reached is from today through this many days out. */
+export const DAY_MOVE_DAYS_OUT = 7
+
+/** Where a block sat: whose day it was, and which day. */
+export interface BlockPlace {
+  userId: string
+  day: string
+}
+
+const placeOf = (v: unknown): BlockPlace | null => {
+  const o = v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+  const userId = text(o?.assignee_user_id)
+  const day = text(o?.work_date)
+  return userId && isYmd(day) ? { userId, day } : null
+}
+
+/**
+ * What a run of saved moves of one block comes to: where it sat before the first, and where it sits after the last.
+ * A drag there and back comes to nothing. Null when the rows say no place, or when the person and the day are the
+ * same at both ends, which is also a change of hours alone.
+ */
+export function netBlockMove(events: ReadonlyArray<{ old?: unknown; new?: unknown }>): { from: BlockPlace; to: BlockPlace } | null {
+  const first = events[0]
+  const last = events[events.length - 1]
+  if (!first || !last) return null
+  const from = placeOf(first.old)
+  const to = placeOf(last.new)
+  if (!from || !to) return null
+  return from.userId === to.userId && from.day === to.day ? null : { from, to }
+}
+
+/** True for a day from today through `DAY_MOVE_DAYS_OUT` days out. */
+export function dayIsSoon(day: string, todayYmd: string): boolean {
+  const off = daysFrom(todayYmd, day)
+  return off !== null && off >= 0 && off <= DAY_MOVE_DAYS_OUT
+}
+
+/**
+ * Whose own days a move changes, and how (the owner's pick 4-1a). The person whose day it was loses that day, and the
+ * person whose day it now is gains the new one. `others` are the job's other blocks: a person who still has another
+ * block on the job that day did not lose the day, and one who already had one did not gain it. A move with neither
+ * day soon tells nobody.
+ */
+export function dayMovesOf(move: { from: BlockPlace; to: BlockPlace }, others: ReadonlyArray<{ assignee_user_id?: unknown; work_date?: unknown }>, todayYmd: string): ReaderDayMove[] {
+  const { from, to } = move
+  const alsoThere = (place: BlockPlace) => others.some((b) => text(b.assignee_user_id) === place.userId && text(b.work_date) === place.day)
+  const lost = alsoThere(from) ? null : from.day
+  const gained = alsoThere(to) ? null : to.day
+  if (from.userId === to.userId) {
+    if (!dayIsSoon(from.day, todayYmd) && !dayIsSoon(to.day, todayYmd)) return []
+    return lost || gained ? [{ userId: to.userId, was: lost, now: gained }] : []
+  }
+  const moves: ReaderDayMove[] = []
+  if (lost && dayIsSoon(lost, todayYmd)) moves.push({ userId: from.userId, was: lost, now: null })
+  if (gained && dayIsSoon(gained, todayYmd)) moves.push({ userId: to.userId, was: null, now: gained })
+  return moves
+}
+
+type BlockRow = { id?: unknown; job_id?: unknown; assignee_user_id?: unknown; work_date?: unknown }
+
+/** One block's own moves by this caller, told to the people whose days they change. */
+async function tellOfBlockMoved(admin: any, block: BlockRow, callerId: string, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void }): Promise<DoorAnswer | DoorRefusal> {
+  const blockId = text(block.id)
+  const jobId = text(block.job_id)
+  if (!jobId) return { ...NOBODY, why: 'The block is on no job.' }
+  const now = opts.now ?? new Date()
+
+  // The caller's own moves of this block, the newest run of them: the ones made after its people were last told.
+  const since = new Date(now.getTime() - DAY_MOVE_FRESH_MS).toISOString()
+  const [eventsRead, toldRead] = await Promise.all([
+    admin.from('schedule_block_events').select('id, change, old, new, occurred_at').eq('block_id', blockId).eq('actor_user_id', callerId).in('change', ['moved', 'reassigned']).gte('occurred_at', since).order('id', { ascending: true }),
+    admin.from('job_change_receipts').select('told_at').eq('change_kind', 'day_moved').eq('change_id', blockId).order('told_at', { ascending: false }).limit(1),
+  ])
+  if (eventsRead.error) return { error: `Could not read the move: ${eventsRead.error.message}`, status: 500 }
+  if (toldRead.error) return { error: `Could not read who was told: ${toldRead.error.message}`, status: 500 }
+  const lastTold = text((toldRead.data ?? [])[0]?.told_at)
+  const events = ((eventsRead.data ?? []) as { old?: unknown; new?: unknown; occurred_at?: unknown }[]).filter((e) => !lastTold || Date.parse(text(e.occurred_at)) > Date.parse(lastTold))
+  if (events.length === 0) return lastTold ? { ...NOBODY, already: true } : { ...NOBODY, why: 'The schedule holds no move of this block by you in the last ten minutes.' }
+  const net = netBlockMove(events)
+  if (!net) return { ...NOBODY, why: 'Nobody’s day changed.' }
+
+  const todayYmd = todayYmdInAppTz(now)
+  const othersRead = await admin.from('job_schedule_blocks').select('id, assignee_user_id, work_date').eq('job_id', jobId).in('assignee_user_id', [...new Set([net.from.userId, net.to.userId])]).in('work_date', [...new Set([net.from.day, net.to.day])])
+  if (othersRead.error) return { error: `Could not read the job’s schedule: ${othersRead.error.message}`, status: 500 }
+  const others = ((othersRead.data ?? []) as BlockRow[]).filter((b) => text(b.id) !== blockId)
+  const moves = dayMovesOf(net, others, todayYmd)
+  if (moves.length === 0) return { ...NOBODY, why: 'Nobody’s day in the next seven days changed.' }
+
+  // One receipt a block and a person: the words of an older move of this block give way to this one's.
+  const gone = await admin.from('job_change_receipts').delete().eq('change_kind', 'day_moved').eq('change_id', blockId).in('user_id', moves.map((m) => m.userId))
+  if (gone.error) return { error: `Could not clear the older move: ${gone.error.message}`, status: 500 }
+  const facts: DayMovedFacts = { kind: 'day_moved', changeId: blockId, moves }
+  return answerOf(await notifyJobChange(admin, { jobId, facts, madeBy: callerId, now: opts.now, log: opts.log ?? console.error }, sendTo))
+}
+
+/**
+ * A day the caller just moved on the schedule: `id` is the block's, or its linked group's, and every block of a group
+ * is told for by itself. Tells only the people whose own days changed, the caller left out. A new block and a removed
+ * one tell nobody: the ledger keeps them as `added` and `removed`, and the door reads `moved` and `reassigned` alone.
+ */
+export async function tellOfDayMoved(admin: any, id: string, callerId: string | null, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void } = {}): Promise<DoorAnswer | DoorRefusal> {
+  if (!callerId) return { error: 'A moved day is told by the person who moved it', status: 400 }
+  const cols = 'id, job_id, assignee_user_id, work_date'
+  const own = await admin.from('job_schedule_blocks').select(cols).eq('id', id).limit(1)
+  if (own.error) return { error: `Could not read the block: ${own.error.message}`, status: 500 }
+  let blocks = (own.data ?? []) as BlockRow[]
+  if (blocks.length === 0) {
+    const group = await admin.from('job_schedule_blocks').select(cols).eq('shared_block_group_id', id).order('id', { ascending: true })
+    if (group.error) return { error: `Could not read the block: ${group.error.message}`, status: 500 }
+    blocks = (group.data ?? []) as BlockRow[]
+  }
+  if (blocks.length === 0) return { error: 'No block of the schedule with that id', status: 404 }
+
+  const sum: DoorAnswer = { ...NOBODY }
+  let why: string | undefined
+  let already = true
+  for (const block of blocks) {
+    const one = await tellOfBlockMoved(admin, block, callerId, sendTo, opts)
+    if ('error' in one) return one
+    sum.told += one.told
+    sum.pushed += one.pushed
+    sum.held += one.held
+    if (!one.already) already = false
+    why = why ?? one.why
+  }
+  if (sum.told > 0) return sum
+  return already ? { ...sum, already: true } : { ...sum, why }
+}
+
 /** The tell for each kind of change the door takes. */
 export async function tellOfChange(admin: any, ask: DoorAsk, callerId: string | null, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void } = {}): Promise<DoorAnswer | DoorRefusal> {
   if (ask.kind === 'gc_change_order_signed') return tellOfGcChangeOrderSigned(admin, ask.id, callerId, sendTo, opts)
   if (ask.kind === 'rfi_answered') return tellOfRfiAnswered(admin, ask.id, callerId, sendTo, opts)
+  if (ask.kind === 'day_moved') return tellOfDayMoved(admin, ask.id, callerId, sendTo, opts)
   return tellOfChangeOrderOnJob(admin, ask.id, callerId, sendTo, opts)
 }

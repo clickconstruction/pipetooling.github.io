@@ -4550,7 +4550,7 @@ The first kind is `change_order_signed`: a signed change order the office just p
 
 **Endpoint**: `POST /functions/v1/notify-job-change`
 
-**Required Role**: for every kind, the office and the estimators (dev, master_technician, assistant, controller, estimator), who are also the GC desk's office team; anyone else gets 403. An archived caller is refused (`refuseArchivedCaller`).
+**Required Role**: for the change order and RFI kinds, the office and the estimators (dev, master_technician, assistant, controller, estimator), who are also the GC desk's office team; anyone else gets 403. `day_moved` takes any signed-in role: the schedule's ledger holds every move with the person who made it, and the function tells only of a move the caller made. An archived caller is refused (`refuseArchivedCaller`).
 
 **Required Secrets**: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (with no VAPID keys nobody is pushed, and each person still keeps their receipt as `no_device`).
 
@@ -4562,6 +4562,7 @@ The first kind is `change_order_signed`: a signed change order the office just p
 { "kind": "change_order_signed", "id": "<estimates.id>" }
 { "kind": "gc_change_order_signed", "id": "<gc_change_orders.id>" }
 { "kind": "rfi_answered", "id": "<gc_rfis.id>" }
+{ "kind": "day_moved", "id": "<job_schedule_blocks.id, or its shared_block_group_id>" }
 ```
 
 The caller sends no text. An unknown kind and an id that is not a uuid answer 400.
@@ -4579,6 +4580,18 @@ Both are pressed on the GC desk, and both tell the people on the project's Pipel
 
 - `gc_change_order_signed`: the owner's change order the office records as signed (**They signed**, `gc_answer_change_order`). A row that is not `signed` answers 409, so a decline tells nobody. The words are the first line of its description and its schedule words, or its days. They end *Accepted by the office.* when the office recorded the signed copy and *Signed by the customer.* when the owner signed in their portal. The receipt's kind is `change_order_signed` and its `change_id` is the `gc_change_orders.id`.
 - `rfi_answered`: an RFI's answer (**Save the answer**, `gc_answer_rfi`). A question with no answer answers 409. The words are the answer and the work it lets run, from the scope lines the RFI holds (`gc_rfi_holds`). The person of ours who recorded the question reads that the question was theirs.
+
+#### What it does for a moved day (v2.9629)
+
+`src/lib/jobScheduleBlocks.ts` calls it after a saved write that names a day or a person (`updateJobScheduleBlock`, `moveJobScheduleBlockGroupViaRpc`). The caller hands the block's id, or its linked group's, and each block of a group is told for by itself (`tellOfDayMoved`).
+
+1. **The move is read back, never taken from the caller.** The function reads the caller's own `moved` and `reassigned` rows of `schedule_block_events` for the block, from the last ten minutes, and only the ones made after the block's people were last told. A new block and a removed one are `added` and `removed` there, so they tell nobody.
+2. A run of moves comes to one: where the block sat before the first and where it sits after the last (`netBlockMove`). A drag there and back, and a change of hours alone, come to nothing.
+3. **Only the people whose own days changed** (`dayMovesOf`): the person whose day it was loses it and the person whose day it now is gains it. A person who still has another block on the job that day did not lose the day. A move tells only for a day from today through seven days out.
+4. One receipt a block and a person: an older move's receipt of kind `day_moved` for the same block and person is deleted before the tell, so the job shows the newest move's words. The phone's notice replaces the older one too (one tag a block).
+5. `notifyJobChange` then tells them, less the caller. For `day_moved` its readers are the people in the move, on the job's team or not.
+
+A block on no job (bid work) tells nobody. Two saves of one block inside the same second can leave the second untold, since the function reads the moves made after the last receipt's time.
 
 The owner's own signature in their portal goes the same way with no call from a client: [submit-portal-request](#submit-portal-request) calls `tellOfGcChangeOrderSigned` right after `gc_answer_change_order`, with no caller, so nobody on the job is left out.
 

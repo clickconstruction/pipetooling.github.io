@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
 import type { Database } from '../../types/database'
-import { jobToldOf, toldOnJobWords, withToldWords } from './tellJob'
+import { jobToldOf, sayDayMoved, toldDayMovedWords, toldOnJobWords, withToldWords } from './tellJob'
 import { tellJobOfChange } from './tellJobIo'
 
 type Db = Pick<SupabaseClient<Database>, 'functions'>
@@ -43,6 +43,26 @@ describe('the words a press adds', () => {
   it('follows the press’s own notice', () => {
     expect(withToldWords('Change order 2 is on ZZ Test Job.', { told: 1, pushed: 1, held: 0, already: false })).toBe('Change order 2 is on ZZ Test Job. Told 1 on the job.')
     expect(withToldWords('Change order 2 is on ZZ Test Job.', null)).toBe('Change order 2 is on ZZ Test Job.')
+  })
+})
+
+describe('a saved move of the schedule', () => {
+  it('counts the people whose days moved', () => {
+    expect(toldDayMovedWords({ told: 1, pushed: 1, held: 0, already: false })).toBe('Told 1 person their day moved.')
+    expect(toldDayMovedWords({ told: 2, pushed: 0, held: 2, already: false })).toBe('Told 2 people their days moved.')
+    expect(toldDayMovedWords({ told: 0, pushed: 0, held: 0, already: true })).toBe('')
+    expect(toldDayMovedWords(null)).toBe('')
+  })
+
+  it('says it when the tell answers, and says nothing for nobody told, no tell, or a tell that fails', async () => {
+    const said: string[] = []
+    const say = (words: string) => void said.push(words)
+    sayDayMoved(Promise.resolve({ told: 2, pushed: 2, held: 0, already: false }), say)
+    sayDayMoved(Promise.resolve(null), say)
+    sayDayMoved(Promise.reject(new Error('down')), say)
+    sayDayMoved(undefined, say)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(said).toEqual(['Told 2 people their days moved.'])
   })
 })
 

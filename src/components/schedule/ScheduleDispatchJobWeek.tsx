@@ -52,6 +52,7 @@ import {
 } from '../../utils/dateUtils'
 import { CAN_USE_SCHEDULE_DISPATCH_EDIT_ROLES as CAN_USE_SCHEDULE_DISPATCH } from '../../lib/scheduleDispatchEditRoles'
 import { saveEditedScheduleBlockTimes, saveNewScheduleBlockForPersonDay } from '../../lib/scheduleDispatchAddBlockSave'
+import { sayDayMoved } from '../../lib/jobChanges/tellJob'
 import { RemoveScheduleBlockConfirmModal } from './scheduleDispatchRemoveBlockModal'
 import {
   buildUserTimeOffByCell,
@@ -766,6 +767,7 @@ export function ScheduleDispatchJobWeek() {
       return
     }
     showToast('Block updated.', 'success')
+    sayDayMoved(res.told, showToast)
     closeAdd()
     await load()
   }, [

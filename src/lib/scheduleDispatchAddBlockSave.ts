@@ -9,6 +9,7 @@ import {
   updateJobScheduleBlockGroup,
 } from './jobScheduleBlocks'
 import { offerRescheduledVisit } from './tellCustomer/rescheduledOffer'
+import type { JobTold } from './jobChanges/tellJob'
 import {
   MIN_MIN,
   MAX_MIN,
@@ -68,7 +69,7 @@ export async function saveEditedScheduleBlockTimes(params: {
   timeEnd: string
   note: string
   newWorkDate?: string
-}): Promise<{ ok: true } | { ok: false; error: string }> {
+}): Promise<{ ok: true; told?: Promise<JobTold | null> } | { ok: false; error: string }> {
   const v = validateAddRange(params.timeStart, params.timeEnd)
   if (v) return { ok: false, error: v }
 
@@ -111,13 +112,16 @@ export async function saveEditedScheduleBlockTimes(params: {
 
     // Move first: the RPC re-checks overlap under a row lock, so a day that
     // filled up between the read above and the write still fails safely.
+    // A moved day tells the people whose own days changed (#494, PR 4): the tell is handed back as it runs.
+    let told: Promise<JobTold | null> | undefined
     if (movingDay) {
-      const { error: moveErr } = await moveJobScheduleBlockGroupViaRpc(
+      const moved = await moveJobScheduleBlockGroupViaRpc(
         params.jobId,
         params.sharedBlockGroupId,
         targetDate,
       )
-      if (moveErr) return { ok: false, error: moveErr }
+      if (moved.error) return { ok: false, error: moved.error }
+      told = moved.told
     }
 
     const { error: upErr } = await updateJobScheduleBlockGroup(params.sharedBlockGroupId, {
@@ -131,7 +135,7 @@ export async function saveEditedScheduleBlockTimes(params: {
       // A moved first visit becomes a Rescheduled text on Today's sends (v2.5597); never in the way of the save.
       void offerRescheduledVisit({ jobId: params.jobId, groupId: params.sharedBlockGroupId, workDate: targetDate, timeStart: ts, timeEnd: te, assigneeUserId: params.assigneeUserId })
     }
-    return { ok: true }
+    return { ok: true, told }
   }
 
   const { data: dayBlocks, error: dayErr } = await fetchScheduleBlocksForAssigneesOnDay(
@@ -142,7 +146,7 @@ export async function saveEditedScheduleBlockTimes(params: {
   if (scheduleOverlapsAny(candidate, dayBlocks, [params.blockId])) {
     return { ok: false, error: 'That time overlaps another block for this person on this day.' }
   }
-  const { error: upErr } = await updateJobScheduleBlock(params.blockId, {
+  const { error: upErr, told } = await updateJobScheduleBlock(params.blockId, {
     time_start: ts,
     time_end: te,
     note: noteVal,
@@ -154,7 +158,7 @@ export async function saveEditedScheduleBlockTimes(params: {
     // A moved first visit becomes a Rescheduled text on Today's sends (v2.5597); never in the way of the save.
     void offerRescheduledVisit({ jobId: params.jobId, groupId: null, blockId: params.blockId, workDate: targetDate, timeStart: ts, timeEnd: te, assigneeUserId: params.assigneeUserId })
   }
-  return { ok: true }
+  return { ok: true, told }
 }
 
 export async function saveNewScheduleBlockForPersonDay(params: {

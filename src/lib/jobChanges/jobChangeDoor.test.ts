@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { doorAskOf, doorRoleMay, gcChangeOrderSignedFacts, rfiAnsweredFacts, tellOfChange, tellOfChangeOrderOnJob, tellOfGcChangeOrderSigned, tellOfRfiAnswered } from '../../../supabase/functions/_shared/jobChangeDoor'
+import { dayIsSoon, dayMovesOf, doorAskOf, doorRoleMay, gcChangeOrderSignedFacts, netBlockMove, rfiAnsweredFacts, tellOfChange, tellOfChangeOrderOnJob, tellOfDayMoved, tellOfGcChangeOrderSigned, tellOfRfiAnswered } from '../../../supabase/functions/_shared/jobChangeDoor'
 
 /**
  * The door a press of our own tells a job's people through (punch list #494, PR 3), run over canned tables.
@@ -11,6 +11,8 @@ const JOB = 'job-1'
 const CO = '11111111-1111-4111-8111-111111111111'
 const GC_CO = '22222222-2222-4222-8222-222222222222'
 const RFI = '33333333-3333-4333-8333-333333333333'
+const BLOCK = '44444444-4444-4444-8444-444444444444'
+const GROUP = '55555555-5555-4555-8555-555555555555'
 
 type Row = Record<string, unknown>
 type Tables = Record<string, Row[] | { error: { message: string } }>
@@ -26,6 +28,7 @@ interface Query {
   maybeSingle(): Promise<{ data: Row | null; error: ReadError }>
   insert(rows: Row[]): Promise<{ error: null }>
   upsert(rows: Row[]): Promise<{ error: ReadError }>
+  delete(): Query
   then(resolve: (v: { data: Row[] | null; error: ReadError }) => unknown): Promise<unknown>
 }
 
@@ -67,10 +70,12 @@ function tables(over: Tables = {}): Tables {
 /** A service-role client over canned tables: the filters the door and the sender use, every write kept. */
 function fakeAdmin(source: Tables) {
   const upserted: Array<{ table: string; rows: Row[] }> = []
+  const deleted: Array<{ table: string; rows: Row[] }> = []
   const from = (table: string) => {
     const t = source[table]
     let rows: Row[] = Array.isArray(t) ? [...t] : []
     let unknownColumn: ReadError = null
+    let deleting = false
     const tableError: ReadError = Array.isArray(t) || !t ? null : t.error
     const err = (): ReadError => tableError ?? unknownColumn
     const keep = (test: (r: Row) => boolean): Query => {
@@ -102,12 +107,23 @@ function fakeAdmin(source: Tables) {
         upserted.push({ table, rows: toUpsert })
         return { error: null }
       },
-      then: (resolve) => Promise.resolve({ data: err() ? null : rows, error: err() }).then(resolve),
+      delete: () => {
+        deleting = true
+        return q
+      },
+      then: (resolve) => {
+        // A delete takes the rows its filters kept out of the table, as the database would.
+        if (deleting && !err() && Array.isArray(t)) {
+          deleted.push({ table, rows })
+          for (const r of rows) t.splice(t.indexOf(r), 1)
+        }
+        return Promise.resolve({ data: err() ? null : rows, error: err() }).then(resolve)
+      },
     }
     return q
   }
   const rpc = async () => ({ data: false, error: null })
-  return { admin: { from, rpc }, upserted }
+  return { admin: { from, rpc }, upserted, deleted }
 }
 
 function fakeSender() {
@@ -321,5 +337,189 @@ describe('tellOfChange', () => {
     expect(await tellOfChange(fakeAdmin(tables()).admin, { kind: 'rfi_answered', id: RFI }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 2 })
     // A kind's id is read in its own table: a change order's id is no RFI.
     expect(await tellOfChange(fakeAdmin(tables()).admin, { kind: 'rfi_answered', id: CO }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ status: 404 })
+  })
+})
+
+/**
+ * A moved day (PR 4). Today is Tuesday Dec 8. Pat moved Lee's block on the job from Wednesday to Thursday a minute ago,
+ * and the schedule's ledger holds the move with Pat as the one who made it.
+ */
+const MOVED_AT = '2026-12-08T20:12:00+00:00'
+const lee = (day: string) => ({ work_date: day, assignee_user_id: 'u-lee', time_start: '07:00', time_end: '15:30' })
+const dana = (day: string) => ({ work_date: day, assignee_user_id: 'u-dana', time_start: '07:00', time_end: '15:30' })
+const event = (id: number, change: string, old: Row, next: Row, over: Row = {}): Row => ({ id, block_id: BLOCK, change, old, new: next, actor_user_id: 'u-pat', occurred_at: MOVED_AT, ...over })
+const block = (over: Row = {}): Row => ({ id: BLOCK, job_id: JOB, assignee_user_id: 'u-lee', work_date: '2026-12-10', shared_block_group_id: null, ...over })
+const moved = (over: Tables = {}): Tables =>
+  tables({
+    job_schedule_blocks: [block()],
+    schedule_block_events: [event(1, 'moved', lee('2026-12-09'), lee('2026-12-10'))],
+    ...over,
+  })
+
+describe('a moved day, the kernels', () => {
+  const place = (userId: string, day: string) => ({ userId, day })
+
+  it('reads a run of moves as where the block sat before the first and after the last', () => {
+    expect(netBlockMove([{ old: lee('2026-12-09'), new: lee('2026-12-10') }])).toEqual({ from: place('u-lee', '2026-12-09'), to: place('u-lee', '2026-12-10') })
+    expect(netBlockMove([{ old: lee('2026-12-09'), new: lee('2026-12-10') }, { old: lee('2026-12-10'), new: dana('2026-12-11') }])).toEqual({ from: place('u-lee', '2026-12-09'), to: place('u-dana', '2026-12-11') })
+  })
+
+  it('reads a drag there and back, and a change of hours alone, as nothing', () => {
+    expect(netBlockMove([{ old: lee('2026-12-09'), new: lee('2026-12-10') }, { old: lee('2026-12-10'), new: lee('2026-12-09') }])).toBeNull()
+    expect(netBlockMove([{ old: lee('2026-12-09'), new: { ...lee('2026-12-09'), time_start: '09:00' } }])).toBeNull()
+    expect(netBlockMove([])).toBeNull()
+    expect(netBlockMove([{ old: null, new: lee('2026-12-09') }])).toBeNull()
+  })
+
+  it('counts today through seven days out as soon', () => {
+    expect(dayIsSoon('2026-12-08', '2026-12-08')).toBe(true)
+    expect(dayIsSoon('2026-12-15', '2026-12-08')).toBe(true)
+    expect(dayIsSoon('2026-12-16', '2026-12-08')).toBe(false)
+    expect(dayIsSoon('2026-12-07', '2026-12-08')).toBe(false)
+    expect(dayIsSoon('soon', '2026-12-08')).toBe(false)
+  })
+
+  it('moves one person’s day when the block kept its person', () => {
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-09'), to: place('u-lee', '2026-12-10') }, [], '2026-12-08')).toEqual([{ userId: 'u-lee', was: '2026-12-09', now: '2026-12-10' }])
+  })
+
+  it('takes a day off one person and gives one to another when the block changed hands', () => {
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-09'), to: place('u-dana', '2026-12-09') }, [], '2026-12-08')).toEqual([
+      { userId: 'u-lee', was: '2026-12-09', now: null },
+      { userId: 'u-dana', was: null, now: '2026-12-09' },
+    ])
+  })
+
+  it('leaves a day alone that the person still has, or already had, on another block of the job', () => {
+    const others = [{ assignee_user_id: 'u-lee', work_date: '2026-12-09' }]
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-09'), to: place('u-lee', '2026-12-10') }, others, '2026-12-08')).toEqual([{ userId: 'u-lee', was: null, now: '2026-12-10' }])
+    expect(dayMovesOf({ from: place('u-dana', '2026-12-10'), to: place('u-lee', '2026-12-09') }, others, '2026-12-08')).toEqual([{ userId: 'u-dana', was: '2026-12-10', now: null }])
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-09'), to: place('u-lee', '2026-12-09') }, others, '2026-12-08')).toEqual([])
+  })
+
+  it('tells nobody of a move with neither day soon, and each person only of a day that is', () => {
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-21'), to: place('u-lee', '2026-12-22') }, [], '2026-12-08')).toEqual([])
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-09'), to: place('u-lee', '2026-12-22') }, [], '2026-12-08')).toEqual([{ userId: 'u-lee', was: '2026-12-09', now: '2026-12-22' }])
+    expect(dayMovesOf({ from: place('u-lee', '2026-12-22'), to: place('u-dana', '2026-12-09') }, [], '2026-12-08')).toEqual([{ userId: 'u-dana', was: null, now: '2026-12-09' }])
+  })
+})
+
+describe('a moved day, the tell', () => {
+  it('is asked by anyone signed in, with the block’s id', () => {
+    expect(doorAskOf({ kind: 'day_moved', id: BLOCK })).toEqual({ kind: 'day_moved', id: BLOCK })
+    for (const role of ['helpers', 'primary', 'assistant', 'dev']) expect(doorRoleMay(role, 'day_moved')).toBe(true)
+    expect(doorRoleMay(null, 'day_moved')).toBe(false)
+    expect(doorRoleMay('', 'day_moved')).toBe(false)
+  })
+
+  it('tells only the person whose day moved, in words about their own day', async () => {
+    const { admin, upserted } = fakeAdmin(moved())
+    const { sendTo, sent, words } = fakeSender()
+    expect(await tellOfDayMoved(admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 1, pushed: 1, held: 0, already: false })
+    expect(sent).toEqual(['u-lee'])
+    expect(words).toEqual([{ userId: 'u-lee', title: 'Cedar Hollow Lofts · your day moved', body: 'Your Wednesday is now Thursday.' }])
+    const receipts = upserted.filter((u) => u.table === 'job_change_receipts').flatMap((u) => u.rows)
+    expect(receipts.map((r) => [r.job_id, r.change_kind, r.change_id, r.user_id])).toEqual([[JOB, 'day_moved', BLOCK, 'u-lee']])
+  })
+
+  it('tells the person who lost the day and the one who gained it when the block changed hands', async () => {
+    const { admin } = fakeAdmin(moved({ job_schedule_blocks: [block({ assignee_user_id: 'u-dana', work_date: '2026-12-09' })], schedule_block_events: [event(1, 'reassigned', lee('2026-12-09'), dana('2026-12-09'))] }))
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfDayMoved(admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 2, pushed: 2 })
+    expect(words.map((w) => [w.userId, w.body])).toEqual([
+      ['u-lee', 'You are off this job tomorrow.'],
+      ['u-dana', 'You are now on this job tomorrow.'],
+    ])
+  })
+
+  it('reads three drags in a minute as one move, from the first place to the last', async () => {
+    const { admin } = fakeAdmin(moved({ job_schedule_blocks: [block({ work_date: '2026-12-11' })], schedule_block_events: [event(1, 'moved', lee('2026-12-09'), lee('2026-12-10')), event(2, 'moved', lee('2026-12-10'), lee('2026-12-14')), event(3, 'moved', lee('2026-12-14'), lee('2026-12-11'))] }))
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfDayMoved(admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1 })
+    expect(words.map((w) => w.body)).toEqual(['Your Wednesday is now Friday.'])
+  })
+
+  it('tells nobody twice of one move, and tells a later move in its own words over the older receipt', async () => {
+    const { sendTo, sent, words } = fakeSender()
+    const receipt = { id: 'r1', job_id: JOB, change_kind: 'day_moved', change_id: BLOCK, user_id: 'u-lee', told_at: '2026-12-08T20:12:05+00:00' }
+    const told = fakeAdmin(moved({ job_change_receipts: [receipt] }))
+    expect(await tellOfDayMoved(told.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 0, pushed: 0, held: 0, already: true })
+    expect(sent).toEqual([])
+
+    const again = fakeAdmin(moved({ job_change_receipts: [receipt], job_schedule_blocks: [block({ work_date: '2026-12-11' })], schedule_block_events: [event(1, 'moved', lee('2026-12-09'), lee('2026-12-10')), event(2, 'moved', lee('2026-12-10'), lee('2026-12-11'), { occurred_at: '2026-12-08T20:12:40+00:00' })] }))
+    expect(await tellOfDayMoved(again.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1, already: false })
+    expect(words.map((w) => w.body)).toEqual(['Your Thursday is now Friday.'])
+    expect(again.deleted.map((d) => [d.table, d.rows.map((r) => r.id)])).toEqual([['job_change_receipts', ['r1']]])
+  })
+
+  it('tells nobody of a move someone else made, of an old one, or of a new or removed block', async () => {
+    const { sendTo, sent } = fakeSender()
+    const why = 'The schedule holds no move of this block by you in the last ten minutes.'
+    expect(await tellOfDayMoved(fakeAdmin(moved()).admin, BLOCK, 'u-lee', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: false, why })
+    const old = fakeAdmin(moved({ schedule_block_events: [event(1, 'moved', lee('2026-12-09'), lee('2026-12-10'), { occurred_at: '2026-12-08T19:50:00+00:00' })] }))
+    expect(await tellOfDayMoved(old.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why })
+    const added = fakeAdmin(moved({ schedule_block_events: [event(1, 'added', {}, lee('2026-12-10'))] }))
+    expect(await tellOfDayMoved(added.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why })
+    expect(sent).toEqual([])
+  })
+
+  it('tells nobody of a change of hours, a move far out, or a block on no job', async () => {
+    const { sendTo, sent } = fakeSender()
+    const hours = fakeAdmin(moved({ schedule_block_events: [event(1, 'moved', lee('2026-12-10'), { ...lee('2026-12-10'), time_start: '09:00' })] }))
+    expect(await tellOfDayMoved(hours.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why: 'Nobody’s day changed.' })
+    const far = fakeAdmin(moved({ job_schedule_blocks: [block({ work_date: '2026-12-22' })], schedule_block_events: [event(1, 'moved', lee('2026-12-21'), lee('2026-12-22'))] }))
+    expect(await tellOfDayMoved(far.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why: 'Nobody’s day in the next seven days changed.' })
+    const bid = fakeAdmin(moved({ job_schedule_blocks: [block({ job_id: null })] }))
+    expect(await tellOfDayMoved(bid.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why: 'The block is on no job.' })
+    expect(sent).toEqual([])
+  })
+
+  it('does not take a day off a person who still has another block on the job that day', async () => {
+    const other = { id: 'b-2', job_id: JOB, assignee_user_id: 'u-lee', work_date: '2026-12-09', shared_block_group_id: null }
+    const { admin } = fakeAdmin(moved({ job_schedule_blocks: [block(), other] }))
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfDayMoved(admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1 })
+    expect(words.map((w) => w.body)).toEqual(['You are now on this job Thursday.'])
+  })
+
+  it('tells a person the move puts on the job next week, who is on no team and no block of this week', async () => {
+    const { admin } = fakeAdmin(
+      moved({
+        jobs_ledger_team_members: [],
+        job_schedule_blocks: [block({ assignee_user_id: 'u-dana', work_date: '2026-12-14' })],
+        schedule_block_events: [event(1, 'reassigned', lee('2026-12-21'), dana('2026-12-14'))],
+      }),
+    )
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfDayMoved(admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1, pushed: 1 })
+    expect(words.map((w) => [w.userId, w.body])).toEqual([['u-dana', 'You are now on this job Monday.']])
+  })
+
+  it('takes a linked group’s id and tells for each of its blocks', async () => {
+    const second = '66666666-6666-4666-8666-666666666666'
+    const { admin } = fakeAdmin(
+      moved({
+        job_schedule_blocks: [block({ shared_block_group_id: GROUP }), block({ id: second, assignee_user_id: 'u-dana', shared_block_group_id: GROUP })],
+        schedule_block_events: [event(1, 'moved', lee('2026-12-09'), lee('2026-12-10')), event(2, 'moved', dana('2026-12-09'), dana('2026-12-10'), { block_id: second })],
+      }),
+    )
+    const { sendTo, sent } = fakeSender()
+    expect(await tellOfDayMoved(admin, GROUP, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 2, pushed: 2, held: 0, already: false })
+    expect([...sent].sort()).toEqual(['u-dana', 'u-lee'])
+  })
+
+  it('refuses a block that is not there, a caller who is nobody, and a ledger that does not read', async () => {
+    const { sendTo } = fakeSender()
+    expect(await tellOfDayMoved(fakeAdmin(moved({ job_schedule_blocks: [] })).admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'No block of the schedule with that id', status: 404 })
+    expect(await tellOfDayMoved(fakeAdmin(moved()).admin, BLOCK, null, sendTo, { now: NOW, log: quiet })).toMatchObject({ status: 400 })
+    const down = fakeAdmin(moved({ schedule_block_events: { error: { message: 'timeout' } } }))
+    expect(await tellOfDayMoved(down.admin, BLOCK, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'Could not read the move: timeout', status: 500 })
+  })
+
+  it('goes through the one dispatcher', async () => {
+    const { admin } = fakeAdmin(moved())
+    const { sendTo, sent } = fakeSender()
+    expect(await tellOfChange(admin, { kind: 'day_moved', id: BLOCK }, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1 })
+    expect(sent).toEqual(['u-lee'])
   })
 })
