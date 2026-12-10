@@ -95,6 +95,29 @@ export function heldChangeLines(receipts: ReadonlyArray<ChangeReceipt>, userId: 
   return unseenChanges(receipts, userId, jobId).map((r) => ({ id: r.id, label: changeLineLabel(r), words: r.body || r.title, told: toldWhenWords(r.toldAt, nowIso) }))
 }
 
+/** The title over a GC project's changes on the Dashboard, for one of the project's own people. */
+export const CHANGES_ON_YOUR_PROJECTS = 'Changed on your projects'
+
+/** The project a change's title names: the words before *· what happened*. Empty when the title has no such part. */
+export function changeTitlePlace(title: string): string {
+  const at = title.lastIndexOf(' · ')
+  return at > 0 ? title.slice(0, at).trim() : ''
+}
+
+/**
+ * The lines the Dashboard holds for one of a GC project's own people: their changes on a project, on no job, not yet
+ * seen. The Dashboard names no project around them, so the words open with the project's name.
+ */
+export function projectChangeLines(receipts: ReadonlyArray<ChangeReceipt>, userId: string | null | undefined, nowIso: string): HeldChangeLine[] {
+  return unseenChanges(receipts, userId)
+    .filter((r) => r.jobId == null)
+    .map((r) => {
+      const place = changeTitlePlace(r.title)
+      const said = r.body || r.title
+      return { id: r.id, label: changeLineLabel(r), words: place && r.body ? `${place}: ${said}` : said, told: toldWhenWords(r.toldAt, nowIso) }
+    })
+}
+
 /** One change as a line of the job's thread, at the time the person was told. Seen or not, it stays in the thread. */
 export interface ChangeThreadLine {
   id: string

@@ -13,8 +13,10 @@
  *
  * Two more changes go through it, both pressed on the GC desk (the owner's pick of 2026-12-08, a signed change order
  * and an answered RFI push): the owner's change order the office records as signed (**Record their answer**,
- * `gc_answer_change_order`), and an RFI's answer (`gc_answer_rfi`). Each tells the people on the project's Pipeline
- * job (`gc_projects.billing_job_id`); a project that bills no Pipeline job has no crew of ours to tell.
+ * `gc_answer_change_order`), and an RFI's answer (`gc_answer_rfi`). Each tells the project's own people (the person's
+ * pick of 2026-12-10): its superintendents, its project manager and, for an RFI, the person of ours who asked, with
+ * the people on every crew job under the project. The job a project bills is billing-only, which nobody joins, so
+ * telling that job alone told nobody.
  *
  * A moved day goes through it too (PR 4, the owner's picks 4-1a to 4-3a): the schedule's write helpers call it after a
  * saved move, and the door reads the move back from `schedule_block_events`. Only the people whose own days changed
@@ -30,7 +32,7 @@
 import { todayYmdInAppTz } from './appTimeZone.ts'
 import type { ChangeOrderSignedFacts, DayMovedFacts, JobChangeFacts, ReaderDayMove, RfiAnsweredFacts } from './gcKernels/lib/jobChanges/changePushWords.ts'
 import { daysFrom, isYmd } from './gcKernels/lib/jobChanges/days.ts'
-import { changeOrderSignedFacts, notifyJobChange, type JobChangeNotifyResult } from './jobChangeNotify.ts'
+import { changeOrderSignedFacts, notifyJobChange, notifyProjectChange, type JobChangeNotifyResult } from './jobChangeNotify.ts'
 import type { PushToPerson } from './pushHoursSend.ts'
 
 /** The kinds of change a caller may ask the door to tell. Each is read back from its own record. */
@@ -155,13 +157,6 @@ export function rfiAnsweredFacts(row: { id?: unknown; number?: unknown; answer_t
   return { kind: 'rfi_answered', changeId: id, number: typeof row.number === 'number' ? row.number : null, answer: text(row.answer_text), askedBy: text(row.recorded_by) || null, clears: clears || null }
 }
 
-/** The Pipeline job a GC project bills, whose people are ours to tell; null for a project that bills none. */
-async function projectJob(admin: any, projectId: string): Promise<{ jobId: string | null } | DoorRefusal> {
-  const { data, error } = await admin.from('gc_projects').select('project_id, billing_job_id').eq('project_id', projectId).maybeSingle()
-  if (error) return { error: `Could not read the project: ${error.message}`, status: 500 }
-  return { jobId: text(data?.billing_job_id) || null }
-}
-
 /** Once for a job, then the tell: the same rule every kind keeps. */
 async function tellOnce(admin: any, jobId: string, facts: JobChangeFacts, callerId: string | null, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void }): Promise<DoorAnswer | DoorRefusal> {
   const before = await admin.from('job_change_receipts').select('id').eq('change_kind', facts.kind).eq('change_id', facts.changeId).eq('job_id', jobId).limit(1)
@@ -170,10 +165,55 @@ async function tellOnce(admin: any, jobId: string, facts: JobChangeFacts, caller
   return answerOf(await notifyJobChange(admin, { jobId, facts, madeBy: callerId, now: opts.now, log: opts.log ?? console.error }, sendTo))
 }
 
-const NO_PIPELINE_JOB = 'The project bills no Pipeline job, so nobody of ours is on it to tell.'
+const NOBODY_ON_PROJECT = 'Nobody of ours is named on this project to tell.'
+
+/** The most Pipeline jobs of one project the door reads: far more than a project has. */
+const PROJECT_JOBS_LIMIT = 50
 
 /**
- * The owner's change order the GC desk just recorded as signed: tells the people on the project's Pipeline job, once.
+ * A change on a GC project, told once: first the people on each Pipeline job under the project that takes a crew,
+ * then the project's own people (its superintendents, its project manager and `also`). A job told before is told
+ * nothing again, a person told on one job is not told on the next, and the project's own people are told once. The
+ * receipts of the change say who was told: a row with no job is one of the project's own people.
+ */
+async function tellOfProjectChange(admin: any, projectId: string, facts: JobChangeFacts, callerId: string | null, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void }, also: ReadonlyArray<string | null | undefined> = []): Promise<DoorAnswer | DoorRefusal> {
+  const gc = await admin.from('gc_projects').select('project_id, billing_job_id').eq('project_id', projectId).maybeSingle()
+  if (gc.error) return { error: `Could not read the project: ${gc.error.message}`, status: 500 }
+  const jobsRead = await admin.from('jobs_ledger').select('id, billing_only').eq('project_id', projectId).order('created_at', { ascending: true }).limit(PROJECT_JOBS_LIMIT)
+  if (jobsRead.error) return { error: `Could not read the project's jobs: ${jobsRead.error.message}`, status: 500 }
+  // A billing-only job takes no crew. The job the project bills is read too: a combine may have made it a crew job.
+  const crewJobs = ((jobsRead.data ?? []) as { id?: unknown; billing_only?: unknown }[]).filter((j) => j.billing_only !== true).map((j) => text(j.id))
+  const jobIds = [...new Set([text(gc.data?.billing_job_id), ...crewJobs].filter(Boolean))]
+
+  const before = await admin.from('job_change_receipts').select('job_id, user_id').eq('change_kind', facts.kind).eq('change_id', facts.changeId)
+  if (before.error) return { error: `Could not read who was told: ${before.error.message}`, status: 500 }
+  const rows = (before.data ?? []) as { job_id?: unknown; user_id?: unknown }[]
+  const told = new Set(rows.map((r) => text(r.user_id)).filter(Boolean))
+  const jobsTold = new Set(rows.map((r) => text(r.job_id)).filter(Boolean))
+  const projectTold = rows.some((r) => !text(r.job_id))
+
+  const log = opts.log ?? console.error
+  const sum = { people: 0, told: 0, pushed: 0, held: 0 }
+  const add = (result: JobChangeNotifyResult) => {
+    sum.people += result.people.length
+    sum.told += result.receipts
+    sum.pushed += result.sent.length
+    sum.held += result.held.length
+    for (const id of result.people) told.add(id)
+  }
+  for (const jobId of jobIds) {
+    if (jobsTold.has(jobId)) continue
+    add(await notifyJobChange(admin, { jobId, facts, madeBy: callerId, skip: [...told], now: opts.now, log }, sendTo))
+  }
+  if (!projectTold) add(await notifyProjectChange(admin, { projectId, facts, madeBy: callerId, also, skip: [...told], now: opts.now, log }, sendTo))
+
+  if (sum.people > 0) return { success: true, told: sum.told, pushed: sum.pushed, held: sum.held, already: false }
+  if (projectTold || jobsTold.size > 0) return { ...NOBODY, already: true }
+  return { ...NOBODY, why: NOBODY_ON_PROJECT }
+}
+
+/**
+ * The owner's change order the GC desk just recorded as signed: tells the project's people, once.
  * Refuses a row that is not there and one that is not signed. A declined one is never told.
  */
 export async function tellOfGcChangeOrderSigned(admin: any, changeOrderId: string, callerId: string | null, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void } = {}): Promise<DoorAnswer | DoorRefusal> {
@@ -182,24 +222,18 @@ export async function tellOfGcChangeOrderSigned(admin: any, changeOrderId: strin
   if (!row) return { error: 'No change order with that id', status: 404 }
   const facts = gcChangeOrderSignedFacts(row)
   if (!facts) return { error: 'The customer has not signed this change order', status: 409 }
-  const job = await projectJob(admin, text(row.project_id))
-  if ('error' in job) return job
-  if (!job.jobId) return { ...NOBODY, why: NO_PIPELINE_JOB }
-  return tellOnce(admin, job.jobId, facts, callerId, sendTo, opts)
+  return tellOfProjectChange(admin, text(row.project_id), facts, callerId, sendTo, opts)
 }
 
 /**
- * An RFI the GC desk just recorded the answer to: tells the people on the project's Pipeline job, once. The person of
- * ours who asked reads that the question was theirs. Refuses a question that is not there and one with no answer.
+ * An RFI the GC desk just recorded the answer to: tells the project's people, once. The person of ours who asked is
+ * told with them, and reads that the question was theirs. Refuses a question that is not there and one with no answer.
  */
 export async function tellOfRfiAnswered(admin: any, rfiId: string, callerId: string | null, sendTo: PushToPerson | null, opts: { now?: Date; log?: (message: string) => void } = {}): Promise<DoorAnswer | DoorRefusal> {
   const { data: row, error } = await admin.from('gc_rfis').select('id, project_id, number, answer_text, answered_on, recorded_by').eq('id', rfiId).maybeSingle()
   if (error) return { error: `Could not read the question: ${error.message}`, status: 500 }
   if (!row) return { error: 'No RFI with that id', status: 404 }
   if (!text(row.answered_on) || !text(row.answer_text)) return { error: 'That question is not answered yet', status: 409 }
-  const job = await projectJob(admin, text(row.project_id))
-  if ('error' in job) return job
-  if (!job.jobId) return { ...NOBODY, why: NO_PIPELINE_JOB }
 
   // The work the answer lets run, in the held lines' own words. A read that fails says less, and still tells.
   let labels: unknown[] = []
@@ -211,7 +245,7 @@ export async function tellOfRfiAnswered(admin: any, rfiId: string, callerId: str
   }
   const facts = rfiAnsweredFacts(row, labels)
   if (!facts) return { error: 'That question is not answered yet', status: 409 }
-  return tellOnce(admin, job.jobId, facts, callerId, sendTo, opts)
+  return tellOfProjectChange(admin, text(row.project_id), facts, callerId, sendTo, opts, [facts.askedBy])
 }
 
 // ---------------------------------------------------------------------------------------------

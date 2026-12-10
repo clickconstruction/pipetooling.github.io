@@ -2377,9 +2377,9 @@ A primary and a superintendent read their own rows alone.
 The one write a signed-in caller has is `seen_at` on their own row, and a trigger stamps it with the database's time and keeps the first press.
 Every other write is the sender's, with the service role.
 Since v2.9622 the office and the estimators may ask the sender to tell a job's people of a signed change order they just put on a job (`notify-job-change`, which reads the record itself and takes no words).
-Since v2.9625 the same people may ask it of an owner's change order they recorded as signed and of an RFI's answer they recorded on the GC desk, and the people told are the ones on the project's Pipeline job.
+Since v2.9625 the same people may ask it of an owner's change order they recorded as signed and of an RFI's answer they recorded on the GC desk, and since v2.9638 the people told are the project's superintendents, its project manager and the person of ours who asked an RFI, whose row names the project (`project_id`) and no job.
 Since v2.9629 anyone signed in may ask it to tell the people a move of theirs on the schedule changes a day for, and the function tells only of a move the schedule's own ledger holds under the caller's name.
-The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign.
+The table carries `job_papers_fence`, so a person who still owes the job a paper reads none of its rows until they sign, and a row with no job passes the fence since v2.9638 (`20261210012000_job_change_receipts_project.sql`).
 `anon` holds nothing, and the four fences apply.
 
 ### A change on a job: a trade company's receipt (v2.9628, `20261209223000_gc_company_change_receipts.sql`, punch list #494)

@@ -47,7 +47,7 @@ Press {{button:outline|We sent it another way}} when it went by phone or in a me
 
 Once the RFI is answered, the work it held can start.
 
-Saving the answer tells our own people on the job this project bills. The notice says the answer and the work it lets run. Your notice says how many were told. Read [see what changed on my job](/help/see-what-changed-on-my-job) for what the crew sees.
+Saving the answer tells the project's own people. Those people are its superintendents, its project manager and the person who asked. The notice says the answer and the work it lets run. Your notice says how many were told. Read [a change on a project you run](/help/see-what-changed-on-my-job#a-change-on-a-project-you-run) for what those people see.
 
 Once a trade company is told of the answer, a line under it says so. The line reads *Told Sample Electric Co. on Dec 9.* The line then says whether the company pressed **We saw it** in its portal.
 

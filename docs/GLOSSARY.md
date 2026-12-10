@@ -6416,9 +6416,10 @@ Since v2.9611 (punch list #494) a change on the job the reader was told of and h
 it stays a line of the thread tagged *Change*, and the Job Mode card reads *On this job now · 2 changes* with **Open** under the job's name (`JobModeChangesLine`).
 Since v2.9618 the office and the estimators read who was told and who has seen it under a signed change order's row on the job window's Bill tab (`ChangeToldLine`, `useJobChangeTold`), with **Call** beside each name that has not.
 The people told are the job's team and whoever is on its schedule this week (`onTheJob` in `lib/jobChanges/`), less the person who made the change.
-A change is told when the customer signs a change order whose bid has exactly one job (v2.9617), when the office puts a signed change order on a job (v2.9622), and since v2.9625 when the GC desk records an owner's change order as signed or an RFI's answer, for the people on the project's Pipeline job (`EDGE_FUNCTIONS.md` → *notify-job-change*).
+A change is told when the customer signs a change order whose bid has exactly one job (v2.9617), when the office puts a signed change order on a job (v2.9622), and since v2.9625 when the GC desk records an owner's change order as signed or an RFI's answer (`EDGE_FUNCTIONS.md` → *notify-job-change*).
+Since v2.9638 those two GC desk changes tell the project's superintendents, its project manager and the person who asked the RFI, who read the change on the Dashboard under **Changed on your projects** until they press **I saw it** (`DashboardProjectChanges`).
 A person who set no **Push me** hours is pushed of a change only between 6 AM and 8 PM (`lib/jobChanges/quietHours.ts`), and a change held at night is named under the Dashboard's **While you were off** in the morning.
-A trade company's side has its table and its kernel since v2.9628 (`gc_company_change_receipts`, `lib/gc/changesToTell.ts`), which no screen reads yet.
+A trade company's side has its table and its kernel since v2.9628 (`gc_company_change_receipts`, `lib/gc/changesToTell.ts`), which the trade's portal reads since v2.9635 and the GC desk since v2.9636.
 Help: *see what changed on my job*.
 
 ### Pipeline on a phone (Jobs → Pipeline, ≤ 640 px with Mobile cards)

@@ -19,7 +19,9 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55989}"
 NAME="pgtest-job-change-receipts"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_job_change_receipts.sql)"
+# Both of the table's migrations, in order: the first restates the papers fence, and the second (a row may name a
+# project and no job) restates it again to pass a row with no job, so re-applying the first alone would undo it.
+WRITES="$(ls supabase/migrations/*_job_change_receipts.sql supabase/migrations/*_job_change_receipts_project.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -37,7 +39,7 @@ psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql
 
 pgtest_migrate
 # A second run must change nothing: the table and its indexes are there, and the trigger and each policy are made again.
-psql_as postgres -f - < "$WRITES" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+cat $WRITES | psql_as postgres -f - >/dev/null 2>"$ERR" || { echo "FAILED re-applying $WRITES"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/job_change_receipts/20_scenario.sql 2>&1 || true)"
 if ! grep -q "job_change_receipts PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"

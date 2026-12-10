@@ -252,3 +252,18 @@ describe('JOB_CHANGE_TEMPLATE', () => {
     expect(JOB_CHANGE_TEMPLATE).toEqual({ change_order_signed: 'job_change_order_signed', rfi_answered: 'job_rfi_answered', day_moved: 'job_day_moved' })
   })
 })
+
+describe('a change on a GC project, for the project’s own people', () => {
+  it('lands every tap on the Dashboard, the office’s too, and names the project', () => {
+    const pushes = changePushes(
+      { kind: 'change_order_signed', changeId: 'co-9', what: 'Add a roof drain', scheduleImpact: null, by: 'office' },
+      { id: 'proj-3', name: 'Birch Row Annex', onProject: true },
+      [
+        { userId: 'sam', role: 'superintendent', nextDay: null },
+        { userId: 'pat', role: 'assistant', nextDay: null },
+      ],
+      '2026-12-08',
+    )
+    expect(pushes).toEqual([{ userIds: ['sam', 'pat'], title: 'Birch Row Annex · the work changed', body: 'Add a roof drain. Accepted by the office.', url: '/dashboard', tag: 'job-change-co-9', templateType: 'job_change_order_signed' }])
+  })
+})
