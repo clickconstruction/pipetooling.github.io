@@ -2,7 +2,7 @@
 title: keep track of the material in the cages and boxes on site
 category: Field Work
 roles: all
-keywords: materials on site, on site, take from a box, take parts out, photo before and after, as found, materials page, track, where is it, find a box, lost box, lost cage, i found it, show where i am, move the pin by hand, sticker, reserved sticker, blank sticker, stick a sticker on a box, sticker is new, it is on a box i know, it is a new box, sticker name, named sticker, your jobs with boxes, find a part on any job, every job, this job, look on every job, scan a label, print the label, print the manifest, cage, box, stencil, unsorted, put away, count this box, can't find, short, ask for more, ask the office for more, more, tap a part, parts request, missing, photo of a box, box label, qr code, prts.co
+keywords: materials on site, on site, running low, days left, low on parts, take from a box, take parts out, photo before and after, as found, materials page, track, where is it, find a box, lost box, lost cage, i found it, show where i am, move the pin by hand, sticker, reserved sticker, blank sticker, stick a sticker on a box, sticker is new, it is on a box i know, it is a new box, sticker name, named sticker, your jobs with boxes, find a part on any job, every job, this job, look on every job, scan a label, print the label, print the manifest, cage, box, stencil, unsorted, put away, count this box, can't find, short, ask for more, ask the office for more, more, tap a part, parts request, missing, photo of a box, box label, qr code, prts.co
 order: 66
 ---
 On a big job the material lives in stencilled cages and boxes left on the site. The On site tab on the Tally keeps what is in each one. The office then knows what is there, what was used and what walked away.
@@ -49,6 +49,22 @@ Tap a box to open it. Its parts are listed with their numbers. Tap a part and fo
 The office and a job's primary can file that request. A helper or a subcontractor reads **Only the office can file a parts request on this job.** The message then gives the words to tell the office.
 
 Every press but Ask for more is one row in the ledger. A wrong press gets a new press. Nothing is edited. Ask for more writes a request, not a row in the box.
+
+## See what is running low
+
+The app works out how many days of each part are left on your job. Nobody sets a low mark.
+
+A part with under a week left is low. **Running low** lists the low parts above the boxes, soonest first.
+
+Each row shows what is on hand, how many are used a week and the days left. Tap a box's name on the row to open that box.
+
+The row also says how many cover two more weeks. Open the part in its box and tap {{button:outline|Ask for more}} to ask for that many.
+
+The days come from the **Used** presses of the last two weeks. Tap **Used** each time you use a part, and the list stays right.
+
+A part with only one **Used** press in two weeks is not listed. One press is too little to tell a pace.
+
+**Running low** shows over the whole list of boxes. Tap **All** to see it again after you narrow the boxes.
 
 ## Take parts out of a box
 

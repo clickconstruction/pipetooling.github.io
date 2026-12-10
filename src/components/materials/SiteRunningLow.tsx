@@ -3,7 +3,8 @@
  * drawn above By part. Each row reads what is on hand, the pace of the last two weeks, the boxes that hold it, the
  * days left and the count that covers two more weeks. The rows and the arithmetic are `runningLowRows`
  * (`lib/materials/runningLow.ts`); nothing here reads or writes but the one Settings number, which a dev changes
- * where it sits. With no part low the section is not drawn, and the tile says none.
+ * where it sits. With no part low the section is not drawn, and the tile says none. The Tally's On site tab draws
+ * the same section over one job's rows (`tally/TallyRunningLow.tsx`, PR 2b), where a box's chip is a press.
  */
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -19,12 +20,13 @@ const name: CSSProperties = { fontWeight: 700, color: 'var(--text-strong)', minW
 const left: CSSProperties = { whiteSpace: 'nowrap', textAlign: 'right', color: 'var(--text-amber-800)' }
 const facts: CSSProperties = { ...muted, display: 'flex', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'center', minWidth: 0 }
 const chipBox: CSSProperties = { display: 'inline-flex', alignItems: 'center', padding: '0 0.45rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, borderWidth: 1, borderStyle: 'solid', whiteSpace: 'nowrap', color: 'var(--text-link)', borderColor: 'var(--border-strong)', background: 'var(--bg-subtle)', textDecoration: 'none' }
+const chipPress: CSSProperties = { ...chipBox, minHeight: 36, padding: '0 0.7rem', fontSize: '0.8rem', fontFamily: 'inherit', cursor: 'pointer' }
 const ask: CSSProperties = { ...muted, whiteSpace: 'nowrap', textAlign: 'right' }
 
 /** The boxes a low row names before it says how many more hold the part. */
 const BOXES_SHOWN = 3
 
-export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKeepDays, boxHref }: {
+export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKeepDays, boxHref, onOpenBox }: {
   rows: ReadonlyArray<RunningLowRow>
   /** The Settings number the rows were read under. */
   lowUnderDays: number
@@ -33,7 +35,10 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
   /** The viewer may change the Settings number: a dev. */
   canSet: boolean
   onKeepDays: (days: number) => Promise<void>
-  boxHref: (jobId: string, containerId: string) => string
+  /** Where a box's chip leads on the office's screen. */
+  boxHref?: (jobId: string, containerId: string) => string
+  /** On the Tally a box opens in place: the chip is then a press, tall enough for a thumb. */
+  onOpenBox?: (containerId: string) => void
 }) {
   if (rows.length === 0) return null
   return (
@@ -79,11 +84,19 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
             <span style={facts}>
               <span><ValueSentence text={onHandWords(r)} /></span>
               {used ? <span><ValueSentence text={used} /></span> : null}
-              {boxes.slice(0, BOXES_SHOWN).map((b) => (
-                <Link key={`${b.containerId}:${b.spelling}`} to={boxHref(b.jobId, b.containerId)} style={chipBox} title={`Open ${b.label} on ${b.jobLabel}`}>
-                  {b.label} · {b.onHand.toLocaleString('en-US')}
-                </Link>
-              ))}
+              {boxes.slice(0, BOXES_SHOWN).map((b) =>
+                onOpenBox ? (
+                  <button key={`${b.containerId}:${b.spelling}`} type="button" onClick={() => onOpenBox(b.containerId)} style={chipPress} title={`Open ${b.label}`}>
+                    {b.label} · {b.onHand.toLocaleString('en-US')}
+                  </button>
+                ) : boxHref ? (
+                  <Link key={`${b.containerId}:${b.spelling}`} to={boxHref(b.jobId, b.containerId)} style={chipBox} title={`Open ${b.label} on ${b.jobLabel}`}>
+                    {b.label} · {b.onHand.toLocaleString('en-US')}
+                  </Link>
+                ) : (
+                  <span key={`${b.containerId}:${b.spelling}`} style={{ ...chipBox, color: 'var(--text-strong)' }}>{b.label} · {b.onHand.toLocaleString('en-US')}</span>
+                ),
+              )}
               {boxes.length > BOXES_SHOWN ? <span>and {(boxes.length - BOXES_SHOWN).toLocaleString('en-US')} more</span> : null}
             </span>
             {asked ? <span style={ask} data-testid="running-low-ask"><ValueSentence text={asked} /></span> : <span />}

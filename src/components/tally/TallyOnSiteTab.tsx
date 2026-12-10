@@ -77,6 +77,7 @@ import type { PhotoNote } from '../../lib/materials/photo'
 import BoxTakes from '../materials/BoxTakes'
 import { FlowRow } from '../materials/FlowRow'
 import { TallyChooseJobSheet } from './TallyChooseJobSheet'
+import TallyRunningLow from './TallyRunningLow'
 import { countWalkAt, countWalkCantFindWords, countWalkKeys } from '../../lib/materials/countWalk'
 import { boxCountDue, containerLines, containerWords, groupByPlace, lastCountWords, lastCountedAt, leftWords, linesOf, placeName, pressLabel, searchContainers, searchLines, type Container, type ContainerLine, type MovementReason, type Place } from '../../lib/materials/onSite'
 import { addPressLabel, boxNameVerdict, nextFreeName, siteBoxesFor, type SiteBox } from '../../lib/materials/boxName'
@@ -714,6 +715,8 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
           </>
         ) : (
           <>
+            {/* Running low (punch list #503, PR 2b): the parts that need an order, above the boxes, on the whole list alone. */}
+            {jobId && containers.length > 0 && placeFilter === 'all' && flowFilter === 'none' ? <TallyRunningLow jobId={jobId} containers={containers} places={places} lines={lines} movements={movements} now={now} onOpenBox={(id) => setView({ kind: 'container', id })} /> : null}
             {/* The empty words wait for the read (punch list #398): while it runs, or after it failed, nobody knows the job is empty, and Add a container on a job that has boxes is the harm. */}
             {containers.length === 0 ? (
               !load.loaded ? null : (

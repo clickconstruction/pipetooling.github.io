@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence, sentenceParts } from '../valuesInPlace'
 import type { Movement, MovementReason } from './onSite'
-import { LOW_DAYS_MAX, LOW_DAYS_MIN, LOW_UNDER_DAYS, NONE_LEFT, TOO_LITTLE_USE, askForWords, daysLeftWords, lowDaysCheck, lowDaysSetting, lowDaysText, onHandWords, paceWindowWhole, partPace, runningLowRows, runningLowRule, runningLowTile, useByRow, usedAWeekWords, type PartUse } from './runningLow'
+import { LOW_DAYS_MAX, LOW_DAYS_MIN, LOW_UNDER_DAYS, NONE_LEFT, TOO_LITTLE_USE, anyPartPaced, askForWords, daysLeftWords, lowDaysCheck, lowDaysSetting, lowDaysText, onHandWords, paceWindowWhole, partPace, runningLowRows, runningLowRule, runningLowTile, useByRow, usedAWeekWords, type PartUse } from './runningLow'
 import type { SitePartRow } from './siteRollup'
 
 const NOW = new Date('2026-12-09T18:00:00Z')
@@ -227,3 +227,12 @@ describe('the words on the site’s screen', () => {
     expect(lowDaysCheck('61')).toBe('Type a number from 1 to 60.')
   })
 })
+
+describe('whether any part has a pace', () => {
+  it('is false with no use, or with one Used row a part, and true once a part has two', () => {
+    expect(anyPartPaced(new Map())).toBe(false)
+    expect(anyPartPaced(useByRow([move('used', 'Wax ring', 9, daysAgo(1)), move('used', 'Closet flange', 2, daysAgo(2))], NOW))).toBe(false)
+    expect(anyPartPaced(useByRow([move('used', 'Wax ring', 1, daysAgo(1)), move('used', 'Wax ring', 1, daysAgo(2))], NOW))).toBe(true)
+  })
+})
+

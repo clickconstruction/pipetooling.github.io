@@ -95,6 +95,15 @@ export function paceWindowWhole(movements: ReadonlyArray<Pick<Movement, 'at'>>, 
   return oldest <= from
 }
 
+/** The ledger read's cap, the store's `MOVEMENTS_LIMIT`: a read this long came back full. */
+export const LEDGER_READ_CAP = 5000
+
+/** True when any part has enough Used rows to have a pace: with none, nothing can be low by one under any Settings number. */
+export function anyPartPaced(use: ReadonlyMap<string, PartUse>): boolean {
+  for (const u of use.values()) if (u.rows >= MIN_USED_ROWS && u.used > 0) return true
+  return false
+}
+
 /** One part's reading: its pace, its days left, whether it is low and the count to ask for. */
 export type PartPace = {
   /** What the ledger holds, never under none. */

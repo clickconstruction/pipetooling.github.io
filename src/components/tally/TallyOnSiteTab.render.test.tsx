@@ -62,6 +62,7 @@ vi.mock('../../hooks/useOnSiteDeskJobs', () => ({
 }))
 const io = vi.hoisted(() => ({ send: vi.fn(async () => ({ kind: 'request' as const })) }))
 vi.mock('../../lib/materials/shortRequestIo', () => ({ sendShortRequest: io.send }))
+vi.mock('../../lib/materials/runningLowSettingIo', () => ({ fetchRunningLowDays: async () => 7, saveRunningLowDays: async (days: number) => days }))
 // The site map is a stand-in that says what it was handed. Like the real one it draws an empty frame with nowhere to
 // open, and says where its ring is when it opens, when it is flown and when it is dragged.
 vi.mock('../materials/OnSiteMap', () => ({
@@ -736,3 +737,27 @@ describe('TallyOnSiteTab · Use my location on the map sheets (punch list #402)'
     expect(screen.getByTestId('on-site-map-wide').textContent).toBe('The map opened wide. Zoom in and drag it to the site.')
   })
 })
+
+describe('TallyOnSiteTab · Running low above the boxes (punch list #503, PR 2b)', () => {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
+  const list = () => renderWithProviders(<TallyOnSiteTab jobs={jobs} jobsLoading={false} selectedJobId="j1" onPickJob={() => {}} byUserId="u1" byName="Mateo" searchParts={async () => []} initialContainerId={null} />)
+
+  it('lists a part with under a week left above the boxes, and its box opens in place', async () => {
+    // 8 came in and 3 were used twice in two weeks: 2 on hand at 3 a week.
+    store.movements = [mv({ reason: 'delivered', quantity: 8, at: ago(9), toContainerId: 'a2' }), mv({ reason: 'used', quantity: 3, at: ago(5), fromContainerId: 'a2' }), mv({ reason: 'used', quantity: 3, at: ago(1), fromContainerId: 'a2' })]
+    list()
+    const low = await screen.findByTestId('site-running-low')
+    expect(within(low).getByText('ZZ test elbow')).toBeTruthy()
+    expect(within(low).getByTestId('running-low-days-left').textContent).toBe('about 4 days left')
+    expect(within(low).getByTestId('running-low-ask').textContent).toBe('6 covers two more weeks')
+    fireEvent.click(within(low).getByRole('button', { name: 'A2 · 2' }))
+    expect(await screen.findByRole('button', { name: /^More for A2/ })).toBeTruthy()
+  })
+
+  it('draws nothing on a job whose parts have too little use to say', () => {
+    store.movements = [mv({ reason: 'delivered', quantity: 8, at: ago(9), toContainerId: 'a2' }), mv({ reason: 'used', quantity: 7, at: ago(1), fromContainerId: 'a2' })]
+    list()
+    expect(screen.queryByTestId('site-running-low')).toBeNull()
+  })
+})
+
