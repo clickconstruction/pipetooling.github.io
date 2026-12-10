@@ -209,6 +209,8 @@ export default function Projects() {
   const [moneyByProject, setMoneyByProject] = useState<Record<string, { projected: number; spent: number; committed: number }>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A refused press (finding 1084): its reason shows over the list. `error` is the load's, and takes the list's place.
+  const [pressError, setPressError] = useState<string | null>(null)
   const [customerName, setCustomerName] = useState<string | null>(null)
   const [superintendentsByProject, setSuperintendentsByProject] = useState<
     Record<string, Array<{ id: string; name: string | null; email: string | null }>>
@@ -543,7 +545,7 @@ export default function Projects() {
 
   async function addProjectSuperintendent(projectId: string, superintendentId: string) {
     setProjectSuperintendentSaving(true)
-    setError(null)
+    setPressError(null)
     try {
       await withSupabaseRetry(
         async () => supabase.from('project_superintendents').insert({ project_id: projectId, superintendent_id: superintendentId }),
@@ -563,14 +565,14 @@ export default function Projects() {
         })
       }
     } catch (e) {
-      setError(`Failed to assign superintendent: ${formatErrorMessage(e)}`)
+      setPressError(`Failed to assign superintendent: ${formatErrorMessage(e)}`)
     }
     setProjectSuperintendentSaving(false)
   }
 
   async function removeProjectSuperintendent(projectId: string, superintendentId: string) {
     setProjectSuperintendentSaving(true)
-    setError(null)
+    setPressError(null)
     try {
       await withSupabaseRetry(
         async () => supabase.from('project_superintendents').delete().eq('project_id', projectId).eq('superintendent_id', superintendentId),
@@ -586,7 +588,7 @@ export default function Projects() {
         return { ...prev, [projectId]: set }
       })
     } catch (e) {
-      setError(`Failed to remove superintendent: ${formatErrorMessage(e)}`)
+      setPressError(`Failed to remove superintendent: ${formatErrorMessage(e)}`)
     }
     setProjectSuperintendentSaving(false)
   }
@@ -597,6 +599,11 @@ export default function Projects() {
     <p style={{ color: 'var(--text-red-700)' }}>{error}</p>
   ) : (
     <>
+      {pressError && (
+        <p role="alert" data-projects-press-error style={{ color: 'var(--text-red-700)', margin: '0 0 0.75rem' }}>
+          {pressError}
+        </p>
+      )}
       {(() => {
         const showStaffActions =
           myRole === 'dev' || myRole === 'master_technician' || isAssistantLike(myRole)
