@@ -24,6 +24,8 @@ import {
   suggestedMyNumbers,
   type MyNumberPickRow,
   type MyNumbersViewer,
+  myNumbersSheet,
+  picksWithWrite,
 } from './myNumbers'
 
 const viewers: MyNumbersViewer[] = ROLES.flatMap((role) => [
@@ -237,6 +239,62 @@ describe('a person’s picks', () => {
     const change = picksAfterTakeOff(owner, [], 'crew-in-use')
     expect(change.ok && keysOf(myNumbersShown(owner, change.write))).toEqual(['ready-to-bill', 'field-contribution'])
     expect(change.ok && change.write.find((r) => r.button_key === 'my_number:crew-in-use')).toEqual({ button_key: 'my_number:crew-in-use', visible: false })
+  })
+})
+
+describe('the Change sheet', () => {
+  const owner: MyNumbersViewer = { role: 'master_technician', payApproved: true }
+  const keys = (rows: Array<{ number: { key: string } }>) => rows.map((r) => r.number.key)
+
+  it('lists the role’s own short list first, then everything else the seat opens', () => {
+    const sheet = myNumbersSheet({ role: 'estimator' }, [])
+    expect(keys(sheet.suggested)).toEqual(['answered-within-hour', 'bids-sent', 'milestones-made'])
+    expect(keys(sheet.rest)).toEqual(['done-as-planned'])
+    // No money number is listed for an estimator, on either list.
+    expect([...keys(sheet.suggested), ...keys(sheet.rest)]).not.toContain('ready-to-bill')
+    expect([...keys(sheet.suggested), ...keys(sheet.rest)]).not.toContain('field-contribution')
+  })
+
+  it('marks what is on: the suggested three for a person who has never chosen', () => {
+    const sheet = myNumbersSheet(owner, [])
+    expect(sheet.on).toBe(3)
+    expect(sheet.suggested.map((r) => r.on)).toEqual([true, true, true])
+    expect(sheet.rest.every((r) => !r.on && r.held == null)).toBe(true)
+    expect(MY_NUMBERS_WORDS.count(sheet.on)).toBe('3 of 6')
+  })
+
+  it('with six on, a row that is off says why Add will not take it', () => {
+    const six = on(...keysOf(MY_NUMBERS).slice(0, 6))
+    const sheet = myNumbersSheet(owner, six)
+    expect(sheet.on).toBe(6)
+    const off = [...sheet.suggested, ...sheet.rest].filter((r) => !r.on)
+    expect(off.length).toBeGreaterThan(0)
+    for (const r of off) expect(r.held).toBe(MY_NUMBERS_WORDS.full)
+    for (const r of [...sheet.suggested, ...sheet.rest].filter((x) => x.on)) expect(r.held).toBeNull()
+  })
+
+  it('a person who took every number off sees them all off, and may add', () => {
+    const sheet = myNumbersSheet(owner, [{ button_key: myNumberPickKey('jobs-working'), visible: false }])
+    expect(sheet.on).toBe(0)
+    expect([...sheet.suggested, ...sheet.rest].every((r) => !r.on && r.held == null)).toBe(true)
+  })
+
+  it('lays a saved change over the rows a person held', () => {
+    const held = [{ button_key: 'job', visible: true }, ...on('ready-to-bill', 'jobs-working')]
+    const off = picksAfterTakeOff(owner, held, 'jobs-working')
+    expect(off.ok).toBe(true)
+    if (!off.ok) return
+    const after = picksWithWrite(held, off.write)
+    expect(after).toContainEqual({ button_key: 'job', visible: true })
+    expect(keysOf(myNumbersShown(owner, after))).toEqual(['ready-to-bill'])
+    const add = picksAfterAdd(owner, after, 'bids-sent')
+    expect(add.ok && keysOf(myNumbersShown(owner, picksWithWrite(after, add.write)))).toEqual(['ready-to-bill', 'bids-sent'])
+  })
+
+  it('says its words plainly', () => {
+    for (const words of [MY_NUMBERS_WORDS.hint, MY_NUMBERS_WORDS.suggested, MY_NUMBERS_WORDS.rest, MY_NUMBERS_WORDS.noneOn.title, MY_NUMBERS_WORDS.noneOn.body, MY_NUMBERS_WORDS.saveFailed]) {
+      expect(plainWordsFailures(words), words).toEqual([])
+    }
   })
 })
 
