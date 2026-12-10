@@ -61,3 +61,13 @@ export function applyHeadingAnchors(root: ParentNode): string[] {
   }
   return ids
 }
+
+/**
+ * The heading of a drawn guide that carries this anchor, after {@link applyHeadingAnchors} stamped the ids. Found by
+ * its id and not by a selector, so an anchor needs no escaping and a browser with no `CSS.escape` still finds it.
+ */
+export function headingWithAnchor(root: ParentNode, anchor: string): HTMLElement | null {
+  if (!anchor) return null
+  for (const h of root.querySelectorAll<HTMLElement>('h2, h3')) if (h.id === anchor) return h
+  return null
+}

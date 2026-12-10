@@ -31,7 +31,12 @@ vi.mock('../lib/supabase', () => ({
 /** The address as the router holds it, so the test can see the door leave it. */
 function Probe() {
   const l = useLocation()
-  return <span data-testid="loc">{l.search}</span>
+  return (
+    <>
+      <span data-testid="loc">{l.search}</span>
+      <span data-testid="loc-hash">{l.hash}</span>
+    </>
+  )
 }
 
 function tree(path: string) {
@@ -81,6 +86,51 @@ describe('GuideBrowser opens a renamed guide by its old address (v2.7050)', () =
     expect(screen.getByRole('heading', { name: 'How do I use Task Mode to see only my checklist?' })).toBeTruthy()
     expect(screen.queryByText(/That guide wasn.t found/)).toBeNull()
     await waitFor(() => expect(screen.getByTestId('loc').textContent).toBe('?g=task-mode'))
+  })
+})
+
+describe('GuideBrowser lands on a heading of another guide (finding 1091)', () => {
+  it('a link from one guide to a heading of another opens that guide, keeps the heading on the address and goes to it', async () => {
+    installDomShims()
+    inserts.length = 0
+    const landed: string[] = []
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      landed.push(this.id)
+    })
+    try {
+      render(tree('/help?g=know-where-the-team-is'))
+      await waitFor(() => expect(clickRows()).toHaveLength(1))
+      const link = document.querySelector<HTMLAnchorElement>('a[data-guide="job-mode-clocking"][data-guide-anchor="when-you-clock-in-away-from-the-job"]')
+      expect(link, 'the guide links to the heading of the clock guide').toBeTruthy()
+      fireEvent.click(link!)
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'How do I clock in and out with Job Mode?' })).toBeTruthy())
+      // The door leaves the address, and the heading stays on it.
+      await waitFor(() => expect(screen.getByTestId('loc').textContent).toBe('?g=job-mode-clocking'))
+      expect(screen.getByTestId('loc-hash').textContent).toBe('#when-you-clock-in-away-from-the-job')
+      expect(landed).toContain('when-you-clock-in-away-from-the-job')
+      expect(document.getElementById('when-you-clock-in-away-from-the-job')?.tagName).toMatch(/^H[23]$/)
+      const rows = clickRows()
+      expect(rows[rows.length - 1]).toMatchObject({ control: 'guide_opened', target: '/help?g=job-mode-clocking#via=guide' })
+    } finally {
+      scroll.mockRestore()
+    }
+  })
+
+  it('an old address with a heading keeps the heading when the address is rewritten to the name that lasts', async () => {
+    installDomShims()
+    inserts.length = 0
+    const landed: string[] = []
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      landed.push(this.id)
+    })
+    try {
+      render(tree('/help?g=farm-mode&via=share#turning-it-off'))
+      await waitFor(() => expect(screen.getByTestId('loc').textContent).toBe('?g=task-mode'))
+      expect(screen.getByTestId('loc-hash').textContent).toBe('#turning-it-off')
+      expect(landed).toContain('turning-it-off')
+    } finally {
+      scroll.mockRestore()
+    }
   })
 })
 
