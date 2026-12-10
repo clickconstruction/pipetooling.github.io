@@ -26,7 +26,7 @@ A change on a job reaches two kinds of people. Our own crew holds a phone and ha
 - **We saw it stamps once.** The first press stands, and a company presses only on its own row. Its refusals are the portal's keys, `notFound` and `notYours`.
 - **A receipt is a record.** A signed-in person has no UPDATE and no DELETE on the table.
 - **A deleted job or company takes its rows with it** (`ON DELETE CASCADE` on both). A deleted RFI leaves its rows, which name it by id alone.
-- **No screen reads it and nothing writes it yet.** Tell the trades, the portal and the office's count come in the PRs that follow.
+- **Who reads and writes it.** The trade's portal reads it since v2.9635 and the GC desk since v2.9636. **Tell the trades** writes it since v2.9643, through `gc_record_change_tells`.
 
 ## Who may read and write
 

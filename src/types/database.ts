@@ -22408,7 +22408,8 @@ export type Database = {
           change_id: string
           change_kind: string
           id: string
-          job_id: string
+          job_id: string | null
+          project_id: string | null
           push: string
           seen_at: string | null
           title: string
@@ -22421,7 +22422,8 @@ export type Database = {
           change_id: string
           change_kind: string
           id?: string
-          job_id: string
+          job_id?: string | null
+          project_id?: string | null
           push: string
           seen_at?: string | null
           title: string
@@ -22433,7 +22435,8 @@ export type Database = {
           change_id?: string
           change_kind?: string
           id?: string
-          job_id?: string
+          job_id?: string | null
+          project_id?: string | null
           push?: string
           seen_at?: string | null
           title?: string
@@ -22453,6 +22456,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_change_receipts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
             referencedColumns: ["id"]
           },
           {

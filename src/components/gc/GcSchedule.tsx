@@ -69,12 +69,12 @@ import type { WaitStep } from '../../lib/gc/schedule/writes'
 import { drawnFromWords, templatesOffered } from '../../lib/gc/schedule/templates'
 import { whatIfCopy, whatIfGhosts, whatIfProject } from '../../lib/gc/schedule/whatIf'
 import { moveAnswerWords } from '../../lib/gc/schedule/tellTrades'
-import { companiesNotTold, toldThenUndone } from '../../lib/gc/schedule/tellWindow'
-import { tellTheTrades, type TellTheTrades } from '../../lib/gc/tellTradesIo'
+import { toldThenUndone } from '../../lib/gc/schedule/tellWindow'
+import { tellWords, tradesToTell, type ChangesRead, type TradeTell } from '../../lib/gc/tellChanges'
+import { loadChangesToTell, tellTheTrades, type TellTheTrades } from '../../lib/gc/tellTradesIo'
 import type { CustomerEmailAnswer } from '../../lib/gc/customerEmail'
 import type { ScheduleLetter } from '../../lib/gc/schedule/customerScheduleSend'
 import { sendScheduleLetter } from '../../lib/gc/scheduleLetterIo'
-import type { CompanyToTell } from '../../lib/gc/schedule/tellTrades'
 import { copyRedone, copyUndone, tryInCopy, whatIfKeepWords } from '../../lib/gc/schedule/whatIfWindow'
 import { scheduleChangedRefusal, type ScheduleChange } from '../../lib/gc/schedule/versionRefusal'
 import { waitRows } from '../../lib/gc/schedule/waits'
@@ -170,6 +170,7 @@ export function GcSchedule({
   canMove = false,
   canPull = false,
   canTell = false,
+  onTold,
   reads = NO_READS,
   followUp,
 }: {
@@ -180,6 +181,8 @@ export function GcSchedule({
   canPull?: boolean
   /** Tell the trades (PR 13b): with `canMove`, for whoever may send a trade email. */
   canTell?: boolean
+  /** After a tell (punch list #494, PR 5b): the page reads again who was told of a change order and an RFI. */
+  onTold?: () => void
   /** What this reader may read over the schedule (PR 16): the page memoizes it, since a new one reads again. */
   reads?: ScheduleReads
   /** The Follow up sheet's log (the Board's B2b-viii-a), the page's: the call list's Follow up and Work the list. Unset: Call only dials. */
@@ -324,6 +327,26 @@ export function GcSchedule({
       live = false
     }
   }, [moneyOn, projectId, packageKey])
+
+  // Tell the trades' two changes (punch list #494, PR 5b): who was told of which signed change order and answered RFI,
+  // and the change orders whole, read beside the schedule and again after a tell. A failed read leaves the dates' tell
+  // whole, and the window says why the changes are not in it.
+  const tellOn = canMove && canTell
+  const [tellChanges, setTellChanges] = useState<{ read: ChangesRead | null; problem: string | null }>({ read: null, problem: null })
+  useEffect(() => {
+    if (!tellOn) return
+    let live = true
+    loadChangesToTell(projectId, packageKey ? packageKey.split(',') : [])
+      .then((r) => {
+        if (live) setTellChanges({ read: r, problem: null })
+      })
+      .catch((e) => {
+        if (live) setTellChanges({ read: null, problem: formatErrorMessage(e, 'The changes did not load.') })
+      })
+    return () => {
+      live = false
+    }
+  }, [tellOn, projectId, packageKey, reloads])
 
   // Ask for the days (G-141, the schedule's PR 16b-ii): the money team's press drafts the time extension on Bill the
   // customer, then reads again, so the asked moves leave the ask.
@@ -494,7 +517,19 @@ export function GcSchedule({
         copy={canMove ? copy : null}
         shown={shown}
         onShow={setShown}
-        tell={canMove && canTell ? { onTell: (companies) => tellTheTrades(read.state, read.project, companies).finally(() => setReloads((n) => n + 1)) } : null}
+        tell={
+          tellOn
+            ? {
+                onTell: (companies) =>
+                  tellTheTrades(read.state, read.project, companies).finally(() => {
+                    setReloads((n) => n + 1)
+                    onTold?.()
+                  }),
+                changes: tellChanges.read,
+                changesProblem: tellChanges.problem,
+              }
+            : null
+        }
         followUp={followUp ?? null}
       />
     )
@@ -631,7 +666,7 @@ function ScheduleView({
   shown: boolean
   onShow: (copy: boolean) => void
   /** Tell the trades (PR 13b): the press, through the one sender and then the record. Null: no press. */
-  tell: { onTell: (companies: CompanyToTell[]) => Promise<TellTheTrades> } | null
+  tell: { onTell: (companies: TradeTell[]) => Promise<TellTheTrades>; changes?: ChangesRead | null; changesProblem?: string | null } | null
   /** The Follow up sheet's log (B2b-viii-a). Null: Call only dials. */
   followUp: ScheduleFollowUp | null
 }) {
@@ -706,8 +741,10 @@ function ScheduleView({
   // Tell the trades (PR 13b): on the real schedule only, a copy is never told.
   const [telling, setTelling] = useState(false)
   const tellOn = tell !== null
-  const toTell = useMemo(() => (tellOn ? companiesNotTold(state, realProject) : []), [tellOn, state, realProject])
-  const untoldIds = useMemo(() => new Set(toTell.flatMap((c) => c.moves.map((m) => m.id))), [toTell])
+  const tellRead = tell?.changes ?? null
+  const toTell = useMemo(() => (tellOn ? tradesToTell(state, realProject, tellRead) : []), [tellOn, state, realProject, tellRead])
+  const untoldIds = useMemo(() => new Set(toTell.flatMap((c) => c.dates?.moves.map((m) => m.id) ?? [])), [toTell])
+  const tellTip = useMemo(() => tellWords(toTell).tip, [toTell])
   const undoneTold = useMemo(() => new Map(toldThenUndone(state, realProject).map((u) => [u.move.id, u])), [state, realProject])
   const [keeping, setKeeping] = useState(false)
   const [walking, setWalking] = useState(false)
@@ -996,6 +1033,7 @@ function ScheduleView({
             ? {
                 tell: {
                   count: toTell.length,
+                  tip: tellTip,
                   onTell: () => setTelling(true),
                   of: (move: ScheduleMove) => ({ untold: untoldIds.has(move.id), answers: moveAnswerWords(state, move), undone: undoneTold.get(move.id) ?? null }),
                 },
@@ -1065,7 +1103,9 @@ function ScheduleView({
         />
       )}
       {/* Tell the trades (PR 13b): every company not told yet, one email each, then the record. */}
-      {tell && telling && !inCopy && <GcTellTrades state={state} project={realProject} onTell={tell.onTell} onClose={() => setTelling(false)} />}
+      {tell && telling && !inCopy && (
+        <GcTellTrades state={state} project={realProject} changes={tellRead} changesProblem={tell.changesProblem ?? null} onTell={tell.onTell} onClose={() => setTelling(false)} />
+      )}
       {/* Keep (G-81, PR 11): the kernel first, then the moves on the real schedule against the version read. */}
       {inCopy && copy && keeping && (
         <GcWhatIfKeep
