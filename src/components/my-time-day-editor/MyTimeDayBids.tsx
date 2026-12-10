@@ -3,7 +3,7 @@ import { useLedgerPrefixMap } from '../../contexts/LedgerDisplayPrefixContext'
 import { useAuth } from '../../hooks/useAuth'
 import { useSessionsBidDays, type BidDaySession } from '../../hooks/useSessionsBidDay'
 import { worksOnBids } from '../../lib/clock/bidDay'
-import type { BidDayQuietStretch } from '../../lib/clock/bidDayLabels'
+import { QUIET_RULE, type BidDayQuietStretch } from '../../lib/clock/bidDayLabels'
 import { sayLock, sayStretchArgs } from '../../lib/clock/bidDaySaid'
 import { saveSaidStretch } from '../../lib/clock/bidDaySaidIo'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
@@ -20,6 +20,10 @@ import { SessionQuietLines } from '../clock-sessions/SessionQuietLines'
  * Under a session whose quiet time is spread (punch list #475) sit its quiet stretches, one a line. On the person's
  * own day, for seven days, a line is a press that says where the stretch went: another bid of the day, or no bid. It
  * saves at once through `save_my_bid_day_stretch`, apart from the window's own Save, and changes no hours.
+ *
+ * What a day says once (the owner, 2026-12-10). The rule of the spread, `QUIET_RULE`, is the first line of the box on
+ * a day with quiet time given to a bid, and no session's sentence repeats it. The line under *Where the quiet time
+ * went* shows on the day's first list alone.
  *
  * Who gets rows back is the table's own rule: the person, a dev, payroll access and the office. On a person's own
  * day the read is made only for the roles that work on bids, so a crew phone makes none.
@@ -62,6 +66,9 @@ export function MyTimeDayBids({
   const { ofSession: bidDayOf, reloadSaid } = useSessionsBidDays(rows, prefixMap)
   const days = rows.map((r) => ({ id: r.id, workDate: r.work_date, day: bidDayOf(r.id) })).filter((d) => d.day?.labels)
   if (days.length === 0) return null
+  // A day says the rule once, when some session of it gave quiet time to a bid, by the guess or by the person's word.
+  const saysRule = days.some((d) => d.day?.labels?.spread && (d.day.labels.likelySeconds > 0 || d.day.labels.saidSeconds > 0))
+  const firstQuietId = days.find((d) => (d.day?.labels?.quiet.length ?? 0) > 0)?.id ?? null
   const today = todayYmdInAppTz()
   /** Saves where one stretch went, then reads the day's rows again so the lines, the bar and the labels follow. */
   const say = async (workDate: string, stretch: BidDayQuietStretch, picked: string) => {
@@ -75,6 +82,11 @@ export function MyTimeDayBids({
       data-my-time-day-bids
       style={{ margin: '0 0 0.6rem 0', border: '1px solid var(--border)', borderRadius: 8, padding: '8px 10px', background: 'var(--bg-subtle)' }}
     >
+      {saysRule ? (
+        <div style={{ margin: '0 0 6px 0', fontSize: '0.75rem', color: 'var(--text-muted)' }} data-quiet-rule>
+          {QUIET_RULE}
+        </div>
+      ) : null}
       {days.map((d, i) =>
         d.day ? (
           <div key={d.id} style={{ marginTop: i === 0 ? 0 : 10 }}>
@@ -84,6 +96,7 @@ export function MyTimeDayBids({
               bids={d.day.dayBids ?? []}
               lock={sayLock({ editingSelf, workDate: d.workDate, today })}
               onSay={(stretch, picked) => say(d.workDate, stretch, picked)}
+              caption={d.id === firstQuietId}
             />
           </div>
         ) : null,

@@ -14,8 +14,12 @@
  *
  * The whole session, spread (punch list #475, the owner's ask of 2026-12-09). On a session whose quiet time is spread
  * (`bidDaySpread.ts`), a label says two times, *seen* and *likely*, the bar draws the likely time as lighter blocks of
- * the bid's colour, and the sentence says how much was seen and where the rest went. The likely times of a session
- * add up to its length. Seen stays seen: a guess never takes a block's place.
+ * the bid's colour, and the sentence says how much was seen and how much of the rest is likely time. The likely times
+ * of a session add up to its length. Seen stays seen: a guess never takes a block's place.
+ *
+ * The sentence is short (the owner, 2026-12-10): the count of bids, the time seen of the session's length, and the
+ * rest. What was done on each bid is the labels' to say. The rule of the spread is `QUIET_RULE`: a day says it once,
+ * above its sessions, and a pressed label says it, so no session's sentence repeats it.
  *
  * What the person said (pick 3 of that ask). A person may say where a quiet stretch went: to a bid of the day, or to
  * no bid. A label then says three times, *seen*, *said* and *likely*, the bar draws the said time as a band at full
@@ -181,26 +185,18 @@ export function bidDayLabelSize(seconds: number): string {
   return bidDaySize(seconds)
 }
 
-/** Time the app saw, to the minute: 'under a minute', '35 minutes', '1 hour 20 minutes'. */
-export function bidDaySeenWords(seconds: number): string {
+/** Time the app saw, short and to the minute, as a label says its times: 'under 1 min', '35 min', '1 h 20 m'. */
+export function bidDaySeenShort(seconds: number): string {
   if (!(seconds > 0)) return 'no time'
-  if (seconds < 60) return 'under a minute'
-  const total = Math.round(seconds / 60)
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  const hours = h === 0 ? '' : h === 1 ? '1 hour' : `${h} hours`
-  const minutes = m === 0 ? '' : m === 1 ? '1 minute' : `${m} minutes`
-  return [hours, minutes].filter(Boolean).join(' ')
+  if (seconds < 60) return 'under 1 min'
+  return spreadShortTime(seconds / 60)
 }
 
-/** A session's length as the row says it: '7h 29m', '45m'. */
-export function sessionLengthWords(ms: number): string {
-  const total = Math.max(0, Math.round(ms / 60_000))
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  if (h === 0) return `${m}m`
-  return m === 0 ? `${h}h` : `${h}h ${m}m`
-}
+/**
+ * The rule of the spread, in one sentence. A day says it once, above its sessions, and a pressed label says it where
+ * its likely time holds quiet time. No session's sentence says it (the owner, 2026-12-10).
+ */
+export const QUIET_RULE = 'A quiet stretch goes to the bid opened next.'
 
 const clockWords = (ms: number): string => formatDenverTimeOnly(ms).replace(/\s?[AP]M$/i, '')
 
@@ -237,7 +233,7 @@ function spreadDetailWords(input: { seenMin: number; saidMin: number; likelyMin:
   const sent = input.sent ? ' It was sent, so no quiet time after that goes to it.' : ''
   if (!(quiet > 0)) return `No quiet time went to it.${sent}`
   const said = input.saidMin > 0 ? ` ${val('said', spreadShortTime(Math.min(input.saidMin, quiet)))} of the quiet time was placed by hand.` : ''
-  return `Likely ${val('likely', spreadShortTime(input.likelyMin))} in all. ${val('quiet', spreadShortTime(quiet))} of that is quiet time.${said}${sent}`
+  return `Likely ${val('likely', spreadShortTime(input.likelyMin))} in all. ${val('quiet', spreadShortTime(quiet))} of that is quiet time.${said}${sent} ${QUIET_RULE}`
 }
 
 /** The times of a label on a session that is spread: 'seen 25 min · said 40 min · likely 2 h 22 m'. */
@@ -272,6 +268,10 @@ export function bidDayColorOrder(rows: readonly BidDayKeptRow[]): Array<{ row: B
     .map((row, i) => ({ row, color: BID_DAY_COLORS[i % BID_DAY_COLORS.length] ?? BID_DAY_COLORS[0] }))
 }
 
+/**
+ * A session in one short line, its values marked: '2 bids. Seen 30 min of 2 h 2 m. The other 1 h 32 m is likely time.'
+ * It leads with the values. What was done on each bid, and the rule of the spread, are said elsewhere.
+ */
 function sentenceWords(
   labels: readonly BidDayLabel[],
   seen: { known: boolean; seconds: number },
@@ -279,31 +279,21 @@ function sentenceWords(
   spread?: { likelyMin: number; noneMin: number; saidMin?: number; saidNoneMin?: number } | null,
 ): string {
   const n = labels.length
-  const count = (kind: BidDayLabelKind) => labels.filter((l) => l.kind === kind).length
-  const kinds = [
-    [count('changed'), 'changed'],
-    [count('opened'), 'opened'],
-    [count('added'), 'added'],
-  ]
-    .filter(([c]) => (c as number) > 0)
-    .map(([c, word]) => `${val(word as string, String(c))} ${word}`)
-    .join(', ')
-  const head = `${val('bids', n === 1 ? '1 bid' : `${n} bids`)}. ${kinds}.`
-  const rule = 'A quiet stretch goes to the bid opened next.'
-  const sent = spread && spread.noneMin > 0 ? ` ${val('none', bidDaySeenWords(spread.noneMin * 60))} after a bid was sent goes to no bid.` : ''
+  const head = `${val('bids', n === 1 ? '1 bid' : `${n} bids`)}.`
+  const sent = spread && spread.noneMin > 0 ? ` ${val('none', spreadShortTime(spread.noneMin))} after a bid was sent goes to no bid.` : ''
   // What the person placed: the part of the likely time they gave to a bid, then the time they marked as on no bid.
-  const saidBid = spread && (spread.saidMin ?? 0) > 0 ? ` ${val('said', bidDaySeenWords((spread.saidMin ?? 0) * 60))} of it was placed by hand.` : ''
-  const saidNone = spread && (spread.saidNoneMin ?? 0) > 0 ? ` ${val('said-none', bidDaySeenWords((spread.saidNoneMin ?? 0) * 60))} was marked as not on a bid.` : ''
+  const saidBid = spread && (spread.saidMin ?? 0) > 0 ? ` ${val('said', spreadShortTime(spread.saidMin ?? 0))} of it was placed by hand.` : ''
+  const saidNone = spread && (spread.saidNoneMin ?? 0) > 0 ? ` ${val('said-none', spreadShortTime(spread.saidNoneMin ?? 0))} was marked as not on a bid.` : ''
   const none = `${saidNone}${sent}`
   if (!(seen.seconds > 0)) {
-    const base = `${head} The app saw none of it in Bids.`
+    const base = `${head} None seen in Bids.`
     if (!spread || !(spread.likelyMin > 0)) return `${base}${none}`
-    return `${base} Its ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}${saidBid}${none}`
+    return `${base} Its ${val('likely', spreadShortTime(spread.likelyMin))} is likely time.${saidBid}${none}`
   }
-  if (!seen.known) return `${head} Seen in Bids for about ${val('seen', bidDaySeenWords(seen.seconds))} that day.`
-  const base = `${head} Seen in Bids for ${val('seen', bidDaySeenWords(seen.seconds))} of ${sessionLengthWords(lengthMs)}.`
+  if (!seen.known) return `${head} Seen about ${val('seen', bidDaySeenShort(seen.seconds))} that day.`
+  const base = `${head} Seen ${val('seen', bidDaySeenShort(seen.seconds))} of ${spreadShortTime(lengthMs / 60_000)}.`
   if (!spread) return base
-  const likely = spread.likelyMin > 0 ? ` The other ${val('likely', bidDaySeenWords(spread.likelyMin * 60))} is likely time. ${rule}${saidBid}` : ''
+  const likely = spread.likelyMin > 0 ? ` The other ${val('likely', spreadShortTime(spread.likelyMin))} is likely time.${saidBid}` : ''
   return `${base}${likely}${none}`
 }
 

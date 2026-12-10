@@ -123,12 +123,12 @@ export function MyTimeDayTimelineBody({
     <div
       className="myTimeDayTimelineScroll"
       style={{
-        flex: 1,
+        // The window scrolls the timeline with the bids of the day above it (`.myTimeDayEditorScroll`). The timeline
+        // is as tall as its day and is no scroller of its own, so a wheel over it moves the window.
+        flex: 'none',
         minWidth: 0,
-        overflowX: 'hidden',
-        overflowY: 'auto',
+        overflowX: 'clip',
         minHeight: 260,
-        maxHeight: 'min(65vh, 640px)',
         border: myTimeCompactLayout ? 'none' : '1px solid var(--border)',
         borderRadius: myTimeCompactLayout ? 0 : 8,
         padding: myTimeCompactLayout ? 4 : 8,
