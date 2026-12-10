@@ -4,7 +4,7 @@ import { computeLoadAllDisplayParts, manufacturerFacetOptions } from '../../lib/
 import type { PartType, PartWithPrices } from '../../hooks/useMaterialsCatalog'
 import { MaterialPricesCard } from './MaterialPricesCard'
 import { EmptyState } from '../EmptyState'
-import { partsBookEmptyWords } from '../../lib/materials/materialsEmptyWords'
+import { partsBookEmptyWords, partsBookShownQuery } from '../../lib/materials/materialsEmptyWords'
 import { supabase } from '../../lib/supabase'
 import { HouseNumbersWindow } from './HouseNumbersWindow'
 import { CodesWithNoPartWindow } from './CodesWithNoPartWindow'
@@ -287,14 +287,14 @@ export function MaterialsPartsBookTab({
                 {displayParts.length === 0 ? (
                   <tr>
                     <td colSpan={6} style={{ padding: 0 }}>
-                      {!(searchQuery || clientSearchQuery || filterPartTypeId || filterManufacturer) && (loadingPartsPage || loadingAllParts) ? (
+                      {!(partsBookShownQuery({ loadAllMode, searchQuery, clientSearchQuery }) || filterPartTypeId || filterManufacturer) && (loadingPartsPage || loadingAllParts) ? (
                         <p style={{ margin: 0, padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>Loading parts…</p>
                       ) : (
                         <EmptyState
                           {...partsBookEmptyWords({
-                            query: loadAllMode ? clientSearchQuery : searchQuery,
-                            // The other mode's leftover search counts as a filter: the box on screen does not show it.
-                            typeOrMakerFiltered: filterPartTypeId !== '' || filterManufacturer !== '' || (loadAllMode ? searchQuery : clientSearchQuery) !== '',
+                            query: partsBookShownQuery({ loadAllMode, searchQuery, clientSearchQuery }),
+                            // The other mode's leftover search hides no row here, so it is no filter (finding 1098). The press still clears both.
+                            typeOrMakerFiltered: filterPartTypeId !== '' || filterManufacturer !== '',
                             clearFilters: () => {
                               setSearchQuery('')
                               setClientSearchQuery('')

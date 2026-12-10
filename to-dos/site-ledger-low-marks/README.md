@@ -2,7 +2,7 @@
 name: "The site's ledger says what is running low"
 number: 503
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), and PR 2b, the same on the Tally's On site tab (v2.9641), built 2026-12-09 · PR 3, the ask on a Running low row (v2.9645), and the Job Mode card's row (v2.9646), built 2026-12-09 · the office's own mark on a part (v2.9647), built 2026-12-09 and pushed 2026-12-10, its look passed the same day and met finding 1089 · finding 1089 mended 2026-12-10 (v2.9688)
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), and PR 2b, the same on the Tally's On site tab (v2.9641), built 2026-12-09 · PR 3, the ask on a Running low row (v2.9645), and the Job Mode card's row (v2.9646), built 2026-12-09 · the office's own mark on a part (v2.9647), built 2026-12-09 and pushed 2026-12-10, its look passed the same day and met finding 1089 · finding 1089 mended 2026-12-10 (v2.9688) · finding 1098 mended 2026-12-10 (v2.9696)
 summary: >
   The site promises automated inventory management. The app keeps a ledger of what is in every cage and box on
   a site. It counts what is there and never says what is about to run out. This card works out how many days
