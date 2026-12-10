@@ -289,6 +289,13 @@ describe('GcChangeOrdersWindow', () => {
     expect(field()).toBeNull()
     expect(onClose).not.toHaveBeenCalled()
     expect(writes.onSetHolds).not.toHaveBeenCalled()
+    // And the focus goes back onto the underlined line when the ticks close, by Escape or by Cancel, not to the page.
+    const underlined = () => screen.getByRole('button', { name: 'Plumbing · Trim, the work change order 1 holds, press to change' })
+    expect(document.activeElement).toBe(underlined())
+    open()
+    fireEvent.click(within(field()!).getByRole('button', { name: 'Cancel' }))
+    expect(field()).toBeNull()
+    expect(document.activeElement).toBe(underlined())
     // A draft that holds nothing says so, and the same press ticks its first line.
     expect(lineOf('co-2')?.textContent).toBe('Holds no work.')
     expect(screen.getByRole('button', { name: 'no work, the work change order 2 holds, press to change' })).toBeTruthy()

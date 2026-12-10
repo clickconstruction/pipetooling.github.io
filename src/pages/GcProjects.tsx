@@ -31,6 +31,7 @@ import { fromMessageLine } from '../lib/changeOrders/fromMessage'
 import { loadSourceMessages, priceChangeOrder } from '../lib/changeOrders/fromMessageIo'
 import { GcScheduleWindow } from '../components/gc/GcScheduleWindow'
 import { LET_IT_START_WORDS, NO_CHANGE_ORDER_HOLDS, changeOrderReminderStart, remindCustomerConfirm, withChangeOrderHolds, type ChangeOrderHoldTables } from '../lib/gc/changeOrderHolds'
+import { LET_IT_START_REASON_LABEL } from '../lib/gc/letItStartWindow'
 import { letChangeOrderStart, loadGcChangeOrderHoldsSoft, setChangeOrderHolds } from '../lib/gc/changeOrderHoldsIo'
 import { useConfirmDialog, usePromptDialog } from '../contexts/ConfirmDialogContext'
 import { withChangeOrders, withChangeRequests, type ChangeOrderRow, type ChangeRequestRow } from '../lib/gc/changeOrderRows'
@@ -2884,7 +2885,7 @@ export default function GcProjects() {
             onSetHolds: (id, lineIds) => changeWrite(id, setChangeOrderHolds(id, lineIds), 'The work it holds was not kept.'),
             onLetStart: (id) => {
               // Let it start (punch list #507, PR 2): the page asks why, and the function keeps the reason and the name once.
-              void promptDialog({ title: LET_IT_START_WORDS.press, message: `${LET_IT_START_WORDS.ask} ${LET_IT_START_WORDS.hint}`, confirmLabel: LET_IT_START_WORDS.keep, required: true }).then((reason) => {
+              void promptDialog({ title: LET_IT_START_WORDS.press, message: `${LET_IT_START_WORDS.ask} ${LET_IT_START_WORDS.hint}`, confirmLabel: LET_IT_START_WORDS.keep, inputLabel: LET_IT_START_REASON_LABEL, required: true }).then((reason) => {
                 if (reason !== null) changeWrite(id, letChangeOrderStart(id, reason), LET_IT_START_WORDS.failed)
               })
             },

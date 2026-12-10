@@ -643,12 +643,24 @@ function ChangeOrderHoldsLine({ state, project, co, busy, onSetHolds }: { state:
   // focus fell to the body and the next Escape closed the whole window. The first tick takes it, or the field itself
   // when the job has no line left to tick.
   const fieldRef = useRef<HTMLDivElement>(null)
+  // And the focus goes back onto the underlined line when the ticks close, by Escape, Cancel or the keep press (the
+  // walker, 2026-12-10: it fell to the page). The line itself takes it while the value is busy and cannot.
+  const lineRef = useRef<HTMLDivElement>(null)
+  const wasOpen = useRef(false)
   const ticksOpen = ticks !== null
   useEffect(() => {
-    if (!ticksOpen) return
-    const field = fieldRef.current
-    if (!field || field.contains(document.activeElement)) return
-    ;(field.querySelector<HTMLInputElement>('input:not(:disabled)') ?? field).focus()
+    if (ticksOpen) {
+      wasOpen.current = true
+      const field = fieldRef.current
+      if (!field || field.contains(document.activeElement)) return
+      ;(field.querySelector<HTMLInputElement>('input:not(:disabled)') ?? field).focus()
+      return
+    }
+    if (!wasOpen.current) return
+    wasOpen.current = false
+    const shown = lineRef.current
+    if (!shown) return
+    ;(shown.querySelector<HTMLButtonElement>('button[data-value="changeable"]:not(:disabled)') ?? shown).focus()
   }, [ticksOpen])
   if (!line) return null
   const canChange = line.open && Boolean(onSetHolds)
@@ -690,7 +702,7 @@ function ChangeOrderHoldsLine({ state, project, co, busy, onSetHolds }: { state:
     )
   }
   return (
-    <div data-change-order-holds-line={co.id} style={{ color: 'var(--text-muted)' }}>
+    <div ref={lineRef} tabIndex={-1} data-change-order-holds-line={co.id} style={{ color: 'var(--text-muted)', outline: 'none' }}>
       <ValueSentence<HoldLineValue>
         text={line.words}
         values={{
