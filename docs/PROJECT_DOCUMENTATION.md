@@ -778,6 +778,11 @@ WHERE proname IN (
 - **Storage**: the private bucket `counter-tickets`, `<uploader>/<ticket_id>/<page_id>.<ext>`, 10 MB, pictures and PDFs; the copy stays after the filing.
 - **RLS**: the taker, the office and the holder of the card that paid read a ticket; the taker and the office write it; `counter_tickets_guard` holds the taker's limits ([ACCESS_CONTROL.md](./ACCESS_CONTROL.md) → *`counter_tickets`*).
 
+#### `public.delivery_arrivals`
+- **Purpose**: The arrival of a delivery, one row a press (punch list #502 PR 3a, v2.9650, `docs/migrations/20261210031118_delivery_arrivals.md`). A row names where its load is kept (`source` wait · order), the schedule's wait and its GC project or the order log's lines, and always the job on the ledger; the instant and the company's day; the answer (`all` · `short`) and what was said to be missing; where the person stood (`lat`, `lng`, `accuracy_m`); the ticket's photo (`ticket_id`, a row of `counter_tickets`); and who pressed, with their name as it was that day.
+- **Written by**: `delivery_arrive`, which on **All of it is here** also marks the wait in (`gc_schedule_waits.done_on`) or the lines delivered (`bid_procurement_items.delivered_on`), and `delivery_arrival_set_ticket`. `delivery_loads_for_job` answers a job's loads due today or overdue and not in. No screen calls them yet.
+- **RLS**: the office and the estimators read every row; a person reads the rows of a job they may take a delivery on (`delivery_can_touch_job`); nobody but a dev writes from the app ([ACCESS_CONTROL.md](./ACCESS_CONTROL.md) → *A delivery's arrival*).
+
 #### `public.scoreboard_months`
 - **Purpose**: The Scoreboard's place by month (punch list #466 step 4, v2.9434, `docs/migrations/20261207061500_scoreboard_months.md`). One row a calendar month: the day the count was made, our place, how many plumbers were on the list, our counted permits, every counted permit, and every plumber's place by key. The count is every plumbing permit, twelve months back from the day, all five cities.
 - **Written by**: `permit-pull`, as the service role, each morning over the row of the month the day is in, so a finished month keeps its last morning's count.
