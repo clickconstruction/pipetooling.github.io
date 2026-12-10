@@ -146,7 +146,7 @@ describe('MaterialsDeliveriesTab', () => {
   })
 
   it('It’s here is on every load that is not in and has a day and a job, and a kept press reads the list again (PR 3b)', async () => {
-    const arrivalIo: DeliveryArrivalIo = { loads: vi.fn(async () => []), arrive: vi.fn(async () => 'arr-1'), setTicket: vi.fn(async () => {}) }
+    const arrivalIo: DeliveryArrivalIo = { loads: vi.fn(async () => []), arrive: vi.fn(async () => 'arr-1'), setTicket: vi.fn(async () => {}), land: vi.fn(async () => null) }
     const io = mount({}, arrivalIo)
     await screen.findByRole('heading', { name: /Needs a call/ })
     expect(screen.getAllByTestId('delivery-row').map((r) => [within(r).getByTestId('delivery-title').textContent, within(r).queryByTestId('delivery-its-here') !== null])).toEqual([

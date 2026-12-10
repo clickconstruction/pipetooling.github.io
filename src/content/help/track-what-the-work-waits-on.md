@@ -28,4 +28,4 @@ The card shows where each one stands and its next step. Press the next step's bu
 
 ## Take it off
 
-Press **Take it off** when it no longer holds the work.
+Press **Take it off** when it no longer holds the work. A window asks first, because it cannot be put back. For a delivery, the window says when someone on site already said the load came. What they said goes with it.
