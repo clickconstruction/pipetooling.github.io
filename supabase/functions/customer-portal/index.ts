@@ -766,6 +766,17 @@ serve(async (req) => {
         console.error('customer-portal: the schedule did not load', e)
       }
     }
+    // Punch list #507, PR 3a: a change order out for signature that holds work says so, with its planned day. Read
+    // only when one is out. A failed read leaves the change orders as they were.
+    const sentChangeOrderIds = gcJobs.flatMap((j) => j.changeOrders.map((c) => c.id))
+    if (sentChangeOrderIds.length > 0) {
+      try {
+        const { layChangeOrderWaits, loadChangeOrderWaitRows } = await import('../_shared/gcPortalWaits.ts')
+        layChangeOrderWaits(gcJobs, await loadChangeOrderWaitRows(admin, sentChangeOrderIds), todayYmdInAppTz())
+      } catch (e) {
+        console.error('customer-portal: what the change orders hold did not load', e)
+      }
+    }
     // Messages cut 8b-i: the customer's page (shape B) on each GC job, the money, this week's line, the people, the
     // schedule's moves and the switches, and every sentence of ours as the office keeps it. A failed read leaves the
     // page as it was.

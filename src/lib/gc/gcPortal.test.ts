@@ -3,7 +3,7 @@
  * and the database's refusals in their words (`gcPortalRefusalWords`), from supabase/functions/_shared/gcPortal.ts.
  */
 import { describe, expect, it } from 'vitest'
-import { bytesSha256Hex, changeOrderWaits, gcContractSignWords, gcContractTermsLines, gcPortalJobs, gcPortalOwns, gcPortalRefusalWords, parseContractSign, type GcPortalRows } from '../../../supabase/functions/_shared/gcPortal'
+import { bytesSha256Hex, gcContractSignWords, gcContractTermsLines, gcPortalJobs, gcPortalOwns, gcPortalRefusalWords, parseContractSign, type GcPortalRows } from '../../../supabase/functions/_shared/gcPortal'
 import { parsePortalGcContract } from '../portal/portalPayload'
 
 const rows = (over: Partial<GcPortalRows> = {}): GcPortalRows => ({
@@ -172,39 +172,3 @@ describe('our contract in their portal (the Board’s B6-d-iii)', () => {
   })
 })
 
-describe('a change order that holds work, on the customer’s page (punch list #507, PR 3a)', () => {
-  const held = (over: Partial<GcPortalRows> = {}) =>
-    rows({
-      changeOrderHolds: [
-        { change_order_id: 'co-3', scope_item_id: 'l-trim' },
-        { change_order_id: 'co-3', scope_item_id: 'l-top' },
-        { change_order_id: 'co-2', scope_item_id: 'l-off' },
-      ],
-      changeOrderHoldLifts: [],
-      heldBars: [
-        { scope_item_id: 'l-trim', start: '2026-10-19', actual_finish: null },
-        { scope_item_id: 'l-top', start: '2026-10-12', actual_finish: '2026-10-14' },
-      ],
-      ...over,
-    })
-  const shellOrders = (r: GcPortalRows, today?: string) => gcPortalJobs(r, 'owner', today).find((j) => j.projectId === 'p-shell')!.changeOrders
-
-  it('says the planned day of the soonest held work still to do, and none for work not on the schedule', () => {
-    const [two, three] = shellOrders(held(), '2026-10-09')
-    // The top out is finished, so the trim's day stands. Change order 2 holds a line with no bar.
-    expect(three?.waits).toEqual({ plannedOn: '2026-10-19' })
-    expect(two?.waits).toEqual({ plannedOn: null })
-  })
-
-  it('names no day once it has passed, and says nothing for one the office let start or one that holds nothing', () => {
-    expect(shellOrders(held(), '2026-10-20')[1]?.waits).toEqual({ plannedOn: null })
-    expect(shellOrders(held({ changeOrderHoldLifts: [{ change_order_id: 'co-3' }] }), '2026-10-09')[1]).not.toHaveProperty('waits')
-    for (const co of shellOrders(rows(), '2026-10-09')) expect(co).not.toHaveProperty('waits')
-    expect(changeOrderWaits({}, 'co-3', '2026-10-09')).toBeNull()
-  })
-
-  it('carries nothing of the hold but the day: no line, no trade, no other change order', () => {
-    const json = JSON.stringify(shellOrders(held(), '2026-10-09'))
-    for (const never of ['l-trim', 'l-top', 'l-off', 'scope_item', 'actual_finish']) expect(json).not.toContain(never)
-  })
-})

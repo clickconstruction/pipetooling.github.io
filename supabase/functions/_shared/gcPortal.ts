@@ -14,7 +14,6 @@
  * `gcCustomerSchedule.ts`, so this file never loads the copy of the kernels and none of its importers do.
  */
 
-import { todayYmdInAppTz } from './appTimeZone.ts'
 import type { PortalGcSchedule } from './gcCustomerSchedule.ts'
 import type { PortalGcPage } from './gcPortalPage.ts'
 
@@ -27,26 +26,6 @@ export type PortalGcChangeOrder = {
   /** The working days it adds. */
   days: number
   sentOn: string
-  /**
-   * It holds work until they sign (punch list #507, PR 3a), with the day the soonest of that work is planned to start.
-   * A null day: the work is not on the schedule, or its day has passed. Absent: it holds no work.
-   */
-  waits?: { plannedOn: string | null }
-}
-
-/**
- * What a sent change order's hold tells the customer: nothing when it holds no work or the office let it start, else
- * the planned start of its soonest held bar that has no real finish day, when that day is today or later.
- */
-export function changeOrderWaits(rows: Pick<GcPortalRows, 'changeOrderHolds' | 'changeOrderHoldLifts' | 'heldBars'>, changeOrderId: string, today: string | undefined): { plannedOn: string | null } | null {
-  if ((rows.changeOrderHoldLifts ?? []).some((l) => l.change_order_id === changeOrderId)) return null
-  const lines = new Set((rows.changeOrderHolds ?? []).filter((h) => h.change_order_id === changeOrderId).map((h) => h.scope_item_id))
-  if (lines.size === 0) return null
-  const soonest = (rows.heldBars ?? [])
-    .filter((b) => b.scope_item_id !== null && lines.has(b.scope_item_id) && !b.actual_finish)
-    .map((b) => b.start)
-    .sort()[0]
-  return { plannedOn: soonest && today && soonest >= today ? soonest : null }
 }
 
 /**
@@ -107,10 +86,6 @@ export type GcPortalRows = {
   projects: { id: string; name: string; customer_id: string | null }[]
   gc: { project_id: string; stage: string }[]
   changeOrders: { id: string; project_id: string; number: number; description: string; price: number | string; days: number; sent_on: string | null; status: string }[]
-  /** What the sent change orders hold, the ones the office let start, and the held lines' bars (punch list #507, PR 3a). */
-  changeOrderHolds?: { change_order_id: string; scope_item_id: string }[]
-  changeOrderHoldLifts?: { change_order_id: string }[]
-  heldBars?: { scope_item_id: string | null; start: string; actual_finish: string | null }[]
   acceptances: { project_id: string; accepted_on: string; how: string }[]
   /** Each project's pay applications: its number, whether final, and its work so far. */
   payApps: { project_id: string; number: number; final: boolean; work_to_date: number | string }[]
@@ -207,7 +182,7 @@ export async function bytesSha256Hex(bytes: ArrayBuffer): Promise<string> {
 }
 
 /** The customer's GC jobs we won, each with something to show: our contract, a change order to answer, the work to accept, or the acceptance. */
-export function gcPortalJobs(rows: GcPortalRows, customerId: string, today?: string): PortalGcJob[] {
+export function gcPortalJobs(rows: GcPortalRows, customerId: string): PortalGcJob[] {
   const won = new Set(rows.gc.filter((g) => WON.has(g.stage)).map((g) => g.project_id))
   return rows.projects
     .filter((p) => p.customer_id === customerId && won.has(p.id))
@@ -221,10 +196,7 @@ export function gcPortalJobs(rows: GcPortalRows, customerId: string, today?: str
         changeOrders: rows.changeOrders
           .filter((c) => c.project_id === p.id && c.status === 'sent' && c.sent_on !== null)
           .sort((a, b) => a.number - b.number)
-          .map((c) => {
-            const waits = changeOrderWaits(rows, c.id, today)
-            return { id: c.id, number: c.number, description: c.description.trim(), price: Number(c.price), days: c.days, sentOn: c.sent_on ?? '', ...(waits ? { waits } : {}) }
-          }),
+          .map((c) => ({ id: c.id, number: c.number, description: c.description.trim(), price: Number(c.price), days: c.days, sentOn: c.sent_on ?? '' })),
         canAccept: !acceptance && everyLineBilled(rows, p.id),
         accepted: acceptance ? { on: acceptance.accepted_on, how: acceptance.how === 'portal' ? 'portal' : 'office' } : null,
       }
@@ -309,18 +281,6 @@ export async function loadGcPortalJobs(admin: Admin, customerId: string): Promis
         .select('project_id, owner_retainage_pct, owner_retainage_step_at_pct, owner_retainage_step_to_pct, owner_retainage_step_way, owner_late_interest_pct_per_month, owner_late_finish_per_day, owner_pay_days, owner_contract_signed_on, lost_on')
         .in('project_id', won),
     ])
-    // What each sent change order holds until they sign (punch list #507, PR 3a): the ticked lines, the ones the office
-    // let start, and the held lines' bars for the planned day. Three reads, and none when nothing is sent.
-    const sentIds = ((changeOrders.data ?? []) as GcPortalRows['changeOrders']).map((c) => c.id)
-    const [heldRows, liftRows] = sentIds.length
-      ? await Promise.all([
-          admin.from('gc_change_order_holds').select('change_order_id, scope_item_id').in('change_order_id', sentIds),
-          admin.from('gc_change_order_hold_lifts').select('change_order_id').in('change_order_id', sentIds),
-        ])
-      : [{ data: [] }, { data: [] }]
-    const changeOrderHolds = (heldRows.data ?? []) as NonNullable<GcPortalRows['changeOrderHolds']>
-    const heldLineIds = [...new Set(changeOrderHolds.map((h) => h.scope_item_id))]
-    const { data: barRows } = heldLineIds.length ? await admin.from('gc_schedule_activities').select('scope_item_id, start, actual_finish').in('scope_item_id', heldLineIds) : { data: [] }
     // On each job, the newest send: a link to read its file for an hour (to sign, or what they signed), and, while it is
     // unsigned, whether its price is still whole (gc_owner_contract_worth_ok), so no one signs into a refusal.
     const sends = (contractSends.data ?? []) as (NonNullable<GcPortalRows['contractSends']>[number] & { file_path: string; worth: unknown })[]
@@ -346,9 +306,6 @@ export async function loadGcPortalJobs(admin: Admin, customerId: string): Promis
         projects: (projects ?? []) as GcPortalRows['projects'],
         gc: (gc ?? []) as GcPortalRows['gc'],
         changeOrders: (changeOrders.data ?? []) as GcPortalRows['changeOrders'],
-        changeOrderHolds,
-        changeOrderHoldLifts: (liftRows.data ?? []) as NonNullable<GcPortalRows['changeOrderHoldLifts']>,
-        heldBars: (barRows ?? []) as NonNullable<GcPortalRows['heldBars']>,
         acceptances: (acceptances.data ?? []) as GcPortalRows['acceptances'],
         payApps: (payApps.data ?? []) as GcPortalRows['payApps'],
         contractNow,
@@ -358,7 +315,6 @@ export async function loadGcPortalJobs(admin: Admin, customerId: string): Promis
         priceChanged,
       },
       customerId,
-      todayYmdInAppTz(),
     )
   } catch (e) {
     console.error('loadGcPortalJobs', e)

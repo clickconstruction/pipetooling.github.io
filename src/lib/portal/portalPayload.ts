@@ -6,8 +6,15 @@ import { TRADE_COLORS } from '../tradeColors'
 import type { ChecksEventIn, ChecksJobIn } from '../jobs/gcChecksApplied'
 export type { PortalPropertyNotice } from '../../../supabase/functions/_shared/portalPropertyNotices'
 import { bankTransferDetailsForPortal, parseBankTransferDetails, type BankTransferDetails } from '../bankTransferDetails'
-import type { PortalGcChangeOrder, PortalGcContract, PortalGcJob } from '../../../supabase/functions/_shared/gcPortal'
-export type { PortalGcChangeOrder, PortalGcContract, PortalGcJob } from '../../../supabase/functions/_shared/gcPortal'
+import type { PortalGcChangeOrder as PortalGcChangeOrderBase, PortalGcContract, PortalGcJob as PortalGcJobBase } from '../../../supabase/functions/_shared/gcPortal'
+import type { ChangeOrderWaits } from '../../../supabase/functions/_shared/gcPortalWaits'
+export type { PortalGcContract } from '../../../supabase/functions/_shared/gcPortal'
+/**
+ * A change order out for signature, with what `customer-portal` lays on it after the read (punch list #507, PR 3a):
+ * `waits` when it holds work until they sign. Declared here, not in `gcPortal.ts`, which ten other functions share.
+ */
+export type PortalGcChangeOrder = PortalGcChangeOrderBase & { waits?: ChangeOrderWaits }
+export type PortalGcJob = Omit<PortalGcJobBase, 'changeOrders'> & { changeOrders: PortalGcChangeOrder[] }
 import type { PortalGcSchedule, PortalGcScheduleBar, PortalGcScheduleDate, PortalGcScheduleGroup, PortalGcScheduleStage } from '../../../supabase/functions/_shared/gcCustomerSchedule'
 import { PORTAL_TAGLINE } from '../../../supabase/functions/_shared/portalLetterhead'
 export type { PortalGcSchedule } from '../../../supabase/functions/_shared/gcCustomerSchedule'
