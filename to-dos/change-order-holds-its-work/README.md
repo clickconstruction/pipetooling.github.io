@@ -2,13 +2,13 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: The walker's looks at PR 1b and PR 2 on a ZZ Test GC project. Then the Needs you card for a hold within three days, and PR 3, the crew's words.
+next: The walker's looks at PR 2 and the Needs you line on a ZZ Test GC project. Then PR 3, the crew's words and the customer's page.
 size: M as a train of three (M · S · S)
 blocker: None. PR 1a's migration is on prod, PR 1b's four functions are deployed, and PR 2 owes nothing.
 ---
@@ -129,7 +129,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, built 2026-12-10 as v2.9660: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it. It merges only after 1a's push.
-2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason. Built 2026-12-10 as v2.9672, client only. The Needs you card for a hold within three days is left for a small PR of its own.
+2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason. Built 2026-12-10 as v2.9672, client only. The Needs you line for a hold within three days followed the same day as v2.9674, shown to the GC money team alone until the person says whether the whole office sees it.
 3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.

@@ -13,6 +13,7 @@ import { materialsNeedsHref } from './needsYou/materialsOnSite'
 import { RECEIPT_CHASE_TEAM_HREF } from './needsYou/fillInReceipts'
 import { stagesDoneHref } from './needsYou/stagesDone'
 import { paperProposalsHref } from './needsYou/paperProposals'
+import { gcHoldsStopCrewHref } from './needsYou/gcHoldsStopCrew'
 import { gcPicksUnreadHref } from './needsYou/gcPicksUnread'
 import { CODE_NEEDS_YOU_HREF } from './contracts/codeNeedsYou'
 import { startOwedHref } from './needsYou/startAnswersOwed'
@@ -93,6 +94,8 @@ export type NeedsYouDoorData = {
   paperProposalFirstJobId?: string | null
   /** The builder whose unread picks have waited longest (punch list #404, step 10): its name in the address. */
   gcPicksFirstBuilderId?: string | null
+  /** The jobs of the unsigned change orders about to stop a crew (punch list #507): one job opens its Change orders window. */
+  gcHoldsStopCrewProjectIds?: readonly string[]
   /** The first site that owes us answers before a stage (punch list #382, PR 6): its site, or its job when it is on none. */
   startOwedFirst?: { developmentId: string | null; jobId: string } | null
 }
@@ -212,6 +215,8 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
       return href(d.priceMatrixReadyBidId ? `/bids?tab=pricing&bidId=${d.priceMatrixReadyBidId}` : '/bids?tab=pricing')
     case 'gc-follow-up':
       return href(GC_FOLLOW_UP_HREF)
+    case 'gc-holds-stop-crew':
+      return href(gcHoldsStopCrewHref(d.gcHoldsStopCrewProjectIds ?? []))
     case 'permits-to-skim':
       return href('/prospects?tab=permits')
     case 'permit-look-alikes':

@@ -59,6 +59,7 @@ import { useVehicleRecordGapsNudge } from './useVehicleRecordGapsNudge'
 import { usePriceMatrixReadyNudge } from './usePriceMatrixReadyNudge'
 import { usePriceRequestsLateNudge } from './usePriceRequestsLateNudge'
 import { useGcFollowUpNeeds } from './useGcFollowUpNeeds'
+import { useGcHoldsStopCrew } from './useGcHoldsStopCrew'
 import { usePermitSkimNudge } from './usePermitSkimNudge'
 import { useLookAlikeNudge } from './useLookAlikeNudge'
 import { useCustomerMessagesCounts } from './useCustomerMessagesCounts'
@@ -267,6 +268,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const { late: priceRequestsLate } = usePriceRequestsLateNudge(priceMatrixEnabled)
   const gcFollowUpEnabled = on('gcFollowUp')
   const gcFollowUp = useGcFollowUpNeeds(gcFollowUpEnabled)
+  const gcHoldsStopCrewEnabled = on('gcHoldsStopCrew')
+  const gcHoldsStopCrew = useGcHoldsStopCrew(gcHoldsStopCrewEnabled)
   const permitSkimEnabled = on('permitSkim')
   const permitSkim = usePermitSkimNudge(permitSkimEnabled, role)
   // Looks like a customer (punch list #307): the chips' numbers on Builders, added up; remembered half an hour.
@@ -410,6 +413,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     myMoney: myMoneyInput,
     gcFollowUpEnabled,
     gcFollowUp,
+    gcHoldsStopCrewEnabled,
+    gcHoldsStopCrew,
     permitSkimEnabled,
     permitSkim,
     lookAlikesEnabled,
@@ -529,6 +534,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     stagesDoneFirstJobId: stagesDone?.rows[0]?.jobId ?? null,
     paperProposalFirstJobId: jobPaperProposals?.rows[0]?.jobId ?? null,
     gcPicksFirstBuilderId: gcPicksUnread?.rows[0]?.builderId || null,
+    gcHoldsStopCrewProjectIds: gcHoldsStopCrew?.rows.map((r) => r.projectId) ?? [],
     startOwedFirst: startAnswersOwed?.sites[0] ? { developmentId: startAnswersOwed.sites[0].developmentId, jobId: startAnswersOwed.sites[0].jobId } : null,
     materialsStaleJobId: materialsOnSite?.staleJobId ?? null,
     materialsMissingJobId: materialsOnSite?.missingJobId ?? null,

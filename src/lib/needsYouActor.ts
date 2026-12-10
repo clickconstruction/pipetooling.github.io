@@ -70,6 +70,8 @@ export const NEEDS_YOU_ITEM_ACTOR: Record<NeedsYouItem['key'], NeedsYouActor> = 
   'vehicle-records-missing': 'assistant',
   'test-reports-ready': 'assistant',
   'gc-follow-up': 'anyone',
+  // The GC money team's own: they get the signature or let the work start (punch list #507).
+  'gc-holds-stop-crew': 'anyone',
   'permits-to-skim': 'anyone',
   'permit-look-alikes': 'anyone',
   'customer-waiting': 'anyone',

@@ -554,6 +554,7 @@ the signer's fields are the service role's), and its file goes in the private bu
 The office view carries the order's `signer_contact_id` and `source_message_id` since then.
 Since v2.9656 (punch list #507, PR 1a, `20261210062159_gc_change_order_holds.sql`) an unsigned change order may hold scope lines: `gc_change_order_holds` keeps the lines, and `gc_change_order_hold_lifts` keeps the one row of a change order the office let start unsigned, with the day, the name and the reason.
 Since v2.9672 the Change orders window draws **Let it start** and **Remind the customer** for the GC money team alone: the first calls `gc_let_change_order_start`, which refuses anyone else in words, and the second goes through `gc-customer-email`'s kind `change_order`, whose gate is the money team.
+Since v2.9674 the Needs you line for a hold about to stop a crew shows to the GC money team alone (`canSeeGcMoney` in `needsYouSources.ts`), though the office team may read a hold: the line's door and both presses are the money team's.
 The money team writes both tables through `gc_change_order_holds_money` and `gc_change_order_hold_lifts_money`, every verb on `gc_money_team()`.
 The office team reads both through `gc_change_order_holds_office_read` and `gc_change_order_hold_lifts_office_read`, `FOR SELECT` on `gc_office_team()`, since a hold carries no dollar.
 Nobody else signed in reads either, `anon` has no grant, and the four fences apply.

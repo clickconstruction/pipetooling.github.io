@@ -60,6 +60,7 @@ import { nudgeWords } from './research/permitBuilders'
 import { lookAlikeNudgeWords } from './research/lookAlikeWorklist'
 import { STAGES_DONE_ACTION, stagesDoneDetail, stagesDoneTitle, type StagesDone } from './needsYou/stagesDone'
 import { PAPER_PROPOSALS_ACTION, paperProposalsDetail, paperProposalsTitle, type PaperProposalsWaiting } from './needsYou/paperProposals'
+import { GC_HOLDS_STOP_CREW_ACTION, gcHoldsStopCrewDetail, gcHoldsStopCrewTitle, type GcHoldsStopCrew } from './needsYou/gcHoldsStopCrew'
 import { GC_PICKS_UNREAD_ACTION, gcPicksUnreadDetail, gcPicksUnreadTitle, type GcPicksUnread } from './needsYou/gcPicksUnread'
 import { START_OWED_ACTION, startOwedDetail, startOwedTitle, type StartAnswersOwed } from './needsYou/startAnswersOwed'
 import type { HeldChecksNeedsYouLine } from './jobs/heldCheck'
@@ -214,6 +215,7 @@ export type NeedsYouItem = {
     | 'price-matrix-ready'
     | 'price-requests-late'
     | 'gc-follow-up'
+    | 'gc-holds-stop-crew'
     | 'permits-to-skim'
     | 'permit-look-alikes'
     | 'contract-clauses'
@@ -396,6 +398,8 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'price-requests-late': 40,
   // Revenue chasing tier: a trade partner's quote we need for our own bid (GC mode, Follow up).
   'gc-follow-up': 40,
+  // An unsigned change order three days or fewer from stopping a crew (punch list #507, decision 7): red, with the dated money.
+  'gc-holds-stop-crew': 20,
   // Revenue chasing tier: permits nobody has answered are work nobody has looked at (punch list #302).
   'permits-to-skim': 40,
   // Hygiene tier: a name answered once teaches the app whose permits are whose (punch list #307).
@@ -862,6 +866,9 @@ export type NeedsYouInputs = {
    */
   gcFollowUpEnabled?: boolean
   gcFollowUp?: GcNeedsYou | null
+  /** The unsigned change orders about to stop a crew (punch list #507, decision 7). The GC money team's. */
+  gcHoldsStopCrewEnabled?: boolean
+  gcHoldsStopCrew?: GcHoldsStopCrew | null
   /**
    * The Permits skim (punch list #302): how many permits wait on a keep or a pass and how long the oldest has, from
    * `usePermitSkimNudge` over `permit_skim_wait`. The hook asks the Leader first and the team after two days.
@@ -2321,6 +2328,20 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: f.detail,
       figure: String(f.count),
       actionLabel: 'Follow up',
+    })
+  }
+
+  if (inputs.gcHoldsStopCrewEnabled && (inputs.gcHoldsStopCrew?.rows.length ?? 0) > 0) {
+    const rows = inputs.gcHoldsStopCrew!.rows
+    const n = rows.length
+    items.push({
+      key: 'gc-holds-stop-crew',
+      severity: 'red',
+      kicker: 'GC projects',
+      title: gcHoldsStopCrewTitle(n),
+      detail: gcHoldsStopCrewDetail(rows[0]!.daysLeft),
+      figure: n > 99 ? '99+' : String(n),
+      actionLabel: GC_HOLDS_STOP_CREW_ACTION,
     })
   }
 
