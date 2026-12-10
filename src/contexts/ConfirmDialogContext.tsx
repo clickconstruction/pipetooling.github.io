@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { confirmOpensOn, confirmPressLook, confirmPressSize, type ConfirmDialogOptions, type ConfirmPressLook } from '../lib/confirmDialogPress'
 import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../lib/deadPress'
@@ -49,6 +49,8 @@ export type PromptDialogOptions = {
   /** Pre-filled input value (window.prompt's second argument). */
   defaultValue?: string
   placeholder?: string
+  /** The box's own label, drawn over it and read out as its name ("The reason"). Without one the box has no name of its own. */
+  inputLabel?: string
   /** The answer must hold words: the confirm press is dead, and Enter does nothing, while the box is empty or holds spaces alone. */
   required?: boolean
 }
@@ -96,6 +98,7 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
   const confirmButtonRef = useRef<HTMLButtonElement>(null)
   const cancelButtonRef = useRef<HTMLButtonElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  const inputId = useId()
   const [inputValue, setInputValue] = useState('')
   const narrow = useNarrowViewport640()
 
@@ -204,9 +207,15 @@ export function ConfirmDialogProvider({ children }: { children: ReactNode }) {
               <p style={{ margin: 0, fontSize: '0.95rem', lineHeight: 1.5, whiteSpace: 'pre-line' }}>
                 {pending.options.message}
               </p>
+              {pending.kind === 'prompt' && pending.options.inputLabel ? (
+                <label htmlFor={inputId} style={{ display: 'block', marginTop: '0.75rem', marginBottom: '-0.45rem', fontSize: '0.85rem', fontWeight: 600 }}>
+                  {pending.options.inputLabel}
+                </label>
+              ) : null}
               {pending.kind === 'prompt' ? (
                 <input
                   ref={inputRef}
+                  id={inputId}
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
