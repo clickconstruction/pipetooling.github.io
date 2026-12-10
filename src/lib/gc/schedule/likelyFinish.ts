@@ -10,7 +10,8 @@
  *   - A trade's weeks done as planned. Each trade's verified look-ahead weeks give the share it did not do as
  *     planned. That share of each bar it has left is the most its work stretches, and half of that the least.
  *     The trade read is the one whose stretch moves the finish most: on the critical path, the weakest record.
- *     A trade is read once it has LIKELY_TRADE_WEEKS verified weeks.
+ *     A trade is read once it has LIKELY_TRADE_WEEKS verified weeks. The company's weeks on the jobs we have
+ *     finished count with this job's (`TradeRecord`, PR 2), so a trade new to the job is read by its record.
  *   - What the work waits on. A delivery, a decision, a permit or a utility expected after the work that needs it
  *     starts adds the days the work cannot start.
  *   - The weather. The days lost so far, by the daily log or by the schedule's own weather moves, as a rate on the
@@ -44,6 +45,41 @@ export interface TradeWeeks {
   of: number
 }
 
+/**
+ * A company's weeks on the jobs we have finished, as `gc_trade_weeks_on_closed_jobs` answers them (PR 2). Our own
+ * crew is the row with no company.
+ */
+export interface TradeRecord {
+  /** The company (`gc_companies.id`, a partner's id). Null: our own crew. */
+  partnerId: string | null
+  done: number
+  of: number
+  /** The finished jobs those weeks are on. */
+  jobs: number
+}
+
+/** The function's rows as the kernel reads them. A row that is not one is left out. */
+export function tradeRecordFromRows(rows: unknown): TradeRecord[] {
+  if (!Array.isArray(rows)) return []
+  return rows.flatMap((row): TradeRecord[] => {
+    const r = (row ?? {}) as { company_id?: unknown; ours?: unknown; jobs?: unknown; weeks?: unknown; weeks_done?: unknown }
+    const ours = r.ours === true
+    const partnerId = typeof r.company_id === 'string' && r.company_id ? r.company_id : null
+    const of = Number(r.weeks)
+    const done = Number(r.weeks_done)
+    if ((!ours && partnerId === null) || !Number.isFinite(of) || !Number.isFinite(done) || of <= 0) return []
+    return [{ partnerId: ours ? null : partnerId, done: Math.min(Math.max(0, done), of), of, jobs: Math.max(0, Number(r.jobs) || 0) }]
+  })
+}
+
+/** What the reading takes beside the job itself. */
+export interface LikelyFinishMore {
+  /** The newest My finish date on the job, when there is one. */
+  said?: FinishWord | null
+  /** Each company's weeks on finished jobs. Left out: the job's own record alone. */
+  record?: TradeRecord[]
+}
+
 /** A person's own word on the finish, read as a fact beside the schedule's three (My finish date, punch list #396). */
 export interface FinishWord {
   on: string
@@ -75,6 +111,8 @@ export interface LikelyLead {
   /** Days of all its work left. */
   workDays: number
   weeks: { done: number; of: number }
+  /** The finished jobs some of those weeks are on. 0: this job's weeks alone. */
+  jobs: number
   /** Our own crew: there is nobody to call. */
   ours: boolean
   words: { head: string; why: string }
@@ -96,8 +134,8 @@ export interface LikelyRange {
   /** Null: no trade's record moves the finish. */
   lead: LikelyLead | null
   facts: LikelyFact[]
-  /** How much it read. */
-  read: { weeks: number }
+  /** How much it read: this job's verified weeks, and the finished jobs behind the trade it read. */
+  read: { weeks: number; jobs: number }
   said: { on: string; name: string; words: string } | null
   words: { drawn: string; likely: string; read: string }
 }
@@ -161,10 +199,11 @@ function addsWords(days: { from: number; to: number }): string {
 }
 
 /**
- * The likely finish of a job being built. Null: not a job being built, a job closed, or no schedule drawn. `said`: the newest
- * My finish date on the job, when there is one.
+ * The likely finish of a job being built. Null: not a job being built, a job closed, or no schedule drawn.
  */
-export function likelyFinish(state: GcState, project: GcProject, said: FinishWord | null = null): LikelyFinish | null {
+export function likelyFinish(state: GcState, project: GcProject, more: LikelyFinishMore = {}): LikelyFinish | null {
+  const said = more.said ?? null
+  const past = more.record ?? []
   const schedule = project.schedule
   // A closed job still reads as building, with the day it closed: it has finished, so it has no likely finish.
   if (project.stage !== 'building' || project.closedOn || !schedule || schedule.activities.length === 0) return null
@@ -193,19 +232,28 @@ export function likelyFinish(state: GcState, project: GcProject, said: FinishWor
 
   // Each fact's days are read through the projection's own walk, so spare days soak up what they can.
   const later = (...parts: Map<string, number>[]): number => {
-    const more = new Map<string, number>()
-    for (const part of parts) for (const [lineId, days] of part) more.set(lineId, (more.get(lineId) ?? 0) + days)
-    const on = more.size === 0 ? drawn.on : (projectedFinish(project, today, more)?.on ?? drawn.on)
+    const added = new Map<string, number>()
+    for (const part of parts) for (const [lineId, days] of part) added.set(lineId, (added.get(lineId) ?? 0) + days)
+    const on = added.size === 0 ? drawn.on : (projectedFinish(project, today, added)?.on ?? drawn.on)
     return Math.max(0, daysBetween(drawn.on, on))
   }
 
   // The trade whose record moves the finish most. Its share of weeks not done as planned stretches each bar it
   // has left: all of that share at the most, half at the least.
   const critical = new Set(measures.critical.map((i) => i.activity.lineId))
-  const trades = tradeWeeks(project, today).flatMap((record) => {
-    const items = left.filter((i) => i.activity.packageId === record.packageId).sort((x, y) => x.activity.start.localeCompare(y.activity.start))
+  const here = new Map(tradeWeeks(project, today).map((r) => [r.packageId, r]))
+  const trades = [...new Set(left.map((i) => i.activity.packageId))].flatMap((packageId) => {
+    const items = left.filter((i) => i.activity.packageId === packageId).sort((x, y) => x.activity.start.localeCompare(y.activity.start))
     const first = items[0]
-    if (!first || record.of < LIKELY_TRADE_WEEKS) return []
+    const pkg = first?.pkg
+    if (!first || !pkg) return []
+    // The company's weeks on finished jobs join this job's: a trade new to the job is read by its record.
+    const partnerId = pkg.selfPerform ? null : pkg.invites.find((i) => i.id === pkg.awardedInviteId)?.partnerId
+    const before = partnerId === undefined ? undefined : past.find((r) => r.partnerId === partnerId)
+    const mine = here.get(packageId)
+    const record = { packageId, done: (mine?.done ?? 0) + (before?.done ?? 0), of: (mine?.of ?? 0) + (before?.of ?? 0) }
+    const jobs = before?.jobs ?? 0
+    if (record.of < LIKELY_TRADE_WEEKS) return []
     const kept = record.done / record.of
     const most = new Map<string, number>()
     const least = new Map<string, number>()
@@ -215,7 +263,7 @@ export function likelyFinish(state: GcState, project: GcProject, said: FinishWor
       if (days > 1) least.set(item.activity.lineId, Math.floor(days / 2))
     }
     const onPath = items.filter((i) => critical.has(i.activity.lineId))
-    return [{ record, kept, items, first, most, least, moves: later(most), onPath, pathDays: onPath.reduce((n, i) => n + leftOf(i, today), 0), workDays: items.reduce((n, i) => n + leftOf(i, today), 0) }]
+    return [{ record, jobs, kept, items, first, most, least, moves: later(most), onPath, pathDays: onPath.reduce((n, i) => n + leftOf(i, today), 0), workDays: items.reduce((n, i) => n + leftOf(i, today), 0) }]
   })
   const weakest = [...trades].sort((x, y) => y.moves - x.moves || x.kept - y.kept || y.workDays - x.workDays)[0]
 
@@ -269,16 +317,16 @@ export function likelyFinish(state: GcState, project: GcProject, said: FinishWor
   const ours = Boolean(weakest?.first.pkg?.selfPerform)
   const tradeWords = !weakest
     ? `No trade with work left has ${val('count', `${LIKELY_TRADE_WEEKS} verified weeks`)} yet.`
-    : `${val('name', weakest.first.company)}'s weeks done as planned: ${val('count', `${weakest.record.done} of ${weakest.record.of}`)}.`
+    : `${val('name', weakest.first.company)}'s weeks done as planned: ${val('count', `${weakest.record.done} of ${weakest.record.of}`)}${weakest.jobs > 0 ? `, with ${val('count', `${weakest.jobs} finished ${weakest.jobs === 1 ? 'job' : 'jobs'}`)}` : ''}.`
   const worst = lateWaits[0]
-  const more = lateWaits.length - 1
+  const others = lateWaits.length - 1
   const waitWords = !worst
     ? 'Nothing the work waits on is expected late.'
     : `${val('name', worst.row.wait.title)}, ${
         today > worst.row.wait.expectedOn
           ? `expected ${val('day', shortDate(worst.row.wait.expectedOn))} and not in`
           : `expected ${val('count', daysWords(worst.row.daysLate))} after ${worst.row.holds[0]?.name ?? 'its work'} starts`
-      }.${more > 0 ? ` ${val('count', String(more))} more ${more === 1 ? 'is' : 'are'} late too.` : ''}`
+      }.${others > 0 ? ` ${val('count', String(others))} more ${others === 1 ? 'is' : 'are'} late too.` : ''}`
   const rate = Math.round((lost / span) * 30)
   const weatherWords =
     lost === 0
@@ -303,6 +351,7 @@ export function likelyFinish(state: GcState, project: GcProject, said: FinishWor
           criticalDays: weakest.pathDays,
           workDays: weakest.workDays,
           weeks: { done: weakest.record.done, of: weakest.record.of },
+          jobs: weakest.jobs,
           ours,
           words: {
             head: `What would bring it back: ${val('name', `${lowerOurs(weakest.first.company)}'s ${lowerFirst((weakest.onPath[0] ?? weakest.first).label)}`)}.`,
@@ -341,7 +390,7 @@ export function likelyFinish(state: GcState, project: GcProject, said: FinishWor
     watch: against === 'past' || against === 'reaches',
     lead,
     facts,
-    read: { weeks },
+    read: { weeks, jobs: weakest?.jobs ?? 0 },
     said: said ? { on: said.on, name: said.name, words: `${val('name', said.name)} says ${val('day', shortDate(said.on))}.` } : null,
     words: { drawn: drawnWords, likely, read: `It read ${val('count', `${weeks} verified weeks`)} of this job.` },
   }

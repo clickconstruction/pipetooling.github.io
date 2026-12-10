@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { plainSentence } from '../../valuesInPlace'
-import type { LikelyRange } from './likelyFinish'
-import { LIKELY_FINISH_WEEKS, LIKELY_TRADE_WEEKS, likelyFinish, tradeWeeks, verifiedWeeks } from './likelyFinish'
+import { readFileSync } from 'node:fs'
+import type { LikelyFinishMore, LikelyRange } from './likelyFinish'
+import { LIKELY_FINISH_WEEKS, LIKELY_TRADE_WEEKS, likelyFinish, tradeRecordFromRows, tradeWeeks, verifiedWeeks } from './likelyFinish'
 import { daysBetween } from './schedule'
 import { initialGcState } from './testState'
 import type { LookAheadMark, ScheduleMove } from './types'
@@ -36,10 +37,10 @@ function made(marks: LookAheadMark[], change: (p: GcProject) => GcProject = (p) 
   }
 }
 
-const read = (s: GcState, said?: { on: string; name: string }) => likelyFinish(s, job(s), said)
+const read = (s: GcState, more?: LikelyFinishMore) => likelyFinish(s, job(s), more)
 
-function range(s: GcState, said?: { on: string; name: string }): LikelyRange {
-  const l = read(s, said)
+function range(s: GcState, more?: LikelyFinishMore): LikelyRange {
+  const l = read(s, more)
   if (!l || l.kind !== 'range') throw new Error('not a range')
   return l
 }
@@ -121,6 +122,7 @@ describe("a trade's weeks done as planned", () => {
     expect(factOf(l, 'trade').adds).toBe('adds no days')
     expect(l.lead).toBeNull()
     expect(plain(l)).toEqual({ drawn: 'As drawn it finishes Dec 8.', likely: "Its record adds no days, inside the contract's Dec 11.", read: 'It read 5 verified weeks of this job.' })
+    expect(l.read).toEqual({ weeks: 5, jobs: 0 })
   })
 
   it('stretches the work a trade has on the critical path, and leads with that trade', () => {
@@ -273,9 +275,73 @@ describe("a person's own word", () => {
   it('is a fact with its day, and moves nothing', () => {
     const s = made(MIXED, onPath)
     const without = range(s)
-    const l = range(s, { on: '2026-12-15', name: 'Dana Reyes' })
+    const l = range(s, { said: { on: '2026-12-15', name: 'Dana Reyes' } })
     expect(l.said?.on).toBe('2026-12-15')
     expect(plainSentence(l.said?.words ?? '')).toBe('Dana Reyes says Dec 15.')
     expect({ ...l, said: null }).toEqual(without)
+  })
+})
+
+describe("a trade's weeks on the jobs we have finished", () => {
+  const hvacPartner = (s: GcState) => {
+    const pkg = job(s).packages.find((k) => k.id === 'fhvac')
+    return pkg?.invites.find((i) => i.id === pkg.awardedInviteId)?.partnerId ?? ''
+  }
+
+  it('join the weeks of this job, and the fact says how many finished jobs it read', () => {
+    const s = made(MIXED, onPath)
+    const l = range(s, { record: [{ partnerId: hvacPartner(s), done: 3, of: 5, jobs: 2 }] })
+    expect(plainSentence(factOf(l, 'trade').words)).toBe("Cool Breeze Mechanical's weeks done as planned: 6 of 10, with 2 finished jobs.")
+    expect(l.lead).toMatchObject({ weeks: { done: 6, of: 10 }, jobs: 2 })
+    expect(plainSentence(l.lead?.words.why ?? '')).toBe('It is on the critical path for 7 more days, and they have done 6 of 10 weeks as planned.')
+    expect(l.read).toEqual({ weeks: 5, jobs: 2 })
+  })
+
+  it('read a trade that has no verified week on this job yet', () => {
+    const s = made(weeksOf('fplumb-2', [true, true, true, true]), onPath)
+    expect(range(s).lead).toBeNull()
+    const l = range(s, { record: [{ partnerId: hvacPartner(s), done: 1, of: 4, jobs: 1 }] })
+    expect(plainSentence(factOf(l, 'trade').words)).toBe("Cool Breeze Mechanical's weeks done as planned: 1 of 4, with 1 finished job.")
+    expect(l.lead?.packageId).toBe('fhvac')
+    expect(factOf(l, 'trade').days.to).toBeGreaterThan(0)
+  })
+
+  it('count for our own crew through the row with no company, and for nobody else', () => {
+    const s = made(GOOD, onPath)
+    const ours = range(s, { record: [{ partnerId: null, done: 0, of: 6, jobs: 3 }] })
+    expect(plainSentence(factOf(ours, 'trade').words)).toBe("Our own crew's weeks done as planned: 0 of 6, with 3 finished jobs.")
+    expect(ours.lead?.ours).toBe(true)
+    const stranger = range(s, { record: [{ partnerId: 'another-company', done: 0, of: 6, jobs: 3 }] })
+    expect(stranger).toEqual(range(s))
+  })
+
+  it('are read from the rows of the function, and a row that is not one is left out', () => {
+    expect(
+      tradeRecordFromRows([
+        { company_id: 'c-1', ours: false, jobs: 2, weeks: 9, weeks_done: 7 },
+        { company_id: null, ours: true, jobs: 1, weeks: 4, weeks_done: 4 },
+        { company_id: null, ours: false, jobs: 1, weeks: 4, weeks_done: 4 },
+        { company_id: 'c-2', ours: false, jobs: 1, weeks: 0, weeks_done: 0 },
+        { company_id: 'c-3', ours: false, jobs: 1, weeks: 2, weeks_done: 5 },
+        null,
+      ]),
+    ).toEqual([
+      { partnerId: 'c-1', done: 7, of: 9, jobs: 2 },
+      { partnerId: null, done: 4, of: 4, jobs: 1 },
+      { partnerId: 'c-3', done: 2, of: 2, jobs: 1 },
+    ])
+    expect(tradeRecordFromRows(null)).toEqual([])
+  })
+
+  it('are answered by a function for the office team alone, in counts only, that says its own seals', () => {
+    const sql = readFileSync('supabase/migrations/20261210202000_gc_trade_weeks_on_closed_jobs.sql', 'utf8')
+    const body = sql.slice(sql.indexOf('AS $fn$'), sql.indexOf('$fn$;'))
+    expect(sql.startsWith("SET lock_timeout = '3s';")).toBe(true)
+    expect(sql).toContain('SECURITY DEFINER')
+    expect(sql).toContain('RETURNS TABLE (company_id uuid, ours boolean, jobs integer, weeks integer, weeks_done integer)')
+    for (const seal of ['(SELECT public.gc_office_team())', 'NOT public.is_digital_twin()', 'NOT public.caller_is_archived()', "p.stage = 'closed'", 'm.verified_on IS NOT NULL']) expect(body).toContain(seal)
+    // A correction is the mark that counts, and a week is done only when every mark in it is.
+    expect(body).toContain('bool_and(COALESCE(m.verified_done, m.done))')
+    expect(sql).toContain('REVOKE ALL ON FUNCTION public.gc_trade_weeks_on_closed_jobs() FROM anon;')
   })
 })
