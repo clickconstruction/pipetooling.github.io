@@ -18,6 +18,7 @@ import { inviteAsks, type AskOutcome, type NewAsk } from './askEmail'
 import type { BoardRows } from './boardRows'
 import type { TradeEmailAnswer } from './tradeEmail'
 import type { ChangeOrderDraft, ChangeOrderRow, ChangeRequestDraft, ChangeRequestRow } from './changeOrderRows'
+import { COMPANY_CHANGE_RECEIPT_COLUMNS, companyChangeReceiptsFromRows, type CompanyChangeReceipt } from './changesToTell'
 import { gcProjectFromRows, questionRowOf, type GcProjectRows, type GcProjectView } from './projectRows'
 import type { DeclineReason, GcLostWhy, OwnerRetainageStep, PromiseKind, ScopeBookEdit, ScopeBookStore, ScopeExclusion, TradeChangeRequest } from './types'
 import { scopeWordKey } from './scopeBook'
@@ -1155,6 +1156,16 @@ export async function loadGcChangeOrderEmails(changeOrderIds: string[]): Promise
     'load the emails about the change orders',
   )
   return rows.flatMap((r) => (r.source_id ? [{ source_id: r.source_id, recipient_name: r.recipient_name, sent_at: r.sent_at }] : []))
+}
+
+/**
+ * The trade companies **Tell the trades** told of a change on these projects, and which pressed **We saw it** in its
+ * portal (punch list #494, PR 5c): `gc_company_change_receipts`, for the office's line on a change order's row and an
+ * RFI's. The receipts' own policy decides who reads, so anyone outside it reads none.
+ */
+export async function loadGcCompanyChangeReceipts(projectIds: string[]): Promise<CompanyChangeReceipt[]> {
+  if (projectIds.length === 0) return []
+  return companyChangeReceiptsFromRows(taken(await supabase.from('gc_company_change_receipts').select(COMPANY_CHANGE_RECEIPT_COLUMNS).in('project_id', projectIds), 'load who was told of the changes'))
 }
 
 /**

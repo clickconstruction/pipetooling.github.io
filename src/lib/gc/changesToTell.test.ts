@@ -168,16 +168,16 @@ describe('the office’s count', () => {
       receipt(s, { id: 'r2', ...change, seenAt: coolSeen ? '2026-12-09T22:00:00Z' : null }, 'Cool Breeze Mechanical'),
       receipt(s, { id: 'r3', kind: 'change_order_signed', changeId: 'co-1' }),
     ]
-    expect(companiesToldLine(s, change, told(false, false))).toEqual({ words: 'Told 2 companies on Dec 8. None has said it saw it.', notSeen: ['Summit Roofing', 'Cool Breeze Mechanical'] })
-    expect(companiesToldLine(s, change, told(true, false))).toEqual({ words: 'Told 2 companies on Dec 8. 1 has seen it.', notSeen: ['Cool Breeze Mechanical'] })
-    expect(companiesToldLine(s, change, told(true, true))).toEqual({ words: 'Told 2 companies on Dec 8. All 2 saw it.', notSeen: [] })
+    expect(companiesToldLine(s, change, told(false, false))).toEqual({ words: 'Told 2 companies on Dec 8. None has said it saw it.', notSeen: ['Summit Roofing', 'Cool Breeze Mechanical'], waiting: 'Not yet: Summit Roofing and Cool Breeze Mechanical.' })
+    expect(companiesToldLine(s, change, told(true, false))).toEqual({ words: 'Told 2 companies on Dec 8. 1 has seen it.', notSeen: ['Cool Breeze Mechanical'], waiting: 'Not yet: Cool Breeze Mechanical.' })
+    expect(companiesToldLine(s, change, told(true, true))).toEqual({ words: 'Told 2 companies on Dec 8. All 2 saw it.', notSeen: [], waiting: null })
   })
 
   it('names the one company when only one was told, and says nothing when nobody was', () => {
     const s = initialGcState()
     const change = { kind: 'change_order_signed' as const, changeId: 'co-1' }
-    expect(companiesToldLine(s, change, [receipt(s, { id: 'r1', ...change })])).toEqual({ words: 'Told Summit Roofing on Dec 9. It has not said it saw it.', notSeen: ['Summit Roofing'] })
-    expect(companiesToldLine(s, change, [receipt(s, { id: 'r1', ...change, seenAt: '2026-12-09T21:00:00Z' })])).toEqual({ words: 'Told Summit Roofing on Dec 9. It saw it.', notSeen: [] })
+    expect(companiesToldLine(s, change, [receipt(s, { id: 'r1', ...change })])).toEqual({ words: 'Told Summit Roofing on Dec 9. It has not said it saw it.', notSeen: ['Summit Roofing'], waiting: null })
+    expect(companiesToldLine(s, change, [receipt(s, { id: 'r1', ...change, seenAt: '2026-12-09T21:00:00Z' })])).toEqual({ words: 'Told Summit Roofing on Dec 9. It saw it.', notSeen: [], waiting: null })
     expect(companiesToldLine(s, change, [])).toBeNull()
   })
 })

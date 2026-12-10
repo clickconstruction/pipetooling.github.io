@@ -4,6 +4,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { GcRfisWindow } from './GcRfisWindow'
 import { initialGcState } from '../../lib/gc/schedule/testState'
 import { plainWordsFailures } from '../../lib/plainWords'
+import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import type { RfiExtra } from '../../lib/gc/rfiRows'
 import type { GcProject, GcState } from '../../lib/gc/types'
 import { installDomShims } from '../../test/renderSmokeMocks'
@@ -15,7 +16,9 @@ function setup({
   extras = [],
   lineSheets,
   project: change,
+  changeReceipts = [],
 }: {
+  changeReceipts?: CompanyChangeReceipt[]
   money?: boolean
   extras?: [string, RfiExtra][]
   lineSheets?: Record<string, string[] | null>
@@ -26,7 +29,7 @@ function setup({
   const project = change ? change(fairOaks) : fairOaks
   const state: GcState = { ...base, projects: base.projects.map((p) => (p.id === project.id ? project : p)) }
   const writes = { onAsk: vi.fn(), onSendToArchitect: vi.fn(), onMarkSent: vi.fn(), onAnswer: vi.fn(), onStartChangeOrder: vi.fn() }
-  render(<GcRfisWindow state={state} project={project} extras={new Map(extras)} lineSheets={lineSheets} canStartChangeOrders={money} writes={writes} onClose={() => undefined} />)
+  render(<GcRfisWindow state={state} project={project} extras={new Map(extras)} lineSheets={lineSheets} canStartChangeOrders={money} changeReceipts={changeReceipts} writes={writes} onClose={() => undefined} />)
   return { writes, project }
 }
 
@@ -156,6 +159,17 @@ describe('GcRfisWindow', () => {
     fireEvent.change(within(form).getByLabelText('About'), { target: { value: 'froof' } })
     expect(askedBy()).toEqual(['Our superintendent', 'Summit Roofing'])
     expect(within(form).getAllByRole('checkbox').map((b) => b.closest('label')!.textContent)).toEqual([expect.stringContaining('Roof curbs')])
+  })
+
+  it('says which trade company was told of an answer and whether it saw it, under the answer alone (punch list #494, PR 5c)', () => {
+    const base = initialGcState()
+    const answered = base.projects.find((p) => p.id === 'fairoaksd')!.rfis!.find((r) => r.answer)!
+    const open = base.projects.find((p) => p.id === 'fairoaksd')!.rfis!.find((r) => !r.answer)!
+    const company = base.partners[0]!
+    const receipt = (changeId: string): CompanyChangeReceipt => ({ id: `r-${changeId}`, projectId: 'fairoaksd', companyId: company.id, kind: 'rfi_answered', changeId, toldOn: '2026-12-09', seenAt: null })
+    setup({ changeReceipts: [receipt(answered.id), receipt(open.id)] })
+    expect(document.querySelector(`[data-companies-told="${answered.id}"]`)?.textContent).toBe(`Told ${company.company} on Dec 9. It has not said it saw it.`)
+    expect(document.querySelector(`[data-companies-told="${open.id}"]`)).toBeNull()
   })
 
   it('asks nothing on a job no longer being built', () => {

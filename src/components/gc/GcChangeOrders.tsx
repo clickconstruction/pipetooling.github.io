@@ -11,6 +11,7 @@ import {
   projectChangeOrders,
 } from '../../lib/gc/ownerBilling'
 import type { ChangeOrderDraft, ChangeRequestDraft } from '../../lib/gc/changeOrderRows'
+import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import { partnerById } from '../../lib/gc/lookups'
 import { openChangeRequests } from '../../lib/gc/portal'
 import { substantialCompletionOn } from '../../lib/gc/schedule/schedule'
@@ -20,6 +21,7 @@ import type { ChangeOrder, ChangeOrderReason, GcProject, GcState, TradeChangeReq
 import { money, shortDate } from '../../lib/gc/words'
 import { emailedTo } from '../../lib/gc/customerEmail'
 import { EmptyState } from '../EmptyState'
+import { GcCompaniesTold } from './GcCompaniesTold'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
 
 /**
@@ -68,6 +70,8 @@ interface Props {
   problem?: string | null
   /** Who each was emailed to and when, by id, read from its sent copies (O4b-2). */
   emailed?: Record<string, { to: string; on: string }[]>
+  /** The trade companies told of a change and which have seen it (punch list #494, PR 5c). None: no line. */
+  changeReceipts?: readonly CompanyChangeReceipt[]
   /** The day each email about a trade's ask went to its company, by its key `<request id>:<stage>` (O3b). */
   askEmailed?: Record<string, string>
   /** Each change order started from a customer's message, by id (Messages cut 4b). */
@@ -79,7 +83,9 @@ interface Props {
 
 const PCT_STEPS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
-export function GcChangeOrdersWindow({ state, project, today, writes, busy, problem, emailed = {}, askEmailed = {}, fromMessages = {}, onOpenMessage, onClose }: Props) {
+const NO_RECEIPTS: readonly CompanyChangeReceipt[] = []
+
+export function GcChangeOrdersWindow({ state, project, today, writes, busy, problem, emailed = {}, changeReceipts = NO_RECEIPTS, askEmailed = {}, fromMessages = {}, onOpenMessage, onClose }: Props) {
   const [adding, setAdding] = useState(false)
   const all = projectChangeOrders(project)
   const signed = all.filter((co) => co.status === 'signed').reduce((s, co) => s + co.price, 0)
@@ -170,6 +176,7 @@ export function GcChangeOrdersWindow({ state, project, today, writes, busy, prob
                 today={today}
                 writes={writes}
                 emailed={emailed[co.id] ?? []}
+                changeReceipts={changeReceipts}
                 askEmailed={askEmailed}
                 busy={busy === co.id}
                 fromMessage={fromMessages[co.id]}
@@ -324,6 +331,7 @@ function ChangeOrderRow({
   today,
   writes,
   emailed,
+  changeReceipts,
   askEmailed,
   busy,
   fromMessage,
@@ -335,6 +343,7 @@ function ChangeOrderRow({
   today: string
   writes: ChangeOrderWrites
   emailed: { to: string; on: string }[]
+  changeReceipts: readonly CompanyChangeReceipt[]
   askEmailed: Record<string, string>
   busy: boolean
   fromMessage?: FromMessageLink | undefined
@@ -492,6 +501,7 @@ function ChangeOrderRow({
         </div>
       )}
       {emailedLine && <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{emailedLine}</div>}
+      <GcCompaniesTold state={state} kind="change_order_signed" changeId={co.id} receipts={changeReceipts} />
       {asked && tellStage && toldOn && (
         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
           {tellStage === 'sent' ? `Told ${askedBy} ${shortDate(toldOn)}.` : `Told ${askedBy} the customer said no.`}
