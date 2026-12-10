@@ -17,11 +17,13 @@ import { activityName, inspectedTrades, substantialCompletionOn, type ScheduleIt
 import { baselinePress, failInspectionPress, newWait, ownWorkPress } from '../../lib/gc/schedule/scheduleWindow'
 import type { InspectionFailure, ScheduleActivity, ScheduleMilestone, ScheduleWait, WaitKind } from '../../lib/gc/schedule/types'
 import { WAIT_KINDS, waitKind, waitWhoDefault, type WaitRow } from '../../lib/gc/schedule/waits'
+import { waitTakeOffAsk, type WaitArrivals } from '../../lib/gc/schedule/waitTakeOff'
 import type { WaitStep } from '../../lib/gc/schedule/writes'
 import type { ScheduleChange } from '../../lib/gc/schedule/versionRefusal'
 import type { GcProject, GcState } from '../../lib/gc/types'
 import { shortDate } from '../../lib/gc/words'
 import { GcScheduleRefusal } from './GcScheduleMoves'
+import { useConfirmDialogIfAny } from '../../contexts/ConfirmDialogContext'
 import { Btn, Card, Chip, input } from './gcUi'
 import { useSchedulePress } from './useSchedulePress'
 
@@ -491,6 +493,12 @@ function TradePick({ project, value, onChange }: { project: GcProject; value: st
 // What the work waits on (G-73 to G-75, PR 9b)
 // ---------------------------------------------------------------------------------------------
 
+/** The arrivals' read, loaded at the press so the Schedule's own chunk does not grow. */
+async function readWaitArrivalsLazily(waitId: string): Promise<WaitArrivals> {
+  const { readWaitArrivals } = await import('../../lib/gc/schedule/waitTakeOffIo')
+  return readWaitArrivals(waitId)
+}
+
 /**
  * What the work waits on from outside the trades (the Gantt, G-73 to G-75): deliveries on order,
  * the decisions the customer owes, permits, the utility. Each with where it stands, its next step,
@@ -504,6 +512,7 @@ export function GcWaits({
   onAdd,
   onStep,
   onRemove,
+  arrivalsOf = readWaitArrivalsLazily,
 }: {
   state: GcState
   project: GcProject
@@ -515,7 +524,10 @@ export function GcWaits({
   onStep: (waitId: string, step: WaitStep, on: string, note?: string) => Promise<void>
   /** Off the schedule, with the bars it held: a record. */
   onRemove: (waitId: string) => Promise<void>
+  /** What a delivery wait carries of its arrival, read at the Take it off press (finding 1097). Null: not read. */
+  arrivalsOf?: (waitId: string) => Promise<WaitArrivals>
 }) {
+  const confirm = useConfirmDialogIfAny()
   const [adding, setAdding] = useState(false)
   const [redating, setRedating] = useState<string | null>(null)
   const [newDay, setNewDay] = useState('')
@@ -523,6 +535,15 @@ export function GcWaits({
   const press = useSchedulePress()
   const late = rows.filter((r) => r.state !== 'done' && r.late).length
   const open = rows.filter((r) => r.state !== 'done').length
+  // A wait off the schedule cannot be put back, and a delivery's arrival goes with it: the press asks first (finding 1097).
+  // With no window to ask in, nothing comes off: the app always has one, a bare render of the Schedule has none.
+  const takeOff = async (r: WaitRow) => {
+    if (!confirm) return
+    const arrivals = r.wait.kind === 'delivery' ? await arrivalsOf(r.wait.id) : { count: 0, newest: null }
+    const ask = waitTakeOffAsk(r.wait, arrivals)
+    if (!(await confirm({ ...ask, cancelIsSafe: true }))) return
+    await press.run(() => onRemove(r.wait.id), 'It did not come off.')
+  }
   const step = (r: WaitRow) => {
     const next = r.nextStep
     if (!next) return
@@ -595,7 +616,7 @@ export function GcWaits({
                     A new expected day
                   </Btn>
                 )}
-                <Btn kind="quiet" disabled={press.busy} onClick={() => void press.run(() => onRemove(r.wait.id), 'It did not come off.')}>
+                <Btn kind="quiet" disabled={press.busy} onClick={() => void takeOff(r)}>
                   Take it off
                 </Btn>
               </div>

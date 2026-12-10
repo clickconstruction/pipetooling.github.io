@@ -46,7 +46,7 @@ Your phone may ask to share your location. Say yes and the press keeps where you
 
 :::card All of it is here
 
-The load is in. The work that waited on it is free to start. The office reads the hour and your name on the list.
+The load is in. Any work that waited on it is free to start. The office reads the hour and your name on the list.
 
 :::
 

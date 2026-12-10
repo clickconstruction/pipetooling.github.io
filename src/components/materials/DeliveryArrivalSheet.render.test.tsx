@@ -71,7 +71,7 @@ describe('DeliveryArrivalSheet', () => {
     await waitFor(() => expect(within(cardOf('Cast iron')).getByTestId('arrival-kept').textContent).toBe('In 9:15 am · all of it'))
     expect(io.arrive).toHaveBeenCalledWith<[ArriveArgs]>({ p_job_id: 'job-cedar', p_source: 'wait', p_wait_id: 'w-iron', p_line_ids: [], p_answer: 'all', p_missing: null, p_lat: 30.2, p_lng: -97.7, p_accuracy_m: 9 })
     expect(onChanged).toHaveBeenCalledTimes(1)
-    expect(cardOf('Cast iron').textContent).toContain('The work it held is free to start.')
+    expect(cardOf('Cast iron').textContent).toContain('It is marked in. Any work it held is free to start.')
     expect(within(cardOf('Cast iron')).queryByRole('button', { name: 'All of it is here' })).toBeNull()
     expect(within(cardOf('Cast iron')).getByTestId('ticket-press').getAttribute('data-job')).toBe('job-cedar')
     // The other load is still asked about.

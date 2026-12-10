@@ -4,6 +4,7 @@ import {
   jobAccountsEmptyWords,
   materialsTabPath,
   partsBookEmptyWords,
+  partsBookShownQuery,
   purchaseOrdersEmptyWords,
   SUPPLY_HOUSE_AGING_EMPTY,
   supplyHouseDirectoryEmptyWords,
@@ -36,6 +37,11 @@ describe('materialsEmptyWords', () => {
     expect(partsBookEmptyWords({ query: 'wax ring', typeOrMakerFiltered: false, clearFilters: clear, addPart: add }).main).toBe('No parts match ‘wax ring’.')
     expect(partsBookEmptyWords({ query: '', typeOrMakerFiltered: true, clearFilters: clear, addPart: add })).toEqual({ main: 'No parts match the filters.', next: { label: 'Clear the filters', onPress: clear }, tail: undefined })
     expect(partsBookEmptyWords({ query: ' ', typeOrMakerFiltered: false, clearFilters: clear, addPart: add })).toEqual({ main: 'No parts yet.', next: { label: 'Add Part', onPress: add }, tail: 'adds the first.' })
+    // Finding 1098: each mode reads its own search, so Load all names what was typed there and never the paged list's leftover.
+    expect(partsBookShownQuery({ loadAllMode: true, searchQuery: 'left over', clientSearchQuery: 'zz test' })).toBe('zz test')
+    expect(partsBookShownQuery({ loadAllMode: false, searchQuery: 'wax ring', clientSearchQuery: '' })).toBe('wax ring')
+    const underLoadAll = partsBookEmptyWords({ query: partsBookShownQuery({ loadAllMode: true, searchQuery: 'left over', clientSearchQuery: 'zz test' }), typeOrMakerFiltered: false, clearFilters: clear, addPart: add })
+    expect(read(underLoadAll)).toBe('No parts match ‘zz test’. Clear the search')
   })
 
   it('Purchase Orders: the filters clear, else the PO Builder makes the first', () => {
