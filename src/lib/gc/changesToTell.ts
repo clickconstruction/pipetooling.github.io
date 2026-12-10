@@ -184,6 +184,13 @@ export interface CompaniesToldLine {
   words: string
   /** Each company that has not pressed We saw it, by name. */
   notSeen: string[]
+  /** "Not yet: Brushline Painting and Hill Electric." when more than one company was told and some have not pressed. Null: the words already say it. */
+  waiting: string | null
+}
+
+/** "a, b and c" */
+function andList(words: string[]): string {
+  return words.length <= 1 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
 }
 
 /**
@@ -197,8 +204,10 @@ export function companiesToldLine(state: GcState, change: Pick<ChangeToTell, 'ki
   const first = told.map((r) => r.toldOn).sort()[0] ?? ''
   const who = told.length === 1 ? (partnerById(state, told[0]?.companyId ?? '')?.company ?? '1 company') : `${told.length} companies`
   const seenWords = seen === 0 ? (told.length === 1 ? 'It has not said it saw it.' : 'None has said it saw it.') : seen === told.length ? (told.length === 1 ? 'It saw it.' : `All ${told.length} saw it.`) : `${seen} ${seen === 1 ? 'has' : 'have'} seen it.`
+  const notSeen = told.filter((r) => r.seenAt === null).map((r) => partnerById(state, r.companyId)?.company ?? 'A company')
   return {
     words: `Told ${who} on ${shortDate(first)}. ${seenWords}`,
-    notSeen: told.filter((r) => r.seenAt === null).map((r) => partnerById(state, r.companyId)?.company ?? 'A company'),
+    notSeen,
+    waiting: told.length > 1 && notSeen.length > 0 ? `Not yet: ${andList(notSeen)}.` : null,
   }
 }

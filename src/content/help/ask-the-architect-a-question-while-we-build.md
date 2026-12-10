@@ -49,6 +49,8 @@ Once the RFI is answered, the work it held can start.
 
 Saving the answer tells our own people on the job this project bills. The notice says the answer and the work it lets run. Your notice says how many were told. Read [see what changed on my job](/help/see-what-changed-on-my-job) for what the crew sees.
 
+Once a trade company is told of the answer, a line under it says so. The line reads *Told Sample Electric Co. on Dec 9.* The line then says whether the company pressed **We saw it** in its portal.
+
 ## Start a change order
 
 An answer that adds cost can start a change order for the customer. Only the money team sees the button.

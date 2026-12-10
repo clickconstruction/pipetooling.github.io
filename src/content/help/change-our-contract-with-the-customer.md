@@ -54,6 +54,8 @@ A signed change order adds its price and its days. Pick how much of its work is 
 
 A signed change order also tells our own crew. The app tells the people on the job this project bills. Your notice says how many, such as *Told 3 on the job.* A project that bills no job of ours tells nobody. Read [see what changed on my job](/help/see-what-changed-on-my-job) for what the crew sees.
 
+Once a trade company is told of a signed change order, a line under its row says so. The line reads *Told Sample Electric Co. on Dec 9.* The line then says whether the company pressed **We saw it** in its portal.
+
 ## When the customer answers in their portal
 
 A change order waiting on the customer shows on their page for the job. It is their move on Home, with what it adds and its days. They sign it or decline it on the Papers tab. A decline can say why in one line, or say nothing.

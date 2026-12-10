@@ -31,6 +31,7 @@ import { fromMessageLine } from '../lib/changeOrders/fromMessage'
 import { loadSourceMessages, priceChangeOrder } from '../lib/changeOrders/fromMessageIo'
 import { GcScheduleWindow } from '../components/gc/GcScheduleWindow'
 import { withChangeOrders, withChangeRequests, type ChangeOrderRow, type ChangeRequestRow } from '../lib/gc/changeOrderRows'
+import type { CompanyChangeReceipt } from '../lib/gc/changesToTell'
 import { GcDailyLogWindow } from '../components/gc/GcDailyLog'
 import { dailyLogPayload, withCrewClockIns, withDailyLogs, type CrewOnSiteRow, type DailyLogRow } from '../lib/gc/dailyLogRows'
 import { loadGcCrewOnSite, loadGcDailyLogs, saveGcDailyLog } from '../lib/gc/dailyLogIo'
@@ -187,6 +188,7 @@ import {
   emailChangeAsk,
   loadGcChangeOrders,
   loadGcChangeOrderEmails,
+  loadGcCompanyChangeReceipts,
   loadGcChangeRequestEmails,
   loadGcChangeRequests,
   sendChangeOrder,
@@ -1128,6 +1130,24 @@ export default function GcProjects() {
   useEffect(() => {
     void loadChangeOrders().catch((e) => setChangeProblem(formatErrorMessage(e, 'The change orders did not load.')))
   }, [loadChangeOrders])
+  // The trade companies told of a change and which pressed We saw it (punch list #494, PR 5c), for the line under a
+  // change order's row and an answered RFI's. The line is an extra: a read that fails leaves the rows without it.
+  const [changeReceipts, setChangeReceipts] = useState<CompanyChangeReceipt[]>([])
+  const boardProjectIds = useMemo(() => (board ? board.projects.map((p) => p.id).join(',') : ''), [board])
+  useEffect(() => {
+    if (boardProjectIds === '' || !(canUseGcBuilding(role) || canSeeGcMoney(role))) return
+    let live = true
+    void loadGcCompanyChangeReceipts(boardProjectIds.split(','))
+      .then((rows) => {
+        if (live) setChangeReceipts(rows)
+      })
+      .catch(() => {
+        if (live) setChangeReceipts([])
+      })
+    return () => {
+      live = false
+    }
+  }, [boardProjectIds, role])
   // The trades' draws (Building's U6b), read for every job on the board so Money, Bill the customer and Closeout read the
   // same draws the Draws window shows. A dev writes them while Building is built; the money team reads them since O9, so
   // a leader's or the controller's bill bills each trade's reported work. Anyone else reads none.
@@ -2810,6 +2830,7 @@ export default function GcProjects() {
           busy={changeBusy}
           problem={changeProblem}
           emailed={changeEmailed}
+          changeReceipts={changeReceipts}
           askEmailed={askEmailed}
           fromMessages={changeFromMessages}
           onOpenMessage={(contactId, messageId) => {
@@ -2958,6 +2979,7 @@ export default function GcProjects() {
           extras={rfiExtras(rfiTables)}
           lineSheets={Object.fromEntries((loaded?.projects.find((x) => x.id === rfisProjectId)?.trades ?? []).flatMap((t) => t.scope.map((l) => [l.id, l.sheets])))}
           canStartChangeOrders={canSeeGcMoney(role)}
+          changeReceipts={changeReceipts}
           busy={rfiBusy}
           problem={rfiProblem}
           onClose={() => setRfisWindow(null)}

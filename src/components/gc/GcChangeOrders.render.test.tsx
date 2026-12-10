@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { GcChangeOrdersWindow } from './GcChangeOrders'
 import { changeOrderPrice } from '../../lib/gc/ownerBilling'
 import { initialGcState } from '../../lib/gc/schedule/testState'
+import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import type { ChangeOrder } from '../../lib/gc/types'
 import { installDomShims } from '../../test/renderSmokeMocks'
 
@@ -20,7 +21,7 @@ const base: Omit<ChangeOrder, 'id' | 'number' | 'status' | 'sentOn' | 'answeredO
   days: 3,
 }
 
-function setup(emailed: Record<string, { to: string; on: string }[]> = {}) {
+function setup(emailed: Record<string, { to: string; on: string }[]> = {}, changeReceipts: CompanyChangeReceipt[] = []) {
   const state = initialGcState()
   const fairOaks = state.projects.find((p) => p.id === 'fairoaksd')!
   const project = {
@@ -32,7 +33,7 @@ function setup(emailed: Record<string, { to: string; on: string }[]> = {}) {
     ],
   }
   const writes = { onDraft: vi.fn(), onSend: vi.fn(), onAnswer: vi.fn(), onSetPct: vi.fn(), onDelete: vi.fn(), onDraftFromRequest: vi.fn(), onTurnDown: vi.fn(), onTell: vi.fn() }
-  render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} emailed={emailed} onClose={() => undefined} />)
+  render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} emailed={emailed} changeReceipts={changeReceipts} onClose={() => undefined} />)
   return { project, writes }
 }
 
@@ -163,6 +164,14 @@ describe('GcChangeOrdersWindow', () => {
     setup({ 'co-2': [{ to: 'Cibolo Creek Partners', on: '2026-10-01' }] })
     expect(document.body.textContent).toContain('Emailed to Cibolo Creek Partners on Oct 1.')
     expect(document.body.textContent).not.toContain('Send these words from your own email.')
+  })
+
+  it('says which trade companies were told of a signed one and which have not seen it, and nothing before a tell (punch list #494, PR 5c)', () => {
+    const partners = initialGcState().partners
+    const receipt = (id: string, companyId: string, seenAt: string | null): CompanyChangeReceipt => ({ id, projectId: 'fairoaksd', companyId, kind: 'change_order_signed', changeId: 'co-3', toldOn: '2026-12-08', seenAt })
+    setup({}, [receipt('r1', partners[0]!.id, '2026-12-09T15:00:00Z'), receipt('r2', partners[1]!.id, null)])
+    expect(document.querySelector('[data-companies-told="co-3"]')?.textContent).toBe(`Told 2 companies on Dec 8. 1 has seen it. Not yet: ${partners[1]!.company}.`)
+    expect(document.querySelector('[data-companies-told="co-2"]')).toBeNull()
   })
 
   it('drafts a new one at the cost plus the job’s fee unless the office types a price', () => {

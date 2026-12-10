@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Btn, Card, Chip, Why, input } from './gcUi'
 import { RFI_NEEDED_DAYS, rfiCounts, rfiImpactWords, rfiRows, type RfiRow } from '../../lib/gc/buildingRfis'
+import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import { partnerById } from '../../lib/gc/lookups'
 import { activityName, scheduleRows } from '../../lib/gc/schedule/schedule'
 import { holdsForSheets, type RfiAnswer, type RfiDraft, type RfiExtra } from '../../lib/gc/rfiRows'
 import type { GcProject, GcState, Rfi, RfiImpact } from '../../lib/gc/types'
 import { weekdayDate } from '../../lib/gc/words'
+import { GcCompaniesTold } from './GcCompaniesTold'
 
 /**
  * GC mode, the real build, the Building lane's U5b: questions during construction (RFIs) on real data, ported from the
@@ -37,6 +39,8 @@ interface Props {
   lineSheets?: Record<string, string[] | null>
   /** The money team starts a change order from a cost answer (canSeeGcMoney). */
   canStartChangeOrders: boolean
+  /** The trade companies told of an answer and which have seen it (punch list #494, PR 5c). None: no line. */
+  changeReceipts?: readonly CompanyChangeReceipt[]
   writes: RfiWrites
   /** The RFI a write is working on, or 'new' for one being asked. */
   busy?: string | null
@@ -44,7 +48,9 @@ interface Props {
   onClose: () => void
 }
 
-export function GcRfisWindow({ state, project, extras, lineSheets, canStartChangeOrders, writes, busy, problem, onClose }: Props) {
+const NO_RECEIPTS: readonly CompanyChangeReceipt[] = []
+
+export function GcRfisWindow({ state, project, extras, lineSheets, canStartChangeOrders, changeReceipts = NO_RECEIPTS, writes, busy, problem, onClose }: Props) {
   const [asking, setAsking] = useState(false)
   const rows = rfiRows(state, project)
   const c = rfiCounts(state, project)
@@ -126,7 +132,7 @@ export function GcRfisWindow({ state, project, extras, lineSheets, canStartChang
             )}
           </Card>
           {rows.map((row) => (
-            <RfiCard key={row.rfi.id} architect={architect} row={row} emailed={Boolean(extras?.get(row.rfi.id)?.emailSendLogId)} canStartChangeOrders={canStartChangeOrders} writes={writes} busy={busy === row.rfi.id} />
+            <RfiCard key={row.rfi.id} state={state} changeReceipts={changeReceipts} architect={architect} row={row} emailed={Boolean(extras?.get(row.rfi.id)?.emailSendLogId)} canStartChangeOrders={canStartChangeOrders} writes={writes} busy={busy === row.rfi.id} />
           ))}
         </div>
       </div>
@@ -267,6 +273,8 @@ function AskForm({
 }
 
 function RfiCard({
+  state,
+  changeReceipts,
   architect,
   row,
   emailed,
@@ -274,6 +282,8 @@ function RfiCard({
   writes,
   busy,
 }: {
+  state: GcState
+  changeReceipts: readonly CompanyChangeReceipt[]
   architect: string
   row: RfiRow
   /** It went to the architect by our email, not another way. */
@@ -326,6 +336,7 @@ function RfiCard({
             “{a.text}”
           </div>
         )}
+        {a && <GcCompaniesTold state={state} kind="rfi_answered" changeId={rfi.id} receipts={changeReceipts} />}
         {!a && !answering && (
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
             {row.state === 'us' ? (
