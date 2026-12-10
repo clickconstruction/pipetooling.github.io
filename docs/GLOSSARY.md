@@ -6432,6 +6432,7 @@ A change is told when the customer signs a change order whose bid has exactly on
 Since v2.9638 those two GC desk changes tell the project's superintendents, its project manager and the person who asked the RFI, who read the change on the Dashboard under **Changed on your projects** until they press **I saw it** (`DashboardProjectChanges`).
 A person who set no **Push me** hours is pushed of a change only between 6 AM and 8 PM (`lib/jobChanges/quietHours.ts`), and a change held at night is named under the Dashboard's **While you were off** in the morning.
 A trade company's side has its table and its kernel since v2.9628 (`gc_company_change_receipts`, `lib/gc/changesToTell.ts`), which the trade's portal reads since v2.9635 and the GC desk since v2.9636.
+Since v2.9644 a signed change order or an answered RFI that has a trade company to tell and none told reads *Not told yet.* on the GC desk, under its row (`companiesToldOrNot`).
 Help: *see what changed on my job*.
 
 ### Pipeline on a phone (Jobs → Pipeline, ≤ 640 px with Mobile cards)

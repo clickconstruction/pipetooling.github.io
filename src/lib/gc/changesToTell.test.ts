@@ -14,6 +14,8 @@ import {
   COMPANY_CHANGE_KINDS,
   COMPANY_CHANGE_RECEIPT_COLUMNS,
   companiesToldLine,
+  companiesToldOrNot,
+  NOT_TOLD_YET,
   companyChangeReceiptFromRow,
   companyChangeReceiptsFromRows,
   rfiCompanies,
@@ -179,5 +181,32 @@ describe('the office’s count', () => {
     expect(companiesToldLine(s, change, [receipt(s, { id: 'r1', ...change })])).toEqual({ words: 'Told Summit Roofing on Dec 9. It has not said it saw it.', notSeen: ['Summit Roofing'], waiting: null })
     expect(companiesToldLine(s, change, [receipt(s, { id: 'r1', ...change, seenAt: '2026-12-09T21:00:00Z' })])).toEqual({ words: 'Told Summit Roofing on Dec 9. It saw it.', notSeen: [], waiting: null })
     expect(companiesToldLine(s, change, [])).toBeNull()
+  })
+})
+
+describe('the office’s line before a tell (the card’s pick 4)', () => {
+  it('reads Not told yet on a change that has a company to tell, and nothing on one that reaches no company', () => {
+    const s = initialGcState()
+    const p = withChanges(s)
+    const quiet = { words: NOT_TOLD_YET, notSeen: [], waiting: null, notTold: null }
+    expect(NOT_TOLD_YET).toBe('Not told yet.')
+    expect(companiesToldOrNot(s, p, { kind: 'change_order_signed', changeId: 'co-1' }, [])).toEqual(quiet)
+    expect(companiesToldOrNot(s, p, { kind: 'rfi_answered', changeId: 'rfi-1' }, [])).toEqual(quiet)
+    // Signed and never sent to its trade, not signed yet, our own question, and one still open.
+    expect(companiesToldOrNot(s, p, { kind: 'change_order_signed', changeId: 'co-3' }, [])).toBeNull()
+    expect(companiesToldOrNot(s, p, { kind: 'change_order_signed', changeId: 'co-4' }, [])).toBeNull()
+    expect(companiesToldOrNot(s, p, { kind: 'rfi_answered', changeId: 'rfi-2' }, [])).toBeNull()
+    expect(companiesToldOrNot(s, p, { kind: 'rfi_answered', changeId: 'rfi-3' }, [])).toBeNull()
+  })
+
+  it('counts the told as before, and names a company still to tell when only some were', () => {
+    const s = initialGcState()
+    const p = withChanges(s)
+    const change = { kind: 'rfi_answered' as const, changeId: 'rfi-1' }
+    const summit = receipt(s, { id: 'r1', ...change })
+    expect(companiesToldOrNot(s, p, change, [summit])).toEqual({ words: 'Told Summit Roofing on Dec 9. It has not said it saw it.', notSeen: ['Summit Roofing'], waiting: null, notTold: 'Not told yet: Cool Breeze Mechanical.' })
+    const all = companiesToldOrNot(s, p, change, [summit, receipt(s, { id: 'r2', ...change }, 'Cool Breeze Mechanical')])
+    expect(all?.words).toBe('Told 2 companies on Dec 9. None has said it saw it.')
+    expect(all?.notTold).toBeNull()
   })
 })

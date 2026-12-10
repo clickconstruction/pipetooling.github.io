@@ -501,7 +501,7 @@ function ChangeOrderRow({
         </div>
       )}
       {emailedLine && <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{emailedLine}</div>}
-      <GcCompaniesTold state={state} kind="change_order_signed" changeId={co.id} receipts={changeReceipts} />
+      <GcCompaniesTold state={state} project={project} kind="change_order_signed" changeId={co.id} receipts={changeReceipts} />
       {asked && tellStage && toldOn && (
         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
           {tellStage === 'sent' ? `Told ${askedBy} ${shortDate(toldOn)}.` : `Told ${askedBy} the customer said no.`}

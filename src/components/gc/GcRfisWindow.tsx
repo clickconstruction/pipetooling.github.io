@@ -132,7 +132,7 @@ export function GcRfisWindow({ state, project, extras, lineSheets, canStartChang
             )}
           </Card>
           {rows.map((row) => (
-            <RfiCard key={row.rfi.id} state={state} changeReceipts={changeReceipts} architect={architect} row={row} emailed={Boolean(extras?.get(row.rfi.id)?.emailSendLogId)} canStartChangeOrders={canStartChangeOrders} writes={writes} busy={busy === row.rfi.id} />
+            <RfiCard key={row.rfi.id} state={state} project={project} changeReceipts={changeReceipts} architect={architect} row={row} emailed={Boolean(extras?.get(row.rfi.id)?.emailSendLogId)} canStartChangeOrders={canStartChangeOrders} writes={writes} busy={busy === row.rfi.id} />
           ))}
         </div>
       </div>
@@ -274,6 +274,7 @@ function AskForm({
 
 function RfiCard({
   state,
+  project,
   changeReceipts,
   architect,
   row,
@@ -283,6 +284,7 @@ function RfiCard({
   busy,
 }: {
   state: GcState
+  project: GcProject
   changeReceipts: readonly CompanyChangeReceipt[]
   architect: string
   row: RfiRow
@@ -336,7 +338,7 @@ function RfiCard({
             “{a.text}”
           </div>
         )}
-        {a && <GcCompaniesTold state={state} kind="rfi_answered" changeId={rfi.id} receipts={changeReceipts} />}
+        {a && <GcCompaniesTold state={state} project={project} kind="rfi_answered" changeId={rfi.id} receipts={changeReceipts} />}
         {!a && !answering && (
           <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
             {row.state === 'us' ? (
