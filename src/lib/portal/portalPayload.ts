@@ -292,7 +292,10 @@ export function parsePortalGcJob(raw: unknown): PortalGcJob | null {
         if (!c || typeof c !== 'object') return []
         const o = c as Record<string, unknown>
         if (typeof o.id !== 'string' || !o.id || typeof o.number !== 'number' || !isYmd(o.sentOn)) return []
-        return [{ id: o.id, number: o.number, description: typeof o.description === 'string' ? o.description : '', price: Number(o.price) || 0, days: Number(o.days) || 0, sentOn: o.sentOn }]
+        // It holds work until they sign (punch list #507, PR 3a): kept only when it is whole, with a day or none.
+        const w = o.waits && typeof o.waits === 'object' ? (o.waits as Record<string, unknown>) : null
+        const waits = w ? { plannedOn: isYmd(w.plannedOn) ? w.plannedOn : null } : null
+        return [{ id: o.id, number: o.number, description: typeof o.description === 'string' ? o.description : '', price: Number(o.price) || 0, days: Number(o.days) || 0, sentOn: o.sentOn, ...(waits ? { waits } : {}) }]
       })
     : []
   const a = j.accepted && typeof j.accepted === 'object' ? (j.accepted as Record<string, unknown>) : null

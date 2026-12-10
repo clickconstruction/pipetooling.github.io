@@ -14,6 +14,7 @@ import { useContext, useRef, useState } from 'react'
 import { ContractAcceptSignatureForm } from '../contracts/ContractAcceptSignatureForm'
 import type { EstimateAcceptSubmitPayload } from '../estimates/EstimateAcceptBody'
 import { esignConsentText } from '../../lib/esignConsent'
+import { changeOrderWaitsOnYouWords } from '../../lib/gc/changeOrderHolds'
 import { formatPortalDate, type PortalGcChangeOrder, type PortalGcContract, type PortalGcJob } from '../../lib/portal/portalPayload'
 import { gcContractTermsLines } from '../../../supabase/functions/_shared/gcPortal'
 import { sampleStateFromToken } from '../../lib/customerSampleMode'
@@ -89,6 +90,12 @@ export function ChangeOrderRow({ token, co, formatUsd, onOpen, phone }: { token:
       <div style={{ fontWeight: 700, color: INK }}>Change order {co.number}</div>
       {co.description && <div style={{ color: INK }}>{co.description}</div>}
       <div style={{ color: MUTED, fontSize: 12 }}>{`${changeWords(co, formatUsd)} Sent ${sent}.`.trim()}</div>
+      {/* It holds work until they sign (punch list #507, PR 3a): the person whose move it is reads what waits on them. */}
+      {co.waits && ui.kind !== 'done' && (
+        <div data-testid={`portal-gc-co-waits-${co.number}`} role="note" style={{ color: INK, fontWeight: 600 }}>
+          {changeOrderWaitsOnYouWords(co.waits.plannedOn ? (formatPortalDate(co.waits.plannedOn) ?? co.waits.plannedOn) : null)}
+        </div>
+      )}
       {ui.kind === 'done' ? (
         <div style={{ color: PAPER_GREEN, fontWeight: 700 }}>{ui.words}</div>
       ) : asking === 'sign' ? (
