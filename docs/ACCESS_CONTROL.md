@@ -347,7 +347,7 @@ The office's **Waiting on** card (v2.7568, punch list #365, PR 2) is drawn for t
 It adds no policy and no function: the waivers, the tagged notes and the line budgets are read under the office's own row-level security, and its **Remind** is `notify-lien-approval`, whose gate is the office roles.
 
 The Dashboard's **My numbers** card (v2.9657, punch list #506) is drawn for every role but a helper and a subcontractor (`canHaveMyNumbers`), and lists a number only for a seat whose door opens the number's page (`myNumbersFor` in `lib/dashboard/myNumbers.ts`).
-Each door is the page's own: `isStagesOfficeRole` for the Pipeline's two, `canOpenMessages`, `canOpenGcProjects`, `isOwnerOrDev` for the Bridge, the Bid Board's Health gate for *Bids sent* (`opensBidBoardHealth`, every Bids role but a primary and a superintendent), and People's Hours rule with the pay approval list (`opensPeopleHours`).
+Each door is the page's own: `isStagesOfficeRole` for the Pipeline's two, `canOpenMessages`, `canOpenGcProjects`, `isOwnerOrDev` for the Bridge, People's Hours rule with the pay approval list (`opensPeopleHours`), and for Bids sent (v2.9661) the Bid Board's Health rule, every Bids role but a primary and a superintendent (`opensBidBoardHealth`).
 It adds no policy and no function: a tile reads what its page reads under the viewer's own row-level security, and a person's picks are their own rows of `user_dashboard_buttons`.
 **Change** (v2.9665) writes those rows under the table's own policy, *Users manage own dashboard buttons*, so a person changes their own picks and no other's, and the sheet lists only what `myNumbersFor` opens to the seat.
 So a superintendent and a primary have no card today, since no listed page opens to them.
@@ -557,15 +557,15 @@ Since v2.9672 the Change orders window draws **Let it start** and **Remind the c
 Since v2.9674 the Needs you line for a hold about to stop a crew shows to the GC money team alone (`canSeeGcMoney` in `needsYouSources.ts`), though the office team may read a hold: the line's door and both presses are the money team's.
 Since v2.9675 `gc-trade-portal` and `customer-portal` read the two hold tables with the service role and hand a trade only whose move it is and the added work's description for its own held lines, and a customer only the planned day of the work their own sent change order holds.
 Since v2.9678 (`20261210131700_gc_crew_job_holds.sql`, punch list #507, PR 3b) `gc_crew_job_holds(job ids)` (SECURITY DEFINER, `authenticated`) answers, for a job the caller may read by `can_read_job_activity(job, false)`, the status and description of each unsigned change order that holds a scope line of the GC trade linked to that job and that the office has not let start, and nothing else of it, a training account reading it and a digital twin and an archived caller reading no row.
-The money team writes both tables through `gc_change_order_holds_money` and `gc_change_order_hold_lifts_money`, every verb on `gc_money_team()`.
+The money team writes `gc_change_order_holds` and `gc_change_order_hold_lifts` through `gc_change_order_holds_money` and `gc_change_order_hold_lifts_money`, every verb on `gc_money_team()`.
 The office team reads both through `gc_change_order_holds_office_read` and `gc_change_order_hold_lifts_office_read`, `FOR SELECT` on `gc_office_team()`, since a hold carries no dollar.
 Nobody else signed in reads either, `anon` has no grant, and the four fences apply.
 A lift stays as written: `authenticated` has no UPDATE, DELETE or TRUNCATE on `gc_change_order_hold_lifts`.
 `gc_draft_change_order` takes the lines in its draft's `holds`, each a scope line of the same job, and is otherwise as it was.
 `gc_set_change_order_holds` replaces a change order's held lines while it is a draft or sent, and refuses once it is signed or declined.
 `gc_let_change_order_start` keeps the lift once, and refuses a blank reason, a change order that holds no line and one that is signed or declined.
-Both new functions are `SECURITY INVOKER`, say their refusal in words to a training account, a digital twin and anyone off the money team, and are granted to `authenticated` alone.
-No screen reads the tables or calls the two functions yet: that is PR 1b.
+`gc_set_change_order_holds` and `gc_let_change_order_start` are `SECURITY INVOKER`, say their refusal in words to a training account, a digital twin and anyone off the money team, and are granted to `authenticated` alone.
+Since v2.9660 the Change orders window keeps the ticks through `gc_set_change_order_holds` for the GC money team alone, and that window and the Schedule read both tables under the policies above.
 
 **Messages, cut 1** (v2.5258, `20261012010000_messages_spine.sql`): `contacts`, `contact_channels`, `contact_jobs` and `messages` are the office team's, `gc_office_team()`, one policy a table (the realtime feed on `messages` and `contacts`, v2.5572, reads the same policies).
 Signed in, the team reads them and changes them only through `name_contact`, `tie_message` and `set_default_job` (`SECURITY INVOKER`, so training mode and a twin change nothing);
@@ -908,6 +908,8 @@ It is `SECURITY DEFINER` over `email_send_log`, a dev's and since v2.6762 the ow
   The reach is `app_settings` `clock_off_lot_miles_v1`, read by every signed-in user and set by a dev alone under the table's own dev policy, on the **Clock in away from the job** card of Settings → Jobs, bills and liens.
   Since v2.9668 the Currently In map draws the same line and counts a pin by it for a dev, the office and a master on the pay approval list (`approvesHoursByRole` in `src/lib/clock/approvesHours.ts`, the list read by `useApprovesHours`), which is narrower than the strip's own approve presses, shown to every master.
   Every other viewer of the map sees each pin count everyone, with no line and no read.
+  Since v2.9677 My Team on the Dashboard draws the line too, for a dev, the office and a master on the pay approval list (the section's `canApprove`).
+  The approvals queue window and the phone's Who's in draw it for whoever opens them, behind the Hours doors' own gates.
 - **Imported sessions** (v2.6425, `import_clock_sessions(p_rows jsonb)`, `SECURITY DEFINER`, EXECUTE to `authenticated`, refused inside unless `is_dev()`): a dev puts days the app never recorded into `clock_sessions` as `origin = 'imported'`, one row a person, a day and a job (a partial unique index makes a rerun skip what is there), unapproved, each note naming its source;
   the insert policies still admit only `user_punch`, so nothing else writes one.
   The typed-hours triggers record only `user_punch`, so an imported row holds nobody;

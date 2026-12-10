@@ -8285,11 +8285,14 @@ A **span** is set against an earlier span, each read by its page's own kernel ([
 *Milestones made* and *Done as planned* are summed over every project buying out or being built, by calendar quarter (`quarterMeasures.ts`).
 A number is listed only for a seat whose door opens its page (`myNumbersFor`), and a helper and a sub have no card (`canHaveMyNumbers`).
 A person who has never chosen sees the three suggested for their role (`suggestedMyNumbers`), and their picks are rows of `user_dashboard_buttons` under `my_number:<key>`.
+A number draws a tile, and the Change sheet offers it, only once something reads it (`MY_NUMBER_KEYS_READ`, `myNumbersDrawn` and `myNumbersSheetDrawn` in `myNumbersRead.ts`).
+Ready to bill, Jobs working and Answered within the hour have a read so far, and the other five wait for theirs, Bids sent among them (on the list since v2.9661), so a dev and an estimator start on one tile.
 A count that needs a press is never a tile: it stays a line of the Needs You card (→ *Needs You card*).
 Drawn by [`DashboardMyNumbers`](../src/components/dashboard/DashboardMyNumbers.tsx) over `useMyNumbers`, since v2.9657.
 **Change** on the card's head opens the sheet ([`DashboardMyNumbersChange`](../src/components/dashboard/DashboardMyNumbersChange.tsx) over `myNumbersSheet`, since v2.9665): the role's own short list first, each number marked on or off, and one press adds a number or takes it off and saves it (`picksAfterAdd`, `picksAfterTakeOff`, `saveMyNumberPicks`).
 A person who took every number off keeps the card with an empty line whose press is Change, so the way back stays.
 The short Dashboard draws the same card under **Waiting on you** and above My Schedule, through the `numbers` slot of `ShortDashboardBody`, since v2.9666.
+Since v2.9671 the short page hands the card that list's name (`under`), so the Change window's first line names Waiting on you there and Needs you on the full page (`MY_NUMBERS_WORDS.hint`).
 
 ### Amber / red age (age state)
 The app's one convention for **how long a waiting item has waited** (v2.2895, journey-map #40).

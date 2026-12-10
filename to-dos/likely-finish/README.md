@@ -2,13 +2,13 @@
 name: "A likely finish"
 number: 505
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · no screen reads it yet
 summary: >
   The site promises predictive delay analysis. Today the app says when a job finishes if every bar goes as
   drawn. It does not say how likely that is. This card reads a range for the finish from each trade's record of
   weeks done as planned, late deliveries and days lost, sets it against the contract's day, and leads with the
   one thing that would bring it back.
-next: PR 1, the kernel over one job's own record.
+next: PR 2, a trade's weeks on finished jobs, read into the kernel.
 size: L as a train of four (M · M · S · S)
 blocker: Nothing. It reads thin until a few GC jobs have finished in the app, and it says so when it does.
 ---
@@ -16,6 +16,18 @@ blocker: Nothing. It reads thin until a few GC jobs have finished in the app, an
 # A likely finish
 
 Written 2026-12-08, hand-off run 29, from a read of the company's public site against the app. The mock-up is [`mockup.html`](mockup.html) beside this file, and the map by person is [`map.html`](map.html). Every name, place and figure in them is made up.
+
+## Left to do
+
+- **PR 2, the record across jobs.** A trade's weeks done as planned on finished jobs, read into the kernel by one read function. It needs a migration, so it takes the push slot.
+- **PR 3, the card.** The sentence under the drawn day, the lead with **Call**, the facts in the Schedule window, the chip, and **My finish date** read in as a fact.
+- **PR 4, the guide, and the site's line.**
+- **The look.** Nothing to look at until PR 3.
+
+## What is built
+
+- **PR 1, the kernel (v2.9685, 2026-12-10).** `likelyFinish` in `src/lib/gc/schedule/likelyFinish.ts`, with 22 tests on the made-up fixture. It answers *too early* under four verified weeks, else the range, the three facts with their days, the lead and the words. The fragment `docs/recent-features/v2.9685.md` has the arithmetic and the builder's picks.
+- **Where the daily log's line falls.** In PR 1's weather fact. The kernel reads the log where a job has one, and the schedule's own weather moves where it has none. Nothing in the train waits on #495, and nothing in it opens Building's door.
 
 ## The ask
 
