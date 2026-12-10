@@ -2,13 +2,13 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · no screen reads it yet
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: PR 1, the list's kernel.
+next: PR 2, the Deliveries tab on Materials, with Call the rep and Set the day.
 size: M as a train of four (S · M · M · S)
 blocker: Nothing for PRs 1 and 2. PR 3, the arrival, follows card 494's receipt and owes one small migration push.
 ---
@@ -138,12 +138,35 @@ The people told are #494's job's people. The ticket's photo carries #496's facts
 
 ## The plan
 
-1. **The kernel** (S). Loads by day and *needs a call*, with unit tests. Owes nothing on prod.
+1. **The kernel** (S). Loads by day and *needs a call*, with unit tests. Owes nothing on prod. **Built 2026-12-09, v2.9639** (`src/lib/materials/deliveriesByDay.ts`).
 2. **The tab** (M). Materials → Deliveries, with **Call the rep** and **Set the day**.
 3. **The arrival** (M). *Arriving today* and its two presses. One migration for what an arrival keeps. The Delivered row to Unsorted. The wait is freed, or the office is told what is short.
 4. **Told, the guide, and the site's line back** (S). The job's people are told what arrives today.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+## Left to do
+
+Written 2026-12-09 with PR 1. The five calls are answered. These are the builder's details under them. They went to the managing session as picks, and the person may change any of them.
+
+What the kernel settles, each one rule in `deliveriesByDay.ts`:
+
+- **Every late load is under Needs a call,** an overdue one included. The loads that hold the next work lead.
+- **Tomorrow is the next working day,** Monday to Friday. Work that starts today or was to start already counts too.
+- **A load that came stays for the day it came.** After that the site's ledger has it.
+- **A load expected after its work starts, and not yet due, stays on its day,** with words that say how far behind it comes.
+- **The Job Mode card's count takes overdue loads too,** since the truck may come today.
+
+What reading the app corrected:
+
+- **A purchase order on Materials has no job and no day.** The second source is the procurement log (Submittals → Procure), which keeps an ordered day, an expected day, a delivered day and a purchase order's number, and reaches a job through its bid. **Set the day** writes that log's expected day.
+- **The Materials strip is Plan, Purchase and Track.** The drawing names tabs the app does not have. The pick is Track, after On site.
+- **A wait names who brings it in typed words.** PR 2 looks that name up among the supply houses for the rep, and says so where it finds none.
+
+What waits on PR 3, the arrival:
+
+- What an arrival keeps is one small table, since a load has two sources. Its stamp is asked of the managing session first.
+- The Job Mode card's line is card #494's file. The part this card hands in is settled with that lane first.
 
 ## How to verify
 
