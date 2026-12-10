@@ -1,7 +1,7 @@
 import type { ReleaseNote } from '../../lib/releaseNotes'
 
 const note: ReleaseNote = {
-  version: 'v2.9664',
+  version: 'v2.9686',
   date: '2026-12-10',
   title: 'My numbers: five more numbers have tiles',
   kind: 'feature',

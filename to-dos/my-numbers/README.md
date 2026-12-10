@@ -2,7 +2,7 @@
 name: "My numbers"
 number: 506
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the list, built 2026-12-10 (v2.9654) with seven readings · PR 2, the section, built the same day (v2.9657) with three of them read · the person answered seven calls the same day · Bids sent joined the list (v2.9661) · PR 3, Change (v2.9665), and PR 4, the short Dashboard (v2.9666), built the same day · the reads for the five spans built the same day (v2.9664), so every one of the eight has a tile
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the list, built 2026-12-10 (v2.9654) with seven readings · PR 2, the section, built the same day (v2.9657) with three of them read · the person answered seven calls the same day · Bids sent joined the list (v2.9661) · PR 3, Change (v2.9665), and PR 4, the short Dashboard (v2.9666), built the same day · the reads for the five spans built the same day (v2.9686), so every one of the eight has a tile
 summary: >
   The site promises custom KPI dashboards. Today every person with a role sees the same sections, and nobody can
   put the three numbers they watch at the top. This card adds My numbers under Needs you: up to six tiles
@@ -19,10 +19,10 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 
 ## Left to do
 
-Read against main on 2026-12-10, hand-off run 32.
+Read against main on 2026-12-10, hand-off run 33.
 
-- **Built.** PR 1, the list (`src/lib/dashboard/myNumbers.ts`, v2.9654), with seven readings. PR 2, the section under Needs you (v2.9657), with reads for three: Ready to bill, Jobs working, Answered within the hour. *Bids sent* joined the list (v2.9661). The reads for the five spans (v2.9664): Bids sent, Crew in use, Field contribution, Milestones made, Done as planned.
-- **Next.** Nothing left to build. A superintendent's tiles wait on card #495.
+- **Built.** PR 1, the list (`src/lib/dashboard/myNumbers.ts`, v2.9654), with seven readings. PR 2, the section under Needs you (v2.9657), with reads for three: Ready to bill, Jobs working, Answered within the hour. *Bids sent* joined the list (v2.9661). The reads for the five spans (v2.9686): Bids sent, Crew in use, Field contribution, Milestones made, Done as planned.
+- **Next.** Nothing left to build. A superintendent's tiles wait on card #495. Two calls are open with the person, and nothing is built for either: 506-11, Change's save under View as a named person, and 506-12, *within an hour* with the strip unfolded.
 - **Not seen in a browser yet.** The section's first look is the walker's, with an office seat.
 - **No migration.** A person's picks are rows of `user_dashboard_buttons` under `my_number:<key>`. The tiles draw in the list's order.
 - **Change is built (v2.9665, PR 3).** The head's **Change** opens the sheet: the role's short list first, **Add** and **Take off**, each press saved, six at most. A person with nothing on keeps the card, so the way back stays. It lists a number only once its read has landed.
@@ -40,7 +40,9 @@ Read against main on 2026-12-10, hand-off run 32.
 6. **A superintendent's three wait on card #495.** A superintendent cannot open Building, and a number a seat may not open is never listed. Until then a superintendent sees no section. Verify with the owner's seat and an office seat.
 7. **The first list.** *Ready to bill*, *Jobs working*, *Answered within the hour*, *Crew in use*, *Field contribution*, *Milestones made*, *Done as planned*, and one reading off the Bid Board. The owner starts on Ready to bill, Field contribution and Crew in use. The office starts on Ready to bill, Answered within the hour and Jobs working.
 
-**The Bid Board's reading is *Bids sent*.** The call said *Bids won*. The Bid Board counts a bid in the week it was sent, so won dollars always read down. The person answered on 2026-12-10: *Yes to all on 506-7b*. *Bids sent* is on the list since v2.9661, the last four weeks against four weeks earlier, and an estimator starts on Bids sent, Answered within the hour and Milestones made. One call is open with the person (506-8): the week under way is in the page's count, so the tile is set against the same stretch four weeks earlier or against the four full weeks before.
+**The Bid Board's reading is *Bids sent*.** The call said *Bids won*. The Bid Board counts a bid in the week it was sent, so won dollars always read down. The person answered on 2026-12-10: *Yes to all on 506-7b*. *Bids sent* is on the list since v2.9661, the last four weeks against four weeks earlier, and an estimator starts on Bids sent, Answered within the hour and Milestones made. The week under way is in the page's count, so the tile is set against the same stretch four weeks earlier (506-8).
+
+**The three calls of the reads.** The person answered on 2026-12-10: *Yes to all picks on 505 and 506*. 506-8: *Bids sent* is the page's card exactly, set against the same stretch four weeks earlier. 506-9: *Field contribution* prints in the Bridge's short form. 506-10: while hours wait on approval, *Field contribution* says the recorded average in grey with the hours that wait.
 
 **Two facts for whoever builds PR 2.** There is no Billing tab: *Ready to bill* opens the Pipeline's Ready to Bill section. Four screens work out a ready-to-bill figure and they differ, so the tile reads the Pipeline's header figure, the one its page shows.
 
