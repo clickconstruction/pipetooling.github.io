@@ -18,7 +18,7 @@ import { withSupabaseRetry, type SupabaseClientResult } from '../../utils/errorH
 import { waitStepOf } from '../gc/schedule/writes'
 import { stageDatesFromJob, type StageDates } from '../submittals/procurementLog'
 import { loadDayWrite, type DeliveryLoad } from './deliveriesByDay'
-import { barsToName, orderLineFacts, orderLoads, repLookups, waitLoads, withReps, type BarLite, type HouseAccountLite, type HouseContactLite, type HouseLite, type OrderJobLite, type OrderLineLite, type SubmittalItemLite, type SubmittalPartLite, type SubmittalRevLite, type WaitLite } from './deliveryLoads'
+import { barsToName, orderLineFacts, orderLoads, repLookups, waitLoads, withReps, type BarLite, type HouseAccountLite, type HouseContactLite, type HouseLite, type OrderBidLite, type OrderJobLite, type OrderLineLite, type SubmittalItemLite, type SubmittalPartLite, type SubmittalRevLite, type WaitLite } from './deliveryLoads'
 
 export type DeliveryLoadsIo = {
   /** Every load the reader can see that is not in, or that came today. */
@@ -104,6 +104,9 @@ async function readOrderLoads(today: string, housesRead: Promise<HouseLite[]>): 
     pagedIn<SubmittalPartLite>('read the ordered parts', ids(named.map((l) => l.part_key?.trim())), (chunk, from, to) => supabase.from('bid_submittal_item_parts').select('id, bid_id, item_id, procure_key, label, supply_house_id, stage').in('procure_key', chunk).order('id').range(from, to)),
   ])
   const jobIds = jobs.map((j) => j.id)
+  // A reader who may not open a bid's job still reads the bid: its number and name stand in for the job's (finding 1085).
+  const withJob = new Set(jobs.map((j) => j.bid_id))
+  const bidsRead = pagedIn<OrderBidLite>('read the bids of the orders', bidIds.filter((id) => !withJob.has(id)), (chunk, from, to) => supabase.from('bids').select('id, bid_number, project_name').in('id', chunk).order('id').range(from, to))
   const [fixtures, windows, items] = await Promise.all([
     pagedIn('read the jobs’ stages', jobIds, (chunk, from, to) => supabase.from('jobs_ledger_fixtures').select('id, job_id, name, stage_kind').in('job_id', chunk).order('id').range(from, to)),
     pagedIn('read the stage windows', jobIds, (chunk, from, to) => supabase.from('job_stage_windows').select('id, job_id, fixture_id, window_start').in('job_id', chunk).order('id').range(from, to)),
@@ -117,7 +120,7 @@ async function readOrderLoads(today: string, housesRead: Promise<HouseLite[]>): 
     ),
   ])
   const stageDates = new Map<string, StageDates>(jobIds.map((jobId) => [jobId, stageDatesFromJob(fixtures.filter((f) => f.job_id === jobId), windows.filter((w) => w.job_id === jobId))]))
-  return orderLoads(lines, { jobs, stageDates, lines: orderLineFacts(named, { revisions, items, parts, houses: await housesRead }) }, today)
+  return orderLoads(lines, { jobs, bids: await bidsRead, stageDates, lines: orderLineFacts(named, { revisions, items, parts, houses: await housesRead }) }, today)
 }
 
 /** Each load with the rep the supply houses keep for it: two reads, and none when no load names a house on file. */
