@@ -2,13 +2,13 @@
 name: "Where the team is"
 number: 504
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32) · PR 2, the ask, in v2.9658 · PR 3a, the line on People, Hours and the Settings card, in v2.9667 · PR 3b, the pin's count and the map's plain line, in v2.9668 · PR 4, My logbook's Where the app knows I was, in v2.9669
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32) · PR 2, the ask, in v2.9658 · PR 3a, the line on People, Hours and the Settings card, in v2.9667 · PR 3b, the pin's count and the map's plain line, in v2.9668 · PR 4, My logbook's Where the app knows I was, in v2.9669 · PR 5, the guide, in v2.9670
 summary: >
   The site promises GPS location for team members. The app keeps the place of every clock press and draws it on
   People, Hours. Nothing measures that place against the job, so a clock-in from the supply house reads as on
   site. This card asks a person who clocks in away from the job where they are, draws an amber line on the hours
   being approved, and shows a person every place the app keeps about them. Nobody is followed between presses.
-next: PR 5, the site's line and a last read of the guide.
+next: the site's line, in the site's repository (card #492), and one small PR for the three session lists that draw no word yet.
 size: M as a train of five (S · S · M · S · S)
 blocker: Nothing. PR 2's migration is its own PR and is pushed before the ask merges. Following a person between presses is not in this card, and would be a question for counsel first.
 ---
@@ -165,7 +165,9 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
   1. The menu row shows for every signed-in person, whether or not the office showed the logbook. The license part still waits for the office.
   2. Rejected and revoked sessions are listed too, since their places are still kept.
 - **A question PR 4 leaves open.** The list holds the places of clock presses. A report, a photo, a delivery marked arrived and a dispatch or estimator request each keep a place too. The section's words claim only clock presses. Whether those belong on the list is the owner's call.
-- **Left:** PR 5 (the site's line, and a last read of the guide), and one small PR for the three session lists that draw no word yet.
+- **PR 5, the guide, is built** (v2.9670): **Know where the team is** says in one place what is kept, at which press, and who sees what, and links to the four screens' own sections.
+- **The line offered to the site**: *See where each person clocked in, measured against the job. A place is kept when a person presses, and nobody is followed.* It replaces the team half of *GPS location tracking for deliveries and team members*. The site is its own repository, so the line is written there, with card #492's claims file. Nothing of the site is changed from this card.
+- **Left:** the site's line (in the site's repository), and one small PR for the three session lists that draw no word yet.
 
 ## How to verify
 
