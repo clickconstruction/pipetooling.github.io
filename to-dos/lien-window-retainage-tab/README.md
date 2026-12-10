@@ -11,10 +11,10 @@ summary: >
   goes to. One door takes the person to the Lien desk, where the notice is drafted, approved
   and mailed today. Nothing moves off the desk. The tab was drawn in three states, the owner
   took each pick, and it is built.
-next: The owner looks at the live tab on a ZZ Test job, with its doors, and says whether the strip's two seconds after a save are built or left. Every walker's look has passed: findings 878 and 879 on 2026-12-06, and finding 873's looks 9 and 10 on 2026-12-07, under *Run 26's looks*. On 2026-12-08 finding 1011's *Nothing due yet.* band passed, the tab passed at a phone's width, and the looks of finding 1035's mend (v2.9522) and finding 1038's (v2.9524) on the Lien window passed. Finding 1036, a notice recorded by hand that read the day it was recorded, is mended on the owner's pick (v2.9528, the mailed day wins) and waits on a walker's look.
+next: The owner looks at the live tab on a ZZ Test job, with its doors, and says whether the strip's two seconds after a save are built or left. Every walker's look has passed: findings 878 and 879 on 2026-12-06, and finding 873's looks 9 and 10 on 2026-12-07, under *Run 26's looks*. On 2026-12-08 finding 1011's *Nothing due yet.* band passed, the tab passed at a phone's width, and the looks of finding 1035's mend (v2.9522) and finding 1038's (v2.9524) on the Lien window passed. Finding 1036, a notice recorded by hand that read the day it was recorded, is mended on the owner's pick (v2.9528, the mailed day wins), and its look passed on 2026-12-08 at 18:11 UTC, in run 28. No walker's look is left on this card.
 ask: owner · look · Look at the live Retainage tab on a ZZ Test job: each door lands where its words say.
-size: S, built; left: the looks
-blocker: None to build. The looks, then the owner's look and one call (the strip's two seconds, under *Found on the live look*).
+size: S, built; left: the owner's look
+blocker: None to build. The owner's look and one call (the strip's two seconds, under *Found on the live look*).
 ver: v2.9298
 opinion: close out — the tab is live and its doors are mended; the push and the owner's look are left
 mockup: to-dos/lien-window-retainage-tab/mockup.html
