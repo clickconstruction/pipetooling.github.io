@@ -270,6 +270,8 @@ export const MY_NUMBERS_WORDS = {
   /** The Change sheet's two groups. */
   suggested: 'Suggested for your role',
   rest: 'Everything else you may open',
+  /** The one group's name for a role with no short list of its own. */
+  everything: 'Everything you may open',
   /** The sheet's first line. */
   hint: `Keep up to ${MY_NUMBERS_LIMIT} numbers under Needs you. Each one opens the page it comes from.`,
   /** The card, for a person who took every number off. */
