@@ -2,7 +2,7 @@
 title: clock in and out with Job Mode
 category: Field Work
 roles: subcontractor, helpers, superintendent, master_technician
-keywords: row at the top, five seconds, timer, row went away, row disappeared, swipe up, gear menu list, modes at open, shrinks into the gear, when the app opens, computer, tablet, switch, dashboard, task mode, top row, squares, directions, job details, photo, my spend, paint a map, this week, tomorrow, on site, short job mode, short page, open this job, everything else, too much, overwhelmed, write up a change, change order, clock in, clock out, job mode, time tracking, leave report, next job, on my way, i'm here, drive, arrive, text the customer, bio, edit bio, first time, my requests, dispatch answered, training, course, press bar, percent done, turnaway, thumb, no signal, kept on the phone, waiting to send
+keywords: row at the top, five seconds, timer, row went away, row disappeared, swipe up, gear menu list, modes at open, shrinks into the gear, when the app opens, computer, tablet, switch, dashboard, task mode, top row, squares, directions, job details, photo, my spend, paint a map, this week, tomorrow, on site, short job mode, short page, open this job, everything else, too much, overwhelmed, write up a change, change order, clock in, clock out, job mode, time tracking, leave report, next job, on my way, i'm here, drive, arrive, text the customer, bio, edit bio, first time, my requests, dispatch answered, training, course, press bar, percent done, turnaway, thumb, no signal, kept on the phone, waiting to send, where are you, away from the job, supply house, at the shop, how far, quarter mile
 where: /dashboard
 order: 10
 ---
@@ -209,6 +209,22 @@ Your new helper taps {{button:green|Clock In}}. No jobs appear, so the sheet say
 - Switching jobs from the full Dashboard uses {{button:blue|Update Focus}}. The job you are clocked into is listed first with a {{chip:green|You are here}} tag. You tap any other job to switch. The same tag shows on the clock-out review.
 - Moving on? You tap {{button:green|On my way}}. The sheet shows **where you can go**. Your suggested next job is preselected. You can pick any open job instead. The app writes the note for you. Or you choose **Done for the day** at the bottom. See the next two sections.
 - Your location is captured when you punch. Your hours flow to the office automatically for approval.
+
+### When you clock in away from the job
+
+Sometimes you clock in before you reach the job. The app measures your phone's place against the job's address. More than a quarter mile away, a sheet opens. It tells you how far you are and asks **Where are you?**
+
+You tap one of four answers. They are **At the supply house**, **At the shop**, **On my way** and **Somewhere else**. Your answer is kept with that clock in.
+
+You are already clocked in when the sheet opens. Your clock runs whatever you answer. You can close the sheet with no answer.
+
+The sheet does not open when you are on the lot. It does not open when your phone gives no place, or only a rough one. The app keeps a place when you press. Nobody is followed between presses.
+
+:::example Clocking in from the supply house
+
+You tap {{button:green|Clock In}} at the supply house on your way to a job. A few seconds later the sheet reads **You are 4 miles from the job. Where are you?** You tap **At the supply house**. A line reads **Saved. Your clock in says at the supply house.**
+
+:::
 
 ### When you have no signal
 
