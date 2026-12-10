@@ -3457,6 +3457,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Devs, masters, and assistants assign superintendents to specific projects via the Workflow page (Assigned Superintendents section)
 - `project_superintendents(project_id, superintendent_id)` table;
   RLS uses `can_access_project_row` for assigners
+- On a project that has a `gc_projects` row, the GC office team (`gc_office_team()`) reads, adds and removes rows too, by three policies of its own (v2.9649, `20261210030300_gc_office_names_gc_project_superintendents.sql`).
+  A GC project has no owning master, so `can_access_project_row` answers no for it and the assigners' policies refused everyone (finding 1084).
 - Superintendents gain access **only** via project assignment.
   Adoption (`master_superintendents`) grants no project access — true in code since **v2.2836** for all of: `projects` (3-arg `can_access_project_row` takes the `project_superintendents` branch before any adoption check), `project_workflows` (`can_access_project`), `project_workflow_steps` (`can_access_project_via_workflow` → `can_access_project`), `workflow_step_line_items` CRUD and step-anchored `step_commitments` (`can_access_project_via_step`), and step actions (`can_access_step_for_action`).
   Each helper branches on `role = 'superintendent'` before consulting `master_adopted_current_user`.
