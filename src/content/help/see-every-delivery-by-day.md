@@ -12,7 +12,7 @@ Open [Materials, Deliveries](/materials?tab=deliveries). You find it under **Tra
 
 ## What the list reads
 
-Nothing new is kept for this list. It reads two things the app already has.
+Nothing new is kept for this list. The list reads two things the app already has.
 
 - A delivery on a GC job's schedule. The guide is [track what the work waits on](/help/track-what-the-work-waits-on).
 - A line marked ordered on a bid's order log. The guide is [the procurement log](/help/build-a-submittal-package#the-procurement-log).
