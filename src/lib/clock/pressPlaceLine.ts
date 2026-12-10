@@ -17,7 +17,7 @@ import { normalizeAddressForGeocodeKey } from '../map/normalizeAddressForGeocode
 import { sentenceParts, val } from '../valuesInPlace'
 import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import { accuracyMetersOf, pressAwaySaidWords } from './pressAwayAsk'
-import { pressAgainstJob, pressPlaceWords, type PressPlaceTone } from './pressPlace'
+import { pressAgainstJob, pressPlaceWords, type PressPlace, type PressPlaceTone } from './pressPlace'
 
 /** What the line reads of a session. A `ClockSessionRow` read with `CLOCK_SESSION_HOURS_SELECT` fits. */
 export type PressLineSession = {
@@ -95,38 +95,48 @@ const msOf = (iso: string | null | undefined): number | null => {
   return Number.isFinite(ms) ? ms : null
 }
 
+/** True when **I'm here** was pressed with a place and that place measures on the lot. Pressed anywhere else, false. */
+export function pressArrivedOnLot(s: PressLineSession, jobPoint: LatLng | null | undefined, offLotMiles: number): boolean {
+  if (msOf(s.arrived_at) == null || s.arrived_lat == null || s.arrived_lng == null || !jobPoint) return false
+  const there = pressAgainstJob(
+    { lat: Number(s.arrived_lat), lng: Number(s.arrived_lng), source: s.arrived_location_source, accuracyMeters: accuracyMetersOf(s.arrived_accuracy_m) },
+    jobPoint,
+    offLotMiles,
+  )
+  return there.kind === 'on_lot'
+}
+
 function nextWords(s: PressLineSession, jobPoint: LatLng | null, offLotMiles: number): string | null {
   const arrivedMs = msOf(s.arrived_at)
-  if (arrivedMs != null && s.arrived_lat != null && s.arrived_lng != null) {
-    const there = pressAgainstJob(
-      { lat: Number(s.arrived_lat), lng: Number(s.arrived_lng), source: s.arrived_location_source, accuracyMeters: accuracyMetersOf(s.arrived_accuracy_m) },
-      jobPoint,
-      offLotMiles,
-    )
-    // I'm here only says when the lot was reached (call 5). Pressed anywhere else, it says nothing.
-    if (there.kind === 'on_lot') return `on the lot at ${val('time', formatDenverTimeOnly(arrivedMs))}`
-  }
+  // I'm here only says when the lot was reached (call 5). Pressed anywhere else, it says nothing.
+  if (arrivedMs != null && pressArrivedOnLot(s, jobPoint, offLotMiles)) return `on the lot at ${val('time', formatDenverTimeOnly(arrivedMs))}`
   const wayMs = msOf(s.travel_started_at)
   if (wayMs != null) return `pressed On my way at ${val('time', formatDenverTimeOnly(wayMs))}`
   return null
 }
 
 /**
- * The line of one session, or null when the row says nothing: no place of the phone's own, no point to measure
- * against, or a clock in from before the phone's error was kept. *place not sure* is drawn when the phone gave
- * its own place and its own error was wider than the lot's reach.
+ * The clock in measured against the job's point, or null when it is not measured: no place of the phone's own,
+ * no point to measure against, or a clock in from before the phone's error was kept (v2.9658). Without that
+ * error nobody can say how sure the place is, so an older clock in draws its pins as it always has, and no word.
  */
-export function pressLine(s: PressLineSession, jobPoint: LatLng | null | undefined, offLotMiles: number): PressLine | null {
+export function pressLinePlace(s: PressLineSession, jobPoint: LatLng | null | undefined, offLotMiles: number): PressPlace | null {
   if (!pressHasOwnPlace(s) || !jobPoint) return null
-  // The phone's own error is kept since v2.9658. Without it nobody can say how sure the place is, so an older
-  // clock in is not measured: it draws its pins as it always has, and no word.
   const accuracyMeters = accuracyMetersOf(s.clock_in_accuracy_m)
   if (accuracyMeters == null) return null
-  const place = pressAgainstJob({ lat: Number(s.clock_in_lat), lng: Number(s.clock_in_lng), source: s.clock_in_location_source, accuracyMeters }, jobPoint, offLotMiles)
-  const said = pressPlaceWords(place)
+  return pressAgainstJob({ lat: Number(s.clock_in_lat), lng: Number(s.clock_in_lng), source: s.clock_in_location_source, accuracyMeters }, jobPoint, offLotMiles)
+}
+
+/**
+ * The line of one session, or null when the row says nothing (`pressLinePlace`). *place not sure* is drawn when
+ * the phone gave its own place and its own error was wider than the lot's reach.
+ */
+export function pressLine(s: PressLineSession, jobPoint: LatLng | null | undefined, offLotMiles: number): PressLine | null {
+  const place = pressLinePlace(s, jobPoint, offLotMiles)
+  const said = place ? pressPlaceWords(place) : null
   if (!said) return null
   if (said.tone !== 'away') return { tone: said.tone, words: said.words, said: null, next: null }
-  return { tone: 'away', words: said.words, said: pressAwaySaidWords(s.clock_in_away_answer), next: nextWords(s, jobPoint, offLotMiles) }
+  return { tone: 'away', words: said.words, said: pressAwaySaidWords(s.clock_in_away_answer), next: nextWords(s, jobPoint ?? null, offLotMiles) }
 }
 
 /** The pieces of the line in reading order, each still carrying its value marks. */

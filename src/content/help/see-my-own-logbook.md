@@ -1,24 +1,45 @@
 ---
 title: see my own logbook
 category: Field Work
-roles: primary, helpers, superintendent, master_technician, estimator
-keywords: logbook, my logbook, license, hours, apprentice, journeyman, board, progress, print
+roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
+keywords: logbook, my logbook, license, hours, apprentice, journeyman, board, progress, print, where the app knows I was, my places, my location, clock in place, on my way, tracked, followed
 order: 60
 ---
 
-Your logbook shows the licenses you hold and how close you are to the next one. It counts your approved hours, week by week.
+Your logbook shows the licenses you hold and how close you are to the next one. It also lists every place the app kept from your own clock presses.
 
 ## Open it
 
-The office turns your logbook on for you. Until then it stays closed.
-
-Once it is on, press the gear at the top of the app. Press {{button:outline|My logbook}}.
+Press the gear at the top of the app. Press {{button:outline|My logbook}}.
 
 On a phone in Dispatch Mode, press **More** on the bottom bar instead. **My logbook** sits above Help.
 
-If the row is not there, ask the office to show you your logbook.
+The office turns on your hours toward a license. Until then the page says so, and shows your places alone.
 
-## What it shows
+## Where the app knows I was
+
+This list is every clock press you made, newest day first. Each line has the time, the press and what it kept.
+
+- A clock in on the lot reads *clocked in on the lot at* the job.
+- A clock in away from the job reads how far, like *clocked in 4 mi from* the job. It also reads what you answered.
+- **On my way** keeps a time and no place.
+- **I'm here** and a clock out each say whether a place was kept.
+
+A line that kept a place has a **Map** link. Press it to see the spot.
+
+The list opens on the last 14 days. Press {{button:outline|Show 30 earlier days}} to read further back.
+
+A place is kept only when you press. Nobody is followed between presses. Only you read this list. The people who approve your hours see the place of a clock press on People, Hours.
+
+:::example One morning
+
+**7:10 AM** clocked in 4 mi from Cedar Hollow Lofts, you said: at the supply house.
+**10:42 AM** pressed On my way, a time and no place.
+**10:55 AM** pressed I'm here on the lot at Cedar Hollow Lofts.
+
+:::
+
+## What the license part shows
 
 Each trade you hold a license in gets a card. The card names the next license and how far along you are.
 

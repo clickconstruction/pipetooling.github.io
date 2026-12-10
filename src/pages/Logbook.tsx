@@ -42,6 +42,7 @@ import {
 import LogbookPrint, { type PrintFace } from '../components/logbook/LogbookPrint'
 import LicenseEditWindow, { type LicenseEditTarget } from '../components/logbook/LicenseEditWindow'
 import LicenseTargetWindow from '../components/logbook/LicenseTargetWindow'
+import { MyPlacesSection } from '../components/logbook/MyPlacesSection'
 import { parseMyLogbook, shareStripWords, type LogbookShare } from '../lib/logbook/logbookShare'
 import { PORTAL_COMPANY } from '../../supabase/functions/_shared/portalCompany'
 
@@ -227,10 +228,12 @@ export default function Logbook({ own = false }: { own?: boolean } = {}) {
 
   if (own && notShown && !loading) {
     return (
-      <div className="pageWrap" style={{ padding: '1rem' }}>
+      <div className="pageWrap" style={{ padding: '1rem', display: 'grid', gap: '1rem', maxWidth: 1000 }}>
         <div style={card} data-testid="logbook-not-shown">
-          Your logbook opens here once the office shows it to you. Ask the office to press Show on your logbook.
+          Your hours toward a license open here once the office shows them to you. Ask the office to press Show on your logbook.
         </div>
+        {/* A person's own places are theirs to read whether or not the logbook is shown (punch list #504, PR 4). */}
+        {userId ? <MyPlacesSection userId={userId} /> : null}
       </div>
     )
   }
@@ -492,6 +495,9 @@ export default function Logbook({ own = false }: { own?: boolean } = {}) {
           }}
         />
       ) : null}
+
+      {/* Where the app knows I was (punch list #504, PR 4): the person's own clock presses, on their own logbook alone. */}
+      {own && userId ? <MyPlacesSection userId={userId} /> : null}
 
       {printFace ? (
         <LogbookPrint

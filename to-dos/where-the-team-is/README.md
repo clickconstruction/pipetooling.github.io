@@ -2,13 +2,13 @@
 name: "Where the team is"
 number: 504
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32) · PR 2, the ask, in v2.9658 · PR 3a, the line on People, Hours and the Settings card, in v2.9667 · PR 3b, the pin's count and the map's plain line, in v2.9668
+status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, in v2.9655 on `claude/504-where-the-team-is-efce5b` (run 32) · PR 2, the ask, in v2.9658 · PR 3a, the line on People, Hours and the Settings card, in v2.9667 · PR 3b, the pin's count and the map's plain line, in v2.9668 · PR 4, My logbook's Where the app knows I was, in v2.9669
 summary: >
   The site promises GPS location for team members. The app keeps the place of every clock press and draws it on
   People, Hours. Nothing measures that place against the job, so a clock-in from the supply house reads as on
   site. This card asks a person who clocks in away from the job where they are, draws an amber line on the hours
   being approved, and shows a person every place the app keeps about them. Nobody is followed between presses.
-next: PR 4, My logbook's Where the app knows I was.
+next: PR 5, the site's line and a last read of the guide.
 size: M as a train of five (S · S · M · S · S)
 blocker: Nothing. PR 2's migration is its own PR and is pushed before the ask merges. Following a person between presses is not in this card, and would be a question for counsel first.
 ---
@@ -160,7 +160,12 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
 - **Two picks taken while building PR 3b**, each one line to undo:
   1. Only a measure takes a person off a pin. A person whose place is not known stays counted.
   2. A master sees the line on the map only when on the pay approval list, which is narrower than the strip's approve presses.
-- **Left:** PR 4 (My logbook), PR 5 (the site's line, and a last read of the guide), and one small PR for the three session lists that draw no word yet.
+- **PR 4, My logbook, is built** (v2.9669): `/my-logbook` lists *Where the app knows I was* for every signed-in person, each of their own clock presses with the place it kept. **My logbook** is in everyone's gear menu so the list can be reached.
+- **Two picks taken while building PR 4**, each one line to undo:
+  1. The menu row shows for every signed-in person, whether or not the office showed the logbook. The license part still waits for the office.
+  2. Rejected and revoked sessions are listed too, since their places are still kept.
+- **A question PR 4 leaves open.** The list holds the places of clock presses. A report, a photo, a delivery marked arrived and a dispatch or estimator request each keep a place too. The section's words claim only clock presses. Whether those belong on the list is the owner's call.
+- **Left:** PR 5 (the site's line, and a last read of the guide), and one small PR for the three session lists that draw no word yet.
 
 ## How to verify
 

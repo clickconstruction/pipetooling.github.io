@@ -116,13 +116,13 @@ describe('PhoneDockMoreSheet', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1)
   })
 
-  it('no My logbook row until the office shows the logbook (v2.6502)', () => {
+  it('no My logbook row unless the Layout asks for it', () => {
     mount()
     expect(screen.queryByTestId('more-my-logbook')).toBeNull()
   })
 
-  it('shown: My logbook sits above Help, as in the gear menu, and closes the sheet on its way to /my-logbook', () => {
-    const props = mount({ ownLogbookShown: true })
+  it('asked for: My logbook sits above Help, as in the gear menu, and closes the sheet on its way to /my-logbook', () => {
+    const props = mount({ showMyLogbook: true })
     const row = screen.getByTestId('more-my-logbook')
     const settingsRows = Array.from(row.parentElement!.querySelectorAll('button')).map((b) => b.textContent)
     expect(settingsRows.slice(0, 2)).toEqual(['My logbook', 'Help'])
