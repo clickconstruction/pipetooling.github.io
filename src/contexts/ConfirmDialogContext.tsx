@@ -77,6 +77,14 @@ export function useConfirmDialog(): ConfirmFn {
   return fn
 }
 
+/**
+ * The confirm window where the page has one, else null. For a card that also mounts in a place with no window to
+ * ask in (a card's own render test). The caller must treat null as *no*: with nowhere to ask, the act is not done.
+ */
+export function useConfirmDialogIfAny(): ConfirmFn | null {
+  return useContext(ConfirmDialogContext)
+}
+
 export function usePromptDialog(): PromptFn {
   const fn = useContext(PromptDialogContext)
   if (!fn) throw new Error('usePromptDialog must be used within ConfirmDialogProvider')

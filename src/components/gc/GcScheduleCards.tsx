@@ -23,7 +23,7 @@ import type { ScheduleChange } from '../../lib/gc/schedule/versionRefusal'
 import type { GcProject, GcState } from '../../lib/gc/types'
 import { shortDate } from '../../lib/gc/words'
 import { GcScheduleRefusal } from './GcScheduleMoves'
-import { useConfirmDialog } from '../../contexts/ConfirmDialogContext'
+import { useConfirmDialogIfAny } from '../../contexts/ConfirmDialogContext'
 import { Btn, Card, Chip, input } from './gcUi'
 import { useSchedulePress } from './useSchedulePress'
 
@@ -527,7 +527,7 @@ export function GcWaits({
   /** What a delivery wait carries of its arrival, read at the Take it off press (finding 1097). Null: not read. */
   arrivalsOf?: (waitId: string) => Promise<WaitArrivals>
 }) {
-  const confirm = useConfirmDialog()
+  const confirm = useConfirmDialogIfAny()
   const [adding, setAdding] = useState(false)
   const [redating, setRedating] = useState<string | null>(null)
   const [newDay, setNewDay] = useState('')
@@ -536,7 +536,9 @@ export function GcWaits({
   const late = rows.filter((r) => r.state !== 'done' && r.late).length
   const open = rows.filter((r) => r.state !== 'done').length
   // A wait off the schedule cannot be put back, and a delivery's arrival goes with it: the press asks first (finding 1097).
+  // With no window to ask in, nothing comes off: the app always has one, a bare render of the Schedule has none.
   const takeOff = async (r: WaitRow) => {
+    if (!confirm) return
     const arrivals = r.wait.kind === 'delivery' ? await arrivalsOf(r.wait.id) : { count: 0, newest: null }
     const ask = waitTakeOffAsk(r.wait, arrivals)
     if (!(await confirm({ ...ask, cancelIsSafe: true }))) return
