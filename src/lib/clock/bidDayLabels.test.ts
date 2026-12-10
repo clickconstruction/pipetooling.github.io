@@ -7,10 +7,10 @@ import {
   bidDayLabelSize,
   bidDayMoreLabel,
   bidDaySeenFromDb,
-  bidDaySeenWords,
+  bidDaySeenShort,
   bidDayTypedNote,
   buildSessionBidLabels,
-  sessionLengthWords,
+  QUIET_RULE,
   type BidDayKeptRow,
   type BidDaySaidStretch,
   type BidDaySessionSpan,
@@ -70,19 +70,13 @@ describe('the words a label is made of', () => {
     expect(bidDayLabelSize(58 * 60)).toBe('1 hour')
     expect(bidDayLabelSize(80 * 60)).toBe('1.5 hours')
   })
-  it('says the time seen to the minute', () => {
-    expect(bidDaySeenWords(0)).toBe('no time')
-    expect(bidDaySeenWords(20)).toBe('under a minute')
-    expect(bidDaySeenWords(60)).toBe('1 minute')
-    expect(bidDaySeenWords(35 * 60)).toBe('35 minutes')
-    expect(bidDaySeenWords(60 * 60)).toBe('1 hour')
-    expect(bidDaySeenWords(80 * 60)).toBe('1 hour 20 minutes')
-    expect(bidDaySeenWords(125 * 60)).toBe('2 hours 5 minutes')
-  })
-  it('says a session length as hours and minutes', () => {
-    expect(sessionLengthWords(at('17:55') - at('10:26'))).toBe('7h 29m')
-    expect(sessionLengthWords(45 * 60_000)).toBe('45m')
-    expect(sessionLengthWords(2 * 3_600_000)).toBe('2h')
+  it('says the time seen short and to the minute, as a label says its times', () => {
+    expect(bidDaySeenShort(0)).toBe('no time')
+    expect(bidDaySeenShort(20)).toBe('under 1 min')
+    expect(bidDaySeenShort(60)).toBe('1 min')
+    expect(bidDaySeenShort(35 * 60)).toBe('35 min')
+    expect(bidDaySeenShort(60 * 60)).toBe('1 h')
+    expect(bidDaySeenShort(80 * 60)).toBe('1 h 20 m')
   })
   it('names the press that opens the rest with the real count', () => {
     expect(bidDayMoreLabel(9, false)).toBe('All 9 bids')
@@ -146,13 +140,10 @@ describe('buildSessionBidLabels, one session', () => {
     for (const b of got?.bar?.blocks ?? []) expect(b.color).toBe(colorOf(b.bidId))
   })
   it('writes one sentence with its values marked', () => {
-    expect(plainSentence(got?.sentence ?? '')).toBe('4 bids. 2 changed, 1 opened, 1 added. Seen in Bids for 1 hour 12 minutes of 7h 29m.')
+    expect(plainSentence(got?.sentence ?? '')).toBe('4 bids. Seen 1 h 12 m of 7 h 29 m.')
     expect(sentenceParts(got?.sentence ?? '').filter((p) => typeof p !== 'string')).toEqual([
       { kind: 'bids', text: '4 bids' },
-      { kind: 'changed', text: '2' },
-      { kind: 'opened', text: '1' },
-      { kind: 'added', text: '1' },
-      { kind: 'seen', text: '1 hour 12 minutes' },
+      { kind: 'seen', text: '1 h 12 m' },
     ])
   })
   it("makes the sentence's time the sum of the bar's blocks", () => {
@@ -202,7 +193,7 @@ describe('buildSessionBidLabels, the honest edges', () => {
     expect(got?.labels.map((l) => Math.round(l.seconds))).toEqual([150, 150])
     const short = build([row('b905', { changes: 3, seen: stretches('09:00', 12) })], [{ id: 's1', inMs: at('09:10'), outMs: at('09:20') }]).get('s1')
     expect(Math.round(short?.seenSeconds ?? 0)).toBe(600)
-    expect(plainSentence(short?.sentence ?? '')).toBe('1 bid. 1 changed. Seen in Bids for 10 minutes of 10m.')
+    expect(plainSentence(short?.sentence ?? '')).toBe('1 bid. Seen 10 min of 10 min.')
   })
   it('starts a block at the clock in when the bid was seen in the same five minutes', () => {
     const got = build([row('b905', { changes: 1, seen: [[at('10:25'), 240]] })]).get('s1')
@@ -211,7 +202,7 @@ describe('buildSessionBidLabels, the honest edges', () => {
   })
   it('says so when the app saw nothing', () => {
     const got = build([row('b866', { source: 'person', seenSeconds: null })]).get('s1')
-    expect(plainSentence(got?.sentence ?? '')).toBe('1 bid. 1 added. The app saw none of it in Bids.')
+    expect(plainSentence(got?.sentence ?? '')).toBe('1 bid. None seen in Bids.')
     expect(got?.bar?.blocks).toEqual([])
   })
   it('draws labels and no bar for a day kept before the stretches were saved', () => {
@@ -224,11 +215,11 @@ describe('buildSessionBidLabels, the honest edges', () => {
       ['BP905', 'priced', '25 minutes'],
       ['BP880', 'follow-up', ''],
     ])
-    expect(plainSentence(got?.sentence ?? '')).toBe('2 bids. 2 changed. Seen in Bids for about 26 minutes that day.')
+    expect(plainSentence(got?.sentence ?? '')).toBe('2 bids. Seen about 26 min that day.')
   })
   it('reads an open session to now', () => {
     const got = build([row('b905', { changes: 2, seen: stretches('11:00', 2) })], [{ id: 's1', inMs: at('10:26'), outMs: null }], at('12:26')).get('s1')
-    expect(plainSentence(got?.sentence ?? '')).toBe('1 bid. 1 changed. Seen in Bids for 10 minutes of 2h.')
+    expect(plainSentence(got?.sentence ?? '')).toBe('1 bid. Seen 10 min of 2 h.')
     expect(got?.bar?.endMs).toBe(at('12:26'))
   })
   it('answers nothing for a day with no kept bid, or with no session', () => {
@@ -272,8 +263,8 @@ describe('buildSessionBidLabels, a day in two sessions', () => {
     expect(colorIn('am')).toBe(colorIn('pm'))
   })
   it("sums each session by its own blocks", () => {
-    expect(plainSentence(got.get('am')?.sentence ?? '')).toBe('2 bids. 2 changed. Seen in Bids for 35 minutes of 4h.')
-    expect(plainSentence(got.get('pm')?.sentence ?? '')).toBe('4 bids. 2 changed, 1 opened, 1 added. Seen in Bids for 12 minutes of 4h.')
+    expect(plainSentence(got.get('am')?.sentence ?? '')).toBe('2 bids. Seen 35 min of 4 h.')
+    expect(plainSentence(got.get('pm')?.sentence ?? '')).toBe('4 bids. Seen 12 min of 4 h.')
   })
   it('gives a session with no bid no entry', () => {
     const quiet = build([row('b905', { changes: 9, seen: stretches('09:00', 4) })], two)
@@ -315,11 +306,12 @@ describe('buildSessionBidLabels, the whole session spread over its bids (punch l
   const office: BidDaySessionSpan[] = [{ id: 's1', inMs: at('08:30'), outMs: at('15:10'), spreads: true }]
   const spreadDay = (stops?: Map<string, number | 'last-touch'>) => buildSessionBidLabels({ rows, sessions: office, nowMs: at('18:00'), nameOf, stops }).get('s1')
 
-  it('says how much was seen, and that the rest is likely time by which bid was opened next', () => {
+  it('says how much was seen and that the rest is likely time, short, and leaves the rule to the day', () => {
     const s1 = spreadDay()
-    expect(plainSentence(s1?.sentence ?? '')).toBe(
-      '3 bids. 2 changed, 1 opened. Seen in Bids for 2 hours of 6h 40m. The other 4 hours 40 minutes is likely time. A quiet stretch goes to the bid opened next.',
-    )
+    expect(plainSentence(s1?.sentence ?? '')).toBe('3 bids. Seen 2 h of 6 h 40 m. The other 4 h 40 m is likely time.')
+    // The rule is the day's to say once. No session's sentence repeats it.
+    expect(QUIET_RULE).toBe('A quiet stretch goes to the bid opened next.')
+    expect(s1?.sentence ?? '').not.toContain(QUIET_RULE)
     expect(s1?.spread).toBe(true)
     expect(Math.round((s1?.likelySeconds ?? 0) / 60)).toBe(280)
     expect(s1?.noneSeconds).toBe(0)
@@ -356,12 +348,12 @@ describe('buildSessionBidLabels, the whole session spread over its bids (punch l
 
   it('says where the likely time comes from on a pressed label', () => {
     const label = spreadDay()?.labels.find((l) => l.number === 'BP905')
-    expect(plainSentence(label?.detail ?? '')).toBe('3 changes on Pricing. In front for about 25 minutes. Likely 1 h 35 m in all. 1 h 10 m of that is quiet time.')
+    expect(plainSentence(label?.detail ?? '')).toBe('3 changes on Pricing. In front for about 25 minutes. Likely 1 h 35 m in all. 1 h 10 m of that is quiet time. A quiet stretch goes to the bid opened next.')
   })
 
   it('changes nothing on a session that is not spread', () => {
     const s1 = buildSessionBidLabels({ rows, sessions: [{ id: 's1', inMs: at('08:30'), outMs: at('15:10') }], nowMs: at('18:00'), nameOf }).get('s1')
-    expect(plainSentence(s1?.sentence ?? '')).toBe('3 bids. 2 changed, 1 opened. Seen in Bids for 2 hours of 6h 40m.')
+    expect(plainSentence(s1?.sentence ?? '')).toBe('3 bids. Seen 2 h of 6 h 40 m.')
     expect(s1?.spread).toBe(false)
     expect(s1?.bar?.likely).toEqual([])
     expect(s1?.labels.every((l) => l.times === '' && l.likelySeconds === 0)).toBe(true)
@@ -370,9 +362,7 @@ describe('buildSessionBidLabels, the whole session spread over its bids (punch l
   it('leaves the time after a sent last bid on no bid, and says so', () => {
     // The last bid of the day went out at 14:45, the end of its last stretch.
     const s1 = spreadDay(new Map([['b880', at('14:45')]]))
-    expect(plainSentence(s1?.sentence ?? '')).toBe(
-      '3 bids. 2 changed, 1 opened. Seen in Bids for 2 hours of 6h 40m. The other 4 hours 15 minutes is likely time. A quiet stretch goes to the bid opened next. 25 minutes after a bid was sent goes to no bid.',
-    )
+    expect(plainSentence(s1?.sentence ?? '')).toBe('3 bids. Seen 2 h of 6 h 40 m. The other 4 h 15 m is likely time. 25 min after a bid was sent goes to no bid.')
     const sent = s1?.labels.find((l) => l.number === 'BP880')
     expect(plainSentence(sent?.times ?? '')).toBe('seen 45 min · likely 2 h 25 m')
     expect(plainSentence(sent?.detail ?? '')).toContain('It was sent, so no quiet time after that goes to it.')
@@ -389,9 +379,7 @@ describe('buildSessionBidLabels, the whole session spread over its bids (punch l
     expect(plainSentence(am?.labels[0]?.times ?? '')).toBe('likely 1 h')
     expect(am?.bar?.blocks).toEqual([])
     expect(am?.bar?.likely.length).toBe(1)
-    expect(plainSentence(am?.sentence ?? '')).toBe(
-      '1 bid. 1 changed. The app saw none of it in Bids. Its 1 hour is likely time. A quiet stretch goes to the bid opened next.',
-    )
+    expect(plainSentence(am?.sentence ?? '')).toBe('1 bid. None seen in Bids. Its 1 h is likely time.')
   })
 
   it('leaves a session on a job in the field as it was, beside one that is spread', () => {
@@ -451,7 +439,7 @@ describe('buildSessionBidLabels, what the person said of a quiet stretch (punch 
   it('says in the sentence how much was placed by hand and how much was marked as not on a bid', () => {
     const s1 = corrected()
     expect(plainSentence(s1?.sentence ?? '')).toBe(
-      '3 bids. 2 changed, 1 opened. Seen in Bids for 2 hours of 6h 40m. The other 3 hours 40 minutes is likely time. A quiet stretch goes to the bid opened next. 1 hour 25 minutes of it was placed by hand. 1 hour was marked as not on a bid.',
+      '3 bids. Seen 2 h of 6 h 40 m. The other 3 h 40 m is likely time. 1 h 25 m of it was placed by hand. 1 h was marked as not on a bid.',
     )
     expect(Math.round((s1?.saidSeconds ?? 0) / 60)).toBe(85)
     expect(Math.round((s1?.saidNoneSeconds ?? 0) / 60)).toBe(60)
@@ -498,7 +486,7 @@ describe('buildSessionBidLabels, what the person said of a quiet stretch (punch 
   it('says on a pressed label how much of its quiet time was placed by hand', () => {
     const label = corrected()?.labels.find((l) => l.number === 'BP905')
     expect(plainSentence(label?.detail ?? '')).toBe(
-      '3 changes on Pricing. In front for about 25 minutes. Likely 3 h in all. 2 h 35 m of that is quiet time. 1 h 25 m of the quiet time was placed by hand.',
+      '3 changes on Pricing. In front for about 25 minutes. Likely 3 h in all. 2 h 35 m of that is quiet time. 1 h 25 m of the quiet time was placed by hand. A quiet stretch goes to the bid opened next.',
     )
     expect(label?.saidSeconds).toBe(85 * 60)
   })

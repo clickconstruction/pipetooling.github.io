@@ -9,6 +9,9 @@ import { quietChoices, quietValue } from '../../lib/clock/bidDaySaid'
  * that gives the stretch to another bid of the day or marks it as not on a bid, and a stretch the person placed has a
  * press that hands it back to the app's guess. The lines, their words and the choices are the kernels'
  * (`bidDayLabels.ts`, `bidDaySaid.ts`). Anywhere else the lines only read, with the sentence that says why.
+ *
+ * A day in several sessions draws one list a session. The line under the heading, which says why the lines only read
+ * or how to change one, is the day's to say once: the first list draws it and the rest leave it out (`caption`).
  */
 
 const muted: CSSProperties = { color: 'var(--text-muted)' }
@@ -18,6 +21,7 @@ export function SessionQuietLines({
   bids,
   lock,
   onSay,
+  caption = true,
 }: {
   quiet: readonly BidDayQuietStretch[]
   /** The kept bids of the day: what a stretch can be given to. */
@@ -26,15 +30,19 @@ export function SessionQuietLines({
   lock: string | null
   /** Saves the choice for one stretch: a bid's id, the value for no bid, or '' for the app's guess. */
   onSay: (stretch: BidDayQuietStretch, picked: string) => Promise<void>
+  /** Whether this list draws the line under its heading. False on every list of a day after its first. */
+  caption?: boolean
 }) {
   if (quiet.length === 0) return null
   const choices = quietChoices(bids)
   return (
     <div style={{ marginTop: 8, fontSize: '0.8125rem' }} data-quiet-lines>
       <div style={{ fontWeight: 600 }}>Where the quiet time went</div>
-      <div style={{ ...muted, fontSize: '0.75rem', marginBottom: 4 }}>
-        {lock ?? 'Quiet time is time on the clock with no bid open in Bids. The app gives it to the bid opened next. Change a line that went somewhere else.'}
-      </div>
+      {caption ? (
+        <div style={{ ...muted, fontSize: '0.75rem', marginBottom: 4 }} data-quiet-caption>
+          {lock ?? 'Quiet time is time on the clock with no bid open in Bids. Change a line that went somewhere else.'}
+        </div>
+      ) : null}
       <ValueLines>
         {quiet.map((q) => {
           const dot = (

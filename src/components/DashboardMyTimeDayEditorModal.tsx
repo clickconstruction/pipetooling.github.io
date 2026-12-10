@@ -1035,14 +1035,16 @@ export function DashboardMyTimeDayEditorModal({
       onClick={handleBackdropClose}
       role="presentation"
     >
+      {/* The window's height is the class's, which says it twice: in vh, then in dvh where a browser knows it, so a
+          phone's address bar never hides the foot. An inline style holds one value a key. */}
       <div
+        className="myTimeDayEditorPanel"
         style={{
           background: 'var(--surface)',
           padding: '1.5rem',
           borderRadius: 8,
           minWidth: 360,
           maxWidth: 'min(920px, 96vw)',
-          maxHeight: 'min(94vh, 100%)',
           overflow: 'hidden',
           display: 'flex',
           flexDirection: 'column',
@@ -1238,6 +1240,10 @@ export function DashboardMyTimeDayEditorModal({
                 {layoutModeToggleEl}
               </div>
             ) : null}
+            {/* The window's one scroller: the bids of the day and the timeline. The title row, the Visual and Form
+                switch and the foot's presses stay in view around it. Before this the bids of a day in several
+                sessions pushed the timeline and the foot out of the window, which clips and did not scroll. */}
+            <div className="myTimeDayEditorScroll" data-my-time-day-scroll>
             <MyTimeDayBids userId={effectiveSubjectUserId} editingSelf={editingSelf} sessions={sortedSessions} />
             <MyTimeDayTimelineBody
               myTimeCompactLayout={myTimeCompactLayout}
@@ -1281,6 +1287,7 @@ export function DashboardMyTimeDayEditorModal({
               setAddDisjointOpen={setAddDisjointOpen}
               computeAddDisjointDefaults={computeAddDisjointDefaults}
             />
+            </div>
 
             {error && <p style={{ margin: '0.75rem 0 0', fontSize: '0.8125rem', color: 'var(--text-red-600)' }}>{error}</p>}
 

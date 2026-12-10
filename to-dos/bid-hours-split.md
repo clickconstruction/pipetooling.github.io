@@ -188,7 +188,9 @@ Every look uses ZZ Test bids and a real sign-in as a ZZ Test person who works on
 
 **Step 2, not made.** Add a ZZ Test bid by hand on *Your bids today*, press **1 hour**, keep the list, open it again and read **1 hour** still down.
 
-**The spread (v2.9630), not made.** As the office, open People → Hours on a day a ZZ Test person was clocked onto the office job and kept two ZZ Test bids touched an hour apart. Open that session. Read the sentence end with *is likely time. A quiet stretch goes to the bid opened next.* Read both times on each label, and add the two likely times up to the session's length. On the bar, read a thin lighter band before each strong block. As that person, open the same day in My Time and read the same.
+**The spread (v2.9630), not made.** As the office, open People → Hours on a day a ZZ Test person was clocked onto the office job and kept two ZZ Test bids touched an hour apart. Open that session. Read the sentence end with *is likely time.* Since v2.9652 the sentence is short, as *2 bids. Seen 30 min of 2 h 2 m. The other 1 h 32 m is likely time.*, and the rule *A quiet stretch goes to the bid opened next.* reads on a pressed label there. Read both times on each label, and add the two likely times up to the session's length. On the bar, read a thin lighter band before each strong block. As that person, open the same day in My Time and read the same, with the rule once as the first line above the bids.
+
+**The window's scroll and the short line (v2.9652), not made.** People → Hours → a person's day with several sessions → **Visual**. Scroll to the last session and on to the timeline's foot, with the title, the switch and **Close** still in view. Read the rule once, above the first session. Read each session's line as the short one. Read the small line under *Where the quiet time went* on the first list alone.
 
 **Step 3 has no look.** Nothing on screen reads it until step 4. After its push, a dev can call `list_bid_hours` with a ZZ Test bid's id through the dev seat's `call_read` and read rows of hours with no dollars.
 

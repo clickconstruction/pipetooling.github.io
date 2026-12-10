@@ -107,7 +107,7 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
     const { container } = renderWithProviders(<MyTimeDayBids userId="u-dana" editingSelf sessions={[session('s1', '14:00', '16:00')]} />)
     await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
     const text = container.querySelector('[data-my-time-day-bids]')?.textContent ?? ''
-    expect(text).toContain('Seen in Bids for 15 minutes of 2h. The other 1 hour 45 minutes is likely time. A quiet stretch goes to the bid opened next.')
+    expect(text).toContain('2 bids. Seen 15 min of 2 h. The other 1 h 45 m is likely time.')
     // The first bid has the time up to its last touch. The second has the rest, to the clock out.
     const chips = [...container.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
     expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 10 min · likely 40 min')
@@ -118,7 +118,7 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
     )
     expect(container.querySelectorAll('[data-likely-block]').length).toBe(3)
     fireEvent.click(container.querySelector('[data-label-kind]') as HTMLElement)
-    expect(container.querySelector('[data-label-detail]')?.textContent).toContain('Likely 40 min in all. 30 min of that is quiet time.')
+    expect(container.querySelector('[data-label-detail]')?.textContent).toContain('Likely 40 min in all. 30 min of that is quiet time. A quiet stretch goes to the bid opened next.')
   })
 
   it('spreads nothing on a session clocked onto a job in the field', async () => {
@@ -130,7 +130,9 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
     expect(container.querySelectorAll('[data-likely-block]').length).toBe(0)
     const text = container.querySelector('[data-my-time-day-bids]')?.textContent ?? ''
     expect(text).not.toContain('likely')
-    expect(text).toContain('Seen in Bids for 5 minutes of 2h.')
+    expect(text).toContain('1 bid. Seen 5 min of 2 h.')
+    // No quiet time went to a bid, so the day does not say the rule.
+    expect(container.querySelector('[data-quiet-rule]')).toBeNull()
   })
 
   it('draws nothing on a day that kept no list', async () => {
@@ -166,6 +168,33 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
     const lines = (container: HTMLElement) => [...container.querySelectorAll('[data-quiet-line]')].map((el) => (el.textContent ?? '').replace(/\s+/g, ' ').trim())
     const mount = (props: { userId?: string; editingSelf?: boolean } = {}) =>
       renderWithProviders(<MyTimeDayBids userId={props.userId ?? 'u-dana'} editingSelf={props.editingSelf ?? true} sessions={[session('s1', '14:00', '16:00')]} />)
+
+    it('says the rule once for a day in two sessions, and the line under the heading on the first list alone (the owner, 2026-12-10)', async () => {
+      fetchKept.mockResolvedValue([
+        { ...keptRow('b1', 4), seen: [[secs('14:30'), 300], [secs('17:30'), 300]] },
+        { ...keptRow('b2', 0), seen: [[secs('15:30'), 300]] },
+      ])
+      said.fetch.mockResolvedValue([])
+      const { container } = renderWithProviders(
+        <MyTimeDayBids userId="u-dana" editingSelf sessions={[session('s1', '14:00', '16:00'), session('s2', '17:00', '18:00')]} />,
+      )
+      await waitFor(() => expect(container.querySelectorAll('[data-quiet-lines]').length).toBe(2))
+      const box = container.querySelector('[data-my-time-day-bids]') as HTMLElement
+      const text = box.textContent ?? ''
+      expect(text.split('A quiet stretch goes to the bid opened next.').length - 1).toBe(1)
+      // It is the first thing in the box, above the first session's line.
+      expect(box.firstElementChild?.hasAttribute('data-quiet-rule')).toBe(true)
+      expect(box.firstElementChild?.textContent).toBe('A quiet stretch goes to the bid opened next.')
+      // Each session's line is the short one.
+      const sentences = [...box.querySelectorAll('[data-session-bid-labels]')].map((el) => el.firstElementChild?.textContent ?? '')
+      expect(sentences).toEqual(['2 bids. Seen 10 min of 2 h. The other 1 h 50 m is likely time.', '1 bid. Seen 5 min of 1 h. The other 55 min is likely time.'])
+      // Two lists, each with its heading, and one line under a heading.
+      expect(text.split('Where the quiet time went').length - 1).toBe(2)
+      expect(box.querySelectorAll('[data-quiet-caption]').length).toBe(1)
+      expect(box.querySelector('[data-quiet-lines]')?.querySelector('[data-quiet-caption]')?.textContent).toBe(
+        'Quiet time is time on the clock with no bid open in Bids. Change a line that went somewhere else.',
+      )
+    })
 
     it('lists each quiet stretch with the bid the app guessed, and a press to change it', async () => {
       fetchKept.mockResolvedValue(kept())
@@ -211,7 +240,7 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
       expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 10 min · said 50 min · likely 1 h 30 m')
       expect(chips.find((c) => c.includes('ZZ Test Warehouse'))).toContain('seen 5 min · likely 30 min')
       expect(container.querySelectorAll('[data-said-block="bid"]').length).toBe(1)
-      expect(container.querySelector('[data-my-time-day-bids]')?.textContent).toContain('50 minutes of it was placed by hand.')
+      expect(container.querySelector('[data-my-time-day-bids]')?.textContent).toContain('50 min of it was placed by hand.')
     })
 
     it('marks a stretch as not on a bid, and hands a stretch back to the guess', async () => {
@@ -222,7 +251,7 @@ describe('MyTimeDayBids, the bids of the day in the day editor', () => {
       await waitFor(() => expect(container.querySelector('[data-quiet-line="said"]')).toBeTruthy())
       expect(lines(container)[1]).toBe('50 min on Not on a bid said')
       expect(container.querySelectorAll('[data-said-block="none"]').length).toBe(1)
-      expect(container.querySelector('[data-my-time-day-bids]')?.textContent).toContain('50 minutes was marked as not on a bid.')
+      expect(container.querySelector('[data-my-time-day-bids]')?.textContent).toContain('50 min was marked as not on a bid.')
       fireEvent.click(container.querySelector('[data-quiet-line="said"] button') as HTMLElement)
       fireEvent.click(screen.getByRole('button', { name: "Back to the app's guess" }))
       await waitFor(() => expect(said.save).toHaveBeenCalledTimes(1))

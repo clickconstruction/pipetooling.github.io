@@ -39,7 +39,7 @@ A day on the office job sizes all of its time over your bids. A label says two t
 
 ### Say where a quiet stretch went
 
-The app guesses where your quiet time went. You can say otherwise. Open one of your last seven days.
+The app guesses where your quiet time went. The rule is the first line above your bids. A quiet stretch goes to the bid opened next. You can say otherwise. Open one of your last seven days.
 
 Under the bar is a list named **Where the quiet time went**. Each line is one quiet stretch of five minutes or more. A line says when the stretch was, how long it was, and the bid it went to. The small word **guess** means the app placed it.
 
