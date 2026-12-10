@@ -10,7 +10,7 @@ summary: >
   first, and fills one purchase order for them that a person sends.
 next: PR 3, Ask for N more over Ask for more, and Tell the office for a seat that cannot file.
 size: M as a train of three (S · M · S)
-blocker: Nothing. Nothing on prod is owed unless the office's own mark on a part is built, which is one column.
+blocker: Nothing. The office's own mark (v2.9647) owes prod one push of two files: one column and one read-only function.
 ---
 
 # The site's ledger says what is running low
@@ -149,7 +149,7 @@ Written 2026-12-09 with PR 1. The five calls are answered. These are the builder
 
 What the three PRs do not place:
 
-- **The office's own mark** (call 2). A count, and a part at or under it is low whatever the pace. The kernel takes it. Its one column and its field are a fourth PR, the only one that owes prod.
+- **The office's own mark** (call 2). A count, and a part at or under it is low whatever the pace. The kernel takes it. **The column, the feed and the field built 2026-12-09, v2.9647**, the only PR that owes prod. The owner's pick of 2026-12-10: the mark lives on the part (`material_parts.low_mark`), so it is book wide and a typed name carries none. The office sets it on the part's window in the parts book, **Low on site at**. A helper and a sub read no row of the parts book, so on the owner's word, *Yes, add it*, `part_low_marks()` hands every signed-in seat the marks and nothing else. **Left**: the Running low lists read the mark (`marksByKey` over `readLowMarks`), a PR once the lists are on main.
 - **The Job Mode card's row** (decision 8). Its own small PR after PR 2. The line's files are card #494's, so the change is settled with that lane first.
 - **A part used down to none** has no row on By part. PR 2 draws it from its use, as *none left*.
 - **The Settings number** is a key in `app_settings`, so PR 2 owes no migration. A dev changes it on the section's first line. The office changing it needs a policy, which is a migration.

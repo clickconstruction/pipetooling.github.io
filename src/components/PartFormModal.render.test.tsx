@@ -45,6 +45,19 @@ function makeProps(overrides: Partial<Parameters<typeof PartFormModal>[0]> = {})
 }
 
 describe('PartFormModal (add mode)', () => {
+  it('offers the office’s own low mark, and says in words what a typed one will do (punch list #503)', async () => {
+    renderWithProviders(<PartFormModal {...makeProps()} />)
+    await settle()
+    const mark = screen.getByLabelText(/Low on site at/) as HTMLInputElement
+    expect(mark.value).toBe('')
+    expect(screen.getByText('Blank means no mark. The app calls a part low from how fast a site uses it.')).toBeTruthy()
+    fireEvent.change(mark, { target: { value: '10' } })
+    expect(screen.getByText('Low on every site with 10 or fewer on hand, whatever the pace.')).toBeTruthy()
+    fireEvent.change(mark, { target: { value: '0' } })
+    expect(screen.getByText('Type 1 or more, or leave it empty for no mark.')).toBeTruthy()
+    expect(mark.getAttribute('aria-invalid')).toBe('true')
+  })
+
   it('renders searchable comboboxes for Part Type and the seeded blank price row', async () => {
     renderWithProviders(<PartFormModal {...makeProps()} />)
     await settle()
