@@ -11,12 +11,11 @@
  */
 import { changeOrdersFromRows } from './changeOrderRows'
 import { loadGcTradeSends } from './drawsIo'
-import { ordersWithTradeChanges } from './drawRows'
 import { loadGcChangeOrders, loadGcCompanyChangeReceipts, recordChangeTells } from './gcIo'
 import { recordScheduleTells } from './scheduleIo'
 import { datesMessage } from './schedule/tellTrades'
 import { datesEmailKey, tellShown } from './schedule/tellWindow'
-import type { ChangesRead, TradeTell } from './tellChanges'
+import { ordersWithTradeChanges, type ChangesRead, type TradeTell } from './tellChanges'
 import { gcTradeEmailRefusal, gcTradeEmailRefusalWords, tradeMailLang } from './tradeEmail'
 import { sendGcTradeEmail } from './tradeEmailIo'
 import type { GcProject, GcState } from './types'

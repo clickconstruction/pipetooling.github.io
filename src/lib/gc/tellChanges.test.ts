@@ -11,7 +11,7 @@ import { plainWordsFailures } from '../plainWords'
 import { moveRecord, planMove } from './schedule/moves'
 import { initialGcState } from './schedule/testState'
 import { companiesNotTold } from './schedule/tellWindow'
-import { datesOnlyTells, projectWithOrders, rfiAnswerEmail, rfiAnswerEmailKey, tellChipWords, tellWords, tradesToTell } from './tellChanges'
+import { datesOnlyTells, ordersWithTradeChanges, projectWithOrders, rfiAnswerEmail, rfiAnswerEmailKey, tellChipWords, tellWords, tradesToTell } from './tellChanges'
 import type { ChangeOrder, GcProject, GcState, Rfi } from './types'
 
 const s: GcState = initialGcState()
@@ -55,6 +55,23 @@ function moved(p: GcProject): GcProject {
 }
 
 const receipt = (over: Pick<CompanyChangeReceipt, 'kind' | 'changeId'>, company = 'Summit Roofing'): CompanyChangeReceipt => ({ id: `r-${over.changeId}-${company}`, projectId: 'fairoaksd', companyId: companyId(company), toldOn: '2026-12-09', seenAt: null, ...over })
+
+describe('ordersWithTradeChanges', () => {
+  const bare = ({ tradeChange: _trade, ...co }: ChangeOrder): ChangeOrder => co
+  const send = { change_order_id: 'co-1', drive_url: null, file_name: null, recorded_by: null, sent_by: null, sent_on: '2026-12-04', signed_on: null, sow_id: 'sow-1', sow_line_id: 'row-9' }
+
+  it('lays the trade side over the change order it was sent for, and leaves the rest as they came', () => {
+    const orders = [bare(order({ id: 'co-1', number: 1 })), bare(order({ id: 'co-2', number: 2 }))]
+    const out = ordersWithTradeChanges(orders, { sowLines: [{ id: 'row-9', sow_id: 'sow-1', position: 4, scope_item_id: 'line-co' }], tradeSends: [send] })
+    expect(out[0]!.tradeChange).toEqual({ status: 'sent', sentOn: '2026-12-04', signedOn: null, sovLineId: 'line-co' })
+    expect(out[1]).toBe(orders[1])
+  })
+
+  it('reads a signed send as signed, and keeps the line’s own id where it is no scope item’s', () => {
+    const out = ordersWithTradeChanges([bare(order({ id: 'co-1', number: 1 }))], { sowLines: [{ id: 'row-9', sow_id: 'sow-1', position: 4, scope_item_id: null }], tradeSends: [{ ...send, signed_on: '2026-12-06' }] })
+    expect(out[0]!.tradeChange).toEqual({ status: 'signed', sentOn: '2026-12-04', signedOn: '2026-12-06', sovLineId: 'row-9' })
+  })
+})
 
 describe('an answered RFI’s email', () => {
   it('is kind answer under the RFI’s own key, with the question, the answer and the press', () => {

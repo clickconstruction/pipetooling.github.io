@@ -172,33 +172,32 @@ export function withDraws(state: GcState, tables: DrawTables): GcState {
  * signed. Laid over after `withChangeOrders`, which reads the change orders themselves.
  */
 export function withTradeChanges(state: GcState, tables: DrawTables): GcState {
-  if (tables.tradeSends.length === 0) return state
+  const sends = new Map(tables.tradeSends.map((t) => [t.change_order_id, t]))
+  if (sends.size === 0) return state
+  const keyById = new Map(tables.sowLines.map((l) => [l.id, l.scope_item_id ?? l.id]))
   return {
     ...state,
     projects: state.projects.map((project) => ({
       ...project,
-      ...(project.changeOrders ? { changeOrders: ordersWithTradeChanges(project.changeOrders, tables) } : {}),
+      ...(project.changeOrders
+        ? {
+            changeOrders: project.changeOrders.map((co): ChangeOrder => {
+              const send = sends.get(co.id)
+              if (!send) return co
+              return {
+                ...co,
+                tradeChange: {
+                  status: send.signed_on ? 'signed' : 'sent',
+                  sentOn: send.sent_on,
+                  signedOn: send.signed_on,
+                  sovLineId: send.sow_line_id ? (keyById.get(send.sow_line_id) ?? send.sow_line_id) : '',
+                },
+              }
+            }),
+          }
+        : {}),
     })),
   }
-}
-
-/** Change orders with their trade side laid over, for a reader that holds no board (Tell the trades, punch list #494). */
-export function ordersWithTradeChanges(orders: readonly ChangeOrder[], tables: DrawTables): ChangeOrder[] {
-  const sends = new Map(tables.tradeSends.map((t) => [t.change_order_id, t]))
-  const keyById = new Map(tables.sowLines.map((l) => [l.id, l.scope_item_id ?? l.id]))
-  return orders.map((co): ChangeOrder => {
-    const send = sends.get(co.id)
-    if (!send) return co
-    return {
-      ...co,
-      tradeChange: {
-        status: send.signed_on ? 'signed' : 'sent',
-        sentOn: send.sent_on,
-        signedOn: send.signed_on,
-        sovLineId: send.sow_line_id ? (keyById.get(send.sow_line_id) ?? send.sow_line_id) : '',
-      },
-    }
-  })
 }
 
 /** What a draw's row holds beside the kernel's `Draw`: the file it came as, and who of ours recorded it. */

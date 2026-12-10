@@ -10,12 +10,37 @@
  */
 import { changesNotTold, type ChangeToTell, type CompanyChangeReceipt } from './changesToTell'
 import { changeEmail, drawEmailFor } from './drawEmail'
+import type { DrawTables } from './drawRows'
 import { pt, type PortalLang } from './portalI18n'
 import type { CompanyToTell } from './schedule/tellTrades'
 import { companiesNotTold } from './schedule/tellWindow'
 import { tradeMailLang, type TradeEmailLine } from './tradeEmail'
 import type { ChangeOrder, GcProject, GcState, Partner, Rfi } from './types'
 import { rfiLabel } from './buildingRfis'
+
+/**
+ * Change orders with their trade side laid over, for a reader that holds no board. The board's own is
+ * `withTradeChanges` (`./drawRows.ts`), which is copied into the edge functions and so stays as it is: a line changed
+ * there owes a deploy of every function that carries the copy.
+ */
+export function ordersWithTradeChanges(orders: readonly ChangeOrder[], tables: Pick<DrawTables, 'sowLines' | 'tradeSends'>): ChangeOrder[] {
+  const sends = new Map(tables.tradeSends.map((t) => [t.change_order_id, t]))
+  if (sends.size === 0) return [...orders]
+  const keyById = new Map(tables.sowLines.map((l) => [l.id, l.scope_item_id ?? l.id]))
+  return orders.map((co): ChangeOrder => {
+    const send = sends.get(co.id)
+    if (!send) return co
+    return {
+      ...co,
+      tradeChange: {
+        status: send.signed_on ? 'signed' : 'sent',
+        sentOn: send.sent_on,
+        signedOn: send.signed_on,
+        sovLineId: send.sow_line_id ? (keyById.get(send.sow_line_id) ?? send.sow_line_id) : '',
+      },
+    }
+  })
+}
 
 /** An answered RFI's email key: once per company. */
 export const rfiAnswerEmailKey = (rfiId: string): string => `${rfiId}:rfiAnswer`
