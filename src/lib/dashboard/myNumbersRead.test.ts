@@ -8,6 +8,7 @@ import {
   jobsWorkingReading,
   myNumberLine,
   myNumberTileName,
+  myNumberValueNumber,
   myNumberValueWords,
   myNumbersDrawn,
   myNumbersSheetDrawn,
@@ -22,6 +23,15 @@ describe('a value as a tile prints it', () => {
     expect(myNumberValueWords({ kind: 'usd', amount: -537.7 })).toBe('-$538')
     expect(myNumberValueWords({ kind: 'pct', pct: 81.6 })).toBe('82%')
     expect(myNumberValueWords({ kind: 'count', count: 1240 })).toBe('1,240')
+  })
+
+  it('dollars in the Bridge’s short form, compared as they are printed', () => {
+    expect(myNumberValueWords({ kind: 'usdShort', amount: 41_512 })).toBe('$41.5k')
+    expect(myNumberValueWords({ kind: 'usdShort', amount: 123_400 })).toBe('$123k')
+    expect(myNumberValueWords({ kind: 'usdShort', amount: 640.4 })).toBe('$640')
+    // $41,512 and $41,540 both print $41.5k: the same, never a green line over two numbers that read alike.
+    expect(myNumberValueNumber({ kind: 'usdShort', amount: 41_512 })).toBe(myNumberValueNumber({ kind: 'usdShort', amount: 41_540 }))
+    expect(myNumberValueNumber({ kind: 'usdShort', amount: 41_560 })).toBe(41_600)
   })
 })
 
@@ -98,8 +108,10 @@ describe('what the section can draw today', () => {
     }
   })
 
-  it('leaves out a reading nothing reads yet, and keeps the list’s order', () => {
-    expect(myNumbersDrawn(MY_NUMBERS).map((n) => n.key)).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour'])
+  it('reads every reading on the list, and keeps the list’s order', () => {
+    // A reading that joins the list with no read yet is left out of the section until its read lands.
+    expect(myNumbersDrawn(MY_NUMBERS).map((n) => n.key)).toEqual(MY_NUMBERS.map((n) => n.key))
+    expect(myNumbersDrawn([{ key: 'ready-to-bill' as const }, { key: 'not-read-yet' as unknown as MyNumber['key'] }])).toEqual([{ key: 'ready-to-bill' }])
   })
 })
 

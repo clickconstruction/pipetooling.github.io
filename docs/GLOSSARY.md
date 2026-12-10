@@ -8298,6 +8298,10 @@ The dashes and the count follow the card in view, a dash is a press that brings 
 The card right under the Needs You card on the Dashboard: up to six tiles, each a number a page of the app already works out, from the fixed list in [`myNumbers.ts`](../src/lib/dashboard/myNumbers.ts) (`MY_NUMBERS`).
 A tile says the number, then which way it moved against the span before in green or red (`myNumberLine` in [`myNumbersRead.ts`](../src/lib/dashboard/myNumbersRead.ts)), and a press opens the page the number comes from.
 A **pile** (*Ready to bill*, *Jobs working*) keeps no earlier value, so its line is one grey fact and never a direction.
+A **span** is set against an earlier span, each read by its page's own kernel ([`myNumbersSpans.ts`](../src/lib/dashboard/myNumbersSpans.ts), the reads `myNumbersSpansIo.ts`, since v2.9686): *Answered within the hour* against last week, *Bids sent* against the same stretch four weeks earlier, *Crew in use* against the week before, *Field contribution* against the four pay weeks before, *Milestones made* and *Done as planned* against last quarter.
+*Bids sent* is the Bid Board's card *Last 4 weeks* for the trade the page opens on (`bidsDefaultTrade.ts`), people's bids alone.
+*Field contribution* is the Bridge's verdict average in its short form, and reads grey with *N hours wait on approval* while a closed week's hours wait.
+*Milestones made* and *Done as planned* are summed over every project buying out or being built, by calendar quarter (`quarterMeasures.ts`).
 A number is listed only for a seat whose door opens its page (`myNumbersFor`), and a helper and a sub have no card (`canHaveMyNumbers`).
 A person who has never chosen sees the three suggested for their role (`suggestedMyNumbers`), and their picks are rows of `user_dashboard_buttons` under `my_number:<key>`.
 A number draws a tile, and the Change sheet offers it, only once something reads it (`MY_NUMBER_KEYS_READ`, `myNumbersDrawn` and `myNumbersSheetDrawn` in `myNumbersRead.ts`).

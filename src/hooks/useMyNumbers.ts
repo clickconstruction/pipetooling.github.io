@@ -91,18 +91,19 @@ export function useMyNumbers(input: { userId: string | null | undefined; role: U
     return drawn.suggested.length + drawn.rest.length > 0 ? drawn : null
   }, [viewer, rows])
 
-  const needed = useMemo(() => [...new Set(shown.map((n) => MY_NUMBER_SOURCE[n.key]).filter((s): s is MyNumberSource => s != null))].sort().join(','), [shown])
+  const needed = useMemo(() => [...new Set(shown.map((n) => MY_NUMBER_SOURCE[n.key]))].sort().join(','), [shown])
 
   useEffect(() => {
-    if (!needed) return
-    const rule = String(excludeZzTestJobs)
+    if (!needed || !userId) return
+    // The rule a read was asked under: the viewer's ZZ switch, and whose seat it reads for.
+    const rule = `${excludeZzTestJobs}|${userId}|${role ?? ''}`
     for (const source of needed.split(',') as MyNumberSource[]) {
       if (asked.current.get(source) === rule) continue
       asked.current.set(source, rule)
       setSources((prev) => ({ ...prev, [source]: { status: 'reading' } }))
       // An answer under an older rule is dropped: the read asked for since owns the tile.
       const mine = () => asked.current.get(source) === rule
-      void readMyNumberSource(source, { excludeZzTestJobs }).then(
+      void readMyNumberSource(source, { excludeZzTestJobs, userId, role }).then(
         (read) => {
           if (mine()) setSources((prev) => ({ ...prev, [source]: { status: 'ready', read } }))
         },
@@ -111,7 +112,7 @@ export function useMyNumbers(input: { userId: string | null | undefined; role: U
         },
       )
     }
-  }, [needed, excludeZzTestJobs])
+  }, [needed, excludeZzTestJobs, userId, role])
 
   const change = useCallback(
     (kind: 'add' | 'takeOff', key: MyNumberKey) => {
@@ -139,8 +140,7 @@ export function useMyNumbers(input: { userId: string | null | undefined; role: U
   const tiles = useMemo<MyNumberTile[]>(
     () =>
       shown.map((number) => {
-        const source = MY_NUMBER_SOURCE[number.key]
-        const state = source ? sources[source] : undefined
+        const state = sources[MY_NUMBER_SOURCE[number.key]]
         if (!state || state.status === 'reading') return { number, status: 'reading', reading: null, failure: null }
         if (state.status === 'failed') return { number, status: 'failed', reading: null, failure: state.failure }
         const reading = state.read[number.key] ?? null
