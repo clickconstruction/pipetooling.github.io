@@ -109,7 +109,8 @@ describe('GuideBrowser lands on a heading of another guide (finding 1091)', () =
       expect(screen.getByTestId('loc-hash').textContent).toBe('#when-you-clock-in-away-from-the-job')
       expect(landed).toContain('when-you-clock-in-away-from-the-job')
       expect(document.getElementById('when-you-clock-in-away-from-the-job')?.tagName).toMatch(/^H[23]$/)
-      expect(clickRows().at(-1)).toMatchObject({ control: 'guide_opened', target: '/help?g=job-mode-clocking#via=guide' })
+      const rows = clickRows()
+      expect(rows[rows.length - 1]).toMatchObject({ control: 'guide_opened', target: '/help?g=job-mode-clocking#via=guide' })
     } finally {
       scroll.mockRestore()
     }
