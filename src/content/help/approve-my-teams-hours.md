@@ -195,6 +195,8 @@ A row with no word was not measured. That happens when the phone gave no place. 
 
 Nobody reads this line on their own row. Only the people who approve hours see it. The app keeps a place when a person presses. Nobody is followed between presses.
 
+The same word shows in three more places. On the Dashboard, **My Team** draws it under the pins of each session. The approvals queue window draws it under each row. On a phone, **Who's in** reads *on the lot* or how far away, like **4 mi away**.
+
 A dev sets the quarter mile in [Settings](/settings?tab=settings-jobs#settings-jobs-clock-away). The card is **Clock in away from the job**.
 
 :::example A supply run, explained before you ask

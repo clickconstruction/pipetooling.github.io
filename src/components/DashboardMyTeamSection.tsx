@@ -34,6 +34,8 @@ import {
 } from './clock-sessions'
 import type { ClockSessionRow } from '../types/clockSessions'
 import DashboardMyTeamPendingBanner from './DashboardMyTeamPendingBanner'
+import { PressPlaceLine } from './clock/PressPlaceLine'
+import { usePressLines } from '../hooks/usePressLines'
 import { useLedgerPrefixMap } from '../contexts/LedgerDisplayPrefixContext'
 import { useConfirmDialog } from '../contexts/ConfirmDialogContext'
 import { rejectSessionConfirm } from '../lib/clock/clockSessionConfirm'
@@ -158,6 +160,22 @@ export default function DashboardMyTeamSection({
         pendingSessions.filter((s) => s.clocked_out_at != null && fullDetailUserIdSet.has(s.user_id)),
       ),
     [pendingSessions, fullDetailUserIdSet],
+  )
+  // Where each clock in was pressed against its job (punch list #504): one read for the three lists here, drawn
+  // under the pins, and only for a viewer who approves hours (the owner's call 7). Never on the viewer's own rows.
+  const pressSessions = useMemo(() => {
+    const byId = new Map<string, ClockSessionRow>()
+    for (const s of pendingSessions) byId.set(s.id, s)
+    for (const s of orderedLedgerSessions) byId.set(s.id, s)
+    return [...byId.values()]
+  }, [pendingSessions, orderedLedgerSessions])
+  const pressLineOf = usePressLines(pressSessions, authUserId, canApprove && myTeamExpanded)
+  const renderPressPlace = useCallback(
+    (s: ClockSessionRow) => {
+      const view = pressLineOf(s.id)
+      return view ? <PressPlaceLine line={view.line} phone={view.phone} personName={s.users?.name} /> : null
+    },
+    [pressLineOf],
   )
 
   // Typed hours (v2.4247): each row's stamp, and the part of the list one press may approve.
@@ -478,6 +496,7 @@ export default function DashboardMyTeamSection({
                                   variant="full"
                                 />
                               </div>
+                              {renderPressPlace(s) ? <div style={{ fontSize: '0.8125rem', marginTop: 4 }}>{renderPressPlace(s)}</div> : null}
                               <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted)', marginTop: 6, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                                 {jobLabel ? (
                                   <span title={jobLabel} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -609,6 +628,7 @@ export default function DashboardMyTeamSection({
                     sessions={activeClockSessions}
                     showActionsColumn
                     locationVariant="full"
+                    renderPressPlace={renderPressPlace}
                     empty={ON_THE_CLOCK_EMPTY}
                     renderNotesSecondary={(s) => {
                       const label = formatClockSessionJobOrBidLabel(s, prefixMap)
@@ -957,6 +977,7 @@ export default function DashboardMyTeamSection({
                         <ClockSessionsTable
                           sessions={orderedLedgerSessions}
                           locationVariant="full"
+                          renderPressPlace={renderPressPlace}
                           empty={ledgerEmpty}
                           renderDuration={renderDurationDurationFirst}
                           renderJob={() => null}

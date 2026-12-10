@@ -26,6 +26,8 @@ export function hoursPhoneClock(hours: number): string {
 
 export interface WhosInRow {
   userId: string
+  /** The open session the row lists, so a screen can say where its clock in was pressed (punch list #504). */
+  sessionId: string
   name: string
   /** The open session's clock-in. */
   sinceIso: string
@@ -43,7 +45,7 @@ export function whosInRows(sessions: ReadonlyArray<HoursPhoneSession>, nowMs: nu
     if (!prev || s.clocked_in_at < prev.clocked_in_at) byUser.set(s.user_id, s)
   }
   return [...byUser.values()]
-    .map((s) => ({ userId: s.user_id, name: s.name, sinceIso: s.clocked_in_at, label: s.label, elapsed: hoursPhoneClock(hoursBetween(s.clocked_in_at, nowMs)) }))
+    .map((s) => ({ userId: s.user_id, sessionId: s.id, name: s.name, sinceIso: s.clocked_in_at, label: s.label, elapsed: hoursPhoneClock(hoursBetween(s.clocked_in_at, nowMs)) }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
 }
 

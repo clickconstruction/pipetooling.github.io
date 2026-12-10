@@ -26,6 +26,17 @@ describe('whosInRows', () => {
     )
     expect(rows.map((r) => `${r.name}|${r.elapsed}|${r.label ?? '—'}`)).toEqual(['Kyle|3:16|—', 'Malachi|5:12|J1039 · Echols'])
   })
+
+  it('carries the id of the open session it lists, the older one of two, so a screen can say where it was pressed (punch list #504)', () => {
+    const rows = whosInRows(
+      [
+        s({ id: 'later', user_id: 'k', name: 'Kyle', clocked_in_at: '2026-09-27T14:00:00Z' }),
+        s({ id: 'earlier', user_id: 'k', name: 'Kyle', clocked_in_at: '2026-09-27T12:58:00Z' }),
+      ],
+      NOW,
+    )
+    expect(rows.map((r) => r.sessionId)).toEqual(['earlier'])
+  })
 })
 
 describe('leftTodayRows', () => {
