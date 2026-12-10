@@ -2,13 +2,13 @@
 name: "The site's ledger says what is running low"
 number: 503
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel, built 2026-12-09 (v2.9637) · no screen reads it yet
 summary: >
   The site promises automated inventory management. The app keeps a ledger of what is in every cage and box on
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: PR 1, the days-left kernel.
+next: PR 2, the Running low section, its tile and the Settings number.
 size: M as a train of three (S · M · S)
 blocker: Nothing. Nothing on prod is owed unless the office's own mark on a part is built, which is one column.
 ---
@@ -130,11 +130,29 @@ The map was read against the app and against the other fourteen cards, and asked
 
 ## The plan
 
-1. **The kernel** (S). Pace, days left, the order count, and the too-little-use case, with unit tests. Owes nothing on prod.
+1. **The kernel** (S). Pace, days left, the order count, and the too-little-use case, with unit tests. Owes nothing on prod. **Built 2026-12-09, v2.9637** (`src/lib/materials/runningLow.ts`).
 2. **Running low** (M). The section, the tile, and the Settings number.
 3. **The ask** (S). **Ask for N more** over Ask for more, and **Tell the office** for a seat that cannot file. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+## Left to do
+
+Written 2026-12-09 with PR 1. The five calls are answered. These are the builder's details under them. Each is a named constant in the kernel, so another answer is one line. They went to the managing session as picks, and the person may change any of them.
+
+- **Use is the Used press alone.** Taken, Can't find, Damaged and Returned are not the pace.
+- **The pace is the fortnight's use over fourteen days,** on every part, a new one included.
+- **Too little use** is fewer than two Used rows in the fortnight.
+- **Days left round down.** Low is under seven. None on hand reads *none left* and sorts first.
+- **The ask is two weeks at the pace,** rounded up, and not less what is on hand.
+- **One part is one row across its boxes,** Unsorted included, with the names a person joined.
+
+What the three PRs do not place:
+
+- **The office's own mark** (call 2). A count, and a part at or under it is low whatever the pace. The kernel takes it. Its one column and its field are a fourth PR, the only one that owes prod.
+- **The Job Mode card's row** (decision 8). Its own small PR after PR 2. The line's files are card #494's, so the change is settled with that lane first.
+- **A part used down to none** has no row on By part. PR 2 draws it from its use, as *none left*.
+- **The Settings number** is a key in `app_settings`, so PR 2 owes no migration.
 
 ## How to verify
 
