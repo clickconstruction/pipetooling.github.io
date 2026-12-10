@@ -27,8 +27,10 @@ import {
   portalSchedule,
   portalTodos,
   withDraws,
+  withOfficeChangeOrders,
   withScheduleRows,
   type BoardRows,
+  type ChangeOrderOfficeRow,
   type CompanyRow,
   type CustomerStage,
   type DrawTables,
@@ -42,6 +44,8 @@ import {
   type SowLineRow,
   type SowRow,
 } from './gcKernels/index.ts'
+// Read by path, not through the index: a name on the index rides every portal's deploy (punch list #359).
+import { lookAheadHold, withChangeOrderHolds, type ChangeOrderHoldTables, type LookAheadHold } from './gcKernels/lib/gc/changeOrderHolds.ts'
 
 /** One job's rows: the project as `gcProjectFromRows` takes it, and the schedule tables the chart reads. */
 export interface TradeScheduleJob {
@@ -62,6 +66,9 @@ export interface TradeScheduleRows {
   sowLines: SowLineRow[]
   /** Their draws, the draws' lines and the line reports: each line's percent, as `withDraws` lays it. */
   draws: Pick<DrawTables, 'draws' | 'drawLines' | 'reports'>
+  /** The draft and sent change orders' non-money half, and what they hold (punch list #507, PR 3a). Unset: a read from before the holds. */
+  changeOrders?: unknown[]
+  changeOrderHolds?: { holds: unknown[]; lifts: unknown[] }
 }
 
 /**
@@ -157,7 +164,13 @@ function jobStates(rows: TradeScheduleRows, companyId: string, today: string): {
     backCharges: [],
     tradeSends: [],
   }
-  const state = withoutOthersSendBacks(withDraws(boardStateFromRows(board), draws), companyId)
+  // What an unsigned change order holds (punch list #507, PR 3a): the non-money half of the draft and sent ones and
+  // their ticked lines, so a held line of this company's says so. A read from before the holds carries neither.
+  const changes = withChangeOrderHolds(
+    withOfficeChangeOrders(boardStateFromRows(board), (rows.changeOrders ?? []) as unknown as ChangeOrderOfficeRow[]),
+    (rows.changeOrderHolds ?? { holds: [], lifts: [] }) as unknown as ChangeOrderHoldTables,
+  )
+  const state = withoutOthersSendBacks(withDraws(changes, draws), companyId)
   return jobs.flatMap((job) => {
     const read = withScheduleRows({ state, projectId: job.project.project.id, rows: scheduleRowsOf(job.schedule), templates: [], names: new Map() })
     return read ? [{ projectId: job.project.project.id, state: read.state, project: read.project }] : []
@@ -277,6 +290,11 @@ export interface WorkLookItem {
   mark: { done: boolean; reason: string | null; verifiedOn: string | null; verifiedDone: boolean | null; verifiedReason: string | null } | null
   state: 'done' | 'not' | 'waiting' | 'unmarked'
   canMark: boolean
+  /**
+   * An unsigned change order holds this work (punch list #507, PR 3a): whose move it is and the added work, never a
+   * dollar figure, a number or a name. Null: nothing holds it. Unset: an answer from before the holds.
+   */
+  hold?: LookAheadHold | null
 }
 
 export interface WorkLookWeek {
@@ -347,6 +365,7 @@ export function portalScheduleWorkFromRows(rows: TradeScheduleRows, companyId: s
           : null,
         state: i.state,
         canMark: i.canMark,
+        hold: lookAheadHold(state, project, i.row.activity.lineId),
       })),
     }))
     const crew = portalCrewAsks(state, companyId, project).map((w) => ({

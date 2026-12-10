@@ -28,6 +28,8 @@ export interface ScheduleReadFor {
 export type ScheduleReadRows = TradeScheduleRows & {
   customer?: { id: string; name: string } | null
   changeOrders?: R[]
+  /** What the unsigned change orders hold, and those the office let start (punch list #507, PR 3a). The trade's read. */
+  changeOrderHolds?: { holds: R[]; lifts: R[] }
 }
 
 /** A change order's non-money half: the office view's columns, read from the table, so a price is never read. */
@@ -121,6 +123,17 @@ export async function readScheduleRows(admin: SupabaseClient, jobIds: string[], 
         admin.from('customers').select('id, name').eq('id', customerId).maybeSingle().then((r: { data: unknown }) => (r.data ?? null) as { id: string; name: string } | null),
       ])
     : [[], [], null]
+  // A trade's look-ahead says which of its work waits on an unsigned change order (punch list #507, PR 3a): the
+  // draft and sent ones' non-money half, the lines they hold and the ones the office let start. Never a price.
+  const tradeChangeOrders = companyId
+    ? await readAll(jobIds, (c, from, to) => admin.from('gc_change_orders').select(CHANGE_ORDER_COLUMNS).in('project_id', c).in('status', ['draft', 'sent']).order('id').range(from, to))
+    : []
+  const [heldLines, heldLifts] = tradeChangeOrders.length
+    ? await Promise.all([
+        readAll(ids(tradeChangeOrders), (c, from, to) => admin.from('gc_change_order_holds').select('change_order_id, scope_item_id').in('change_order_id', c).order('change_order_id').order('scope_item_id').range(from, to)),
+        readAll(ids(tradeChangeOrders), (c, from, to) => admin.from('gc_change_order_hold_lifts').select('change_order_id, lifted_on, lifted_by_name, reason').in('change_order_id', c).order('change_order_id').range(from, to)),
+      ])
+    : [[], []]
   const waitHolds = waits.length ? await readAll(ids(waits), (c, from, to) => admin.from('gc_schedule_wait_holds').select('wait_id, activity_id').in('wait_id', c).order('wait_id').order('activity_id').range(from, to)) : []
 
   const of = (rows: R[], projectId: string, f = 'project_id') => rows.filter((r) => r[f] === projectId)
@@ -171,6 +184,7 @@ export async function readScheduleRows(admin: SupabaseClient, jobIds: string[], 
     sowLines,
     draws: { draws, drawLines, reports },
     ...(customerId ? { customer, changeOrders: changeOrders as R[] } : {}),
+    ...(companyId ? { changeOrders: tradeChangeOrders as R[], changeOrderHolds: { holds: heldLines as R[], lifts: heldLifts as R[] } } : {}),
   } as unknown as ScheduleReadRows
 }
 

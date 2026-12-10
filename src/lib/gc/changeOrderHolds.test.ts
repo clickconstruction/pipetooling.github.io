@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   CHANGE_ORDER_HOLD_LATE_DAYS,
+  changeOrderHoldCrewWords,
+  lookAheadHoldWords,
   LET_IT_START_WORDS,
   NO_CHANGE_ORDER_HOLDS,
   REMIND_CUSTOMER_PRESS,
@@ -338,3 +340,38 @@ describe('the two presses on the row (PR 2)', () => {
   })
 })
 
+describe('the hold as the people at the work read it (PR 3a)', () => {
+  it('names the added work and the plain order, by whose move it is', () => {
+    expect(changeOrderHoldCrewWords(order(1, 'sent'))).toBe("Waits on the customer's signature: Two added hose bibs. Do not start the added work.")
+    expect(changeOrderHoldCrewWords(order(1, 'draft'))).toBe('Waits on a change order we have not sent yet: Two added hose bibs. Do not start the added work.')
+    expect(changeOrderHoldCrewWords(order(1, 'sent', { description: 'Move the cleanout.  ' }))).toBe("Waits on the customer's signature: Move the cleanout. Do not start the added work.")
+    expect(changeOrderHoldCrewWords(order(1, 'sent', { description: ' ' }))).toBe("Waits on the customer's signature. Do not start the added work.")
+    expect(changeOrderHoldCrewWords(order(1, 'sent'), 'es')).toBe('Espera la firma del cliente: Two added hose bibs. No empiece el trabajo agregado.')
+    expect(changeOrderHoldCrewWords(order(1, 'draft'), 'es')).toBe('Espera una orden de cambio que aún no se envía: Two added hose bibs. No empiece el trabajo agregado.')
+  })
+
+  it('carries no dollar figure, no number of the change order and no name, whatever the change order holds beside', () => {
+    // The price, the cost, the number and the schedule words are on the record. None of them may reach a trade's page.
+    const co = order(47, 'sent', { cost: 1875.5, price: 2250.75, schedule: '+3 working days' })
+    for (const lang of ['en', 'es'] as const) {
+      const words = changeOrderHoldCrewWords(co, lang)
+      expect(words).not.toMatch(/\$|\d/)
+      expect(words).not.toMatch(/1875|2250|47|working days/)
+    }
+    const s = stateWith([co], { holds: holds('co-47', 'fplumb-4'), lifts: [] })
+    const words = lookAheadHoldWords(s, job(s), 'fplumb-4')!
+    expect(words).toBe("Waits on the customer's signature: Two added hose bibs. Do not start the added work.")
+    // No trade partner and no customer on the board is named.
+    const names = [...s.partners.map((c) => c.company), ...s.customers.map((c) => c.name)]
+    expect(names.length).toBeGreaterThan(1)
+    for (const name of names) expect(words).not.toContain(name)
+  })
+
+  it('says nothing for a line no unsigned change order holds now', () => {
+    const s = stateWith([order(1, 'sent'), order(2, 'signed'), order(3, 'sent')], { holds: [...holds('co-1', 'fplumb-4'), ...holds('co-2', 'fhvac-4'), ...holds('co-3', 'fplumb-3')], lifts: [lift('co-3')] })
+    expect(lookAheadHoldWords(s, job(s), 'fplumb-4')).not.toBeNull()
+    expect(lookAheadHoldWords(s, job(s), 'fhvac-4')).toBeNull()
+    expect(lookAheadHoldWords(s, job(s), 'fplumb-3')).toBeNull()
+    expect(lookAheadHoldWords(s, job(s), 'fplumb-1')).toBeNull()
+  })
+})

@@ -20,6 +20,7 @@
 import { countedLabel } from '../batchWords'
 import { val } from '../valuesInPlace'
 import { daysWords } from './ownerBilling'
+import { changeOrderHoldCrewWords, type HoldWordsLang, type LookAheadHold } from './holdCrewWords'
 import type { GanttHold } from './schedule/gantt'
 import { daysBetween } from './schedule/network'
 import { activityName, scheduleRows } from './schedule/schedule'
@@ -244,6 +245,33 @@ export function changeOrderHoldRows(state: GcState, project: GcProject): ChangeO
 /** What the job's unsigned change orders hold, by line, as the chart draws a hold. */
 export function changeOrderHolds(state: GcState, project: GcProject): Map<string, GanttHold> {
   return new Map(changeOrderHoldRows(state, project).map((r) => [r.lineId, r.hold]))
+}
+
+// ---------- What the people at the work read (PR 3a) ----------
+
+// The words and the shape live in `holdCrewWords.ts`, a file with no import, so the Job Mode card reads them without
+// this kernel (PR 3b). They are exported from here too.
+export { changeOrderHoldCrewWords, type HoldWordsLang, type LookAheadHold } from './holdCrewWords'
+
+/** That, for one line of a job, or null when no unsigned change order holds it now. The page words it in its language. */
+export function lookAheadHold(state: GcState, project: GcProject, lineId: string): LookAheadHold | null {
+  const held = changeOrderHoldRows(state, project).find((r) => r.lineId === lineId)
+  if (!held) return null
+  return { status: held.changeOrder.status === 'sent' ? 'sent' : 'draft', description: held.changeOrder.description }
+}
+
+/** Those words for one line of a job, or null when no unsigned change order holds it now. */
+export function lookAheadHoldWords(state: GcState, project: GcProject, lineId: string, lang: HoldWordsLang = 'en'): string | null {
+  const held = changeOrderHoldRows(state, project).find((r) => r.lineId === lineId)
+  return held ? changeOrderHoldCrewWords(held.changeOrder, lang) : null
+}
+
+/**
+ * What the customer reads on the change order they are asked to sign, on their own page: that work waits on them,
+ * and its planned day when there is one. `day` is the day already in the page's words.
+ */
+export function changeOrderWaitsOnYouWords(day: string | null): string {
+  return day ? `Work waits on your signature. It is planned to start ${day}.` : 'Work waits on your signature.'
 }
 
 // ---------- The lines, by name ----------

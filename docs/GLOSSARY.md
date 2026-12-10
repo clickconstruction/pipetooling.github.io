@@ -810,6 +810,7 @@ A **time extension** is a change order with no price that asks for the days the 
 Since v2.9660 one that is a draft or sent **holds the scope lines ticked on it** (`gc_change_order_holds`, **Work it holds**) until the customer signs or declines or the office lets it start, its bars hatched on the schedule in words that say whose move it is and never a price (`src/lib/gc/changeOrderHolds.ts`).
 Since v2.9672 its row counts the days until the hold stops the crew (`changeOrderHoldCount`, late at three days or fewer), and offers **Remind the customer** on a sent one and **Let it start** with a kept reason.
 Since v2.9674 the Dashboard's **Needs you** says *An unsigned change order is about to stop a crew* to the GC money team at three days or fewer (`gc-holds-stop-crew`, `holdsStoppingCrew`), on stored facts alone.
+Since v2.9675 a trade's look-ahead says a held line *Waits on the customer's signature* with the added work and *Do not start the added work* (`changeOrderHoldCrewWords`, `holdCrewWords.ts`), and the customer's change order to sign says *Work waits on your signature* with its planned day.
 Since Messages cut 4b anyone in the office can **start a change order from a customer's message**: it is drafted on the job the message is tied to, signed by the customer who wrote, at no cost and no price, and the message carries *became CO 2*;
 the money team prices it (**Price it**) and sends it.
 On a Pipeline job's line the press is **Line on the estimate** instead (v2.5430).
