@@ -2,7 +2,7 @@
 title: change our contract with the customer on a GC job
 category: Bids & Estimating
 roles: dev, master_technician, controller
-keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job, work it holds, holds, held, hold, schedule bar, stripes, not signed, remind the customer, reminder, let it start, days until it stops the crew, late
+keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job, work it holds, holds, held, hold, schedule bar, stripes, not signed, look-ahead, trade partner, job mode card, crew, do not start, waits on your signature, remind the customer, reminder, let it start, days until it stops the crew, late
 where: /gc
 order: 98
 ---
@@ -47,6 +47,12 @@ Change the ticks on a draft or a sent change order:
 The hold lifts by itself when the customer signs. Nobody presses anything. A declined change order lifts its hold too. The row then reads like *Held Plumbing · Trim until it was signed.*
 
 The call list on the schedule names the customer for a sent one. A draft is ours to send, so the call list asks nobody. Read [see who to call about the schedule](/help/see-who-to-call-about-the-schedule).
+
+The people at the work read the hold too. A trade partner reads it on the look-ahead of its page. Our own crew reads it on the Job Mode card.
+
+Both read words like *Waits on the customer's signature: Two added hose bibs. Do not start the added work.* The words name the added work only. The words show no price.
+
+The customer reads it on their own page, beside the change order to sign. The page says *Work waits on your signature.* The page adds the planned day when the work has one.
 
 The row counts the days left. The count reads like *3 days until it stops the crew.* The count runs to the day the first held line starts. The count turns red at three days or fewer.
 
