@@ -15,12 +15,14 @@
  *   * **A load expected after its work starts, and not yet due, stays on its day.** Its words say how many days
  *     behind it comes. The Schedule window already draws that slip, and nobody can call a truck in before its day.
  *
- * Pure: the loads and today are handed in, and nothing here reads or writes. No screen reads it yet. A load is
- * source-blind: `loadFromWaitRow` makes one from a delivery wait on a GC project's schedule, and PR 2 adds the
- * ordered lines of a job's procurement log beside it.
+ * Pure: the loads and today are handed in, and nothing here reads or writes. Materials → Deliveries draws it since
+ * PR 2 (`MaterialsDeliveriesTab.tsx`). A load is source-blind: `loadFromWaitRow` makes one from a delivery wait on a
+ * GC project's schedule, and `deliveryLoads.ts` makes the rest from the rows the app keeps, the ordered lines of a
+ * job's procurement log among them.
  */
 import { calendarYmdInAppTzFromIso, formatDenverTimeOnly, ymdAddDays, ymdDaysBetween } from '../../utils/dateUtils'
 import type { WaitRow } from '../gc/schedule/waits'
+import type { ScheduleWait } from '../gc/schedule/types'
 import { shortDate, weekdayDate } from '../gc/words'
 import { telHrefFor } from '../phoneContact'
 import { val } from '../valuesInPlace'
@@ -64,7 +66,15 @@ export interface DeliveryLoad {
   title: string
   /** The job it is for, as the list names it. Empty: no job is known. */
   job: string
+  /**
+   * The job on the ledger (`jobs_ledger`), for both sources since PR 2: an order's job is the one made from its bid,
+   * and a wait's is its GC project's billing job. Null: none is known. The Job Mode card (PR 3) asks by this id.
+   */
   jobId: string | null
+  /** The GC project a wait is on. Null for an order. */
+  projectId: string | null
+  /** An order's lines on the procurement log, every one, for the write. Empty for a wait. */
+  lineIds: string[]
   /** Who brings it: the supply house, or the name the wait was given. */
   from: string
   /** The day it was ordered, or its purchase order was sent. Null: not yet. */
@@ -304,10 +314,11 @@ function joinedWho(name: string, from: string): string {
 
 /**
  * A delivery wait on a GC project's schedule as a load. The wait's On site step keeps a day and nothing more, so the
- * arrival has no hour until PR 3. A wait names who brings it in typed words, so it carries no rep until PR 2 looks
- * the name up among the supply houses. Null for a wait that is not a delivery.
+ * arrival has no hour until PR 3. A wait names who brings it in typed words, so it carries no rep here:
+ * `withReps` in `deliveryLoads.ts` looks the name up among the supply houses. Null for a wait that is not a delivery.
+ * It reads the wait and what it holds and nothing else of a `WaitRow`, so the tab's light read can hand it both.
  */
-export function loadFromWaitRow(row: WaitRow, project: { id: string; name: string }): DeliveryLoad | null {
+export function loadFromWaitRow(row: { wait: ScheduleWait; holds: ReadonlyArray<Pick<WaitRow['holds'][number], 'name' | 'start'>> }, project: { id: string; name: string; billingJobId?: string | null }): DeliveryLoad | null {
   const w = row.wait
   if (w.kind !== 'delivery') return null
   return {
@@ -315,7 +326,9 @@ export function loadFromWaitRow(row: WaitRow, project: { id: string; name: strin
     source: 'wait',
     title: w.title,
     job: project.name,
-    jobId: project.id,
+    jobId: project.billingJobId ?? null,
+    projectId: project.id,
+    lineIds: [],
     from: w.who,
     orderedOn: w.askedOn,
     expectedOn: w.expectedOn,
@@ -324,4 +337,17 @@ export function loadFromWaitRow(row: WaitRow, project: { id: string; name: strin
     holds: row.holds.map((h) => ({ name: h.name, start: h.start })),
     rep: null,
   }
+}
+
+/** What Set the day changes: a wait's expected day on its project's schedule, or the expected day of an order's lines. */
+export type LoadDayWrite = { kind: 'wait'; projectId: string; waitId: string; on: string } | { kind: 'order'; lineIds: string[]; on: string }
+
+/** The write behind Set the day for a load. Null: the load names nothing to write to. */
+export function loadDayWrite(load: Pick<DeliveryLoad, 'id' | 'source' | 'projectId' | 'lineIds'>, on: string): LoadDayWrite | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(on)) return null
+  if (load.source === 'wait') {
+    const waitId = load.id.startsWith('wait:') ? load.id.slice('wait:'.length) : ''
+    return waitId && load.projectId ? { kind: 'wait', projectId: load.projectId, waitId, on } : null
+  }
+  return load.lineIds.length > 0 ? { kind: 'order', lineIds: [...load.lineIds], on } : null
 }
