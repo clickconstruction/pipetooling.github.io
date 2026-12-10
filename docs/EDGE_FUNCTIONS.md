@@ -3,7 +3,7 @@
 ---
 file: EDGE_FUNCTIONS.md
 type: API Reference
-purpose: Complete API documentation for all 206 Supabase Edge Functions
+purpose: Complete API documentation for all 210 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
 last_updated: 2026-12-10
 estimated_read_time: 20-25 minutes
@@ -11,12 +11,12 @@ difficulty: Intermediate
 
 runtime: "Deno (TypeScript)"
 authentication: "In-function JWT / signature / cron-secret validation for most functions (see Overview for the two gateway-verified exceptions)"
-total_functions: 206
+total_functions: 210
 
 key_sections:
   - name: "Functions"
     anchor: "#functions"
-    description: "Per-function reference (all 192), user admin through Stripe/Mercury"
+    description: "Per-function reference (all 210), user admin through Stripe/Mercury"
   - name: "create-user"
     anchor: "#create-user"
     description: "Create users with roles (dev-only; Hiring's Try out door for a trial helper)"
@@ -2011,10 +2011,10 @@ The office says each refusal in its own words with `gcTradeEmailRefusal(key)`. S
 
 ### gc-customer-email
 
-**Purpose**: GC mode's sender for our emails to a GC project's customer and its architect (v2.4998, Owner Billing O4b of `to-dos/gc-mode/OWNER_BILLING_REAL_BUILD.md` on branch `spike/gc-mode`). Each press that sends one but **Send the reminder** has its own tick, off to start:
+**Purpose**: GC mode's sender for our emails to a GC project's customer and its architect (v2.4998, Owner Billing O4b of `to-dos/gc-mode/OWNER_BILLING_REAL_BUILD.md` on branch `spike/gc-mode`). Each press that sends one but **Send the reminder** and a change order's **Remind the customer** has its own tick, off to start:
 - Bill the customer's **Send pay application**, with **Email it to the customer and the architect now**, emails the pay application to the customer and asks the architect to certify it, both with the G702 and G703 as a PDF (O4b-1). Closeout's **Send the final pay application** (O7a, v2.5019) emails our final the same way, its form drawn from the final's own record, with its tick off to start.
 - **Record the certificate**, with **Email the customer the bill now**, emails the customer the bill the architect certified (O4b-2, v2.4999). It has no Pay: the bill is not on Stripe, so the email asks for their day, with their portal link when they have one.
-- Change orders' **Send for signature**, with **Email it to the customer now**, emails the change order for them to sign by reply (O4b-2). There is no change order form yet: the words carry the change, the price and the days.
+- Change orders' **Send for signature**, with **Email it to the customer now**, emails the change order for them to sign by reply (O4b-2). There is no change order form yet: the words carry the change, the price and the days. Since v2.9672 **Remind the customer** on a sent one's row sends the kind `change_order` again in the reminder's words (`changeOrderReminderMail`) after a confirm window, with no tick: the function asks only that the change order is sent, and the sent copy is the reminder's only record.
 - Bill the customer's **Remind them to pay** → **Send the reminder** files the reminder through `gc_remind_customer_to_pay` (O5b, v2.5000), then emails it in the words it was filed with, with their portal link when they have one. The reminder is the email, so it has no tick.
 - Bill the customer's **Bill the interest**, with **Email the customer the bill now**, files the interest bill through `gc_send_owner_interest_bill` (O6b-2, v2.5003), then emails it to the customer, with their portal link when they have one. Since v2.6158 (punch list #217, outside-5) the email carries the sum as its rows, one per late bill (`interestRows` in `src/lib/gc/ownerBillingInterest.ts`): the bill, the day it fell due, the day it was paid or *open*, the days late, what was open and the arithmetic (*$675 × 32⁄30.4 = $710*), the total under a rule; the reminder's interest line carries the same one-row table for its bill.
 - The weekly report's **Send to {first}**, from Click Construction (Building's U7b, v2.5139; its window is U7c), keeps the report as a `gc_weekly_reports` row, then emails that row's own words to the customer's contact, the architect copied when the row says so. The report carries its own greeting and sign-off, so the function adds none.

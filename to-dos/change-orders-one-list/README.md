@@ -10,7 +10,7 @@ summary: >
   Development page shows none. The plan keeps the record and adds one kernel and one card, drawn on
   the Bids tab, the estimate page, the job window and the Development page. A train of nine small
   PRs, six of which owe nothing on prod.
-next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page (v2.9579) and on the job window's Bill tab (v2.9584, card #511). The job's read goes by the typed column since v2.9588, so card #511 (`to-dos/change-orders-bill-it-on-a-job.md`) holds only the Development page's read. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed. The three notes under *What the live walk asked* are built (v2.9624, and the other two questions after **Create Job** in v2.9627), with one choice left there for the person: whether a job's plain *J* elsewhere in the app takes the trade's letters, and how far.
+next: The train of nine is on `main`, and *Billed* and **Bill it** are on the Development page (v2.9579) and on the job window's Bill tab (v2.9584, card #511). The job's read goes by the typed column since v2.9588, so card #511, retired on 2026-12-10 with its file deleted, held only the Development page's read. The live walk of PRs 3, 8 and 9 on a ZZ Test bid is owed. The three notes under *What the live walk asked* are built (v2.9624, and the other two questions after **Create Job** in v2.9627), with one choice left there for the person: whether a job's plain *J* elsewhere in the app takes the trade's letters, and how far.
 size: L as a train of nine (S · S · S · M · M · S · S · M · S)
 blocker: Nothing. The eight calls and the two Google Doc picks are answered.
 ---
