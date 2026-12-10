@@ -97,7 +97,7 @@ The row numbers are the study's, which read the site as it stood on 2026-12-08.
 
 Drawn to these picks. The owner took them all on 2026-12-08, in the words *I like all of your picks, save them*.
 
-1. **A range, set against the contract's day in the same sentence.** *As drawn it finishes Mar 14. More likely Mar 18 to Mar 27, past the contract's Mar 17.* The contract's day is the day that costs money.
+1. **A range, set against the contract's day in the same sentence.** *As drawn, the plan finishes Mar 14. More likely Mar 18 to Mar 27, past the contract's Mar 17.* The contract's day is the day that costs money.
 2. **It leads with what would bring it back,** and the call that does it: the trade on the critical path with the weakest record, and **Call**. A forecast with nothing to press is a worry, not a tool.
 3. **What it read, as three facts,** each with the days it adds: a trade's weeks done as planned, a delivery expected after it is needed, days lost to weather so far.
 4. **Too early is a state.** *Too early for a likely finish. It needs 4 verified weeks, and this job has 1.*
