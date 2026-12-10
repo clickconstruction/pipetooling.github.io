@@ -2,7 +2,7 @@
 title: change our contract with the customer on a GC job
 category: Bids & Estimating
 roles: dev, master_technician, controller
-keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job, work it holds, holds, held, hold, schedule bar, stripes, not signed
+keywords: gc mode, change order, customer, price it, from a message, contract, signed, declined, credit, days, price, fee, percent done, email, tells the crew, told on the job, work it holds, holds, held, hold, schedule bar, stripes, not signed, remind the customer, reminder, let it start, days until it stops the crew, late
 where: /gc
 order: 98
 ---
@@ -47,6 +47,20 @@ Change the ticks on a draft or a sent change order:
 The hold lifts by itself when the customer signs. Nobody presses anything. A declined change order lifts its hold too. The row then reads like *Held Plumbing · Trim until it was signed.*
 
 The call list on the schedule names the customer for a sent one. A draft is ours to send, so the call list asks nobody. Read [see who to call about the schedule](/help/see-who-to-call-about-the-schedule).
+
+The row counts the days left. The count reads like *3 days until it stops the crew.* The count runs to the day the first held line starts. The count turns red at three days or fewer.
+
+Has a held line started already? The row then reads like *It has stopped the crew for 2 days.*
+
+A change order shows no count when none of its held lines is on the schedule.
+
+Is the customer slow to sign? Press {{button:outline|Remind the customer}} on a sent change order. A window shows the email's words before the email goes. The blue button names the customer. Press the blue button to send.
+
+The reminder says the change still waits on their signature. The email names the day the held work is planned for. The row then reads like *Reminded on Dec 10.*
+
+Did the customer say yes by phone? Press {{button:outline|Let it start}}. A window asks why the work may start before the signature. Type the reason and press {{button:blue|Let it start}}.
+
+The stripes come off the bars. The reason and your name are kept with the change order. This press cannot be taken back. Only the money team sees these two presses.
 
 Did the held work fail to load? The window says so above the rows. The rows then show no held work, and you can still send and record answers. The schedule says the same above its chart, and draws no change order's hold.
 

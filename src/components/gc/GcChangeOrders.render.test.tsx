@@ -300,6 +300,42 @@ describe('GcChangeOrdersWindow', () => {
     cleanup()
   })
 
+  it('counts the days until a hold stops the crew, and offers Remind the customer and Let it start (punch list #507, PR 2)', () => {
+    // The draft holds Trim, which starts Mon Nov 30. The sent one holds Top out, under way since Mon Sep 28.
+    const { state, project } = heldProject({ draft: ['fplumb-4'], sent: ['fhvac-4', 'fplumb-3'] })
+    const writes = { ...WRITES(), onLetStart: vi.fn(), onRemind: vi.fn() }
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={writes} emailed={{ 'co-2': [{ to: 'Cibolo Creek Partners', on: '2026-09-28' }, { to: 'Cibolo Creek Partners', on: '2026-10-01' }] }} onClose={vi.fn()} />)
+    const count = (id: string) => document.querySelector<HTMLElement>(`[data-change-order-hold-count="${id}"]`)
+    expect(count('co-1')?.textContent).toBe('59 days until it stops the crew.')
+    expect(count('co-1')?.getAttribute('data-late')).toBe('false')
+    expect(count('co-2')?.textContent).toBe('It has stopped the crew for 4 days.')
+    expect(count('co-2')?.getAttribute('data-late')).toBe('true')
+    // A sent one alone can be reminded: a draft is our move.
+    const remind = screen.getAllByRole('button', { name: 'Remind the customer' })
+    expect(remind).toHaveLength(1)
+    fireEvent.click(remind[0]!)
+    expect(writes.onRemind).toHaveBeenCalledWith('co-2')
+    // The second email about it was a reminder, and the row says its day.
+    expect(document.querySelector('[data-change-order-reminded="co-2"]')?.textContent).toBe('Reminded on Oct 1.')
+    // Both hold work, so both can be let start. The page asks why.
+    const start = screen.getAllByRole('button', { name: 'Let it start' })
+    expect(start).toHaveLength(2)
+    fireEvent.click(start[0]!)
+    expect(writes.onLetStart).toHaveBeenCalledWith('co-1')
+    cleanup()
+  })
+
+  it('offers neither press without the page’s writes, and no count for one that holds no work (punch list #507, PR 2)', () => {
+    const { state, project } = heldProject({ draft: [], sent: ['fplumb-4'] })
+    render(<GcChangeOrdersWindow state={state} project={project} today="2026-10-02" writes={WRITES()} onClose={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Remind the customer' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Let it start' })).toBeNull()
+    expect(document.querySelector('[data-change-order-hold-count="co-1"]')).toBeNull()
+    expect(document.querySelector('[data-change-order-hold-count="co-2"]')?.textContent).toBe('59 days until it stops the crew.')
+    expect(document.querySelector('[data-change-order-reminded]')).toBeNull()
+    cleanup()
+  })
+
   it('names the lines by the scope alone until the page hands it the job’s schedule (punch list #507)', () => {
     const { state, project } = heldProject({ sent: ['fhvac-4', 'fplumb-3'] })
     const { schedule, ...bare } = project

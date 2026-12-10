@@ -10,7 +10,19 @@ import {
   daysWords,
   projectChangeOrders,
 } from '../../lib/gc/ownerBilling'
-import { changeOrderHoldChoices, changeOrderHoldLine, keepHoldsLabel, type HoldLine, type HoldLineValue } from '../../lib/gc/changeOrderHolds'
+import {
+  LET_IT_START_WORDS,
+  REMIND_CUSTOMER_PRESS,
+  canLetChangeOrderStart,
+  canRemindOfChangeOrder,
+  changeOrderHoldChoices,
+  changeOrderHoldCount,
+  changeOrderHoldLine,
+  keepHoldsLabel,
+  type HoldCountValue,
+  type HoldLine,
+  type HoldLineValue,
+} from '../../lib/gc/changeOrderHolds'
 import type { ChangeOrderDraft, ChangeRequestDraft } from '../../lib/gc/changeOrderRows'
 import type { CompanyChangeReceipt } from '../../lib/gc/changesToTell'
 import { partnerById } from '../../lib/gc/lookups'
@@ -20,7 +32,7 @@ import { isTimeExtension, timeExtensionLines } from '../../lib/gc/timeExtension'
 import { changeAskEmailKey } from '../../lib/gc/tradeEmail'
 import type { ChangeOrder, ChangeOrderReason, GcProject, GcState, TradeChangeRequest } from '../../lib/gc/types'
 import { money, shortDate, weekdayDate } from '../../lib/gc/words'
-import { emailedTo } from '../../lib/gc/customerEmail'
+import { emailedTo, remindedWords } from '../../lib/gc/customerEmail'
 import { EmptyState } from '../EmptyState'
 import { GcCompaniesTold } from './GcCompaniesTold'
 import { emptyWords, emptyWordsWithPress } from '../../lib/emptyWords'
@@ -60,6 +72,16 @@ export interface ChangeOrderWrites {
    * held, and none clears them. The money team's. Unset: the row says what it holds with no press.
    */
   onSetHolds?: (changeOrderId: string, lineIds: string[]) => void
+  /**
+   * **Let it start** (punch list #507, PR 2): the work a draft or a sent change order holds may start before the
+   * customer signs. The page asks why and keeps the reason. The money team's. Unset: no press.
+   */
+  onLetStart?: (changeOrderId: string) => void
+  /**
+   * **Remind the customer** of a sent change order (punch list #507, PR 2). The page shows who it goes to and asks
+   * before it sends. Unset: no press.
+   */
+  onRemind?: (changeOrderId: string) => void
 }
 
 /** A change order started from a customer's message: its line back, and the thread and line it opens. */
@@ -397,6 +419,8 @@ function ChangeOrderRow({
   // Off to start, as Bill the customer's: Send emails no one until it is ticked (O4b-2).
   const [emailIt, setEmailIt] = useState(false)
   const emailedLine = emailedTo(emailed)
+  // Every email after the first is a reminder (punch list #507, PR 2).
+  const remindedLine = co.status === 'sent' ? remindedWords(emailed) : null
   const credit = co.price < 0
   // A time extension (G-141): days only, already on the chart. No price, no work, so no % done.
   const timeOnly = isTimeExtension(co)
@@ -455,6 +479,7 @@ function ChangeOrderRow({
         </div>
       )}
       {holdsRead && <ChangeOrderHoldsLine state={state} project={holdProject} co={co} busy={busy} {...(writes.onSetHolds ? { onSetHolds: writes.onSetHolds } : {})} />}
+      {holdsRead && <ChangeOrderHoldCountLine state={state} project={holdProject} co={co} />}
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         {co.status === 'draft' && (
           <>
@@ -488,6 +513,16 @@ function ChangeOrderRow({
               They declined
             </Btn>
           </>
+        )}
+        {canRemindOfChangeOrder(co) && writes.onRemind && (
+          <Btn kind="quiet" disabled={busy} onClick={() => writes.onRemind?.(co.id)}>
+            {REMIND_CUSTOMER_PRESS}
+          </Btn>
+        )}
+        {holdsRead && canLetChangeOrderStart(co) && writes.onLetStart && (
+          <Btn kind="quiet" disabled={busy} onClick={() => writes.onLetStart?.(co.id)}>
+            {LET_IT_START_WORDS.press}
+          </Btn>
         )}
         {co.status === 'declined' && <Chip tone="red">{`declined ${shortDate(co.answeredOn)}${co.answeredInPortal ? ' in their portal' : ''}`}</Chip>}
         {co.status === 'declined' && co.declinedNote && <span>{`Their reason: ${co.declinedNote}`}</span>}
@@ -541,6 +576,11 @@ function ChangeOrderRow({
         </div>
       )}
       {emailedLine && <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{emailedLine}</div>}
+      {remindedLine && (
+        <div data-change-order-reminded={co.id} style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+          {remindedLine}
+        </div>
+      )}
       <GcCompaniesTold state={state} project={project} kind="change_order_signed" changeId={co.id} receipts={changeReceipts} />
       {asked && tellStage && toldOn && (
         <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>
@@ -660,6 +700,20 @@ function ChangeOrderHoldsLine({ state, project, co, busy, onSetHolds }: { state:
             ),
         }}
       />
+    </div>
+  )
+}
+
+/**
+ * The days left before a change order's hold stops a crew (punch list #507, PR 2), values in place: the count is a
+ * value the app works out. Red once it is three days or fewer away, as the Schedule counts it late.
+ */
+function ChangeOrderHoldCountLine({ state, project, co }: { state: GcState; project: GcProject; co: ChangeOrder }) {
+  const count = changeOrderHoldCount(state, project, co)
+  if (!count) return null
+  return (
+    <div data-change-order-hold-count={co.id} data-late={count.late ? 'true' : 'false'} style={{ color: count.late ? 'var(--text-red-700)' : 'var(--text-muted)' }}>
+      <ValueSentence<HoldCountValue> text={count.words} values={{ count: (text) => <WorkedOutValue>{text}</WorkedOutValue> }} />
     </div>
   )
 }

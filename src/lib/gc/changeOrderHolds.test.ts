@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CHANGE_ORDER_HOLD_LATE_DAYS,
+  LET_IT_START_WORDS,
   NO_CHANGE_ORDER_HOLDS,
+  REMIND_CUSTOMER_PRESS,
+  canLetChangeOrderStart,
+  canRemindOfChangeOrder,
+  changeOrderHoldCount,
+  changeOrderHoldDaysLeft,
+  changeOrderHoldLate,
+  changeOrderReminderStart,
+  remindCustomerConfirm,
   changeOrderHeldLines,
   changeOrderHoldChoices,
   changeOrderHoldLine,
@@ -17,6 +27,7 @@ import {
 import { initialGcState } from './schedule/testState'
 import type { ChangeOrder, GcState } from './types'
 import { plainSentence } from '../valuesInPlace'
+import { plainWordsFailures } from '../plainWords'
 
 const ID = 'fairoaksd'
 const job = (s: GcState) => s.projects.find((p) => p.id === ID)!
@@ -229,3 +240,101 @@ describe('the press that keeps the ticks', () => {
     expect(holdsPayload(['fplumb-4', ' fhvac-4 ', 'fplumb-4', ''])).toEqual(['fplumb-4', 'fhvac-4'])
   })
 })
+
+describe('the days left before a hold stops a crew (PR 2)', () => {
+  /** The same job on another day. */
+  const on = (s: GcState, today: string): GcState => ({ ...s, today })
+
+  it('counts to the day the soonest held line is planned to start', () => {
+    // Trim and Test and balance both start Mon Nov 30; the fixture's day is Fri Oct 2.
+    const s = stateWith([order(1, 'sent')], { holds: holds('co-1', 'fplumb-4', 'fhvac-4'), lifts: [] })
+    const co = job(s).changeOrders![0]!
+    expect(changeOrderHoldDaysLeft(s, job(s), co)).toBe(59)
+    expect(changeOrderHoldLate(s, job(s), co)).toBe(false)
+    const count = changeOrderHoldCount(s, job(s), co)!
+    expect(plainSentence(count.words)).toBe('59 days until it stops the crew.')
+    expect(count.late).toBe(false)
+  })
+
+  it('is late three days out, and says one day, today, and the days a crew has been stopped', () => {
+    const s = stateWith([order(1, 'draft')], { holds: holds('co-1', 'fplumb-4'), lifts: [] })
+    const read = (today: string) => {
+      const at = on(s, today)
+      const co = job(at).changeOrders![0]!
+      return { left: changeOrderHoldDaysLeft(at, job(at), co), late: changeOrderHoldLate(at, job(at), co), words: plainSentence(changeOrderHoldCount(at, job(at), co)!.words) }
+    }
+    expect(CHANGE_ORDER_HOLD_LATE_DAYS).toBe(3)
+    expect(read('2026-11-26')).toEqual({ left: 4, late: false, words: '4 days until it stops the crew.' })
+    expect(read('2026-11-27')).toEqual({ left: 3, late: true, words: '3 days until it stops the crew.' })
+    expect(read('2026-11-29')).toEqual({ left: 1, late: true, words: '1 day until it stops the crew.' })
+    expect(read('2026-11-30')).toEqual({ left: 0, late: true, words: 'It stops the crew today.' })
+    expect(read('2026-12-02')).toEqual({ left: -2, late: true, words: 'It has stopped the crew for 2 days.' })
+  })
+
+  it('counts work under way from its start, so a hold on it stops the crew now', () => {
+    // Top out started Mon Sep 28 and is not done on Oct 2.
+    const s = stateWith([order(1, 'sent')], { holds: holds('co-1', 'fplumb-3', 'fplumb-4'), lifts: [] })
+    const co = job(s).changeOrders![0]!
+    expect(changeOrderHoldDaysLeft(s, job(s), co)).toBe(-4)
+    expect(plainSentence(changeOrderHoldCount(s, job(s), co)!.words)).toBe('It has stopped the crew for 4 days.')
+  })
+
+  it('counts nothing for one that holds no work now, or whose lines are not on the schedule', () => {
+    const s = stateWith([order(1, 'sent'), order(2, 'signed'), order(3, 'draft'), order(4, 'sent')], {
+      holds: [...holds('co-2', 'fplumb-4'), ...holds('co-3', 'fplumb-4'), ...holds('co-4', 'fplumb-4')],
+      lifts: [lift('co-4')],
+    })
+    const [none, signed, draft, lifted] = job(s).changeOrders!
+    expect(changeOrderHoldCount(s, job(s), none!)).toBeNull()
+    expect(changeOrderHoldCount(s, job(s), signed!)).toBeNull()
+    expect(changeOrderHoldCount(s, job(s), lifted!)).toBeNull()
+    expect(changeOrderHoldLate(s, job(s), lifted!)).toBe(false)
+    expect(changeOrderHoldCount(s, job(s), draft!)).not.toBeNull()
+    // No schedule: the line has no day, so there is no count.
+    const bare = { ...job(s), schedule: undefined } as unknown as ReturnType<typeof job>
+    expect(changeOrderHoldCount(s, bare, draft!)).toBeNull()
+  })
+
+  it('the chart reads the hold late once it is three days out', () => {
+    const s = on(stateWith([order(1, 'sent')], { holds: holds('co-1', 'fplumb-4'), lifts: [] }), '2026-11-28')
+    expect(changeOrderHolds(s, job(s)).get('fplumb-4')).toEqual({ kind: 'change_order', words: "change order 1, not signed yet, the customer's move", late: true })
+  })
+})
+
+describe('the two presses on the row (PR 2)', () => {
+  it('Let it start is offered while it holds work, and never after it is signed, declined or let start', () => {
+    const s = stateWith([order(1, 'draft'), order(2, 'sent'), order(3, 'sent'), order(4, 'signed'), order(5, 'declined'), order(6, 'sent')], {
+      holds: [...holds('co-1', 'fplumb-4'), ...holds('co-2', 'fplumb-4'), ...holds('co-4', 'fplumb-4'), ...holds('co-5', 'fplumb-4'), ...holds('co-6', 'fplumb-4')],
+      lifts: [lift('co-6')],
+    })
+    expect(job(s).changeOrders!.map((co) => canLetChangeOrderStart(co))).toEqual([true, true, false, false, false, false])
+  })
+
+  it('Remind the customer is offered on a sent one alone, since a draft is our move', () => {
+    expect((['draft', 'sent', 'signed', 'declined'] as const).map((status) => canRemindOfChangeOrder({ status }))).toEqual([false, true, false, false])
+    // The window shows the email's own words, and its press names the act and the person.
+    const mail = { subject: 'Reminder: change order 3 for Fair Oaks waits on your signature', lines: ['Hello Elena,', 'Reply to sign it, or with any questions.'] }
+    expect(remindCustomerConfirm({ number: 3 }, 'Cibolo Creek Partners', mail)).toEqual({
+      title: 'Remind the customer',
+      message:
+        'Email Cibolo Creek Partners a reminder that change order 3 still waits on their signature?\n\nThe email will say:\n\nReminder: change order 3 for Fair Oaks waits on your signature\n\nHello Elena,\nReply to sign it, or with any questions.',
+      confirmLabel: 'Send the reminder to Cibolo Creek Partners',
+    })
+    expect(remindCustomerConfirm({ number: 3 }, null, mail).confirmLabel).toBe('Send the reminder to the customer')
+  })
+
+  it('the reminder names the day the held work is planned for, and no day once it has started', () => {
+    const s = stateWith([order(1, 'sent'), order(2, 'sent'), order(3, 'sent')], { holds: [...holds('co-1', 'fplumb-4'), ...holds('co-2', 'fplumb-3')], lifts: [] })
+    const [ahead, underWay, none] = job(s).changeOrders!
+    expect(changeOrderReminderStart(s, job(s), ahead!)).toBe('2026-11-30')
+    expect(changeOrderReminderStart(s, job(s), underWay!)).toBeNull()
+    expect(changeOrderReminderStart(s, job(s), none!)).toBeNull()
+  })
+
+  it('says its words plainly', () => {
+    for (const words of [REMIND_CUSTOMER_PRESS, LET_IT_START_WORDS.press, LET_IT_START_WORDS.ask, LET_IT_START_WORDS.hint, LET_IT_START_WORDS.failed, remindCustomerConfirm({ number: 3 }, null, { subject: '', lines: [] }).message.split('\n')[0]!]) {
+      expect(plainWordsFailures(words), words).toEqual([])
+    }
+  })
+})
+
