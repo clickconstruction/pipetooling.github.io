@@ -1979,7 +1979,7 @@ P5c-2 (v2.5154) adds `punch_fixed`, `submittal_send` and `rfi_ask` on Building's
 - `groups` is for `nudge` only (v2.5226): one to four of `quotes`, `job`, `contracts`, `pay`, each once. The email goes to everyone who gets any of them. Groups on another kind, an empty or doubled list, or an unknown group is `400 badRequest`.
 - `test: true` (v2.5226, any kind) asks for a test copy. Anything but `true` or `false` is `400 badRequest`.
 - `eachAlone: true` (v2.8608, any kind) asks for one email a person when the one message is refused (step 11), and for a second press of the key to reach a person who is not on the row (step 7). Anything but `true` or `false` is `400 badRequest` (`readEachAlone`). Only a caller that lists the `held` people sends it, today **Word to every trade**: another screen would say *sent* and never name the person left out.
-- `key` is unique per company and sent once. An invitation's is `<invite id>:invite`.
+- `key` is unique per company and sent once. An invitation's is `<invite id>:invite`. Since v2.9643 **Tell the trades** sends a signed change order under the key it was sent to sign with (`<change order id>:change`, kind `change`), so a company that has that email gets `already: true` and no second one, and an answered RFI under `<rfi id>:rfiAnswer` (kind `answer`). The function itself is unchanged.
 - `lines` is `Array<string | { title?, items[] }>`, without the greeting: a paragraph, or a list under its title. At most 40 lines of 2,000 characters, and 100 items a list. The function trims each and drops the empty ones.
 - `lang` comes from the company's record through `tradeMailLang` (`src/lib/gc/tradeEmail.ts`).
 

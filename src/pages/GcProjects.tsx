@@ -1134,6 +1134,8 @@ export default function GcProjects() {
   // change order's row and an answered RFI's. The line is an extra: a read that fails leaves the rows without it.
   const [changeReceipts, setChangeReceipts] = useState<CompanyChangeReceipt[]>([])
   const boardProjectIds = useMemo(() => (board ? board.projects.map((p) => p.id).join(',') : ''), [board])
+  // Read again after Tell the trades told a company (PR 5b), so the rows say so without a reload.
+  const [receiptReads, setReceiptReads] = useState(0)
   useEffect(() => {
     if (boardProjectIds === '' || !(canUseGcBuilding(role) || canSeeGcMoney(role))) return
     let live = true
@@ -1147,7 +1149,7 @@ export default function GcProjects() {
     return () => {
       live = false
     }
-  }, [boardProjectIds, role])
+  }, [boardProjectIds, role, receiptReads])
   // The trades' draws (Building's U6b), read for every job on the board so Money, Bill the customer and Closeout read the
   // same draws the Draws window shows. A dev writes them while Building is built; the money team reads them since O9, so
   // a leader's or the controller's bill bills each trade's reported work. Anyone else reads none.
@@ -2597,6 +2599,7 @@ export default function GcProjects() {
           canMove={canUseGcSchedule(role)}
           canPull={canUseGcBuilding(role)}
           canTell={canSendGcTradeEmail(role)}
+          onTold={() => setReceiptReads((n) => n + 1)}
           reads={scheduleReads}
           {...(canOpenGcProjects(role) ? { followUp: { writes: followUpWriters, me: profileName ?? null, onLogged: async () => void (await refreshBoard()), ...(followUpFromCompany ? { fromCompany: followUpFromCompany } : {}) } } : {})}
           onClose={() => setScheduleWindow(null)}

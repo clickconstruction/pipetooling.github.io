@@ -18,7 +18,7 @@ import { inviteAsks, type AskOutcome, type NewAsk } from './askEmail'
 import type { BoardRows } from './boardRows'
 import type { TradeEmailAnswer } from './tradeEmail'
 import type { ChangeOrderDraft, ChangeOrderRow, ChangeRequestDraft, ChangeRequestRow } from './changeOrderRows'
-import { COMPANY_CHANGE_RECEIPT_COLUMNS, companyChangeReceiptsFromRows, type CompanyChangeReceipt } from './changesToTell'
+import { COMPANY_CHANGE_RECEIPT_COLUMNS, companyChangeReceiptsFromRows, type CompanyChangeKind, type CompanyChangeReceipt } from './changesToTell'
 import { gcProjectFromRows, questionRowOf, type GcProjectRows, type GcProjectView } from './projectRows'
 import type { DeclineReason, GcLostWhy, OwnerRetainageStep, PromiseKind, ScopeBookEdit, ScopeBookStore, ScopeExclusion, TradeChangeRequest } from './types'
 import { scopeWordKey } from './scopeBook'
@@ -1166,6 +1166,24 @@ export async function loadGcChangeOrderEmails(changeOrderIds: string[]): Promise
 export async function loadGcCompanyChangeReceipts(projectIds: string[]): Promise<CompanyChangeReceipt[]> {
   if (projectIds.length === 0) return []
   return companyChangeReceiptsFromRows(taken(await supabase.from('gc_company_change_receipts').select(COMPANY_CHANGE_RECEIPT_COLUMNS).in('project_id', projectIds), 'load who was told of the changes'))
+}
+
+/**
+ * The changes a company was told of (Tell the trades, punch list #494, PR 5b): once `gc-trade-email` has sent one company
+ * a change's email, or sent it before under the same key, its receipt with the send's log row. A row already there
+ * stays, so a press again records it once. A record: no version. Answers how many rows it added.
+ */
+export async function recordChangeTells(projectId: string, companyId: string, emailSendLogId: string | null, tells: { kind: CompanyChangeKind; changeId: string }[]): Promise<number> {
+  return taken(
+    await supabase.rpc('gc_record_change_tells', {
+      p_project_id: projectId,
+      p_company_id: companyId,
+      // Null when the send kept no log row: the column takes it.
+      p_email_send_log_id: emailSendLogId as unknown as string,
+      p_tells: tells as unknown as Json,
+    }),
+    'record who was told of the change',
+  )
 }
 
 /**

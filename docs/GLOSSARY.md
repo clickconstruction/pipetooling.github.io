@@ -693,6 +693,7 @@ A move **pushes** the bars that wait on it: each starts the day after what it wa
 Every move stays on the schedule's record with who made it, and the newest can be undone while nothing it moved has moved since.
 **Tell the trades** sends each company whose days a move changed one email with its new dates, and the record says who was **told** and what each answered (since v2.5182, the schedule's PR 13;
 *tell the trades their new dates*).
+Since v2.9643 (punch list #494) the same press tells a company of a change order the owner signed and sent to it, and of an answered RFI it asked or whose answer held its work, one email a change, and its window is titled *Tell the trades what changed* (`lib/gc/tellChanges.ts`).
 The guide is `src/content/help/move-a-bar-on-the-schedule-and-say-why.md`.
 
 ### Waiting on us · who has it · we owe them (GC mode, Follow up)

@@ -2387,6 +2387,7 @@ The table carries `job_papers_fence`, so a person who still owes the job a paper
 `gc_company_change_receipts` holds one row for each trade company told of a change on a GC job: a signed change order or an answered RFI, the day it was told, and when the company pressed **We saw it**.
 The schedule's team for the job reads and adds rows (`gc_on_schedule_team`: the GC office and the job's project manager), through `gc_record_change_tells`, which runs as its caller.
 That verb reads the change order and the RFI under the caller's own policies, so while Building's records are a dev's only a dev finds a change to tell.
+Since v2.9643 the schedule's **Tell the trades** calls it, once for each change after `gc-trade-email` sent the change's email or answered that it went before, so only whoever may send a trade email writes a row (`GC_TRADE_EMAIL_ROLES`, a dev today).
 Nobody signed in edits or deletes a row.
 **We saw it** is `gc_trade_saw_change`, the service role's alone, called by the trade portal's function for the company its link turned into, and the first press stands.
 A company reads its rows through that function and never through a policy.

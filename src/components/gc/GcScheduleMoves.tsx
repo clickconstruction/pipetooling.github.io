@@ -297,6 +297,8 @@ export function GcMoveHistory({
   tell?: {
     /** Companies not told yet: Tell the trades · N in the head. 0: no press. */
     count: number
+    /** The press's tooltip, when a signed change order or an answered RFI is in the tell (punch list #494, PR 5b). */
+    tip?: string
     onTell: () => void
     of: (move: ScheduleMove) => { untold: boolean; answers: string[]; undone: ToldThenUndone | null }
   }
@@ -306,6 +308,11 @@ export function GcMoveHistory({
   const undoable = undoableMove(project)
   // Redo (G-40): the newest undone move, while everything it touched still sits where the undo left it.
   const redoable = redoableMove(project)
+  const tellPress = tell && tell.count > 0 && (
+    <Btn kind="primary" onClick={tell.onTell} title={tell.tip ?? 'Each company whose days moved gets one email with its old and new days and why.'}>
+      Tell the trades · {tell.count}
+    </Btn>
+  )
   if (rows.length === 0) {
     return (
       <Card>
@@ -313,6 +320,8 @@ export function GcMoveHistory({
         <span style={{ color: 'var(--text-muted)' }}>
           {trying ? 'Nothing tried yet. Drag a bar on the chart, or press one to change its dates.' : 'None yet. Drag a bar on the chart, or press one to change its dates. Every move is kept here with who made it and why.'}
         </span>
+        {/* A signed change order or an answered RFI is told from here too, on a schedule nobody has moved (punch list #494, PR 5b). */}
+        {tellPress && <div style={{ marginTop: '0.5rem' }}>{tellPress}</div>}
       </Card>
     )
   }
@@ -324,11 +333,7 @@ export function GcMoveHistory({
           {trying ? 'Tried in the what-if' : 'Changes to the schedule'} ({rows.length})
         </strong>
         <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', flex: '1 1 14rem' }}>{trying ? 'Every move tried on the copy, newest first. Keep puts them on the real schedule.' : 'Every move, who made it and why. Newest first.'}</span>
-        {tell && tell.count > 0 && (
-          <Btn kind="primary" onClick={tell.onTell} title="Each company whose days moved gets one email with its old and new days and why.">
-            Tell the trades · {tell.count}
-          </Btn>
-        )}
+        {tellPress}
       </div>
       {refused && <GcScheduleRefusal changes={refused} what="Nothing was undone or put back. The chart shows the new dates now." />}
       {problem && (

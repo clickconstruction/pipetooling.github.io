@@ -20,6 +20,7 @@ export function GcScheduleWindow({
   canMove = false,
   canPull = false,
   canTell = false,
+  onTold,
   reads,
   followUp,
   onClose,
@@ -31,6 +32,8 @@ export function GcScheduleWindow({
   canPull?: boolean
   /** Tell the trades (PR 13b): with `canMove`, for whoever may send a trade email (`canSendGcTradeEmail`). */
   canTell?: boolean
+  /** After a tell (punch list #494, PR 5b): the page reads again who was told of a change order and an RFI. */
+  onTold?: () => void
   /** What this reader may read over the schedule (PR 16), memoized by the page. */
   reads?: ScheduleReads
   /** The Follow up sheet's log (the Board's B2b-viii-a): the call list's Follow up and Work the list. */
@@ -67,7 +70,7 @@ export function GcScheduleWindow({
           </button>
         </div>
         <div style={{ padding: '0.8rem 1rem', overflowY: 'auto' }}>
-          <GcSchedule state={state} projectId={project.id} by={by} canMove={canMove} canPull={canPull} canTell={canTell} {...(reads ? { reads } : {})} {...(followUp ? { followUp } : {})} />
+          <GcSchedule state={state} projectId={project.id} by={by} canMove={canMove} canPull={canPull} canTell={canTell} {...(onTold ? { onTold } : {})} {...(reads ? { reads } : {})} {...(followUp ? { followUp } : {})} />
         </div>
       </div>
     </div>

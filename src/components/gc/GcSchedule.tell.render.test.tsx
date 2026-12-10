@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { GcScheduleWindow } from './GcScheduleWindow'
 import { loadSchedule } from '../../lib/gc/scheduleIo'
-import { tellTheTrades } from '../../lib/gc/tellTradesIo'
+import { loadChangesToTell, tellTheTrades } from '../../lib/gc/tellTradesIo'
 import { addDays } from '../../lib/gc/building'
 import { moveRecord, planMove } from '../../lib/gc/schedule/moves'
 import { initialGcState } from '../../lib/gc/schedule/testState'
@@ -29,7 +29,11 @@ vi.mock('../../lib/gc/scheduleIo', () => {
   const loadSchedule = vi.fn()
   return { loadSchedule, loadScheduleWithHolds: vi.fn((state: unknown, id: string) => loadSchedule(state, id)), loadScheduleMoney: vi.fn(() => new Promise(() => undefined)) }
 })
-vi.mock('../../lib/gc/tellTradesIo', () => ({ tellTheTrades: vi.fn(() => Promise.resolve({ told: [{ companyId: 'summit', company: 'Summit Roofing' }], refused: [] })) }))
+vi.mock('../../lib/gc/tellTradesIo', () => ({
+  tellTheTrades: vi.fn(() => Promise.resolve({ told: [{ companyId: 'summit', company: 'Summit Roofing' }], refused: [] })),
+  // The dates' own tests read no changes: the read never answers, as the money's does above.
+  loadChangesToTell: vi.fn(() => new Promise(() => undefined)),
+}))
 
 /** TPO membrane 30 days later, with what telling and undoing left on the move. */
 function moved(change: Partial<ScheduleMove> = {}): GcProject {
@@ -42,6 +46,7 @@ function moved(change: Partial<ScheduleMove> = {}): GcProject {
 beforeEach(() => {
   current = moved()
   vi.mocked(loadSchedule).mockImplementation(() => Promise.resolve({ state: s, project: current, version: 3 }))
+  vi.mocked(loadChangesToTell).mockImplementation(() => new Promise(() => undefined))
 })
 afterEach(() => {
   cleanup()
@@ -112,5 +117,27 @@ describe('Tell the trades on the Schedule window (PR 13b)', () => {
     await screen.findByText(/^Changes to the schedule/)
     expect(screen.queryByRole('button', { name: /^Tell the trades/ })).toBeNull()
     expect(document.querySelector('[data-move-untold]')).toBeNull()
+  })
+
+  it('offers the press on a schedule nobody moved once an answered RFI is not told, and reads the changes again after the tell (punch list #494, PR 5b)', async () => {
+    current = { ...fairOaks, rfis: [{ id: 'rfi-1', number: 1, question: 'Which curb at the rooftop units?', sheets: [], packageId: null, partnerId: 'summit', askedOn: '2026-12-01', holds: [], neededDays: 3, sentToArchitectOn: null, answer: { on: '2026-12-05', text: 'The 14 inch curb on M-201.', by: 'us', impact: 'none', cost: 0, days: 0 }, changeOrderId: null }] }
+    vi.mocked(loadChangesToTell).mockImplementation(() => Promise.resolve({ receipts: [], orders: [] }))
+    open()
+    const press = await screen.findByRole('button', { name: 'Tell the trades · 1' })
+    expect(press.getAttribute('title')).toBe('Each company gets one email for its moved days. It gets one more for each signed change order and answered RFI.')
+    fireEvent.click(press)
+    const dialog = screen.getByRole('dialog', { name: 'Tell the trades' })
+    expect(within(dialog).getByRole('heading', { name: 'Tell the trades what changed' })).toBeTruthy()
+    const reads = vi.mocked(loadChangesToTell).mock.calls.length
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Tell Summit Roofing' }))
+    await waitFor(() => expect(tellTheTrades).toHaveBeenCalled())
+    expect(vi.mocked(tellTheTrades).mock.calls[0]![2].map((c) => c.changes.map((x) => x.email.key))).toEqual([['rfi-1:rfiAnswer']])
+    await waitFor(() => expect(vi.mocked(loadChangesToTell).mock.calls.length).toBeGreaterThan(reads))
+  })
+
+  it('reads no changes for someone who may not send a trade email', async () => {
+    open(false)
+    await screen.findByText(/^Changes to the schedule/)
+    expect(loadChangesToTell).not.toHaveBeenCalled()
   })
 })
