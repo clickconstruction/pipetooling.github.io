@@ -96,7 +96,12 @@ describe('the words on the sheet', () => {
     expect(plain(arrivalKeptWords('all', '9:15 am', null))).toBe('In 9:15 am · all of it')
     expect(plain(arrivalKeptWords('short', '11:40 am', '2 boxes'))).toBe('Kept 11:40 am · short 2 boxes')
     expect(plain(arrivalKeptWords('short', '', null))).toBe('Kept · some is missing')
-    expect(arrivalKeptNote('all')).toBe('The work it held is free to start.')
+    // Finding 1096: freed work is named only where the load held some, and never claimed where the read does not say.
+    expect(arrivalKeptNote('all', true)).toBe('The work it held is free to start.')
+    expect(arrivalKeptNote('all', false)).toBe('It is marked in. No work was waiting on it.')
+    expect(arrivalKeptNote('all')).toBe('It is marked in. Any work it held is free to start.')
+    expect(jobLoadOfDelivery(load({ id: 'order:l-1', source: 'order', lineIds: ['l-1'] }))?.holdsWork).toBe(false)
+    expect(jobLoadOfDelivery(load({ id: 'wait:w-iron', holds: [{ name: 'Rough-in', start: '2026-12-09' }] }))?.holdsWork).toBe(true)
     expect(arrivalKeptNote('short')).toContain('stays on the list')
   })
 })

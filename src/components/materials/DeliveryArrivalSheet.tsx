@@ -179,7 +179,7 @@ export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onC
                   <span style={keptChip(s.kept.answer)} role="status" data-testid="arrival-kept">
                     <ValueSentence text={arrivalKeptWords(s.kept.answer, s.kept.hour, s.kept.missing)} />
                   </span>
-                  <div style={under}>{arrivalKeptNote(s.kept.answer)}</div>
+                  <div style={under}>{arrivalKeptNote(s.kept.answer, load.holdsWork)}</div>
                   {s.kept.ticket === 'tied' ? (
                     <div style={under} role="status" data-testid="arrival-ticket-tied">
                       {ARRIVAL_TICKET_TIED}
