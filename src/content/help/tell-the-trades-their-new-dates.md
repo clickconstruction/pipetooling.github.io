@@ -26,11 +26,11 @@ Emails go in English for now. Spanish comes once a native speaker reads it.
 
 **Tell the trades** also tells a company about two other changes.
 
-The first is a change order the owner signed. It counts once you have sent it to the trade to sign.
+The first is a change order the owner signed. The change order counts once you have sent it to the trade to sign.
 
 The second is an RFI that has an answer. The company that asked is told. So is each company whose work the RFI held.
 
-The button counts a company with a change it was not told. It shows even when no bar has moved. The window is then titled **Tell the trades what changed**. Each change shows as its own email under the company's dates.
+The button counts a company with a change it was not told. The button shows even when no bar has moved. The window is then titled **Tell the trades what changed**. Each change shows as its own email under the company's dates.
 
 :::example What the window says with one move and two changes
 

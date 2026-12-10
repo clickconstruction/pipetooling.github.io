@@ -122,7 +122,8 @@ describe('Tell the trades on the Schedule window (PR 13b)', () => {
   it('offers the press on a schedule nobody moved once an answered RFI is not told, and reads the changes again after the tell (punch list #494, PR 5b)', async () => {
     current = { ...fairOaks, rfis: [{ id: 'rfi-1', number: 1, question: 'Which curb at the rooftop units?', sheets: [], packageId: null, partnerId: 'summit', askedOn: '2026-12-01', holds: [], neededDays: 3, sentToArchitectOn: null, answer: { on: '2026-12-05', text: 'The 14 inch curb on M-201.', by: 'us', impact: 'none', cost: 0, days: 0 }, changeOrderId: null }] }
     vi.mocked(loadChangesToTell).mockImplementation(() => Promise.resolve({ receipts: [], orders: [] }))
-    open()
+    const onTold = vi.fn()
+    render(<GcScheduleWindow state={s} project={fairOaks} by="Robert Douglas" canMove canTell onTold={onTold} onClose={vi.fn()} />)
     const press = await screen.findByRole('button', { name: 'Tell the trades · 1' })
     expect(press.getAttribute('title')).toBe('Each company gets one email for its moved days. It gets one more for each signed change order and answered RFI.')
     fireEvent.click(press)
@@ -133,6 +134,8 @@ describe('Tell the trades on the Schedule window (PR 13b)', () => {
     await waitFor(() => expect(tellTheTrades).toHaveBeenCalled())
     expect(vi.mocked(tellTheTrades).mock.calls[0]![2].map((c) => c.changes.map((x) => x.email.key))).toEqual([['rfi-1:rfiAnswer']])
     await waitFor(() => expect(vi.mocked(loadChangesToTell).mock.calls.length).toBeGreaterThan(reads))
+    // The page reads who was told again, for the rows under a change order and an RFI.
+    expect(onTold).toHaveBeenCalledTimes(1)
   })
 
   it('reads no changes for someone who may not send a trade email', async () => {
