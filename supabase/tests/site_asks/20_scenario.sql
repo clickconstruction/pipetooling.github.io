@@ -52,12 +52,15 @@ CREATE FUNCTION sa.as_user(p_user uuid) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
   PERFORM set_config('request.jwt.claim.sub', p_user::text, true);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
 END $$;
--- A request with a role and no person: anon, the server's own key, or a signed-in role with nobody in it.
+-- A request with a role and no person: anon, the server's own key, or a signed-in role with nobody in it. The bed's
+-- auth.role() reads request.jwt.claim.role alone, so each helper sets it beside the claims.
 CREATE FUNCTION sa.as_role(p_role text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM set_config('request.jwt.claims', json_build_object('role', p_role)::text, true);
   PERFORM set_config('request.jwt.claim.sub', '', true);
+  PERFORM set_config('request.jwt.claim.role', p_role, true);
 END $$;
 -- One ask through the door, with the kernel's limits unless the test hands others.
 CREATE FUNCTION sa.land(p_hash text, p_email text, p_per_hour integer DEFAULT 5, p_per_day integer DEFAULT 20, p_door integer DEFAULT 60) RETURNS jsonb LANGUAGE sql AS $$
@@ -174,6 +177,7 @@ RESET ROLE;
 -- The service role's name in a request that still carries a person is that person's call, never the key's.
 SELECT set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000499d5', 'role', 'service_role')::text, true);
 SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000499d5', true);
+SELECT set_config('request.jwt.claim.role', 'service_role', true);
 SET LOCAL ROLE authenticated;
 SELECT sa.refused('a person is held to the person''s gates whatever role the request names', format('SELECT public.contact_for_prospect(%L)', (SELECT j ->> 'prospect_id' FROM sa.got WHERE label = 'first')),
   'Only the office texts a prospect.');
