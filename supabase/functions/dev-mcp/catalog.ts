@@ -1357,6 +1357,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "gc_trade_submittal_send": [{"args":{"p_company_id":"string","p_drive_url?":"string","p_file_name":"string","p_note?":"string","p_submittal_id":"string"},"returns":"string"}],
   "gc_trade_unconditional_waiver": [{"args":{"p_company_id":"string","p_draw_id":"string"},"returns":"string"}],
   "gc_trade_vetting_form": [{"args":{"p_company_id":"string","p_insurance":"string","p_license":"string","p_past_jobs":"string","p_references":"string","p_years":"number"},"returns":"string"}],
+  "gc_trade_weeks_on_closed_jobs": [{"args":{},"returns":"{ company_id: string jobs: number ours: boolean weeks: number weeks_done: number }[]"}],
   "gc_turn_down_change_request": [{"args":{"p_note":"string","p_request_id":"string"},"returns":"undefined"}],
   "gc_vet_company": [{"args":{"p_company_id":"string","p_limit?":"number","p_note?":"string","p_status":"string"},"returns":"undefined"}],
   "generate_agreement_notice": [{"args":{"p_partnership_id":"string"},"returns":"Json"}],
