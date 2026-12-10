@@ -683,6 +683,13 @@ const S = {
   datesNote: { en: 'A word on why, if you like', es: 'Un comentario sobre el motivo, si gusta' },
   datesSend: { en: 'Send', es: 'Enviar' },
   datesThanks: { en: 'Thank you. The office has your answer.', es: 'Gracias. La oficina tiene su respuesta.' },
+  // Changed since you last opened (punch list #494, PR 5c): the changes Tell the trades told the company of, each with
+  // We saw it. A change order's name is `paperChange`, an RFI's question and answer `mAnswerQ` and `mAnswerA`.
+  changedTitle: { en: 'Changed since you last opened', es: 'Cambios desde la última vez que abrió' },
+  changedSaw: { en: 'We saw it', es: 'Lo vimos' },
+  changedThanks: { en: 'Thank you. The office knows you saw it.', es: 'Gracias. La oficina sabe que lo vio.' },
+  todoChanged: { en: '1 change on {project}. Open it and press We saw it.', es: '1 cambio en {project}. Ábralo y presione Lo vimos.' },
+  todoChangedPl: { en: '{n} changes on {project}. Open each one and press We saw it.', es: '{n} cambios en {project}. Abra cada uno y presione Lo vimos.' },
   // Your schedule on this job (the Gantt, Phase 3, G-110).
   schedTitle: { en: 'Your schedule on this job', es: 'Su cronograma en este trabajo' },
   schedBefore: { en: 'Before you', es: 'Antes de usted' },

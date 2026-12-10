@@ -59,6 +59,10 @@ import { loadTradeThread, type PortalThreadLine } from '../_shared/gcTradeThread
  * Since Messages' cut 4c (v2.5329), a statement of work sent to sign that is built from clauses (`gc_sows.paper_id`)
  * carries its paper on its row as `clause_paper`: the job's clauses, then the exhibit for its package's trade, in English
  * and Spanish at one revision (`_shared/clausePaper.ts`). The page shows it and signs at that revision.
+ *
+ * Since punch list #494's PR 5c the slice carries `changeReceipts`: the changes **Tell the trades** told the company of
+ * and it has not pressed **We saw it** on (`gc_company_change_receipts`), each with the number and the words its email
+ * already carried, for *Changed since you last opened* on the job's page.
  */
 
 const corsHeaders = {
@@ -79,7 +83,7 @@ const ids = (rows: R[], f = 'id'): string[] => [...new Set(rows.map((r) => Strin
 async function readRows(admin: SupabaseClient, companyId: string): Promise<TradePortalRows | null> {
   const company = (await admin.from('gc_companies').select('*').eq('id', companyId).maybeSingle()).data as R | null
   if (!company) return null
-  const [people, invites, contacts, promises, messages, setSends, sows, backCharges, changeRequests, papers, vettingForms, files] = await Promise.all([
+  const [people, invites, contacts, promises, messages, setSends, sows, backCharges, changeRequests, papers, vettingForms, files, changeReceipts] = await Promise.all([
     admin.from('gc_company_people').select('*').eq('company_id', companyId).is('removed_at', null).then(rowsOf),
     admin.from('gc_invites').select('id, package_id, company_id, status, invited_on, seen_rev, declined_why, declined_on').eq('company_id', companyId).then(rowsOf),
     admin.from('gc_company_contacts').select('id, company_id, invite_id, contacted_on, how, note, promised_by, created_at').eq('company_id', companyId).not('invite_id', 'is', null).then(rowsOf),
@@ -96,6 +100,8 @@ async function readRows(admin: SupabaseClient, companyId: string): Promise<Trade
     admin.from('gc_company_vetting_forms').select('company_id, sent_on').eq('company_id', companyId).then(rowsOf),
     // Its uploads (punch list #205, PR 4): what it sent us, newest first, for Your files on this job.
     admin.from('gc_trade_files').select('id, company_id, project_id, purpose, paper, name, drive_url, uploaded_at, made_by').eq('company_id', companyId).order('uploaded_at', { ascending: false }).limit(200).then(rowsOf),
+    // The changes Tell the trades told it of and it has not pressed We saw it on (punch list #494, PR 5c), newest first.
+    admin.from('gc_company_change_receipts').select('id, company_id, project_id, change_kind, change_id, told_on, seen_at').eq('company_id', companyId).is('seen_at', null).order('told_on', { ascending: false }).limit(200).then(rowsOf),
   ])
   const vettingForm = vettingForms[0] ?? null
   // The lines of its own statements of work (P2c-ii), for the sign screen and its report; the draws on them and the
@@ -113,12 +119,15 @@ async function readRows(admin: SupabaseClient, companyId: string): Promise<Trade
   const orderIds = [...new Set([...ids(changeRequests, 'change_order_id'), ...ids(changeSends, 'change_order_id')])]
   const lineIds = ids(sowLines)
   const drawIds = ids(draws)
-  const [changeOrders, drawLines, lineReports] = await Promise.all([
+  // The answered RFIs those changes name, by id: one may hold this company's work from a trade that is another's.
+  const toldRfiIds = ids(changeReceipts.filter((r) => r.change_kind === 'rfi_answered'), 'change_id')
+  const [changeOrders, drawLines, lineReports, changeRfis] = await Promise.all([
     orderIds.length ? admin.from('gc_change_orders').select('id, number, status, sent_on, answered_on, cost, package_id, reason, description').in('id', orderIds).then(rowsOf) : [],
     drawIds.length ? admin.from('gc_draw_lines').select('draw_id, sow_line_id, to_pct, stored, we_see').in('draw_id', drawIds).then(rowsOf) : [],
     lineIds.length ? admin.from('gc_sow_line_reports').select('sow_line_id, pct, reported_on, seq').in('sow_line_id', lineIds).then(rowsOf) : [],
+    toldRfiIds.length ? admin.from('gc_rfis').select('id, project_id, number, question, answer_text').in('id', toldRfiIds).then(rowsOf) : [],
   ])
-  const work = { sows, sowLines, backCharges, changeRequests, changeOrders, draws, drawLines, lineReports, changeSends }
+  const work = { sows, sowLines, backCharges, changeRequests, changeOrders, draws, drawLines, lineReports, changeSends, changeReceipts, changeRfis }
   const inviteIds = ids(invites)
   const packageIds = ids(invites, 'package_id')
   const [quotes, packages] = await Promise.all([

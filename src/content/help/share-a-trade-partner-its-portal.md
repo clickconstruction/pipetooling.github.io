@@ -54,6 +54,8 @@ Under the chart, **The whole job** folds open. It shows the job as stages, one r
 
 Under each of its own bars the company can press **We will be late**. It gives the new day, picks why and says what happened. Before it sends, it sees what that day would push back. After we push back, it can press **We will make** the day. **Your dates moved** shows the new dates we sent it. It answers **These dates work** or **I need another day**. **Your next three weeks** lists its work for this week and the next two. It marks each bar **Done** or **Not done** at the week's end. It also says how many people a day it will have on site.
 
+**Changed since you last opened** lists each change we told the company of. A change is a signed change order or an answered RFI. Each line has **We saw it**. One press tells the office the company saw it, and the line goes away. The company's home lists the job under **Needs you** until every line is pressed.
+
 Once its statement of work is signed, the job page shows the job too. It shows each line's percent done and what we paid through. It shows the punch list, the submittals it owes, its draws and its questions while we build.
 
 On the job the company can:

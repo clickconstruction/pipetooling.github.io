@@ -9,7 +9,7 @@ import { directionsUrlForAddress } from '../../lib/directionsUrl'
 import { bidGoodUntil, bidRanOut, portalClosedWords, portalContacts, portalLeavesOut, portalPlanNews, portalPromiseLine, portalQuestions, portalQuoteDue, portalVetting, unclearLines } from '../../lib/gc/portal'
 import type { PortalTodo } from '../../lib/gc/portal'
 import { pDate, pWeekday } from '../../lib/gc/portalI18n'
-import type { PortalFileRow } from '../../lib/gc/tradePortalPage'
+import type { PortalChangedRow, PortalFileRow } from '../../lib/gc/tradePortalPage'
 import { jobHead, jobHeadShown } from '../../lib/gc/tradePortalHead'
 import type { ScheduleWork, TradePortalChart } from '../../../supabase/functions/_shared/gcTradePortalSchedule'
 import type { GcProject, Invite, Partner, TradePackage } from '../../lib/gc/types'
@@ -20,6 +20,7 @@ import { usePortalLang } from './gcTradePortalLang'
 import { usePortalPress, usePress } from './gcTradePortalPress'
 import { GcTradePortalBackCharges } from './GcTradePortalBackCharges'
 import { GcTradePortalChanges } from './GcTradePortalChanges'
+import { GcTradePortalChanged } from './GcTradePortalChanged'
 import { GcTradePortalDatesMoved } from './GcTradePortalDatesMoved'
 import { GcTradePortalFiles } from './GcTradePortalFiles'
 import { GcTradePortalJob } from './GcTradePortalJob'
@@ -53,6 +54,7 @@ export function GcTradePortalProject({
   today,
   planUrl,
   files = [],
+  changed = [],
   onHome,
   schedule = null,
   work = null,
@@ -66,6 +68,8 @@ export function GcTradePortalProject({
   planUrl: (rev: number) => string
   /** The company's files on this job (punch list #205, PR 4), newest first. */
   files?: PortalFileRow[]
+  /** The changes it was told of on this job and has not pressed We saw it on (punch list #494, PR 5c). */
+  changed?: PortalChangedRow[]
   onHome: () => void
   /** Its chart on this job, as the portal's read worked it out (the schedule's PR 14b), with the planned finish (#205, PR 2). Null: none. */
   schedule?: TradePortalChart | null
@@ -127,6 +131,8 @@ export function GcTradePortalProject({
           }}
         />
       )}
+      {/* Changed since you last opened (punch list #494, PR 5c): what Tell the trades told it, each with We saw it. */}
+      <GcTradePortalChanged changed={changed} />
       {work && pressing && project.stage === 'building' && (
         <>
           <GcTradePortalDatesMoved dates={work.dates} />

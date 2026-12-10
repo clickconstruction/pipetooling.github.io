@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { GC_COMPANY } from '../../lib/gc/company'
 import { portalAsks, portalFirstVisit } from '../../lib/gc/portal'
 import { pt, pWeekday, type PortalLang } from '../../lib/gc/portalI18n'
-import { askChips, askWhen, pastWords, paperworkLineOf, portalHomeGroups, portalHomeTodos, withScheduleTodos, type PaperworkLine, type PortalFileRow, type SentMessage } from '../../lib/gc/tradePortalPage'
+import { askChips, askWhen, changedTodos, pastWords, paperworkLineOf, portalHomeGroups, portalHomeTodos, withScheduleTodos, type PaperworkLine, type PortalChangedRow, type PortalFileRow, type SentMessage } from '../../lib/gc/tradePortalPage'
 import type { ScheduleWork, TradePortalChart } from '../../../supabase/functions/_shared/gcTradePortalSchedule'
 import type { TradeFlowRows } from '../../../supabase/functions/_shared/gcTradeFlow'
 import { todayNoon, tradeFirstPage, withoutPageTodos, type TradePagePress } from '../../lib/portal/tradeFirstPage'
@@ -45,6 +45,7 @@ const TRADE_PORTAL_FIT_CSS = portalFitCss('[data-trade-portal]')
  */
 
 const GC = GC_COMPANY.shortName
+const NO_CHANGES: Record<string, PortalChangedRow[]> = {}
 
 export function GcTradePortalView({
   state,
@@ -53,6 +54,7 @@ export function GcTradePortalView({
   messages,
   planUrl,
   files = {},
+  changes = NO_CHANGES,
   banner,
   schedules = {},
   scheduleWork = {},
@@ -68,6 +70,8 @@ export function GcTradePortalView({
   planUrl: (projectId: string, rev: number) => string
   /** The company's files on each job, by the job's id (punch list #205, PR 4). None: no block. */
   files?: Record<string, PortalFileRow[]>
+  /** The changes it was told of and has not pressed We saw it on, by the job's id (punch list #494, PR 5c). None: no block. */
+  changes?: Record<string, PortalChangedRow[]>
   /** A line above the page: the sample, or the office's preview. */
   banner?: string
   /** The company's chart on each job being built, by the job's id (the schedule's PR 14b), with the planned finish (#205, PR 2). */
@@ -102,7 +106,10 @@ export function GcTradePortalView({
   // The company's to-dos, once (#205, PR 2): the home's Needs you reads them, and a job's page reads its own under its head.
   // The schedule's come worked out by the function (P5d-ii-2), in their place by portalTodos' own order.
   const asks = useMemo(() => portalAsks(state, partnerId), [state, partnerId])
-  const allTodos = useMemo(() => withScheduleTodos(portalHomeTodos(state, partnerId, asks, lang), scheduleTodos), [state, partnerId, asks, lang, scheduleTodos])
+  const allTodos = useMemo(
+    () => withScheduleTodos(portalHomeTodos(state, partnerId, asks, lang), [...scheduleTodos, ...changedTodos(changes, state.projects, lang)]),
+    [state, partnerId, asks, lang, scheduleTodos, changes],
+  )
   if (!partner) return null
   const tab = (key: 'portal' | 'messages', label: string) => (
     <button
@@ -163,6 +170,7 @@ export function GcTradePortalView({
             today={state.today}
             planUrl={(rev) => planUrl(shown.id, rev)}
             files={files[shown.id] ?? []}
+            changed={changes[shown.id] ?? []}
             onHome={() => go(null)}
             schedule={schedules[shown.id] ?? null}
             work={scheduleWork[shown.id] ?? null}
