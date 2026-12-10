@@ -13,7 +13,7 @@ import {
 } from '../lib/helpGuides'
 import { searchHelpGuides } from '../lib/helpGuideSearch'
 import { helpGuideMarkdownToSafeHtml } from '../lib/helpGuideHtml'
-import { applyHeadingAnchors, headingWithAnchor } from '../lib/helpGuideAnchors'
+import { applyHeadingAnchors, guideLanding, headingWithAnchor } from '../lib/helpGuideAnchors'
 import { recordNavClick } from '../lib/navClickTelemetry'
 import { GUIDE_DOOR_PARAM, guideOpenEvent, type GuideDoor } from '../lib/guideOpenTelemetry'
 import { displayLabelForUserRole } from '../lib/userRoleDisplay'
@@ -141,15 +141,29 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
   )
   // Heading anchors (v2.3594): the sanitizer strips ids, so they are stamped on the rendered
   // article, and a `#fragment` on the address (the Lien desk's § Rules door) scrolls to it.
+  // A guide opened with no heading starts at its top (what followed finding 1091): nothing else moves the page, so
+  // a press far down the list or far down another guide left the reader partway down the new one.
   const articleRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  /** The guide the last draw showed: `undefined` before any draw, `null` for the list. */
+  const drawnSlug = useRef<string | null | undefined>(undefined)
   useEffect(() => {
+    const before = drawnSlug.current
+    drawnSlug.current = selectedSlug
     const root = articleRef.current
     if (!root || !articleHtml) return
     applyHeadingAnchors(root)
-    const hash = addressHash.replace(/^#/, '')
-    if (!hash) return
-    headingWithAnchor(root, hash)?.scrollIntoView?.({ block: 'start' })
-  }, [articleHtml, addressHash])
+    const heading = headingWithAnchor(root, addressHash.replace(/^#/, ''))
+    const frame = frameRef.current
+    const landing = guideLanding({
+      heading: heading !== null,
+      firstDraw: before === undefined,
+      sameGuide: before === selectedSlug,
+      topAboveView: (frame?.getBoundingClientRect?.().top ?? 0) < 0,
+    })
+    if (landing === 'heading') heading?.scrollIntoView?.({ block: 'start' })
+    else if (landing === 'top') frame?.scrollIntoView?.({ block: 'start' })
+  }, [articleHtml, addressHash, selectedSlug])
 
   /** A heading of the guide (v2.4868) rides as the address's `#fragment`, which the effect above scrolls to. */
   function openGuide(slug: string, anchor?: string | null, door: GuideDoor = 'list') {
@@ -185,7 +199,7 @@ export function GuideBrowser({ autoFocusSearch = false }: { autoFocusSearch?: bo
 
   if (selectedGuide) {
     return (
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
+      <div ref={frameRef} data-guide-frame={selectedGuide.slug} style={{ maxWidth: 720, margin: '0 auto', scrollMarginTop: '4.5rem' }}>
         <button
           type="button"
           onClick={backToList}

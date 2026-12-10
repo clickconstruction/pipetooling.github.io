@@ -134,6 +134,69 @@ describe('GuideBrowser lands on a heading of another guide (finding 1091)', () =
   })
 })
 
+describe('GuideBrowser starts a guide opened with no heading at its top (following finding 1091)', () => {
+  /** jsdom lays nothing out, so the test says where the guide's frame sits: far above the view, as after a long scroll. */
+  function belowTheTop() {
+    const landed: string[] = []
+    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (this: Element) {
+      landed.push(this.getAttribute('data-guide-frame') ? `frame:${this.getAttribute('data-guide-frame')}` : this.id)
+    })
+    const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => ({ top: -900, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: -900, toJSON: () => ({}) }))
+    return { landed, restore: () => (scroll.mockRestore(), rect.mockRestore()) }
+  }
+
+  it('a link from one guide to another with no heading puts the top of the new guide in view', async () => {
+    installDomShims()
+    inserts.length = 0
+    const { landed, restore } = belowTheTop()
+    try {
+      render(tree('/help?g=job-mode-clocking'))
+      await waitFor(() => expect(clickRows()).toHaveLength(1))
+      // The first guide a page draws stays where the browser put it.
+      expect(landed).toEqual([])
+      const link = document.querySelector<HTMLAnchorElement>('a[data-guide="task-mode"]:not([data-guide-anchor])')
+      expect(link, 'the clock guide links to the Task Mode guide with no heading').toBeTruthy()
+      fireEvent.click(link!)
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'How do I use Task Mode to see only my checklist?' })).toBeTruthy())
+      await waitFor(() => expect(screen.getByTestId('loc').textContent).toBe('?g=task-mode'))
+      expect(screen.getByTestId('loc-hash').textContent).toBe('')
+      expect(landed).toEqual(['frame:task-mode'])
+    } finally {
+      restore()
+    }
+  })
+
+  it('a heading still wins over the top: a link to a heading of another guide lands on the heading alone', async () => {
+    installDomShims()
+    inserts.length = 0
+    const { landed, restore } = belowTheTop()
+    try {
+      render(tree('/help?g=know-where-the-team-is'))
+      await waitFor(() => expect(clickRows()).toHaveLength(1))
+      fireEvent.click(document.querySelector<HTMLAnchorElement>('a[data-guide="job-mode-clocking"][data-guide-anchor="when-you-clock-in-away-from-the-job"]')!)
+      await waitFor(() => expect(screen.getByTestId('loc').textContent).toBe('?g=job-mode-clocking'))
+      expect(landed).toEqual(['when-you-clock-in-away-from-the-job'])
+    } finally {
+      restore()
+    }
+  })
+
+  it('a guide opened from the list starts at its top too', async () => {
+    installDomShims()
+    inserts.length = 0
+    const { landed, restore } = belowTheTop()
+    try {
+      render(tree('/help'))
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Task Mode' } })
+      fireEvent.click(await screen.findByRole('button', { name: /use Task Mode to see only my checklist/ }))
+      await waitFor(() => expect(screen.getByRole('heading', { name: 'How do I use Task Mode to see only my checklist?' })).toBeTruthy())
+      expect(landed).toEqual(['frame:task-mode'])
+    } finally {
+      restore()
+    }
+  })
+})
+
 describe('GuideBrowser search', () => {
   it('a search no guide matches names it and offers Clear the search, which empties the box', () => {
     installDomShims()
