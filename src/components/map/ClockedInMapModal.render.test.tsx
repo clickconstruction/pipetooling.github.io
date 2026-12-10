@@ -18,6 +18,8 @@ import type { PinsMapCanvasProps } from './PinsMapCanvas'
 import type { ClockSessionRow } from '../../types/clockSessions'
 import { resetTravelMemoForTests } from '../../lib/clockedInMapTravel'
 import { loadAhead } from '../../test/loadAhead'
+import { ToastProvider } from '../../contexts/ToastContext'
+import { normalizeAddressForGeocodeKey } from '../../lib/map/normalizeAddressForGeocode'
 
 // A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
 loadAhead(() => import('./PinsMapImageryCanvas'))
@@ -41,6 +43,9 @@ vi.mock('../../hooks/useOfficeAnchor', () => ({
   useOfficeAnchor: () => ({ lat: 29.653, lng: -97.797, source: 'office_address', label: '62552 FM 20, Kingsbury, TX 78638' }),
 }))
 vi.mock('../../hooks/useOverheadOfficeJobId', () => ({ useOverheadOfficeJobId: () => 'office-job' }))
+// Where each clock in was pressed (punch list #504, PR 3b): the reads are the hook's seam, stood in for here.
+const pressIo = vi.hoisted(() => ({ readSetup: vi.fn(), readJobPoints: vi.fn(), readPhones: vi.fn() }))
+vi.mock('../../lib/clock/pressPlaceLineIo', () => ({ supabasePressLineIo: pressIo }))
 let mobile = false
 vi.mock('../../hooks/useIsMobile', () => ({ useIsMobile: () => mobile }))
 const openExternal = vi.fn()
@@ -301,5 +306,73 @@ describe('ClockedInMapModal — Open the full map follows the Map route (v2.4897
     unmount()
     mount([vellano('v1', 'Abraham')], false)
     expect(screen.queryByText('Open the full map ›')).toBeNull()
+  })
+})
+
+describe('ClockedInMapModal — where each clock in was pressed (punch list #504, PR 3b)', () => {
+  // Abraham pressed on the lot, Paige about 4 miles north of it. Both with the phone's own place and its error kept.
+  const pressed = (id: string, who: string, lat: number, over: Partial<ClockSessionRow> = {}) => ({
+    ...vellano(id, who),
+    clock_in_lat: lat,
+    clock_in_lng: -97.94,
+    clock_in_location_source: 'gps',
+    clock_in_accuracy_m: 20,
+    ...over,
+  })
+  const onLot = pressed('a', 'Abraham', 29.881)
+  const away = pressed('p', 'Paige', 29.938, { clock_in_away_answer: 'supply_house' })
+
+  function mountAs(sessions: ClockSessionRow[], props: { showPressPlace?: boolean; viewerId?: string }) {
+    pressIo.readSetup.mockResolvedValue({ offLotMiles: 0.25, officeJobId: 'office-job', officePoint: null })
+    pressIo.readJobPoints.mockResolvedValue(new Map([[normalizeAddressForGeocodeKey(VELLANO), { lat: 29.88, lng: -97.94 }]]))
+    pressIo.readPhones.mockResolvedValue(new Map([['Paige', '555-555-0142']]))
+    return render(
+      <MemoryRouter>
+        <ToastProvider>
+          <ClockedInMapModal sessions={sessions} prefixMap={{}} nowMs={NOW} onClose={onClose} onOpenJob={onOpenJob} workDateYmd="2026-09-22" canOpenFullMap {...props} />
+        </ToastProvider>
+      </MemoryRouter>,
+    )
+  }
+
+  it('for a viewer who approves hours the pin counts only the press made there, the rail says who is away, and the popup draws one row a person', async () => {
+    mountAs([onLot, away], { showPressPlace: true, viewerId: 'office' })
+    const pin = await screen.findByRole('button', { name: 'pin J1021 · Vellano Pinpoint · 1' })
+    expect(pin.getAttribute('data-label')).toBe('1')
+    expect(screen.getByTestId('clocked-in-who-away').textContent).toBe(', 4 mi away')
+    // The rail still names both people, and its dot reads the pin's number.
+    const row = screen.getAllByRole('button', { pressed: false }).find((b) => /Vellano/.test(b.textContent ?? ''))
+    expect(row?.textContent?.startsWith('1J1021')).toBe(true)
+    expect(screen.getByText('1 stop · 2 people')).toBeTruthy()
+    fireEvent.click(pin)
+    const popup = await screen.findByTestId('popup')
+    expect(popup.querySelectorAll('[data-testid="press-place-on-lot"]')).toHaveLength(1)
+    expect(popup.querySelector('[data-testid="press-place-away"]')?.textContent).toContain('clocked in 4 mi from the job · said: at the supply house')
+    await waitFor(() => expect(screen.getByLabelText('Call Paige — copies the number')).toBeTruthy())
+  })
+
+  it('says the map’s own rule under the map for everyone', () => {
+    mountAs([onLot, away], {})
+    expect(screen.getByTestId('clocked-in-map-place-rule').textContent).toBe('A place is kept when a person presses. Nobody is followed between presses.')
+  })
+
+  it('for anyone else the pin counts everyone, no line is drawn and nothing is read', async () => {
+    mountAs([onLot, away], { viewerId: 'crew' })
+    const pin = await screen.findByRole('button', { name: 'pin J1021 · Vellano Pinpoint · 2' })
+    fireEvent.click(pin)
+    const popup = await screen.findByTestId('popup')
+    expect(popup.querySelector('[data-testid="press-place-away"]')).toBeNull()
+    expect(popup.querySelector('[data-testid="press-place-on-lot"]')).toBeNull()
+    expect(screen.queryByTestId('clocked-in-who-away')).toBeNull()
+    expect(pressIo.readSetup).not.toHaveBeenCalled()
+  })
+
+  it('never draws a line on the viewer’s own row, and keeps them on the pin', async () => {
+    mountAs([onLot, away], { showPressPlace: true, viewerId: 'Paige' })
+    const pin = await screen.findByRole('button', { name: 'pin J1021 · Vellano Pinpoint · 2' })
+    fireEvent.click(pin)
+    const popup = await screen.findByTestId('popup')
+    await waitFor(() => expect(popup.querySelectorAll('[data-testid="press-place-on-lot"]')).toHaveLength(1))
+    expect(popup.querySelector('[data-testid="press-place-away"]')).toBeNull()
   })
 })

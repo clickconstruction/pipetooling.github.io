@@ -198,10 +198,25 @@ export type ClockedInMapPlaced = {
   noAddress: ClockedInStop[]
 }
 
-/** Attach coordinates; a pin's badge is the head count. The office is the anchor, never a pin. */
+const NOBODY_AWAY: ReadonlySet<string> = new Set()
+
+/**
+ * The number a pin shows (punch list #504, the owner's pick 3): the people clocked on the stop, less those whose
+ * clock in was measured away from the job. `awaySessionIds` holds the sessions measured away. A person whose
+ * place is not known stays counted: only a measure takes a person off a pin.
+ */
+export function clockedInStopCount(stop: Pick<ClockedInStop, 'people'>, awaySessionIds: ReadonlySet<string> = NOBODY_AWAY): number {
+  return stop.people.filter((p) => !awaySessionIds.has(p.sessionId)).length
+}
+
+/** The map's own rule, said under it (punch list #504, the owner's pick 4). */
+export const CLOCKED_IN_MAP_PLACE_RULE = 'A place is kept when a person presses. Nobody is followed between presses.'
+
+/** Attach coordinates; a pin's badge is the count of people whose press was there. The office is the anchor, never a pin. */
 export function placeClockedInStops(
   stops: readonly ClockedInStop[],
   coords: ReadonlyMap<string, { lat: number; lng: number }>,
+  awaySessionIds: ReadonlySet<string> = NOBODY_AWAY,
 ): ClockedInMapPlaced {
   const pins: MapCanvasPin[] = []
   const coordsByStop = new Map<string, { lat: number; lng: number }>()
@@ -215,13 +230,14 @@ export function placeClockedInStops(
     const c = coords.get(s.addressKey)
     if (c && Number.isFinite(c.lat) && Number.isFinite(c.lng)) {
       coordsByStop.set(s.id, c)
+      const count = clockedInStopCount(s, awaySessionIds)
       pins.push({
         id: s.id,
         lat: c.lat,
         lng: c.lng,
         color: CLOCKED_IN_MAP_COLOR[s.kind],
-        title: `${s.label} · ${s.people.length}`,
-        label: String(s.people.length),
+        title: `${s.label} · ${count}`,
+        label: String(count),
       })
     } else unmapped.push(s)
   }

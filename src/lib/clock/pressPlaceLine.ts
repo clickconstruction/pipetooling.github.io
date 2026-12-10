@@ -14,7 +14,7 @@
  */
 import type { LatLng } from '../jobTravelEstimate'
 import { normalizeAddressForGeocodeKey } from '../map/normalizeAddressForGeocode'
-import { val } from '../valuesInPlace'
+import { sentenceParts, val } from '../valuesInPlace'
 import { formatDenverTimeOnly } from '../../utils/dateUtils'
 import { accuracyMetersOf, pressAwaySaidWords } from './pressAwayAsk'
 import { pressAgainstJob, pressPlaceWords, type PressPlaceTone } from './pressPlace'
@@ -135,6 +135,13 @@ export function pressLinePieces(line: PressLine): string[] {
 }
 
 export const PRESS_LINE_JOINER = ' · '
+
+/** *4 mi away*: an amber line in a few words, for a row with no room for the line. Null for any other line. */
+export function pressLineAwayShort(line: PressLine): string | null {
+  if (line.tone !== 'away') return null
+  for (const part of sentenceParts(line.words)) if (typeof part !== 'string' && part.kind === 'miles') return `${part.text} away`
+  return null
+}
 
 /** The facts a set of rows is measured with: the Settings number, the office job and the office's own point. */
 export type PressLineSetup = { offLotMiles: number; officeJobId: string | null; officePoint: LatLng | null }

@@ -2,7 +2,7 @@
 title: see where everyone clocked in is right now
 category: Office
 roles: dev, master_technician, assistant, controller, superintendent, primary
-keywords: map, clocked in, currently in, satellite, streets, time, older photos, where is everyone, who is where, crew locations, job map, dispatch, directions, travel time, drive time, distance to office
+keywords: map, clocked in, currently in, on the lot, away from the job, miles away, where a clock in was pressed, nobody is followed, call, satellite, streets, time, older photos, where is everyone, who is where, crew locations, job map, dispatch, directions, travel time, drive time, distance to office
 ---
 The Currently In bar has a Map button. You press it to see everyone clocked in right now, placed on a map by their job or bid.
 
@@ -10,10 +10,26 @@ The **Currently In** bar sits on the Dashboard, on People → Hours and on Quick
 
 ## Reading the map
 
-**A pin is a job, not a person.** Everyone clocked on one job shares a pin. The number on it is the head count. Jobs are {{chip:blue|blue}}, bids {{chip:purple|violet}}. These are the same colors as the Dashboard and Bid Board maps. The office is the navy diamond with its distance ring. Anyone clocked on the office job sits there rather than on a pin of their own.
+**A pin is a job, not a person.** Everyone clocked on one job shares a pin. The number on it is the head count. If you approve hours, the number leaves out anyone who clocked in away from the job. See [Who is on the lot, and who is away](#who-is-on-the-lot-and-who-is-away). Jobs are {{chip:blue|blue}}, bids {{chip:purple|violet}}. These are the same colors as the Dashboard and Bid Board maps. The office is the navy diamond with its distance ring. Anyone clocked on the office job sits there rather than on a pin of their own.
 
 :::example A Tuesday at 11:45
 Seven people in. Abraham and Paige share the Vellano Pinpoint pin with a **2** on it, three other jobs have one pin each, Grace is on the office diamond, and Isiah — clocked in with no job yet — is named under the list with an Assign button.
+:::
+
+## Who is on the lot, and who is away
+
+If you approve hours, the map says where each clock in was pressed. Tap a pin to read its people. A person who clocked in on the lot reads {{chip:green|on the lot}}. A person who clocked in farther than a quarter mile from the job gets an amber line. The line says how far, what the person answered and what they pressed next. It ends in a **Call** press.
+
+The number on the pin counts only the people whose clock in was not away from the job. In the list, a person who is away reads in amber, like **4 mi away**. A person whose place is not known stays in the count. You never see a line about yourself.
+
+If you do not approve hours, the pin counts everyone clocked on the job, as before.
+
+Under the map a line reads *A place is kept when a person presses. Nobody is followed between presses.* That is the whole rule. The app keeps a place at clock in, at clock out and at **I'm here**. It keeps none in between.
+
+:::example Two people on one job
+
+Marco and Dana are both clocked on Cedar Hollow Lofts. Marco clocked in on the lot. Dana clocked in at the supply house, 4 miles away. The pin reads **1**. Tap it. Marco's row reads {{chip:green|on the lot}}. Dana's row has the amber line and **Call**.
+
 :::
 
 ## The stops beside the map

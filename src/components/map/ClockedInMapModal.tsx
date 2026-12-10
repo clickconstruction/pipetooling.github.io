@@ -18,14 +18,22 @@
  * demand (`clockedInMapTravel.ts` → the `driving-distance` edge function),
  * and the rail, popup and phone bar then read "20 mi · 32 min to the office";
  * a stop the router will not answer reads the ≈ estimate instead.
+ *
+ * v2.9668 (punch list #504, PR 3b): for a viewer who approves hours, a pin counts
+ * only the people whose clock in was not measured away from the job, each person's
+ * row says *on the lot* or carries the amber line with Call (`usePressLines`), and
+ * the footer says the map's own rule for everyone.
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import type { ClockSessionRow, DashboardStripSession } from '../../types/clockSessions'
+import { isSyntheticSalaryStripSession, type ClockSessionRow, type DashboardStripSession } from '../../types/clockSessions'
 import type { LedgerPrefixMap } from '../../lib/ledgerDisplayPrefixes'
 import { useAddressGeocodeCoords } from '../../hooks/useAddressGeocodeCoords'
 import { useOfficeAnchor } from '../../hooks/useOfficeAnchor'
 import { useOverheadOfficeJobId } from '../../hooks/useOverheadOfficeJobId'
+import { usePressLines, type PressLineView } from '../../hooks/usePressLines'
+import { pressLineAwayShort } from '../../lib/clock/pressPlaceLine'
+import { PressPlaceLine } from '../clock/PressPlaceLine'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { normalizeAddressForGeocodeKey } from '../../lib/map/normalizeAddressForGeocode'
 import type { MapCanvasAnchor } from '../../lib/map/mapCanvasTypes'
@@ -34,6 +42,7 @@ import { formatAddressWithoutZip } from '../../lib/bids/bidContactInfo'
 import {
   buildClockedInMap,
   CLOCKED_IN_MAP_COLOR,
+  CLOCKED_IN_MAP_PLACE_RULE,
   clockedInMapAddresses,
   clockedInMapBidHref,
   clockedInMapDirectionsUrl,
@@ -41,6 +50,7 @@ import {
   clockedInMapHeaderStamp,
   clockedInMapSummaryLine,
   clockedInMapUnmappedLine,
+  clockedInStopCount,
   placeClockedInStops,
   type ClockedInPerson,
   type ClockedInStop,
@@ -135,35 +145,61 @@ function CountDot({ kind, count, size = 20 }: { kind: ClockedInStop['kind']; cou
   )
 }
 
-/** `Abraham 3h 45m · Paige 4h 27m` — the rail's who line. */
-function WhoLine({ people }: { people: readonly ClockedInPerson[] }) {
+type PressLineOf = (sessionId: string) => PressLineView | undefined
+const NO_PRESS_LINE: PressLineOf = () => undefined
+
+/**
+ * `Abraham 3h 45m · Paige 4h 27m` — the rail's who line. A person whose clock in was measured away from the job
+ * reads `Paige 4h 27m, 4 mi away` in amber: the row is a press, so the whole line with Call is in the popup.
+ */
+function WhoLine({ people, pressLineOf = NO_PRESS_LINE }: { people: readonly ClockedInPerson[]; pressLineOf?: PressLineOf }) {
   return (
     <div style={{ fontSize: '0.78rem', color: 'var(--text-base)', marginTop: 2, lineHeight: 1.4 }}>
-      {people.map((p, i) => (
-        <span key={p.sessionId}>
-          {i > 0 ? ' · ' : ''}
-          <b style={{ fontWeight: 600 }}>{p.name}</b> {p.elapsedLabel}
-        </span>
-      ))}
+      {people.map((p, i) => {
+        const view = pressLineOf(p.sessionId)
+        const away = view ? pressLineAwayShort(view.line) : null
+        return (
+          <span key={p.sessionId}>
+            {i > 0 ? ' · ' : ''}
+            <b style={{ fontWeight: 600 }}>{p.name}</b> {p.elapsedLabel}
+            {away ? (
+              <span data-testid="clocked-in-who-away" style={{ color: 'var(--text-amber-800)', fontWeight: 600 }}>
+                , {away}
+              </span>
+            ) : null}
+          </span>
+        )
+      })}
     </div>
   )
 }
 
 /** One line per person: name, since · elapsed, memo — the popup and the phone bar. */
-function PeopleLines({ people, compact }: { people: readonly ClockedInPerson[]; compact?: boolean }) {
+function PeopleLines({ people, compact, pressLineOf = NO_PRESS_LINE }: { people: readonly ClockedInPerson[]; compact?: boolean; pressLineOf?: PressLineOf }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
-      {people.map((p) => (
-        <div key={p.sessionId} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: compact ? '2px 0' : '3px 0', borderTop: compact ? 'none' : '1px solid var(--border)', fontSize: '0.8125rem' }}>
-          <span style={{ minWidth: 0 }}>
-            <b style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{p.name}</b>
-            <span style={{ color: 'var(--text-muted)', display: compact ? 'inline' : 'block', fontSize: compact ? undefined : '0.75rem' }}>
-              {compact ? ' ' : ''}since {formatSince(p.clockedInAt)} · {p.elapsedLabel}
-            </span>
-          </span>
-          {p.memo ? <span style={{ color: 'var(--text-muted)', textAlign: 'right', maxWidth: '45%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.memo}>{p.memo}</span> : null}
-        </div>
-      ))}
+      {people.map((p) => {
+        const view = pressLineOf(p.sessionId)
+        return (
+          <div key={p.sessionId} style={{ padding: compact ? '2px 0' : '3px 0', borderTop: compact ? 'none' : '1px solid var(--border)', fontSize: '0.8125rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <span style={{ minWidth: 0 }}>
+                <b style={{ fontWeight: 600, color: 'var(--text-strong)' }}>{p.name}</b>
+                <span style={{ color: 'var(--text-muted)', display: compact ? 'inline' : 'block', fontSize: compact ? undefined : '0.75rem' }}>
+                  {compact ? ' ' : ''}since {formatSince(p.clockedInAt)} · {p.elapsedLabel}
+                </span>
+              </span>
+              {p.memo ? <span style={{ color: 'var(--text-muted)', textAlign: 'right', maxWidth: '45%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={p.memo}>{p.memo}</span> : null}
+            </div>
+            {/* One row a person: a green word when the press was on the lot, the amber line with Call when it was not. */}
+            {view ? (
+              <div style={{ marginTop: 2, fontSize: '0.78rem' }}>
+                <PressPlaceLine line={view.line} phone={view.phone} personName={p.name} />
+              </div>
+            ) : null}
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -197,9 +233,16 @@ export type ClockedInMapModalProps = {
   workDateYmd?: string
   /** Whether the viewer may open /map (v2.4897): *Open the full map ›* shows only then, since the route bounces everyone else. */
   canOpenFullMap: boolean
+  /**
+   * Whether the viewer approves hours (punch list #504, the owner's call 7): only then does a pin count by where
+   * each clock in was pressed, and only then is a person's line drawn. Never on the viewer's own row.
+   */
+  showPressPlace?: boolean
+  /** The signed-in person, so their own row gets no line. */
+  viewerId?: string
 }
 
-export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose, onOpenJob, onJobBidSaved, onJobBidAssignError, workDateYmd, canOpenFullMap }: ClockedInMapModalProps) {
+export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose, onOpenJob, onJobBidSaved, onJobBidAssignError, workDateYmd, canOpenFullMap, showPressPlace = false, viewerId }: ClockedInMapModalProps) {
   const isMobile = useIsMobile()
   const navigate = useNavigate()
   const anchor = useOfficeAnchor(true)
@@ -212,7 +255,16 @@ export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose,
   )
   const addresses = useMemo(() => clockedInMapAddresses(model), [model])
   const { coords, resolving } = useAddressGeocodeCoords(addresses, true, 'clocked-in map address_geocodes')
-  const placed = useMemo(() => placeClockedInStops(model.stops, coords), [model.stops, coords])
+  // Where each clock in was pressed (punch list #504): read only for a viewer who approves hours. A schedule-implied
+  // row has no session, so no press.
+  const pressSessions = useMemo(() => sessions.filter((s): s is ClockSessionRow => !isSyntheticSalaryStripSession(s)), [sessions])
+  const pressLineOf = usePressLines(pressSessions, viewerId, showPressPlace)
+  const awaySessionIds = useMemo(() => {
+    const away = new Set<string>()
+    for (const s of pressSessions) if (pressLineOf(s.id)?.line.tone === 'away') away.add(s.id)
+    return away
+  }, [pressSessions, pressLineOf])
+  const placed = useMemo(() => placeClockedInStops(model.stops, coords, awaySessionIds), [model.stops, coords, awaySessionIds])
   const stopById = useMemo(() => new Map(model.stops.map((s) => [s.id, s])), [model.stops])
 
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -317,12 +369,12 @@ export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose,
             {formatAddressWithoutZip(s.address) || 'No address on file'}
             {distance ? ` · ${distance}` : ''}
           </div>
-          <PeopleLines people={s.people} />
+          <PeopleLines people={s.people} pressLineOf={pressLineOf} />
           <StopActions stop={s} onOpen={openStop} onDirections={directions} style={POPUP_BUTTON} />
         </div>
       )
     },
-    [stopById, travelLineFor, openStop, directions],
+    [stopById, travelLineFor, openStop, directions, pressLineOf],
   )
 
   const selected = selectedId ? (stopById.get(selectedId) ?? null) : null
@@ -364,14 +416,14 @@ export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose,
           opacity: placedHere ? 1 : 0.8,
         }}
       >
-        <CountDot kind={s.kind} count={s.people.length} />
+        <CountDot kind={s.kind} count={clockedInStopCount(s, awaySessionIds)} />
         <span style={{ minWidth: 0, flex: 1 }}>
           <span style={{ display: 'block', fontWeight: 600, color: 'var(--text-strong)', fontSize: '0.875rem' }}>{s.label}</span>
           <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
             {formatAddressWithoutZip(s.address) || 'No address on file'}
             {distance ? ` · ${distance}` : placedHere ? '' : s.address ? ' · not placed yet' : ''}
           </span>
-          <WhoLine people={s.people} />
+          <WhoLine people={s.people} pressLineOf={pressLineOf} />
         </span>
       </button>
     )
@@ -472,6 +524,7 @@ export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose,
 
   const footerNode = (
     <div style={{ display: 'flex', gap: '0.5rem 1rem', flexWrap: 'wrap', alignItems: 'baseline', padding: '0.5rem 0.9rem', borderTop: '1px solid var(--border)', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+      <span data-testid="clocked-in-map-place-rule">{CLOCKED_IN_MAP_PLACE_RULE}</span>
       {!isMobile ? <span>Moves as people clock in and out · the strip’s own feed</span> : null}
       {travelSummaryLine(travel) ? <span>{travelSummaryLine(travel)}</span> : null}
       {unmappedLine ? (
@@ -551,7 +604,7 @@ export default function ClockedInMapModal({ sessions, prefixMap, nowMs, onClose,
                   {travelLineFor(selected) ? <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: '0.8rem' }}> · {travelLineFor(selected)}</span> : null}
                 </div>
                 <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{formatAddressWithoutZip(selected.address)}</div>
-                <PeopleLines people={selected.people} compact />
+                <PeopleLines people={selected.people} compact pressLineOf={pressLineOf} />
                 <StopActions stop={selected} onOpen={openStop} onDirections={directions} style={MOBILE_ACTION} />
               </div>
             ) : null}
