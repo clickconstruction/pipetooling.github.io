@@ -267,6 +267,19 @@ export function changeOrderHoldCrewWords(co: Pick<ChangeOrder, 'status' | 'descr
   return `${waits}${what ? `: ${what}` : ''}. Do not start the added work.`
 }
 
+/** What a trade's page is told of a hold: whose move it is and the added work. Nothing else of the change order leaves. */
+export interface LookAheadHold {
+  status: 'draft' | 'sent'
+  description: string
+}
+
+/** That, for one line of a job, or null when no unsigned change order holds it now. The page words it in its language. */
+export function lookAheadHold(state: GcState, project: GcProject, lineId: string): LookAheadHold | null {
+  const held = changeOrderHoldRows(state, project).find((r) => r.lineId === lineId)
+  if (!held) return null
+  return { status: held.changeOrder.status === 'sent' ? 'sent' : 'draft', description: held.changeOrder.description }
+}
+
 /** Those words for one line of a job, or null when no unsigned change order holds it now. */
 export function lookAheadHoldWords(state: GcState, project: GcProject, lineId: string, lang: HoldWordsLang = 'en'): string | null {
   const held = changeOrderHoldRows(state, project).find((r) => r.lineId === lineId)

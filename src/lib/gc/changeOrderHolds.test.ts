@@ -362,7 +362,7 @@ describe('the hold as the people at the work read it (PR 3a)', () => {
     const words = lookAheadHoldWords(s, job(s), 'fplumb-4')!
     expect(words).toBe("Waits on the customer's signature: Two added hose bibs. Do not start the added work.")
     // No trade partner and no customer on the board is named.
-    const names = [...s.partners.map((c) => c.name), ...s.customers.map((c) => c.name)]
+    const names = [...s.partners.map((c) => c.company), ...s.customers.map((c) => c.name)]
     expect(names.length).toBeGreaterThan(1)
     for (const name of names) expect(words).not.toContain(name)
   })

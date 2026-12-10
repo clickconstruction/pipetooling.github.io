@@ -114,6 +114,8 @@ export const ENTRIES = {
   'lib/gc/schedule/customerSchedule.ts': { values: ['customerSchedulePicture', 'customerBarWords'], types: ['CustomerSchedulePicture', 'CustomerStage'] },
   'lib/gc/lateFinish.ts': { values: ['lateFinish'], types: [] },
   'lib/gc/changeOrderOfficeRows.ts': { values: ['withOfficeChangeOrders'], types: ['ChangeOrderOfficeRow'] },
+  // Punch list #507, PR 3a: what an unsigned change order holds, laid on the board, and the hold a trade's look-ahead is told.
+  'lib/gc/changeOrderHolds.ts': { values: ['withChangeOrderHolds', 'lookAheadHold'], types: ['ChangeOrderHoldTables', 'LookAheadHold'] },
   // Messages, cut 6: the bids@ reader (gmail-sync) reads each email into a line with these.
   'lib/emailIn/gmailMessage.ts': { values: [], types: [] },
   'lib/emailIn/forwarded.ts': { values: [], types: [] },

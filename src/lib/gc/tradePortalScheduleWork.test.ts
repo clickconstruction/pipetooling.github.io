@@ -240,6 +240,56 @@ describe('the trade’s side of the schedule (P5d-ii)', () => {
   })
 })
 
+describe('a held line on the trade’s look-ahead (punch list #507, PR 3a)', () => {
+  /** A change order's row as the function reads it, with a price beside it that the read never asks for. */
+  const changeOrder = (id: string, number: number, status: string, description: string) => ({
+    id,
+    project_id: 'p1',
+    number,
+    description,
+    reason: 'owner',
+    schedule_words: '+2 working days',
+    package_id: null,
+    status,
+    sent_on: status === 'draft' ? null : '2026-10-12',
+    answered_on: null,
+    days: 2,
+    days_on_chart: null,
+    price: 9876.54,
+    cost: 8765.43,
+  })
+  const held: TradeScheduleRows = {
+    ...rowsOf(),
+    changeOrders: [changeOrder('co-a', 31, 'sent', 'Two added floor drains'), changeOrder('co-b', 32, 'sent', 'A thicker panel board for Spark'), changeOrder('co-c', 33, 'sent', 'Let start already')],
+    changeOrderHolds: {
+      holds: [
+        { change_order_id: 'co-a', scope_item_id: 'p1-sC2' },
+        { change_order_id: 'co-b', scope_item_id: 'p1-sE1' },
+        { change_order_id: 'co-c', scope_item_id: 'p1-sC1' },
+      ],
+      lifts: [{ change_order_id: 'co-c', lifted_on: '2026-10-13', lifted_by_name: 'Ray Ortiz', reason: 'The customer said yes by phone.' }],
+    },
+  }
+  const items = (rows: TradeScheduleRows, company: string) => portalScheduleWorkFromRows(rows, company, TODAY, 'en').work.p1!.lookAhead.flatMap((w) => w.items)
+
+  it('tells the company which of its work waits, by the added work alone', () => {
+    const slab = items(held, MINE).find((i) => i.lineId === 'p1-sC2')
+    expect(slab?.hold).toEqual({ status: 'sent', description: 'Two added floor drains' })
+    // The footings' change order was let start, so nothing holds them.
+    for (const i of items(held, MINE).filter((x) => x.lineId !== 'p1-sC2')) expect(i.hold).toBeNull()
+  })
+
+  it('never carries a price, a cost, the change order’s number or days, who let one start, or another trade’s change', () => {
+    const json = JSON.stringify(portalScheduleWorkFromRows(held, MINE, TODAY, 'en'))
+    for (const never of ['9876.54', '8765.43', '"number"', 'working days', 'Ray Ortiz', 'said yes by phone', 'A thicker panel board for Spark', 'Let start already', ...NEVER]) expect(json, never).not.toContain(never)
+    expect(json).toContain('Two added floor drains')
+  })
+
+  it('answers as before on a read from before the holds', () => {
+    for (const i of items(rowsOf(), MINE)) expect(i.hold).toBeNull()
+  })
+})
+
 describe('the late door’s second look (P5d-ii, call 4)', () => {
   it('names the work waiting directly on its bar and how much later it would start, never a price', () => {
     // The slab has not started, so the day is a new start and the bar moves whole: Oct 24 to 30, and the walls after it.
