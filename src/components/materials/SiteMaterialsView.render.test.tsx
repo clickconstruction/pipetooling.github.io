@@ -15,6 +15,7 @@ import SiteMaterialsView from './SiteMaterialsView'
 import { moneyText } from '../../test/moneyText'
 
 // The By person look's own read: nothing on the trail here, and no call to the database.
+vi.mock('../../lib/materials/runningLowSettingIo', () => ({ fetchRunningLowDays: async () => 7, saveRunningLowDays: async (days: number) => days }))
 vi.mock('../../lib/materials/sitePeopleTrailIo', () => ({ fetchSiteTrail: async () => ({ boxChanges: [], boxRenames: [], removedAnswers: [] }) }))
 vi.mock('../../lib/people/personWatchIo', () => ({ fetchLiveWatches: async () => [], fetchWatchedOpens: async () => [], noteBoxOpen: () => {} }))
 vi.mock('../../lib/materials/pressAnswersIo', () => ({ fetchSiteAnswers: async () => ({ answers: [], takenBack: [] }), giveAnswer: async () => {}, withdrawAnswer: async () => {} }))
@@ -655,4 +656,29 @@ describe('SiteMaterialsView on a phone: its small presses take a thumb (finding 
     // The pad's own px for a border is `padSmallPresses`'s to add now (finding 340), so no rule reaches further by hand.
     expect(rule).not.toContain('-1px')
   })
+
+  it('Running low: a tile, and above By part the parts that need an order with their days left (punch list #503)', () => {
+    fill()
+    // 8 came in, 3 were used twice in two weeks: 2 on hand at 3 a week.
+    store.movements.ja!.push(row('ja', 'delivered', 'No-hub coupling 4"', 8, 'r22', 9), row('ja', 'used', 'No-hub coupling 4"', 3, 'r22', 5), row('ja', 'used', 'No-hub coupling 4"', 3, 'r22', 1))
+    renderWithProviders(<SiteMaterialsView site={{ id: 'dev1', name: 'Juniper Ridge' }} jobs={jobs} showMoney onBack={() => {}} backLabel="Materials desk" boxHref={(jobId, boxId) => `/jobs?tab=materials&job=${jobId}#${boxId}`} />)
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    expect(within(glance).getByText('Running low')).toBeTruthy()
+    expect(within(glance).getByText('under a week left')).toBeTruthy()
+    const low = screen.getByTestId('site-running-low')
+    expect(within(low).getByText('No-hub coupling 4"')).toBeTruthy()
+    expect(within(low).getByTestId('running-low-days-left').textContent).toBe('about 4 days left')
+    expect(within(low).getByTestId('running-low-ask').textContent).toBe('6 covers two more weeks')
+    expect(within(low).getByRole('link', { name: 'R22 · 2' }).getAttribute('href')).toBe('/jobs?tab=materials&job=ja#r22')
+    // The part used once in the fortnight has too little use to say, and is not listed.
+    expect(within(low).queryByText(/90/)).toBeNull()
+  })
+
+  it('Running low: with no part low the tile says none and no section is drawn', () => {
+    setup()
+    const glance = screen.getByRole('group', { name: 'This site at a glance' })
+    expect(within(glance).getByText('Running low').parentElement?.textContent).toBe('Running low0under a week left')
+    expect(screen.queryByTestId('site-running-low')).toBeNull()
+  })
 })
+

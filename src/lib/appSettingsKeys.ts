@@ -549,3 +549,9 @@ export const APP_SETTINGS_KEY_OFFICE_COUNTY = 'office_county' as const
  * reads as on for everyone with live bids off. @see `src/lib/bids/robotWay.ts`
  */
 export const APP_SETTINGS_KEY_ROBOTS_BESIDE_V1 = 'robots_beside_v1' as const
+
+/**
+ * `value_num` — under how many days left a part on a site reads as running low (punch list #503); missing = 7
+ * (`lowDaysSetting`, `src/lib/materials/runningLow.ts`). Dev writes; all authenticated read.
+ */
+export const APP_SETTINGS_KEY_MATERIALS_RUNNING_LOW_DAYS = 'materials_running_low_days' as const

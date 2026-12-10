@@ -19,6 +19,10 @@ import { useToastContext } from '../../contexts/ToastContext'
 import { usePartTies } from '../../hooks/usePartTies'
 import { useSiteMultiplier } from '../../hooks/useSiteMultiplier'
 import SiteLedgerValueTile from './SiteLedgerValueTile'
+import SiteRunningLow from './SiteRunningLow'
+import { useAuth } from '../../hooks/useAuth'
+import { useRunningLowDays } from '../../hooks/useRunningLowDays'
+import { RUNNING_LOW, paceWindowWhole, runningLowRows, runningLowTile, useByRow } from '../../lib/materials/runningLow'
 import OurPricePaperModal from './OurPricePaperModal'
 import { buildOurPricePaper, OUR_PRICE_DOOR_LABEL, OUR_PRICE_DOOR_TITLE, ourPriceBlockedWords } from '../../lib/materials/ourPricePaper'
 import OfflineRetryPanel from '../OfflineRetryPanel'
@@ -135,6 +139,9 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   const [pricing, setPricing] = useState<'none' | 'old' | null>(null)
   const { showToast } = useToastContext()
   const ties = usePartTies({ developmentId: site.id })
+  // Running low (punch list #503): the one Settings number, which a dev changes where it sits.
+  const { role } = useAuth()
+  const lowDays = useRunningLowDays()
 
   // The store's own rows, job by job. A job past the ledger cap reads its lines from the database's summary.
   const rollup: SiteRollupJob[] = jobs.map((j) => {
@@ -164,6 +171,11 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   }, [showMoney, tiedPartIds])
   const canon = tieCanon(ties.ties)
   const rows = sitePartRows(rollup, now, canon, bookNames)
+  // What needs an order (punch list #503): each row's pace from the Used rows of the last two weeks, soonest first.
+  // A job past the ledger cap holds its newest rows alone, so its pace is a floor when they stop inside the window.
+  const lowRows = runningLowRows({ rows, use: useByRow(movements, now, canon), lowUnderDays: lowDays.days })
+  const paceWhole = jobs.every((j) => paceWindowWhole(listMovements(j.id), serverSummary(j.id) != null, now))
+  const lowTile = runningLowTile(lowRows.length, lowDays.days)
   // A price on this site (punch list #342): the one rule with the site's own answers and its ties in it.
   const scope = useMemo(() => ({ developmentId: site.id }), [site.id])
   const scopeKey = `d:${site.id}`
@@ -359,6 +371,7 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
         <Tile label="Can't find" big={glance.cannotFindLines.toLocaleString('en-US')} small={glance.cannotFindLines === 1 ? 'line since its count' : 'lines since their count'} tone={glance.cannotFindLines > 0 ? 'amber' : undefined} on={filter === 'cannot'} onPress={() => toggleFilter('cannot')} />
         <Tile label="Short at a count" big={glance.shortLines.toLocaleString('en-US')} small={glance.shortLines === 1 ? 'line at its last count' : 'lines at their last count'} tone={glance.shortLines > 0 ? 'amber' : undefined} on={filter === 'short'} onPress={() => toggleFilter('short')} />
         <Tile label="Missing this week" big={showMoney ? money(week.money) : week.lines.toLocaleString('en-US')} small={showMoney ? missingWeekNote(week.lines, week.unpriced) || count(week.lines, 'line', 'lines') : week.lines === 1 ? 'line' : 'lines'} tone={showMoney && missingWeekIsPartial(week.lines, week.unpriced) ? 'amber' : undefined} />
+        <Tile label={RUNNING_LOW} big={lowTile.big} small={lowTile.small} tone={lowRows.length > 0 ? 'amber' : undefined} />
         <Tile label="This week" big={`${flow.cameIn.toLocaleString('en-US')} in`} small={`${flow.used.toLocaleString('en-US')} used${flow.invoices > 0 ? ` · ${count(flow.invoices, 'invoice', 'invoices')}` : ''}`} />
         {worth ? (
           <Tile
@@ -374,6 +387,8 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
         ) : null}
         {worth ? <SiteLedgerValueTile worth={worth} state={multiplier} canSet={canSetLedgerValue} byName={byName} reading={Boolean(loading) && worth.lines === 0} /> : null}
       </div>
+
+      <SiteRunningLow rows={lowRows} lowUnderDays={lowDays.days} whole={paceWhole} canSet={role === 'dev'} onKeepDays={lowDays.keep} boxHref={boxHref} />
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <span role="group" aria-label="How the list reads" style={{ display: 'inline-flex', gap: '0.35rem' }}>

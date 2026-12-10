@@ -1,0 +1,96 @@
+/**
+ * The site's materials screen, Running low (punch list #503, PR 2a): the parts that need an order, soonest first,
+ * drawn above By part. Each row reads what is on hand, the pace of the last two weeks, the boxes that hold it, the
+ * days left and the count that covers two more weeks. The rows and the arithmetic are `runningLowRows`
+ * (`lib/materials/runningLow.ts`); nothing here reads or writes but the one Settings number, which a dev changes
+ * where it sits. With no part low the section is not drawn, and the tile says none.
+ */
+import type { CSSProperties } from 'react'
+import { Link } from 'react-router-dom'
+import { ChangeableValue, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { LOW_DAYS_LOCKED_WHY, LOW_DAYS_MAX, LOW_DAYS_MIN, PACE_IS_A_FLOOR, RUNNING_LOW, askForWords, daysLeftWords, lowDaysCheck, lowDaysText, onHandWords, runningLowRule, usedAWeekWords, type RunningLowRow } from '../../lib/materials/runningLow'
+
+const sec: CSSProperties = { background: 'var(--surface)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--text-amber-800)', borderRadius: 10, overflow: 'hidden', minWidth: 0 }
+const head: CSSProperties = { padding: '0.45rem 0.75rem', background: 'var(--bg-amber-100)', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.6rem', alignItems: 'baseline' }
+const title: CSSProperties = { fontWeight: 800, color: 'var(--text-amber-800)' }
+const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: '0.8rem' }
+const line: CSSProperties = { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '3px 12px', padding: '0.5rem 0.75rem', borderBottom: '1px solid var(--border)', alignItems: 'baseline' }
+const name: CSSProperties = { fontWeight: 700, color: 'var(--text-strong)', minWidth: 0, overflowWrap: 'anywhere' }
+const left: CSSProperties = { whiteSpace: 'nowrap', textAlign: 'right', color: 'var(--text-amber-800)' }
+const facts: CSSProperties = { ...muted, display: 'flex', flexWrap: 'wrap', gap: '2px 8px', alignItems: 'center', minWidth: 0 }
+const chipBox: CSSProperties = { display: 'inline-flex', alignItems: 'center', padding: '0 0.45rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, borderWidth: 1, borderStyle: 'solid', whiteSpace: 'nowrap', color: 'var(--text-link)', borderColor: 'var(--border-strong)', background: 'var(--bg-subtle)', textDecoration: 'none' }
+const ask: CSSProperties = { ...muted, whiteSpace: 'nowrap', textAlign: 'right' }
+
+/** The boxes a low row names before it says how many more hold the part. */
+const BOXES_SHOWN = 3
+
+export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKeepDays, boxHref }: {
+  rows: ReadonlyArray<RunningLowRow>
+  /** The Settings number the rows were read under. */
+  lowUnderDays: number
+  /** False when a job's ledger read came back full inside the last two weeks: every pace is then a floor. */
+  whole: boolean
+  /** The viewer may change the Settings number: a dev. */
+  canSet: boolean
+  onKeepDays: (days: number) => Promise<void>
+  boxHref: (jobId: string, containerId: string) => string
+}) {
+  if (rows.length === 0) return null
+  return (
+    <section style={sec} aria-label={RUNNING_LOW} data-testid="site-running-low">
+      <div style={head}>
+        <span style={title}>{RUNNING_LOW}</span>
+        <span style={muted}>
+          <ValueSentence<'lowDays'>
+            text={runningLowRule(lowUnderDays)}
+            values={{
+              lowDays: (text) => (
+                <ChangeableValue
+                  text={text}
+                  label="days left that count as low"
+                  type="number"
+                  whole
+                  min={String(LOW_DAYS_MIN)}
+                  max={String(LOW_DAYS_MAX)}
+                  value={String(lowUnderDays)}
+                  check={lowDaysCheck}
+                  preview={(draft) => (lowDaysCheck(draft) ? null : `A part would be low under ${lowDaysText(Number(draft))} left.`)}
+                  onKeep={(value) => onKeepDays(Number(value))}
+                  locked={canSet ? undefined : { tag: 'set by a dev', why: LOW_DAYS_LOCKED_WHY }}
+                />
+              ),
+            }}
+          />
+        </span>
+      </div>
+      {rows.map((r) => {
+        const boxes = r.row?.boxes ?? []
+        const used = usedAWeekWords(r)
+        const asked = askForWords(r)
+        return (
+          <div key={r.key} style={line} data-running-low-row={r.key}>
+            <span style={name}>
+              {r.name}
+              {r.manufacturer ? <span style={{ ...muted, fontWeight: 500 }}> · {r.manufacturer}</span> : null}
+            </span>
+            <span style={left} data-testid="running-low-days-left">
+              <ValueSentence text={daysLeftWords(r)} values={{ days: (text) => <WorkedOutValue tone="red">{text}</WorkedOutValue> }} />
+            </span>
+            <span style={facts}>
+              <span><ValueSentence text={onHandWords(r)} /></span>
+              {used ? <span><ValueSentence text={used} /></span> : null}
+              {boxes.slice(0, BOXES_SHOWN).map((b) => (
+                <Link key={`${b.containerId}:${b.spelling}`} to={boxHref(b.jobId, b.containerId)} style={chipBox} title={`Open ${b.label} on ${b.jobLabel}`}>
+                  {b.label} · {b.onHand.toLocaleString('en-US')}
+                </Link>
+              ))}
+              {boxes.length > BOXES_SHOWN ? <span>and {(boxes.length - BOXES_SHOWN).toLocaleString('en-US')} more</span> : null}
+            </span>
+            {asked ? <span style={ask} data-testid="running-low-ask"><ValueSentence text={asked} /></span> : <span />}
+          </div>
+        )
+      })}
+      {whole ? null : <p style={{ ...muted, margin: 0, padding: '0.4rem 0.75rem' }} role="note">{PACE_IS_A_FLOOR}</p>}
+    </section>
+  )
+}
