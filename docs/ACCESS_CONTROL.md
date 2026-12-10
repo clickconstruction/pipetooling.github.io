@@ -1828,6 +1828,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   **Read** by a dev and by pay access (`has_payroll_access()`), and by nobody else by policy, so an assistant reads none.
   It has no write policy, and every write privilege is revoked from `anon` and `authenticated`.
   A row is written only by the sub portal's function, which holds the service key, for the person the link names.
+  Since v2.9694 that function writes it: one row a week, on **Report miles** or **No miles this week**, for a sub on the pay roster alone, and never for the office looking at the sub's page.
   Since v2.7609 the office marks a sub's note answered through `answer_sub_paper_ack` (`docs/migrations/20261117190000_sub_paper_ack_answered.md`), a definer function for the same office roles that refuses a training account, a digital twin and an archived account.
   It writes three columns and nothing else, and the table stays read only by grant.
   Since v2.7983 the papers window sends a paper by email: its **Send to** press shows for the same office roles (`isOfficeRole`) and not for an account in training, so a superintendent gets none.

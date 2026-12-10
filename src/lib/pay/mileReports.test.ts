@@ -10,9 +10,13 @@ import {
   mileWeekEndOf,
   mileWeekHasStub,
   mileWeekStartOf,
+  mileRefusalKind,
   mileWeeksOfStub,
+  milesCardFor,
   milesForStub,
+  parseMilesCard,
   parseMilesTyped,
+  planMilesAnswer,
   type MileReport,
 } from './mileReports'
 
@@ -158,5 +162,49 @@ describe('who has not reported', () => {
     const reports = [report('p2', '2026-11-29', 0, '2026-12-06'), report('p1', '2026-11-22', 90, '2026-11-29')]
     expect(contractorsNotReported(asked, reports, '2026-11-29')).toEqual([{ person_id: 'p1' }, { person_id: 'p3' }])
     expect(contractorsNotReported(asked, reports, '2026-12-06')).toEqual(asked)
+  })
+})
+
+describe('the portal\u2019s card and its answer', () => {
+  const today = '2026-12-08'
+
+  it('shows the week asked, the answer kept for it, and whether it is still open', () => {
+    expect(milesCardFor({ todayYmd: today, reports: [], stubs: [] })).toEqual({ weekStart: '2026-11-29', weekEnd: '2026-12-05', reported: null, open: true })
+    const reports = [report('p1', '2026-11-22', 90, '2026-11-29'), report('p1', '2026-11-29', 212, '2026-12-06')]
+    expect(milesCardFor({ todayYmd: today, reports, stubs: [{ period_start: '2026-11-29', period_end: '2026-12-05' }] })).toEqual({ weekStart: '2026-11-29', weekEnd: '2026-12-05', reported: { miles: 212, day: '2026-12-06' }, open: false })
+  })
+
+  it('plans the row for each press, on the week the card showed', () => {
+    const ground = { asked: true, todayYmd: today, stubs: [] }
+    expect(planMilesAnswer({ action: 'report_miles', week_start: '2026-11-29', miles: 212 }, ground)).toEqual({ ok: true, weekStart: '2026-11-29', miles: 212 })
+    expect(planMilesAnswer({ action: 'report_miles', week_start: '2026-11-29', miles: '1,204' }, ground)).toEqual({ ok: true, weekStart: '2026-11-29', miles: 1204 })
+    expect(planMilesAnswer({ action: 'no_miles', week_start: '2026-11-29' }, ground)).toEqual({ ok: true, weekStart: '2026-11-29', miles: 0 })
+  })
+
+  it('refuses with a status: not asked, another week, a stub already made, miles that are not miles', () => {
+    const ground = { asked: true, todayYmd: today, stubs: [] as Array<{ period_start: string; period_end: string }> }
+    expect(planMilesAnswer({ action: 'no_miles', week_start: '2026-11-29' }, { ...ground, asked: false })).toEqual({ ok: false, status: 403, reason: MILE_REPORT_REFUSALS.notAsked })
+    expect(planMilesAnswer({ action: 'no_miles', week_start: '2026-12-06' }, ground)).toEqual({ ok: false, status: 409, reason: MILE_REPORT_REFUSALS.wrongWeek })
+    expect(planMilesAnswer({ action: 'no_miles' }, ground)).toEqual({ ok: false, status: 409, reason: MILE_REPORT_REFUSALS.wrongWeek })
+    expect(planMilesAnswer({ action: 'report_miles', week_start: '2026-11-29', miles: 5 }, { ...ground, stubs: [{ period_start: '2026-11-29', period_end: '2026-12-05' }] })).toEqual({ ok: false, status: 409, reason: MILE_REPORT_REFUSALS.changed })
+    expect(planMilesAnswer({ action: 'report_miles', week_start: '2026-11-29', miles: 21.5 }, ground)).toEqual({ ok: false, status: 400, reason: MILE_REPORT_REFUSALS.notWhole })
+    expect(planMilesAnswer({ action: 'report_miles', week_start: '2026-11-29' }, ground)).toEqual({ ok: false, status: 400, reason: MILE_REPORT_REFUSALS.blank })
+    expect(planMilesAnswer({ action: 'got_it', week_start: '2026-11-29' }, ground)).toEqual({ ok: false, status: 400, reason: MILE_REPORT_REFUSALS.blank })
+  })
+
+  it('names a refusal by its sentence, so the page can say it in its language', () => {
+    expect(mileRefusalKind(MILE_REPORT_REFUSALS.changed)).toBe('changed')
+    expect(mileRefusalKind(MILE_REPORT_REFUSALS.officeLooking)).toBe('officeLooking')
+    expect(mileRefusalKind('That could not be saved.')).toBeNull()
+    expect(mileRefusalKind(null)).toBeNull()
+  })
+
+  it('the page reads the card back, and anything else as no card', () => {
+    const card = { weekStart: '2026-11-29', weekEnd: '2026-12-05', reported: { miles: 212, day: '2026-12-06' }, open: true }
+    expect(parseMilesCard(card)).toEqual(card)
+    expect(parseMilesCard({ ...card, reported: null, open: 'yes' })).toEqual({ ...card, reported: null, open: false })
+    expect(parseMilesCard({ ...card, weekStart: '2026-11-30' })).toBeNull()
+    expect(parseMilesCard(null)).toBeNull()
+    expect(parseMilesCard('miles')).toBeNull()
   })
 })

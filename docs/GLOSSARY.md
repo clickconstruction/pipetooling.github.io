@@ -3411,6 +3411,8 @@ Zero miles is the answer *No miles this week*, and no row means nobody answered.
 It is a record only: nothing that pays a person reads it, and it holds no rate and no dollar worth.
 The rules are [`mileReports.ts`](../src/lib/pay/mileReports.ts): the week asked is the pay week just ended, an answer can be changed until that week's stub is made, and the contractors asked are the subs on the pay roster.
 The table is read by a dev and by [payroll access](#payroll-access-has_payroll_access), and written by the sub portal's function alone.
+Since v2.9694 a sub on the pay roster answers on their page, on the card **Miles you drove for us**, with **Report miles** or **No miles this week** ([`SubPortalMilesCard`](../src/components/subPortal/SubPortalMilesCard.tsx)).
+The rules moved to `supabase/functions/_shared/mileReports.ts`, where the function reads them, and the app reads the same file through `src/lib/pay/mileReports.ts`.
 
 ## Payroll access (`has_payroll_access()`)
 

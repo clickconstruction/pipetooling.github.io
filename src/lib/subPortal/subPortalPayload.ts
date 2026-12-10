@@ -8,6 +8,7 @@ import { isUsualPayWeeks, type UsualPayWeeks } from '../../../supabase/functions
 import type { SubPortalBooking, SubPortalDays } from './subPortalDays'
 import { parseSubPortalPapers, type SubPortalPapers } from './subPortalPapersPayload'
 import { parseSubPortalJobPapers, type SubPortalJobPapers } from './subPortalJobPapers'
+import { parseMilesCard, type MilesCard } from '../pay/mileReports'
 export type { SubPortalBooking, SubPortalDays } from './subPortalDays'
 
 export type SubPortalCompany = {
@@ -153,6 +154,8 @@ export type SubPortalPayload = {
   papers: SubPortalPapers | null
   /** Papers before a job opens (step 6): the jobs that wait on this sub's signature. Empty when none do, or the function predates it. */
   jobPapers?: SubPortalJobPapers[]
+  /** Miles (punch list #500): the card for the pay week just ended. Null for a person who is not asked, or when the function sent none. */
+  miles?: MilesCard | null
 }
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
@@ -377,6 +380,7 @@ export function parseSubPortalPayload(raw: unknown): SubPortalPayload | null {
     days: parseDays(r.days),
     papers: parseSubPortalPapers(r.papers),
     jobPapers: parseSubPortalJobPapers(r.job_papers),
+    miles: parseMilesCard(r.miles),
   }
 }
 

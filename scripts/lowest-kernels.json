@@ -256,6 +256,7 @@
     "../supabase/functions/_shared/mercuryRawDebitCard.ts",
     "../supabase/functions/_shared/messagesEmail.ts",
     "../supabase/functions/_shared/messagesEmailFiles.ts",
+    "../supabase/functions/_shared/mileReports.ts",
     "../supabase/functions/_shared/moneyWaitingCore.ts",
     "../supabase/functions/_shared/moneyWaitingEmail.ts",
     "../supabase/functions/_shared/ocrKernel.ts",
