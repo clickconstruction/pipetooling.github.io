@@ -72,9 +72,11 @@ export interface DashboardMyNumbersChangeProps {
   onAdd: (key: MyNumberKey) => void
   onTakeOff: (key: MyNumberKey) => void
   onClose: () => void
+  /** The list the card sits under on the page this window opened over. Unset: Needs you, the full Dashboard's. */
+  under?: string
 }
 
-export function DashboardMyNumbersChange({ sheet, busyKey, problem, onAdd, onTakeOff, onClose }: DashboardMyNumbersChangeProps) {
+export function DashboardMyNumbersChange({ sheet, busyKey, problem, onAdd, onTakeOff, onClose, under }: DashboardMyNumbersChangeProps) {
   const stuck = busyKey != null
   const group = (title: string, rows: MyNumberSheetRow[]) =>
     rows.length === 0 ? null : (
@@ -102,7 +104,7 @@ export function DashboardMyNumbersChange({ sheet, busyKey, problem, onAdd, onTak
       }
     >
       <div data-testid="my-numbers-change">
-        <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: '0 0 0.25rem' }}>{MY_NUMBERS_WORDS.hint}</p>
+        <p data-my-numbers-hint style={{ fontSize: '0.875rem', color: 'var(--text-muted)', margin: '0 0 0.25rem' }}>{MY_NUMBERS_WORDS.hint(under)}</p>
         {problem ? (
           <p role="alert" data-my-numbers-problem style={{ fontSize: '0.875rem', color: 'var(--text-red-700)', margin: '0.5rem 0 0' }}>
             {problem}

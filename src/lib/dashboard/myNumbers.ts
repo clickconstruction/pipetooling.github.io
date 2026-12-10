@@ -189,6 +189,9 @@ export const MY_NUMBERS_LIMIT = 6
 /** How many a person who has never chosen starts with. */
 export const MY_NUMBERS_SUGGESTED = 3
 
+/** The list the card sits under on the full Dashboard. The short page hands the card its own list's name. */
+export const MY_NUMBERS_UNDER = 'Needs you'
+
 /** Whether this role takes tiles at all. A helper and a sub do not: the Job Mode card's squares are theirs. */
 export function canHaveMyNumbers(role: UserRole | null | undefined): boolean {
   return role != null && !isSubcontractorLikeRole(role)
@@ -274,7 +277,8 @@ export const MY_NUMBERS_WORDS = {
   /** The one group's name for a role with no short list of its own. */
   everything: 'Everything you may open',
   /** The sheet's first line. */
-  hint: `Keep up to ${MY_NUMBERS_LIMIT} numbers under Needs you. Each one opens the page it comes from.`,
+  /** The window's first line. It names the list the card sits under on the page it opened over: Needs you, or the short page's Waiting on you. */
+  hint: (under: string = MY_NUMBERS_UNDER): string => `Keep up to ${MY_NUMBERS_LIMIT} numbers under ${under}. Each one opens the page it comes from.`,
   saveFailed: 'That change was not saved.',
   full: `My numbers holds ${MY_NUMBERS_LIMIT}. Take one off, then add this one.`,
   notYours: 'Your seat does not open the page this number comes from.',

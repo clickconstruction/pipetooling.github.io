@@ -23,7 +23,7 @@ const owner: MyNumbersViewer = { role: 'master_technician', payApproved: true }
 const on = (...keys: MyNumberKey[]) => keys.map((k) => ({ button_key: myNumberPickKey(k), visible: true }))
 const row = (key: string) => document.querySelector<HTMLElement>(`[data-my-number-row="${key}"]`)
 
-function draw(sheet: ReturnType<typeof myNumbersSheet>, over: { busyKey?: MyNumberKey | null; problem?: string | null } = {}) {
+function draw(sheet: ReturnType<typeof myNumbersSheet>, over: { busyKey?: MyNumberKey | null; problem?: string | null; under?: string } = {}) {
   const pressed = { add: [] as string[], takeOff: [] as string[], closed: 0 }
   renderWithProviders(
     <DashboardMyNumbersChange
@@ -33,6 +33,7 @@ function draw(sheet: ReturnType<typeof myNumbersSheet>, over: { busyKey?: MyNumb
       onAdd={(k) => pressed.add.push(k)}
       onTakeOff={(k) => pressed.takeOff.push(k)}
       onClose={() => (pressed.closed += 1)}
+      {...(over.under ? { under: over.under } : {})}
     />,
   )
   return pressed
@@ -86,6 +87,18 @@ describe('My numbers, the Change sheet', () => {
     expect(document.querySelector('[data-my-numbers-count]')?.textContent).toBe('0 of 6')
     expect(document.querySelectorAll('[data-my-number-take-off]').length).toBe(0)
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-my-number-add]')) expect(b.disabled).toBe(false)
+  })
+
+  it('its first line names the list of the page it opened over', () => {
+    draw(myNumbersSheet(owner, []))
+    expect(document.querySelector('[data-my-numbers-hint]')?.textContent).toBe('Keep up to 6 numbers under Needs you. Each one opens the page it comes from.')
+  })
+
+  it('over the short Dashboard the line says Waiting on you, that page’s list', () => {
+    draw(myNumbersSheet(owner, []), { under: 'Waiting on you' })
+    const line = document.querySelector('[data-my-numbers-hint]')?.textContent ?? ''
+    expect(line).toBe('Keep up to 6 numbers under Waiting on you. Each one opens the page it comes from.')
+    expect(line.includes('Needs you')).toBe(false)
   })
 
   it('Done closes the sheet', () => {
