@@ -2988,7 +2988,7 @@ a person with no card gets no email and is named in the run's `gaps`).
 ### Short Dashboard (a leader's short home)
 What a leader whose **Dashboard view** is **Short** opens onto in place of the full page (v2.7466, punch list #365;
 `DashboardShortView.tsx`, the rule and the words in `lib/dashboard/shortDashboard.ts`): **Waiting on you**, the Needs you lines only he can clear, each with one press (a lien notice's approval and signature, a GC's run, a lien waiver, the weekly line budgets, a job note that tagged him;
-the lien notices as the leader's lien card), then My Schedule, then one line for what the office is handling and one door, **Everything else**, which opens the full Dashboard for the visit, folded on a phone, with **Back to the short Dashboard** on top.
+the lien notices as the leader's lien card), then My numbers (v2.9666, → *My numbers*), then My Schedule, then one line for what the office is handling and one door, **Everything else**, which opens the full Dashboard for the visit, folded on a phone, with **Back to the short Dashboard** on top.
 It never says *Nothing waiting on you* while the Lien desk is being read or after that read failed.
 For a person on Short the bottom bar's **Dashboard** tab opens the short page whichever mode is on, and one press on it leaves **Everything else** (v2.7572, `shortHome` on `DispatchModeFooter`).
 The view is `users.dashboard_view` through `set_dashboard_view`, pressed in Settings → Your dashboard by the person or on the People desk's **Dashboard view** section by the office;
@@ -8273,6 +8273,7 @@ A count that needs a press is never a tile: it stays a line of the Needs You car
 Drawn by [`DashboardMyNumbers`](../src/components/dashboard/DashboardMyNumbers.tsx) over `useMyNumbers`, since v2.9657.
 **Change** on the card's head opens the sheet ([`DashboardMyNumbersChange`](../src/components/dashboard/DashboardMyNumbersChange.tsx) over `myNumbersSheet`, since v2.9665): the role's own short list first, each number marked on or off, and one press adds a number or takes it off and saves it (`picksAfterAdd`, `picksAfterTakeOff`, `saveMyNumberPicks`).
 A person who took every number off keeps the card with an empty line whose press is Change, so the way back stays.
+The short Dashboard draws the same card under **Waiting on you** and above My Schedule, through the `numbers` slot of `ShortDashboardBody`, since v2.9666.
 
 ### Amber / red age (age state)
 The app's one convention for **how long a waiting item has waited** (v2.2895, journey-map #40).

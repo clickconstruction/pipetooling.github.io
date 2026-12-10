@@ -16,7 +16,7 @@ import LienLeaderSignCardView from './LienLeaderSignCardView'
 
 /**
  * The short Dashboard: what a leader on the Short view sees in place of the page's forty cards. Write someone up
- * under the greeting, then one list of the lines that wait on him alone, each with one press, then his day, then one
+ * under the greeting, then one list of the lines that wait on him alone, each with one press, then his numbers, then his day, then one
  * line for what the office is carrying and one door to everything else. `shortDashboard.ts` decides which lines are his and every word; this draws them.
  *
  * `ShortDashboardBody` takes everything as props, so a test and a look can mount it with sample rows.
@@ -58,6 +58,8 @@ export type ShortDashboardBodyProps = {
   top?: ReactNode
   /** Between the greeting and the list: Write someone up, which the list must never push off the first screen. */
   underGreeting?: ReactNode
+  /** Under the list, above his day: My numbers (punch list #506), which shows itself only for a seat that opens a number. */
+  numbers?: ReactNode
   /** His day: My Schedule as the full Dashboard draws it. */
   schedule?: ReactNode
   /** Under the door: required training, which shows itself only when something is required. */
@@ -65,7 +67,7 @@ export type ShortDashboardBodyProps = {
   onEverythingElse: () => void
 }
 
-export function ShortDashboardBody({ firstName, hour, waiting, alsoYours, role, office, read, countsRead, phone, onAct, onOpenLien, onOpenLienDesk, onRateCrew, top, underGreeting, schedule, foot, onEverythingElse }: ShortDashboardBodyProps) {
+export function ShortDashboardBody({ firstName, hour, waiting, alsoYours, role, office, read, countsRead, phone, onAct, onOpenLien, onOpenLienDesk, onRateCrew, top, underGreeting, numbers, schedule, foot, onEverythingElse }: ShortDashboardBodyProps) {
   const w = SHORT_DASHBOARD_WORDS
   const rows = waiting.length + (onRateCrew ? 1 : 0)
   // The count is a promise that the list is whole, so it waits for a read that is in.
@@ -144,6 +146,8 @@ export function ShortDashboardBody({ firstName, hour, waiting, alsoYours, role, 
         )}
       </section>
 
+      {numbers}
+
       {schedule}
 
       {/* The office's count is a count of the same read, so it waits for it too: before, it read "Nothing else is open." for the seconds the read took. */}
@@ -181,6 +185,7 @@ export default function DashboardShortHome({
   onRateCrew,
   top,
   underGreeting,
+  numbers,
   schedule,
   foot,
   onEverythingElse,
@@ -192,6 +197,7 @@ export default function DashboardShortHome({
   onRateCrew?: () => void
   top?: ReactNode
   underGreeting?: ReactNode
+  numbers?: ReactNode
   schedule?: ReactNode
   foot?: ReactNode
   onEverythingElse: () => void
@@ -260,6 +266,7 @@ export default function DashboardShortHome({
         onRateCrew={onRateCrew}
         top={top}
         underGreeting={underGreeting}
+        numbers={numbers}
         schedule={schedule}
         foot={foot}
         onEverythingElse={() => {
