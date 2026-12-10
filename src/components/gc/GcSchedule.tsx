@@ -141,6 +141,7 @@ import { GcMoveExplain, GcMoveHistory, type PendingMove } from './GcScheduleMove
 import { GcLateNotices } from './GcLateNotices'
 import { GcVerifyCard } from './GcVerifyCard'
 import { LookAhead, Measures, ScheduleWhy, finishSentence } from './GcScheduleMeasures'
+import { likelyFinishFor, type LikelyReads } from '../../lib/gc/schedule/likelyFinishReads'
 import { GcWhatIfButton, GcWhatIfKeep, GcWhatIfKept, GcWhatIfLine } from './GcWhatIf'
 import { GcTellTrades } from './GcTellTrades'
 import { Btn, Card, input } from './gcUi'
@@ -173,6 +174,7 @@ export function GcSchedule({
   onTold,
   reads = NO_READS,
   followUp,
+  likelyReads,
 }: {
   state: GcState
   projectId: string
@@ -187,6 +189,8 @@ export function GcSchedule({
   reads?: ScheduleReads
   /** The Follow up sheet's log (the Board's B2b-viii-a), the page's: the call list's Follow up and Work the list. Unset: Call only dials. */
   followUp?: ScheduleFollowUp
+  /** What the page read for a likely finish (punch list #505): the newest My finish date and the trades' record, the card's own. */
+  likelyReads?: Pick<LikelyReads, 'said' | 'record'>
 }) {
   const [read, setRead] = useState<ScheduleRead | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'gone' | 'failed'>('loading')
@@ -464,6 +468,7 @@ export function GcSchedule({
       <ScheduleView
         read={read}
         by={by}
+        likelyReads={likelyReads ?? null}
         drawing={drawing}
         drawProblem={drawProblem}
         onDraw={(start, templateId) => void draw(read.project, start, templateId)}
@@ -650,6 +655,7 @@ function ScheduleView({
   holdsProblem,
   tell,
   followUp,
+  likelyReads,
 }: {
   read: ScheduleRead
   by: string
@@ -676,6 +682,8 @@ function ScheduleView({
   tell: { onTell: (companies: TradeTell[]) => Promise<TellTheTrades>; changes?: ChangesRead | null; changesProblem?: string | null } | null
   /** The Follow up sheet's log (B2b-viii-a). Null: Call only dials. */
   followUp: ScheduleFollowUp | null
+  /** A likely finish's reads from the page (punch list #505). Null: the job's own record alone. */
+  likelyReads: Pick<LikelyReads, 'said' | 'record'> | null
 }) {
   const { state, project: realProject } = read
   // The what-if copy (G-81, PR 11, call 6): while it is shown, the window reads the copy, and every move goes to the copy.
@@ -700,6 +708,8 @@ function ScheduleView({
   // The finish with weather and crews (G-57). The late finish's whose-days line (G-98) reads the change orders through the
   // office's view (PR 16b-ii); its money and the best offer wait for the money team's own state (16c).
   const outlook = useMemo(() => (building ? finishOutlook(state, project) : null), [state, project, building])
+  // A likely finish (punch list #505): the card's own reading, on the chart's project, so a what-if copy moves it too.
+  const likely = useMemo(() => (building ? likelyFinishFor(state, project, likelyReads ?? {}) : null), [state, project, building, likelyReads])
   // The money team's own state (16c, call 3): the chart's read with the money laid over it. Every dollar reads it, never the
   // chart's state: the late fee, what a way to get days back saves, the billing line.
   const moneyState = useMemo(() => (money ? scheduleMoneyState(state, project.id, money) : null), [money, state, project.id])
@@ -854,6 +864,7 @@ function ScheduleView({
           <Measures
             m={m}
             {...(outlook ? { outlook } : {})}
+            {...(likely ? { likely } : {})}
             {...(late ? { late } : {})}
             {...(moneyState && daysBack?.[0] && !inCopy ? { best: daysBack[0] } : {})}
             // Ask for the days drafts a real change order, so never from the copy (PR 11, call 2).

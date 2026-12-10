@@ -12,6 +12,7 @@ import { useEffect } from 'react'
 import type { ScheduleReads } from '../../lib/gc/scheduleIo'
 import type { GcProject, GcState } from '../../lib/gc/types'
 import { GcSchedule, type ScheduleFollowUp } from './GcSchedule'
+import type { LikelyReads } from '../../lib/gc/schedule/likelyFinishReads'
 
 export function GcScheduleWindow({
   state,
@@ -23,6 +24,7 @@ export function GcScheduleWindow({
   onTold,
   reads,
   followUp,
+  likelyReads,
   onClose,
 }: {
   state: GcState
@@ -38,6 +40,8 @@ export function GcScheduleWindow({
   reads?: ScheduleReads
   /** The Follow up sheet's log (the Board's B2b-viii-a): the call list's Follow up and Work the list. */
   followUp?: ScheduleFollowUp
+  /** A likely finish's reads (punch list #505), the page's: the same the project's card read. */
+  likelyReads?: Pick<LikelyReads, 'said' | 'record'>
   onClose: () => void
 }) {
   useEffect(() => {
@@ -70,7 +74,7 @@ export function GcScheduleWindow({
           </button>
         </div>
         <div style={{ padding: '0.8rem 1rem', overflowY: 'auto' }}>
-          <GcSchedule state={state} projectId={project.id} by={by} canMove={canMove} canPull={canPull} canTell={canTell} {...(onTold ? { onTold } : {})} {...(reads ? { reads } : {})} {...(followUp ? { followUp } : {})} />
+          <GcSchedule state={state} projectId={project.id} by={by} canMove={canMove} canPull={canPull} canTell={canTell} {...(onTold ? { onTold } : {})} {...(reads ? { reads } : {})} {...(followUp ? { followUp } : {})} {...(likelyReads ? { likelyReads } : {})} />
         </div>
       </div>
     </div>

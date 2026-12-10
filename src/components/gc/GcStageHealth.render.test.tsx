@@ -10,6 +10,10 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { GcStageHealth } from './GcStageHealth'
 import { initialGcState } from '../../lib/gc/schedule/testState'
 import type { HealthTab } from '../../lib/gc/stageHealth'
+import { barCaller } from '../../lib/gc/schedule/callList'
+import type { LikelyRange } from '../../lib/gc/schedule/likelyFinish'
+import { likelyFinishFor } from '../../lib/gc/schedule/likelyFinishReads'
+import type { GcState } from '../../lib/gc/types'
 
 afterEach(cleanup)
 
@@ -108,5 +112,82 @@ describe('the strip in shape D (to-do #108, PR 2): the verdict band, the clock, 
     expect(within(clock).getByText('gone by')).toBeTruthy()
     fireEvent.click(within(clock).getByRole('button', { name: 'Hide the key' }))
     expect(within(clock).queryByText('gone by')).toBeNull()
+  })
+})
+
+describe('a likely finish on the card (punch list #505, PR 3)', () => {
+  const WEEKS = ['2026-08-24', '2026-08-31', '2026-09-07', '2026-09-14', '2026-09-21']
+  /** Fair Oaks D on its plan, mechanical keeping 3 weeks of 5 with its test and balance on the critical path. */
+  const made = (): GcState => ({
+    ...state,
+    today: '2026-09-25',
+    projects: state.projects.map((p) =>
+      p.id !== 'fairoaksd' || !p.schedule
+        ? p
+        : {
+            ...p,
+            waits: [],
+            schedule: {
+              ...p.schedule,
+              moves: [],
+              lookAhead: [false, true, true, false, true].map((done, i) => ({ weekOf: WEEKS[i] ?? '', lineId: 'fhvac-2', packageId: 'fhvac', done, markedOn: WEEKS[i] ?? '', verifiedOn: WEEKS[i] ?? '' })),
+              activities: p.schedule.activities.map((a) => (a.lineId === 'fhvac-4' ? { ...a, start: '2026-11-30', finish: '2026-12-06' } : a)),
+            },
+          },
+    ),
+  })
+  const job = (s: GcState) => s.projects.find((p) => p.id === 'fairoaksd')!
+
+  it('says the drawn day and the range in one line, then what would bring it back with Call', () => {
+    const s = made()
+    const likely = likelyFinishFor(s, job(s)) as LikelyRange
+    const caller = barCaller(s, job(s), likely.lead?.lineId ?? '')
+    const onCall = vi.fn()
+    render(<GcStageHealth state={s} project={job(s)} canOpen={any} onTab={() => undefined} moneyShown likely={likely} caller={caller} onCall={onCall} />)
+    const lines = document.querySelector('[data-gc-likely-finish="range"]') as HTMLElement
+    expect(lines.textContent).toContain("As drawn it finishes Dec 8. More likely Dec 9 to Dec 11, inside the contract's Dec 11.")
+    const lead = lines.querySelector('[data-gc-likely-lead]') as HTMLElement
+    expect(lead.textContent).toContain("What would bring it back: Cool Breeze Mechanical's test and balance.")
+    expect(lead.textContent).toContain('It is on the critical path for 7 more days, and they have done 3 of 5 weeks as planned.')
+    // The call list's own Call: a tel: link, and the page opens Follow up on that company.
+    const call = within(lead).getByRole('link', { name: /^Call / })
+    expect(call.getAttribute('href')).toMatch(/^tel:/)
+    call.addEventListener('click', (e) => e.preventDefault())
+    fireEvent.click(call)
+    expect(onCall).toHaveBeenCalledWith(caller?.partner.id)
+  })
+
+  it('names our own crew with no Call', () => {
+    const s = made()
+    const likely = likelyFinishFor(s, job(s)) as LikelyRange
+    const ours: LikelyRange = { ...likely, lead: likely.lead && { ...likely.lead, ours: true, company: 'Our own crew' } }
+    render(<GcStageHealth state={s} project={job(s)} canOpen={any} onTab={() => undefined} moneyShown likely={ours} caller={null} />)
+    const lead = document.querySelector('[data-gc-likely-lead]') as HTMLElement
+    expect(lead).toBeTruthy()
+    expect(within(lead).queryByRole('link')).toBeNull()
+  })
+
+  it('a range past the contract turns the chip to Watch', () => {
+    const s: GcState = { ...made(), projects: made().projects.map((p) => (p.schedule ? { ...p, schedule: { ...p.schedule, activities: p.schedule.activities.map((a) => (a.inspection ? { ...a, inspection: { ...a.inspection, failed: [] } } : a)) } } : p)) }
+    const likely = likelyFinishFor(s, job(s)) as LikelyRange
+    const { unmount } = render(<GcStageHealth state={s} project={job(s)} canOpen={any} onTab={() => undefined} moneyShown likely={likely} />)
+    expect(document.querySelector('[data-gc-verdict="on track"]')).toBeTruthy()
+    unmount()
+    render(<GcStageHealth state={s} project={job(s)} canOpen={any} onTab={() => undefined} moneyShown likely={{ ...likely, watch: true, contract: { on: '2026-12-11', against: 'past' } }} />)
+    const band = document.querySelector('[data-gc-verdict="watch"]') as HTMLElement
+    expect(band.textContent).toContain("Its record puts the finish past the contract's day.")
+  })
+
+  it('a job too young says so, with its count and no lead', () => {
+    const likely = likelyFinishFor(state, job(state))
+    render(<GcStageHealth state={state} project={job(state)} canOpen={any} onTab={() => undefined} moneyShown likely={likely} />)
+    const lines = document.querySelector('[data-gc-likely-finish="early"]') as HTMLElement
+    expect(lines.textContent).toContain('Too early for a likely finish. It needs 4 verified weeks, and this job has 3.')
+    expect(lines.querySelector('[data-gc-likely-lead]')).toBeNull()
+  })
+
+  it('draws nothing when the page has read none', () => {
+    render(<GcStageHealth state={state} project={job(state)} canOpen={any} onTab={() => undefined} moneyShown />)
+    expect(document.querySelector('[data-gc-likely-finish]')).toBeNull()
   })
 })
