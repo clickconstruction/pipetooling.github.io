@@ -60,6 +60,26 @@ The load stays on the list. The work it holds stays held. The office reads what 
 
 When the rest of a short load comes, press **It's here** again. Then press **All of it is here**.
 
+## When the parts land in Unsorted
+
+Some loads put their parts on the job for you. The office typed an order number on such a load. That number is the name of one order on Materials.
+
+Press **All of it is here** on such a load. The order's parts land in the job's Unsorted place. The sheet says how many lines landed.
+
+:::example The sheet after an order landed
+
+{{chip:green|In 9:15 am · all of it}}
+
+2 lines from order PO-118 landed in Unsorted. Put the parts away from there.
+
+:::
+
+Put the parts away from Unsorted as you do after any delivery. The guide is [keep track of the material in the cages and boxes on site](/help/keep-track-of-the-material-in-the-cages-and-boxes-on-site).
+
+An order lands once. A second load under the same number lands nothing more.
+
+Every other load lands nothing at the press. The office lands it from the bill, as before.
+
 ## Take the ticket's photo
 
 The ticket is the paper the driver hands you. The office needs it for the bill.
