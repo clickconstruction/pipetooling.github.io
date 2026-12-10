@@ -13,7 +13,8 @@ import {
 } from 'react'
 import { PersonNameDoor } from './personDesk/PersonNameDoor'
 import { EmptyState } from './EmptyState'
-import { TEAM_CLOCKED_IN_TODAY_EMPTY } from '../lib/dashboard/dashboardEmptyWords'
+import { TEAM_CLOCKED_IN_TODAY_EMPTY, teamNobodyInEmpty } from '../lib/dashboard/dashboardEmptyWords'
+import { clockStripTeamIsEmpty } from '../lib/dashboard/clockStripDraws'
 import { Link } from 'react-router-dom'
 import { isPathAllowedForRole } from '../lib/layoutRouteAccess'
 
@@ -1292,6 +1293,9 @@ export function DashboardTeamActiveClockStrip({
   const clockedInTodayColSpan = 3
   const scopeShowsOverlay = showScopeToggle && !!onClockStripScopeChange
   const showCurrentlyInTable = !hideCurrentlyInTable && sessions.length > 0
+  // Finding 1092: on My Team with nobody clocked in, the bar keeps its head and its switch and says so.
+  const teamIsEmpty =
+    !hideCurrentlyInTable && clockStripTeamIsEmpty({ openSessions: sessions.length, hasScopeSwitch: scopeShowsOverlay, scope: clockStripScope })
   const copyJobMixChrome = enableCopyDayJobMix === true && clockedInTodayRows.length > 0
   const scheduleEmailChrome = enableScheduleDayEmail === true
   // v2.3756: the Map button rides with the Currently In table — whoever sees the table sees the map.
@@ -1308,7 +1312,7 @@ export function DashboardTeamActiveClockStrip({
   const chromeOverlaysHeaderBar =
     showStripTopRightBar &&
     !shortCurrentlyInHeader &&
-    (showCurrentlyInTable || clockedInTodayRows.length > 0)
+    (showCurrentlyInTable || teamIsEmpty || clockedInTodayRows.length > 0)
   const stripTableHostWithTopBar: CSSProperties = {
     ...stripTableHost,
     ...(showStripTopRightBar && !chromeOverlaysHeaderBar ? { paddingTop: '1.9rem' } : {}),
@@ -1334,7 +1338,7 @@ export function DashboardTeamActiveClockStrip({
   // width: paying the reserve there crushed the collapsed titles at mid
   // viewports (v2.1467).
   const clockedInHeaderReserve: CSSProperties =
-    chromeOverlaysHeaderBar && !showCurrentlyInTable ? stripTopRightHeaderReserve : {}
+    chromeOverlaysHeaderBar && !showCurrentlyInTable && !teamIsEmpty ? stripTopRightHeaderReserve : {}
   const mergeClockedInHeaderIntoJobs =
     clockedInTodayExpandMode === 'collapsed' &&
     clockedInTodayRows.length > 0 &&
@@ -1954,13 +1958,25 @@ export function DashboardTeamActiveClockStrip({
         </table>
         </div>
         ) : null}
+        {teamIsEmpty ? (
+          <div data-testid="clock-strip-team-empty" aria-live="polite">
+            <div
+              style={{ ...stripSectionTh, background: STRIP_SECTION_HEAD_BG, minHeight: '1.9rem', display: 'flex', alignItems: 'center', boxSizing: 'border-box' }}
+              aria-label="Currently in: 0 people"
+            >
+              {shortCurrentlyInHeader ? 'In (0)' : 'Currently In (0)'}
+            </div>
+            <EmptyState compact {...teamNobodyInEmpty(clockStripWideScopeLabel, () => onClockStripScopeChange?.('everyone'))} />
+          </div>
+        ) : null}
         <div
           style={{
-            borderTop: showCurrentlyInTable ? '1px solid var(--border)' : 'none',
+            borderTop: showCurrentlyInTable || teamIsEmpty ? '1px solid var(--border)' : 'none',
           }}
         >
           {clockedInTodayRows.length === 0 ? (
-            <EmptyState compact {...TEAM_CLOCKED_IN_TODAY_EMPTY} />
+            // The team's own empty line above already says nobody is in: one sentence, not two.
+            teamIsEmpty ? null : <EmptyState compact {...TEAM_CLOCKED_IN_TODAY_EMPTY} />
           ) : (
             <div
               id="clocked-in-today-section-panel"

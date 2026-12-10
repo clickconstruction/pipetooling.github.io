@@ -83,6 +83,14 @@ export function supervisorReportsOwedEmptyWords(filed: number): EmptyStateWords 
 
 // Facts: nobody did the thing yet, and the next step is someone else's
 
+/**
+ * The Currently In bar on My Team with nobody clocked in (finding 1092): a person with no team, or a team with nobody
+ * in. The press is the scope switch's other side, by its own name, so the bar is never a dead end.
+ */
+export function teamNobodyInEmpty(wideLabel: string, onWide: () => void): EmptyStateWords {
+  return { main: 'Nobody on your team is clocked in.', next: { label: wideLabel, onPress: onWide }, tail: 'shows everyone on the clock.' }
+}
+
 /** The team strip's Clocked in today with no session yet. */
 export const TEAM_CLOCKED_IN_TODAY_EMPTY: EmptyStateWords = { main: 'Nobody has clocked in yet today.' }
 

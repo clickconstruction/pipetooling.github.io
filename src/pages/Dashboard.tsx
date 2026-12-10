@@ -28,6 +28,7 @@ import { useTrainingCoursesOwed } from '../hooks/useTrainingCoursesOwed'
 import DashboardYourRecordCard from '../components/dashboard/DashboardYourRecordCard'
 import { DashboardCustomerWordsStrip } from '../components/dashboard/DashboardCustomerWordsStrip'
 import { DashboardYourWeekCard } from '../components/dashboard/DashboardYourWeekCard'
+import { clockStripDraws } from '../lib/dashboard/clockStripDraws'
 import { MissedClockInDoor } from '../components/clock/MissedClockInDoor'
 import TurnawayModal from '../components/jobMode/TurnawayModal'
 import JobReportsModal from '../components/JobReportsModal'
@@ -267,9 +268,16 @@ export default function Dashboard() {
     return myTeam.hoursTodayByUserId
   }, [showClockStripScopeToggle, clockStripScope, myTeam.hoursTodayByUserIdOrg, myTeam.hoursTodayByUserId])
 
+  // Finding 1092: on My Team with nobody in, the bar keeps drawing, so its switch stays in reach.
   const showClockActivityStrip = useMemo(
-    () => sessionsForStrip.length > 0 || myTeam.clockedInTodayStripRows.length > 0,
-    [sessionsForStrip, myTeam.clockedInTodayStripRows],
+    () =>
+      clockStripDraws({
+        openSessions: sessionsForStrip.length,
+        clockedInToday: myTeam.clockedInTodayStripRows.length,
+        hasScopeSwitch: showClockStripScopeToggle,
+        scope: clockStripScope,
+      }),
+    [sessionsForStrip, myTeam.clockedInTodayStripRows, showClockStripScopeToggle, clockStripScope],
   )
 
   const stripPayGateUserIds = useMemo(() => {
