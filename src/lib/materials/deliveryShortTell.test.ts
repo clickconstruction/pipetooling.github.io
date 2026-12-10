@@ -20,7 +20,9 @@ const ALL = '00000000-0000-4000-8000-0000000000a3'
 
 type Row = Record<string, unknown>
 
-const tables = (): Record<string, Row[]> => ({
+type Bed = { delivery_arrivals: Row[]; jobs_ledger: Row[]; bid_procurement_items: Row[]; gc_schedule_waits: Row[]; users: Row[]; user_push_hours: Row[] }
+
+const tables = (): Bed => ({
   delivery_arrivals: [
     { id: A, source: 'order', wait_id: null, line_ids: ['l1', 'l2'], job_id: 'job-1', answer: 'short', missing: '2 boxes of  elbows', by_user: 'u-hector', by_name: 'Hector Ruiz', office_told_at: null },
     { id: W, source: 'wait', wait_id: 'w1', line_ids: [], job_id: 'job-1', answer: 'short', missing: null, by_user: 'u-hector', by_name: 'Hector Ruiz', office_told_at: null },
@@ -44,10 +46,10 @@ const tables = (): Record<string, Row[]> => ({
 })
 
 /** The part of the client the tell uses, over rows it may change. */
-function canned(t: Record<string, Row[]> = tables()) {
+function canned(t: Bed = tables()) {
   const history: Row[] = []
   const from = (name: string) => {
-    let rows = [...(t[name] ?? [])]
+    let rows = [...((t as unknown as Record<string, Row[] | undefined>)[name] ?? [])]
     let patch: Row | null = null
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const q: any = {
@@ -122,8 +124,8 @@ describe('the tell', () => {
     const answer = await tellOfDeliveryShort(admin, A, 'u-hector', p.sendTo, { now: NOW })
     expect(answer).toEqual({ success: true, told: 2, pushed: 2, held: 0, already: false })
     expect(p.sent.map((s) => s.userId)).toEqual(['u-dana', 'u-marcus'])
-    expect(p.sent[0].payload.body).toBe('Cedar Hollow Lofts: Water heaters and 1 more, order PO-7. Missing: 2 boxes of elbows. Hector Ruiz took it in.')
-    expect(t.delivery_arrivals[0].office_told_at).toBe(NOW.toISOString())
+    expect(p.sent[0]?.payload.body).toBe('Cedar Hollow Lofts: Water heaters and 1 more, order PO-7. Missing: 2 boxes of elbows. Hector Ruiz took it in.')
+    expect(t.delivery_arrivals[0]?.office_told_at).toBe(NOW.toISOString())
     expect(history.every((r) => r.template_type === DELIVERY_SHORT_TEMPLATE)).toBe(true)
 
     const again = await tellOfDeliveryShort(admin, A, 'u-hector', p.sendTo, { now: NOW })
@@ -135,7 +137,7 @@ describe('the tell', () => {
     const { admin } = canned()
     const p = pushes()
     await tellOfDeliveryShort(admin, W, 'u-hector', p.sendTo, { now: NOW })
-    expect(p.sent[0].payload.body).toBe('Cedar Hollow Lofts: No-hub couplings. What is missing was not said. Hector Ruiz took it in.')
+    expect(p.sent[0]?.payload.body).toBe('Cedar Hollow Lofts: No-hub couplings. What is missing was not said. Hector Ruiz took it in.')
   })
 
   it('holds a person outside their hours and counts them told', async () => {
