@@ -60,6 +60,48 @@ const hrs = (h: number): string => `${Math.round(h).toLocaleString('en-US')}h`
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const weekLabel = (ymd: string): string => `${MONTHS[Number(ymd.slice(5, 7)) - 1] ?? ''} ${Number(ymd.slice(8, 10))}`
 
+/** How many closed pay weeks the verdict averages, and how many it sets them against. */
+export const HEADLINE_AVERAGE_WEEKS = 4
+
+const averageRecordedUsd = (ws: readonly HeadlineWeek[]): number => (ws.length ? ws.reduce((s, w) => s + num(w.recordedUsd), 0) / ws.length : 0)
+
+/** The trailing weeks that still wait on approvals, the current week among them, newest first. */
+function trailingWaitingWeeks(weeks: readonly HeadlineWeek[]): HeadlineWeek[] {
+  const out: HeadlineWeek[] = []
+  for (let i = weeks.length - 1; i >= 0; i--) {
+    const w = weeks[i]
+    if (w && (w.waiting || (w.current && w.pendingHours > 0))) out.push(w)
+    else break
+  }
+  return out
+}
+
+export type HeadlineAverages = {
+  /** The last four closed pay weeks' contribution on recorded time, averaged, as the verdict says it. Null with fewer than four. */
+  recentUsd: number | null
+  /** The four closed pay weeks before those, averaged. Null with fewer than four, which the page's eight weeks always are. */
+  beforeUsd: number | null
+  /** Hours still waiting on approval when a closed week reads as waiting, the case in which the verdict drops the average. Zero otherwise. */
+  waitingHours: number
+}
+
+/**
+ * The verdict's average, as numbers: the last four closed pay weeks and the four before them, by the verdict's own
+ * rule. The page's headline holds seven closed weeks, so it prints the average alone. A reader that wants the four
+ * before builds the headline over nine weeks of the same grid (`weeks: 9`), and the last four are the page's four.
+ */
+export function headlineAverages(weeks: readonly HeadlineWeek[]): HeadlineAverages {
+  const closed = weeks.filter((w) => !w.current)
+  const recent = closed.slice(-HEADLINE_AVERAGE_WEEKS)
+  const before = closed.slice(-2 * HEADLINE_AVERAGE_WEEKS, -HEADLINE_AVERAGE_WEEKS)
+  const trailing = trailingWaitingWeeks(weeks)
+  return {
+    recentUsd: recent.length === HEADLINE_AVERAGE_WEEKS && recent.some((w) => w.recordedHours > 0) ? averageRecordedUsd(recent) : null,
+    beforeUsd: before.length === HEADLINE_AVERAGE_WEEKS && before.some((w) => w.recordedHours > 0) ? averageRecordedUsd(before) : null,
+    waitingHours: trailing.some((w) => !w.current) ? trailing.reduce((s, w) => s + w.pendingHours, 0) : 0,
+  }
+}
+
 export function buildHeadline(input: { recorded: VectorGrid; approved: VectorGrid; weeks?: number }): Headline {
   const count = input.weeks ?? HEADLINE_WEEKS
   const cols = input.recorded.columns
@@ -95,13 +137,7 @@ export function buildHeadline(input: { recorded: VectorGrid; approved: VectorGri
     return { weeks, thisWeek, trend: 'thin', verdict: `No field hours on record in the last ${count} pay weeks, so there is no contribution to read yet.`, settled }
   }
 
-  // Trailing weeks that still wait on approvals, the current week among them.
-  const trailingWaiting: HeadlineWeek[] = []
-  for (let i = weeks.length - 1; i >= 0; i--) {
-    const w = weeks[i]
-    if (w && (w.waiting || (w.current && w.pendingHours > 0))) trailingWaiting.push(w)
-    else break
-  }
+  const trailingWaiting = trailingWaitingWeeks(weeks)
   const waitingClosed = trailingWaiting.filter((w) => !w.current)
   if (waitingClosed.length > 0) {
     const pend = trailingWaiting.reduce((s, w) => s + w.pendingHours, 0)
@@ -112,9 +148,9 @@ export function buildHeadline(input: { recorded: VectorGrid; approved: VectorGri
     return { weeks, thisWeek, trend: 'waiting', verdict: `${ran} The last ${n} ${n === 1 ? 'week reads' : 'weeks read'} ${read} on approved time only because ${hrs(pend)} still wait on approval, not because the field slowed.`, settled }
   }
 
-  const recent = closed.slice(-4)
-  const before = closed.slice(-8, -4)
-  const avg = (ws: HeadlineWeek[]): number => (ws.length ? ws.reduce((s, w) => s + num(w.recordedUsd), 0) / ws.length : 0)
+  const recent = closed.slice(-HEADLINE_AVERAGE_WEEKS)
+  const before = closed.slice(-2 * HEADLINE_AVERAGE_WEEKS, -HEADLINE_AVERAGE_WEEKS)
+  const avg = averageRecordedUsd
   let verdict = settled ? `Contribution ran ${shortK(settled.lowUsd)} to ${shortK(settled.highUsd)} a week over the last ${closed.length} ${closed.length === 1 ? 'week' : 'weeks'}.` : ''
   if (recent.length === 4 && before.length === 4) {
     const diff = avg(recent) - avg(before)
