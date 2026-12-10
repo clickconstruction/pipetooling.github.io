@@ -13,6 +13,8 @@ const io = vi.hoisted(() => ({
   picksFail: false,
   reads: {} as Partial<Record<MyNumberSource, MyNumberSourceRead | Error>>,
   asked: [] as MyNumberSource[],
+  saved: [] as MyNumberPickRow[][],
+  saveFail: null as Error | null,
 }))
 const nav = vi.hoisted(() => ({ to: [] as string[] }))
 
@@ -32,6 +34,10 @@ vi.mock('../../lib/dashboard/myNumbersIo', async (orig) => ({
     return io.picks
   },
   loadPayApproved: async () => false,
+  saveMyNumberPicks: async (_userId: string, write: MyNumberPickRow[]) => {
+    if (io.saveFail) throw io.saveFail
+    io.saved.push(write)
+  },
   readMyNumberSource: async (source: MyNumberSource) => {
     io.asked.push(source)
     const read = io.reads[source]
@@ -45,11 +51,15 @@ import { answeredReading, jobsWorkingReading, readyToBillReading } from '../../l
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 
 const tile = (key: string) => document.querySelector<HTMLElement>(`[data-my-number="${key}"]`)
+const press = (sel: string) => fireEvent.click(document.querySelector<HTMLElement>(sel)!)
+const drawn = () => [...document.querySelectorAll('[data-my-number]')].map((el) => el.getAttribute('data-my-number'))
 
 beforeEach(() => {
   io.picks = []
   io.picksFail = false
   io.asked = []
+  io.saved = []
+  io.saveFail = null
   nav.to = []
   io.reads = {
     pipeline: { 'ready-to-bill': readyToBillReading({ count: 11, total: 48210 }), 'jobs-working': jobsWorkingReading({ count: 36, total: 0 }, { count: 4, total: 0 }) },
@@ -119,5 +129,65 @@ describe('My numbers on the Dashboard', () => {
     await settle()
     expect(screen.queryByTestId('dashboard-my-numbers')).toBeNull()
     expect(io.asked).toEqual([])
+  })
+
+  it('Change opens the sheet, Take off saves and the tile goes, Add saves and the tile comes back reading only its own source', async () => {
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" />)
+    await settle()
+    expect(screen.queryByTestId('my-numbers-change')).toBeNull()
+    press('[data-my-numbers-change]')
+    expect(screen.getByTestId('my-numbers-change')).toBeTruthy()
+    expect(document.querySelector('[data-my-numbers-count]')?.textContent).toBe('3 of 6')
+    press('[data-my-number-take-off="answered-within-hour"]')
+    await settle()
+    // The first change writes the two that stay, so they stay, and marks the one that goes.
+    expect(io.saved).toEqual([
+      [
+        { button_key: 'my_number:ready-to-bill', visible: true },
+        { button_key: 'my_number:jobs-working', visible: true },
+        { button_key: 'my_number:answered-within-hour', visible: false },
+      ],
+    ])
+    expect(drawn()).toEqual(['ready-to-bill', 'jobs-working'])
+    expect(document.querySelector('[data-my-numbers-count]')?.textContent).toBe('2 of 6')
+    io.asked = []
+    press('[data-my-number-add="answered-within-hour"]')
+    await settle()
+    expect(drawn()).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour'])
+    // The Pipeline's and the messages' reads were made once already. Neither is made again.
+    expect(io.asked).toEqual([])
+    press('[data-my-numbers-done]')
+    expect(screen.queryByTestId('my-numbers-change')).toBeNull()
+  })
+
+  it('a person who took every number off keeps the card, with the way back to Change', async () => {
+    const seen: boolean[] = []
+    io.picks = [
+      { button_key: 'my_number:ready-to-bill', visible: false },
+      { button_key: 'my_number:jobs-working', visible: false },
+      { button_key: 'my_number:answered-within-hour', visible: false },
+    ]
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" onVisibleChange={(v) => seen.push(v)} />)
+    await settle()
+    expect(screen.getByTestId('dashboard-my-numbers')).toBeTruthy()
+    expect(drawn()).toEqual([])
+    expect(seen[seen.length - 1]).toBe(true)
+    expect(document.querySelector('[data-empty-state]')?.textContent).toBe('No numbers yet. Change adds the first.')
+    // Two presses say Change: the head's, and the empty line's own.
+    expect(screen.getAllByRole('button', { name: 'Change' })).toHaveLength(2)
+    press('[data-empty-state] button')
+    expect(screen.getByTestId('my-numbers-change')).toBeTruthy()
+    expect(document.querySelector('[data-my-numbers-count]')?.textContent).toBe('0 of 6')
+  })
+
+  it('a change that is not saved says its reason, and the tiles stand as they were', async () => {
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" />)
+    await settle()
+    press('[data-my-numbers-change]')
+    io.saveFail = new Error('Your account is read only.')
+    press('[data-my-number-take-off="jobs-working"]')
+    await settle()
+    expect(document.querySelector('[data-my-numbers-problem]')?.textContent).toContain('Your account is read only.')
+    expect(drawn()).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour'])
   })
 })

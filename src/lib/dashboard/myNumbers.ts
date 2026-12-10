@@ -2,6 +2,7 @@ import type { UserRole } from '../../types/userRole'
 import { canOpenBids } from '../bids/bidsTabAccess'
 import { canOpenGcProjects, canOpenMessages, isOwnerOrDev } from '../gc/access'
 import { isStagesOfficeRole } from '../jobs/stagesRoleGates'
+import { emptyWords } from '../emptyWords'
 import { isSubcontractorLikeRole } from '../subcontractorLikeRole'
 
 /**
@@ -265,11 +266,24 @@ export const MY_NUMBERS_WORDS = {
   change: 'Change',
   add: 'Add',
   takeOff: 'Take off',
+  on: 'On',
+  done: 'Done',
+  /** The Change sheet's two groups. */
+  suggested: 'Suggested for your role',
+  rest: 'Everything else you may open',
+  /** The one group's name for a role with no short list of its own. */
+  everything: 'Everything you may open',
+  /** The sheet's first line. */
+  hint: `Keep up to ${MY_NUMBERS_LIMIT} numbers under Needs you. Each one opens the page it comes from.`,
+  saveFailed: 'That change was not saved.',
   full: `My numbers holds ${MY_NUMBERS_LIMIT}. Take one off, then add this one.`,
   notYours: 'Your seat does not open the page this number comes from.',
   alreadyOn: 'This number is already on.',
   count: (on: number) => `${on} of ${MY_NUMBERS_LIMIT}`,
 } as const
+
+/** The card, for a person who took every number off: it stays, so the way back to Change stays. */
+export const MY_NUMBERS_EMPTY = emptyWords({ kind: 'make', noun: 'numbers', control: MY_NUMBERS_WORDS.change })
 
 /**
  * The rows to keep when the viewer adds a reading. The first change a person makes writes the suggested tiles too, so
@@ -292,6 +306,46 @@ export function picksAfterTakeOff(viewer: MyNumbersViewer, rows: ReadonlyArray<M
     ok: true,
     write: [...shown.filter((n) => n.key !== key).map((n) => ({ button_key: myNumberPickKey(n.key), visible: true })), { button_key: myNumberPickKey(key), visible: false }],
   }
+}
+
+// ---------- the Change sheet ----------
+
+export type MyNumberSheetRow = {
+  number: MyNumber
+  on: boolean
+  /** Why this one cannot be added now, for a row that is off. Null when Add would take it. */
+  held: string | null
+}
+
+export type MyNumberSheet = {
+  /** How many are on, for *4 of 6*. */
+  on: number
+  /** The readings suggested for the viewer's role, on or off, in the list's order. */
+  suggested: MyNumberSheetRow[]
+  /** Every other reading the viewer's seat opens. */
+  rest: MyNumberSheetRow[]
+}
+
+/**
+ * The Change sheet: every reading the viewer may open, the role's own short list first, each marked on or off. With
+ * six on, a row that is off says why Add will not take it. A reading the seat does not open is on neither list.
+ */
+export function myNumbersSheet(viewer: MyNumbersViewer, rows: ReadonlyArray<MyNumberPickRow>): MyNumberSheet {
+  const shown = new Set(myNumbersShown(viewer, rows).map((n) => n.key))
+  const full = shown.size >= MY_NUMBERS_LIMIT
+  const suggested = new Set(suggestedForRole(viewer).map((n) => n.key))
+  const row = (number: MyNumber): MyNumberSheetRow => {
+    const on = shown.has(number.key)
+    return { number, on, held: !on && full ? MY_NUMBERS_WORDS.full : null }
+  }
+  const open = myNumbersFor(viewer)
+  return { on: shown.size, suggested: open.filter((n) => suggested.has(n.key)).map(row), rest: open.filter((n) => !suggested.has(n.key)).map(row) }
+}
+
+/** The rows a person holds after a change is saved: what they had, with each written row laid over its own key. */
+export function picksWithWrite(rows: ReadonlyArray<MyNumberPickRow>, write: ReadonlyArray<MyNumberPickRow>): MyNumberPickRow[] {
+  const written = new Map(write.map((r) => [r.button_key, r]))
+  return [...rows.filter((r) => !written.has(r.button_key)), ...write]
 }
 
 // ---------- which way it moved ----------

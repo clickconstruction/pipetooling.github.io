@@ -349,6 +349,7 @@ It adds no policy and no function: the waivers, the tagged notes and the line bu
 The Dashboard's **My numbers** card (v2.9657, punch list #506) is drawn for every role but a helper and a subcontractor (`canHaveMyNumbers`), and lists a number only for a seat whose door opens the number's page (`myNumbersFor` in `lib/dashboard/myNumbers.ts`).
 Each door is the page's own: `isStagesOfficeRole` for the Pipeline's two, `canOpenMessages`, `canOpenGcProjects`, `isOwnerOrDev` for the Bridge, and People's Hours rule with the pay approval list (`opensPeopleHours`).
 It adds no policy and no function: a tile reads what its page reads under the viewer's own row-level security, and a person's picks are their own rows of `user_dashboard_buttons`.
+**Change** (v2.9665) writes those rows under the table's own policy, *Users manage own dashboard buttons*, so a person changes their own picks and no other's, and the sheet lists only what `myNumbersFor` opens to the seat.
 So a superintendent and a primary have no card today, since no listed page opens to them.
 
 ### My finish date — a person's word on when a job finishes (v2.7807, `20261118110000_job_finish_calls.sql`, punch list #396)

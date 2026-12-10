@@ -19,6 +19,21 @@ export async function loadMyNumberPicks(userId: string): Promise<MyNumberPickRow
   return ((result.data ?? []) as Array<{ button_key: string; visible: boolean }>).map((r) => ({ button_key: r.button_key, visible: r.visible === true }))
 }
 
+/**
+ * Saves a change to a person's picks: each row laid over its own key, the way Settings saves a Dashboard button.
+ * The table lets a person write their own rows and no other's. A refusal or a lost signal throws with its reason.
+ */
+export async function saveMyNumberPicks(userId: string, write: ReadonlyArray<MyNumberPickRow>): Promise<void> {
+  if (write.length === 0) return
+  const result = await supabase
+    .from('user_dashboard_buttons')
+    .upsert(
+      write.map((r) => ({ user_id: userId, button_key: r.button_key, visible: r.visible })),
+      { onConflict: 'user_id,button_key' },
+    )
+  checkSupabaseError(result, 'save your numbers')
+}
+
 /** Whether the owner's account is on the pay approval list, which opens People's Hours to it (`usePeopleAccess`). */
 export async function loadPayApproved(userId: string): Promise<boolean> {
   const result = await supabase.from('pay_approved_masters').select('master_id').eq('master_id', userId).limit(1)

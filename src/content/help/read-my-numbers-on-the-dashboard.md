@@ -2,7 +2,7 @@
 title: read my numbers on the dashboard
 category: Getting Started
 roles: dev, master_technician, assistant, controller, estimator
-keywords: my numbers, tiles, kpi, numbers i watch, ready to bill, jobs working, answered within the hour, dashboard numbers, up from, down from
+keywords: my numbers, tiles, kpi, numbers i watch, ready to bill, jobs working, answered within the hour, dashboard numbers, up from, down from, change my numbers, add a number, take off a number, choose numbers
 order: 13
 ---
 My numbers is a card on the Dashboard, right under Needs you. It holds the numbers you watch, each on a tile of its own.
@@ -42,6 +42,21 @@ Press a tile. It opens the page the number comes from, and the same number is th
 You start with the numbers picked for your role. You see a number only when you may open its page.
 
 A helper and a subcontractor have no My numbers card. The squares on the Job Mode card are their numbers.
+
+## Choose your numbers
+
+Press **Change** at the top of the card. A window lists every number your seat may open.
+
+- The numbers picked for your role come first.
+- A number that is on the card says {{chip:green|On}}.
+- Press {{button:blue|Add}} to put a number on the card.
+- Press {{button:outline|Take off}} to take a number off the card.
+
+Each press saves by itself. Press {{button:blue|Done}} to close the window.
+
+The card holds six numbers. With six on, take one off before you add another.
+
+If you take every number off, the card stays. Press **Change** on it to add one again.
 
 ## Jump to it
 

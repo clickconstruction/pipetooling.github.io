@@ -25,6 +25,7 @@ Read against main on 2026-12-10, hand-off run 32.
 - **Next.** The reads for the other four: Crew in use, Field contribution, Milestones made, Done as planned. Then PR 3, Change, and PR 4, the short Dashboard.
 - **Not seen in a browser yet.** The section's first look is the walker's, with an office seat.
 - **No migration.** A person's picks are rows of `user_dashboard_buttons` under `my_number:<key>`. The tiles draw in the list's order.
+- **Change is built (v2.9665, PR 3).** The head's **Change** opens the sheet: the role's short list first, **Add** and **Take off**, each press saved, six at most. A person with nothing on keeps the card, so the way back stays. It lists a number only once its read has landed.
 - **It does not wait on card #493.** Only the tile *A customer waited* does.
 
 **The seven calls of 2026-12-10.** The code said seven things the card did not. Each went to the person with a pick, and the person answered the same day: *Yes to all seven on 506*.
