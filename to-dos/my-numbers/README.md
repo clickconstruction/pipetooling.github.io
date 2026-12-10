@@ -27,6 +27,7 @@ Read against main on 2026-12-10, hand-off run 32.
 - **No migration.** A person's picks are rows of `user_dashboard_buttons` under `my_number:<key>`. The tiles draw in the list's order.
 - **Change is built (v2.9665, PR 3).** The head's **Change** opens the sheet: the role's short list first, **Add** and **Take off**, each press saved, six at most. A person with nothing on keeps the card, so the way back stays. It lists a number only once its read has landed.
 - **The short Dashboard has the card (v2.9666, PR 4).** The same card, under Waiting on you and above My Schedule, with the same **Change**. A superintendent on Short sees none, since no listed page opens to that seat (card #495).
+- **Change names the short page's list (v2.9671).** Over the short Dashboard the window's first line says *under Waiting on you*. The walker of run 32 saw it say *Needs you* there.
 - **It does not wait on card #493.** Only the tile *A customer waited* does.
 
 **The seven calls of 2026-12-10.** The code said seven things the card did not. Each went to the person with a pick, and the person answered the same day: *Yes to all seven on 506*.

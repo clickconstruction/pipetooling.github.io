@@ -1468,7 +1468,7 @@ export default function Dashboard() {
             <WriteSomeoneUpDoor userId={authUser.id} role={role} surface="short-dashboard" style={{ margin: '0 0 0.9rem' }} />
           }
           // My numbers (punch list #506, PR 4): the same card as the full page's, under what waits on him.
-          numbers={<DashboardMyNumbers userId={authUser.id} role={role} />}
+          numbers={<DashboardMyNumbers userId={authUser.id} role={role} under={SHORT_DASHBOARD_WORDS.title} />}
           schedule={myScheduleSection}
           foot={<DashboardTrainingSection userId={authUser.id} role={role} />}
           onEverythingElse={() => {

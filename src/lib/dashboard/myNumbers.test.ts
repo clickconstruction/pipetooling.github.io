@@ -292,8 +292,13 @@ describe('the Change sheet', () => {
     expect(add.ok && keysOf(myNumbersShown(owner, picksWithWrite(after, add.write)))).toEqual(['ready-to-bill', 'bids-sent'])
   })
 
+  it('the window’s first line names the list the card sits under on that page', () => {
+    expect(MY_NUMBERS_WORDS.hint()).toBe('Keep up to 6 numbers under Needs you. Each one opens the page it comes from.')
+    expect(MY_NUMBERS_WORDS.hint('Waiting on you')).toBe('Keep up to 6 numbers under Waiting on you. Each one opens the page it comes from.')
+  })
+
   it('says its words plainly', () => {
-    for (const words of [MY_NUMBERS_WORDS.hint, MY_NUMBERS_WORDS.suggested, MY_NUMBERS_WORDS.rest, MY_NUMBERS_EMPTY.main, `${MY_NUMBERS_EMPTY.next} ${MY_NUMBERS_EMPTY.tail}`, MY_NUMBERS_WORDS.saveFailed]) {
+    for (const words of [MY_NUMBERS_WORDS.hint(), MY_NUMBERS_WORDS.hint('Waiting on you'), MY_NUMBERS_WORDS.suggested, MY_NUMBERS_WORDS.rest, MY_NUMBERS_EMPTY.main, `${MY_NUMBERS_EMPTY.next} ${MY_NUMBERS_EMPTY.tail}`, MY_NUMBERS_WORDS.saveFailed]) {
       expect(plainWordsFailures(words), words).toEqual([])
     }
   })

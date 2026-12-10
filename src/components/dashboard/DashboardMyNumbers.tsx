@@ -96,11 +96,14 @@ export function DashboardMyNumbers({
   userId,
   role,
   onVisibleChange,
+  under,
 }: {
   userId: string | null | undefined
   role: UserRole | null | undefined
   /** Reports the section's render gate, so the Dashboard's section bar can mirror it with a chip. */
   onVisibleChange?: (visible: boolean) => void
+  /** The list the card sits under on this page, for the Change window's first line. Unset: Needs you. */
+  under?: string
 }) {
   const navigate = useNavigate()
   const { tiles, sheet, busyKey, problem, add, takeOff, clearProblem } = useMyNumbers({ userId, role })
@@ -146,6 +149,7 @@ export function DashboardMyNumbers({
             setChanging(false)
             clearProblem()
           }}
+          {...(under ? { under } : {})}
         />
       ) : null}
     </section>
