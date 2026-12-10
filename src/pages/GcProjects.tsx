@@ -144,6 +144,11 @@ import { GcFollowUpSheet, type FollowUpFromCompany } from '../components/gc/GcFo
 import { FollowUpPanel } from '../components/followUp/FollowUpPanel'
 import { ClauseNeedRows } from '../components/contracts/ClauseNeedRows'
 import { useClauseNeeds } from '../hooks/useClauseNeeds'
+import { useFinishCallsForJobs } from '../hooks/useFinishCallsForJobs'
+import { useTradeRecord } from '../hooks/useTradeRecord'
+import type { LikelyFinish } from '../lib/gc/schedule/likelyFinish'
+import { likelyFinishFor, newestFinishWord, type LikelyReads } from '../lib/gc/schedule/likelyFinishReads'
+import { barCaller } from '../lib/gc/schedule/callList'
 import type { ClauseNeedRow } from '../lib/contracts/approval'
 import { NudgesFromTheFlow } from '../components/followUp/NudgesFromTheFlow'
 import { useFlowNudges } from '../hooks/useFlowNudges'
@@ -1271,6 +1276,34 @@ export default function GcProjects() {
     }
     return map
   }, [ringState])
+  // A likely finish (punch list #505, PR 3). Each company's weeks on the jobs we have finished are read once for the
+  // page, and My finish date across the own-crew jobs of the jobs being built (the builder's call 4). Both reads are
+  // soft: without them the range stands on the job's own weeks.
+  const buildingRows = useMemo(() => (loaded ? loaded.projects.filter((p) => p.stage === 'building') : []), [loaded])
+  const tradeRecord = useTradeRecord(canOpenGcProjects(role) && buildingRows.length > 0)
+  const finishJobIds = useMemo(() => [...new Set(buildingRows.flatMap((p) => p.trades.flatMap((t) => (t.ours && t.jobLedgerId ? [t.jobLedgerId] : []))))], [buildingRows])
+  const finishByJob = useFinishCallsForJobs(finishJobIds)
+  const likelyReadsByProject = useMemo(() => {
+    const map = new Map<string, Pick<LikelyReads, 'said' | 'record'>>()
+    for (const p of buildingRows) {
+      const said = newestFinishWord(p.trades.flatMap((t) => (t.ours && t.jobLedgerId ? [t.jobLedgerId] : [])), finishByJob)
+      map.set(p.id, { record: tradeRecord, ...(said ? { said } : {}) })
+    }
+    return map
+  }, [buildingRows, finishByJob, tradeRecord])
+  // One reading a job, on the ring's own state with the waits its schedule read: the card's, and the chip's (`stageHealth`).
+  // The Schedule window makes the same reading on its own state from the same reads, so the two give one range.
+  const likelyByProject = useMemo(() => {
+    const map = new Map<string, LikelyFinish>()
+    if (!ringState || !ringState.ready.has('building')) return map
+    for (const project of ringState.state.projects) {
+      if (project.stage !== 'building') continue
+      const waits = ringState.waits.get(project.id)
+      const likely = likelyFinishFor(ringState.state, project, { ...likelyReadsByProject.get(project.id), ...(waits ? { waits } : {}) })
+      if (likely) map.set(project.id, likely)
+    }
+    return map
+  }, [ringState, likelyReadsByProject])
   const changeEmailed = useMemo(() => {
     const out: Record<string, { to: string; on: string }[]> = {}
     for (const e of changeEmails) (out[e.source_id] ??= []).push({ to: e.recipient_name ?? '', on: calendarYmdInAppTzFromIso(e.sent_at) })
@@ -2409,10 +2442,19 @@ export default function GcProjects() {
                 ...(canUseGcBuilding(role) && canSeeGcMoney(role) && boardWithChanges && (p.stage === 'building' || p.stage === 'closed') ? { closeout: () => setCloseoutWindow(p.id) } : {}),
                 ...(canSeeGcMoney(role) && boardWithChanges && p.stage !== 'bidding' && !p.lostOn ? { bill: () => setBillWindow(p.id) } : {}),
               }
+              // A likely finish (punch list #505): the range, and the company its lead names as the call list reaches it.
+              // Our own crew is named with no Call (the builder's call 6).
+              const likely = likelyByProject.get(p.id) ?? null
+              const lead = likely?.kind === 'range' ? likely.lead : null
+              const caller = lead && !lead.ours ? barCaller(ringState.state, ringProject, lead.lineId) : null
               return (
                 <GcStageHealth
                   state={ringState.state}
                   project={ringProject}
+                  likely={likely}
+                  caller={caller}
+                  // The call list's own Call: it dials, then Follow up asks what they said.
+                  onCall={(partnerId) => setFollowSheet({ projectId: p.id, partnerId, calling: true })}
                   canOpen={(tab) => Boolean(opens[healthTabTarget(tab)])}
                   onTab={(tab) => opens[healthTabTarget(tab)]?.()}
                   // Its one write is Get started's own press, behind Get started's door (a dev's until award's door).
@@ -2635,6 +2677,7 @@ export default function GcProjects() {
           canTell={canSendGcTradeEmail(role)}
           onTold={() => setReceiptReads((n) => n + 1)}
           reads={scheduleReads}
+          {...(likelyReadsByProject.get(scheduleProject.id) ? { likelyReads: likelyReadsByProject.get(scheduleProject.id)! } : {})}
           {...(canOpenGcProjects(role) ? { followUp: { writes: followUpWriters, me: profileName ?? null, onLogged: async () => void (await refreshBoard()), ...(followUpFromCompany ? { fromCompany: followUpFromCompany } : {}) } } : {})}
           onClose={() => setScheduleWindow(null)}
         />
