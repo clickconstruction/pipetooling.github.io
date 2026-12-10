@@ -26,7 +26,19 @@ export const STRIP_CHANNELS: readonly MessageChannel[] = ['text', 'email', 'call
 
 export async function loadWeekStrip(now: Date = new Date(), client: unknown = supabase): Promise<WeekStripRead> {
   const db = client as SupabaseClient
-  const { thisWeek, lastWeek } = stripWindows(now)
+  const { thisWeek } = stripWindows(now)
+  const lines = await loadWeekStripLines(now, client)
+  const fromIso = new Date(thisWeek.fromMs).toISOString()
+  return { lines, estimates: await loadFunnel(db, fromIso), ratings: await loadRatings(db, fromIso) }
+}
+
+/**
+ * The strip's lines alone: the two weeks of turns its answered share is counted over. The Dashboard's *Answered
+ * within the hour* tile (punch list #506) reads these and nothing else, so it counts what the strip counts.
+ */
+export async function loadWeekStripLines(now: Date = new Date(), client: unknown = supabase): Promise<StripLine[]> {
+  const db = client as SupabaseClient
+  const { lastWeek } = stripWindows(now)
   const result = await db
     .from('messages')
     .select('id, contact_id, direction, channel, at, who_text, delivery, contact:contacts(kind)')
@@ -58,8 +70,7 @@ export async function loadWeekStrip(now: Date = new Date(), client: unknown = su
       who: r.who_text?.trim() ?? '',
       delivery: deliveryOf(r.delivery),
     }))
-  const fromIso = new Date(thisWeek.fromMs).toISOString()
-  return { lines, estimates: await loadFunnel(db, fromIso), ratings: await loadRatings(db, fromIso) }
+  return lines
 }
 
 /** This week's rating asks (v2.5878, `customer_ratings`): what went out and what came back. A refusal reads none. */

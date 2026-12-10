@@ -2,13 +2,13 @@
 name: "My numbers"
 number: 506
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the list, built 2026-12-10 (v2.9654) with seven readings · the person answered seven calls the same day · the Bid Board's reading is open with the person
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the list, built 2026-12-10 (v2.9654) with seven readings · PR 2, the section, built the same day (v2.9657) with three of them read · the person answered seven calls the same day · the Bid Board's reading is open with the person
 summary: >
   The site promises custom KPI dashboards. Today every person with a role sees the same sections, and nobody can
   put the three numbers they watch at the top. This card adds My numbers under Needs you: up to six tiles
   from a fixed list of readings the app already works out, each saying which way it moved and opening its own
   page, with three suggested for the person's role.
-next: PR 2, the section under Needs you, reading each of the list's seven numbers as its page does.
+next: the reads for the four numbers the section cannot draw yet (Crew in use, Field contribution, Milestones made, Done as planned), then PR 3, Change.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing. The Dashboard's own picks hold a person's picks, so no PR here owes a push. It does not wait on card #493.
 ---
@@ -21,8 +21,9 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 
 Read against main on 2026-12-10, hand-off run 32.
 
-- **Built.** PR 1, the list (`src/lib/dashboard/myNumbers.ts`, v2.9654), with seven readings.
-- **Next.** PR 2, the section under Needs you, which reads each number as its page does. PR 3, Change. PR 4, the short Dashboard and a guide.
+- **Built.** PR 1, the list (`src/lib/dashboard/myNumbers.ts`, v2.9654), with seven readings. PR 2, the section under Needs you (v2.9657), with reads for three: Ready to bill, Jobs working, Answered within the hour.
+- **Next.** The reads for the other four: Crew in use, Field contribution, Milestones made, Done as planned. Then PR 3, Change, and PR 4, the short Dashboard.
+- **Not seen in a browser yet.** The section's first look is the walker's, with an office seat.
 - **No migration.** A person's picks are rows of `user_dashboard_buttons` under `my_number:<key>`. The tiles draw in the list's order.
 - **It does not wait on card #493.** Only the tile *A customer waited* does.
 

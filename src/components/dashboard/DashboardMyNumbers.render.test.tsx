@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+/**
+ * Render smoke for My numbers (punch list #506): the section draws a seat's tiles under their names, each with its
+ * number and its line, a press opens the number's page, and a seat with no tile draws nothing.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import type { MyNumberPickRow } from '../../lib/dashboard/myNumbers'
+import type { MyNumberSource, MyNumberSourceRead } from '../../lib/dashboard/myNumbersIo'
+
+const io = vi.hoisted(() => ({
+  picks: [] as MyNumberPickRow[],
+  picksFail: false,
+  reads: {} as Partial<Record<MyNumberSource, MyNumberSourceRead | Error>>,
+  asked: [] as MyNumberSource[],
+}))
+const nav = vi.hoisted(() => ({ to: [] as string[] }))
+
+vi.mock('../../lib/supabase', async () => {
+  const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
+  return { supabase: makeSupabaseStub() }
+})
+vi.mock('../../hooks/useAuth', async () => {
+  const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
+  return useAuthModuleMock()
+})
+vi.mock('react-router-dom', async (orig) => ({ ...(await orig<typeof import('react-router-dom')>()), useNavigate: () => (to: string) => nav.to.push(to) }))
+vi.mock('../../lib/dashboard/myNumbersIo', async (orig) => ({
+  ...(await orig<typeof import('../../lib/dashboard/myNumbersIo')>()),
+  loadMyNumberPicks: async () => {
+    if (io.picksFail) throw new Error('no signal')
+    return io.picks
+  },
+  loadPayApproved: async () => false,
+  readMyNumberSource: async (source: MyNumberSource) => {
+    io.asked.push(source)
+    const read = io.reads[source]
+    if (!read || read instanceof Error) throw read ?? new Error('not set')
+    return read
+  },
+}))
+
+import { DashboardMyNumbers } from './DashboardMyNumbers'
+import { answeredReading, jobsWorkingReading, readyToBillReading } from '../../lib/dashboard/myNumbersRead'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
+
+const tile = (key: string) => document.querySelector<HTMLElement>(`[data-my-number="${key}"]`)
+
+beforeEach(() => {
+  io.picks = []
+  io.picksFail = false
+  io.asked = []
+  nav.to = []
+  io.reads = {
+    pipeline: { 'ready-to-bill': readyToBillReading({ count: 11, total: 48210 }), 'jobs-working': jobsWorkingReading({ count: 36, total: 0 }, { count: 4, total: 0 }) },
+    messages: { 'answered-within-hour': answeredReading({ count: 9, of: 11, share: 9 / 11 }, { count: 5, of: 7, share: 5 / 7 }) },
+  }
+})
+
+describe('My numbers on the Dashboard', () => {
+  it('an office seat that never chose sees its three, each with its number and its line', async () => {
+    const seen: boolean[] = []
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" onVisibleChange={(v) => seen.push(v)} />)
+    await settle()
+    expect(screen.getByTestId('dashboard-my-numbers')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'My numbers' })).toBeTruthy()
+    expect([...document.querySelectorAll('[data-my-number]')].map((el) => el.getAttribute('data-my-number'))).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour'])
+    expect(tile('ready-to-bill')?.textContent).toContain('$48,210')
+    expect(tile('ready-to-bill')?.textContent).toContain('11 jobs')
+    expect(tile('ready-to-bill')?.getAttribute('data-my-number-tone')).toBe('flat')
+    expect(tile('jobs-working')?.textContent).toContain('36')
+    expect(tile('answered-within-hour')?.textContent).toContain('82%')
+    expect(tile('answered-within-hour')?.textContent).toContain('up from 71% last week')
+    expect(tile('answered-within-hour')?.getAttribute('data-my-number-tone')).toBe('good')
+    // One read feeds both of the Pipeline's tiles.
+    expect(io.asked.filter((s) => s === 'pipeline')).toHaveLength(1)
+    expect(seen[seen.length - 1]).toBe(true)
+  })
+
+  it('a press opens the page the number comes from', async () => {
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" />)
+    await settle()
+    fireEvent.click(tile('ready-to-bill')!)
+    fireEvent.click(tile('answered-within-hour')!)
+    expect(nav.to).toEqual(['/jobs?tab=stages&stagesSection=readyToBill', '/messages'])
+  })
+
+  it('draws a person’s own picks, and reads no source a tile does not need', async () => {
+    io.picks = [{ button_key: 'my_number:answered-within-hour', visible: true }, { button_key: 'my_number:ready-to-bill', visible: false }]
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="controller" />)
+    await settle()
+    expect([...document.querySelectorAll('[data-my-number]')].map((el) => el.getAttribute('data-my-number'))).toEqual(['answered-within-hour'])
+    expect(io.asked).toEqual(['messages'])
+  })
+
+  it('a read that fails says so on its own tiles with the reason, and the others stand', async () => {
+    io.reads.pipeline = new Error('The Pipeline could not be read.')
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" />)
+    await settle()
+    expect(tile('ready-to-bill')?.getAttribute('data-my-number-status')).toBe('failed')
+    expect(tile('ready-to-bill')?.textContent).toContain('Not read')
+    expect(tile('ready-to-bill')?.textContent).toContain('The Pipeline could not be read.')
+    expect(tile('answered-within-hour')?.getAttribute('data-my-number-status')).toBe('ready')
+  })
+
+  it('draws nothing for a helper, for a superintendent whose seat opens no number, or when the picks could not be read', async () => {
+    const seen: boolean[] = []
+    const { unmount } = renderWithProviders(<DashboardMyNumbers userId="u1" role="helpers" onVisibleChange={(v) => seen.push(v)} />)
+    await settle()
+    expect(screen.queryByTestId('dashboard-my-numbers')).toBeNull()
+    expect(seen[seen.length - 1]).toBe(false)
+    unmount()
+    const second = renderWithProviders(<DashboardMyNumbers userId="u1" role="superintendent" />)
+    await settle()
+    expect(screen.queryByTestId('dashboard-my-numbers')).toBeNull()
+    second.unmount()
+    io.picksFail = true
+    renderWithProviders(<DashboardMyNumbers userId="u1" role="assistant" />)
+    await settle()
+    expect(screen.queryByTestId('dashboard-my-numbers')).toBeNull()
+    expect(io.asked).toEqual([])
+  })
+})

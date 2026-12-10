@@ -346,6 +346,11 @@ The controller sees the desk's section and presses nothing.
 The office's **Waiting on** card (v2.7568, punch list #365, PR 2) is drawn for the assistant and the controller alone (`canSeeWaitingOnLeader`).
 It adds no policy and no function: the waivers, the tagged notes and the line budgets are read under the office's own row-level security, and its **Remind** is `notify-lien-approval`, whose gate is the office roles.
 
+The Dashboard's **My numbers** card (v2.9657, punch list #506) is drawn for every role but a helper and a subcontractor (`canHaveMyNumbers`), and lists a number only for a seat whose door opens the number's page (`myNumbersFor` in `lib/dashboard/myNumbers.ts`).
+Each door is the page's own: `isStagesOfficeRole` for the Pipeline's two, `canOpenMessages`, `canOpenGcProjects`, `isOwnerOrDev` for the Bridge, and People's Hours rule with the pay approval list (`opensPeopleHours`).
+It adds no policy and no function: a tile reads what its page reads under the viewer's own row-level security, and a person's picks are their own rows of `user_dashboard_buttons`.
+So a superintendent and a primary have no card today, since no listed page opens to them.
+
 ### My finish date — a person's word on when a job finishes (v2.7807, `20261118110000_job_finish_calls.sql`, punch list #396)
 
 - **`job_finish_calls`** (`docs/migrations/20261118110000_job_finish_calls.md`): one row a saying, never changed.
