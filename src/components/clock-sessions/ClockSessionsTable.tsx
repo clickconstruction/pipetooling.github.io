@@ -37,6 +37,11 @@ type ClockSessionsTableProps = {
    * so one list alone would read a session in another list as time off the clock. Left out, no gap line is drawn.
    */
   gapsAmong?: readonly ClockSessionRow[]
+  /**
+   * Where the clock in was pressed against the job (punch list #504, PR 3): a green word or an amber line under the
+   * pins. The page says which rows get one, and returns nothing for a row that says nothing.
+   */
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
 }
 
 const NO_GAPS: ReadonlyMap<string, GapPlace> = new Map()
@@ -287,10 +292,12 @@ function SessionTimeLocationBlock({
   timeWhiteSpace,
   tightGap,
   alignEnd,
+  renderPressPlace,
 }: {
   s: ClockSessionRow
   renderDuration: (session: ClockSessionRow) => ReactNode
   locationVariant: 'compact' | 'full'
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
   timeWhiteSpace: 'nowrap' | 'normal'
   /** Narrow mobile card only — tighter gap between duration and location lines. */
   tightGap?: boolean
@@ -299,6 +306,7 @@ function SessionTimeLocationBlock({
 }) {
   const locationGap = tightGap ? '0.15rem' : '0.25rem'
   const endAlign = alignEnd ? { width: '100%', textAlign: 'right' as const } : {}
+  const pressPlace = renderPressPlace?.(s)
   return (
     <>
       <div style={{ whiteSpace: timeWhiteSpace, ...endAlign }}>{renderDuration(s)}</div>
@@ -320,6 +328,7 @@ function SessionTimeLocationBlock({
           variant={locationVariant}
         />
       </div>
+      {pressPlace ? <div style={{ marginTop: locationGap, fontSize: '0.8125rem', ...endAlign }}>{pressPlace}</div> : null}
     </>
   )
 }
@@ -334,11 +343,13 @@ function ClockSessionCard({
   bidDayOf,
   showActionsColumn,
   renderActions,
+  renderPressPlace,
 }: {
   s: ClockSessionRow
   prefixMap: LedgerPrefixMap
   renderDuration: (session: ClockSessionRow) => ReactNode
   locationVariant: 'compact' | 'full'
+  renderPressPlace?: (session: ClockSessionRow) => ReactNode
   renderJob?: (session: ClockSessionRow) => ReactNode
   renderNotesSecondary?: (session: ClockSessionRow) => ReactNode
   bidDayOf?: (sessionId: string) => SessionBidDay | undefined
@@ -390,6 +401,7 @@ function ClockSessionCard({
               timeWhiteSpace="normal"
               tightGap
               alignEnd
+              renderPressPlace={renderPressPlace}
             />
           </div>
         </div>
@@ -463,6 +475,7 @@ export function ClockSessionsTable({
   enableDurationColumnSort = false,
   onDurationClick,
   gapsAmong,
+  renderPressPlace,
 }: ClockSessionsTableProps) {
   const prefixMap = useLedgerPrefixMap()
   const [durationSortActive, setDurationSortActive] = useState(false)
@@ -537,6 +550,7 @@ export function ClockSessionsTable({
                   bidDayOf={bidDayOf}
                   showActionsColumn={showActionsColumn}
                   renderActions={renderActions}
+                  renderPressPlace={renderPressPlace}
                 />
                 {place?.side === 'below' ? line : null}
               </Fragment>
@@ -621,6 +635,7 @@ export function ClockSessionsTable({
                       renderDuration={renderDurationForTable}
                       locationVariant={locationVariant}
                       timeWhiteSpace="nowrap"
+                      renderPressPlace={renderPressPlace}
                     />
                   </td>
                   <td
