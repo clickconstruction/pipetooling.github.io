@@ -1,0 +1,48 @@
+---
+title: read my numbers on the dashboard
+category: Getting Started
+roles: dev, master_technician, assistant, controller, estimator
+keywords: my numbers, tiles, kpi, numbers i watch, ready to bill, jobs working, answered within the hour, dashboard numbers, up from, down from
+order: 13
+---
+My numbers is a card on the Dashboard, right under Needs you. It holds the numbers you watch, each on a tile of its own.
+
+What waits on you stays first. The numbers come second.
+
+:::example My numbers, for the office
+**Ready to bill** $48,210 {{chip:gray|11 jobs}}
+**Jobs working** 36 {{chip:gray|4 more wait to start}}
+**Answered within the hour** 82% {{chip:green|up from 71% last week}}
+:::
+
+## What a tile says
+
+A tile has three lines.
+
+- The first line is the number's name.
+- The second line is the number.
+- The third line says which way the number moved.
+
+A green line moved the good way. A red line moved the other way. A grey line is a plain fact, such as how many jobs.
+
+## The numbers that have no direction
+
+**Ready to bill** and **Jobs working** are piles as they stand right now. The app keeps no earlier figure for a pile. So their third line is grey and states a fact.
+
+## Open the page behind a number
+
+Press a tile. It opens the page the number comes from, and the same number is there.
+
+- **Ready to bill** opens the [Pipeline](/jobs?tab=stages&stagesSection=readyToBill) on its Ready to Bill section.
+- **Jobs working** opens the [Pipeline](/jobs?tab=stages&stagesSection=working) on its Working section.
+- **Answered within the hour** opens [Messages](/messages).
+
+## Which numbers you start with
+
+You start with the numbers picked for your role. You see a number only when you may open its page.
+
+A helper and a subcontractor have no My numbers card. The squares on the Job Mode card are their numbers.
+
+## Jump to it
+
+The [section bar](/help/dashboard-section-bar) at the foot of the Dashboard has a **My numbers** chip. Press it to jump to the card.

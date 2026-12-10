@@ -9,6 +9,7 @@ import { useNewPhoneLayout } from '../../hooks/useNewPhoneLayout'
 import { PaintAMapPress } from '../paintedMap/PaintAMapPress'
 import { JobModeTopRow } from '../jobMode/JobModeTopRow'
 import { canSeeWaitingOnLeader } from '../../lib/dashboard/waitingOnLeader'
+import { DashboardMyNumbers } from './DashboardMyNumbers'
 import { DashboardNeedsYouCard } from './DashboardNeedsYouCard'
 import DashboardLienDeskCard from './DashboardLienDeskCard'
 import DashboardWaitingOnLeaderCard from './DashboardWaitingOnLeaderCard'
@@ -92,6 +93,8 @@ export interface DashboardPinnedQuickRowProps {
    * so banner tap-throughs (e.g. staff tally follow-up) keep working.
    */
   bannersOnly?: boolean
+  /** My numbers' render gate (punch list #506), for the Dashboard's section bar. */
+  onMyNumbersVisibleChange?: (visible: boolean) => void
   /**
    * Job Mode Dashboard: skip the notification banners (they render in the Job
    * Mode Inbox tab instead, via bannersOnly) but keep the Job Report row,
@@ -312,6 +315,7 @@ export function DashboardPinnedQuickRow({
   afterJobReportRow,
   interstitial,
   bannersOnly = false,
+  onMyNumbersVisibleChange,
   hideBanners = false,
   needsYouDoor = false,
   needsYouDoorTo = DISPATCH_MODE_INBOX_PATH,
@@ -500,6 +504,8 @@ export function DashboardPinnedQuickRow({
           onSecondary={press.onSecondary}
         />
       )}
+      {/* My numbers (punch list #506): the person's tiles, right under what waits on them. The Dashboard's own page only. */}
+      {cardsUnderTheList && !bannersOnly ? <DashboardMyNumbers userId={authUserId} role={role} onVisibleChange={onMyNumbersVisibleChange} /> : null}
       {/* Waiting on the leader (punch list #365, PR 2): the lines only he can clear, for the office that chases them. */}
       {cardsUnderTheList ? <DashboardWaitingOnLeaderCard authUserId={authUserId} role={role} enabled={canSeeWaitingOnLeader(role)} desk={needsYou.lienDeskData} deskReading={needsYou.reading.lienDesk} /> : null}
       {/* The office's round (v2.5845, punch list #176, change 5; a week of bars since punch list #424), for the office. */}

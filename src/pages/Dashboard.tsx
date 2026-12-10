@@ -384,6 +384,8 @@ export default function Dashboard() {
   } = useDashboardBoot({ authUserId: authUser?.id })
   /** Mirrors DashboardMyInboxCard’s render gate (reported via onVisibleChange) for the SectionDock entry. */
   const [myInboxDockVisible, setMyInboxDockVisible] = useState(true)
+  /** Mirrors DashboardMyNumbers' render gate (punch list #506): a chip only while the section has a tile. */
+  const [myNumbersDockVisible, setMyNumbersDockVisible] = useState(false)
   /** Your people (#273, PR 3c): the office's read of the people's open cards, under My Inbox; the dock chip follows it. */
   const [yourPeopleDockVisible, setYourPeopleDockVisible] = useState(false)
   // Training (punch list #111): the card reports whether it drew, so the dock lists it only when there is a course to show.
@@ -1497,6 +1499,7 @@ export default function Dashboard() {
   /** Sections offered by the floating bottom dock; mirrors each section's render gate. */
   const dockSections = [
     { id: 'dash-my-schedule', label: 'My Schedule', visible: Boolean(authUser?.id) },
+    { id: 'dash-my-numbers', label: 'My numbers', visible: myNumbersDockVisible },
     { id: 'dash-notifications', label: 'Notifications', visible: showFinancials },
     { id: 'dash-clocked-in', label: 'ClockedIn', visible: Boolean(authUser?.id && showClockActivityStrip) },
     { id: 'dash-crew-day', label: 'Who worked', visible: Boolean(authUser?.id) && isCrewDayRole(role) },
@@ -1651,6 +1654,7 @@ export default function Dashboard() {
       </Suspense>
       <DashboardPinnedQuickRow
         {...pinnedQuickRowSharedProps}
+        onMyNumbersVisibleChange={setMyNumbersDockVisible}
         renderModals
         jobReportFirst
         clockSlot={
