@@ -13,6 +13,8 @@ import {
   pulseBandRowCount,
   pulseBandTagBox,
   pulseBandTagSpanPx,
+  pulseLast4StartYmd,
+  pulseSentInDays,
   pulseWeekStarts,
   withAllPulsePeopleShown,
   withPulsePersonHidden,
@@ -88,6 +90,25 @@ describe('pulseWeekStarts / buildPulseWeeks', () => {
     // 07/19, 07/26, 08/02, 08/09 → "Jul" on the first, "Aug" at the boundary
     expect(weeks.map((w) => w.monthLabel)).toEqual(['Jul', null, 'Aug', null])
     expect(weeks.every((w) => w.count === 0)).toBe(true)
+  })
+})
+
+describe('pulseSentInDays', () => {
+  it('counts the bids sent in a run of days, both ends in, with their dollars', () => {
+    const bids = [
+      bid({ id: 'a', sent: '2026-07-27', value: 1000 }),
+      bid({ id: 'b', sent: '2026-08-02', value: 2000 }),
+      bid({ id: 'c', sent: '2026-08-03', value: 4000 }),
+      bid({ id: 'd', sent: null, value: 8000 }),
+    ]
+    expect(pulseSentInDays(bids, '2026-07-27', '2026-08-02')).toEqual({ count: 2, dollars: 3000 })
+    expect(pulseSentInDays(bids, '2026-08-04', '2026-08-31')).toEqual({ count: 0, dollars: 0 })
+  })
+
+  it('reads the strip’s Last 4 weeks when it runs from the strip’s own first day', () => {
+    const bids = [bid({ id: 'a', sent: '2026-08-17', value: 1000 }), bid({ id: 'b', sent: '2026-08-10', value: 2000 }), bid({ id: 'c', sent: '2026-05-04', value: 4000 })]
+    const stats = buildPulseStats(bids, WEEK)
+    expect(pulseSentInDays(bids, pulseLast4StartYmd(WEEK), '9999-12-31')).toEqual({ count: stats.last4Count, dollars: stats.last4Dollars })
   })
 })
 

@@ -124,14 +124,17 @@ describe('the list', () => {
     expect(myNumberByKey('ready-to-bill')?.page).toContain('stagesSection=readyToBill')
   })
 
-  it('reads the Bid Board’s Health section as Bids.tsx gates it, for the reading held for the person’s word', () => {
+  it('reads the Bid Board’s Health section as Bids.tsx gates it, for Bids sent', () => {
     const bids = readFileSync(resolve(__dirname, '../../pages/Bids.tsx'), 'utf8')
     expect(bids.includes(`showEstimatingHealth={myRole !== 'primary' && myRole !== 'superintendent'}`)).toBe(true)
     expect(opensBidBoardHealth({ role: 'estimator' })).toBe(true)
     expect(opensBidBoardHealth({ role: 'superintendent' })).toBe(false)
     expect(opensBidBoardHealth({ role: 'primary' })).toBe(false)
-    // Held: neither name is on the list until the person says which.
-    expect(MY_NUMBERS.some((n) => /^Bids /.test(n.name))).toBe(false)
+    // The person's word, 2026-12-10: Bids sent, never Bids won, which by send week always reads down.
+    expect(MY_NUMBERS.filter((n) => /^Bids /.test(n.name)).map((n) => n.name)).toEqual(['Bids sent'])
+    expect(myNumberByKey('bids-sent')).toMatchObject({ kind: 'span', good: 'up', door: opensBidBoardHealth, page: '/bids?tab=bid-board' })
+    // The page reads its tab from that link: the tile lands on the Bid Board, where the card Last 4 weeks is.
+    expect(bids.includes(`'bid-board'`)).toBe(true)
   })
 })
 
@@ -149,9 +152,9 @@ describe('who gets tiles', () => {
   })
 
   it('lists for a seat only what the seat opens', () => {
-    expect(keysOf(myNumbersFor({ role: 'estimator' }))).toEqual(['answered-within-hour', 'milestones-made', 'done-as-planned'])
-    expect(keysOf(myNumbersFor({ role: 'assistant' }))).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour', 'crew-in-use', 'milestones-made', 'done-as-planned'])
-    expect(keysOf(myNumbersFor({ role: 'master_technician' }))).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour', 'field-contribution', 'milestones-made', 'done-as-planned'])
+    expect(keysOf(myNumbersFor({ role: 'estimator' }))).toEqual(['answered-within-hour', 'bids-sent', 'milestones-made', 'done-as-planned'])
+    expect(keysOf(myNumbersFor({ role: 'assistant' }))).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour', 'bids-sent', 'crew-in-use', 'milestones-made', 'done-as-planned'])
+    expect(keysOf(myNumbersFor({ role: 'master_technician' }))).toEqual(['ready-to-bill', 'jobs-working', 'answered-within-hour', 'bids-sent', 'field-contribution', 'milestones-made', 'done-as-planned'])
     expect(keysOf(myNumbersFor({ role: 'master_technician', payApproved: true }))).toEqual(keysOf(MY_NUMBERS))
     // No money number for an estimator, and nothing at all for a superintendent or a primary today:
     // a superintendent's schedule tiles wait on Building's door, card #495.
@@ -171,10 +174,14 @@ describe('who gets tiles', () => {
   it('fills to three from what the seat opens when its own list is short', () => {
     // An owner off the pay approval list cannot open Utilization, so Jobs working stands in for Crew in use.
     expect(keysOf(suggestedMyNumbers({ role: 'master_technician' }))).toEqual(['ready-to-bill', 'jobs-working', 'field-contribution'])
-    // The estimator's third is the held Bids reading. Until it lands, Done as planned stands in.
-    expect(keysOf(suggestedMyNumbers({ role: 'estimator' }))).toEqual(['answered-within-hour', 'milestones-made', 'done-as-planned'])
-    expect(keysOf(suggestedForRole({ role: 'estimator' }))).toEqual(['answered-within-hour', 'milestones-made'])
     for (const v of viewers) expect(suggestedMyNumbers(v).length).toBeLessThanOrEqual(3)
+  })
+
+  it('starts an estimator on Bids sent, Answered within the hour and Milestones made', () => {
+    // The person's word, 2026-12-10. In the list's order, and no money number among them.
+    const estimatorThree = ['answered-within-hour', 'bids-sent', 'milestones-made']
+    expect(keysOf(suggestedMyNumbers({ role: 'estimator' }))).toEqual(estimatorThree)
+    expect(keysOf(suggestedForRole({ role: 'estimator' }))).toEqual(estimatorThree)
   })
 })
 

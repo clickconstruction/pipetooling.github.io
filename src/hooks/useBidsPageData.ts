@@ -18,6 +18,7 @@ import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../lib/
 import { fetchBidGcRecipientsMap, type BidGcRecipientsMap } from '../lib/bids/bidGcRecipients'
 import { canOpenBids, type BidsRole, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { filterActiveCustomersForPicker } from '../lib/customerArchive'
+import { defaultBidsTradeId, tradesForSeat } from '../lib/bids/bidsDefaultTrade'
 import type { BidWithBuilder, EstimatorUser } from '../types/bidWithBuilder'
 import type { Bid } from '../types/bids'
 import type { Database } from '../types/database'
@@ -186,24 +187,9 @@ export function useBidsPageData(input: {
     const types = (data as unknown as ServiceType[]) ?? []
     setServiceTypes(types)
     
-    // For estimators/primaries/superintendents with restrictions, filter to allowed types
-    const visibleTypes = (estimatorServiceTypeIds && estimatorServiceTypeIds.length > 0)
-      ? types.filter((st) => estimatorServiceTypeIds.includes(st.id))
-      : (primaryServiceTypeIds && primaryServiceTypeIds.length > 0)
-        ? types.filter((st) => primaryServiceTypeIds.includes(st.id))
-        : (superintendentServiceTypeIds && superintendentServiceTypeIds.length > 0)
-          ? types.filter((st) => superintendentServiceTypeIds.includes(st.id))
-          : types
-    // Fallback: if filter yields no types (e.g. stale primary_service_type_ids), use all
-    const typesToUse = visibleTypes.length > 0 ? visibleTypes : types
-    const defaultId = (() => {
-      if (typesToUse.length === 1) return typesToUse[0]?.id
-      const plumbing = typesToUse.find((st) => st.name === 'Plumbing')
-      if (plumbing) return plumbing.id
-      const electrical = typesToUse.find((st) => st.name === 'Electrical')
-      if (electrical) return electrical.id
-      return typesToUse[0]?.id
-    })()
+    // A seat held to some trades sees those alone, and the pill starts on the page's own first pick (`bidsDefaultTrade.ts`).
+    const typesToUse = tradesForSeat(types, { estimator: estimatorServiceTypeIds, primary: primaryServiceTypeIds, superintendent: superintendentServiceTypeIds })
+    const defaultId = defaultBidsTradeId(typesToUse)
     if (defaultId) {
       setSelectedServiceTypeId((prev) => {
         if (!prev || !typesToUse.some((st) => st.id === prev)) return defaultId

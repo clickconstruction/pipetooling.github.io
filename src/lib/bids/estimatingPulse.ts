@@ -121,8 +121,8 @@ function monthShortOfYmd(ymd: string): string | null {
  * read as written. Read as a moment it is midnight UTC, the evening before in Chicago, and a bid sent on a Sunday
  * counted in the week before (v2.7170).
  */
-function sentBidsWithWeek(bids: BidWithBuilder[]): Array<{ bid: BidWithBuilder; weekStart: string }> {
-  const out: Array<{ bid: BidWithBuilder; weekStart: string }> = []
+function sentBidsWithWeek<T extends Pick<BidWithBuilder, 'bid_date_sent'>>(bids: readonly T[]): Array<{ bid: T; weekStart: string }> {
+  const out: Array<{ bid: T; weekStart: string }> = []
   for (const bid of bids) {
     if (!bid.bid_date_sent) continue
     const ymd = ymdFromDateLike(bid.bid_date_sent)
@@ -188,9 +188,34 @@ export function buildPulseWeeks(
   })
 }
 
+/** What the stat strip reads of a bid: the day it was sent, its dollars and how it came out. */
+export type PulseStatBid = Pick<BidWithBuilder, 'bid_date_sent' | 'bid_value' | 'outcome'>
+
+/** The first day of the strip's *Last 4 weeks*: the week under way and the three before it. */
+export function pulseLast4StartYmd(currentWeekStart: string): string {
+  return ymdAddDays(currentWeekStart, -7 * 3)
+}
+
+/**
+ * The sent bids whose send day falls in a run of days, both ends counted: how many, and their dollars. The strip's
+ * *Last 4 weeks* has no earlier value of its own, so a reader that sets it against an earlier stretch counts that
+ * stretch here, by the same send day and the same dollars (the Dashboard's *Bids sent* tile, punch list #506).
+ */
+export function pulseSentInDays(bids: ReadonlyArray<Pick<BidWithBuilder, 'bid_date_sent' | 'bid_value'>>, fromYmd: string, throughYmd: string): { count: number; dollars: number } {
+  let count = 0
+  let dollars = 0
+  for (const bid of bids) {
+    const ymd = bid.bid_date_sent ? ymdFromDateLike(bid.bid_date_sent) : null
+    if (!ymd || ymd < fromYmd || ymd > throughYmd) continue
+    count += 1
+    dollars += bidDollars(bid)
+  }
+  return { count, dollars }
+}
+
 /** Stat strip over every sent bid in the (already filtered) list. */
-export function buildPulseStats(bids: BidWithBuilder[], currentWeekStart: string): PulseStats {
-  const last4Cutoff = ymdAddDays(currentWeekStart, -7 * 3)
+export function buildPulseStats(bids: readonly PulseStatBid[], currentWeekStart: string): PulseStats {
+  const last4Cutoff = pulseLast4StartYmd(currentWeekStart)
   const stats: PulseStats = {
     sentCount: 0,
     sentDollars: 0,

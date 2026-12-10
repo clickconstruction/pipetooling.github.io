@@ -29,7 +29,7 @@ export type MyNumbersViewer = {
   payApproved?: boolean
 }
 
-export type MyNumberKey = 'ready-to-bill' | 'jobs-working' | 'answered-within-hour' | 'crew-in-use' | 'field-contribution' | 'milestones-made' | 'done-as-planned'
+export type MyNumberKey = 'ready-to-bill' | 'jobs-working' | 'answered-within-hour' | 'bids-sent' | 'crew-in-use' | 'field-contribution' | 'milestones-made' | 'done-as-planned'
 
 type MyNumberBase = {
   key: MyNumberKey
@@ -71,7 +71,7 @@ export function opensPeopleHours(viewer: MyNumbersViewer): boolean {
   return role === 'master_technician' && viewer.payApproved === true
 }
 
-/** The Bid Board's Health section, which `Bids.tsx` leaves out for a primary and a superintendent. Kept for the held Bids reading. */
+/** The Bid Board's Health section, which `Bids.tsx` leaves out for a primary and a superintendent. *Bids sent* is its card *Last 4 weeks*. */
 export function opensBidBoardHealth(viewer: MyNumbersViewer): boolean {
   const { role } = viewer
   return role != null && canOpenBids(role) && role !== 'primary' && role !== 'superintendent'
@@ -111,9 +111,20 @@ export const MY_NUMBERS: readonly MyNumber[] = [
     door: (v) => canOpenMessages(v.role),
     suggestedFor: ['assistant', 'controller', 'estimator'],
   },
-  // The Bid Board's reading is held for the person's word (2026-12-10): *Bids won* by send week always reads down,
-  // since a bid sent last week has had no time to be won, and *Bids sent* is the fair one. Its door is
-  // `opensBidBoardHealth`, and its page `/bids?tab=bid-board`.
+  // The Bid Board's reading is *Bids sent*, by the person's word (2026-12-10). *Bids won* by send week always reads
+  // down, since a bid sent last week has had no time to be won.
+  {
+    key: 'bids-sent',
+    kind: 'span',
+    name: 'Bids sent',
+    what: 'The bids we sent in the last four weeks, in the trade the Bid Board opens on.',
+    before: 'four weeks earlier',
+    good: 'up',
+    page: '/bids?tab=bid-board',
+    pageName: 'Bid Board',
+    door: opensBidBoardHealth,
+    suggestedFor: ['estimator'],
+  },
   {
     key: 'crew-in-use',
     kind: 'span',
