@@ -2,6 +2,8 @@
 
 An arrived order's parts land in the job's Unsorted place ([v2.9699](../recent-features/v2.9699.md), punch list #502, the owner's call 502-U1).
 
+**Applied 2026-12-10 at 23:29 UTC** with `supabase db push` from the linked clone, under the hand-off's push lock. The ledger then read 1602 local files and 1602 remote versions, with no row apart.
+
 ## Why
 
 **All of it is here** kept the hour and the place and marked the order's lines delivered. The parts themselves reached the job's ledger only when the office typed them in from the bill. The owner's call of 2026-12-10: land them at the press, but only where the app can know what came. That is a load whose lines carry one typed order number, where the number is the name of exactly one Materials purchase order. Any other load lands nothing, and the office lands it from the bill as before.
