@@ -693,6 +693,7 @@ A move **pushes** the bars that wait on it: each starts the day after what it wa
 Every move stays on the schedule's record with who made it, and the newest can be undone while nothing it moved has moved since.
 **Tell the trades** sends each company whose days a move changed one email with its new dates, and the record says who was **told** and what each answered (since v2.5182, the schedule's PR 13;
 *tell the trades their new dates*).
+Since v2.9643 (punch list #494) the same press tells a company of a change order the owner signed and sent to it, and of an answered RFI it asked or whose answer held its work, one email a change, and its window is titled *Tell the trades what changed* (`lib/gc/tellChanges.ts`).
 The guide is `src/content/help/move-a-bar-on-the-schedule-and-say-why.md`.
 
 ### Waiting on us · who has it · we owe them (GC mode, Follow up)
@@ -5624,7 +5625,18 @@ the strip's groups are **Plan**, **Purchase** and **Track**): **Materials → On
 For the office it is the Materials desk, the component Jobs → Materials mounts ([`MATERIALS_ON_SITE_ARCHITECTURE.md`](./MATERIALS_ON_SITE_ARCHITECTURE.md));
 for an estimator, a primary and a superintendent it lists their jobs with boxes as doors to the Tally's On site tab.
 **Scan a label**, **Print labels** and, since v2.7272 for the office, a primary and a superintendent, **Print future stickers** are presses at the right end of the tab's row.
-On a phone (v2.8282) **Track** opens On site in one press, and the presses are two icons beside the group names: **Scan a label**, and **Print**, which opens the **Print sheet** (`lib/materials/printSheet.ts`) on the open job or, with none open, on what the strip offers.
+On a phone (v2.8282) **Track** opens On site in one press for a primary and a superintendent, whose Track holds On site alone, and the presses are two icons beside the group names: **Scan a label**, and **Print**, which opens the **Print sheet** (`lib/materials/printSheet.ts`) on the open job or, with none open, on what the strip offers.
+Since v2.9642 the office's and an estimator's Track holds **Deliveries** too, so on their phone its name opens a row with both tabs, and the two icons stay beside the names.
+
+### Deliveries (Materials tab) · load · Needs a call
+**Materials → Deliveries** (v2.9642, punch list #502, `/materials?tab=deliveries`, `MaterialsDeliveriesTab.tsx` over the kernels `deliveriesByDay.ts` and `deliveryLoads.ts`) is every job's loads by the day each is due, under **Track** after **On site**.
+A **load** is one delivery on its way to a job, read from what the app already keeps: a delivery wait on a GC project's schedule, or the ordered lines of one purchase order on a bid's procurement log that are due the same day.
+**Needs a call** is the first section: a load whose day has passed and is not in, or one due today that holds work starting by the next working day.
+Then come **Today**, each day ahead, and **No day yet**.
+**Call the rep** on a late load's row dials the supply house's rep: the job's account rep at the house the load names, else the house's default contact, and the row says *No rep is on file* where neither has a phone.
+**Set the day** is the load's day as a value changed in place, and it writes the wait's expected day or the order log's expected day.
+A load that came stays under Today for the day it came.
+Guide *see every delivery by day*.
 
 ### Supply house bill lines — every line on a bill as a row, counted only when it adds up (punch list #298, v2.6817 · v2.6819 · v2.6882 · v2.6897)
 A bill was its total, its job and a link to its PDF;

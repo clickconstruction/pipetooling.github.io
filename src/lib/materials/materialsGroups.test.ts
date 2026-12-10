@@ -9,7 +9,7 @@ describe('materialsGroupsFor', () => {
       expect(materialsGroupsFor(role)).toEqual([
         { key: 'plan', word: 'Plan', tabs: ['parts-book', 'assembly-book', 'assemblies-po'] },
         { key: 'purchase', word: 'Purchase', tabs: ['purchase-orders', 'po-generator', 'supply-houses', 'job-accounts', 'what-we-buy'] },
-        { key: 'track', word: 'Track', tabs: ['on-site'] },
+        { key: 'track', word: 'Track', tabs: ['on-site', 'deliveries'] },
       ])
     }
   })
@@ -18,7 +18,7 @@ describe('materialsGroupsFor', () => {
     expect(materialsGroupsFor('estimator').map((g) => [g.key, g.tabs])).toEqual([
       ['plan', ['parts-book', 'assembly-book', 'assemblies-po']],
       ['purchase', ['purchase-orders', 'supply-houses', 'what-we-buy']],
-      ['track', ['on-site']],
+      ['track', ['on-site', 'deliveries']],
     ])
   })
 
@@ -44,6 +44,9 @@ describe('materialsGroupsFor', () => {
     }
     expect(materialsGroupOf('purchase-orders')).toBe('purchase')
     expect(materialsGroupOf('assemblies-po')).toBe('plan')
+    // Deliveries sits under Track, after On site (punch list #502).
+    expect(materialsGroupOf('deliveries')).toBe('track')
+    expect(MATERIALS_TAB_LABELS.deliveries).toBe('Deliveries')
   })
 })
 
@@ -60,10 +63,19 @@ describe('materialsPressesFor', () => {
 
 describe('the phone’s row of names (v2.8282)', () => {
   it('a group with one tab is that tab, and a group with several is not', () => {
-    const [plan, purchase, track] = materialsGroupsFor('dev')
-    expect(groupOnlyTab(track!)).toBe('on-site')
-    expect(groupOnlyTab(plan!)).toBeNull()
-    expect(groupOnlyTab(purchase!)).toBeNull()
+    // A primary and a superintendent see On site alone under Track: its name opens it at once.
+    for (const role of ['primary', 'superintendent']) {
+      const [plan, track] = materialsGroupsFor(role)
+      expect(groupOnlyTab(track!)).toBe('on-site')
+      expect(groupOnlyTab(plan!)).toBeNull()
+    }
+    // The office's and an estimator's Track holds Deliveries too (punch list #502), so its name opens its row.
+    for (const role of ['dev', 'controller', 'estimator']) {
+      const [plan, purchase, track] = materialsGroupsFor(role)
+      expect(groupOnlyTab(track!)).toBeNull()
+      expect(groupOnlyTab(plan!)).toBeNull()
+      expect(groupOnlyTab(purchase!)).toBeNull()
+    }
     expect(groupOnlyTab({ tabs: [] })).toBeNull()
   })
 
@@ -71,6 +83,8 @@ describe('the phone’s row of names (v2.8282)', () => {
     expect(materialsPhonePresses(materialsPressesFor('dev'))).toEqual(['scan', 'print'])
     // an estimator prints labels, so the one print press is still there
     expect(materialsPhonePresses(materialsPressesFor('estimator'))).toEqual(['scan', 'print'])
+    // a primary's Track is On site alone, and its presses are the same two
+    expect(materialsPhonePresses(materialsPressesFor('primary'))).toEqual(['scan', 'print'])
     expect(materialsPhonePresses(materialsPressesFor('helpers'))).toEqual([])
     expect(materialsPhonePresses(['scan-label'])).toEqual(['scan'])
     expect(MATERIALS_PHONE_PRESS_LABELS).toEqual({ scan: 'Scan a label', print: 'Print' })

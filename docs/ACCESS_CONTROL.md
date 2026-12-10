@@ -1247,6 +1247,11 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A sheet's fixture on a takeoff** (v2.6916) — the bundle line (`bids_takeoff_rough_part_lines`), the assembly (`material_templates`, `material_template_items`) and its bundle price (`material_template_prices`) are written by the client under the caller's own policies on those tables, as the Add Assembly window writes them;
   the functions only record the placement.
   Nobody places onto a bid they could not edit by hand.
+- **The office's low mark on a part** (v2.9647, punch list #503, `20261210024942_part_low_mark.sql`) — `material_parts.low_mark` is read and changed under the parts book's own policies, the seven roles.
+  `part_low_marks()` (`20261210025618_part_low_marks_read.sql`) is SECURITY DEFINER with `EXECUTE` revoked from anon, and hands every signed-in seat part id and mark for the marked parts and nothing else of the book.
+  A helper and a subcontractor, who read no row of `material_parts`, read the marks through it.
+  A caller with no `users` row and an archived caller read nothing, and anon cannot call it.
+  Training mode and the twin fence close writes, so both read the marks.
 - **Merging two parts** (v2.6921, `20261111120000_merge_material_parts.sql`) — `merge_material_parts(keep, drop)` is SECURITY DEFINER behind `price_sheet_gate`, `EXECUTE` to `authenticated`, revoked from `anon`;
   the bid version lock still refuses a merge that would touch a line in a version someone else locked.
   `material_part_distinct_pairs` is read, inserted and deleted by `may_edit_parts_book()`, with the four fences.
@@ -1403,6 +1408,17 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Since v2.7072 the code may be a sticker's: one on a box answers that box and no more than a label does;
   a reserved one, on no box yet, answers its number and nothing else, never the run, the job or a person;
   a lost one answers its number and the day.
+
+### Materials → Deliveries — every job's loads by day (punch list #502, v2.9642, no migration)
+
+- **The tab** is for the office roles and an estimator (`materialsTabsFor` in `materialsTabs.ts`).
+  A primary and a superintendent do not get it, and `?tab=deliveries` sends them to Parts Book.
+- **It reads under the caller's own row policies and adds none** (`deliveryLoadsIo.ts`).
+  The delivery waits, what they hold and the bars are the schedule's tables, open to the schedule's team (`gc_on_schedule_team`, → *Schedule* above), so a reader outside that team sees no schedule's load.
+  The ordered lines are `bid_procurement_items`, open to whoever may price the bid (`can_access_bid_for_pricing`).
+  The job, its stage windows, the submittal rows, the supply houses, their contacts and the jobs' accounts are each read under their own policy, and a row a policy hides is a load with no job, no hold or no rep.
+- **Set the day writes two columns and no more**: `gc_schedule_waits.expected_on`, which the schedule's team may write, and `bid_procurement_items.expected_on`, which whoever may price the bid may write.
+  A write the policy refuses changes no row, and the tab says the row is gone or not this person's to change.
 
 ### Painted maps — lines and places on a job or a development (v2.7202, `20261113220000_painted_maps.sql`, punch list #345)
 
@@ -2387,6 +2403,7 @@ The table carries `job_papers_fence`, so a person who still owes the job a paper
 `gc_company_change_receipts` holds one row for each trade company told of a change on a GC job: a signed change order or an answered RFI, the day it was told, and when the company pressed **We saw it**.
 The schedule's team for the job reads and adds rows (`gc_on_schedule_team`: the GC office and the job's project manager), through `gc_record_change_tells`, which runs as its caller.
 That verb reads the change order and the RFI under the caller's own policies, so while Building's records are a dev's only a dev finds a change to tell.
+Since v2.9643 the schedule's **Tell the trades** calls it, once for each change after `gc-trade-email` sent the change's email or answered that it went before, so only whoever may send a trade email writes a row (`GC_TRADE_EMAIL_ROLES`, a dev today).
 Nobody signed in edits or deletes a row.
 **We saw it** is `gc_trade_saw_change`, the service role's alone, called by the trade portal's function for the company its link turned into, and the first press stands.
 A company reads its rows through that function and never through a policy.
@@ -3446,6 +3463,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Devs, masters, and assistants assign superintendents to specific projects via the Workflow page (Assigned Superintendents section)
 - `project_superintendents(project_id, superintendent_id)` table;
   RLS uses `can_access_project_row` for assigners
+- On a project that has a `gc_projects` row, the GC office team (`gc_office_team()`) reads, adds and removes rows too, by three policies of its own (v2.9649, `20261210030300_gc_office_names_gc_project_superintendents.sql`).
+  A GC project has no owning master, so `can_access_project_row` answers no for it and the assigners' policies refused everyone (finding 1084).
 - Superintendents gain access **only** via project assignment.
   Adoption (`master_superintendents`) grants no project access — true in code since **v2.2836** for all of: `projects` (3-arg `can_access_project_row` takes the `project_superintendents` branch before any adoption check), `project_workflows` (`can_access_project`), `project_workflow_steps` (`can_access_project_via_workflow` → `can_access_project`), `workflow_step_line_items` CRUD and step-anchored `step_commitments` (`can_access_project_via_step`), and step actions (`can_access_step_for_action`).
   Each helper branches on `role = 'superintendent'` before consulting `master_adopted_current_user`.

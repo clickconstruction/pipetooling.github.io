@@ -74,6 +74,16 @@ The work changed. Birch Row Annex: Add a roof drain at grid C4. Accepted by the 
 
 The change leaves the Dashboard once you press it.
 
+## Name a project's superintendent
+
+A leader or an assistant names a GC project's superintendents on Projects.
+
+1. Open [Projects](/projects).
+2. Find the project and press **Superintendent**.
+3. Choose the person and press **Add**.
+
+The person is told of the next change on the project.
+
 ## If you see no change
 
 - You were not on the job's team or its schedule that week.

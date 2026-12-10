@@ -218,8 +218,8 @@ So each pick below is the answer, and it is written into its own card. One half 
 | #498 | PR 2, My jobs on the phone's Inbox, which needs nothing from another card. PR 1, Tell the job, follows card 494's PR 3. |
 | #499 | PR 1, the visitor's ask onto Messages' New list. |
 | #500 | PR 1, the week's report and its table. |
-| #502 | PR 2, the Deliveries tab on Materials. PR 1, the list's kernel, is built (v2.9639). |
-| #503 | PR 3, Ask for N more and Tell the office. PR 1, the kernel (v2.9637), PR 2a, the site's materials screen (v2.9640), and PR 2b, the Tally's On site tab (v2.9641), are built. |
+| #502 | PR 3, the arrival. PR 1, the list's kernel (v2.9639), and PR 2, the Deliveries tab on Materials (v2.9642), are built. |
+| #503 | PR 2, the Running low section, its tile and the Settings number. PR 1, the days-left kernel, is built (v2.9637). |
 | #504 | PR 1, the kernel that says on the lot or how far. |
 | #505 | PR 1, the kernel over one job's own record. |
 | #506 | PR 1, the list of numbers as a kernel. |

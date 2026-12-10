@@ -4,7 +4,8 @@
  * it, a badge only where one is handed in, Scan a label and Print labels as presses at the right end of On site's row. And the folds
  * (v2.6871): a strip too wide for its row folds the groups that do not fit to their name, a folded name opens its
  * group without changing the page, and on a phone the names take a row with the open group's tabs under them. Since
- * v2.8282 a one-tab group (Track) is opened by its name, and its presses are two icons on that row. A test's
+ * v2.8282 a one-tab group (a primary's Track, On site alone) is opened by its name, and Track's presses are two icons
+ * on that row. The office's Track holds Deliveries too (punch list #502), so its name opens its row. A test's
  * DOM has no layout, so the widths are handed in (`measured`); with none the strip draws every group open.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -47,7 +48,7 @@ describe('MaterialsGroupStrip', () => {
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual(['Plan', 'Purchase', 'Track'])
     expect(within(groups[0]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Parts Book', 'Assembly Book', 'PO Builder'])
     expect(within(groups[1]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['Purchase Orders', 'PO Generator', 'Supply houses', 'Held for suppliers', 'What we buy'])
-    expect(within(groups[2]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Scan a label', 'Print labels', 'Print future stickers'])
+    expect(within(groups[2]!).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Deliveries', 'Scan a label', 'Print labels', 'Print future stickers'])
     expect(groups[2]!.textContent).toContain('3 due a count')
     expect(groups[0]!.textContent).not.toContain('due a count')
     expect(screen.getByRole('button', { name: 'Parts Book' }).getAttribute('aria-current')).toBe('page')
@@ -62,6 +63,13 @@ describe('MaterialsGroupStrip', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Print future stickers' }))
     expect(onPress.mock.calls.map((c) => c[0])).toEqual(['print-labels', 'scan-label', 'print-stickers'])
     expect(onTab).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Deliveries' }))
+    expect(onTab).toHaveBeenLastCalledWith('deliveries')
+  })
+
+  it('a primary\'s Track is On site and its presses, with no Deliveries (punch list #502)', () => {
+    setup('primary', 'parts-book')
+    expect(within(screen.getByRole('group', { name: 'Track' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Scan a label', 'Print labels', 'Print future stickers'])
   })
 
   it('gives a primary Plan and the third group, with no Purchase', () => {
@@ -124,8 +132,8 @@ describe('MaterialsGroupStrip', () => {
     expect(screen.getByTestId('materials-group-folded-plan').getAttribute('aria-label')).toBe('Plan, on Parts Book. Show its tabs.')
   })
 
-  it('on a phone the names take a row, Track is On site with no tab row, and its presses are two icons (v2.8282)', () => {
-    const { onTab, onPress, onPrint } = setup('dev', 'on-site', widths(343))
+  it('on a phone the names take a row, a primary\'s Track is On site with no tab row, and its presses are two icons (v2.8282)', () => {
+    const { onTab, onPress, onPrint } = setup('primary', 'on-site', widths(343))
     expect(screen.getByTestId('materials-group-strip').getAttribute('data-strip-shape')).toBe('rows')
     // Track holds one tab: its name is the page, and there is no row of tabs under the names
     const track = screen.getByRole('button', { name: 'Track, 3 due a count' })
@@ -136,9 +144,9 @@ describe('MaterialsGroupStrip', () => {
     expect(screen.queryByRole('button', { name: 'Print labels' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Parts Book' })).toBeNull()
 
-    // scan, then print, each an icon with its name, after the three names
+    // scan, then print, each an icon with its name, after the names
     const row = screen.getByTestId('materials-group-name-track').parentElement!
-    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Plan. Show its tabs.', 'Purchase. Show its tabs.', 'Track, 3 due a count', 'Scan a label', 'Print'])
+    expect(within(row).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Plan. Show its tabs.', 'Track, 3 due a count', 'Scan a label', 'Print'])
     const scan = screen.getByRole('button', { name: 'Scan a label' })
     expect(scan.getAttribute('title')).toBe('Scan a label')
     expect(scan.textContent).toBe('')
@@ -150,27 +158,27 @@ describe('MaterialsGroupStrip', () => {
     expect(onPrint).toHaveBeenCalledTimes(1)
     expect(onPress).toHaveBeenCalledTimes(1)
 
-    // Purchase holds several tabs: its name opens its row and changes no page, and the icons leave with Track
-    const purchase = screen.getByRole('button', { name: 'Purchase. Show its tabs.' })
-    expect(purchase.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(purchase)
+    // Plan holds several tabs: its name opens its row and changes no page, and the icons leave with Track
+    const plan = screen.getByRole('button', { name: 'Plan. Show its tabs.' })
+    expect(plan.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(plan)
     expect(onTab).not.toHaveBeenCalled()
-    expect(within(screen.getByRole('group', { name: 'Purchase' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Purchase Orders', 'PO Generator', 'Supply houses', 'Held for suppliers', 'What we buy'])
+    expect(within(screen.getByRole('group', { name: 'Plan' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Parts Book', 'Assembly Book'])
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
     // Track is where the page still is: one press on its name goes back to On site
     fireEvent.click(screen.getByRole('button', { name: 'Track, 3 due a count' }))
     expect(onTab).toHaveBeenCalledWith('on-site')
-    expect(screen.queryByRole('group', { name: 'Purchase' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Plan' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Print' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Purchase. Show its tabs.' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Supply houses' }))
-    expect(onTab).toHaveBeenCalledWith('supply-houses')
+    fireEvent.click(screen.getByRole('button', { name: 'Plan. Show its tabs.' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Assembly Book' }))
+    expect(onTab).toHaveBeenCalledWith('assembly-book')
   })
 
-  it('from another tab one press on Track opens On site (v2.8282)', () => {
-    const { onTab } = setup('dev', 'parts-book', widths(343))
+  it('from another tab one press on a primary\'s Track opens On site (v2.8282)', () => {
+    const { onTab } = setup('primary', 'parts-book', widths(343))
     // Plan is open with its tabs, and no icon is drawn while Track is not the open group
-    expect(within(screen.getByRole('group', { name: 'Plan' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Parts Book', 'Assembly Book', 'PO Builder'])
+    expect(within(screen.getByRole('group', { name: 'Plan' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Parts Book', 'Assembly Book'])
     expect(screen.queryByRole('button', { name: 'Scan a label' })).toBeNull()
     const track = screen.getByRole('button', { name: 'Track, 3 due a count. Open On site.' })
     expect(track.getAttribute('aria-current')).toBeNull()
@@ -178,15 +186,40 @@ describe('MaterialsGroupStrip', () => {
     expect(onTab).toHaveBeenCalledWith('on-site')
   })
 
+  it('on a phone the office\'s Track holds two tabs: its name opens its row, with the icons beside the names (punch list #502)', () => {
+    const { onTab, onPress } = setup('dev', 'parts-book', widths(343))
+    // From another tab the name opens Track's row and changes no page
+    const track = screen.getByRole('button', { name: 'Track, 3 due a count. Show its tabs.' })
+    expect(track.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('button', { name: 'Scan a label' })).toBeNull()
+    fireEvent.click(track)
+    expect(onTab).not.toHaveBeenCalled()
+    expect(within(screen.getByRole('group', { name: 'Track' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['On site', 'Deliveries'])
+    // Scan a label and Print are the two icons while Track is open, never worded pills in the tab row
+    expect(screen.getByRole('button', { name: 'Scan a label' }).textContent).toBe('')
+    expect(screen.getByRole('button', { name: 'Print' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Scan a label' }))
+    expect(onPress.mock.calls.map((c) => c[0])).toEqual(['scan-label'])
+    fireEvent.click(screen.getByRole('button', { name: 'Deliveries' }))
+    expect(onTab).toHaveBeenCalledWith('deliveries')
+  })
+
+  it('on a phone with Deliveries open, Track\'s row shows both tabs and Deliveries is the page', () => {
+    setup('dev', 'deliveries', widths(343))
+    expect(screen.getByRole('button', { name: 'Track, 3 due a count' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Deliveries' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('button', { name: 'On site' }).getAttribute('aria-current')).toBeNull()
+  })
+
   it('a phone draws the row of names even where one row would fit, and a role with no print press of its own still has Print', () => {
-    // nothing measured reads as everything fits; the phone still gets its names and icons
+    // nothing measured reads as everything fits; the phone still gets its names and icons, then the open group's tabs
     setup('estimator', 'on-site', undefined, true)
     expect(screen.getByTestId('materials-group-strip').getAttribute('data-strip-shape')).toBe('rows')
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Plan. Show its tabs.', 'Purchase. Show its tabs.', 'Track, 3 due a count', 'Scan a label', 'Print'])
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Plan. Show its tabs.', 'Purchase. Show its tabs.', 'Track, 3 due a count', 'Scan a label', 'Print', 'On site', 'Deliveries'])
   })
 
   it('a role with no press on On site’s row has no icon on the row of names', () => {
     renderWithProviders(<MaterialsGroupStrip groups={materialsGroupsFor('dev')} activeTab="on-site" onTab={() => {}} presses={[]} onPress={() => {}} phone />)
-    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Plan. Show its tabs.', 'Purchase. Show its tabs.', 'Track'])
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Plan. Show its tabs.', 'Purchase. Show its tabs.', 'Track', 'On site', 'Deliveries'])
   })
 })

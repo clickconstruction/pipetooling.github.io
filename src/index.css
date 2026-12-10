@@ -7407,6 +7407,8 @@ button.vipChange:focus-visible { outline: 2px solid var(--text-link); outline-of
 .vipWorked { font-weight: 700; color: var(--text-strong); }
 .vipWorked[data-tone='red'] { color: var(--text-red-700); }
 .vipWorked[data-tone='green'] { color: var(--text-green-700); }
+/* Materials → Deliveries (punch list #502): a load's standing is one tinted chip, and its values take the chip's colour. */
+.deliveryStanding .vipWorked { color: inherit; }
 /* The wait chip by a name on Messages (v2.8773, `OurMoveChip`): the number keeps the chip's own amber, and stands a step heavier than the chip's 600. */
 .waitChip .vipWorked { color: inherit; font-weight: 800; }
 /* The Lien desk's notice pane (punch list #399): a value inside a line whose colour is the message (a correction's amber, a hold's red, a promise's green, the letter chip's blue) keeps that colour. */
