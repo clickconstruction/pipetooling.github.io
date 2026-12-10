@@ -211,7 +211,8 @@ export function likelyFinish(state: GcState, project: GcProject, more: LikelyFin
   const measures = scheduleMeasures(state, project)
   const drawn = measures.finish
   if (!drawn) return null
-  const drawnWords = `As drawn it finishes ${val('day', shortDate(drawn.on))}.`
+  // The drawn day, named as the plan's: the chip above it gives the contract's day (finding 1099).
+  const drawnWords = `As drawn, the plan finishes ${val('day', shortDate(drawn.on))}.`
 
   const weeks = verifiedWeeks(project, today)
   if (weeks < LIKELY_FINISH_WEEKS) {

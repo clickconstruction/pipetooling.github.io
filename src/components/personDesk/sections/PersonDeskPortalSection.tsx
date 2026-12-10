@@ -1,10 +1,16 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../../lib/supabase'
 import SubPortalGlobeButton from '../../people/SubPortalGlobeButton'
-import { useSubPortalLinkOff } from '../../../hooks/useSubPortalOffStates'
+import { setSubPortalGlobeState, useSubPortalGlobeState } from '../../../hooks/useSubPortalOffStates'
+import { useAuth } from '../../../hooks/useAuth'
+import { useToastContext } from '../../../contexts/ToastContext'
+import { isAssistantLike } from '../../../lib/subcontractorLikeRole'
+import { DESK_PORTAL_CREATE, deskPortalRow } from '../../../lib/people/deskPortalRow'
+import { formatErrorMessage } from '../../../utils/errorHandling'
+import { recordNavClick } from '../../../lib/navClickTelemetry'
 import { buildSubComplianceBadges, type ComplianceBadge } from '../../../lib/people/subCompliance'
 import { denverCalendarDayKey } from '../../../utils/dateUtils'
-import { Chip, DeskEmpty, DeskRow, DeskSection } from '../personDeskShared'
+import { BTN_BLUE, Chip, DeskEmpty, DeskRow, DeskSection, deskBtn } from '../personDeskShared'
 
 const TONE: Record<ComplianceBadge['state'], 'green' | 'amber' | 'red' | 'gray'> = { ok: 'green', expiring: 'amber', expired: 'red', missing: 'gray' }
 
@@ -12,7 +18,33 @@ export function PersonDeskPortalSection({ personId, displayName, changeKey }: { 
   const [badges, setBadges] = useState<ComplianceBadge[] | null>(null)
   const [workOrders, setWorkOrders] = useState<{ offered: number; accepted: number } | null>(null)
   const [sheets, setSheets] = useState<number | null>(null)
-  const off = useSubPortalLinkOff(personId ?? '')
+  // The same state the globe reads, so the row and the globe's window cannot disagree (finding 1100).
+  const portal = deskPortalRow(useSubPortalGlobeState(personId ?? ''))
+  const { user, role } = useAuth()
+  const { showToast } = useToastContext()
+  const [creating, setCreating] = useState(false)
+  // Whoever the globe lets manage a sub's portal may make its first link here.
+  const canManage = role === 'dev' || role === 'master_technician' || isAssistantLike(role)
+
+  /** The first link, made as the globe's own **Create their link** makes it. */
+  const createLink = async () => {
+    if (!personId) return
+    setCreating(true)
+    try {
+      const { data, error } = await supabase.rpc('mint_sub_portal_link' as never, { p_person_id: personId, p_rotate: false } as never)
+      if (error) throw error
+      const res = data as unknown as { token?: string; error?: string }
+      if (res.error) throw new Error(res.error)
+      if (!res.token) throw new Error('No link returned')
+      setSubPortalGlobeState(personId, 'active')
+      showToast('Portal link created.', 'success')
+      recordNavClick(user?.id, role, 'portal_link_minted', '#person-desk-portal')
+    } catch (e) {
+      showToast(formatErrorMessage(e, 'Could not create the link'), 'error')
+    } finally {
+      setCreating(false)
+    }
+  }
 
   useEffect(() => {
     if (!personId) return
@@ -45,8 +77,13 @@ export function PersonDeskPortalSection({ personId, displayName, changeKey }: { 
   return (
     <DeskSection id="portal" title="Portal & paperwork">
       <DeskRow label="Portal" actions={<SubPortalGlobeButton personId={personId} personName={displayName} size={16} />}>
-        {off ? <Chip tone="red">Off</Chip> : <Chip tone="blue">On</Chip>}
-        <span style={{ color: 'var(--text-muted)' }}>{off ? 'Nobody can open their page — the globe turns it back on' : 'Copy the link or manage it from the globe'}</span>
+        {portal.chip ? <Chip tone={portal.chip.tone}>{portal.chip.words}</Chip> : null}
+        <span style={{ color: 'var(--text-muted)' }} data-testid="desk-portal-words">{portal.words}</span>
+        {portal.offersCreate && canManage ? (
+          <button type="button" data-testid="desk-portal-create" style={deskBtn(BTN_BLUE, creating)} disabled={creating} onClick={() => void createLink()}>
+            {creating ? 'Creating…' : DESK_PORTAL_CREATE}
+          </button>
+        ) : null}
       </DeskRow>
       <DeskRow
         label="Compliance"
