@@ -7428,11 +7428,14 @@ export type Database = {
         Row: {
           approved_at: string | null
           approved_by: string | null
+          arrived_accuracy_m: number | null
           arrived_at: string | null
           arrived_lat: number | null
           arrived_lng: number | null
           arrived_location_source: string | null
           bid_id: string | null
+          clock_in_accuracy_m: number | null
+          clock_in_away_answer: string | null
           clock_in_lat: number | null
           clock_in_lng: number | null
           clock_in_location_source: string | null
@@ -7460,11 +7463,14 @@ export type Database = {
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
+          arrived_accuracy_m?: number | null
           arrived_at?: string | null
           arrived_lat?: number | null
           arrived_lng?: number | null
           arrived_location_source?: string | null
           bid_id?: string | null
+          clock_in_accuracy_m?: number | null
+          clock_in_away_answer?: string | null
           clock_in_lat?: number | null
           clock_in_lng?: number | null
           clock_in_location_source?: string | null
@@ -7491,11 +7497,14 @@ export type Database = {
         Update: {
           approved_at?: string | null
           approved_by?: string | null
+          arrived_accuracy_m?: number | null
           arrived_at?: string | null
           arrived_lat?: number | null
           arrived_lng?: number | null
           arrived_location_source?: string | null
           bid_id?: string | null
+          clock_in_accuracy_m?: number | null
+          clock_in_away_answer?: string | null
           clock_in_lat?: number | null
           clock_in_lng?: number | null
           clock_in_location_source?: string | null
