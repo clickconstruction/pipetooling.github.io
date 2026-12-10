@@ -9,7 +9,7 @@ covers:
   - src/components/schedule/ScheduleDispatchHubPage.tsx
 mapped_at: a05cef4c4
 audience: Developers, AI Agents
-last_updated: 2026-12-04
+last_updated: 2026-12-10
 ---
 
 ## What this surface is
@@ -329,5 +329,7 @@ Most calc already lives in tested libs (see Test coverage). What remains inline,
 Definition of done per step, verification gates (`npm run typecheck && npm run lint && npm test` after every move), and anti-patterns: see [`PAGE_DECOMPOSITION_PLAYBOOK.md`](./PAGE_DECOMPOSITION_PLAYBOOK.md).
 
 ## The schedule ledger (v2.3726)
+
+Since v2.9629 (punch list #494) the ledger is also what tells a person their day moved: `updateJobScheduleBlock` and `moveJobScheduleBlockGroupViaRpc` ask `notify-job-change` for the kind `day_moved` after a saved write that names a day or a person, the function reads the caller's own `moved` and `reassigned` rows of the last ten minutes and never a move the caller hands it, and the mover's notice reads *Told 1 person their day moved.* (`sayDayMoved` in [`lib/jobChanges/tellJob.ts`](../src/lib/jobChanges/tellJob.ts); `EDGE_FUNCTIONS.md` → *notify-job-change*).
 
 Every add, move, reassign and remove on `job_schedule_blocks` writes one `schedule_block_events` row (`change`, the old and new window + assignee, the actor at trigger time) through the SECURITY DEFINER trigger function `job_schedule_blocks_to_ledger()`, fired by three triggers (insert · update of `work_date`, `time_start`, `time_end`, `assignee_user_id` · delete). Nothing on the hub changes; the ledger is what People → Day book reads for *Updated the schedule · N people · N blocks · Thu–Fri* (`docs/recent-features/v2.3726.md`). A write with no `auth.uid()` (a backfill, a service-role function) lands with a NULL actor and is counted on the Day book's day header as a system row, never credited to a person. A **Running late** text moves the tech's own blocks in one `running_late_move` call, each through `self_move_schedule_block` with the last stop first, after [`whatSlides`](../src/lib/scheduleDispatch/whatSlides.ts) reads what slides: each stop after the moved one starts when the one before ends, until the first gap takes the delay, and nothing moves past 8:00 PM. The late job gets one `running_late` activity line with the reason instead of the move's thread note, and Dispatch gets a `dispatch_requests` note from the tech (Messages R8 · 3, `docs/migrations/20261014080000_running_late_move.md`).
