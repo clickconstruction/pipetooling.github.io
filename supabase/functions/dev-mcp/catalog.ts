@@ -881,6 +881,7 @@ export const CATALOG_RPCS: Record<string, CatalogRpc[]> = {
   "bulk_apply_tally_payroll_rule_flags": [{"args":{"p_rows":"Json"},"returns":"number"}],
   "bulk_approve_accounting_label_suggestions": [{"args":{"p_items":"Json"},"returns":"number"}],
   "bulk_insert_accounting_label_suggestions": [{"args":{"p_rows":"Json"},"returns":"number"}],
+  "bump_takeoff_tool_activity": [{"args":{"p_ct_user":"string","p_seconds?":"number","p_tokens":"string[]"},"returns":"string"}],
   "bump_user_app_activity": [{"args":{"p_page?":"string","p_seconds?":"number"},"returns":"undefined"}],
   "bump_user_bid_activity": [{"args":{"p_bid":"string","p_seconds?":"number","p_tab?":"string"},"returns":"undefined"}],
   "call_task_add": [{"args":{"p_contact":"string","p_due":"string","p_job_id":"string","p_job_kind":"string","p_script":"string","p_step":"string","p_what":"string"},"returns":"string"}],
