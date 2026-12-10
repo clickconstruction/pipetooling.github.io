@@ -4,7 +4,8 @@
  * days left and the count that covers two more weeks. The rows and the arithmetic are `runningLowRows`
  * (`lib/materials/runningLow.ts`); nothing here reads or writes but the one Settings number, which a dev changes
  * where it sits. With no part low the section is not drawn, and the tile says none. The Tally's On site tab draws
- * the same section over one job's rows (`tally/TallyRunningLow.tsx`, PR 2b), where a box's chip is a press.
+ * the same section over one job's rows (`tally/TallyRunningLow.tsx`, PR 2b), where a box's chip is a press and a
+ * row ends in its ask (PR 3, `rowPress`): **Ask for 6 more**, or **Tell the office** for a seat that cannot file.
  */
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
@@ -22,11 +23,16 @@ const facts: CSSProperties = { ...muted, display: 'flex', flexWrap: 'wrap', gap:
 const chipBox: CSSProperties = { display: 'inline-flex', alignItems: 'center', padding: '0 0.45rem', borderRadius: 999, fontSize: '0.72rem', fontWeight: 600, borderWidth: 1, borderStyle: 'solid', whiteSpace: 'nowrap', color: 'var(--text-link)', borderColor: 'var(--border-strong)', background: 'var(--bg-subtle)', textDecoration: 'none' }
 const chipPress: CSSProperties = { ...chipBox, minHeight: 36, padding: '0 0.7rem', fontSize: '0.8rem', fontFamily: 'inherit', cursor: 'pointer' }
 const ask: CSSProperties = { ...muted, whiteSpace: 'nowrap', textAlign: 'right' }
+const pressRow: CSSProperties = { gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', minWidth: 0 }
+const pressBtn: CSSProperties = { minHeight: 44, padding: '0 0.9rem', borderRadius: 8, borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--border-strong)', background: 'var(--surface)', color: 'var(--text-link)', fontFamily: 'inherit', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }
+
+/** A low row's one press on the Tally, or the words that stand in its place once it was pressed. */
+export type RunningLowRowPress = { label: string; onPress: () => void; busy?: boolean } | { done: string }
 
 /** The boxes a low row names before it says how many more hold the part. */
 const BOXES_SHOWN = 3
 
-export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKeepDays, boxHref, onOpenBox }: {
+export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKeepDays, boxHref, onOpenBox, rowPress }: {
   rows: ReadonlyArray<RunningLowRow>
   /** The Settings number the rows were read under. */
   lowUnderDays: number
@@ -39,6 +45,8 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
   boxHref?: (jobId: string, containerId: string) => string
   /** On the Tally a box opens in place: the chip is then a press, tall enough for a thumb. */
   onOpenBox?: (containerId: string) => void
+  /** The Tally's ask on a row (PR 3). The office's screen hands none: its rows span jobs, and a request is one job's. */
+  rowPress?: (row: RunningLowRow) => RunningLowRowPress | null
 }) {
   if (rows.length === 0) return null
   return (
@@ -72,6 +80,7 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
         const boxes = r.row?.boxes ?? []
         const used = usedAWeekWords(r)
         const asked = askForWords(r)
+        const press = rowPress?.(r) ?? null
         return (
           <div key={r.key} style={line} data-running-low-row={r.key}>
             <span style={name}>
@@ -100,6 +109,17 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
               {boxes.length > BOXES_SHOWN ? <span>and {(boxes.length - BOXES_SHOWN).toLocaleString('en-US')} more</span> : null}
             </span>
             {asked ? <span style={ask} data-testid="running-low-ask"><ValueSentence text={asked} /></span> : <span />}
+            {press ? (
+              <span style={pressRow} data-testid="running-low-press">
+                {'done' in press ? (
+                  <span style={muted} role="status">{press.done}</span>
+                ) : (
+                  <button type="button" style={{ ...pressBtn, ...(press.busy ? { opacity: 0.45, cursor: 'default' } : {}) }} disabled={press.busy} onClick={press.onPress} aria-label={`${press.label}: ${r.name}`}>
+                    {press.label}
+                  </button>
+                )}
+              </span>
+            ) : null}
           </div>
         )
       })}

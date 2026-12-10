@@ -78,6 +78,8 @@ import BoxTakes from '../materials/BoxTakes'
 import { FlowRow } from '../materials/FlowRow'
 import { TallyChooseJobSheet } from './TallyChooseJobSheet'
 import TallyRunningLow from './TallyRunningLow'
+import type { RunningLowRow } from '../../lib/materials/runningLow'
+import { lowAskAfterWords, lowAskPart, lowPartName } from '../../lib/materials/runningLowAsk'
 import { countWalkAt, countWalkCantFindWords, countWalkKeys } from '../../lib/materials/countWalk'
 import { boxCountDue, containerLines, containerWords, groupByPlace, lastCountWords, lastCountedAt, leftWords, linesOf, placeName, pressLabel, searchContainers, searchLines, type Container, type ContainerLine, type MovementReason, type Place } from '../../lib/materials/onSite'
 import { addPressLabel, boxNameVerdict, nextFreeName, siteBoxesFor, type SiteBox } from '../../lib/materials/boxName'
@@ -160,6 +162,8 @@ type Sheet =
   | null
   | { kind: 'qty'; reason: 'used' | 'cannot_find'; line: ContainerLine; container: Container }
   | { kind: 'short'; line: ContainerLine; container: Container }
+  /** Ask for N more on a Running low row (punch list #503, PR 3): the part across its boxes, the count filled in. */
+  | { kind: 'low-ask'; row: RunningLowRow }
   | { kind: 'move'; line: ContainerLine; container: Container }
   | { kind: 'add-part'; container: Container }
   /** Take from a box: a part the box's list does not hold. */
@@ -457,6 +461,17 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
   const write = (reason: MovementReason, line: Pick<ContainerLine, 'partId' | 'partName' | 'manufacturer'>, quantity: number, from: string | null, to: string | null, note = '') =>
     addMovement({ jobId, partId: line.partId, partName: line.partName, manufacturer: line.manufacturer, quantity, reason, fromContainerId: from, toContainerId: to, note, byUserId, byName })
   /** Add a part's rows (v2.8284): the delivery into the box, and the line's count when the line held none (`addPartRows`). */
+  // Ask the office for more of a part (the Short press, punch list #209): one request on the job's Parts tab and,
+  // for a book part, a draft purchase order. A box's line asks through it, and so does a Running low row (#503, PR 3).
+  const askOffice = (part: Pick<ContainerLine, 'partId' | 'partName' | 'manufacturer'>, n: number) => {
+    if (!jobId || !byUserId) {
+      showToast('Sign in again to ask the office for parts.', 'error')
+      return
+    }
+    void sendShortRequest(shortRequestRow({ jobId, line: part, n, byUserId }))
+      .then((outcome) => showToast(shortToast(n, part.partName, outcome), 'success'))
+      .catch((e) => showToast(shortRefusalWords(formatErrorMessage(e, 'The request did not reach the office.'), n, part.partName), 'error'))
+  }
   const addPartTo = (box: Container, part: AddPartPick, n: number) => { for (const row of addPartRows({ jobId, containerId: box.id, part, quantity: n, byUserId, byName, lines, now: new Date() })) addMovement(row) }
   /** A new box's first part (v2.8284): written after the box, and said in one toast. A part that fails leaves the box, with the reason. */
   const addFirstPart = (box: Container, first: { part: AddPartPick; n: number } | null) => {
@@ -716,7 +731,7 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
         ) : (
           <>
             {/* Running low (punch list #503, PR 2b): the parts that need an order, above the boxes, on the whole list alone. */}
-            {jobId && containers.length > 0 && placeFilter === 'all' && flowFilter === 'none' ? <TallyRunningLow jobId={jobId} containers={containers} places={places} lines={lines} movements={movements} now={now} onOpenBox={(id) => setView({ kind: 'container', id })} /> : null}
+            {jobId && containers.length > 0 && placeFilter === 'all' && flowFilter === 'none' ? <TallyRunningLow jobId={jobId} containers={containers} places={places} lines={lines} movements={movements} now={now} onOpenBox={(id) => setView({ kind: 'container', id })} byUserId={byUserId} onAsk={(row) => setSheet({ kind: 'low-ask', row })} /> : null}
             {/* The empty words wait for the read (punch list #398): while it runs, or after it failed, nobody knows the job is empty, and Add a container on a job that has boxes is the harm. */}
             {containers.length === 0 ? (
               !load.loaded ? null : (
@@ -766,6 +781,24 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
         {stickerFound === 'looking' ? <p style={{ ...muted, margin: 0 }} data-testid="on-site-sticker-looking">Reading the sticker…</p> : null}
         {stickerSheet}
         {onBoxesOpen && jobId && job ? <StickersOnBoxes sheet jobId={jobId} jobLabel={onSiteJobWords(job)} places={places} onClose={() => setOnBoxesOpen(false)} onPlaced={() => { void loadJob(jobId, { force: true }); jobStickers.refresh() }} /> : null}
+        {sheet?.kind === 'low-ask' ? (
+          <QtySheet
+            title="How many more do you need?"
+            sub={`${lowPartName(sheet.row)}. The office gets the Tally's request for more, as Send to Office files it.`}
+            max={SHORT_MAX}
+            start={sheet.row.askFor ?? 1}
+            quick
+            note={false}
+            label={shortLabel}
+            after={(n) => lowAskAfterWords(sheet.row.onHand, n)}
+            onClose={() => setSheet(null)}
+            onSave={(n) => {
+              const part = lowAskPart(sheet.row)
+              setSheet(null)
+              askOffice(part, n)
+            }}
+          />
+        ) : null}
         {sheet?.kind === 'add-container' ? <AddContainerSheet jobId={jobId} siteBoxes={siteBoxes} places={places} names={onHandNames(lines, containers)} onClose={() => setSheet(null)} onMade={(c, first) => { setSheet(null); addFirstPart(c, first); offerPin(c); setView({ kind: 'container', id: c.id }) }} /> : null}
         {sheet?.kind === 'places' ? (
           <Sheet title="Places on this site" sub={`${boxCount} ${boxCount === 1 ? 'box' : 'boxes'} in ${places.length} ${places.length === 1 ? 'place' : 'places'}. Tap a place to see only its boxes.`} onClose={closeSheet} footer={<button type="button" style={{ ...btnPrimary, ...btnBlock }} onClick={() => setSheet({ kind: 'map', focusId: null })}>Show the site map · {pinnedCount} pinned</button>}>
@@ -1014,13 +1047,7 @@ export default function TallyOnSiteTab({ jobs, jobsLoading, selectedJobId, onPic
           onSave={(n) => {
             const { line } = sheet
             setSheet(null)
-            if (!jobId || !byUserId) {
-              showToast('Sign in again to ask the office for parts.', 'error')
-              return
-            }
-            void sendShortRequest(shortRequestRow({ jobId, line, n, byUserId }))
-              .then((outcome) => showToast(shortToast(n, line.partName, outcome), 'success'))
-              .catch((e) => showToast(shortRefusalWords(formatErrorMessage(e, 'The request did not reach the office.'), n, line.partName), 'error'))
+            askOffice(line, n)
           }}
         />
       ) : null}
@@ -1205,8 +1232,8 @@ function TakeAfterScreen({ container, run, busy, onShoot, onFinish }: { containe
   )
 }
 
-function QtySheet({ title, sub, max, quick, note, label, after, onClose, onSave }: { title: string; sub: string; max: number; quick: boolean; note: boolean; label: (n: number) => string; after: (n: number) => string; onClose: () => void; onSave: (n: number, note: string) => void }) {
-  const [n, setN] = useState(Math.min(1, Math.max(1, max)))
+function QtySheet({ title, sub, max, start = 1, quick, note, label, after, onClose, onSave }: { title: string; sub: string; max: number; /** The count the sheet opens on: one, or the count a Running low row worked out. */ start?: number; quick: boolean; note: boolean; label: (n: number) => string; after: (n: number) => string; onClose: () => void; onSave: (n: number, note: string) => void }) {
+  const [n, setN] = useState(Math.min(Math.max(1, Math.round(start)), Math.max(1, max)))
   const [text, setText] = useState('')
   const quicks = [1, 2, 5, 10].filter((q) => q <= max)
   return (
