@@ -2,13 +2,13 @@
 name: "The site's ledger says what is running low"
 number: 503
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), and PR 2b, the same on the Tally's On site tab (v2.9641), built 2026-12-09 · PR 3, the ask on a Running low row (v2.9645), built 2026-12-09
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the days-left kernel (v2.9637), and PR 2a, Running low on the site's materials screen (v2.9640), and PR 2b, the same on the Tally's On site tab (v2.9641), built 2026-12-09 · PR 3, the ask on a Running low row (v2.9645), and the Job Mode card's row (v2.9646), built 2026-12-09
 summary: >
   The site promises automated inventory management. The app keeps a ledger of what is in every cage and box on
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: The Job Mode card's row, settled with card #494's lane and card #502's, then the Running low lists read the office's mark (v2.9647).
+next: The Running low lists read the office's mark (marksByKey over readLowMarks, v2.9647).
 size: M as a train of three (S · M · S)
 blocker: Nothing. The office's own mark (v2.9647) owes prod one push of two files: one column and one read-only function.
 ---
@@ -150,7 +150,7 @@ Written 2026-12-09 with PR 1. The five calls are answered. These are the builder
 What the three PRs do not place:
 
 - **The office's own mark** (call 2). A count, and a part at or under it is low whatever the pace. The kernel takes it. **The column, the feed and the field built 2026-12-09, v2.9647**, the only PR that owes prod. The owner's pick of 2026-12-10: the mark lives on the part (`material_parts.low_mark`), so it is book wide and a typed name carries none. The office sets it on the part's window in the parts book, **Low on site at**. A helper and a sub read no row of the parts book, so on the owner's word, *Yes, add it*, `part_low_marks()` hands every signed-in seat the marks and nothing else. **Left**: the Running low lists read the mark (`marksByKey` over `readLowMarks`), a PR once the lists are on main.
-- **The Job Mode card's row** (decision 8). Its own small PR after PR 2. The line's files are card #494's, so the change is settled with that lane first.
+- **The Job Mode card's row** (decision 8). **Built 2026-12-09, v2.9646** (`src/lib/materials/runningLowDoor.ts`), settled with card #494's lane and card #502's. The card reads the job's boxes and its Used rows, and the job's lines only when a pace is possible. It owes nothing on prod.
 - **The ask (PR 3), as built.** **Ask for 6 more** opens the part's own ask sheet on the count, and the sheet's press files it: a person may change a count before it is filed. **Tell the office** is one plain line on the job's thread, with no push and nothing on Needs you. The row says it was told until the tab is left, and nothing stops a second line on a later visit.
 - **A part used down to none** has no row on By part. PR 2 draws it from its use, as *none left*.
 - **The Settings number** is a key in `app_settings`, so PR 2 owes no migration. A dev changes it on the section's first line. The office changing it needs a policy, which is a migration.

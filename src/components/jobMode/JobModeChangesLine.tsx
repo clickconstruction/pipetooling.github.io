@@ -5,7 +5,8 @@ import { ON_THIS_JOB_NOW, changesCountWords, onThisJobNowParts } from '../../lib
  * The Job Mode card's one line under the job's name (punch list #494, PR 3): *On this job now · 2 changes*, with
  * **Open** at its end, which opens the job's window where each change is held until **I saw it**. The count is the
  * reader's own changes not yet seen. Cards #502, #503 and #507 write their own part on this same line, so the parts
- * are handed in and a part with nothing to say is left out. With no part the card draws no line.
+ * are handed in and a part with nothing to say is left out. With no part the card draws no line. `more` carries the
+ * other cards' parts after the changes: card #503's *1 part running low* is the first.
  */
 const line: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'center', gap: '0 0.4rem', marginTop: 4, fontSize: '0.875rem', color: 'var(--text-muted)' }
 const part: CSSProperties = { fontWeight: 700, color: 'var(--text-strong)' }
@@ -13,8 +14,8 @@ const open: CSSProperties = { padding: '0.35rem 0.2rem', border: 'none', backgro
 
 export const OPEN_THE_JOB = 'Open'
 
-export default function JobModeChangesLine({ changes, onOpen }: { changes: number; onOpen?: (() => void) | null }) {
-  const parts = onThisJobNowParts([changesCountWords(changes)])
+export default function JobModeChangesLine({ changes, more, onOpen }: { changes: number; /** Other cards' parts of the line, drawn after the changes. An empty one is left out. */ more?: ReadonlyArray<string | null | undefined>; onOpen?: (() => void) | null }) {
+  const parts = onThisJobNowParts([changesCountWords(changes), ...(more ?? [])])
   if (!parts) return null
   return (
     <div style={line} data-testid="job-mode-on-this-job-now">

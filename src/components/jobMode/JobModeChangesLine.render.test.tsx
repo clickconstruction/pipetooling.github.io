@@ -14,6 +14,17 @@ describe('JobModeChangesLine', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
+  it('draws another card’s part after the changes, alone when nothing changed, and leaves an empty one out (punch list #503)', () => {
+    const { unmount } = renderWithProviders(<JobModeChangesLine changes={2} more={['1 part running low', null]} onOpen={null} />)
+    expect(screen.getByTestId('job-mode-on-this-job-now').textContent).toBe('On this job now· 2 changes· 1 part running low')
+    unmount()
+    const alone = renderWithProviders(<JobModeChangesLine changes={0} more={['3 parts running low']} onOpen={null} />)
+    expect(screen.getByTestId('job-mode-on-this-job-now').textContent).toBe('On this job now· 3 parts running low')
+    alone.unmount()
+    renderWithProviders(<JobModeChangesLine changes={0} more={[null, '']} onOpen={() => undefined} />)
+    expect(screen.queryByTestId('job-mode-on-this-job-now')).toBeNull()
+  })
+
   it('says 1 change for one, and draws no line for none', () => {
     const { unmount } = renderWithProviders(<JobModeChangesLine changes={1} onOpen={null} />)
     expect(screen.getByTestId('job-mode-on-this-job-now').textContent).toBe('On this job now· 1 change')

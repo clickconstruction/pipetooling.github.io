@@ -68,6 +68,8 @@ A helper or a sub sees {{button:outline|Tell the office}}. Tap it once. The app 
 
 Tell the office sends no alert to a phone. The office reads the line on the job's thread.
 
+Your Dashboard says it too. On the Job Mode card, the line **On this job now** reads **1 part running low**. Tap **Materials on site** on the card to open the list.
+
 The days come from the **Used** presses of the last two weeks. Tap **Used** each time you use a part, and the list stays right.
 
 A part with only one **Used** press in two weeks is not listed. One press is too little to tell a pace.
