@@ -39,6 +39,7 @@ import { pendingClockIn } from '../../hooks/useOutbox'
 import { isPressSessionId, pressSessionId } from '../../lib/offline/pendingSession'
 import JobModeDetailsSection from './JobModeDetailsSection'
 import JobModeChangesLine from './JobModeChangesLine'
+import DeliveryArrivalSheet from '../materials/DeliveryArrivalSheet'
 import { useMyJobChanges } from '../../hooks/useMyJobChanges'
 import { useJobDetailModal } from '../../contexts/JobDetailModalContext'
 import { unseenChangeCount } from '../../lib/jobChanges/changeReceiptLines'
@@ -87,6 +88,9 @@ import { paceNextStopJobId } from '../../lib/jobMode/paceNextStop'
 import { useKeptRead } from '../../hooks/useKeptRead'
 import { useCrewJobHolds } from '../../hooks/useCrewJobHolds'
 import { useJobRunningLowCount } from '../../hooks/useJobRunningLow'
+import { useJobDeliveries } from '../../hooks/useJobDeliveries'
+import { arrivesTodayPart } from '../../lib/materials/deliveriesByDay'
+import { ITS_HERE } from '../../lib/materials/deliveryArrival'
 import { crewHoldPart } from '../../lib/gc/crewJobHolds'
 import { changeOrderHoldCrewWords } from '../../lib/gc/holdCrewWords'
 import { runningLowPart } from '../../lib/materials/runningLowDoor'
@@ -834,10 +838,17 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   // On this job now (punch list #494, PR 3): the reader's own changes not yet seen on the job the header names, with
   // Open to the job's window, where each is held until I saw it. A job still closed by its papers says nothing.
   const holdsOn = (jobId: string) => (jobId === jobCalendarTarget?.id ? crewHolds : [])
+  // The loads due today or overdue on that job (punch list #502, PR 3b): the line counts them, and It's here opens the arrival sheet.
+  const loadsOn = (jobId: string) => (jobId === jobCalendarTarget?.id ? jobDeliveries.loads : [])
   const changesLine = (jobId: string) =>
     maskedJobs.has(jobId) ? null : (
       <>
-        <JobModeChangesLine changes={unseenChangeCount(myChanges.receipts, userId, jobId)} more={[jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null, crewHoldPart(holdsOn(jobId))]} onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null} />
+        <JobModeChangesLine
+          changes={unseenChangeCount(myChanges.receipts, userId, jobId)}
+          more={[arrivesTodayPart(loadsOn(jobId).length), jobId === jobCalendarTarget?.id ? runningLowPart(lowPartCount) : null, crewHoldPart(holdsOn(jobId))]}
+          press={loadsOn(jobId).length > 0 ? { label: ITS_HERE, name: `${ITS_HERE}: say a delivery came`, onPress: () => setArrivalJob(jobId) } : null}
+          onOpen={jobDetailModal ? () => jobDetailModal.openJobDetail({ jobId }) : null}
+        />
         {/* What the held work waits on, in the words a trade's look-ahead says (punch list #507, PR 3b). No dollar figure. */}
         {holdsOn(jobId).map((hold, i) => (
           <div key={`${hold.status}-${i}`} role="note" data-testid="job-mode-hold" style={{ marginTop: 4, textAlign: 'center', fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-red-700)' }}>
@@ -1053,6 +1064,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
   const lowPartCount = useJobRunningLowCount(jobCalendarTarget?.id, (siteDoorFacts?.boxes ?? 0) > 0)
   // The work an unsigned change order holds on this job (punch list #507, PR 3b): our own crew reads what a trade reads.
   const crewHolds = useCrewJobHolds(jobCalendarTarget?.id)
+  // The loads that arrive today on this job (punch list #502, PR 3b), and the job whose arrival sheet is open.
+  const jobDeliveries = useJobDeliveries(jobCalendarTarget?.id)
+  const [arrivalJob, setArrivalJob] = useState<string | null>(null)
 
   // The day's press (the right button): its six states are the kernel's (`pickJobModeDayPress`),
   // read once here for the desktop grid and the phone's press bar alike.
@@ -1525,6 +1539,9 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
       onClose={() => setImHere(false)}
     />
   ) : null
+  const arrivalSheet = arrivalJob ? (
+    <DeliveryArrivalSheet jobId={arrivalJob} loads={loadsOn(arrivalJob)} userId={authUser?.id ?? null} byName={profileName ?? authUser?.email?.split('@')[0] ?? 'someone'} onChanged={jobDeliveries.reload} onClose={() => setArrivalJob(null)} />
+  ) : null
   const pressBarEl = pressBar ? (
     <JobModePressBar rows={pressBar} dayPressTone={rightButton.tone} noJobReason={leaveDisabledReason} onPress={handlePressBar} held={held} oneRow={newPhoneLayout.on} />
   ) : null
@@ -1639,6 +1656,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
         {papersWindow}
         {onMyWaySheet}
         {imHereSheet}
+        {arrivalSheet}
         {pressBarEl}
       </div>
     )
@@ -1858,6 +1876,7 @@ export default function DashboardJobModeCard({ userId, onLeaveReport, onTurnaway
       {papersWindow}
       {onMyWaySheet}
       {imHereSheet}
+      {arrivalSheet}
       {pressBarEl}
     </div>
   )

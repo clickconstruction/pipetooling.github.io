@@ -3403,6 +3403,15 @@ Compare `role === 'assistant'` / `users.role` directly when strictly-assistant s
 `MIGRATIONS.md` → `20260714210000` / `20260714213000`;
 `RECENT_FEATURES.md` → v2.662
 
+## Miles report (a contractor's week)
+
+A contractor's own answer for a pay week: the whole miles they drove for the company, or none (punch list #500, since v2.9690).
+It is kept in `contractor_mile_reports`, one row a person a week, under the week's Sunday.
+Zero miles is the answer *No miles this week*, and no row means nobody answered.
+It is a record only: nothing that pays a person reads it, and it holds no rate and no dollar worth.
+The rules are [`mileReports.ts`](../src/lib/pay/mileReports.ts): the week asked is the pay week just ended, an answer can be changed until that week's stub is made, and the contractors asked are the subs on the pay roster.
+The table is read by a dev and by [payroll access](#payroll-access-has_payroll_access), and written by the sub portal's function alone.
+
 ## Payroll access (`has_payroll_access()`)
 
 The single DB capability that gates **individual pay data** — `people_pay_config` wages, the pay-stub family (`pay_stubs` + days/payments/deductions/additional lines), `person_offsets`, Hours-tab teams/due totals — since the 2026-07-14 pay-visibility overhaul (v2.660–v2.663).
@@ -5657,8 +5666,18 @@ Then come **Today**, each day ahead, and **No day yet**.
 Since v2.9651 a delivery wait that names no supplier says *This delivery names no supplier.* with **Open GC projects**, and a load off the order log whose job the reader may not open is named by its bid's number and name.
 **Set the day** is the load's day as a value changed in place, and it writes the wait's expected day or the order log's expected day.
 A load that came stays under Today for the day it came.
-What an arrival keeps has its table and its press since v2.9650 (`delivery_arrivals`, `delivery_arrive`), which no screen calls yet (`ACCESS_CONTROL.md`).
+What an arrival keeps has its table and its press since v2.9650 (`delivery_arrivals`, `delivery_arrive`, `ACCESS_CONTROL.md`).
+Since v2.9684 a load that came says its hour and who took it in, a load a person called short stays on the list in amber with who said what is missing (`withArrivals` in `deliveryArrival.ts`), and every load that is not in and has a day and a job has **It's here** for the office's own press.
 Guide *see every delivery by day*.
+
+### It's here · the arrival sheet · All of it is here · Some is missing
+**It's here** (v2.9684, punch list #502) is the press on the Job Mode card's *On this job now* line on a day a load is due on the job, beside the part *1 load arrives today* (`useJobDeliveries` over `delivery_loads_for_job`).
+It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving today*), which names each load due today or overdue and not in.
+**All of it is here** marks the load in, which frees the work it held.
+**Some is missing** takes the words for what did not come, and the load stays on the list with its work held.
+The press keeps the time and where the person stands, and a place that does not come in time never stops it.
+After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
+Guide *say a delivery came*.
 
 ### Supply house bill lines — every line on a bill as a row, counted only when it adds up (punch list #298, v2.6817 · v2.6819 · v2.6882 · v2.6897)
 A bill was its total, its job and a link to its PDF;
@@ -8281,11 +8300,14 @@ A tile says the number, then which way it moved against the span before in green
 A **pile** (*Ready to bill*, *Jobs working*) keeps no earlier value, so its line is one grey fact and never a direction.
 A number is listed only for a seat whose door opens its page (`myNumbersFor`), and a helper and a sub have no card (`canHaveMyNumbers`).
 A person who has never chosen sees the three suggested for their role (`suggestedMyNumbers`), and their picks are rows of `user_dashboard_buttons` under `my_number:<key>`.
+A number draws a tile, and the Change sheet offers it, only once something reads it (`MY_NUMBER_KEYS_READ`, `myNumbersDrawn` and `myNumbersSheetDrawn` in `myNumbersRead.ts`).
+Ready to bill, Jobs working and Answered within the hour have a read so far, and the other five wait for theirs, Bids sent among them (on the list since v2.9661), so a dev and an estimator start on one tile.
 A count that needs a press is never a tile: it stays a line of the Needs You card (→ *Needs You card*).
 Drawn by [`DashboardMyNumbers`](../src/components/dashboard/DashboardMyNumbers.tsx) over `useMyNumbers`, since v2.9657.
 **Change** on the card's head opens the sheet ([`DashboardMyNumbersChange`](../src/components/dashboard/DashboardMyNumbersChange.tsx) over `myNumbersSheet`, since v2.9665): the role's own short list first, each number marked on or off, and one press adds a number or takes it off and saves it (`picksAfterAdd`, `picksAfterTakeOff`, `saveMyNumberPicks`).
 A person who took every number off keeps the card with an empty line whose press is Change, so the way back stays.
 The short Dashboard draws the same card under **Waiting on you** and above My Schedule, through the `numbers` slot of `ShortDashboardBody`, since v2.9666.
+Since v2.9671 the short page hands the card that list's name (`under`), so the Change window's first line names Waiting on you there and Needs you on the full page (`MY_NUMBERS_WORDS.hint`).
 
 ### Amber / red age (age state)
 The app's one convention for **how long a waiting item has waited** (v2.2895, journey-map #40).

@@ -45,7 +45,10 @@ export interface LoadRep {
   phone: string
 }
 
-/** What a person said when the truck came. Until the arrival press exists (PR 3) only the day is kept. */
+/**
+ * What a person said when the truck came. A wait the office marks on site in the Schedule window, or a line it marks
+ * delivered in Procure, keeps the day alone. The phone's press (PR 3b) keeps the instant, the answer and who pressed.
+ */
 export interface LoadArrival {
   /** The day it came, in the company's calendar. */
   on: string
@@ -55,6 +58,8 @@ export interface LoadArrival {
   answer: 'all' | 'short' | null
   /** What is missing, in the person's words: "2 boxes". */
   missing: string | null
+  /** Who pressed, by the name they had then. Left out or null: nobody is named. */
+  by?: string | null
 }
 
 /** One load on its way to a job. */
@@ -85,6 +90,11 @@ export interface DeliveryLoad {
   shippedOn: string | null
   /** Null: not in. */
   arrival: LoadArrival | null
+  /**
+   * The newest press on a load that is not in, when it said some is missing (PR 3b). The load stays on the list and
+   * the work stays held, and its row says who said so and what. Left out or null: nobody said.
+   */
+  short?: LoadArrival | null
   /** The work that cannot start without it, each with the day it starts. */
   holds: { name: string; start: string }[]
   /** The supply house's rep, where one is on file. */
@@ -172,6 +182,20 @@ export function arrivalWords(arrival: LoadArrival): string {
   return head
 }
 
+/** "came short 11:40 am" on the day of the press, "came short Dec 9" after it. Values are marked. */
+export function cameShortWords(short: Pick<LoadArrival, 'on' | 'at'>, today: string): string {
+  const hour = arrivalHour({ on: short.on, at: short.at, answer: 'short', missing: null })
+  if (short.on === today) return hour ? `came short ${val('time', hour)}` : 'came short today'
+  return `came short ${val('day', shortDate(short.on))}`
+}
+
+/** "Ana said what is missing: 2 boxes", or that some is missing when nobody said what. Values are marked. */
+export function missingSaidWords(short: { missing: string | null; by?: string | null }): string {
+  const who = short.by?.trim() ? val('who', short.by.trim()) : 'Someone on site'
+  const missing = short.missing?.trim()
+  return missing ? `${who} said what is missing: ${val('missing', missing)}` : `${who} said some is missing`
+}
+
 /** The arrival a wait's own On site step keeps today: the day alone. */
 export function arrivalOnDay(on: string): LoadArrival {
   return { on, at: null, answer: null, missing: null }
@@ -215,20 +239,27 @@ export function deliveryRow(load: DeliveryLoad, today: string): DeliveryRow | nu
   const held = first ? `${val('work', first.name)} ${startWords(first.start, today)} and cannot without it${more > 0 ? `, and ${val('count', String(more))} more ${more === 1 ? 'waits' : 'wait'}` : ''}` : ''
   const needed = neededBy ? `needed ${val('day', shortDate(neededBy))}${daysBehind > 0 ? `, ${days(daysBehind)} before it comes` : ''}` : ''
   const base = { load, standing, neededBy, daysBehind }
-  if (standing === 'in') return { ...base, holdsNextWork: false, status: arrivalWords(load.arrival as LoadArrival), detail: job, press: null }
-  if (standing === 'noDay') return { ...base, holdsNextWork: false, status: '', detail: joined(job, orderedWords(load)), press: 'setDay' }
+  if (standing === 'in') {
+    const by = load.arrival?.by?.trim()
+    return { ...base, holdsNextWork: false, status: arrivalWords(load.arrival as LoadArrival), detail: joined(job, by ? `taken in by ${val('who', by)}` : ''), press: null }
+  }
+  // A load a person called short is not in: it keeps its place on the list, and says when it came short and who said what.
+  const short = load.short ?? null
+  const cameShort = short ? cameShortWords(short, today) : ''
+  const said = short ? missingSaidWords(short) : ''
+  if (standing === 'noDay') return { ...base, holdsNextWork: false, status: cameShort, detail: joined(job, orderedWords(load), said), press: 'setDay' }
   if (standing === 'call') {
     const dueToday = load.expectedOn === today
     return {
       ...base,
       holdsNextWork: neededBy !== null && neededBy <= nextWorkingDay(today),
-      status: dueToday ? 'due today, not in' : `due ${val('day', shortDate(load.expectedOn))}, not in`,
-      detail: joined(job, held),
+      status: short ? joined(dueToday ? 'due today' : `due ${val('day', shortDate(load.expectedOn))}`, cameShort) : dueToday ? 'due today, not in' : `due ${val('day', shortDate(load.expectedOn))}, not in`,
+      detail: joined(job, held, said),
       press: 'callRep',
     }
   }
   const way = load.shippedOn ? 'Shipped' : load.orderedOn ? '' : 'Not ordered yet'
-  return { ...base, holdsNextWork: false, status: standing === 'due' ? joined('due today', way) : way, detail: joined(job, needed), press: null }
+  return { ...base, holdsNextWork: false, status: joined(standing === 'due' ? 'due today' : '', way, cameShort), detail: joined(job, needed, said), press: null }
 }
 
 const byName = (a: DeliveryRow, b: DeliveryRow) => a.load.job.localeCompare(b.load.job) || a.load.title.localeCompare(b.load.title) || a.load.id.localeCompare(b.load.id)
@@ -330,7 +361,7 @@ function joinedWho(name: string, from: string): string {
 
 /**
  * A delivery wait on a GC project's schedule as a load. The wait's On site step keeps a day and nothing more, so the
- * arrival has no hour until PR 3. A wait names who brings it in typed words, so it carries no rep here:
+ * arrival has no hour here: `withArrivals` in `deliveryArrival.ts` lays the phone's press onto it. A wait names who brings it in typed words, so it carries no rep here:
  * `withReps` in `deliveryLoads.ts` looks the name up among the supply houses. Null for a wait that is not a delivery.
  * It reads the wait and what it holds and nothing else of a `WaitRow`, so the tab's light read can hand it both.
  */

@@ -2,7 +2,7 @@
 title: see every delivery by day
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: deliveries, delivery, load, loads, truck, late, needs a call, call the rep, rep, supply house, set the day, expected day, due, due today, not in, shipped, no day yet, purchase order, order log, procure, schedule, wait, materials, track
+keywords: deliveries, delivery, load, loads, truck, late, it's here, all of it is here, some is missing, came short, arrival, hour, needs a call, call the rep, rep, supply house, set the day, expected day, due, due today, not in, shipped, no day yet, purchase order, order log, procure, schedule, wait, materials, track
 where: /materials?tab=deliveries
 ---
 
@@ -31,7 +31,7 @@ A load is here when its day has passed and it is not in. A load due today is her
 
 :::card Today
 
-Today holds what is due today and what came today. A load that came says *In*.
+Today holds what is due today and what came today. A load that came says *In*, with the hour when someone pressed **It's here**.
 
 :::
 
@@ -60,6 +60,34 @@ Cedar Hollow Lofts. Rough-in, level 2 starts tomorrow and cannot without it.
 :::
 
 A load that came stays on the list for the day it came. After that day you find it on the site's ledger.
+
+## Say a load came
+
+The person on the job says a load came on their phone. The guide is [say a delivery came](/help/say-a-delivery-came). You can say it here too.
+
+:::steps
+
+1. Find the load. Every load with a day and a job has {{button:outline|It's here}}.
+
+2. Press **It's here**. A sheet named **Arriving today** opens with that load.
+
+3. Press {{button:green|All of it is here}}, or press **Some is missing** and type what did not come.
+
+:::
+
+A load that is all here reads *In* with its hour. Under its name is who took it in.
+
+:::example A load that came short
+**Copper, 3/4 in.** {{chip:yellow|due today · came short 11:40 am}}
+
+9002 · Tamarack Court. Ana Reyes said what is missing: 2 boxes.
+
+{{button:outline|It's here}}
+:::
+
+A short load stays where it was on the list. The work it holds stays held until someone says all of it is here.
+
+An estimator who is not on the load's job cannot press. The sheet says so.
 
 ## Call the rep
 
@@ -112,5 +140,6 @@ Open [Materials, Deliveries](/materials?tab=deliveries) and look under **Needs a
 ## What this page does not do
 
 - No truck is followed on a map. The list knows the day the supplier gave.
-- You cannot mark a load as here on this page yet. Mark a schedule's delivery **On site** on its schedule. Fill in the delivered day on the order log.
+- You cannot take a press back on this page. Clear a schedule's delivery on its schedule. Clear the delivered day on the order log.
+- A load that came is not put on the site's ledger for you. The office lands it, as before.
 - A load does not hold a stage when its line's stage comes from the takeoff. That load is late only once its day has passed.

@@ -25,6 +25,16 @@ describe('JobModeChangesLine', () => {
     expect(screen.queryByTestId('job-mode-on-this-job-now')).toBeNull()
   })
 
+  it('draws a part’s own press before Open: It’s here beside the loads that arrive today (punch list #502)', () => {
+    const onPress = vi.fn()
+    const onOpen = vi.fn()
+    renderWithProviders(<JobModeChangesLine changes={0} more={['1 load arrives today', '1 part running low']} press={{ label: 'It’s here', name: 'It’s here: say a delivery came', onPress }} onOpen={onOpen} />)
+    expect(screen.getByTestId('job-mode-on-this-job-now').textContent).toBe('On this job now· 1 load arrives today· 1 part running lowIt’s hereOpen')
+    fireEvent.click(screen.getByRole('button', { name: 'It’s here: say a delivery came' }))
+    expect(onPress).toHaveBeenCalledTimes(1)
+    expect(onOpen).not.toHaveBeenCalled()
+  })
+
   it('says 1 change for one, and draws no line for none', () => {
     const { unmount } = renderWithProviders(<JobModeChangesLine changes={1} onOpen={null} />)
     expect(screen.getByTestId('job-mode-on-this-job-now').textContent).toBe('On this job now· 1 change')

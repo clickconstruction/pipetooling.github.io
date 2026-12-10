@@ -6,7 +6,7 @@
  * "Save & add another" button.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../test/renderSmokeMocks')
@@ -153,6 +153,35 @@ describe('PartFormModal addModeSaveLabel (v2.1392)', () => {
     renderWithProviders(<PartFormModal {...makeProps()} />)
     await settle()
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy()
+  })
+})
+
+// Finding 1089 (punch list #503): a delete closed the window and read nothing, so the part's row stayed in the book.
+describe('PartFormModal: a part is deleted', () => {
+  const editingPart = { id: 'p1', name: 'Copper elbow', service_type_id: 'st1', part_type_id: null, manufacturer: null, notes: null, part_types: null } as unknown as Parameters<typeof PartFormModal>[0]['editingPart']
+
+  async function deleteIt() {
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.change(screen.getByPlaceholderText('Copper elbow'), { target: { value: 'Copper elbow' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Delete' }))
+  }
+
+  it('tells the caller which part went, so its lists are read again, and leaves the close to it', async () => {
+    const onDeleted = vi.fn()
+    const props = makeProps({ editingPart, onDeleted })
+    renderWithProviders(<PartFormModal {...props} />)
+    await deleteIt()
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(onDeleted.mock.calls[0]?.[0]).toMatchObject({ id: 'p1', name: 'Copper elbow' })
+    expect(props.onClose).not.toHaveBeenCalled()
+  })
+
+  it('with no one to tell, it closes as before', async () => {
+    const props = makeProps({ editingPart })
+    renderWithProviders(<PartFormModal {...props} />)
+    await deleteIt()
+    await waitFor(() => expect(props.onClose).toHaveBeenCalledTimes(1))
   })
 })
 
