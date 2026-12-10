@@ -52924,6 +52924,16 @@ export type Database = {
         }
         Returns: string
       }
+      gc_trade_weeks_on_closed_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          company_id: string
+          jobs: number
+          ours: boolean
+          weeks: number
+          weeks_done: number
+        }[]
+      }
       gc_turn_down_change_request: {
         Args: { p_note: string; p_request_id: string }
         Returns: undefined
