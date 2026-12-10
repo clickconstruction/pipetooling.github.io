@@ -10,7 +10,7 @@
  * so it reads the same whoever sends it (gc 4's note 1).
  */
 import { useState } from 'react'
-import { gcCustomerEmailRefusal, type CustomerEmailAnswer } from '../../lib/gc/customerEmail'
+import { gcCustomerEmailRefusalWords, type CustomerEmailAnswer } from '../../lib/gc/customerEmail'
 import { customerScheduleHtml, customerScheduleLetter, scheduleSends, type ScheduleLetter } from '../../lib/gc/schedule/customerScheduleSend'
 import type { GcProject, GcState } from '../../lib/gc/types'
 import { weekdayDate } from '../../lib/gc/words'
@@ -23,7 +23,7 @@ function answerWords(answer: CustomerEmailAnswer, test: boolean): { ok: boolean;
   if (answer.ok) return { ok: true, words: test ? `A test copy went to ${answer.email}.` : `Sent to ${answer.to || 'them'} at ${answer.email}.` }
   // The kind's own words where the shared ones speak of a bill.
   if (answer.key === 'alreadySent') return { ok: false, words: 'That letter went already.' }
-  return { ok: false, words: gcCustomerEmailRefusal(answer.key) }
+  return { ok: false, words: gcCustomerEmailRefusalWords(answer) }
 }
 
 export function GcScheduleLetter({

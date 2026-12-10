@@ -360,11 +360,33 @@ const REFUSALS: Record<CustomerEmailErrorKey, string> = {
   notNewest: 'A newer contract went after this one. Send the newest one.',
   alreadySigned: 'They signed our contract already.',
   tooLarge: 'The contract is too large to email. Their portal has it.',
-  sendFailed: 'The email service said no. Try again in a minute.',
+  sendFailed: 'The email service refused it and gave no reason.',
   failed: 'The email was not sent.',
 }
 
 /** A refusal in the window's words. */
 export function gcCustomerEmailRefusal(key: CustomerEmailErrorKey | 'failed'): string {
   return REFUSALS[key]
+}
+
+/** What the function passes on when the mail service gave it no words of its own. */
+const NO_REASON = /^resend said no$/i
+
+/** The service was busy or down: the one refused send that a second press can cure. */
+const BUSY = /^resend (429|5\d\d)$|too many requests|rate limit/i
+
+/**
+ * A refusal with the mail service's own reason, when the function passed one on (finding 1095, punch list #507).
+ * A send the service refused read *The email service said no. Try again in a minute.* on Send and on Remind, while
+ * the function had the reason and the page dropped it, and a second press could not cure an address the service
+ * will not take. So the reason is shown, one line cut at 200 characters, and *Try again in a minute* is said only
+ * when the service was busy. Every other refusal keeps its own words.
+ */
+export function gcCustomerEmailRefusalWords(answer: { key: CustomerEmailErrorKey | 'failed'; detail?: string | null }): string {
+  if (answer.key !== 'sendFailed') return REFUSALS[answer.key]
+  const said = (answer.detail ?? '').replace(/\s+/g, ' ').trim()
+  if (BUSY.test(said)) return 'The email service is busy. Try again in a minute.'
+  if (!said || NO_REASON.test(said)) return REFUSALS.sendFailed
+  const cut = said.length > 200 ? `${said.slice(0, 199)}…` : said
+  return `The email service refused it. It said: ${cut}${/[.!?…]$/.test(cut) ? '' : '.'}`
 }

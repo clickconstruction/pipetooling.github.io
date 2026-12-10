@@ -4,6 +4,7 @@ import {
   CHANGE_ORDER_REASON_WORDS,
   changeOrderPct,
   changeOrderPrice,
+  changeOrderScheduleSentence,
   changeOrderScheduleWords,
   changeOrderWho,
   contractDaysAdded,
@@ -376,7 +377,7 @@ function ChangeRequestRow({ state, project, request: r, writes, busy }: { state:
 /** What the office sends the customer from its own email when Send's tick was off: the change, its price and its days. */
 function sendWords(project: GcProject, co: ChangeOrder): string {
   const price = isTimeExtension(co) ? 'No change to the price.' : `${co.price < 0 ? 'It takes' : 'It adds'} ${money(Math.abs(co.price))} ${co.price < 0 ? 'off' : 'to'} the price.`
-  return `Change order ${co.number} for ${project.name}: ${co.description.trim().replace(/[.\s]+$/, '')}. ${price} It ${changeOrderScheduleWords(co)}. Please sign it and send it back.`
+  return `Change order ${co.number} for ${project.name}: ${co.description.trim().replace(/[.\s]+$/, '')}. ${price} ${changeOrderScheduleSentence(co)} Please sign it and send it back.`
 }
 
 function ChangeOrderRow({

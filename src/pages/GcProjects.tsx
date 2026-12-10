@@ -103,7 +103,7 @@ import {
   changeOrderReminderMail,
   contractMail,
   contractMailFacts,
-  gcCustomerEmailRefusal,
+  gcCustomerEmailRefusalWords,
   interestBillMail,
   interestBillMailFacts,
   payAppMail,
@@ -834,7 +834,7 @@ export default function GcProjects() {
               const answer = await sendGcCustomerEmail({ projectId, kind: 'contract', sourceId: sendId, subject: mail.subject, lines: mail.lines, pdf: null })
               if (answer.ok) outcome = { words: `On record, and sent to ${answer.to || answer.email}.` }
               else {
-                const why = gcCustomerEmailRefusal(answer.key)
+                const why = gcCustomerEmailRefusalWords(answer)
                 outcome = { words: `On record. The email did not go: ${why}`, notEmailed: why }
               }
             } catch (e) {
@@ -2904,7 +2904,7 @@ export default function GcProjects() {
                   id,
                   async () => {
                     const a = await sendGcCustomerEmail({ projectId: changesProject.id, kind: 'change_order', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    return a.ok ? null : `The reminder did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    return a.ok ? null : `The reminder did not go. ${gcCustomerEmailRefusalWords(a)}`
                   },
                   'The reminder did not go.',
                 )
@@ -2924,7 +2924,7 @@ export default function GcProjects() {
                   if (email && co) {
                     const mail = changeOrderMail(changeOrderMailFacts(boardWithChanges, changesProject, co))
                     const a = await sendGcCustomerEmail({ projectId: changesProject.id, kind: 'change_order', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    if (!a.ok) emailProblem = `The change order is marked sent, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    if (!a.ok) emailProblem = `The change order is marked sent, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`
                   }
                   // Made of a trade's ask (O3b): the company hears it went to the customer, with its part.
                   const asked = (changesProject.changeRequests ?? []).find((r) => r.changeOrderId === id)
@@ -3213,7 +3213,7 @@ export default function GcProjects() {
                       const facts = payAppMailFacts(billState, billProject, record)
                       for (const [kind, mail] of [['pay_app', payAppMail(facts)], ['certify_ask', certifyAskMail(facts)]] as const) {
                         const a = await sendGcCustomerEmail({ projectId: billProject.id, kind, sourceId: id, subject: mail.subject, lines: mail.lines, pdf })
-                        if (!a.ok && !emailProblem) emailProblem = `The pay application went, but an email did not. ${gcCustomerEmailRefusal(a.key)}`
+                        if (!a.ok && !emailProblem) emailProblem = `The pay application went, but an email did not. ${gcCustomerEmailRefusalWords(a)}`
                       }
                     } catch (e) {
                       emailProblem = formatErrorMessage(e, 'The pay application went, but its email did not.')
@@ -3243,7 +3243,7 @@ export default function GcProjects() {
                   if (email && app && amount > 0) {
                     const mail = certifiedMail(certifiedMailFacts(billState, billProject, app, amount, on))
                     const a = await sendGcCustomerEmail({ projectId: billProject.id, kind: 'certified', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    if (!a.ok) emailProblem = `The certificate is recorded, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    if (!a.ok) emailProblem = `The certificate is recorded, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`
                   }
                   await loadBill()
                   if (emailProblem) setBillProblem(emailProblem)
@@ -3268,7 +3268,7 @@ export default function GcProjects() {
                   const reminderId = await remindCustomerToPay(id, today, by, note, mail.subject, mail.lines)
                   const a = await sendGcCustomerEmail({ projectId: billProject.id, kind: 'reminder', sourceId: reminderId, subject: mail.subject, lines: mail.lines, pdf: null })
                   await loadBill()
-                  if (!a.ok) setBillProblem(`The reminder is filed, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`)
+                  if (!a.ok) setBillProblem(`The reminder is filed, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`)
                 } catch (e) {
                   setBillProblem(formatErrorMessage(e, 'The reminder was not filed.'))
                 } finally {
@@ -3295,7 +3295,7 @@ export default function GcProjects() {
                       const facts = payAppMailFacts(billState, billProject, record)
                       for (const [kind, mail] of [['pay_app', payAppMail(facts)], ['certify_ask', certifyAskMail(facts)]] as const) {
                         const a = await sendGcCustomerEmail({ projectId: billProject.id, kind, sourceId: id, subject: mail.subject, lines: mail.lines, pdf })
-                        if (!a.ok && !emailProblem) emailProblem = `The final pay application went, but an email did not. ${gcCustomerEmailRefusal(a.key)}`
+                        if (!a.ok && !emailProblem) emailProblem = `The final pay application went, but an email did not. ${gcCustomerEmailRefusalWords(a)}`
                       }
                     } catch (e) {
                       emailProblem = formatErrorMessage(e, 'The final pay application went, but its email did not.')
@@ -3326,7 +3326,7 @@ export default function GcProjects() {
                   if (email) {
                     const mail = interestBillMail(interestBillMailFacts(billState, billProject, amount))
                     const a = await sendGcCustomerEmail({ projectId: billProject.id, kind: 'interest_bill', sourceId: id, subject: mail.subject, lines: mail.lines, pdf: null })
-                    if (!a.ok) emailProblem = `The interest bill is filed, but its email did not go. ${gcCustomerEmailRefusal(a.key)}`
+                    if (!a.ok) emailProblem = `The interest bill is filed, but its email did not go. ${gcCustomerEmailRefusalWords(a)}`
                   }
                   await loadBill()
                   if (emailProblem) setBillProblem(emailProblem)
