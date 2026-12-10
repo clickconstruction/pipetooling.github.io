@@ -90,7 +90,7 @@ The owner or a dev sets the numbers at Settings → People & teams → *Bulk hou
 
 A person who works on bids keeps a list of them at clock out. See [clock out with the bids I worked on today](/help/clock-out-with-the-bids-of-the-day).
 
-On People → Hours the list shows as labels on the person's session, where the note was. A line above the labels counts the bids. The line reads like **9 bids. 2 changed, 6 opened, 1 added.**
+On People → Hours the list shows as labels on the person's session, where the note was. A line above the labels counts the bids. The same line says how much of the session the app saw. The line reads like **9 bids. Seen 1 h 20 m of 7 h 29 m.**
 
 :::example What a label tells you
 A label with a solid edge is a bid the person changed. A label with a dashed edge is a bid the person opened or added.
@@ -99,7 +99,7 @@ Each label says what was done, such as *priced* or *counted*. A size shows only 
 
 Under the line is a bar as long as the session. A coloured block marks where a bid was in front. Grey is time the app did not see. The hours are written under the bar.
 
-The line also says how much of the session the app saw. It reads like **Seen in Bids for 1 hour 20 minutes of 7h 29m.** A list kept before the bar was built draws no bar.
+A list kept before the bar was built draws no bar.
 
 ### The whole session over its bids
 
@@ -115,7 +115,7 @@ The likely times of a session add up to its length.
 
 On the bar a strong block is time the app saw. A thin lighter band of the same colour is likely time. Grey is time on no bid.
 
-The line says both. It reads like **The other 4 hours 40 minutes is likely time. A quiet stretch goes to the bid opened next.**
+The line says how much of the session is likely time. The line reads like **The other 4 h 40 m is likely time.** Press a label to read the rule. A day's own window says the rule once, above its first session.
 
 A bid that was sent takes no quiet time after its send. That time goes to the next bid opened. With no bid opened after, the time is on no bid, and the line says how much.
 

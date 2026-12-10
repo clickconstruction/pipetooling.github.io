@@ -4695,12 +4695,14 @@ Since v2.9299 (punch list #475) a kept bid the person added by hand can hold abo
 Since v2.9631 (punch list #475) the table `bid_day_said_stretches` keeps what a person says of a quiet stretch of their day, a start, an end and a bid, where no bid means the stretch was on no bid (`20261209233000_bid_day_said_stretches.sql`), written through `save_my_bid_day_stretch`, which keeps a day's rows from overlapping.
 Since v2.9300 the clock-out list asks **About how long?** under a kept bid the person added by hand, with four presses, **15 min**, **30 min**, **1 hour** and **2 hours**, one always down and a new row on **15 min** (`BID_DAY_SAID_CHOICES`, `bidDaySaidFromKept`, `say` on `useClockOutBidDay`).
 Since v2.9189 the read behind the labels takes that column (`bidDaySeenFromDb`), so a day kept since v2.9160 draws a bar under each of its sessions: the session's length, a block a bid where it was in front, grey where nothing was seen, and the hours under it.
-Such a day's sentence says *Seen in Bids for 1 hour 20 minutes of 7h 29m*, and each of the day's sessions shows the bids seen inside its own hours.
+Such a day's sentence says *Seen 1 h 20 m of 7 h 29 m*, and each of the day's sessions shows the bids seen inside its own hours.
 A day kept before v2.9160 draws its labels on the day's last session with no bar, and its sentence says *about … that day*.
 Since v2.9630 (punch list #475) a session on the office job or on no job, not clocked onto a bid, is **spread**: its whole time is sized over the day's bids (`spreadBidDay` in [`bidDaySpread.ts`](../src/lib/clock/bidDaySpread.ts)).
 A quiet stretch goes to the bid opened next, a bid's own gaps are its own, and the time after the day's last touch goes to the last bid, so a session's stretches add up to its length.
 **Seen** is time the app measured and **likely** is the guess: a label says both as *seen 25 min · likely 2 h 22 m*, and the bar draws the likely time as a thinner, lighter band of the bid's colour.
-The session's sentence then says how much of the rest is likely time, and that a quiet stretch goes to the bid opened next.
+The session's sentence then says how much of the rest is likely time, as *The other 4 h 40 m is likely time*.
+Since v2.9652 the sentence is short, the count of bids, the time seen of the session's length and the rest, as *Seen 30 min of 2 h 2 m* (`sentenceWords`), and what was done on each bid is the labels' to say.
+The rule itself (`QUIET_RULE`) reads once for a day, as the first line of the day editor's box of bids, and on a pressed label whose likely time holds quiet time, so no session's sentence repeats it.
 A bid that was sent stops earning quiet time at its send (`bidDayStops`, from `bids.bid_date_sent` and the time its send row was written), and quiet time nobody takes is on no bid.
 The spread is a look alone: pay, approval and `list_bid_hours` do not read it, and the cost split keeps its own rule, *the bid in hand keeps the clock*.
 Since v2.9632 the person may say where a quiet stretch went, on their own day in My Time for seven days: **Where the quiet time went** lists each quiet stretch of five minutes or more (`SessionQuietLines`), and **Change** gives one to another kept bid of the day or marks it **Not on a bid**.
@@ -4717,6 +4719,8 @@ Since v2.9537 (finding 1044) a keep that `save_my_bid_day` refuses shows the fun
 Since v2.9512 (finding 1027) the toast after a kept list counts the bids left on it, where it printed every row the server wrote, a take-off among them: `bidDayKeptCount` leaves a take-off out, `saveMyBidDay` (`bidDayIo.ts`) answers that count to every caller, and a list kept with every bid taken off reads *no bid is on it* (`bidDayKeptWords`).
 Since v2.9477 (finding 1019) no beat goes out for a bid the person cannot read: `useBidActivityBeat` asks once, under their own row policies, and a bid that answers no row is never counted as worked on.
 Since v2.9194 the My Time day editor draws a day's kept list above its timeline (`my-time-day-editor/MyTimeDayBids.tsx`): the same sentence and labels, with no **Open the bid** (`noBidDoor`), and no read on a person's own day unless their role works on bids.
+Since v2.9652 the editor's window has one scroller, the bids of the day and the timeline together (`.myTimeDayEditorScroll`), between a title row and a foot that stay in view, and its height is the class `.myTimeDayEditorPanel`, in vh and then dvh.
+On a day in several sessions the line under **Where the quiet time went** shows on the day's first list alone (`caption` on `SessionQuietLines`).
 Since v2.9282 the Job Mode card's header counts the bids of the day so far while the clock is on the office job or on no job: **Bids · 3 ›** where the job's name was and *On JP000 · Office* under it (`lib/jobMode/jobModeBids.ts`, `hooks/useJobModeBids.ts`, `jobMode/JobModeBidsPress.tsx`, the person's answers of 2026-12-03).
 That count is the clock out's own, the bids the person changed with a kept list winning, read from the person's own day for the roles that work on bids, and a day with no bid yet keeps the job's header.
 A press on it opens **Your bids today** in a window, read when it opens, with **Keep my list · N bids** (`clock/BidDayKeepWindow.tsx`, the window *Done for the day* opens too).
@@ -6432,6 +6436,7 @@ A change is told when the customer signs a change order whose bid has exactly on
 Since v2.9638 those two GC desk changes tell the project's superintendents, its project manager and the person who asked the RFI, who read the change on the Dashboard under **Changed on your projects** until they press **I saw it** (`DashboardProjectChanges`).
 A person who set no **Push me** hours is pushed of a change only between 6 AM and 8 PM (`lib/jobChanges/quietHours.ts`), and a change held at night is named under the Dashboard's **While you were off** in the morning.
 A trade company's side has its table and its kernel since v2.9628 (`gc_company_change_receipts`, `lib/gc/changesToTell.ts`), which the trade's portal reads since v2.9635 and the GC desk since v2.9636.
+Since v2.9644 a signed change order or an answered RFI that has a trade company to tell and none told reads *Not told yet.* on the GC desk, under its row (`companiesToldOrNot`).
 Help: *see what changed on my job*.
 
 ### Pipeline on a phone (Jobs → Pipeline, ≤ 640 px with Mobile cards)

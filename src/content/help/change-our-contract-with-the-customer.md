@@ -54,7 +54,7 @@ A signed change order adds its price and its days. Pick how much of its work is 
 
 A signed change order also tells our own people. The app tells the project's superintendents and its project manager. Your notice says how many, such as *Told 3 on the job.* A project that names none of them tells nobody. Read [a change on a project you run](/help/see-what-changed-on-my-job#a-change-on-a-project-you-run) for what those people see.
 
-Once a trade company is told of a signed change order, a line under its row says so. The line reads *Told Sample Electric Co. on Dec 9.* The line then says whether the company pressed **We saw it** in its portal.
+A signed change order you sent to its trade reads *Not told yet.* under its row. **Tell the trades** on the schedule tells the company. Read [tell the trades their new dates](/help/tell-the-trades-their-new-dates). The line then reads *Told Sample Electric Co. on Dec 9.* The line also says whether the company pressed **We saw it** in its portal.
 
 ## When the customer answers in their portal
 

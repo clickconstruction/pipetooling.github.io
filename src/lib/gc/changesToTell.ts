@@ -211,3 +211,28 @@ export function companiesToldLine(state: GcState, change: Pick<ChangeToTell, 'ki
     waiting: told.length > 1 && notSeen.length > 0 ? `Not yet: ${andList(notSeen)}.` : null,
   }
 }
+
+/** The office's words on a change that has a company to tell and none told (the card's pick 4 of 2026-12-10). */
+export const NOT_TOLD_YET = 'Not told yet.'
+
+/** The office's line on one change, told or not. */
+export interface CompaniesToldOrNot extends CompaniesToldLine {
+  /** "Not told yet: Hill Electric." when some companies were told and others it should reach were not. Null: none left, or none told. */
+  notTold: string | null
+}
+
+/**
+ * The office's line on one change, with the companies it should reach (`changesToTell`). Before **Tell the trades**
+ * told anyone it reads *Not told yet.*. After it, `companiesToldLine`'s count, and the companies still to tell by name
+ * when only some were told. Null: nobody was told and the change reaches no company, such as a change order not
+ * signed or not sent to its trade, an RFI still open, or work that is our own.
+ */
+export function companiesToldOrNot(state: GcState, project: GcProject, change: Pick<ChangeToTell, 'kind' | 'changeId'>, receipts: readonly CompanyChangeReceipt[]): CompaniesToldOrNot | null {
+  const reach = changesToTell(state, project)
+    .filter((c) => c.changes.some((x) => x.kind === change.kind && x.changeId === change.changeId))
+    .map((c) => c.partner)
+  const told = companiesToldLine(state, change, receipts)
+  if (!told) return reach.length > 0 ? { words: NOT_TOLD_YET, notSeen: [], waiting: null, notTold: null } : null
+  const left = reach.filter((p) => !receipts.some((r) => sameChange(r, p.id, change))).map((p) => p.company)
+  return { ...told, notTold: left.length > 0 ? `Not told yet: ${andList(left)}.` : null }
+}

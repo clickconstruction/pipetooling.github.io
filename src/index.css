@@ -2315,8 +2315,19 @@ button.myTimeDay:focus-visible, .myTimeWeek:focus-visible, .myTimeArrow:focus-vi
 
 
 
-/* Dashboard My Time day editor — vertical timeline (scroll + touch-friendly strip) */
-.myTimeDayTimelineScroll {
+/* Dashboard My Time day editor: the window is as tall as the screen allows and no taller (vh first, dvh where a
+   browser knows it, which an inline style cannot say twice), and its body is the one scroller. The title row, the
+   Visual and Form switch and the foot's presses stay in view around it. */
+.myTimeDayEditorPanel {
+  max-height: min(94vh, 100%);
+  max-height: min(94dvh, 100%);
+}
+.myTimeDayEditorScroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }

@@ -150,7 +150,7 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
     await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
     expect(container.querySelectorAll('[data-bid-day-bar] [role="img"] > span:not([data-likely-block]):not([data-said-block])').length).toBe(2)
-    expect(container.querySelector('[data-session-bid-labels]')?.textContent).toContain('Seen in Bids for')
+    expect(container.querySelector('[data-session-bid-labels]')?.textContent).toContain('Seen 8 min of 2 h.')
   })
 
   it('spreads the whole office session over its bids, the seen and the likely apart (punch list #475)', async () => {
@@ -161,7 +161,9 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pending sessions/ }))
     await waitFor(() => expect(container.querySelector('[data-bid-day-bar]')).toBeTruthy())
     const labels = container.querySelector('[data-session-bid-labels]')!
-    expect(labels.textContent).toContain('Seen in Bids for 10 minutes of 2h. The other 1 hour 50 minutes is likely time. A quiet stretch goes to the bid opened next.')
+    expect(labels.textContent).toContain('2 bids. Seen 10 min of 2 h. The other 1 h 50 m is likely time.')
+    // The rule is not a session's to repeat. A pressed label says it.
+    expect(labels.textContent).not.toContain('A quiet stretch goes to the bid opened next.')
     const chips = [...labels.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
     // Up to its last touch at 14:35 the time is the first bid's. From there to the clock out it is the second's.
     expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 5 min · likely 35 min')
@@ -186,7 +188,7 @@ describe('PeopleHoursSessions, the bids of a day as labels', () => {
     expect(fetchSaid.mock.calls[0]).toEqual([['u-Ben Other', 'u-Dana Sample'], DAY, DAY])
     const labels = container.querySelector('[data-session-bid-labels]')!
     expect(labels.textContent).toContain(
-      'Seen in Bids for 10 minutes of 2h. The other 1 hour 25 minutes is likely time. A quiet stretch goes to the bid opened next. 55 minutes of it was placed by hand. 25 minutes was marked as not on a bid.',
+      '2 bids. Seen 10 min of 2 h. The other 1 h 25 m is likely time. 55 min of it was placed by hand. 25 min was marked as not on a bid.',
     )
     const chips = [...labels.querySelectorAll('[data-label-kind]')].map((el) => el.textContent ?? '')
     expect(chips.find((c) => c.includes('ZZ Test Medical Office'))).toContain('seen 5 min · said 55 min · likely 1 h 30 m')
