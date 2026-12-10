@@ -27,6 +27,8 @@ The lines of one purchase order due the same day show as one load. The load is n
 
 A load is here when its day has passed and it is not in. A load due today is here too when work it holds starts the next working day.
 
+The office reads these loads on the Dashboard as well. The **Needs you** card says *A load needs a call*, and **Open Deliveries** brings you to this list.
+
 :::
 
 :::card Today

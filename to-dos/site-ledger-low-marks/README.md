@@ -8,7 +8,7 @@ summary: >
   a site. It counts what is there and never says what is about to run out. This card works out how many days
   of each part are left from what the site used in the last two weeks, lists the parts that need an order
   first, and fills one purchase order for them that a person sends.
-next: The Running low lists read the office's mark (marksByKey over readLowMarks, v2.9647). The looks of the four screens are owed: the site's screen (v2.9640), the Tally's On site tab (v2.9641), the ask on a row (v2.9645) and the Job Mode card's row (v2.9646). Finding 1089 is mended (v2.9688) and its look is owed: a deleted part's row stayed in the Parts Book list because a delete read nothing again.
+next: The Running low lists read the office's mark (marksByKey over readLowMarks, v2.9647). The looks of the four screens passed on 2026-12-10: the site's screen (v2.9640), the Tally's On site tab (v2.9641), the ask on a row (v2.9645) and the Job Mode card's row (v2.9646). Finding 1089 is mended (v2.9688), live the same day, and its look is owed: a deleted part's row stayed in the Parts Book list because a delete read nothing again.
 size: M as a train of three (S · M · S)
 blocker: Nothing. The office's own mark (v2.9647) is pushed: its one column and its read-only function are on prod, and the types after them are on main (#11238).
 ---
