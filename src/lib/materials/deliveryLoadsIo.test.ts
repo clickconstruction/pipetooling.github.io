@@ -156,7 +156,8 @@ describe('the read', () => {
     db.tables = { bid_procurement_items: [{ id: 'l1', bid_id: 'bid-1', label: 'Backflow preventers', tag: null, part_key: null, po_ref: '', stage: null, ordered_on: '2026-12-03', expected_on: null, delivered_on: null, sort_order: 0, created_at: '2026-12-03T15:00:00Z' }] }
     const loads = await io.read(TODAY)
     expect(loads.map((l) => [l.title, l.job, l.rep])).toEqual([['Backflow preventers', '', null]])
-    expect(tablesRead()).toEqual(['bid_procurement_items', 'gc_schedule_waits', 'jobs_ledger', 'supply_houses'])
+    // The bid is read too, since no job came back for it: its number and name stand in (finding 1085).
+    expect(tablesRead()).toEqual(['bid_procurement_items', 'bids', 'gc_schedule_waits', 'jobs_ledger', 'supply_houses'])
   })
 })
 

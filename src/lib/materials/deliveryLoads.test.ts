@@ -22,6 +22,7 @@ import {
   type SubmittalPartLite,
   type WaitLite,
   type WaitLoadRows,
+  orderBidWords,
 } from './deliveryLoads'
 
 /** The mock-up's day: Tue Dec 8 2026. Every name, number and place is made up. */
@@ -85,8 +86,9 @@ describe('the delivery waits as loads', () => {
     expect(plainSentence(row?.detail ?? '')).toBe('Cedar Hollow Lofts · Plumbing · Rough-in, level 2 starts tomorrow and cannot without it')
   })
 
-  it('an empty who reads as the supplier, as the Schedule window reads it', () => {
-    expect(waitLoads(rows({ waits: [wait({ id: 'w1', who: '  ' })] }))[0]?.from).toBe('the supplier')
+  it('an empty who names no supplier, so the load carries none (finding 1086)', () => {
+    expect(waitLoads(rows({ waits: [wait({ id: 'w1', who: '  ' })] }))[0]?.from).toBe('')
+    expect(waitLoads(rows({ waits: [wait({ id: 'w1', who: 'The supplier' })] }))[0]?.from).toBe('')
   })
 
   it('a wait that is not a delivery, or on a job that closed or was lost, is left out', () => {
@@ -273,10 +275,25 @@ describe('the rep', () => {
   it('no house, no phone, an archived contact or another house\'s contact: no rep, and the row says so', () => {
     const none = withReps([cedar], { houses, accounts: [], contacts: [contact({ id: 'c1', is_default: true, phone: null }), contact({ id: 'c2', is_default: true, archived_at: '2026-11-01T00:00:00Z' }), contact({ id: 'c3', is_default: true, supply_house_id: 'h-pecan' })] })[0]!
     expect(none.rep).toBeNull()
-    expect(repPress(none)).toEqual({ kind: 'none', words: 'No rep is on file for larkspur supply.' })
+    expect(repPress(none)).toEqual({ kind: 'none', words: 'No rep is on file for larkspur supply.', door: 'supplyHouses' })
     const stranger = withReps([{ ...cedar, from: 'A truck from the factory' }], { houses, accounts: [], contacts: [contact({ id: 'c1', is_default: true })] })[0]!
     expect(stranger.rep).toBeNull()
     // Another job's account at the same house is not this job's rep.
     expect(withReps([cedar], { houses, accounts: [{ job_id: 'job-other', supply_house_id: 'h-lark', rep_contact_id: 'c-rep' }], contacts: [contact({ id: 'c-rep' })] })[0]?.rep).toBeNull()
+  })
+})
+
+describe('a load whose job the reader cannot open (finding 1085)', () => {
+  it('is named from its bid, and from its job when the job came back', () => {
+    const lines = [line({ id: 'l1', label: 'Backflow preventers' })]
+    const bids = [{ id: 'bid-1', bid_number: '398', project_name: 'Cedar Hollow Lofts' }]
+    expect(orderLoads(lines, { ...noFacts, bids }, TODAY)[0]?.job).toBe('Bid 398 · Cedar Hollow Lofts')
+    expect(orderLoads(lines, { ...noFacts, jobs: [job({ id: 'job-1' })], bids }, TODAY)[0]?.job).toBe('9001 · Tamarack Court')
+  })
+
+  it('says what the bid has: a number alone, a name alone, or nothing when no bid came back either', () => {
+    expect(orderBidWords({ bid_number: ' 398 ', project_name: null })).toBe('Bid 398')
+    expect(orderBidWords({ bid_number: null, project_name: 'Cedar Hollow Lofts' })).toBe('Cedar Hollow Lofts')
+    expect(orderLoads([line({ id: 'l1', label: 'Backflow preventers' })], noFacts, TODAY)[0]?.job).toBe('')
   })
 })

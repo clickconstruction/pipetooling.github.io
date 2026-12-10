@@ -77,6 +77,10 @@ The rep is the one on the job's account at that supply house. With none there, t
 
 A row can say *No rep is on file*. Press **Open Supply houses** on that row and add the rep with a phone. The guide is [add a rep](/help/find-a-supply-house-and-its-rep#add-a-rep).
 
+A row can say *This delivery names no supplier*. Nobody was named on the delivery when it was added. Press **Open GC projects**, open the project's schedule, and name the supplier there.
+
+An estimator may not be able to open a load's job. The row then names the bid the order came from.
+
 The app finds the house by its name. A delivery on a schedule must name the house exactly as Supply houses spells it.
 
 ## Set the day
