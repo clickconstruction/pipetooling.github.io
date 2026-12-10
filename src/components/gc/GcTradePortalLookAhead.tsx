@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { changeOrderHoldCrewWords } from '../../lib/gc/changeOrderHolds'
 import { GC_COMPANY } from '../../lib/gc/company'
+import { changeOrderHoldCrewWords } from '../../lib/gc/holdCrewWords'
 import { pWeekday, type PortalKey } from '../../lib/gc/portalI18n'
 import type { LookAheadReason } from '../../lib/gc/schedule/types'
 import { HAIR, MUTED } from '../../lib/portal/portalTheme'
