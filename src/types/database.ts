@@ -14910,6 +14910,91 @@ export type Database = {
           },
         ]
       }
+      gc_change_order_hold_lifts: {
+        Row: {
+          change_order_id: string
+          lifted_by: string | null
+          lifted_by_name: string
+          lifted_on: string
+          reason: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_order_id: string
+          lifted_by?: string | null
+          lifted_by_name: string
+          lifted_on?: string
+          reason: string
+        }
+        Update: {
+          change_order_id?: string
+          lifted_by?: string | null
+          lifted_by_name?: string
+          lifted_on?: string
+          reason?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gc_change_order_hold_lifts_change_order_id_fkey"
+            columns: ["change_order_id"]
+            isOneToOne: true
+            referencedRelation: "gc_change_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_change_order_hold_lifts_change_order_id_fkey"
+            columns: ["change_order_id"]
+            isOneToOne: true
+            referencedRelation: "gc_change_orders_office"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_change_order_hold_lifts_lifted_by_fkey"
+            columns: ["lifted_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gc_change_order_holds: {
+        Row: {
+          change_order_id: string
+          scope_item_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          change_order_id: string
+          scope_item_id: string
+        }
+        Update: {
+          change_order_id?: string
+          scope_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gc_change_order_holds_change_order_id_fkey"
+            columns: ["change_order_id"]
+            isOneToOne: false
+            referencedRelation: "gc_change_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_change_order_holds_change_order_id_fkey"
+            columns: ["change_order_id"]
+            isOneToOne: false
+            referencedRelation: "gc_change_orders_office"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gc_change_order_holds_scope_item_id_fkey"
+            columns: ["scope_item_id"]
+            isOneToOne: false
+            referencedRelation: "gc_scope_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       gc_change_order_sends: {
         Row: {
           change_order_id: string
@@ -52132,6 +52217,10 @@ export type Database = {
         }
         Returns: string
       }
+      gc_let_change_order_start: {
+        Args: { p_change_order_id: string; p_reason: string }
+        Returns: undefined
+      }
       gc_leveled_total: { Args: { p_invite_id: string }; Returns: number }
       gc_link_crew_job: {
         Args: { p_job_ledger_id: string; p_package_id: string }
@@ -52511,6 +52600,10 @@ export type Database = {
         Returns: string
       }
       gc_set_bill_day_cutoff: { Args: { p_days: number }; Returns: number }
+      gc_set_change_order_holds: {
+        Args: { p_change_order_id: string; p_lines: string[] }
+        Returns: undefined
+      }
       gc_set_owner_contract_paper: {
         Args: { p_paper_id: string; p_send_id: string }
         Returns: undefined
