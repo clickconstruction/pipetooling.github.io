@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { notifyProjectChange } from '../../../supabase/functions/_shared/jobChangeNotify.ts'
 import { dayIsSoon, dayMovesOf, doorAskOf, doorRoleMay, gcChangeOrderSignedFacts, netBlockMove, rfiAnsweredFacts, tellOfChange, tellOfChangeOrderOnJob, tellOfDayMoved, tellOfGcChangeOrderSigned, tellOfRfiAnswered } from '../../../supabase/functions/_shared/jobChangeDoor'
 
 /**
@@ -8,6 +9,7 @@ import { dayIsSoon, dayMovesOf, doorAskOf, doorRoleMay, gcChangeOrderSignedFacts
  */
 const NOW = new Date(Date.UTC(2026, 11, 8, 20, 13))
 const JOB = 'job-1'
+const PROJECT = 'proj-3'
 const CO = '11111111-1111-4111-8111-111111111111'
 const GC_CO = '22222222-2222-4222-8222-222222222222'
 const RFI = '33333333-3333-4333-8333-333333333333'
@@ -34,7 +36,7 @@ interface Query {
 
 function tables(over: Tables = {}): Tables {
   return {
-    jobs_ledger: [{ id: JOB, job_name: 'Cedar Hollow Lofts' }],
+    jobs_ledger: [{ id: JOB, job_name: 'Cedar Hollow Lofts', billing_only: false, project_id: null, created_at: '2026-11-01T15:00:00Z' }],
     jobs_ledger_team_members: [
       { job_id: JOB, user_id: 'u-lee', created_at: '2026-12-01T15:00:00Z' },
       { job_id: JOB, user_id: 'u-dana', created_at: '2026-12-02T15:00:00Z' },
@@ -45,13 +47,26 @@ function tables(over: Tables = {}): Tables {
       { id: 'u-lee', name: 'Lee Okafor', role: 'helpers', archived_at: null, is_digital_twin: false },
       { id: 'u-dana', name: 'Dana Whitlock', role: 'subcontractor', archived_at: null, is_digital_twin: false },
       { id: 'u-pat', name: 'Pat Ibarra', role: 'assistant', archived_at: null, is_digital_twin: false },
+      { id: 'u-sam', name: 'Sam Adeyemi', role: 'superintendent', archived_at: null, is_digital_twin: false },
+      { id: 'u-rio', name: 'Rio Castellan', role: 'superintendent', archived_at: null, is_digital_twin: false },
     ],
     user_push_hours: [],
     job_change_receipts: [],
     estimates: [{ id: CO, doc_kind: 'change_order', status: 'customer_accepted', job_ledger_id: JOB, title: 'Add two hose bibs at the east wall', change_order_fields: null }],
+    // proj-1 bills a job a combine made a crew job. proj-2 names nobody of ours. proj-3 has its own people and no job.
     gc_projects: [
-      { project_id: 'proj-1', billing_job_id: JOB },
-      { project_id: 'proj-2', billing_job_id: null },
+      { project_id: 'proj-1', billing_job_id: JOB, project_manager_user_id: null, superintendent_user_id: null },
+      { project_id: 'proj-2', billing_job_id: null, project_manager_user_id: null, superintendent_user_id: null },
+      { project_id: PROJECT, billing_job_id: null, project_manager_user_id: 'u-pat', superintendent_user_id: 'u-sam' },
+    ],
+    projects: [
+      { id: 'proj-1', name: 'Cedar Hollow Lofts (GC)' },
+      { id: 'proj-2', name: 'Alder Court' },
+      { id: PROJECT, name: 'Birch Row Annex' },
+    ],
+    project_superintendents: [
+      { project_id: PROJECT, superintendent_id: 'u-sam' },
+      { project_id: PROJECT, superintendent_id: 'u-rio' },
     ],
     gc_change_orders: [{ id: GC_CO, project_id: 'proj-1', status: 'signed', description: 'Add a roof drain at grid C4\nPer the owner’s walk', schedule_words: '', days: 2, answered_how: 'office' }],
     gc_rfis: [{ id: RFI, project_id: 'proj-1', number: 7, answer_text: 'Use the 3-inch sleeve.', answered_on: '2026-12-08', recorded_by: 'u-lee' }],
@@ -240,7 +255,7 @@ describe('the GC desk’s change order', () => {
     expect(gcChangeOrderSignedFacts(null)).toBeNull()
   })
 
-  it('tells the people on the project’s Pipeline job, in words that say the office accepted it', async () => {
+  it('tells the people on the job the project bills when that job takes a crew, in words that say the office accepted it', async () => {
     const { admin, upserted } = fakeAdmin(tables())
     const { sendTo, sent, words } = fakeSender()
     expect(await tellOfGcChangeOrderSigned(admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 2, pushed: 2, held: 0, already: false })
@@ -262,14 +277,14 @@ describe('the GC desk’s change order', () => {
     expect(words[0]!.body).toBe('Add a roof drain at grid C4. Signed by the customer.')
   })
 
-  it('tells nobody twice, nobody of one that is not signed, and nobody on a project that bills no Pipeline job', async () => {
+  it('tells nobody twice, nobody of one that is not signed, and nobody on a project that names nobody of ours', async () => {
     const { sendTo, sent } = fakeSender()
     const told = fakeAdmin(tables({ job_change_receipts: [{ id: 'r1', job_id: JOB, change_kind: 'change_order_signed', change_id: GC_CO, user_id: 'u-lee' }] }))
     expect(await tellOfGcChangeOrderSigned(told.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: true })
     const declined = fakeAdmin(tables({ gc_change_orders: [{ id: GC_CO, project_id: 'proj-1', status: 'declined', description: 'x', schedule_words: '', days: 0, answered_how: 'office' }] }))
     expect(await tellOfGcChangeOrderSigned(declined.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'The customer has not signed this change order', status: 409 })
     const noJob = fakeAdmin(tables({ gc_change_orders: [{ id: GC_CO, project_id: 'proj-2', status: 'signed', description: 'x', schedule_words: '', days: 0, answered_how: 'office' }] }))
-    expect(await tellOfGcChangeOrderSigned(noJob.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: false, why: 'The project bills no Pipeline job, so nobody of ours is on it to tell.' })
+    expect(await tellOfGcChangeOrderSigned(noJob.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: false, why: 'Nobody of ours is named on this project to tell.' })
     const none = fakeAdmin(tables({ gc_change_orders: [] }))
     expect(await tellOfGcChangeOrderSigned(none.admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ status: 404 })
     expect(sent).toEqual([])
@@ -317,15 +332,110 @@ describe('an answered RFI', () => {
     expect(words[1]?.body).toBe('RFI-007: Use the 3-inch sleeve.')
   })
 
-  it('tells nobody twice, nobody of a question with no answer, and nobody on a project that bills no Pipeline job', async () => {
+  it('tells nobody twice, nobody of a question with no answer, and nobody on a project that names nobody of ours', async () => {
     const { sendTo, sent } = fakeSender()
     const told = fakeAdmin(tables({ job_change_receipts: [{ id: 'r1', job_id: JOB, change_kind: 'rfi_answered', change_id: RFI, user_id: 'u-lee' }] }))
     expect(await tellOfRfiAnswered(told.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, already: true })
     const open = fakeAdmin(tables({ gc_rfis: [{ id: RFI, project_id: 'proj-1', number: 7, answer_text: null, answered_on: null, recorded_by: 'u-lee' }] }))
     expect(await tellOfRfiAnswered(open.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ error: 'That question is not answered yet', status: 409 })
     const noJob = fakeAdmin(tables({ gc_rfis: [{ id: RFI, project_id: 'proj-2', number: 7, answer_text: 'Yes.', answered_on: '2026-12-08', recorded_by: null }] }))
-    expect(await tellOfRfiAnswered(noJob.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why: 'The project bills no Pipeline job, so nobody of ours is on it to tell.' })
+    expect(await tellOfRfiAnswered(noJob.admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 0, why: 'Nobody of ours is named on this project to tell.' })
     expect(sent).toEqual([])
+  })
+})
+
+/**
+ * A GC project's own people (the person's pick of 2026-12-10). Birch Row Annex bills no job. Sam and Rio are its
+ * superintendents, Pat is its project manager, and Lee asked RFI 7.
+ */
+describe('a GC project’s own people', () => {
+  const onProject = (over: Tables = {}) =>
+    tables({
+      gc_change_orders: [{ id: GC_CO, project_id: PROJECT, status: 'signed', description: 'Add a roof drain at grid C4', schedule_words: '', days: 2, answered_how: 'office' }],
+      gc_rfis: [{ id: RFI, project_id: PROJECT, number: 7, answer_text: 'Use the 3-inch sleeve.', answered_on: '2026-12-08', recorded_by: 'u-lee' }],
+      gc_rfi_holds: [],
+      ...over,
+    })
+  const receiptsOf = (upserted: Array<{ table: string; rows: Row[] }>) => upserted.filter((u) => u.table === 'job_change_receipts').flatMap((u) => u.rows)
+
+  it('tells the superintendents of a signed change order, each once, on a receipt that names the project and no job', async () => {
+    const { admin, upserted } = fakeAdmin(onProject())
+    const { sendTo, sent, words } = fakeSender()
+    // Pat is the project manager and pressed it, so Pat is not told. Sam is named twice and told once.
+    expect(await tellOfGcChangeOrderSigned(admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 2, pushed: 2, held: 0, already: false })
+    expect(sent).toEqual(['u-sam', 'u-rio'])
+    expect(words[0]).toEqual({ userId: 'u-sam', title: 'Birch Row Annex · the work changed', body: 'Add a roof drain at grid C4. Accepted by the office. Schedule: +2 days.' })
+    expect(receiptsOf(upserted).map((r) => [r.job_id, r.project_id, r.change_kind, r.change_id, r.user_id])).toEqual([
+      [null, PROJECT, 'change_order_signed', GC_CO, 'u-sam'],
+      [null, PROJECT, 'change_order_signed', GC_CO, 'u-rio'],
+    ])
+  })
+
+  it('tells the project manager too when the owner signed in their portal', async () => {
+    const { admin } = fakeAdmin(onProject())
+    const { sendTo, sent } = fakeSender()
+    expect(await tellOfGcChangeOrderSigned(admin, GC_CO, null, sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 3, already: false })
+    expect(sent).toEqual(['u-sam', 'u-rio', 'u-pat'])
+  })
+
+  it('tells the person who asked an RFI with them, in words that say the question was theirs', async () => {
+    const { admin, upserted } = fakeAdmin(onProject())
+    const { sendTo, words } = fakeSender()
+    expect(await tellOfRfiAnswered(admin, RFI, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 3, pushed: 3 })
+    expect(words.map((w) => [w.userId, w.title])).toEqual([
+      ['u-sam', 'Birch Row Annex · a question is answered'],
+      ['u-rio', 'Birch Row Annex · a question is answered'],
+      ['u-lee', 'Birch Row Annex · your question is answered'],
+    ])
+    expect(receiptsOf(upserted).every((r) => r.job_id === null && r.project_id === PROJECT)).toBe(true)
+  })
+
+  it('tells the people on a crew job under the project on their job, and nobody twice', async () => {
+    const { admin, upserted } = fakeAdmin(
+      onProject({
+        jobs_ledger: [
+          { id: 'job-2', job_name: 'Birch Row plumbing', billing_only: false, project_id: PROJECT, created_at: '2026-11-02T15:00:00Z' },
+          // A billing-only job takes no crew, so it is not read for one.
+          { id: 'job-3', job_name: 'Birch Row Annex (GC)', billing_only: true, project_id: PROJECT, created_at: '2026-11-03T15:00:00Z' },
+        ],
+        jobs_ledger_team_members: [
+          { job_id: 'job-2', user_id: 'u-lee', created_at: '2026-12-01T15:00:00Z' },
+          { job_id: 'job-2', user_id: 'u-sam', created_at: '2026-12-02T15:00:00Z' },
+          { job_id: 'job-3', user_id: 'u-dana', created_at: '2026-12-02T15:00:00Z' },
+        ],
+      }),
+    )
+    const { sendTo, sent, words } = fakeSender()
+    expect(await tellOfGcChangeOrderSigned(admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 3, pushed: 3 })
+    // Sam is on the crew job and is a superintendent of the project: told on the job, and not again.
+    expect(sent).toEqual(['u-lee', 'u-sam', 'u-rio'])
+    expect(words[0]?.title).toBe('Birch Row plumbing · the work changed')
+    expect(receiptsOf(upserted).map((r) => [r.job_id, r.project_id ?? null, r.user_id])).toEqual([
+      ['job-2', null, 'u-lee'],
+      ['job-2', null, 'u-sam'],
+      [null, PROJECT, 'u-rio'],
+    ])
+  })
+
+  it('tells the project’s people once: a second ask tells nobody', async () => {
+    const { admin } = fakeAdmin(onProject({ job_change_receipts: [{ id: 'r1', job_id: null, change_kind: 'change_order_signed', change_id: GC_CO, user_id: 'u-sam' }] }))
+    const { sendTo, sent } = fakeSender()
+    expect(await tellOfGcChangeOrderSigned(admin, GC_CO, 'u-pat', sendTo, { now: NOW, log: quiet })).toEqual({ success: true, told: 0, pushed: 0, held: 0, already: true })
+    expect(sent).toEqual([])
+  })
+
+  it('leaves out a person who left, and tells nobody when the project does not read', async () => {
+    const left = fakeAdmin(onProject({ users: [{ id: 'u-sam', name: 'Sam Adeyemi', role: 'superintendent', archived_at: '2026-11-30T00:00:00Z', is_digital_twin: false }, { id: 'u-rio', name: 'Rio Castellan', role: 'superintendent', archived_at: null, is_digital_twin: false }] }))
+    const a = fakeSender()
+    expect(await tellOfGcChangeOrderSigned(left.admin, GC_CO, 'u-pat', a.sendTo, { now: NOW, log: quiet })).toMatchObject({ told: 1 })
+    expect(a.sent).toEqual(['u-rio'])
+
+    const said: string[] = []
+    const b = fakeSender()
+    const unread = await notifyProjectChange(fakeAdmin(onProject({ project_superintendents: { error: { message: 'timeout' } } })).admin, { projectId: PROJECT, facts: { kind: 'change_order_signed', changeId: GC_CO, what: 'x', scheduleImpact: null }, now: NOW, log: (m) => said.push(m) }, b.sendTo)
+    expect(unread.people).toEqual([])
+    expect(b.sent).toEqual([])
+    expect(said[0]).toContain('project_superintendents read error')
   })
 })
 

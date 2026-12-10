@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CHANGE_RECEIPT_COLUMNS, changeReceiptFromRow, changeReceiptRows, changeReceiptsFromRows, receiptPushFor, type ChangeSendOutcome } from './changeReceipts'
+import { CHANGE_RECEIPT_COLUMNS, changeReceiptFromRow, changeReceiptRows, changeReceiptsFromRows, projectChangeReceiptRows, receiptPushFor, type ChangeSendOutcome } from './changeReceipts'
 
 const NOBODY: ChangeSendOutcome = { sent: [], held: [], noDevice: [], papersOwed: [] }
 const CHANGE = { kind: 'change_order_signed', changeId: 'co-1' } as const
@@ -70,5 +70,30 @@ describe('changeReceiptFromRow', () => {
 
   it('selects every column it reads', () => {
     for (const column of Object.keys(row)) expect(CHANGE_RECEIPT_COLUMNS.split(', ')).toContain(column)
+  })
+})
+
+describe('a GC project’s own people', () => {
+  const PUSH = [{ userIds: ['sam', 'rio', 'sam'], title: 'Birch Row Annex · the work changed', body: 'Add a roof drain.' }]
+
+  it('keeps a row for each person that names the project and no job', () => {
+    expect(projectChangeReceiptRows(' proj-3 ', CHANGE, PUSH, { ...NOBODY, sent: ['sam'] })).toEqual([
+      { job_id: null, project_id: 'proj-3', change_kind: 'change_order_signed', change_id: 'co-1', user_id: 'sam', title: 'Birch Row Annex · the work changed', body: 'Add a roof drain.', push: 'sent' },
+      { job_id: null, project_id: 'proj-3', change_kind: 'change_order_signed', change_id: 'co-1', user_id: 'rio', title: 'Birch Row Annex · the work changed', body: 'Add a roof drain.', push: 'no_device' },
+    ])
+    expect(projectChangeReceiptRows('', CHANGE, PUSH, NOBODY)).toEqual([])
+    expect(projectChangeReceiptRows('proj-3', { kind: 'change_order_signed', changeId: ' ' }, PUSH, NOBODY)).toEqual([])
+  })
+
+  it('leaves the project out of a job’s row, as the sender always wrote it', () => {
+    expect(Object.keys(changeReceiptRows('job-1', CHANGE, PUSH, NOBODY)[0] ?? {})).not.toContain('project_id')
+  })
+
+  it('reads a row with no job as the project’s, and leaves out a row read without its job', () => {
+    const row = { id: 'r1', job_id: null, change_kind: 'rfi_answered', change_id: 'rfi-1', user_id: 'sam', title: 'Birch Row Annex · a question is answered', body: 'RFI-007: Yes.', told_at: '2026-12-10T15:00:00Z', push: 'sent', seen_at: null }
+    expect(changeReceiptFromRow(row)).toMatchObject({ id: 'r1', jobId: null, changeKind: 'rfi_answered', userId: 'sam', seenAt: null })
+    const { job_id: _job, ...unread } = row
+    expect(changeReceiptFromRow(unread)).toBeNull()
+    expect(changeReceiptFromRow({ ...row, job_id: '  ' })).toBeNull()
   })
 })

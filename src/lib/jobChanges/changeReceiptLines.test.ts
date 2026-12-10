@@ -6,9 +6,11 @@ import {
   changesCountWords,
   changeThreadItems,
   changeThreadLines,
+  changeTitlePlace,
   heldChangeLines,
   onThisJobNowParts,
   onThisJobNowWords,
+  projectChangeLines,
   readsEveryChangeReceipt,
   receiptsOfChange,
   toldLine,
@@ -222,5 +224,36 @@ describe('I saw it, on the screen', () => {
     expect(unseenChangeCount(all, 'ann', 'job-2')).toBe(1)
     expect(unseenChangeCount(all, 'ann', null)).toBe(0)
     expect(unseenChangeCount(all, null, 'job-1')).toBe(0)
+  })
+})
+
+describe('the Dashboard’s lines for a GC project’s own people', () => {
+  const onProject = receipt({ id: 'p1', userId: 'sam', jobId: null, changeKind: 'change_order_signed', title: 'Birch Row Annex · the work changed', body: 'Add a roof drain. Accepted by the office.' })
+  const answered = receipt({ id: 'p2', userId: 'sam', jobId: null, changeKind: 'rfi_answered', title: 'Birch Row Annex · your question is answered', body: '', toldAt: '2026-12-09T21:00:00Z' })
+  const onJob = receipt({ id: 'j1', userId: 'sam' })
+  const seen = receipt({ id: 'p3', userId: 'sam', jobId: null, seenAt: NOW })
+  const another = receipt({ id: 'p4', userId: 'rio', jobId: null })
+
+  it('reads the project out of a title', () => {
+    expect(changeTitlePlace('Birch Row Annex · the work changed')).toBe('Birch Row Annex')
+    expect(changeTitlePlace('A · B · your day moved')).toBe('A · B')
+    expect(changeTitlePlace('The work changed')).toBe('')
+  })
+
+  it('holds the reader’s unseen changes on a project, the newest first, and opens the words with the project', () => {
+    const lines = projectChangeLines([onProject, answered, onJob, seen, another], 'sam', NOW)
+    expect(lines.map((l) => [l.id, l.label, l.words])).toEqual([
+      ['p2', 'Your question is answered', 'Birch Row Annex · your question is answered'],
+      ['p1', 'The work changed', 'Birch Row Annex: Add a roof drain. Accepted by the office.'],
+    ])
+    expect(plainSentence(lines[1]?.told ?? '')).toBe('Told today at 2:13 PM')
+  })
+
+  it('holds nothing for a change on a job, a seen one, or nobody', () => {
+    expect(projectChangeLines([onJob, seen], 'sam', NOW)).toEqual([])
+    expect(projectChangeLines([onProject], null, NOW)).toEqual([])
+    // The job's own screens count a job's receipts alone.
+    expect(unseenChangeCount([onProject, onJob], 'sam', onJob.jobId)).toBe(1)
+    expect(heldChangeLines([onProject, onJob], 'sam', onJob.jobId ?? '', NOW).map((l) => l.id)).toEqual(['j1'])
   })
 })

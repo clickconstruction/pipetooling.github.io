@@ -52,7 +52,7 @@ With the tick off, copy the words the window shows. Send them from your own emai
 
 A signed change order adds its price and its days. Pick how much of its work is done. Its line on the bill follows that.
 
-A signed change order also tells our own crew. The app tells the people on the job this project bills. Your notice says how many, such as *Told 3 on the job.* A project that bills no job of ours tells nobody. Read [see what changed on my job](/help/see-what-changed-on-my-job) for what the crew sees.
+A signed change order also tells our own people. The app tells the project's superintendents and its project manager. Your notice says how many, such as *Told 3 on the job.* A project that names none of them tells nobody. Read [a change on a project you run](/help/see-what-changed-on-my-job#a-change-on-a-project-you-run) for what those people see.
 
 Once a trade company is told of a signed change order, a line under its row says so. The line reads *Told Sample Electric Co. on Dec 9.* The line then says whether the company pressed **We saw it** in its portal.
 

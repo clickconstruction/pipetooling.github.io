@@ -18,6 +18,11 @@ export interface ChangeJob {
   id: string
   /** The job's name as the Pipeline has it; *a job* stands in for none. */
   name: string | null
+  /**
+   * True when this is a GC project and the readers are its own people, on no job: `id` and `name` are the project's,
+   * and every tap lands on the Dashboard, which holds the change with **I saw it**.
+   */
+  onProject?: boolean
 }
 
 /** One person the push goes to: a row of `onTheJob`'s list. */
@@ -198,7 +203,7 @@ export function changePushes(facts: JobChangeFacts, job: ChangeJob, readers: Rea
     seen.add(reader.userId)
     const words = changeWordsFor(facts, job, reader, todayYmd)
     if (!words) continue
-    const url = changePushUrl(reader.role, job.id)
+    const url = job.onProject ? '/dashboard' : changePushUrl(reader.role, job.id)
     const key = JSON.stringify([words.title, words.body, url])
     const push = out.get(key)
     if (push) push.userIds.push(reader.userId)
