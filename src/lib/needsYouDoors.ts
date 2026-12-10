@@ -12,6 +12,7 @@ import { lookAlikesHref } from './research/permitsLink'
 import { materialsNeedsHref } from './needsYou/materialsOnSite'
 import { RECEIPT_CHASE_TEAM_HREF } from './needsYou/fillInReceipts'
 import { stagesDoneHref } from './needsYou/stagesDone'
+import { LOADS_TO_CALL_HREF } from './needsYou/loadsToCall'
 import { paperProposalsHref } from './needsYou/paperProposals'
 import { gcHoldsStopCrewHref } from './needsYou/gcHoldsStopCrew'
 import { gcPicksUnreadHref } from './needsYou/gcPicksUnread'
@@ -164,6 +165,9 @@ export function needsYouDoor(item: Pick<NeedsYouItem, 'key'> & Partial<Pick<Need
     case 'start-answers-owed':
       // The first site's Schedule look, or the job's window for a job on no site (punch list #382, PR 6). It asks nobody.
       return href(startOwedHref(d.startOwedFirst))
+    case 'loads-to-call':
+      // Materials → Deliveries, whose first section is Needs a call (punch list #502). It calls nobody.
+      return href(LOADS_TO_CALL_HREF)
     case 'stages-done-not-billed':
       // The job that holds the first finished stage, its window open (punch list #397, PR 7). It bills nothing.
       return href(stagesDoneHref(d.stagesDoneFirstJobId))

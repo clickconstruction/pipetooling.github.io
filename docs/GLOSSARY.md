@@ -5680,6 +5680,7 @@ It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving tod
 The press keeps the time and where the person stands, and a place that does not come in time never stops it.
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Guide *say a delivery came*.
+Since v2.9689 the office's Needs You line *A load needs a call* (`loads-to-call`, `needsYou/loadsToCall.ts`) counts the loads the Deliveries tab puts under *Needs a call*, red when one holds work that starts by the next working day, and **Open Deliveries** opens the tab.
 
 ### Supply house bill lines — every line on a bill as a row, counted only when it adds up (punch list #298, v2.6817 · v2.6819 · v2.6882 · v2.6897)
 A bill was its total, its job and a link to its PDF;
