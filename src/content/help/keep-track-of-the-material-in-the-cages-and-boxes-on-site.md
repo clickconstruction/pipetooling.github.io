@@ -58,7 +58,15 @@ A part with under a week left is low. **Running low** lists the low parts above 
 
 Each row shows what is on hand, how many are used a week and the days left. Tap a box's name on the row to open that box.
 
-The row also says how many cover two more weeks. Open the part in its box and tap {{button:outline|Ask for more}} to ask for that many.
+The row also says how many cover two more weeks.
+
+Each row ends in one press. The press you see goes by your role.
+
+The office and a primary see {{button:outline|Ask for 6 more}}. The number is the count that covers two more weeks. Tap it and the ask opens on that count. Change the count if you need to. Then tap {{button:blue|Ask the office for 6}}. The request lands on the job's Parts tab.
+
+A helper or a sub sees {{button:outline|Tell the office}}. Tap it once. The app writes one line on the job's thread. The line names the part, what is on hand and the days left. The row then reads **The office was told on the job's thread.**
+
+Tell the office sends no alert to a phone. The office reads the line on the job's thread.
 
 The days come from the **Used** presses of the last two weeks. Tap **Used** each time you use a part, and the list stays right.
 

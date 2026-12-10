@@ -62,6 +62,9 @@ vi.mock('../../hooks/useOnSiteDeskJobs', () => ({
 }))
 const io = vi.hoisted(() => ({ send: vi.fn(async () => ({ kind: 'request' as const })) }))
 vi.mock('../../lib/materials/shortRequestIo', () => ({ sendShortRequest: io.send }))
+// Tell the office's one line on the job's thread (punch list #503, PR 3).
+const thread = vi.hoisted(() => ({ post: vi.fn(async (_jobId: string, _by: string, _body: string) => true) }))
+vi.mock('../../lib/jobs/postJobThreadNote', () => ({ postJobThreadNoteBody: thread.post }))
 vi.mock('../../lib/materials/runningLowSettingIo', () => ({ fetchRunningLowDays: async () => 7, saveRunningLowDays: async (days: number) => days }))
 // The site map is a stand-in that says what it was handed. Like the real one it draws an empty frame with nowhere to
 // open, and says where its ring is when it opens, when it is flown and when it is dragged.
@@ -752,6 +755,53 @@ describe('TallyOnSiteTab · Running low above the boxes (punch list #503, PR 2b)
     expect(within(low).getByTestId('running-low-ask').textContent).toBe('6 covers two more weeks')
     fireEvent.click(within(low).getByRole('button', { name: 'A2 · 2' }))
     expect(await screen.findByRole('button', { name: /^More for A2/ })).toBeTruthy()
+  })
+
+  // 8 came in and 3 were used twice in two weeks: 2 on hand at 3 a week, and 6 cover two more weeks.
+  const lowElbow = () => [mv({ reason: 'delivered', quantity: 8, at: ago(9), toContainerId: 'a2' }), mv({ reason: 'used', quantity: 3, at: ago(5), fromContainerId: 'a2' }), mv({ reason: 'used', quantity: 3, at: ago(1), fromContainerId: 'a2' })]
+
+  it('a helper’s row reads Tell the office, which writes one line on the job’s thread and then says so (PR 3)', async () => {
+    thread.post.mockClear()
+    store.movements = lowElbow()
+    list()
+    const low = await screen.findByTestId('site-running-low')
+    expect(within(low).queryByRole('button', { name: /Ask for/ })).toBeNull()
+    fireEvent.click(within(low).getByRole('button', { name: 'Tell the office: ZZ test elbow' }))
+    await waitFor(() => expect(thread.post).toHaveBeenCalledWith('j1', 'u1', 'Running low on site: ZZ test elbow. 2 on hand, about 4 days left. 6 covers two more weeks.'))
+    expect(await within(low).findByText('The office was told on the job’s thread.')).toBeTruthy()
+    expect(within(low).queryByRole('button', { name: /Tell the office/ })).toBeNull()
+    expect(io.send).not.toHaveBeenCalled()
+  })
+
+  it('a refused line leaves the press, so the helper may try again (PR 3)', async () => {
+    thread.post.mockClear()
+    thread.post.mockResolvedValueOnce(false)
+    store.movements = lowElbow()
+    list()
+    const low = await screen.findByTestId('site-running-low')
+    fireEvent.click(within(low).getByRole('button', { name: 'Tell the office: ZZ test elbow' }))
+    expect(await screen.findByText('The line did not reach the job’s thread. Tell the office yourself: 6 more ZZ test elbow.')).toBeTruthy()
+    expect(within(low).getByRole('button', { name: 'Tell the office: ZZ test elbow' })).toBeTruthy()
+  })
+
+  it('the office’s row reads Ask for 6 more, and the sheet opens on that count and files the request (PR 3)', async () => {
+    const { useOptionalAuth } = await import('../../hooks/useAuth')
+    const seat = useOptionalAuth() as unknown as { role: string }
+    seat.role = 'assistant'
+    try {
+      thread.post.mockClear()
+      store.movements = lowElbow()
+      list()
+      const low = await screen.findByTestId('site-running-low')
+      expect(within(low).queryByRole('button', { name: /Tell the office/ })).toBeNull()
+      fireEvent.click(within(low).getByRole('button', { name: 'Ask for 6 more: ZZ test elbow' }))
+      expect(await screen.findByText('The job has 2 on hand. The office gets a request for 6 more.')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Ask the office for 6' }))
+      await waitFor(() => expect(io.send).toHaveBeenCalledWith({ job_id: 'j1', fixture_name: 'ZZ test elbow', part_id: null, quantity: 6, sequence_order: 0, created_by_user_id: 'u1' }))
+      expect(thread.post).not.toHaveBeenCalled()
+    } finally {
+      seat.role = 'helpers'
+    }
   })
 
   it('draws nothing on a job whose parts have too little use to say', () => {
