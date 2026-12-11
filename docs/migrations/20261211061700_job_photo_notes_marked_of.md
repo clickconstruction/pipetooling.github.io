@@ -2,7 +2,7 @@
 
 A marked copy names the photo it was drawn on ([v2.9706](../recent-features/v2.9706.md), punch list #497, PR 1's column).
 
-**Not applied yet.** It is pushed with `bash scripts/db-push.sh` after the merge, on the hand-off's push slot, and this line is amended with the time and the drift read-back.
+**Applied 2026-12-11 07:30 UTC** with `bash scripts/db-push.sh` from a checkout at `origin/main`, under the hand-off's push lock. `npm run check:migration-drift` read back *1604 local file(s), 1604 remote version(s), fully applied*.
 
 ## Why
 
