@@ -87,6 +87,8 @@ import { buildDialReading, dialSpec, marketPaceIsWorth, todayPace } from '../lib
 import { BridgeDial } from '../components/bridge/BridgeDial'
 import { buildResources, type ResourceId } from '../lib/bridge/resources'
 import { BridgeResources } from '../components/bridge/BridgeResources'
+import { BridgeTruckLadder } from '../components/bridge/BridgeTruckLadder'
+import { TRUCK_PEOPLE_DEFAULT, TRUCK_WEEKLY_USD_DEFAULT, buildTruckLadder } from '../lib/bridge/truckLadder'
 import { buildOrder } from '../lib/bridge/order'
 import { BridgeOrderModal } from '../components/bridge/BridgeOrderModal'
 import { buildReflexes, otherLevers, reflexLine, type ReflexId } from '../lib/bridge/waits'
@@ -391,6 +393,16 @@ export default function Bridge() {
       billsWithoutSender,
     })
   }, [data, shownFlow, vectorInputs, fieldPeople, buildPace, demand, cashToday, bank, forecast])
+  // The truck ladder (punch list #442, a spike for the owner to walk): the two inputs of its rule are kept on this
+  // screen only, so nothing is saved and a reload reads the placeholders again.
+  const [truckPeople, setTruckPeople] = useState(TRUCK_PEOPLE_DEFAULT)
+  const [truckWeeklyUsd, setTruckWeeklyUsd] = useState(TRUCK_WEEKLY_USD_DEFAULT)
+  /** The page's window in whole weeks: how long a sold figure over a step has already held. */
+  const truckWeeks = Math.round(buildPace?.weeks ?? 8)
+  const truckLadder = useMemo(
+    () => (data ? buildTruckLadder({ soldPerWeekUsd: buildPace?.soldPerWeekUsd ?? null, fieldPeople, peoplePerTruck: truckPeople, weeklyUsdPerTruck: truckWeeklyUsd, unpricedJobs: data.earned.noRevenueJobs.length, weeks: truckWeeks }) : null),
+    [data, buildPace, fieldPeople, truckPeople, truckWeeklyUsd, truckWeeks],
+  )
   const order = useMemo(() => (orderFor && shownFlow && resources ? buildOrder({ flow: shownFlow, resources, pressedId: orderFor }) : null), [orderFor, shownFlow, resources])
   const closeOrder = useCallback(() => setOrderFor(null), [])
 
@@ -1080,6 +1092,18 @@ export default function Bridge() {
               todoStates={todoStatesByKey}
               dayLabel={md}
               onTodoSee={setTodoSeen}
+              truckMove={
+                truckLadder?.move
+                  ? {
+                      ...truckLadder.move,
+                      chip: `held ${truckWeeks} ${truckWeeks === 1 ? 'week' : 'weeks'}`,
+                      onOpen: () => {
+                        setPickedStage('talent')
+                        pressDoor('flow', { keepOpen: true, scrollTo: 'bridge-truck-ladder' })
+                      },
+                    }
+                  : null
+              }
               onDive={(target: DiveTarget) => {
                 if (target.kind === 'desk') {
                   // A named customer opens the Collect window on that customer; the move's own press opens it as it is.
@@ -1156,7 +1180,7 @@ export default function Bridge() {
 
 
           {/* What throttles the link (link PR 6): the three resources */}
-          {resources && <BridgeResources resources={resources} pickedId={litLink && !isStageLink(litLink) ? (litLink as ResourceId) : null} onPick={setPickedStage} onOrder={setOrderFor} />}
+          {resources && <BridgeResources resources={resources} pickedId={litLink && !isStageLink(litLink) ? (litLink as ResourceId) : null} onPick={setPickedStage} onOrder={setOrderFor} truck={truckLadder && truckLadder.state !== 'unread' ? { line: truckLadder.line, state: truckLadder.state } : null} />}
 
           {/* The link's desk (link PR 2): what the pressed link is and today's reading. */}
           {stageFlow && litLink && (
@@ -1170,6 +1194,8 @@ export default function Bridge() {
               movesFoot={deskList.foot}
             />
           )}
+          {/* The truck ladder, behind a press on the Talent card (punch list #442, a spike). */}
+          {litLink === 'talent' && truckLadder && <BridgeTruckLadder ladder={truckLadder} peoplePerTruck={truckPeople} weeklyUsdPerTruck={truckWeeklyUsd} onPeople={setTruckPeople} onWeekly={setTruckWeeklyUsd} />}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: '0.6rem' }}>
             {reflexes && <BridgeWaits reflexes={reflexes} activeId={reflexId} line={reflexLineNow} levers={otherLevers(litLink)} onPress={pressReflex} onReset={resetReflex} sizes={fixSizes} phone={narrow} />}
           </div>

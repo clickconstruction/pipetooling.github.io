@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { ResourceId, ResourceReading } from '../../lib/bridge/resources'
+import type { TruckState } from '../../lib/bridge/truckLadder'
+import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 
 /**
  * What throttles the link (link PR 6): Decision, Capital and Talent as three
@@ -12,7 +14,12 @@ const det: CSSProperties = { fontSize: '0.78rem', color: 'var(--text-muted)' }
 
 const toneColor = (tone: ResourceReading['tone']): string => (tone === 'red' ? 'var(--text-red-700)' : tone === 'amber' ? 'var(--text-amber-800)' : tone === 'green' ? 'var(--text-green-700)' : 'var(--text)')
 
-export function BridgeResources({ resources, pickedId, onPick, onOrder }: { resources: ResourceReading[]; pickedId: ResourceId | null; onPick: (id: ResourceId) => void; onOrder?: (id: ResourceId) => void }) {
+/** The Talent card's one sentence on the truck ladder (punch list #442, a spike): amber when the work sold is short or close to the next step, green when it has held over it. */
+export type TalentTruckLine = { line: string; state: TruckState }
+
+const truckTone = (state: TruckState): string => (state === 'ready' ? 'var(--text-green-700)' : state === 'close' || state === 'short' ? 'var(--text-amber-800)' : 'var(--text)')
+
+export function BridgeResources({ resources, pickedId, onPick, onOrder, truck }: { resources: ResourceReading[]; pickedId: ResourceId | null; onPick: (id: ResourceId) => void; onOrder?: (id: ResourceId) => void; truck?: TalentTruckLine | null }) {
   return (
     <div style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '0.7rem 0.9rem', marginTop: '0.6rem' }} data-testid="bridge-resources">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem 0.9rem', alignItems: 'baseline', marginBottom: '0.5rem' }}>
@@ -41,6 +48,11 @@ export function BridgeResources({ resources, pickedId, onPick, onOrder }: { reso
                   {r.gauge}
                 </span>
                 <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{r.oneLine}</span>
+                {r.id === 'talent' && truck?.line ? (
+                  <span style={{ fontSize: '0.82rem', color: truckTone(truck.state), borderTop: '1px solid var(--border)', paddingTop: 6, width: '100%' }} data-testid="bridge-resource-truck-line">
+                    <ValueSentence text={truck.line} />
+                  </span>
+                ) : null}
               </button>
               {onOrder ? (
                 <button
