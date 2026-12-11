@@ -2,15 +2,15 @@
 name: "Draw on a photo"
 number: 497
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the tie's column written 2026-12-11 (v2.9706), no screen yet · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
 summary: >
   The site promises photo sharing with markup. A tech can take a photo and type what it shows, and nobody can
   circle the leak. This card lets a finger draw on a photo right after the shot, with no tool to pick, keeps
   the marked copy beside the photo as taken, and sends it to the job's notes so the office stops calling to ask
   which joint.
-next: PR 1, the drawing and the marked copy, after card 496's kernel.
+next: PR 1's screen, the drawing and the marked copy, after the column's push and the types.
 size: M as a train of three (M · S · S)
-blocker: Card 496's PR 1, for the facts a marked copy keeps. PR 1 owes one small migration push.
+blocker: The push of the column `marked_of` (v2.9706). Card 496's kernel is on main (v2.9703).
 ---
 
 # Draw on a photo
@@ -129,6 +129,20 @@ The marked copy keeps the original's time and place (#496's facts). A drawing is
 3. **From an opened photo, and the other photos** (S). The office marks a tech's photo. Report photos and bid photos. A guide with a recording.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+## Run 34: the drawing screen's calls, and the column
+
+Seven calls came up reading the code on 2026-12-11. Taunya took every pick the same day: *Yes, all seven*.
+
+- 497-A, the pen. One red line with a white edge, one width, nothing to pick.
+- 497-B, the word. **Add a word** opens one short box of 24 letters. The word lands by the end of the last line, or mid-photo with nothing drawn. A finger drags it. A second press changes it. One word a photo.
+- 497-C, **Undo**. It takes back the last thing put down, a line or the word, one a press.
+- 497-D, PR 1's big press. It reads **Keep it**. PR 2 turns it into **Keep it and tell the job**.
+- 497-E, the new tile after **Keep it**. The tile shows the marked picture with *marked* and **See it as taken**. **Mark it** becomes **Mark it again**, and a new drawing replaces the copy. The photo and its copy go together on **Add N photos**, counted as one photo.
+- 497-F, the job's Photos list. The marked copy is a tile of its own beside the photo as taken.
+- 497-G, the Drive name. The sweep names the copy as it names any job photo: the photo's own day, who marked it, the photo's words with *marked* at the end. No function changes.
+
+**The column** (v2.9706): `job_photo_notes.marked_of`, the tie from a copy to its original. It has no delete action, so a photo cannot be deleted from under its copy. It ships alone and is pushed before any screen names it.
 
 ## How to verify
 

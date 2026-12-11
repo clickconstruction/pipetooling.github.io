@@ -20,6 +20,8 @@ PORT="${PGTEST_PORT:-56000}"
 NAME="pgtest-job-photo-notes-filed-by-server"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
 GUARD="$(ls supabase/migrations/*_job_photo_notes_filed_by_server.sql)"
+# The table's later column, the tie from a marked copy to its photo (punch list #497): held in the scenario's section 8.
+TIE="$(ls supabase/migrations/*_job_photo_notes_marked_of.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }
@@ -38,6 +40,7 @@ psql_as() { local user="$1"; shift; docker exec -i -e PGPASSWORD=pg "$NAME" psql
 pgtest_migrate
 # A second run must change nothing: CREATE OR REPLACE, and the trigger is dropped and made again.
 psql_as postgres -f - < "$GUARD" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $GUARD"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
+psql_as postgres -f - < "$TIE" >/dev/null 2>"$ERR" || { echo "FAILED re-applying $TIE"; grep -E -A6 "ERROR|FATAL" "$ERR" | head -20; exit 1; }
 out="$(psql_as postgres -f - < supabase/tests/job_photo_notes_filed_by_server/20_scenario.sql 2>&1 || true)"
 if ! grep -q "job_photo_notes_filed_by_server PASSED" <<<"$out"; then echo "$out" | tail -40; exit 1; fi
 grep -o "ok: .*" <<<"$out"
