@@ -68,11 +68,16 @@ import {
   gridNarrowed,
   gridSearch,
   gridTileWords,
+  markedCopyOf,
   newPhotosLine,
   offersWordsForTheRest,
   threadLineWords,
+  tilesAsTaken,
   type JobPhotoGridItem,
 } from '../../lib/photos/jobPhotoNotes'
+import { MARK_WORDS } from '../../lib/photos/photoMarks'
+import { DEAD_PRESS_FILL, DEAD_PRESS_TEXT } from '../../lib/deadPress'
+import { PhotoMarkSheet } from './PhotoMarkSheet'
 import { withBidRows } from '../../lib/photos/jobPhotosFromBid'
 import { browserJobPhotoShareIo, type JobPhotoShareIo } from '../../lib/photos/jobPhotoShareIo'
 import { shareFileName, sharedThreadLine } from '../../lib/photos/jobPhotoShare'
@@ -117,6 +122,10 @@ const shotCardPhone: CSSProperties = { ...shotCard, gridTemplateColumns: '1fr' }
 const shotImg: CSSProperties = { width: 112, height: 112, objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border)', display: 'block', background: 'var(--bg-muted)' }
 const shotImgPhone: CSSProperties = { ...shotImg, width: '100%', height: 180 }
 const meta: CSSProperties = { fontSize: '0.72rem', lineHeight: 1.3, color: 'var(--text-muted)', marginTop: 4 }
+/** **Mark it** (punch list #497), beside Keep this spot on the job: the same press, as wide as its words. */
+const markPress: CSSProperties = { minHeight: 48, padding: '0 0.9rem', borderRadius: 10, border: '1.5px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-strong)', fontFamily: 'inherit', fontWeight: 700, fontSize: '0.9375rem', cursor: 'pointer', whiteSpace: 'nowrap' }
+const markPressDead: CSSProperties = { ...markPress, border: '1.5px solid var(--border)', background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'default' }
+const markedChip: CSSProperties = { display: 'inline-block', padding: '0.05rem 0.45rem', borderRadius: 999, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', fontWeight: 700 }
 const quiet: CSSProperties = { padding: 0, border: 'none', background: 'transparent', color: 'var(--text-link)', cursor: 'pointer', font: 'inherit', fontSize: '0.78rem', fontWeight: 600, minHeight: 32, textAlign: 'left' }
 const label: CSSProperties = { margin: 0, fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-strong)' }
 const box: CSSProperties = { width: '100%', minHeight: 56, padding: '0.5rem 0.65rem', borderRadius: 6, border: '1px solid var(--border-strong)', fontSize: '0.9375rem', fontFamily: 'inherit', boxSizing: 'border-box', resize: 'vertical', background: 'var(--surface)', color: 'var(--text-base)' }
@@ -174,6 +183,9 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
   const [source, setSource] = useState<SourcePick>('all')
   const [open, setOpen] = useState<number | null>(null)
   const [adding, setAdding] = useState(false)
+  // Draw on a photo (punch list #497): the tile whose photo is on the drawing screen, and the tiles shown as taken.
+  const [marking, setMarking] = useState<string | null>(null)
+  const [shownAsTaken, setShownAsTaken] = useState<ReadonlySet<string>>(() => new Set())
   const [editing, setEditing] = useState<{ row: UploadedPhotoRow; words: string; saving: boolean; why: string | null } | null>(null)
   // The photos the last add press landed, with their pictures in hand for the Share press (punch list #501).
   const [justAdded, setJustAdded] = useState<{ added: number; shots: AddedShotFile[] } | null>(null)
@@ -234,6 +246,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
   const narrowed = gridNarrowed({ typed, source })
   const press = addPress({ tiles: host.tiles, adding })
   const jobLabel = [jobShortLabel(job), (job.job_address ?? '').trim()].filter(Boolean).join(' · ')
+  const markingTile = marking ? (host.tiles.find((t) => t.id === marking && !t.markedOf) ?? null) : null
   // What a shared photo is named by, outside the app: the job's name, never its address.
   const shareLabel = (job.job_name ?? '').trim() || jobShortLabel(job)
 
@@ -335,17 +348,22 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
       // The pictures are read into files before the tiles are let go, since clearing them ends their object URLs and
       // the Share press must hand over files already in hand (#501).
       const tileOf = new Map(sent.map((t) => [t.id, t]))
+      // A photo and its marked copy are one photo (punch list #497): counted once, and shared as the marked copy,
+      // which is the picture that shows where.
+      const landedPhotos = landed.filter((w) => !w.markedOf)
+      const landedCopyOf = new Map(landed.filter((w) => w.markedOf).map((w) => [w.markedOf, tileOf.get(w.id)]))
       const shots: AddedShotFile[] = await Promise.all(
-        landed.map(async (w, i) => {
-          const t = tileOf.get(w.id)
-          return { id: w.id, description: w.description, shrunk: t?.shrunk ?? false, file: t ? await shareIo.fileOf(t.previewUrl, shareFileName(shareLabel, i, landed.length)) : null }
+        landedPhotos.map(async (w, i) => {
+          const t = landedCopyOf.get(w.id) ?? tileOf.get(w.id)
+          return { id: t?.id ?? w.id, description: w.description, shrunk: t?.shrunk ?? false, file: t ? await shareIo.fileOf(t.previewUrl, shareFileName(shareLabel, i, landedPhotos.length)) : null }
         }),
       )
       host.clear(landed.map((w) => w.id))
-      const words = addedWords(out)
+      const photosAdded = landedPhotos.length
+      const words = addedWords({ added: photosAdded, failed: out.failed })
       // The kept line says what was added, in the toast's own words; the toast is left for an add that missed some.
-      if (out.added === 0 || words.tone !== 'success') showToast(words.text, words.tone)
-      setJustAdded(out.added > 0 ? { added: out.added, shots } : null)
+      if (photosAdded === 0 || words.tone !== 'success') showToast(words.text, words.tone)
+      setJustAdded(photosAdded > 0 ? { added: photosAdded, shots } : null)
       if (out.added > 0) {
         setTick((t) => t + 1)
         onChanged?.()
@@ -466,11 +484,43 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
 
         {host.tiles.length ? (
           <section aria-label="New photos" style={{ display: 'grid', gap: '0.75rem' }}>
-            <p style={{ ...sub, fontSize: '0.8125rem' }}>{newPhotosLine({ count: host.tiles.length, longEdge: host.tiles[0]?.longEdge ?? 1600, jobHasFolder: host.jobHasFolder })}</p>
-            {host.tiles.map((t) => (
-              <div key={t.id} style={phone ? shotCardPhone : shotCard} data-shot-tile={t.status}>
+            <p style={{ ...sub, fontSize: '0.8125rem' }}>{newPhotosLine({ count: tilesAsTaken(host.tiles).length, longEdge: host.tiles[0]?.longEdge ?? 1600, jobHasFolder: host.jobHasFolder })}</p>
+            {tilesAsTaken(host.tiles).map((t) => {
+              // A photo's marked copy rides in its tile: the tile shows the copy, and the photo as taken is one press away.
+              const copy = markedCopyOf(host.tiles, t.id)
+              const asTaken = shownAsTaken.has(t.id)
+              const canMark = t.status === 'sent' || t.status === 'kept'
+              return (
+              <div key={t.id} style={phone ? shotCardPhone : shotCard} data-shot-tile={t.status} data-shot-marked={copy ? copy.status : undefined}>
                 <div>
-                  <img src={t.previewUrl} alt="" style={phone ? shotImgPhone : shotImg} />
+                  <img src={copy && !asTaken ? copy.previewUrl : t.previewUrl} alt="" style={phone ? shotImgPhone : shotImg} />
+                  {copy ? (
+                    <div style={meta}>
+                      <span style={markedChip}>{MARK_WORDS.marked}</span>{' '}
+                      <button
+                        type="button"
+                        style={quiet}
+                        onClick={() =>
+                          setShownAsTaken((prev) => {
+                            const next = new Set(prev)
+                            if (!next.delete(t.id)) next.add(t.id)
+                            return next
+                          })
+                        }
+                      >
+                        {asTaken ? MARK_WORDS.asMarked : MARK_WORDS.asTaken}
+                      </button>
+                      {copy.status === 'failed' ? (
+                        <>
+                          {' '}
+                          <span style={{ color: 'var(--text-amber-800)', fontWeight: 600 }}>{copy.failWhy}</span>{' '}
+                          <button type="button" style={quiet} onClick={() => host.retry(copy.id)}>
+                            {JOB_PHOTO_WORDS.retry}
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div style={meta}>
                     {t.status === 'shrinking' ? (
                       <span>{JOB_PHOTO_WORDS.shrinking}</span>
@@ -501,8 +551,14 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                     <textarea value={t.description} maxLength={JOB_PHOTO_DESCRIPTION_MAX} onChange={(e) => host.setDescription(t.id, e.target.value)} style={box} rows={2} data-shot-words={t.id} />
                   </label>
                   {/* One press keeps this photo's spot on the job (punch list #413). A plain photo skips it. */}
-                  <KeepSpotPress job={{ jobId: job.id, label: jobShortLabel(job), address: job.job_address ?? null }} previewUrl={t.previewUrl} takenAt={t.takenAt} waiting={t.status === 'shrinking'} />
-                  {offersWordsForTheRest(host.tiles, t.id) ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '0.5rem', alignItems: 'start' }}>
+                    <KeepSpotPress job={{ jobId: job.id, label: jobShortLabel(job), address: job.job_address ?? null }} previewUrl={t.previewUrl} takenAt={t.takenAt} waiting={t.status === 'shrinking'} />
+                    {/* A finger draws on this photo (punch list #497). The photo as taken is kept beside the copy. */}
+                    <button type="button" style={canMark ? markPress : markPressDead} disabled={!canMark} onClick={() => setMarking(t.id)} data-mark-it={t.id}>
+                      {copy ? MARK_WORDS.markAgain : MARK_WORDS.markIt}
+                    </button>
+                  </div>
+                  {offersWordsForTheRest(tilesAsTaken(host.tiles), t.id) ? (
                     <button type="button" style={quiet} onClick={() => host.useWordsForTheRest(t.id)}>
                       {JOB_PHOTO_WORDS.useForRest}
                     </button>
@@ -521,7 +577,8 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                   ) : null}
                 </div>
               </div>
-            ))}
+              )
+            })}
           </section>
         ) : null}
 
@@ -704,6 +761,25 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                   setEditing({ row, words: row.caption === row.stage_name || row.caption === JOB_PHOTO_WORDS.plainCaption ? '' : row.caption, saving: false, why: null })
                 }
           }
+        />
+      ) : null}
+
+      {markingTile ? (
+        <PhotoMarkSheet
+          photoUrl={markingTile.previewUrl}
+          jobLabel={jobLabel}
+          onSkip={() => setMarking(null)}
+          onKeep={(copy) => {
+            if (!host.addMarkedCopy(markingTile.id, copy)) throw new Error('The photo is no longer on this window.')
+            // The tile shows the new copy, not the photo as taken.
+            setShownAsTaken((prev) => {
+              if (!prev.has(markingTile.id)) return prev
+              const next = new Set(prev)
+              next.delete(markingTile.id)
+              return next
+            })
+            setMarking(null)
+          }}
         />
       ) : null}
 
