@@ -163,6 +163,12 @@ On a ZZ Test job with two test people on its team:
 4. Sign one at 9 pm. Nothing arrives until the morning.
 5. As a test trade company, open its portal after a told change. It is under *Changed since you last opened*. Press **We saw it**, and the office's line counts it.
 
+## Run 35: finding 1087, the refusal is on the row
+
+Mended 2026-12-11 (v2.9717), client only. A refused **Add** or **Remove** superintendent drew its red line over the top of the Projects list, out of sight from a row further down. The line is now drawn on the pressed project's own row.
+
+Finding 1088, *It no days added.*, needed no build in run 35. It was mended on 2026-12-10 as finding 1094 (v2.9691): the words now read *It adds no days to the job.*
+
 ## What it rests on
 
 Nothing. #498, #502 and #507 lean on its kernel of the job's people and on its receipt.

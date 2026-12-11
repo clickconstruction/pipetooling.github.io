@@ -210,7 +210,9 @@ export default function Projects() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   // A refused press (finding 1084): its reason shows over the list. `error` is the load's, and takes the list's place.
-  const [pressError, setPressError] = useState<string | null>(null)
+  // A refused Add or Remove superintendent, on the project it was pressed on: the reason is drawn in that project's
+  // row, where the person is looking, not over the top of a list they may have scrolled past (finding 1087).
+  const [pressError, setPressError] = useState<{ projectId: string; message: string } | null>(null)
   const [customerName, setCustomerName] = useState<string | null>(null)
   const [superintendentsByProject, setSuperintendentsByProject] = useState<
     Record<string, Array<{ id: string; name: string | null; email: string | null }>>
@@ -565,7 +567,7 @@ export default function Projects() {
         })
       }
     } catch (e) {
-      setPressError(`Failed to assign superintendent: ${formatErrorMessage(e)}`)
+      setPressError({ projectId, message: `Failed to assign superintendent: ${formatErrorMessage(e)}` })
     }
     setProjectSuperintendentSaving(false)
   }
@@ -588,7 +590,7 @@ export default function Projects() {
         return { ...prev, [projectId]: set }
       })
     } catch (e) {
-      setPressError(`Failed to remove superintendent: ${formatErrorMessage(e)}`)
+      setPressError({ projectId, message: `Failed to remove superintendent: ${formatErrorMessage(e)}` })
     }
     setProjectSuperintendentSaving(false)
   }
@@ -599,11 +601,6 @@ export default function Projects() {
     <p style={{ color: 'var(--text-red-700)' }}>{error}</p>
   ) : (
     <>
-      {pressError && (
-        <p role="alert" data-projects-press-error style={{ color: 'var(--text-red-700)', margin: '0 0 0.75rem' }}>
-          {pressError}
-        </p>
-      )}
       {(() => {
         const showStaffActions =
           myRole === 'dev' || myRole === 'master_technician' || isAssistantLike(myRole)
@@ -1141,6 +1138,15 @@ export default function Projects() {
                       ) : null
                     })()}
                   </div>
+                )}
+                {pressError?.projectId === p.id && (
+                  <p
+                    role="alert"
+                    data-projects-press-error
+                    style={{ color: 'var(--text-red-700)', margin: 0, fontSize: '0.8125rem', maxWidth: narrow ? undefined : 320, textAlign: narrow ? 'left' : 'right' }}
+                  >
+                    {pressError.message}
+                  </p>
                 )}
                 {!canAssignSuperintendents && (superintendentsByProject[p.id]?.length ?? 0) > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', justifyContent: narrow ? 'flex-start' : 'flex-end' }}>
