@@ -86,7 +86,7 @@ describe('too early is a state', () => {
     expect(l?.kind).toBe('early')
     if (l?.kind !== 'early') return
     expect({ weeks: l.weeks, needs: l.needs, drawn: l.drawn }).toEqual({ weeks: 3, needs: LIKELY_FINISH_WEEKS, drawn: '2026-12-11' })
-    expect(plainSentence(l.words.drawn)).toBe('As drawn it finishes Dec 11.')
+    expect(plainSentence(l.words.drawn)).toBe('As drawn, the plan finishes Dec 11.')
     expect(plainSentence(l.words.likely)).toBe('Too early for a likely finish. It needs 4 verified weeks, and this job has 3.')
   })
 
@@ -121,7 +121,7 @@ describe("a trade's weeks done as planned", () => {
     expect(plainSentence(factOf(l, 'trade').words)).toBe("Cool Breeze Mechanical's weeks done as planned: 3 of 5.")
     expect(factOf(l, 'trade').adds).toBe('adds no days')
     expect(l.lead).toBeNull()
-    expect(plain(l)).toEqual({ drawn: 'As drawn it finishes Dec 8.', likely: "Its record adds no days, inside the contract's Dec 11.", read: 'It read 5 verified weeks of this job.' })
+    expect(plain(l)).toEqual({ drawn: 'As drawn, the plan finishes Dec 8.', likely: "Its record adds no days, inside the contract's Dec 11.", read: 'It read 5 verified weeks of this job.' })
     expect(l.read).toEqual({ weeks: 5, jobs: 0 })
   })
 

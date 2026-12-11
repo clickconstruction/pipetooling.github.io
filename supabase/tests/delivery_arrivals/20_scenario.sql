@@ -5,7 +5,7 @@
 -- leaves alone, and the same press sent twice; the ticket's photo; who reads the table and that nobody but a dev
 -- writes it directly; the table's own checks; a closed project and an archived person.
 -- Made-up names only. Fixtures are written as postgres, each question is asked as its person under the row policies,
--- everything rolls back. It raises on its first failed assertion and ends with "delivery_arrivals PASSED". See
+-- everything rolls back. Section 5b is the landing in Unsorted (migration *_delivery_land_order). It raises on its first failed assertion and ends with "delivery_arrivals PASSED". See
 -- scripts/pgtest-delivery-arrivals.sh. Never against prod.
 \set ON_ERROR_STOP 1
 BEGIN;
@@ -210,16 +210,16 @@ SELECT da.same('a twin writes no row of it, whatever the row',
   '((NOT is_digital_twin()) OR false) | ((NOT is_digital_twin()) OR false) | ((NOT is_digital_twin()) OR false)');
 SELECT da.same('and the statement block of training mode',
   (SELECT count(*)::text FROM pg_trigger WHERE tgrelid = 'public.delivery_arrivals'::regclass AND tgname = 'read_only_block_stmt'), '1');
-SELECT da.same('a deleted wait, project or job takes its arrivals with it, and a deleted ticket or account leaves them',
+SELECT da.same('a deleted wait, project or job takes its arrivals with it, and a deleted ticket, account or landed purchase order leaves them',
   (SELECT string_agg(confrelid::regclass::text || ' ' || confdeltype::text, ', ' ORDER BY confrelid::regclass::text) FROM pg_constraint WHERE conrelid = 'public.delivery_arrivals'::regclass AND contype = 'f'),
-  'counter_tickets n, gc_schedule_waits c, jobs_ledger c, projects c, users n');
+  'counter_tickets n, gc_schedule_waits c, jobs_ledger c, projects c, purchase_orders n, users n');
 SELECT da.same('the functions run as their owner, and the gate with row security off',
   (SELECT string_agg(p.proname || ' ' || p.prosecdef::text, ', ' ORDER BY p.proname) FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'delivery\_%'),
-  'delivery_arrival_set_ticket true, delivery_arrive true, delivery_can_touch_job true, delivery_loads_for_job true, delivery_order_bid_of_job true');
-SELECT da.same('a signed-in caller runs four of them and not the internal one, and nobody signed out runs any',
+  'delivery_arrival_set_ticket true, delivery_arrive true, delivery_can_touch_job true, delivery_land_order true, delivery_loads_for_job true, delivery_order_bid_of_job true');
+SELECT da.same('a signed-in caller runs five of them and not the internal one, and nobody signed out runs any',
   (SELECT string_agg(p.proname || ' ' || has_function_privilege('authenticated', p.oid, 'EXECUTE')::text || ' ' || has_function_privilege('anon', p.oid, 'EXECUTE')::text, ', ' ORDER BY p.proname)
    FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname LIKE 'delivery\_%'),
-  'delivery_arrival_set_ticket true false, delivery_arrive true false, delivery_can_touch_job true false, delivery_loads_for_job true false, delivery_order_bid_of_job false false');
+  'delivery_arrival_set_ticket true false, delivery_arrive true false, delivery_can_touch_job true false, delivery_land_order true false, delivery_loads_for_job true false, delivery_order_bid_of_job false false');
 
 -- 1 · Who may take a delivery on a job. The same people the site ledger lets touch the job, person by person.
 SELECT da.same('on Cedar Bluff: the office, its team, its schedule, its clock, its sub and its account manager',
@@ -331,6 +331,61 @@ SELECT da.same('Otis''s press sent again answers the same row',
 SELECT da.refused('Hector''s press on it now is told it is in', da.press(da.id('04'), da.id('41'), 'order', NULL, ARRAY[da.id('81'), da.id('82')], 'all'), 'A line of that order is already in.');
 SELECT da.refused('and Some is missing on it too', da.press(da.id('05'), da.id('41'), 'order', NULL, ARRAY[da.id('81')], 'short', 'a box'), 'A line of that order is already in.');
 SELECT da.same('six rows so far', (SELECT count(*)::text FROM public.delivery_arrivals), '6');
+
+-- 5b · The landing (migration *_delivery_land_order, the owner's call 502-U1). Otis's All of it is here on PO-7 lands
+-- the parts of the one Materials purchase order named PO-7 in the job's Unsorted place, once. Under a savepoint, so
+-- the sections after it read the bed as section 5 left it.
+SAVEPOINT landing;
+CREATE FUNCTION da.land(p_user uuid, p_arrival text) RETURNS text LANGUAGE sql AS $$
+  SELECT da.ask(p_user, format('SELECT (r->>''landed'') || '' '' || COALESCE(r->>''order'', ''-'') || '' '' || COALESCE(r->>''why'', ''-'') FROM public.delivery_land_order(%L) AS r', p_arrival))
+$$;
+CREATE FUNCTION da.landed_rows() RETURNS text LANGUAGE sql AS $$
+  SELECT string_agg(m.part_name || ' x' || m.quantity || ' ' || COALESCE(m.manufacturer, '-') || ' ' || m.reason || ' ' || m.source || ' by ' || m.by_name || ' in ' || c.kind || ' ' || c.label, '; ' ORDER BY m.part_name)
+  FROM public.job_material_movements m JOIN public.job_containers c ON c.id = m.to_container_id
+  WHERE m.job_id = da.id('41')
+$$;
+SELECT da.same('the grant: signed-in people call the landing, and nobody else',
+  (SELECT has_function_privilege('authenticated', 'public.delivery_land_order(uuid)', 'EXECUTE')::text || ' ' || has_function_privilege('anon', 'public.delivery_land_order(uuid)', 'EXECUTE')::text), 'true false');
+SELECT da.refused('Hector did not press, so the landing is not his', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'all')), 'The person who took the delivery in lands it.');
+SELECT da.refused('Nell is on no job', da.land(da.id('07'), (SELECT id FROM da.got WHERE label = 'all')), 'That delivery is not on a job of yours.');
+SELECT da.refused('Tia in training', da.land(da.id('06'), (SELECT id FROM da.got WHERE label = 'all')), 'A training account cannot land a delivery.');
+SELECT da.refused('nobody signed in', da.land(NULL, (SELECT id FROM da.got WHERE label = 'all')), 'Sign in to land a delivery.');
+SELECT da.same('no Materials order is named PO-7 yet: nothing lands', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '0 - no_match');
+
+INSERT INTO public.material_parts (id, name, manufacturer, service_type_id) VALUES
+  (da.id('aa'), 'Water heater, 50 gal', 'Bradford Da', da.id('f9')), (da.id('ab'), 'Expansion tank', NULL, da.id('f9'));
+INSERT INTO public.purchase_orders (id, name, created_by, service_type_id) VALUES (da.id('ac'), 'PO-7', da.id('01'), da.id('f9'));
+SELECT da.same('the order has no parts: nothing lands, and it is named', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '0 PO-7 empty');
+INSERT INTO public.purchase_order_items (purchase_order_id, part_id, quantity, price_at_time, sequence_order) VALUES
+  (da.id('ac'), da.id('aa'), 6, 0, 1), (da.id('ac'), da.id('ab'), 2.4, 0, 2);
+INSERT INTO public.purchase_orders (id, name, created_by, service_type_id) VALUES (da.id('ad'), ' po-7', da.id('01'), da.id('f9'));
+SELECT da.same('two orders carry the number: nothing lands', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '0 - many');
+DELETE FROM public.purchase_orders WHERE id = da.id('ad');
+SELECT da.same('nothing is on the job''s ledger yet', COALESCE(da.landed_rows(), '-'), '-');
+
+SELECT da.same('Otis lands it: two lines from PO-7', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '2 PO-7 -');
+SELECT da.same('the rows: Delivered, in Unsorted, from the order, by Otis, the quantity a whole number',
+  da.landed_rows(),
+  'Expansion tank x2 - delivered PO-7 by Otis Helper Da in unsorted Unsorted; Water heater, 50 gal x6 Bradford Da delivered PO-7 by Otis Helper Da in unsorted Unsorted');
+SELECT da.same('the rows carry Otis and their parts',
+  (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41') AND by_user_id = da.id('05') AND part_id IN (da.id('aa'), da.id('ab'))), '2');
+SELECT da.same('the arrival keeps what landed',
+  (SELECT a.landed_lines::text || ' ' || a.landed_order || ' ' || (a.landed_order_id = da.id('ac'))::text || ' ' || (a.landed_at IS NOT NULL)::text FROM public.delivery_arrivals a WHERE a.id::text = (SELECT id FROM da.got WHERE label = 'all')),
+  '2 PO-7 true true');
+SELECT da.same('the same landing sent again answers the same and writes nothing', da.land(da.id('05'), (SELECT id FROM da.got WHERE label = 'all')), '2 PO-7 -');
+SELECT da.same('still two rows, and one Unsorted',
+  (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')) || ' ' || (SELECT count(*)::text FROM public.job_containers WHERE job_id = da.id('41') AND kind = 'unsorted'), '2 1');
+
+-- Another load under the same number, and a load with no number.
+INSERT INTO public.delivery_arrivals (id, source, line_ids, job_id, answer, by_user, by_name) VALUES
+  (da.id('ae'), 'order', ARRAY[da.id('88')], da.id('41'), 'all', da.id('04'), 'Hector Helper Da'),
+  (da.id('af'), 'order', ARRAY[da.id('83')], da.id('41'), 'all', da.id('04'), 'Hector Helper Da');
+SELECT da.same('PO-7 landed on this job already: its other load lands nothing', da.land(da.id('04'), da.id('ae')::text), '0 PO-7 already');
+SELECT da.same('a load with no typed number lands nothing', da.land(da.id('04'), da.id('af')::text), '0 - no_number');
+SELECT da.same('Some is missing lands nothing', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'short')), '0 - no_number');
+SELECT da.same('still two rows on the ledger', (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')), '2');
+ROLLBACK TO SAVEPOINT landing;
+RELEASE SAVEPOINT landing;
 
 -- 6 · A wait on the clinic's schedule. Some is missing leaves it held. All of it is here marks it in.
 INSERT INTO da.got VALUES ('wshort', da.press(da.id('01'), da.id('43'), 'wait', da.id('71'), ARRAY[da.id('81')], 'short', 'the no-hub couplings'));

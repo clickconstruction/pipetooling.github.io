@@ -55,6 +55,11 @@ export interface JobLoad {
   from: string
   expectedOn: string | null
   short: JobLoadShort | null
+  /**
+   * Whether work waits on it (finding 1096). The Deliveries tab knows; the job's own read does not say, and leaves
+   * this out. The kept note names freed work only where the load held some.
+   */
+  holdsWork?: boolean
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
@@ -88,7 +93,7 @@ export function jobLoadsFromRows(rows: unknown): JobLoad[] {
 export function jobLoadOfDelivery(load: DeliveryLoad): JobLoad | null {
   if (load.arrival || !load.jobId) return null
   const short = load.short ? { missing: load.short.missing, at: load.short.at, by: load.short.by ?? null } : null
-  const base = { title: load.title, from: load.from, expectedOn: load.expectedOn, short }
+  const base = { title: load.title, from: load.from, expectedOn: load.expectedOn, short, holdsWork: load.holds.length > 0 }
   if (load.source === 'wait') {
     const waitId = load.id.startsWith('wait:') ? load.id.slice('wait:'.length) : ''
     return waitId ? { ...base, key: load.id, source: 'wait', waitId, lineIds: [] } : null
@@ -159,9 +164,16 @@ export function arrivalKeptWords(answer: ArrivalAnswer, hour: string, missing: s
   return missing ? `Kept${at} · short ${val('missing', missing)}` : `Kept${at} · some is missing`
 }
 
-/** Under a kept press: what it did. A short load stays on the list and its work stays held. */
-export function arrivalKeptNote(answer: ArrivalAnswer): string {
-  return answer === 'all' ? 'The work it held is free to start.' : 'The load stays on the list until all of it is here. The office reads what is missing on Deliveries.'
+/**
+ * Under a kept press: what it did. A short load stays on the list and its work stays held. A load that is all here
+ * frees the work it held, and the note says so only where it held some (finding 1096: an ordered line on no
+ * schedule read *The work it held is free to start.*). Where the read does not say, the note does not claim it.
+ */
+export function arrivalKeptNote(answer: ArrivalAnswer, holdsWork?: boolean): string {
+  if (answer === 'short') return 'The load stays on the list until all of it is here. The office reads what is missing on Deliveries.'
+  if (holdsWork === true) return 'The work it held is free to start.'
+  if (holdsWork === false) return 'It is marked in. No work was waiting on it.'
+  return 'It is marked in. Any work it held is free to start.'
 }
 
 /** The card's line is read again when the page comes back to the front with a read this old. */
