@@ -1,7 +1,7 @@
 /**
  * The viewer on Documents → Photos (punch list #232): one picture at full size, streamed while it is on screen and
- * never kept, with its facts beside it (the photo, the job, who took it and when, where it is) and the presses under
- * it: Open in Drive, the source's own door (the report, the box, the thread), the job, and only this person's photos.
+ * never kept, with its facts beside it (the photo, the job, who took it and when, where it is, and for a job photo
+ * or a report photo its proof line, punch list #496) and the presses under it: Open in Drive, the source's own door (the report, the box, the thread), the job, and only this person's photos.
  * Previous and Next move through the list in the order shown.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
@@ -13,6 +13,7 @@ import { aboutWords, captionWords, sizeWords, sourceDoorOpensJob, sourceDoorWord
 import type { UploadedPhotosIo } from '../../lib/photos/uploadedPhotosIo'
 import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { PhotoTakenHere } from '../photos/PhotoTakenHere'
+import { PhotoProofLine } from '../photos/PhotoProofLine'
 import { JOB_PHOTO_PICK_WORDS } from '../../lib/photos/jobPhotoPick'
 
 const facts: CSSProperties = { display: 'grid', gap: '0.5rem', fontSize: '0.875rem', color: 'var(--text-700)', margin: 0, padding: 0, listStyle: 'none' }
@@ -160,6 +161,8 @@ export function UploadedPhotoViewer({
             <span style={{ color: tone, fontWeight: 600 }}>{where.text}</span>
             {where.sub ? <span style={{ display: 'block', color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{where.sub}</span> : null}
           </li>
+          {/* One sentence of when and where, and where those facts came from (punch list #496): only a job photo and a report photo keep them. */}
+          <PhotoProofLine source={row.source} id={row.id} jobId={row.job_id} takenAt={row.taken_at} byName={row.by_name} labelStyle={k} />
         </ul>
       </div>
     </ResponsiveModalShell>

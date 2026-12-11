@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exifBlock, exifDateTimeOriginal, readTakenAt, takenAtFromBytes, takenAtFromExif } from './photoTakenAt'
+import { exifBlock, exifDateTimeOriginal, readTakenAt, readTakenAtFacts, takenAtFromBytes, takenAtFromExif } from './photoTakenAt'
 
 /**
  * A JPEG head with an Exif block as a camera writes it: SOI, an optional JFIF APP0 first, APP1 `Exif\0\0`, a TIFF
@@ -103,5 +103,14 @@ describe('takenAtFromBytes and readTakenAt — the file’s own time, else the u
     expect(await readTakenAt(good, UPLOAD)).toBe('2026-11-01T21:42:10.000Z')
     const broken = { slice: () => ({ arrayBuffer: () => Promise.reject(new Error('gone')) }) } as unknown as Blob
     expect(await readTakenAt(broken, UPLOAD)).toBe('2026-11-02T15:00:00.000Z')
+  })
+  it('says with the time whether it is the file’s own (punch list #496)', async () => {
+    const good = new Blob([jpeg({ original: '2026:11:01 16:42:10', offset: '-05:00' })], { type: 'image/jpeg' })
+    expect(await readTakenAtFacts(good, UPLOAD)).toEqual({ iso: '2026-11-01T21:42:10.000Z', fromFile: true })
+    // A screenshot carries no time of its own: the time is when it reached the app.
+    const bare = new Blob([jpeg({})], { type: 'image/jpeg' })
+    expect(await readTakenAtFacts(bare, UPLOAD)).toEqual({ iso: '2026-11-02T15:00:00.000Z', fromFile: false })
+    const broken = { slice: () => ({ arrayBuffer: () => Promise.reject(new Error('gone')) }) } as unknown as Blob
+    expect(await readTakenAtFacts(broken, UPLOAD)).toEqual({ iso: '2026-11-02T15:00:00.000Z', fromFile: false })
   })
 })

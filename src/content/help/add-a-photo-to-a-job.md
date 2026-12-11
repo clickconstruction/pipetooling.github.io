@@ -2,7 +2,7 @@
 title: add a photo to a job and find it later
 category: Jobs & Scheduling
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent, helpers, subcontractor
-keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, send to a contact, send to the customer, email photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread, mark it, mark up, markup, draw on a photo, circle, show where, marked, see it as taken
+keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, send to a contact, send to the customer, email photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread, mark it, mark up, markup, draw on a photo, circle, show where, marked, see it as taken, proof, timestamp, verification, when was it taken, received, screenshot, camera's own time, on the job's lot
 where: /jobs?tab=stages
 order: 31
 ---
@@ -195,6 +195,24 @@ A photo has no **Taken here** when the phone gave no good reading. A photo picke
 
 Whoever can open the job's photos can read where one was taken.
 
+## When a photo was taken, and how sure that is
+
+Open a photo on the job. The last of the photo's facts is a line named **Proof**.
+
+A photo taken with the camera reads *Taken Tue Dec 8 at 2:41 pm, on the job’s lot.* Under that sentence you read *The camera’s own time and place*. The camera wrote that time into the picture.
+
+A photo taken away from the job says how far, like *1.2 miles from the job*. The office's number **Miles from the job** says how far the lot reaches.
+
+A screenshot or a forwarded picture carries no time of its own. The line for such a picture reads *Received Wed Dec 9 at 8:02 am.* Under that sentence, in amber, you read *The photo carried no time of its own. This is when it reached us.*
+
+Take the photo with the camera when it has to stand as proof.
+
+The line leaves the place out when the phone gave no good reading. The line also leaves the place out when the job's address has no pin on the map.
+
+A photo added before this line was built reads *This photo is from before the app kept where a time came from.*
+
+A report photo has the same line.
+
 ## With no signal
 
 A shot taken with no signal is kept on the phone. Its tile reads *Kept on the phone. It goes when the signal is back.* Type the words as usual and press the Add button. The photos wait in the queue together. The line at the top reads *Job photos from 7:58 AM*, then *waiting to send* and *1 photo with it*.
@@ -233,8 +251,9 @@ The Bid Board opens a job's photos too. A bid that has a job shows a camera with
 
 1. Press a tile. The photo opens at full size with its words as the title.
 2. Read who took it, when, the stage and where it is in Drive.
-3. Press {{button:outline|Open in Drive}}, **Open the job** or **Only Carla's photos**.
-4. Press **Next** to see the next photo.
+3. Read the **Proof** line. See [when a photo was taken](#when-a-photo-was-taken-and-how-sure-that-is).
+4. Press {{button:outline|Open in Drive}}, **Open the job** or **Only Carla's photos**.
+5. Press **Next** to see the next photo.
 
 ## Change the words later
 

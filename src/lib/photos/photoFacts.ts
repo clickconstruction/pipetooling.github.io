@@ -28,6 +28,7 @@
  */
 import { OFF_LOT_MILES_DEFAULT, pressAgainstJob, type PressPlace } from '../clock/pressPlace'
 import type { LatLng } from '../jobTravelEstimate'
+import { takenPointFromRow } from '../paintedMap/paintedSpot'
 import { plainSentence, val } from '../valuesInPlace'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
 
@@ -47,6 +48,16 @@ export function photoTimeFromOf(value: unknown): PhotoTimeFrom | null {
 /** What the send writes, from what `takenAtFromBytes` said of the file. */
 export function photoTimeFromOfFile(fromFile: boolean): PhotoTimeFrom {
   return fromFile ? 'file' : 'upload'
+}
+
+/**
+ * The column on the row the send writes (PR 2), beside `takenPointColumns`. A shot whose send never learned
+ * which it was (one an older copy of the app kept on the phone) names no column, so its row keeps none and a
+ * resend never wipes a word the first send wrote.
+ */
+export function photoTimeFromColumns(from: unknown): { taken_at_from?: PhotoTimeFrom } {
+  const word = photoTimeFromOf(from)
+  return word ? { [PHOTO_TIME_FROM_COLUMN]: word } : {}
 }
 
 // ---------- The facts ----------
@@ -190,6 +201,64 @@ export function photoFacts(input: PhotoFactsInput): PhotoFacts | null {
   const noPlace = place.kind === 'no_place'
   if (timeFrom === 'file') return { proof: 'strong', place, sentence, source: noPlace ? PHOTO_FACTS_WORDS.ownTimeNoPlace : PHOTO_FACTS_WORDS.ownTimeAndPlace, who }
   return { proof: 'unknown', place, sentence, source: noPlace ? PHOTO_FACTS_WORDS.beforeNoPlace : PHOTO_FACTS_WORDS.before, who }
+}
+
+// ---------- The line under an opened photo ----------
+
+/** The photo sources whose rows keep where the time came from, and the point: a job photo and a report photo. */
+export const PHOTO_PROOF_SOURCES = ['job', 'report'] as const
+export type PhotoProofSource = (typeof PHOTO_PROOF_SOURCES)[number]
+
+export function photoKeepsProof(source: string): source is PhotoProofSource {
+  return (PHOTO_PROOF_SOURCES as ReadonlyArray<string>).includes(source)
+}
+
+/** What an opened photo's own row says, as the read by id hands it over. */
+export type PhotoProofRow = { taken_at_from?: unknown; created_at?: string | null; taken_lat?: number | null; taken_lng?: number | null; taken_accuracy_m?: number | null }
+
+export type PhotoProofInput = {
+  /** The list's word for where the photo came from (`uploaded_photos.source`). */
+  source: string
+  takenAt: string | null | undefined
+  byName?: string | null
+  /** The photo's own row, or null while it is not read or when the read failed. */
+  row: PhotoProofRow | null | undefined
+  jobPoint?: LatLng | null
+  offLotMiles?: number
+  nowMs?: number
+}
+
+/**
+ * The facts an opened photo draws, or null when it draws no line: a photo of a kind whose row keeps none of
+ * this (a box's, a checklist's, a message's), a row that was not read, or a time that does not parse. A row
+ * that was not read is never called *from before*: nothing is said of a photo nothing was read of.
+ *
+ * *Received* reads the moment the row was made (`created_at`), where the read has it, and not `taken_at`.
+ */
+export function photoProofOfRow(input: PhotoProofInput): PhotoFacts | null {
+  if (!photoKeepsProof(input.source) || !input.row) return null
+  const timeFrom = photoTimeFromOf(input.row.taken_at_from)
+  // *This is when it reached us* has to be that moment: the row's own first one. A picture with no time of its
+  // own keeps its file's date as `taken_at` when it was picked at a desk, and that can be days before it was added.
+  const reached = timeFrom === 'upload' && Number.isFinite(Date.parse(input.row.created_at ?? '')) ? input.row.created_at : null
+  return photoFacts({
+    takenAt: reached ?? input.takenAt,
+    timeFrom,
+    point: takenPointFromRow(input.row),
+    jobPoint: input.jobPoint,
+    offLotMiles: input.offLotMiles,
+    byName: input.byName,
+    nowMs: input.nowMs,
+  })
+}
+
+/**
+ * The small lines under the sentence, in order. *The camera's own time and place · by Marco Ellison* is one
+ * line. A source that is a sentence of its own ends in a full stop, and who took it sits on the line under it.
+ */
+export function photoFactsSmallLines(facts: Pick<PhotoFacts, 'source' | 'who'>): string[] {
+  if (!facts.who) return [facts.source]
+  return facts.source.endsWith('.') ? [facts.source, facts.who] : [`${facts.source} · ${facts.who}`]
 }
 
 /** Whether a photo is one the *No time of its own* filter shows: its time is when it reached the app. */

@@ -169,3 +169,17 @@ Taunya took them all on 2026-12-11, in the words *Yes, all picks*.
 2. **The send and the line** (S, client, after the push). `takenAtFromBytes` already answers `fromFile`. `readTakenAt` drops it, so the send learns it there (`useShotTiles.ts`, `useReportPhotos.ts`, the kept photos of `offline/keptPhotos.ts`) and writes `photoTimeFromOfFile`. The line draws in `UploadedPhotoViewer.tsx` beside `PhotoTakenHere`, for a job photo and a report photo. `loadPhotoTakenPoint` reads the point by id and can read the column with it. The job's point is the saved point of its address (`address_geocodes`, as `clock/pressPlaceLineIo.ts` reads it), and the reach is `readOffLotMiles`.
 3. **At the shot, and the filter** (S). The tile's line and **Take it again** need no column, since the tile knows `fromFile` as it sends. The filter reads the column, and the photo lists read a view (`uploaded_photos`) that must carry it.
 4. **On paper and in the portal** (XS), with `photoFactsStamp`. Then the attorney's packet.
+
+## Run 35: the send and the line
+
+Built on 2026-12-11 (v2.9713): step 2 of the build order above. Client only.
+
+- The send writes `taken_at_from` on a job photo's row and a report photo's row. A shot kept on the phone carries it, and a marked copy takes its photo's word.
+- An opened job photo or report photo draws the line **Proof** under *Where*, in `UploadedPhotoViewer.tsx` through `PhotoProofLine.tsx`. Every door to that viewer has it.
+- One pick was made in the build. *Received* reads the moment the row was made (`created_at`), not `taken_at`. A picture with no time of its own, picked at a desk, keeps its file's date as `taken_at`, and that can be days before it was added. Undo: the two lines of `photoProofOfRow` that pick `created_at`.
+
+**Left, in order.** Step 3, at the shot and the filter. Then step 4, on paper and in the portal, then the attorney's packet.
+
+- Step 3's tile needs no read: a shot's tile now carries `takenAtFrom` from the moment its file is read.
+- Step 3's filter needs `taken_at_from` on the `uploaded_photos` view, which is a migration and owes a push.
+- Step 4's stamp should read *Received* at `created_at` too, through `photoProofOfRow`, so paper and the screen say the same moment.

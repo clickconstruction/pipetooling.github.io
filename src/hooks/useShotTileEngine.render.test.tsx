@@ -23,7 +23,7 @@ vi.mock('../lib/photos/shrink', async (importOriginal) => {
 })
 const camera = vi.hoisted(() => ({ time: null as string | null }))
 vi.mock('../lib/photos/photoTakenAt', () => ({
-  readTakenAt: (_file: Blob, uploadedMs: number) => Promise.resolve(camera.time ?? new Date(uploadedMs).toISOString()),
+  readTakenAtFacts: (_file: Blob, uploadedMs: number) => Promise.resolve(camera.time ? { iso: camera.time, fromFile: true } : { iso: new Date(uploadedMs).toISOString(), fromFile: false }),
 }))
 
 /** The phone, stood in for (punch list #413, step 3): each ask is counted, and a test sets what it answers. */
@@ -137,6 +137,8 @@ describe('useShotTileEngine', () => {
     pick('shot-input', [photo('IMG_4471.jpg', Date.parse('2026-11-02T09:00:00.000Z'))])
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]!.takenAt).toBe('2026-10-30T15:42:10.000Z')
+    // The row says the time is the camera's own (punch list #496).
+    expect(sent[0]!.takenAtFrom).toBe('file')
     expect((await screen.findByTestId('tile-sent')).textContent).toBe('2026-10-30T15:42:10.000Z')
   })
 
@@ -145,6 +147,16 @@ describe('useShotTileEngine', () => {
     pick('shot-input', [photo('IMG_4472.jpg', Date.parse('2026-11-02T09:00:00.000Z'))])
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]!.takenAt).toBe('2026-11-02T09:00:00.000Z')
+    // A picture with no time of its own says so on its row: it must not read as a camera's shot.
+    expect(sent[0]!.takenAtFrom).toBe('upload')
+  })
+
+  it('a report’s shot says where its time came from too', async () => {
+    camera.time = '2026-10-30T15:42:10.000Z'
+    render(<ReportModeHost />)
+    pick('report-camera-input', [photo('a.jpg', Date.now() - 1000)])
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]!.takenAtFrom).toBe('file')
   })
 
   it('a report form takes one shot a press under its own test id', async () => {

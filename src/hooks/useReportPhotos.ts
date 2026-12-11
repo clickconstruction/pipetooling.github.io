@@ -160,6 +160,7 @@ export function useReportPhotos(input: UseReportPhotosInput): ReportPhotosHost {
       questionId: t.questionId,
       questionWords: t.questionWords,
       takenAt: t.takenAt,
+      takenAtFrom: t.takenAtFrom ?? null,
       takenPoint: t.takenPoint ?? null,
       bytes: t.bytes,
       originalBytes: t.originalBytes,
