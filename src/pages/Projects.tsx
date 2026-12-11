@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Pencil, Plus } from 'lucide-react'
 import { jobsLedgerStatusDotColor, labelJobsLedgerStatusForDashboard } from '../lib/jobsLedgerStatusPipeline'
@@ -16,6 +16,7 @@ import { useEditProjectModal } from '../contexts/EditProjectModalContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { useBidPreview } from '../contexts/BidPreviewModalContext'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
+import { REFUSAL_SCROLL_MARGIN, bringRefusalIntoView } from '../lib/refusalInView'
 import { isRowBackgroundClick } from '../lib/rowBackgroundClick'
 import { formatProjectNumberLabel } from '../lib/projectNumberLabel'
 import { GC_PROJECT_WORDS, gcProjectHref } from '../lib/gc/links'
@@ -213,6 +214,13 @@ export default function Projects() {
   // A refused Add or Remove superintendent, on the project it was pressed on: the reason is drawn in that project's
   // row, where the person is looking, not over the top of a list they may have scrolled past (finding 1087).
   const [pressError, setPressError] = useState<{ projectId: string; message: string } | null>(null)
+  /** The refusal's line as drawn, on the pressed project's row. */
+  const pressErrorLineRef = useRef<HTMLParagraphElement | null>(null)
+  // The line draws under the row's press. On a row at the foot of the screen that is under the screen's edge, so
+  // the page moves by the least scroll that shows it, and not at all when it already shows (finding 1106).
+  useEffect(() => {
+    if (pressError) bringRefusalIntoView(pressErrorLineRef.current)
+  }, [pressError])
   const [customerName, setCustomerName] = useState<string | null>(null)
   const [superintendentsByProject, setSuperintendentsByProject] = useState<
     Record<string, Array<{ id: string; name: string | null; email: string | null }>>
@@ -1141,9 +1149,10 @@ export default function Projects() {
                 )}
                 {pressError?.projectId === p.id && (
                   <p
+                    ref={pressErrorLineRef}
                     role="alert"
                     data-projects-press-error
-                    style={{ color: 'var(--text-red-700)', margin: 0, fontSize: '0.8125rem', maxWidth: narrow ? undefined : 320, textAlign: narrow ? 'left' : 'right' }}
+                    style={{ color: 'var(--text-red-700)', margin: 0, fontSize: '0.8125rem', maxWidth: narrow ? undefined : 320, textAlign: narrow ? 'left' : 'right', scrollMargin: REFUSAL_SCROLL_MARGIN }}
                   >
                     {pressError.message}
                   </p>

@@ -3,9 +3,11 @@
  * Projects, a refused press (finding 1084, punch list #494): the database refuses **Add** on a project's
  * superintendent, and the page keeps its list with the reason over it. Before, the one `error` state the load uses
  * took the whole list off the page. Since finding 1087 the reason is drawn in the row that was pressed, not over the
- * top of the list, which a person on a row further down has scrolled past. Every name is made up.
+ * top of the list, which a person on a row further down has scrolled past. Since finding 1106 the line is brought
+ * into view when it draws, by the least scroll that shows it, since a row at the foot of the screen draws it under
+ * the screen's edge. Every name is made up.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import Projects from './Projects'
 import { renderWithProviders, settle } from '../test/renderSmokeMocks'
@@ -44,7 +46,16 @@ vi.mock('../lib/supabase', () => {
 })
 vi.mock('../hooks/useAuth', async () => (await import('../test/renderSmokeMocks')).useAuthModuleMock({ role: 'dev', profileName: 'Robert' }))
 
-afterEach(cleanup)
+// jsdom lays nothing out and has no `scrollIntoView`: the page's ask is caught here, with the element it was made on.
+const broughtIntoView = vi.fn<(this: Element, options?: boolean | ScrollIntoViewOptions) => void>()
+beforeEach(() => {
+  broughtIntoView.mockClear()
+  Element.prototype.scrollIntoView = broughtIntoView
+})
+afterEach(() => {
+  cleanup()
+  delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+})
 
 describe('Projects: a press the database refuses', () => {
   it('keeps the list on the page and says why in the row that was pressed', async () => {
@@ -52,6 +63,8 @@ describe('Projects: a press the database refuses', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add superintendent to ZZ Test Sample Tower' }))
     await settle()
     fireEvent.change(screen.getByLabelText('Choose superintendent'), { target: { value: 'u-sup' } })
+    // Nothing is refused yet, so the page has not been moved.
+    expect(broughtIntoView).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/^Failed to assign superintendent: /)
@@ -64,5 +77,21 @@ describe('Projects: a press the database refuses', () => {
     await waitFor(() => expect(screen.queryByLabelText('Choose superintendent')).toBeNull())
     expect(screen.getByRole('button', { name: 'Add superintendent to ZZ Test Sample Tower' })).toBeTruthy()
     expect(screen.getAllByText('ZZ Test Sample Tower').length).toBeGreaterThan(0)
+  })
+
+  it('brings the refusal’s line into view when it draws, by the nearest edge, once (finding 1106)', async () => {
+    renderWithProviders(<Projects />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add superintendent to ZZ Test Sample Tower' }))
+    await settle()
+    fireEvent.change(screen.getByLabelText('Choose superintendent'), { target: { value: 'u-sup' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const alert = await screen.findByRole('alert')
+    await waitFor(() => expect(screen.queryByLabelText('Choose superintendent')).toBeNull())
+    // The ask is made on the line itself, and for the least scroll: none when the line already shows.
+    expect(broughtIntoView).toHaveBeenCalledTimes(1)
+    expect(broughtIntoView.mock.instances[0]).toBe(alert)
+    expect(broughtIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
+    // The line keeps clear of the app's bars at either edge.
+    expect(alert.style.scrollMargin).toContain('--app-bottom-chrome')
   })
 })
