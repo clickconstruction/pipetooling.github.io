@@ -63,6 +63,8 @@ The tile now shows the marked picture with the word *marked*. Press **See it as 
 
 The photo as taken is never changed. The marked picture is a copy. The photo and the copy go to the job when you press Add. The two count as one photo. In Drive the copy has the photo's name with *marked* at the end.
 
+In the job's photos the copy is a tile of its own. The copy's tile has the photo's words and the word *marked* under them.
+
 The job is told when you press Add. The job's Activity gets a note with the marked picture and your words. The note says *marked*. Anyone reading it can press **See it as taken** to open the photo with no drawing.
 
 Press {{button:outline|Skip}} to close the screen and keep nothing.

@@ -67,6 +67,7 @@ import {
   gridItems,
   gridNarrowed,
   gridSearch,
+  gridTileName,
   gridTileWords,
   markedCopyOf,
   MARKED_TOLD_AT_ADD,
@@ -115,6 +116,8 @@ const grid: CSSProperties = { display: 'grid', gridTemplateColumns: `repeat(auto
 const tileBtn: CSSProperties = { display: 'grid', gap: 4, width: TILE, padding: 0, border: 'none', background: 'none', textAlign: 'left', cursor: 'pointer', font: 'inherit', color: 'var(--text-700)' }
 const tileWordsStyle: CSSProperties = { fontSize: '0.75rem', lineHeight: 1.3, color: 'var(--text-strong)', fontWeight: 600, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }
 const tileNone: CSSProperties = { ...tileWordsStyle, color: 'var(--text-muted)', fontWeight: 400, fontStyle: 'italic' }
+// On a marked copy's tile (punch list #497, finding 1104), on a line of its own so long words never clip it. The chip of a marked photo's note.
+const tileMarked: CSSProperties = { justifySelf: 'start', padding: '0.05rem 0.45rem', borderRadius: 999, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', fontWeight: 700, fontSize: '0.7rem' }
 const tileWho: CSSProperties = { fontSize: '0.7rem', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 const addTile: CSSProperties = { width: TILE, height: TILE, borderRadius: 8, border: '2px dashed var(--border-strong)', background: 'var(--bg-subtle)', color: 'var(--text-link)', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 4, fontSize: '0.8125rem', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', textAlign: 'center' }
 const foot: CSSProperties = { margin: 0, fontSize: '0.8125rem', color: 'var(--text-muted)' }
@@ -177,6 +180,8 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
   const host = useShotTiles({ open: true, jobId: job.id, authUserId, byName: profileName?.trim() || '', cameraFirst, io: io.shots, jobHasFolder: hasFolder })
 
   const [rows, setRows] = useState<UploadedPhotoRow[] | null>(null)
+  // The job photos that are marked copies (punch list #497, finding 1104), read beside the rows.
+  const [markedIds, setMarkedIds] = useState<ReadonlySet<string> | null>(null)
   const [drive, setDrive] = useState<JobPhotosRead | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [tick, setTick] = useState(0)
@@ -226,11 +231,15 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
     setRows(null)
     // The bid's photos are an extra: a read of them that fails leaves the job's own photos standing.
     const bidRows = io.bidRows ? io.bidRows(job.id).catch(() => []) : Promise.resolve([])
-    Promise.all([io.rows(job.id), hasFolder ? io.drive.list(job.id).catch(() => null) : Promise.resolve(null), bidRows]).then(
-      ([r, d, b]) => {
+    // Which tiles are marked copies is an extra too: a read of them that fails draws the grid without the word.
+    const noneMarked = new Set<string>()
+    const marked = io.markedIds ? io.markedIds(job.id).catch(() => noneMarked) : Promise.resolve(noneMarked)
+    Promise.all([io.rows(job.id), hasFolder ? io.drive.list(job.id).catch(() => null) : Promise.resolve(null), bidRows, marked]).then(
+      ([r, d, b, m]) => {
         if (!live) return
         setRows(withBidRows(r, b))
         setDrive(d)
+        setMarkedIds(m)
       },
       (e: unknown) => live && setFailure(recoveryFailureFromError(e, 'The photos did not read.')),
     )
@@ -239,7 +248,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
     }
   }, [io, job.id, hasFolder, linksSettled, tick])
 
-  const items = useMemo(() => gridItems({ rows: rows ?? [], drive: drive?.photos ?? null, job }), [rows, drive, job])
+  const items = useMemo(() => gridItems({ rows: rows ?? [], drive: drive?.photos ?? null, job, marked: markedIds }), [rows, drive, job, markedIds])
   const chips = useMemo(() => gridChips(items, role), [items, role])
   const shown = useMemo(() => gridSearch(gridBySource(items, source), typed), [items, source, typed])
   const groups = useMemo(() => dayGroups(shown.map((it) => it.row), todayYmdInAppTz()), [shown])
@@ -687,7 +696,7 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                           style={hold ? tileHeld : tileBtn}
                           disabled={hold != null}
                           onClick={() => (selecting ? togglePick(row.id) : setOpen(index))}
-                          aria-label={selecting ? pickTileLabel({ words: words.text, who: words.who, picked: isPicked, hold }) : `${words.text} · ${words.who}: open the photo`}
+                          aria-label={selecting ? pickTileLabel({ words: gridTileName(words), who: words.who, picked: isPicked, hold }) : `${gridTileName(words)} · ${words.who}: open the photo`}
                           aria-pressed={selecting && !hold ? isPicked : undefined}
                           data-job-photo-tile={row.id}
                         >
@@ -700,6 +709,11 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                             ) : null}
                           </span>
                           <span style={words.none ? tileNone : tileWordsStyle}>{words.text}</span>
+                          {words.marked ? (
+                            <span style={tileMarked} data-job-photo-marked="">
+                              {JOB_PHOTO_WORDS.marked}
+                            </span>
+                          ) : null}
                           <span style={tileWho}>{[words.who, timeWords(row.taken_at)].filter(Boolean).join(' · ')}</span>
                         </button>
                       )
