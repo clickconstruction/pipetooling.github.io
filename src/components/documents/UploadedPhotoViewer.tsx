@@ -3,6 +3,9 @@
  * never kept, with its facts beside it (the photo, the job, who took it and when, where it is, and for a job photo
  * or a report photo its proof line, punch list #496) and the presses under it: Open in Drive, the source's own door (the report, the box, the thread), the job, and only this person's photos.
  * Previous and Next move through the list in the order shown.
+ *
+ * A marked copy of a job photo (punch list #497, PR 3) says *marked* beside its words, and **See it as taken** opens
+ * the photo it was drawn on when the caller has it to open.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import ResponsiveModalShell from '../ResponsiveModalShell'
@@ -15,10 +18,13 @@ import { openInExternalBrowser } from '../../lib/openInExternalBrowser'
 import { PhotoTakenHere } from '../photos/PhotoTakenHere'
 import { PhotoProofLine } from '../photos/PhotoProofLine'
 import { JOB_PHOTO_PICK_WORDS } from '../../lib/photos/jobPhotoPick'
+import { MARK_WORDS } from '../../lib/photos/photoMarks'
 
 const facts: CSSProperties = { display: 'grid', gap: '0.5rem', fontSize: '0.875rem', color: 'var(--text-700)', margin: 0, padding: 0, listStyle: 'none' }
 const k: CSSProperties = { display: 'block', fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 const v: CSSProperties = { color: 'var(--text-strong)' }
+// The chip of a marked copy, as its tile in the job's photos and its note on the job's Activity draw it.
+const markedChip: CSSProperties = { display: 'inline-block', marginLeft: '0.4rem', padding: '0.05rem 0.45rem', borderRadius: 999, background: 'var(--bg-blue-tint)', color: 'var(--text-blue-700)', fontWeight: 700, fontSize: '0.75rem' }
 
 export function UploadedPhotoViewer({
   rows,
@@ -32,6 +38,8 @@ export function UploadedPhotoViewer({
   titleOf,
   onEditWords,
   onShare,
+  marked,
+  onAsTaken,
 }: {
   rows: ReadonlyArray<UploadedPhotoRow>
   index: number
@@ -50,6 +58,10 @@ export function UploadedPhotoViewer({
   onEditWords?: ((row: UploadedPhotoRow) => void) | null
   /** Share this photo (punch list #501, step 4): offered when the caller can hand this photo on, null when it cannot. */
   onShare?: ((row: UploadedPhotoRow) => void) | null
+  /** The opened photo is a marked copy (punch list #497, PR 3): it says *marked* beside its words. */
+  marked?: boolean
+  /** See it as taken: opens the photo the copy was drawn on. Null when the caller cannot open that photo, and the chip stands alone. */
+  onAsTaken?: (() => void) | null
 }) {
   const row = rows[index]
   const [full, setFull] = useState<string | null>(null)
@@ -101,6 +113,11 @@ export function UploadedPhotoViewer({
           Open the job
         </button>
       ) : null}
+      {marked && onAsTaken ? (
+        <button type="button" style={S.secondaryBtn} onClick={onAsTaken} data-uploaded-photo-as-taken="">
+          {MARK_WORDS.asTaken}
+        </button>
+      ) : null}
       {onShare ? (
         <button type="button" style={S.secondaryBtn} onClick={() => onShare(row)}>
           {JOB_PHOTO_PICK_WORDS.shareOne}
@@ -147,6 +164,11 @@ export function UploadedPhotoViewer({
           <li>
             <span style={k}>Photo</span>
             <span style={v}>{[captionWords(row), sizeWords(row)].filter(Boolean).join(' · ')}</span>
+            {marked ? (
+              <span style={markedChip} data-uploaded-photo-marked="">
+                {MARK_WORDS.marked}
+              </span>
+            ) : null}
           </li>
           <li>
             <span style={k}>{row.source === 'task' ? 'Card' : row.source === 'bid' ? 'Bid' : 'Job'}</span>

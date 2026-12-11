@@ -59,6 +59,7 @@ import {
   addPress,
   addWrites,
   addedWords,
+  asTakenDoor,
   canEditJobPhotoWords,
   descriptionTrimmed,
   gridBySource,
@@ -180,8 +181,8 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
   const host = useShotTiles({ open: true, jobId: job.id, authUserId, byName: profileName?.trim() || '', cameraFirst, io: io.shots, jobHasFolder: hasFolder })
 
   const [rows, setRows] = useState<UploadedPhotoRow[] | null>(null)
-  // The job photos that are marked copies (punch list #497, finding 1104), read beside the rows.
-  const [markedIds, setMarkedIds] = useState<ReadonlySet<string> | null>(null)
+  // The job photos that are marked copies, each with the photo it was drawn on (punch list #497, finding 1104 and PR 3), read beside the rows.
+  const [markedOf, setMarkedOf] = useState<ReadonlyMap<string, string> | null>(null)
   const [drive, setDrive] = useState<JobPhotosRead | null>(null)
   const [failure, setFailure] = useState<OfflineRecoveryLastError | null>(null)
   const [tick, setTick] = useState(0)
@@ -232,14 +233,14 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
     // The bid's photos are an extra: a read of them that fails leaves the job's own photos standing.
     const bidRows = io.bidRows ? io.bidRows(job.id).catch(() => []) : Promise.resolve([])
     // Which tiles are marked copies is an extra too: a read of them that fails draws the grid without the word.
-    const noneMarked = new Set<string>()
-    const marked = io.markedIds ? io.markedIds(job.id).catch(() => noneMarked) : Promise.resolve(noneMarked)
+    const noneMarked: ReadonlyMap<string, string> = new Map<string, string>()
+    const marked = io.markedCopies ? io.markedCopies(job.id).catch(() => noneMarked) : Promise.resolve(noneMarked)
     Promise.all([io.rows(job.id), hasFolder ? io.drive.list(job.id).catch(() => null) : Promise.resolve(null), bidRows, marked]).then(
       ([r, d, b, m]) => {
         if (!live) return
         setRows(withBidRows(r, b))
         setDrive(d)
-        setMarkedIds(m)
+        setMarkedOf(m)
       },
       (e: unknown) => live && setFailure(recoveryFailureFromError(e, 'The photos did not read.')),
     )
@@ -248,10 +249,13 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
     }
   }, [io, job.id, hasFolder, linksSettled, tick])
 
-  const items = useMemo(() => gridItems({ rows: rows ?? [], drive: drive?.photos ?? null, job, marked: markedIds }), [rows, drive, job, markedIds])
+  const items = useMemo(() => gridItems({ rows: rows ?? [], drive: drive?.photos ?? null, job, marked: markedOf }), [rows, drive, job, markedOf])
   const chips = useMemo(() => gridChips(items, role), [items, role])
-  const shown = useMemo(() => gridSearch(gridBySource(items, source), typed), [items, source, typed])
+  const bySource = useMemo(() => gridBySource(items, source), [items, source])
+  const shown = useMemo(() => gridSearch(bySource, typed), [bySource, typed])
   const groups = useMemo(() => dayGroups(shown.map((it) => it.row), todayYmdInAppTz()), [shown])
+  // From an opened marked copy, the photo it was drawn on (punch list #497, PR 3): where **See it as taken** goes.
+  const takenDoor = useMemo(() => (open == null ? null : asTakenDoor({ shown, all: bySource, open: shown[open], takenOf: markedOf })), [open, shown, bySource, markedOf])
   const byId = useMemo(() => new Map(shown.map((it) => [it.row.id, it])), [shown])
   const narrowed = gridNarrowed({ typed, source })
   const press = addPress({ tiles: host.tiles, adding })
@@ -755,6 +759,16 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
           io={io.photos}
           onIndex={setOpen}
           onClose={() => setOpen(null)}
+          marked={Boolean(shown[open]?.marked)}
+          onAsTaken={
+            takenDoor
+              ? () => {
+                  // A search for *marked* shows the copies alone: the photo as taken is then one list back.
+                  if (takenDoor.clearSearch) setTyped('')
+                  setOpen(takenDoor.index)
+                }
+              : null
+          }
           onJob={
             onOpenJob
               ? () => {

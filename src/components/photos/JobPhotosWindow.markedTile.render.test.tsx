@@ -4,8 +4,12 @@
  * words, so before this the two tiles read the same and only the red lines in the thumbnail told them apart. The
  * copy's tile now says *marked* under its words and in its press's name; a read of the ties that fails, or a window
  * handed no such read, draws the grid as before.
+ *
+ * Opened (punch list #497, PR 3), the copy says *marked* beside its words, and **See it as taken** opens the photo it
+ * was drawn on. The photo as taken says neither. A search for *marked* shows the copies alone, so the press clears
+ * the search to reach the photo.
  */
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders, useAuthModuleMock } from '../../test/renderSmokeMocks'
 import type { UploadedPhotoRow } from '../../lib/photos/uploadedPhotos'
@@ -13,6 +17,12 @@ import type { UploadedPhotoRow } from '../../lib/photos/uploadedPhotos'
 vi.mock('../../hooks/useAuth', () => useAuthModuleMock({ role: 'assistant', profileName: 'Carla Nguyen' }))
 vi.mock('../../hooks/useNarrowViewport640', () => ({ useNarrowViewport640: () => false }))
 vi.mock('../../hooks/useJobLineProgress', () => ({ useJobLineProgress: () => ({ lines: [] }) }))
+vi.mock('../../lib/supabase', async () => {
+  const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
+  return { supabase: makeSupabaseStub() }
+})
+// The viewer's own press reads the photo's point; these tests are about the marked copy.
+vi.mock('./PhotoTakenHere', () => ({ PhotoTakenHere: () => null }))
 vi.mock('../../lib/photos/reportPhotosIo', () => ({
   loadReportPhotoSize: () => Promise.resolve('medium'),
   jobHasDriveFolder: () => Promise.resolve(true),
@@ -34,7 +44,7 @@ const copy: UploadedPhotoRow = { ...photo, id: 'n2', storage_path: 'job-1/n2.jpg
 function makeIo(over: Partial<JobPhotosWindowIo> = {}): JobPhotosWindowIo {
   return {
     rows: () => Promise.resolve([photo, copy]),
-    markedIds: () => Promise.resolve(new Set(['n2'])),
+    markedCopies: () => Promise.resolve(new Map([['n2', 'n1']])),
     drive: { list: () => Promise.resolve(null), thumb: () => Promise.resolve(null), full: () => Promise.resolve(null) } as unknown as JobPhotosWindowIo['drive'],
     photos: { list: () => Promise.resolve({ rows: [], more: false }), waiting: () => Promise.resolve(0), thumb: () => Promise.resolve(null), full: () => Promise.resolve(null) },
     shots: { send: () => Promise.resolve({ storagePath: 'job-1/x.jpg' }), discard: () => Promise.resolve() },
@@ -66,13 +76,51 @@ describe('JobPhotosWindow, a marked copy in the grid', () => {
   })
 
   it('draws the grid without the word when the ties cannot be read', async () => {
-    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo({ markedIds: () => Promise.reject(new Error('no signal')) })} />)
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo({ markedCopies: () => Promise.reject(new Error('no signal')) })} />)
     expect(await screen.findAllByText('Leak at the tee behind the water heater')).toHaveLength(2)
     expect(chips()).toHaveLength(0)
   })
 
+  const opened = () => document.querySelector('[data-uploaded-photo-open]')?.getAttribute('data-uploaded-photo-open') ?? null
+  const openedChips = () => document.querySelectorAll('[data-uploaded-photo-marked]').length
+
+  it('an opened copy says marked, and See it as taken opens the photo it was drawn on', async () => {
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo()} />)
+    await screen.findAllByText('Leak at the tee behind the water heater')
+    fireEvent.click(tile('n2'))
+    await waitFor(() => expect(opened()).toBe('n2'))
+    expect(openedChips()).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'See it as taken' }))
+    await waitFor(() => expect(opened()).toBe('n1'))
+    // The photo as taken says neither.
+    expect(openedChips()).toBe(0)
+    expect(screen.queryByRole('button', { name: 'See it as taken' })).toBeNull()
+  })
+
+  it('See it as taken clears a search for marked to reach the photo', async () => {
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo()} />)
+    await screen.findAllByText('Leak at the tee behind the water heater')
+    const search = screen.getByLabelText('Find a photo on this job') as HTMLInputElement
+    fireEvent.change(search, { target: { value: 'marked' } })
+    await waitFor(() => expect(tile('n1')).toBeNull())
+    fireEvent.click(tile('n2'))
+    await waitFor(() => expect(opened()).toBe('n2'))
+    fireEvent.click(screen.getByRole('button', { name: 'See it as taken' }))
+    await waitFor(() => expect(opened()).toBe('n1'))
+    expect(search.value).toBe('')
+  })
+
+  it('an opened copy says marked with no press when the ties name a photo that is not on the job', async () => {
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo({ markedCopies: () => Promise.resolve(new Map([['n2', 'gone']])) })} />)
+    await screen.findAllByText('Leak at the tee behind the water heater')
+    fireEvent.click(tile('n2'))
+    await waitFor(() => expect(opened()).toBe('n2'))
+    expect(openedChips()).toBe(1)
+    expect(screen.queryByRole('button', { name: 'See it as taken' })).toBeNull()
+  })
+
   it('draws the grid as before for a window handed no such read', async () => {
-    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo({ markedIds: undefined })} />)
+    renderWithProviders(<JobPhotosWindow job={job} onClose={() => {}} io={makeIo({ markedCopies: undefined })} />)
     expect(await screen.findAllByText('Leak at the tee behind the water heater')).toHaveLength(2)
     expect(chips()).toHaveLength(0)
   })

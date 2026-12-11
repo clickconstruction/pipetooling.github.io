@@ -281,7 +281,7 @@ type GridJob = { id: string; hcp_number?: string | null; click_number?: string |
  * `marked` names the job photos that are marked copies (punch list #497), by id. The view's rows carry a copy's
  * words as its photo's and nothing of the tie, so the window reads the ids apart and hands them in here.
  */
-export function gridItems(input: { rows: ReadonlyArray<UploadedPhotoRow>; drive: ReadonlyArray<JobPhoto> | null | undefined; job: GridJob; marked?: ReadonlySet<string> | null }): JobPhotoGridItem[] {
+export function gridItems(input: { rows: ReadonlyArray<UploadedPhotoRow>; drive: ReadonlyArray<JobPhoto> | null | undefined; job: GridJob; marked?: Pick<ReadonlySet<string>, 'has'> | null }): JobPhotoGridItem[] {
   const known = new Set(input.rows.map((r) => r.drive_file_id).filter((id): id is string => Boolean(id)))
   const items: JobPhotoGridItem[] = input.rows.map((row) => {
     if (isFromBid(row, input.job.id)) return { row, hand: false, fromBid: true }
@@ -330,6 +330,32 @@ export function gridItems(input: { rows: ReadonlyArray<UploadedPhotoRow>; drive:
     return Number.isFinite(n) ? n : -1
   }
   return items.sort((a, b) => ms(b.row.taken_at) - ms(a.row.taken_at))
+}
+
+/**
+ * Where **See it as taken** goes from an opened marked copy (punch list #497, PR 3): the photo the copy was drawn on,
+ * as a place in the list the viewer walks. `shown` is that list, and `all` is the same list with nothing typed in the
+ * search box. The photo is looked for in `shown` first. A search for *marked* shows the copies alone, so the photo
+ * may be only in `all`: then the search is cleared and the place is the one in `all`.
+ *
+ * Null when the opened photo is not a marked copy, when the tie was not read, or when the photo it was drawn on is
+ * not on this list at all. The press is then not offered.
+ */
+export function asTakenDoor(input: {
+  shown: ReadonlyArray<JobPhotoGridItem>
+  all: ReadonlyArray<JobPhotoGridItem>
+  open: JobPhotoGridItem | null | undefined
+  takenOf: Pick<ReadonlyMap<string, string>, 'get'> | null | undefined
+}): { index: number; clearSearch: boolean } | null {
+  const { open } = input
+  if (!open?.marked || open.hand || open.row.source !== 'job') return null
+  const takenId = input.takenOf?.get(open.row.id)
+  if (!takenId) return null
+  const isTaken = (it: JobPhotoGridItem) => !it.hand && it.row.source === 'job' && it.row.id === takenId
+  const inShown = input.shown.findIndex(isTaken)
+  if (inShown >= 0) return { index: inShown, clearSearch: false }
+  const inAll = input.all.findIndex(isTaken)
+  return inAll >= 0 ? { index: inAll, clearSearch: true } : null
 }
 
 /** The search box: the words, the person, the stage, the source's word and *marked* on a marked copy, case blind; fewer than two characters narrows nothing. */
