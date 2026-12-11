@@ -2,16 +2,16 @@
 name: "A photo says when and where it was taken"
 number: 496
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703), nothing drawn yet · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703) and the column written the same day (v2.9707), nothing drawn yet · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises photo documentation with timestamp verification. The app already keeps the moment the camera
   fired and the place, and an opened photo says who took it, when, its stage and Taken here. It does not say
   whether that time is the camera's own, or how far the place is from the job, and none of it prints. This card
   draws one sentence under a photo, Taken Tue Dec 8 at 2:41 pm, on the job's lot, tells the taker at the shot
   when a picture has no time of its own, and prints the same sentence on a report.
-next: The column `taken_at_from` on both photo tables (a migration, owes a push), then the line under a job's photo.
+next: The push of the column `taken_at_from` (v2.9707) and the types, then the send and the line under a job's photo.
 size: S as a train of three (S · S · XS)
-blocker: Nothing. Checked 2026-12-11: a photo's row keeps no word on where its time came from, so the column is owed before the line can say *The camera's own time*.
+blocker: The push of the column `taken_at_from` (v2.9707). Until it is pushed, a photo's row keeps no word on where its time came from, and the line cannot say *The camera's own time*.
 ---
 
 # A photo says when and where it was taken
@@ -154,8 +154,9 @@ Built on 2026-12-11 (v2.9703): `src/lib/photos/photoFacts.ts` with its tests. It
 **Checked first, as the plan asked.** `job_photo_notes` and `report_photos` keep `taken_at` and the point. Neither keeps where the time came from. A camera shot sent at once and a screenshot read the same on the row. The app keeps a point only for a shot under five minutes old, so a screenshot added on the lot keeps the phone's place too.
 
 **Picks taken on the owner's behalf.** Sent to the managing session as calls 496-A to 496-G on 2026-12-11. No answer had come when the kernel merged. Each is words or one branch in the kernel.
+Taunya took them all on 2026-12-11, in the words *Yes, all picks*.
 
-- 496-A. One column, `taken_at_from` (`file` or `upload`, empty on rows before it), on both tables. The client writes it at the send. Not built.
+- 496-A. One column, `taken_at_from` (`file` or `upload`, empty on rows before it), on both tables. The client writes it at the send. Written 2026-12-11 (v2.9707), with a check on each table that takes no third word.
 - 496-B. A photo from before the column reads *Taken* with its place. Its small line reads *This photo is from before the app kept where a time came from.*
 - 496-C. The lot's reach is the clock's Settings number, **Miles from the job** (card #504).
 - 496-D. A picture with no time of its own keeps the place out of its sentence. The small line may add *The phone was on the job's lot then.*
