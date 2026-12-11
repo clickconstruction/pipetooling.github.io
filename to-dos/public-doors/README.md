@@ -2,14 +2,14 @@
 name: "Two public doors: a vendor applies, a visitor asks"
 number: 499
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698), the site's form not pointed at it yet
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered
 summary: >
   The site asks a visitor about their stalled job, and asks a vendor to apply. Neither answer reaches the app.
   One lands in an inbox, the other is an email address. This card gives each a door: a visitor's ask lands in
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: The site's form posts to the door (in the site's repository, the request is below), then PR 2, a vendor applies.
+next: The walker's look at one kept ask, and Taunya's answers to calls 499-L to 499-T. Then PR 2, a vendor applies. The site's form posts to the door from the site's own repository (the request is below).
 size: M as a train of four (S · M · S · S)
 blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---
@@ -132,7 +132,7 @@ The visitor's wait is #493's kernel.
 
 ## The plan
 
-1. **A visitor's ask** (S). The public function, its guard, the prospect's row and its mark. The site's form posts to it. One function deploy. **The door is built (v2.9698); the site's form is not pointed at it yet.**
+1. **A visitor's ask** (S). The public function, its guard, the prospect's row and its mark. The site's form posts to it. One function deploy. **The door is built (v2.9698) and on prod since 2026-12-11; the site's form is not pointed at it yet.**
 2. **A vendor applies** (M). The public function that makes a company not vetted yet and sends the portal link. *Your application* on the portal. One migration for what the application keeps.
 3. **Whole, then seen** (S). Trade partners shows it only when all three are in.
 4. **Told, and counted** (S). Needs you, the push, and the wait. A guide.
@@ -155,7 +155,9 @@ Five calls the plan left open went to the owner, who answered *Yes to all picks 
 
 ### PR 1's own picks
 
-Six more the build met. Each was sent to the managing session with this pick, and each is undone by a small PR.
+Six more the build met.
+Asked on 2026-12-11 whether she takes these picks, Taunya answered: *Yes, all picks*.
+Each is undone by a small PR.
 
 - **499-F.** The row's lane on Prospects is **Jobs to build** (`gc_lead`), since the form asks about a job, its type and its stage. To undo: one word in `site_ask_land`.
 - **499-G.** Two accounts hold the owner's role, and one of them is a sample account. The row's owner is the oldest active one that is not a sample account, a training account or a digital twin, which on prod is one account. To undo: the read in `site_ask_land`.
@@ -163,6 +165,15 @@ Six more the build met. Each was sent to the managing session with this pick, an
 - **499-I.** The limit counts the visitor's own address, so the site's page posts straight from the browser. A forwarded address is not trusted.
 - **499-J.** The whole door takes 60 asks a day, whatever the address. To undo: `SITE_ASK_DOOR_PER_DAY` in `_shared/siteAskGuard.ts`.
 - **499-K.** The mark is the prospect's source, *Asked on the site*, and the same words open the line on Messages. No screen changed.
+
+### PR 1 on prod (2026-12-11)
+
+PR #11297 merged at 06:46 UTC.
+The migration `20261210224500_site_asks` was pushed in the same minute, and the ledger read level.
+The function `site-ask` was deployed at 06:47 UTC with no sign-in check at the gateway, as `config.toml` pins it.
+The types PR #11309 merged at 07:26 UTC, and the dev seat was deployed after it.
+The guard was read at 07:28 UTC: a post with the hidden box filled answered 200 with the thanks, a post with neither a phone nor an email answered 422 with `noReach`, and `site_ask_counts()` read no ask before and no ask after.
+A kept ask has not been sent yet: that is the walker's look, in `docs/recent-features/v2.9698.md` under *How to verify*.
 
 ### The request the site sends
 
@@ -202,6 +213,22 @@ What the door answers, and what the page does with it:
 | 413, 500 | `{ "ok": false, "code": "...", "error": "..." }` | Shows `error`, or the office's number. |
 
 Turn the **Send** press off while the post is on its way, so one press sends one ask. A browser's check before the post (`OPTIONS`) is answered for every origin.
+
+## The calls for PRs 2 to 4
+
+Sent to Taunya on 2026-12-11, each with the pick below. None is answered yet, and nothing of PR 2 is built until 499-L, 499-M and 499-N are.
+
+**What the read found first.** The trade partner's portal already has a form for a company new to us: a license, insurance in words, years in business, references and past jobs (`gc_company_vetting_forms`, the verb `gc_trade_vetting_form`). It has a certificate upload too (`gc_trade_coi`). Trade partners already lists a company not vetted yet under **New to us**, form or no form, with **Approve**, **Approve up to this** and **Decline**. A portal link goes by email alone, and no function sends a text. So the vendor's door is mostly a way in, not a new page.
+
+- **499-L. What the door makes.** Pick: one company on Trade partners, not vetted yet, with its contact, written all or nothing by one function only the server's key may call, as the ask is. One new column says when it applied from the site. No Prospects row is made.
+- **499-M. *Your application*.** Pick: it is the portal's own form and its certificate upload under that name, drawn as three lines (License, Insurance certificate, Two references) with *1 of 3 in*. It is not a second form. The two references become two rows of a name and a phone. Years in business and past jobs stay, not required.
+- **499-N. How the link reaches the vendor.** Pick: the vendor's box asks for an email, and a phone is an extra. This amends decision 1's *phone or email* for the vendor alone. The door's answer never carries the link, since a link in the answer would hand any robot a page that takes file uploads.
+- **499-O. A company already on record,** by the same email or phone. Pick: no second company. The email on record gets its link again. The page says the same thanks either way, so it never tells a stranger who is on record.
+- **499-P. The limit.** Pick: the ask's numbers, 5 an hour and 20 a day from one address and 60 a day through the door, counted apart from the asks in the same small table.
+- **499-Q. The trade box.** Pick: the site's page offers the app's own trade words. The door keeps one trade, and a word off the list is kept as typed.
+- **499-R. Whole, then seen (PR 3).** Pick: the whole-only rule holds for a company that applied from the site alone. One the office added itself shows under **New to us** as it does today.
+- **499-S. An application that never gets whole.** Pick: nothing chases it in this train. The portal says what is missing, and a developer's count says how many wait. A reminder is a later card.
+- **499-T. Told, and counted (PR 4).** Pick: a whole application is one line on the office's Needs you card with its door to Trade partners. A visitor's ask pushes whoever has it by the rule Messages already has for a reply. Prospects → Subs counts a site applicant under *On the bench* from the bench itself, with no Prospects row.
 
 ## How to verify
 
