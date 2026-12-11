@@ -2,14 +2,14 @@
 name: "Two public doors: a vendor applies, a visitor asks"
 number: 499
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698), the site's form not pointed at it yet
 summary: >
   The site asks a visitor about their stalled job, and asks a vendor to apply. Neither answer reaches the app.
   One lands in an inbox, the other is an email address. This card gives each a door: a visitor's ask lands in
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: PR 1, the visitor's ask onto Messages' New list.
+next: The site's form posts to the door (in the site's repository, the request is below), then PR 2, a vendor applies.
 size: M as a train of four (S · M · S · S)
 blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---
@@ -132,12 +132,76 @@ The visitor's wait is #493's kernel.
 
 ## The plan
 
-1. **A visitor's ask** (S). The public function, its guard, the prospect's row and its mark. The site's form posts to it. One function deploy.
+1. **A visitor's ask** (S). The public function, its guard, the prospect's row and its mark. The site's form posts to it. One function deploy. **The door is built (v2.9698); the site's form is not pointed at it yet.**
 2. **A vendor applies** (M). The public function that makes a company not vetted yet and sends the portal link. *Your application* on the portal. One migration for what the application keeps.
 3. **Whole, then seen** (S). Trade partners shows it only when all three are in.
 4. **Told, and counted** (S). Needs you, the push, and the wait. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+## PR 1 as built (v2.9698, 2026-12-10)
+
+The door is the edge function `site-ask`. Its section in `docs/EDGE_FUNCTIONS.md` is the reference, and `docs/recent-features/v2.9698.md` says how to verify it.
+
+### The five picks of 2026-12-10
+
+Five calls the plan left open went to the owner, who answered *Yes to all picks on 499 and 502*.
+
+- **499-A.** The door is built in this repository. The site's form lives in another repository nobody here opens, so its exact request is written below for whoever edits the site.
+- **499-B.** The door makes a prospect first, marked as from the site, takes its contact with `contact_for_prospect`, and writes one inbound line on the existing `portal` channel. It lands under New as *Who has it?*. No new channel.
+- **499-C.** The row's owner is the owner's account, read by role on the server.
+- **499-D.** The limit is a small table of asks the door counts, 5 an hour and 20 a day per address, one migration.
+- **499-E.** The door keeps the name, a phone or an email (one is required), the city, the project type, the stage and their words. The company and the role go in the prospect's notes. No file, and no address beyond the city.
+
+### PR 1's own picks
+
+Six more the build met. Each was sent to the managing session with this pick, and each is undone by a small PR.
+
+- **499-F.** The row's lane on Prospects is **Jobs to build** (`gc_lead`), since the form asks about a job, its type and its stage. To undo: one word in `site_ask_land`.
+- **499-G.** Two accounts hold the owner's role, and one of them is a sample account. The row's owner is the oldest active one that is not a sample account, a training account or a digital twin, which on prod is one account. To undo: the read in `site_ask_land`.
+- **499-H.** `contact_for_prospect` refused the server's own key. The migration lets that key through its sign-in gates, and one function, `site_ask_land`, writes all of an ask or none. To undo: restore the function as `20261028220000` wrote it and write the contact from the edge function.
+- **499-I.** The limit counts the visitor's own address, so the site's page posts straight from the browser. A forwarded address is not trusted.
+- **499-J.** The whole door takes 60 asks a day, whatever the address. To undo: `SITE_ASK_DOOR_PER_DAY` in `_shared/siteAskGuard.ts`.
+- **499-K.** The mark is the prospect's source, *Asked on the site*, and the same words open the line on Messages. No screen changed.
+
+### The request the site sends
+
+For whoever edits the site's repository. The contact form posts to the app's door in place of `contact.clickconstruction.com`.
+
+- **Address:** `https://yewfzhbofbbyvkvtaatw.supabase.co/functions/v1/site-ask`
+- **Method:** `POST`, sent by the visitor's own browser. Do not pass it through a worker: the door counts its limit by the address the post comes from.
+- **Headers:** `Content-Type: application/json`. No key and no `Authorization` header.
+- **Body:** one JSON object with the form's boxes as text.
+
+```json
+{
+  "name": "their name",
+  "email": "their email address, or empty",
+  "phone": "their phone number, or empty",
+  "company": "their company, or empty",
+  "role": "their role, or empty",
+  "city": "the job's city, or empty",
+  "project_type": "the project type, or empty",
+  "stage": "where the job stands, or empty",
+  "message": "their own words",
+  "website": ""
+}
+```
+
+- **Required:** `name`, `message`, and one of `email` and `phone`. A phone is ten digits of a US number, in any punctuation.
+- **The hidden box:** keep `website` in the form, hidden from a person and from a screen reader, and always send it. A person leaves it empty.
+- **A plain form post works too** (`application/x-www-form-urlencoded`, the same names), for a page with no script.
+
+What the door answers, and what the page does with it:
+
+| Status | Body | The page |
+|---|---|---|
+| 200 | `{ "ok": true, "thanks": "..." }` | Shows `thanks`, or its own words that a person has the note, and clears the form. |
+| 422 | `{ "ok": false, "code": "...", "error": "..." }` | Shows `error` beside the form and keeps what was typed. `code` is `noName`, `noReach`, `badEmail`, `badPhone` or `noWords`. |
+| 429 | `{ "ok": false, "code": "limited", "error": "..." }` | Shows `error`, which asks them to call. |
+| 413, 500 | `{ "ok": false, "code": "...", "error": "..." }` | Shows `error`, or the office's number. |
+
+Turn the **Send** press off while the post is on its way, so one press sends one ask. A browser's check before the post (`OPTIONS`) is answered for every origin.
 
 ## How to verify
 

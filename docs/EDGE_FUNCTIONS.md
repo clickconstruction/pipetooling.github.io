@@ -267,6 +267,7 @@ when_to_read:
    - [pay-link](#pay-link)
    - [box-read](#box-read)
    - [first-look](#first-look)
+   - [site-ask](#site-ask)
    - [painted-map-link](#painted-map-link)
    - [receipt-link](#receipt-link)
    - [receipt-request](#receipt-request)
@@ -6769,6 +6770,29 @@ interface Body {
 **Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` (the desk caller's own client), `QUO_COMPANY_PHONE` (the office number when Settings names no team line; optional).
 
 **Implementation**: [`supabase/functions/first-look/index.ts`](../supabase/functions/first-look/index.ts); the pure part — the code, the caps, the first-bytes check, a look's state, every word — in [`_shared/firstLook.ts`](../supabase/functions/_shared/firstLook.ts), re-exported by [`src/lib/firstLook/look.ts`](../src/lib/firstLook/look.ts) and tested from `src/lib/firstLook/look.test.ts`. The tables and the bucket are `docs/migrations/20261112060000_first_looks.md`. **Deploy**: `supabase functions deploy first-look` after the migration is pushed.
+
+### site-ask
+
+**Purpose** (punch list #499, PR 1, **v2.9698**): a visitor's ask from the company's public site. The site's contact form posts here, and the ask lands on Messages' **New** list as *Who has it?* and on Prospects, instead of in an inbox. **No sign-in and no code** (`verify_jwt = false` in `config.toml`): the door is open to the internet, so its guard is everything.
+
+**Request**: `POST`, as JSON or as a plain form post (`application/x-www-form-urlencoded`), straight from the visitor's browser. The boxes: `name` (required), `email` and `phone` (one of the two is required; a phone is ten digits of a US number), `company`, `role`, `city`, `project_type`, `stage`, `message` (required), and the hidden box `website`, which a person never fills. Any other key in the body is dropped: nothing in the post chooses an owner, a channel, a role or an id.
+
+**Answers**:
+
+- **200** `{ ok: true, thanks }`: the ask is kept. The same answer, word for word, when the hidden box was filled, and then nothing was read or written.
+- **422** `{ ok: false, code, error }`: a person's mistake, with words for the page. `code` is `noName`, `noReach` (neither a phone nor an email), `badEmail`, `badPhone` or `noWords`.
+- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 asks an hour and 20 a day from one address, and 60 a day through the whole door. A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
+- **413** for a body past 20,000 characters, **405** for a method that is not `POST`, **500** `{ ok: false, code: "failed", error }` when the count or the write failed.
+
+**Every refusal happens before any row is written.** The hidden box and the shape are read first and touch nothing. The limit is then counted, a read of `site_asks`. Only an ask that passed is written, by one call to `site_ask_land`, which counts the limit again under its own lock and writes all of it or none. Long words are cut, never refused (a name at 120 characters, the words at 4,000).
+
+**What a kept ask writes** (`site_ask_land`, `docs/migrations/20261210224500_site_asks.md`): a row of `site_asks` for the count; a Prospects row of kind `gc_lead`, a person's row titled by the visitor's name, owned by the owner's account read by role on the server, with `source` *Asked on the site*, the city as its address, and the project type, the stage, the company and the role in its notes above their words; its contact, through `contact_for_prospect`, with the phone and the email as its channels; and one inbound line on the `portal` channel of that contact's thread, which opens with *Asked on the site*. The line moves the thread to waiting, and with nobody on the conversation the New list reads it as *Who has it?*.
+
+**The address the limit counts** is the first hop of `x-forwarded-for`, kept only as its SHA-256. The site's page posts straight from the browser, so the address is the visitor's. A worker that forwarded the post would make every visitor share one address.
+
+**Logs**: one line a post, `{ event: "site_ask", outcome }`, where `outcome` is `landed`, `trap`, `limited`, `burst`, `failed` or `refused:<code>`. Never a word a visitor wrote.
+
+**Implementation**: [`supabase/functions/site-ask/index.ts`](../supabase/functions/site-ask/index.ts); the order of one post in [`_shared/siteAskDoor.ts`](../supabase/functions/_shared/siteAskDoor.ts) and the guard, the limits and every word in [`_shared/siteAskGuard.ts`](../supabase/functions/_shared/siteAskGuard.ts), tested from `src/lib/siteAskDoor.test.ts` and `src/lib/siteAskGuard.test.ts`. **Deploy**: `bash scripts/deploy-functions.sh site-ask` after the migration is pushed. The site's side, which lives in another repository, is written in `to-dos/public-doors/README.md` under *The request the site sends*.
 
 ### painted-map-link
 

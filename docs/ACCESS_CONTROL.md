@@ -1429,6 +1429,13 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The gate opens for the task's own people, never for a name the caller hands in.
   The page is `/first-look/:id`;
   it has no role gate of its own, since the database answers no look to anyone else.
+- **The site's public door, no sign-in and no code** (v2.9698, punch list #499): the `site-ask` function takes a visitor's ask from the company's public site and lands it as a Prospects row, its contact and one line on Messages.
+  Its guard is a hidden box, the form's shape and a limit of 5 asks an hour and 20 a day from one address and 60 a day through the whole door, and every refusal happens before any row is written.
+  Nothing in the post chooses an owner, a channel, a role or an id: the row's owner is the owner's account, read by role on the server, never a sample account, a training account or a digital twin.
+  `site_asks`, which the limit counts, has row security on and no policy, so no signed-in user and no visitor reads or writes a row;
+  `site_ask_land` is the service role's alone.
+  A developer reads a count and a time, never a row, through `site_ask_counts`.
+  `contact_for_prospect` lets the server's own key past its two sign-in gates for this door, and nobody signed in gains anything.
 - **The box page, no sign-in** (v2.6797, punch list #294): the `box-read` function reads one live container by the eight-character code its label's QR carries, as the service role, and since v2.7379 answers the box's name as its label prints it, its kind and the office's own number (the Phone of Settings' company block since v2.7390, the team box's text line before), since v2.7405 the company's own email and the bids box's address where Settings holds them, and nothing the box holds: it selects no place, part, count or photo, and refuses the search and the photo it once served (`?find=`, `?photo=`) with 401 `sign_in` before the database is touched (Taunya's call of 2026-11-15;
   from v2.6797 it answered the place, the newest photo's bytes, the lines with their counts and the day of the last count to anyone with the code).
   Never the job, the customer, a price or a person's name;
