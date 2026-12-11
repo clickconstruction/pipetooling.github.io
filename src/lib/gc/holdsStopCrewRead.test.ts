@@ -39,8 +39,8 @@ describe('the unsigned change orders about to stop a crew (punch list #507, deci
   })
 
   it('says it in words, and opens the one job’s window', () => {
-    expect(gcHoldsStopCrewTitle(1)).toBe('An unsigned change order is about to stop a crew')
-    expect(gcHoldsStopCrewTitle(3)).toBe('3 unsigned change orders are about to stop a crew')
+    expect(gcHoldsStopCrewTitle([2])).toBe('An unsigned change order is about to stop a crew')
+    expect(gcHoldsStopCrewTitle([0, 1, 3])).toBe('3 unsigned change orders are about to stop a crew')
     expect(gcHoldsStopCrewDetail(2)).toBe('The work it holds starts in 2 days. Get the signature, or let it start.')
     expect(gcHoldsStopCrewDetail(1)).toBe('The work it holds starts in 1 day. Get the signature, or let it start.')
     expect(gcHoldsStopCrewDetail(0)).toBe('The work it holds starts today. Get the signature, or let it start.')
