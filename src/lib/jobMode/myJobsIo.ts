@@ -28,10 +28,22 @@ export const MY_JOBS_NOTES_LIMIT = 400
 /** The most job ids one read names, so the address of the read stays short. */
 export const MY_JOBS_IDS_CHUNK = 100
 
-const NOTE_SELECT = 'id, job_id, body, created_at, author_user_id, author:users!jobs_ledger_thread_notes_author_user_id_fkey(name)'
+/** What a note's read asks for. Messages → Job threads asks the same (`messages/jobThreadsIo.ts`). */
+export const MY_JOBS_NOTE_SELECT = 'id, job_id, body, created_at, author_user_id, author:users!jobs_ledger_thread_notes_author_user_id_fkey(name)'
+const NOTE_SELECT = MY_JOBS_NOTE_SELECT
 
-type NoteRow = { job_id: string | null; body: string | null; created_at: string; author_user_id: string | null; author: { name: string | null } | null }
-type JobRow = { id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null }
+export type MyJobsNoteRow = { job_id: string | null; body: string | null; created_at: string; author_user_id: string | null; author: { name: string | null } | null }
+export type MyJobsJobRow = { id: string; hcp_number: string | null; click_number: string | null; job_name: string | null; job_address: string | null }
+
+/** What a job is called, from its row: its number (the HCP one first), its name and where it is. */
+export const myJobLabelOf = (row: MyJobsJobRow): MyJobLabel => ({
+  number: (row.hcp_number ?? '').trim() || (row.click_number ?? '').trim() || null,
+  name: row.job_name ?? null,
+  address: row.job_address ?? null,
+})
+
+/** The columns a job's label is read from. */
+export const MY_JOBS_JOB_SELECT = 'id, hcp_number, click_number, job_name, job_address'
 
 export function chunked<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = []
@@ -39,7 +51,7 @@ export function chunked<T>(items: readonly T[], size: number): T[][] {
   return out
 }
 
-const noteOf = (r: NoteRow): MyJobNote | null =>
+export const myJobNoteOf = (r: MyJobsNoteRow): MyJobNote | null =>
   r.job_id ? { jobId: r.job_id, createdAt: r.created_at, body: r.body ?? '', authorUserId: r.author_user_id ?? null, authorName: r.author?.name ?? null } : null
 
 export const defaultMyJobsIo: MyJobsIo = {
@@ -68,14 +80,14 @@ export const defaultMyJobsIo: MyJobsIo = {
     const blockJobIds = [...new Set(((blocksRaw ?? []) as Array<{ job_id: string | null }>).map((r) => r.job_id).filter((id): id is string => !!id))]
     const crewJobIds = [...new Set(((crewRaw ?? []) as Array<{ job_id: string | null }>).map((r) => r.job_id).filter((id): id is string => !!id))]
 
-    let noteRows: NoteRow[] = []
+    let noteRows: MyJobsNoteRow[] = []
     if (fieldSeat) {
       const rows = await withSupabaseRetry(
         async () =>
           supabase.from('jobs_ledger_thread_notes').select(NOTE_SELECT).gte('created_at', notesSince).order('created_at', { ascending: false }).limit(MY_JOBS_NOTES_LIMIT),
         'load your jobs’ notes',
       )
-      noteRows = (rows ?? []) as unknown as NoteRow[]
+      noteRows = (rows ?? []) as unknown as MyJobsNoteRow[]
     } else {
       const mine = [...new Set([...blockJobIds, ...crewJobIds])]
       const parts = await Promise.all(
@@ -93,20 +105,20 @@ export const defaultMyJobsIo: MyJobsIo = {
           ),
         ),
       )
-      noteRows = parts.flatMap((p) => (p ?? []) as unknown as NoteRow[])
+      noteRows = parts.flatMap((p) => (p ?? []) as unknown as MyJobsNoteRow[])
     }
 
-    const notes = noteRows.map(noteOf).filter((n): n is MyJobNote => n !== null)
+    const notes = noteRows.map(myJobNoteOf).filter((n): n is MyJobNote => n !== null)
     const listed = [...new Set([...blockJobIds, ...notes.map((n) => n.jobId)])]
 
     const labels: Record<string, MyJobLabel> = {}
     const jobParts = await Promise.all(
       chunked(listed, MY_JOBS_IDS_CHUNK).map((ids) =>
-        withSupabaseRetry(async () => supabase.from('jobs_ledger').select('id, hcp_number, click_number, job_name, job_address').in('id', ids), 'load your jobs'),
+        withSupabaseRetry(async () => supabase.from('jobs_ledger').select(MY_JOBS_JOB_SELECT).in('id', ids), 'load your jobs'),
       ),
     )
-    for (const row of jobParts.flatMap((p) => (p ?? []) as JobRow[])) {
-      labels[row.id] = { number: (row.hcp_number ?? '').trim() || (row.click_number ?? '').trim() || null, name: row.job_name ?? null, address: row.job_address ?? null }
+    for (const row of jobParts.flatMap((p) => (p ?? []) as MyJobsJobRow[])) {
+      labels[row.id] = myJobLabelOf(row)
     }
 
     return { notes, blockJobIds, labels }

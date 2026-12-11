@@ -1823,6 +1823,18 @@ It changes nothing about who may read a note.
 → *Job Mode (Dashboard)*;
 guide `see-every-job-i-am-on`.
 
+### Job threads (Messages)
+The second tab of `/messages` (`?tab=jobs`), since v2.9709 (punch list #498, PR 3), drawn for everyone the page opens for: every job's notes by job, in three lists.
+**My jobs** is the phone's own list and rule (`buildMyJobs`), drawn for the office seat.
+**Every job** is every job with a note in the last 14 days, newest note first, cut at 100 (`everyJobThreads` in `src/lib/messages/jobThreads.ts`).
+**By crew** draws those jobs under each person on them, a crew row or a schedule block in My jobs' span, and the jobs nobody is on under *Nobody on it yet* (`groupByCrew`), since the app has no named crews.
+The list is kept in `?view=` (`by-crew`, `every-job`), and the tab's name wears the count of My jobs' jobs with something new (`useJobThreadsCount`).
+A press on a row opens the job's window and keeps the look the phone's Inbox keeps (`jobUpdatesNewest.ts`).
+**Make quiet** beside a row stops the job counting for that person on that device and draws it last, and **Count again** undoes it (`pt_job_threads_quiet_<user>` in the device's storage).
+It changes nothing about who may read a note.
+→ *My jobs (Job Mode's Inbox)*;
+guide `read-every-jobs-notes-in-messages`.
+
 ### Dispatch Mode (app-wide)
 The office-side companion to Job Mode: a per-user, per-device gear-menu toggle (**[`Layout.tsx`](../src/components/Layout.tsx)**, cohort = dev, master and assistant-like, `dispatchModeMenuEligible`, so not superintendents) that mounts a fixed bottom tab bar (**[`DispatchModeFooter`](../src/components/dispatchMode/DispatchModeFooter.tsx)**) on every page: **Dashboard** (clock in/out + compact Job Stages list), **Schedule** (month mini-calendar + all-people day agenda + Task Dispatch bell), **Inbox** (My + Dispatch + Estimator inboxes stacked;
 live badge = open requests only, v2.2880;

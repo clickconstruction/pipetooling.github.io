@@ -1,7 +1,8 @@
 /**
  * Messages → My email (punch list #230 PR 3): the tab on `/messages`, kept in the URL as the kind pills keep theirs
- * (`messages/kindPills.ts`). `?tab=my-email` opens **My email**, the person's own Inbox and Sent; **Follow up** is the
- * page with no param, as it always was. The tab's view lives in `?view=` (To tag, the default, takes the param away)
+ * (`messages/kindPills.ts`). `?tab=my-email` opens **My email**, the person's own Inbox and Sent; `?tab=jobs` opens
+ * **Job threads** (punch list #498, PR 3), whose sort lives in the same `?view=`; **Follow up** is the page with no
+ * param, as it always was. The tab's view lives in `?view=` (To tag, the default, takes the param away)
  * and its search in the page's own `?q=` (`messages/searchLines.ts`), read as Gmail's search while My email is open. A
  * press on the other tab starts it clean: the view and the words go, so Follow up's words never run as a Gmail search
  * and a Gmail search never lands on Follow up's lines.
@@ -12,23 +13,33 @@
 import { QUERY_PARAM } from '../messages/searchLines'
 import type { MyMailView } from './contract'
 
-/** The two tabs of `/messages`: Follow up, the page as it was, and My email, the person's own mail. */
-export type MessagesTab = 'followUp' | 'myMail'
+/**
+ * The tabs of `/messages`: Follow up, the page as it was, Job threads, every job's notes by job (punch list #498,
+ * PR 3, `messages/jobThreads.ts`), and My email, the person's own mail.
+ */
+export type MessagesTab = 'followUp' | 'jobs' | 'myMail'
 
 export const TAB_PARAM = 'tab'
 
 /** What `?tab=` reads for My email. */
 export const MY_MAIL_TAB = 'my-email'
 
-/** The tabs after the bar's title, in their order, with their words. */
+/** What `?tab=` reads for Job threads. */
+export const JOB_THREADS_TAB = 'jobs'
+
+/** The tabs after the bar's title, in their order, with their words. My email is drawn only while its switch is on. */
 export const MESSAGES_TABS: ReadonlyArray<{ key: MessagesTab; label: string }> = [
   { key: 'followUp', label: 'Follow up' },
+  { key: 'jobs', label: 'Job threads' },
   { key: 'myMail', label: 'My email' },
 ]
 
-/** The tab a URL asks for: My email for `?tab=my-email` alone, else Follow up. */
+const PARAM_OF_TAB: Readonly<Record<Exclude<MessagesTab, 'followUp'>, string>> = { jobs: JOB_THREADS_TAB, myMail: MY_MAIL_TAB }
+
+/** The tab a URL asks for: My email for `?tab=my-email`, Job threads for `?tab=jobs`, else Follow up. */
 export function tabOf(search: URLSearchParams): MessagesTab {
-  return search.get(TAB_PARAM)?.trim() === MY_MAIL_TAB ? 'myMail' : 'followUp'
+  const word = search.get(TAB_PARAM)?.trim()
+  return word === MY_MAIL_TAB ? 'myMail' : word === JOB_THREADS_TAB ? 'jobs' : 'followUp'
 }
 
 export const VIEW_PARAM = 'view'
@@ -62,7 +73,7 @@ export function withTab(search: URLSearchParams, tab: MessagesTab): URLSearchPar
   next.delete(VIEW_PARAM)
   next.delete(QUERY_PARAM)
   if (tab === 'followUp') next.delete(TAB_PARAM)
-  else next.set(TAB_PARAM, MY_MAIL_TAB)
+  else next.set(TAB_PARAM, PARAM_OF_TAB[tab])
   return next
 }
 

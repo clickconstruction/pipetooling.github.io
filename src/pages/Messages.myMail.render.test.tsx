@@ -24,6 +24,22 @@ vi.mock('../hooks/useAuth', async () => {
   return useAuthModuleMock({ role: 'estimator' })
 })
 vi.mock('../components/gc/messages/threadSlots', () => ({ useThreadSlots: () => ({}) }))
+// Job threads (punch list #498, PR 3): one job of the reader's own with a note of today, so the tab wears a count.
+vi.mock('../lib/messages/jobThreadsIo', async (orig) => {
+  const real = await orig<typeof import('../lib/messages/jobThreadsIo')>()
+  const mine = () => ({
+    notes: [{ jobId: 'job-a', createdAt: new Date().toISOString(), body: 'The riser is in.', authorUserId: 'u-field', authorName: 'Sam Field' }],
+    blockJobIds: ['job-a'],
+    labels: { 'job-a': { number: 'JP100', name: 'ZZ Test Alder', address: null } },
+  })
+  return {
+    ...real,
+    defaultJobThreadsIo: {
+      loadMine: async () => mine(),
+      load: async () => ({ mine: mine(), everyNotes: mine().notes, cut: false, labels: mine().labels, people: {} }),
+    },
+  }
+})
 vi.mock('../lib/messages/weekStripIo', () => ({ loadWeekStrip: vi.fn(() => Promise.resolve({ lines: [], estimates: [] })) }))
 vi.mock('../lib/gc/gcIo', () => ({ loadGcTeam: () => Promise.resolve([{ id: 'u-rosa', name: 'Rosa', role: 'assistant' }]) }))
 vi.mock('../lib/messages/messagesIo', async () => {
@@ -119,10 +135,11 @@ beforeEach(() => {
 afterEach(cleanup)
 
 describe('/messages: Follow up · My email (punch list #230 PR 3)', () => {
-  it('draws the two tabs while the switch is on, and My email draws the mail in place of every Follow up section', async () => {
+  it('draws the tabs while the switch is on, and My email draws the mail in place of every Follow up section', async () => {
     at('/messages?kind=trade')
     expect(await screen.findByText(GREG)).toBeTruthy()
-    const tabs = within(await screen.findByRole('tablist', { name: 'Follow up or your own mail' }))
+    const tabs = within(await screen.findByRole('tablist', { name: 'Follow up, the job threads or your own mail' }))
+    expect(tabs.getAllByRole('tab').map((t) => t.getAttribute('data-testid'))).toEqual(['messages-tab-followUp', 'messages-tab-jobs', 'messages-tab-myMail'])
     expect(tabs.getByRole('tab', { name: 'Follow up' }).getAttribute('aria-selected')).toBe('true')
     expect(io().list).not.toHaveBeenCalled()
     fireEvent.click(tabs.getByRole('tab', { name: 'My email' }))
@@ -170,11 +187,27 @@ describe('/messages: Follow up · My email (punch list #230 PR 3)', () => {
     expect(screen.queryByTestId('search-lines')).toBeNull()
   })
 
-  it('draws no tabs while the switch is off; a link to the tab says so with its door and reads no mail', async () => {
+  it('Job threads wears its count, and draws the job threads in place of every Follow up section (punch list #498, PR 3)', async () => {
+    mail.on = false
+    at('/messages?kind=trade')
+    expect(await screen.findByText(GREG)).toBeTruthy()
+    const tab = await screen.findByRole('tab', { name: 'Job threads, 1 job with something new' })
+    fireEvent.click(tab)
+    await waitFor(() => expect(where()).toBe('/messages?kind=trade&tab=jobs'))
+    expect(await screen.findByTestId('job-thread-job-a')).toBeTruthy()
+    expect(screen.queryByText(GREG)).toBeNull()
+    expect(screen.queryByTestId('kind-picker')).toBeNull()
+    fireEvent.click(screen.getByTestId('job-threads-sort-every'))
+    await waitFor(() => expect(where()).toBe('/messages?kind=trade&tab=jobs&view=every-job'))
+    fireEvent.click(screen.getByRole('tab', { name: 'Follow up' }))
+    await waitFor(() => expect(where()).toBe('/messages?kind=trade'))
+  })
+
+  it('draws no My email tab while the switch is off; a link to the tab says so with its door and reads no mail', async () => {
     mail.on = false
     at('/messages')
     expect(await screen.findByText(GREG)).toBeTruthy()
-    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getAllByRole('tab').map((t) => t.getAttribute('data-testid'))).toEqual(['messages-tab-followUp', 'messages-tab-jobs'])
     cleanup()
     at('/messages?tab=my-email')
     expect((await screen.findByRole('link', { name: 'Open Your account' })).getAttribute('href')).toBe('/settings?tab=settings-account#settings-my-mail')
