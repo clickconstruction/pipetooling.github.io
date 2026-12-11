@@ -41249,6 +41249,36 @@ export type Database = {
         }
         Relationships: []
       }
+      site_asks: {
+        Row: {
+          address_hash: string
+          asked_at: string
+          id: string
+          prospect_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address_hash: string
+          asked_at?: string
+          id?: string
+          prospect_id?: string | null
+        }
+        Update: {
+          address_hash?: string
+          asked_at?: string
+          id?: string
+          prospect_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_asks_prospect_id_fkey"
+            columns: ["prospect_id"]
+            isOneToOne: false
+            referencedRelation: "prospects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_links: {
         Row: {
           address: string
@@ -58175,6 +58205,23 @@ export type Database = {
         Returns: string[]
       }
       signing_code_take_seat: { Args: { p_code_id: string }; Returns: number }
+      site_ask_counts: { Args: Record<PropertyKey, never>; Returns: Json }
+      site_ask_land: {
+        Args: {
+          p_address_hash: string
+          p_city: string
+          p_door_per_day: number
+          p_email: string
+          p_line: string
+          p_name: string
+          p_notes: string
+          p_per_day: number
+          p_per_hour: number
+          p_phone: string
+          p_source: string
+        }
+        Returns: Json
+      }
       site_link_caller_has_tab: {
         Args: Record<PropertyKey, never>
         Returns: boolean
