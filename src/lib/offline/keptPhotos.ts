@@ -217,7 +217,7 @@ export async function sendKeptPhotos(press: OutboxPress, store: OutboxStateStore
       continue
     }
     try {
-      const facts = { id: photo.id, blob, byUserId: press.userId, byName: photo.byName, takenAt: photo.takenAt, originalBytes: photo.originalBytes, width: photo.width, height: photo.height, ...((photo as KeptShot).takenPoint ? { takenPoint: (photo as KeptShot).takenPoint } : null) }
+      const facts = { id: photo.id, blob, byUserId: press.userId, byName: photo.byName, takenAt: photo.takenAt, originalBytes: photo.originalBytes, width: photo.width, height: photo.height, ...((photo as KeptShot).takenPoint ? { takenPoint: (photo as KeptShot).takenPoint } : null), ...((photo as KeptShot).markedOf ? { markedOf: (photo as KeptShot).markedOf } : null) }
       if (writeUp) {
         // A write-up's photo goes to its own private bucket and row (punch list #410), keyed to the press, before the write-up lands.
         const sendWriteUp = io.sendWriteUp ?? (await import('../people/writeUpPhotosIo')).sendWriteUpPhoto

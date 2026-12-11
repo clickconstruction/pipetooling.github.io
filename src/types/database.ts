@@ -25333,11 +25333,13 @@ export type Database = {
           height: number
           id: string
           job_id: string
+          marked_of: string | null
           original_bytes: number
           stage_name: string
           storage_path: string | null
           taken_accuracy_m: number | null
           taken_at: string
+          taken_at_from: string | null
           taken_lat: number | null
           taken_lng: number | null
           width: number
@@ -25358,11 +25360,13 @@ export type Database = {
           height?: number
           id?: string
           job_id: string
+          marked_of?: string | null
           original_bytes?: number
           stage_name?: string
           storage_path?: string | null
           taken_accuracy_m?: number | null
           taken_at?: string
+          taken_at_from?: string | null
           taken_lat?: number | null
           taken_lng?: number | null
           width?: number
@@ -25382,11 +25386,13 @@ export type Database = {
           height?: number
           id?: string
           job_id?: string
+          marked_of?: string | null
           original_bytes?: number
           stage_name?: string
           storage_path?: string | null
           taken_accuracy_m?: number | null
           taken_at?: string
+          taken_at_from?: string | null
           taken_lat?: number | null
           taken_lng?: number | null
           width?: number
@@ -25418,6 +25424,13 @@ export type Database = {
             columns: ["job_id"]
             isOneToOne: false
             referencedRelation: "jobs_ledger"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_photo_notes_marked_of_fkey"
+            columns: ["marked_of"]
+            isOneToOne: false
+            referencedRelation: "job_photo_notes"
             referencedColumns: ["id"]
           },
         ]
@@ -40329,6 +40342,7 @@ export type Database = {
           storage_path: string | null
           taken_accuracy_m: number | null
           taken_at: string
+          taken_at_from: string | null
           taken_lat: number | null
           taken_lng: number | null
           width: number
@@ -40353,6 +40367,7 @@ export type Database = {
           storage_path?: string | null
           taken_accuracy_m?: number | null
           taken_at?: string
+          taken_at_from?: string | null
           taken_lat?: number | null
           taken_lng?: number | null
           width?: number
@@ -40376,6 +40391,7 @@ export type Database = {
           storage_path?: string | null
           taken_accuracy_m?: number | null
           taken_at?: string
+          taken_at_from?: string | null
           taken_lat?: number | null
           taken_lng?: number | null
           width?: number

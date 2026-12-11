@@ -41,6 +41,8 @@ export type JobPhotoTile = {
   takenPoint?: { lat: number; lng: number; accuracyM: number | null } | null
   /** Why it did not send, for the tile's Retry. */
   failWhy: string | null
+  /** A marked copy (punch list #497): the id of the photo it was drawn on, a tile of the same window. */
+  markedOf?: string | null
 }
 
 /** A row of `job_photo_notes` as the window reads it. */
@@ -99,6 +101,8 @@ export const JOB_PHOTO_WORDS = {
   /** The Documents → Photos chip and the window's source chip. */
   sourceChip: 'Job photos',
   sourceWord: 'Job photo',
+  /** On a marked copy (punch list #497), and at the end of its Drive file's name. */
+  marked: 'marked',
 } as const
 
 /** Where the shot sits in the bucket until the sweep files it: `<job_id>/<photo_id>.jpg`, the gate's shape. */
@@ -129,6 +133,26 @@ export function jobPhotoCaption(input: { description: string; stageName: string 
   return stage || JOB_PHOTO_WORDS.plainCaption
 }
 
+/**
+ * What a marked copy's Drive file is named by (punch list #497): the photo's own caption with *marked* at its end, cut
+ * on a word so the whole stays inside the cap. The sweep names the file from this as it names any job photo, so the
+ * copy sits beside the photo as taken in the folder.
+ */
+export function markedCaption(caption: string): string {
+  const own = caption.trim() || JOB_PHOTO_WORDS.plainCaption
+  return `${cutOnWord(own, JOB_PHOTO_CAPTION_MAX - (JOB_PHOTO_WORDS.marked.length + 1))} ${JOB_PHOTO_WORDS.marked}`
+}
+
+/** The photos on the window as taken: every tile that is not a marked copy. */
+export function tilesAsTaken<T extends Pick<JobPhotoTile, 'markedOf'>>(tiles: ReadonlyArray<T>): T[] {
+  return tiles.filter((t) => !t.markedOf)
+}
+
+/** The marked copy of a tile's photo, when it has one. */
+export function markedCopyOf<T extends Pick<JobPhotoTile, 'id' | 'markedOf'>>(tiles: ReadonlyArray<T>, tileId: string): T | null {
+  return tiles.find((t) => t.markedOf === tileId) ?? null
+}
+
 /** The tiles the press takes: in the bucket with their row, or kept on the phone to go with the press (PR 5). */
 export function readyTiles<T extends Pick<JobPhotoTile, 'status'>>(tiles: ReadonlyArray<T>): T[] {
   return tiles.filter((t) => t.status === 'sent' || t.status === 'kept')
@@ -148,11 +172,12 @@ export function tilesInFlight(tiles: ReadonlyArray<Pick<JobPhotoTile, 'status'>>
  * The press: *Add 2 photos to the job*, from `countedLabel` so the count is in the words; dead while a shot is on its
  * way (*Sending 1 photo…*), while the add runs (*Adding…*), and when nothing is ready (*Add photos*, dead). Never OK.
  */
-export function addPress(input: { tiles: ReadonlyArray<Pick<JobPhotoTile, 'status'>>; adding: boolean }): { label: string; dead: boolean } {
+export function addPress(input: { tiles: ReadonlyArray<Pick<JobPhotoTile, 'status' | 'markedOf'>>; adding: boolean }): { label: string; dead: boolean } {
   if (input.adding) return { label: 'Adding…', dead: true }
   const inFlight = input.tiles.filter((t) => t.status === 'shrinking' || t.status === 'sending').length
   if (inFlight > 0) return { label: inFlight === 1 ? 'Sending 1 photo…' : `Sending ${inFlight} photos…`, dead: true }
-  const ready = readyTiles(input.tiles).length
+  // A photo and its marked copy are one photo to the person (punch list #497): the copy rides with it.
+  const ready = readyTiles(tilesAsTaken(input.tiles)).length
   if (ready === 0) return { label: countedLabel('Add', 0, 'photo'), dead: true }
   return { label: `${countedLabel('Add', ready, 'photo')} to the job`, dead: false }
 }
@@ -201,13 +226,21 @@ export interface JobPhotoAddWrite {
   fixtureId: string | null
   stageName: string | null
   caption: string
+  /** A marked copy's write (punch list #497): the photo it was drawn on. Left out on a photo as taken. */
+  markedOf?: string | null
 }
 
-/** The writes the press makes: one per sent tile, the words trimmed and the caption named. */
-export function addWrites(tiles: ReadonlyArray<Pick<JobPhotoTile, 'id' | 'status' | 'description' | 'fixtureId' | 'stageName'>>): JobPhotoAddWrite[] {
+/**
+ * The writes the press makes: one per sent tile, the words trimmed and the caption named. A marked copy (punch list
+ * #497) has no words of its own: it takes the words and the stage of the photo it was drawn on, as they stand at the
+ * press, and that photo's caption with *marked* at its end.
+ */
+export function addWrites(tiles: ReadonlyArray<Pick<JobPhotoTile, 'id' | 'status' | 'description' | 'fixtureId' | 'stageName' | 'markedOf'>>): JobPhotoAddWrite[] {
   return readyTiles(tiles).map((t) => {
-    const description = descriptionTrimmed(t.description)
-    return { id: t.id, description, fixtureId: t.fixtureId, stageName: t.stageName, caption: jobPhotoCaption({ description, stageName: t.stageName }) }
+    const from = (t.markedOf ? tiles.find((o) => o.id === t.markedOf) : null) ?? t
+    const description = descriptionTrimmed(from.description)
+    const caption = jobPhotoCaption({ description, stageName: from.stageName })
+    return { id: t.id, description, fixtureId: from.fixtureId, stageName: from.stageName, caption: t.markedOf ? markedCaption(caption) : caption, ...(t.markedOf ? { markedOf: t.markedOf } : null) }
   })
 }
 
@@ -356,8 +389,11 @@ export function canEditJobPhotoWords(input: { role: string | null | undefined; b
 /**
  * The one line on the job's thread after the press (the author is the thread's own): *Added 2 photos: Cracked flange
  * under the second lav; Water heater serial plate*; a photo with no words is counted and not named; '' with none.
+ * A marked copy is not counted apart from its photo.
  */
-export function threadLineWords(writes: ReadonlyArray<Pick<JobPhotoAddWrite, 'caption' | 'description' | 'stageName'>>): string {
+export function threadLineWords(added: ReadonlyArray<Pick<JobPhotoAddWrite, 'caption' | 'description' | 'stageName' | 'markedOf'>>): string {
+  // A marked copy rode with its photo (punch list #497): the line counts and names the photo once.
+  const writes = added.filter((w) => !w.markedOf)
   if (writes.length === 0) return ''
   const head = writes.length === 1 ? 'Added 1 photo' : `Added ${writes.length} photos`
   const named = writes.map((w) => (descriptionTrimmed(w.description) ? w.caption : (w.stageName ?? '').trim())).filter(Boolean)
