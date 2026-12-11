@@ -2,7 +2,8 @@
 /**
  * Projects, a refused press (finding 1084, punch list #494): the database refuses **Add** on a project's
  * superintendent, and the page keeps its list with the reason over it. Before, the one `error` state the load uses
- * took the whole list off the page. Every name is made up.
+ * took the whole list off the page. Since finding 1087 the reason is drawn in the row that was pressed, not over the
+ * top of the list, which a person on a row further down has scrolled past. Every name is made up.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
@@ -10,6 +11,7 @@ import Projects from './Projects'
 import { renderWithProviders, settle } from '../test/renderSmokeMocks'
 
 const PROJECT = { id: 'p-1', name: 'ZZ Test Sample Tower', address: null, description: null, status: 'active', customer_id: null, master_user_id: null, customers: null, users: null, gc_projects: { project_id: 'p-1' } }
+const OTHER = { ...PROJECT, id: 'p-2', name: 'ZZ Test Sample Annex', gc_projects: { project_id: 'p-2' } }
 const SUPERINTENDENT = { id: 'u-sup', name: 'Sample superintendent', email: 'sample.super@example.com' }
 const REFUSAL = { message: 'new row violates row-level security policy for table "project_superintendents"', code: '42501' }
 
@@ -21,7 +23,7 @@ vi.mock('../lib/supabase', () => {
     const answer = () => {
       if (inserted) return { data: null, error: REFUSAL }
       if (table === 'users') return { data: single ? { role: 'dev' } : [SUPERINTENDENT], error: null }
-      if (table === 'projects') return { data: [PROJECT], error: null }
+      if (table === 'projects') return { data: [OTHER, PROJECT], error: null }
       return { data: single ? null : [], error: null }
     }
     const b: Record<string, unknown> = {}
@@ -45,7 +47,7 @@ vi.mock('../hooks/useAuth', async () => (await import('../test/renderSmokeMocks'
 afterEach(cleanup)
 
 describe('Projects: a press the database refuses', () => {
-  it('keeps the list on the page and says why over it', async () => {
+  it('keeps the list on the page and says why in the row that was pressed', async () => {
     renderWithProviders(<Projects />)
     fireEvent.click(await screen.findByRole('button', { name: 'Add superintendent to ZZ Test Sample Tower' }))
     await settle()
@@ -53,6 +55,11 @@ describe('Projects: a press the database refuses', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toMatch(/^Failed to assign superintendent: /)
+    // The reason is in the pressed project's own row, and in no other.
+    const row = alert.closest('li')
+    expect(row?.textContent).toContain('ZZ Test Sample Tower')
+    expect(row?.textContent).not.toContain('ZZ Test Sample Annex')
+    expect(document.querySelectorAll('[data-projects-press-error]').length).toBe(1)
     // The list is still there, with its press, and the window has closed.
     await waitFor(() => expect(screen.queryByLabelText('Choose superintendent')).toBeNull())
     expect(screen.getByRole('button', { name: 'Add superintendent to ZZ Test Sample Tower' })).toBeTruthy()
