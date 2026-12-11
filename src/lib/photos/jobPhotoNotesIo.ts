@@ -231,8 +231,8 @@ export interface JobPhotosWindowIo {
   editWords: typeof editJobPhotoNoteWords
   /** The job's folder links when the door did not hand them over. */
   links: typeof loadJobPhotoLinks
-  /** The one line on the job's thread after the press, best-effort. */
-  thread: (jobId: string, authorUserId: string, body: string) => Promise<boolean>
+  /** The one line on the job's thread after the press, best-effort. A marked copy's note is written under the copy's id, `noteId` (punch list #497, PR 2). */
+  thread: (jobId: string, authorUserId: string, body: string, noteId?: string) => Promise<boolean>
 }
 
 export function supabaseJobPhotosWindowIo(): JobPhotosWindowIo {

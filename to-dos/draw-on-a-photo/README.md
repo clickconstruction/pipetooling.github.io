@@ -2,13 +2,13 @@
 name: "Draw on a photo"
 number: 497
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · PR 1 built 2026-12-11: the tie's column (v2.9706) and the drawing screen with the marked copy (v2.9708) · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
+status: asked 2026-12-08 · a mock-up and its second pass the same day · PR 1 built 2026-12-11: the tie's column (v2.9706) and the drawing screen with the marked copy (v2.9708) · PR 2 built 2026-12-11: Keep it and tell the job (v2.9711) · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
 summary: >
   The site promises photo sharing with markup. A tech can take a photo and type what it shows, and nobody can
   circle the leak. This card lets a finger draw on a photo right after the shot, with no tool to pick, keeps
   the marked copy beside the photo as taken, and sends it to the job's notes so the office stops calling to ask
   which joint.
-next: PR 2, **Keep it and tell the job**: the marked copy as a line of the job's thread.
+next: PR 3, from an opened photo and the other photos: the office marks a tech's photo, the *marked* chip and **See it as taken** on an opened photo and in the job's Photos list, report photos and bid photos, the guide's recording.
 size: M as a train of three (M · S · S)
 blocker: Nothing. The column `marked_of` (v2.9706) is pushed before the screen (v2.9708) merges.
 ---
@@ -125,7 +125,7 @@ The marked copy keeps the original's time and place (#496's facts). A drawing is
 ## The plan
 
 1. **Draw, and keep the copy** (M). Built 2026-12-11 (v2.9706, v2.9708). The surface, with a pure kernel for the strokes and a render smoke. The copy saved beside the original. One migration: the tie from a copy to its original.
-2. **Tell the job** (S). **Keep it and tell the job** posts the copy to the job's notes. *marked* and **See it as taken** on the note.
+2. **Tell the job** (S). Built 2026-12-11 (v2.9711). **Keep it and tell the job** posts the copy to the job's notes. *marked* and **See it as taken** on the note.
 3. **From an opened photo, and the other photos** (S). The office marks a tech's photo. Report photos and bid photos. A guide with a recording.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
@@ -146,11 +146,21 @@ Seven calls came up reading the code on 2026-12-11. Taunya took every pick the s
 
 **The screen** (v2.9708): **Mark it** under a new photo's tile, **Show where**, and the marked copy in the tile with *marked* and **See it as taken**. A *marked* chip and **See it as taken** on an opened photo and in the job's Photos list ride PR 3, with the office marking a tech's photo. Until then the copy's tile in the list is told by the *marked* at the end of its words.
 
+## Run 35: Keep it and tell the job
+
+Built 2026-12-11 (v2.9711), client only. The road a walker follows is *How to verify* in `docs/recent-features/v2.9711.md`.
+
+- The press on **Show where** reads **Keep it and tell the job**.
+- The job is told at **Add N photos to the job**, not at that press. Calls 497-D and 497-E stand together only that way, since the photo and its copy stay in the tile until the add. The tile reads *The job is told when you add the photo.*
+- Each marked photo is a note of its own on the job's thread, *Added a marked photo:* with the photo's words. The photos with no drawing keep the one line.
+- The note is written under the marked copy's own id, so no column ties them. The job window's Activity draws the marked picture, *marked* and **See it as taken** on that note.
+- Every other list of a job's notes shows the note's words alone.
+
 ## How to verify
 
 On a ZZ Test job, on a real phone:
 
-1. Take a photo. Circle something with a finger, add a word, press **Keep it and tell the job**.
+1. Take a photo. Circle something with a finger, add a word, press **Keep it and tell the job**, then **Add 1 photo to the job**.
 2. As the office, open the job's Activity. The marked photo is there with its words. Press **See it as taken**.
 3. Open the job's Drive folder. Both files are there, and the original is untouched.
 4. Take another and press **Skip**. Nothing is asked again.
