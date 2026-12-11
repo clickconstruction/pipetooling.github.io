@@ -8,10 +8,15 @@
  *   their own schedule blocks in the span.
  *
  * A read that fails throws, and the section draws its failure with Retry.
+ *
+ * A note's writer is named by the read itself when the reader can see that person's row. A helper or a sub sees few
+ * rows of `users`, so the writers left bare are asked of the names function, which answers a name alone to anyone
+ * signed in (finding 1103). That second read fails quiet: the line then opens on its day, as it did.
  */
 import { supabase } from '../supabase'
 import { withSupabaseRetry } from '../../utils/errorHandling'
-import { myJobsSpan, type MyJobLabel, type MyJobNote } from './myJobs'
+import { fetchUserDisplayNames } from '../userDisplayNames'
+import { myJobsSpan, unnamedWriterIds, withWriterNames, type MyJobLabel, type MyJobNote } from './myJobs'
 
 export type MyJobsRead = {
   notes: MyJobNote[]
@@ -53,6 +58,20 @@ export function chunked<T>(items: readonly T[], size: number): T[][] {
 
 export const myJobNoteOf = (r: MyJobsNoteRow): MyJobNote | null =>
   r.job_id ? { jobId: r.job_id, createdAt: r.created_at, body: r.body ?? '', authorUserId: r.author_user_id ?? null, authorName: r.author?.name ?? null } : null
+
+/**
+ * The notes with every writer named that can be: the ones the read left bare are asked of the names function, once.
+ * No bare writer, no second read. The asker is handed in so a test can stand in for it; it answers none when it fails.
+ */
+export async function nameBareWriters(
+  notes: readonly MyJobNote[],
+  ask: (ids: string[]) => Promise<ReadonlyArray<{ id: string; name: string | null }>> = fetchUserDisplayNames,
+): Promise<MyJobNote[]> {
+  const bare = unnamedWriterIds(notes)
+  if (bare.length === 0) return [...notes]
+  const named = await ask(bare).catch(() => [])
+  return withWriterNames(notes, named)
+}
 
 export const defaultMyJobsIo: MyJobsIo = {
   load: async ({ userId, fieldSeat, todayYmd }) => {
@@ -108,7 +127,8 @@ export const defaultMyJobsIo: MyJobsIo = {
       noteRows = parts.flatMap((p) => (p ?? []) as unknown as MyJobsNoteRow[])
     }
 
-    const notes = noteRows.map(myJobNoteOf).filter((n): n is MyJobNote => n !== null)
+    const read = noteRows.map(myJobNoteOf).filter((n): n is MyJobNote => n !== null)
+    const notes = await nameBareWriters(read)
     const listed = [...new Set([...blockJobIds, ...notes.map((n) => n.jobId)])]
 
     const labels: Record<string, MyJobLabel> = {}

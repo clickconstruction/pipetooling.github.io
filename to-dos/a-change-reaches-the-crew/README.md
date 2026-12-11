@@ -144,6 +144,15 @@ The map was read against the app and against the other fourteen cards, and asked
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
+## Run 35: finding 1081, the note carries no amount
+
+Mended 2026-12-11 (v2.9715). The price was in stored words, not drawn by the page: `apply_estimate_to_job` wrote *Change order #N applied: +$… — <what changed>* on the job's thread, which the job's crew reads.
+
+- The function now writes the paper's name and what changed, with no amount.
+- The migration cut the amount out of the notes already stored in that shape. A typed note is not touched.
+- A pick: the amount left the note for the office too. It is on the change order and in the job's total. Undo: the note's three lines in the function.
+- The migration is `20261211203542_change_order_note_no_price`, held by the SQL bed `change-order-note-no-price`.
+
 ## How to verify
 
 On a ZZ Test job with two test people on its team:
@@ -153,6 +162,12 @@ On a ZZ Test job with two test people on its team:
 3. Move a bar that touches one person's days. Only that person's phone gets it.
 4. Sign one at 9 pm. Nothing arrives until the morning.
 5. As a test trade company, open its portal after a told change. It is under *Changed since you last opened*. Press **We saw it**, and the office's line counts it.
+
+## Run 35: finding 1087, the refusal is on the row
+
+Mended 2026-12-11 (v2.9717), client only. A refused **Add** or **Remove** superintendent drew its red line over the top of the Projects list, out of sight from a row further down. The line is now drawn on the pressed project's own row.
+
+Finding 1088, *It no days added.*, needed no build in run 35. It was mended on 2026-12-10 as finding 1094 (v2.9691): the words now read *It adds no days to the job.*
 
 ## What it rests on
 

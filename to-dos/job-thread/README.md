@@ -159,6 +159,13 @@ The map was read against the app and against the other fourteen cards, and asked
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
+## Run 35: finding 1103, the helper's line names the writer
+
+Mended 2026-12-11 (v2.9716), client only. A helper cannot read another person's row in `users`, so My jobs' read named no writer for a note the office wrote. The bare writers are now asked of `get_user_display_names`, once, and the line opens on the name.
+
+- Proved through the dev seat as the Sample helper: two of a ZZ Test job's three newest notes came back with no writer, and the names function answered a name for one of them.
+- Not walked: whether the job's own window reads *Unknown* for the same note on a helper's seat.
+
 ## How to verify
 
 On a ZZ Test job with one office person and two field people, one of them off the job:
