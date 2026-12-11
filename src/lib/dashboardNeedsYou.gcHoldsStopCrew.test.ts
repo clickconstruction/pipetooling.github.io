@@ -71,13 +71,21 @@ describe('Needs you: an unsigned change order about to stop a crew (punch list #
     expect(item).toMatchObject({
       severity: 'red',
       kicker: 'GC projects',
-      title: '2 unsigned change orders are about to stop a crew',
+      title: '2 unsigned change orders have stopped a crew or are about to',
       detail: 'The work it holds was planned to start 1 day ago. Get the signature, or let it start.',
       figure: '2',
       actionLabel: 'Change orders',
     })
     expect(NEEDS_YOU_RANK['gc-holds-stop-crew']).toBeLessThan(NEEDS_YOU_RANK['gc-follow-up'])
     expect(NEEDS_YOU_ITEM_ACTOR['gc-holds-stop-crew']).toBe('anyone')
+  })
+
+  it('says a hold has stopped a crew once its start day has passed (finding 1101)', () => {
+    const title = (rows: ReturnType<typeof row>[]) => buildNeedsYouItems(inputs({ gcHoldsStopCrewEnabled: true, gcHoldsStopCrew: { rows } })).find((x) => x.key === 'gc-holds-stop-crew')?.title
+    expect(title([row(1, -1)])).toBe('An unsigned change order has stopped a crew')
+    expect(title([row(1, 0)])).toBe('An unsigned change order is about to stop a crew')
+    expect(title([row(2, -3), row(1, -1)])).toBe('2 unsigned change orders have stopped a crew')
+    expect(title([row(1, 1), row(2, 3)])).toBe('2 unsigned change orders are about to stop a crew')
   })
 
   it('is the GC money team’s alone (pick 507-i)', () => {

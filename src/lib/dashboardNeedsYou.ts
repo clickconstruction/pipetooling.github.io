@@ -2359,7 +2359,7 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       key: 'gc-holds-stop-crew',
       severity: 'red',
       kicker: 'GC projects',
-      title: gcHoldsStopCrewTitle(n),
+      title: gcHoldsStopCrewTitle(rows.map((r) => r.daysLeft)),
       detail: gcHoldsStopCrewDetail(rows[0]!.daysLeft),
       figure: n > 99 ? '99+' : String(n),
       actionLabel: GC_HOLDS_STOP_CREW_ACTION,
