@@ -25,7 +25,7 @@ A helper reads neither the order log nor the purchase orders by their own row po
 
 - A definer runs as its owner, so the ledger's stamp trigger (`on_site_stamp_movement`) writes no name on these rows. The function writes `by_user_id` and `by_name` itself.
 - No new table, so no fence calls. `delivery_arrivals` keeps its policies: nobody but a dev writes it directly, so the landed columns are written by the function alone.
-- Nothing calls the function yet. The sheet's press comes in its own PR after the push and the types.
+- Since [v2.9700](../recent-features/v2.9700.md) the arrival sheet calls the function after **All of it is here** is kept on an order's load (`deliveryArrivalIo.land`).
 - The bed `supabase/tests/delivery_arrivals/20_scenario.sql` holds it in section 5b, under a savepoint (`npm run test:pg:delivery-arrivals`).
 
 ## Rollback

@@ -14,7 +14,7 @@ No row for a week means nobody answered, and the stub then prints *No miles repo
 
 ## Who writes it
 
-No signed-in user. A contractor answers from the link to their own portal, and the portal's function writes the row with the service role, for the person the link names. So the table has no write policy, and every write privilege is revoked from `anon` and `authenticated`. That function is PR 2, and nothing writes the table until it is deployed.
+No signed-in user. A contractor answers from the link to their own portal, and the portal's function writes the row with the service role, for the person the link names. So the table has no write policy, and every write privilege is revoked from `anon` and `authenticated`. That function is `sub-portal`, which writes the row since [v2.9694](../recent-features/v2.9694.md) (PR 2, deployed 2026-12-10).
 
 ## Who reads it
 
