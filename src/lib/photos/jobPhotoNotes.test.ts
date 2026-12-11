@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, MARKED_NOTE_HEAD, addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridTileName, gridSearch, gridTileWords, isMarkedNoteBody, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, markedNoteIds, newPhotosLine, offersWordsForTheRest, threadNotesOfAdd, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
+import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, MARKED_NOTE_HEAD, addPress, addWrites, addedWords, asTakenDoor, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridTileName, gridSearch, gridTileWords, isMarkedNoteBody, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, markedNoteIds, newPhotosLine, offersWordsForTheRest, threadNotesOfAdd, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
 import type { UploadedPhotoRow } from './uploadedPhotos'
 
 function tile(over: Partial<JobPhotoTile> & { id: string }): JobPhotoTile {
@@ -129,6 +129,27 @@ describe('jobPhotoNotes', () => {
     // With no ids handed in, nothing is marked.
     expect(gridItems({ rows: [base, copy], drive: null, job: { id: 'job-1' } }).some((i) => i.marked)).toBe(false)
     expect(gridItems({ rows: [base, copy], drive: null, job: { id: 'job-1' }, marked: null }).some((i) => i.marked)).toBe(false)
+  })
+
+  // Punch list #497, PR 3: from an opened marked copy, See it as taken goes to the photo it was drawn on.
+  it('See it as taken goes to the photo the copy was drawn on, in the list shown or one search back', () => {
+    const copy: UploadedPhotoRow = { ...base, id: 'n9', taken_at: base.taken_at }
+    const takenOf = new Map([['n9', 'n1']])
+    const all = gridItems({ rows: [copy, report, base], drive: null, job: { id: 'job-1' }, marked: takenOf })
+    const at = (id: string) => all.find((i) => i.row.id === id)!
+    // Both on the list shown: the photo's own place, and the search stays.
+    expect(asTakenDoor({ shown: all, all, open: at('n9'), takenOf })).toEqual({ index: all.indexOf(at('n1')), clearSearch: false })
+    // A search for *marked* shows the copies alone: the photo is in the whole list, and the search is cleared.
+    const shown = gridSearch(all, 'marked')
+    expect(shown.map((i) => i.row.id)).toEqual(['n9'])
+    expect(asTakenDoor({ shown, all, open: shown[0], takenOf })).toEqual({ index: all.indexOf(at('n1')), clearSearch: true })
+    // The photo as taken, and a report's photo, offer no such press.
+    expect(asTakenDoor({ shown: all, all, open: at('n1'), takenOf })).toBeNull()
+    expect(asTakenDoor({ shown: all, all, open: at('r1'), takenOf })).toBeNull()
+    // No tie read, a tie to a photo that is not on the list, or nothing opened: no press.
+    expect(asTakenDoor({ shown: all, all, open: at('n9'), takenOf: null })).toBeNull()
+    expect(asTakenDoor({ shown: all, all, open: at('n9'), takenOf: new Map([['n9', 'gone']]) })).toBeNull()
+    expect(asTakenDoor({ shown: all, all, open: undefined, takenOf })).toBeNull()
   })
 
   it('the search reads the words, the person, the stage and the source; the chips show only with two sources and carry counts', () => {

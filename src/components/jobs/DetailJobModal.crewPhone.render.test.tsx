@@ -23,6 +23,8 @@ const lead = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>> }))
 const subPay = vi.hoisted(() => ({ answer: null as Record<string, unknown> | null }))
 // The reader's own rows of `job_change_receipts` (punch list #494, PR 3); none until a test tells them of a change.
 const changes = vi.hoisted(() => ({ rows: [] as Array<Record<string, unknown>>, pressed: [] as string[] }))
+// The job's notes as a helper reads them, and the names function's rows (finding 1105); none until a test writes one.
+const thread = vi.hoisted(() => ({ notes: [] as Array<Record<string, unknown>>, names: [] as Array<Record<string, unknown>>, asked: [] as string[][] }))
 
 vi.mock('../../lib/supabase', async () => {
   const { makeSupabaseStub } = await import('../../test/renderSmokeMocks')
@@ -75,16 +77,30 @@ vi.mock('../../lib/supabase', async () => {
       Promise.resolve({ data: pressing ? changes.rows.filter((r) => changes.pressed.includes(String(r.id))) : changes.rows, error: null }).then(onFulfilled, onRejected)
     return builder
   }
+  // The job's notes, as the window's own read asks for them.
+  const notes = () => {
+    const builder: Record<string, unknown> = {}
+    for (const m of ['select', 'eq', 'order', 'limit']) builder[m] = () => builder
+    builder.then = (onFulfilled?: (v: unknown) => unknown, onRejected?: (e: unknown) => unknown) => Promise.resolve({ data: thread.notes, error: null }).then(onFulfilled, onRejected)
+    return builder
+  }
+  const names = (args?: { p_user_ids?: string[] }) => {
+    thread.asked.push(args?.p_user_ids ?? [])
+    return Promise.resolve({ data: thread.names, error: null })
+  }
   return {
     supabase: {
       ...stub,
-      from: (table: string) => (table === 'jobs_ledger' ? ledger() : table === 'job_change_receipts' ? receipts() : stub.from()),
-      rpc: (fn: string) =>
+      from: (table: string) =>
+        table === 'jobs_ledger' ? ledger() : table === 'job_change_receipts' ? receipts() : table === 'jobs_ledger_thread_notes' && thread.notes.length > 0 ? notes() : stub.from(),
+      rpc: (fn: string, args?: { p_user_ids?: string[] }) =>
         fn === 'list_job_stage_progress' ? Promise.resolve({ data: stages.rows, error: null }) : fn === 'job_lead_contact'
           ? Promise.resolve({ data: lead.rows, error: null })
           : fn === 'my_sub_sheets_on_job'
             ? Promise.resolve(subPay.answer ? { data: subPay.answer, error: null } : { data: null, error: { message: 'Could not find the function public.my_sub_sheets_on_job' } })
-            : stub.rpc(),
+            : fn === 'get_user_display_names' && thread.notes.length > 0
+              ? names(args)
+              : stub.rpc(),
     },
   }
 })
@@ -122,6 +138,9 @@ afterEach(() => {
   changes.rows = []
   changes.pressed = []
   subPay.answer = null
+  thread.notes = []
+  thread.names = []
+  thread.asked = []
   localStorage.removeItem(CREW_FOLDS_KEY)
 })
 
@@ -338,5 +357,24 @@ describe('DetailJobModal · the crew’s window on a phone', () => {
   it('draws no held change for a reader told of none', async () => {
     await renderPlainWindow({ phone: true, scheduled: true })
     expect(document.querySelector('[data-testid^="job-change-held-"]')).toBeNull()
+  })
+
+  it('Last note names a writer whose row the helper cannot read, by the names function (finding 1105)', async () => {
+    // As a helper reads it: the office's note comes back with its writer's id and no name.
+    thread.notes = [{ id: 'n1', body: 'The riser is in.', created_at: new Date().toISOString(), author_user_id: 'u-office', author: null }]
+    thread.names = [{ id: 'u-office', name: 'Rosa Office', role: 'assistant', archived: false }]
+    await renderPlainWindow({ phone: true })
+    const row = await screen.findByTestId('crew-window-last-note')
+    expect(row.textContent).toContain('The riser is in.')
+    expect(row.textContent).toContain('Rosa Office, ')
+    expect(row.textContent).not.toContain('Someone')
+    expect(thread.asked).toContainEqual(['u-office'])
+  })
+
+  it('Last note still reads Someone when the names function names nobody', async () => {
+    thread.notes = [{ id: 'n1', body: 'The riser is in.', created_at: new Date().toISOString(), author_user_id: 'u-office', author: null }]
+    await renderPlainWindow({ phone: true })
+    const row = await screen.findByTestId('crew-window-last-note')
+    expect(row.textContent).toContain('Someone, ')
   })
 })
