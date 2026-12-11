@@ -144,6 +144,15 @@ The map was read against the app and against the other fourteen cards, and asked
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
+## Run 35: finding 1081, the note carries no amount
+
+Mended 2026-12-11 (v2.9715). The price was in stored words, not drawn by the page: `apply_estimate_to_job` wrote *Change order #N applied: +$… — <what changed>* on the job's thread, which the job's crew reads.
+
+- The function now writes the paper's name and what changed, with no amount.
+- The migration cut the amount out of the notes already stored in that shape. A typed note is not touched.
+- A pick: the amount left the note for the office too. It is on the change order and in the job's total. Undo: the note's three lines in the function.
+- The migration is `20261211203542_change_order_note_no_price`, held by the SQL bed `change-order-note-no-price`.
+
 ## How to verify
 
 On a ZZ Test job with two test people on its team:

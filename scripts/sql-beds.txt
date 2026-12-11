@@ -225,3 +225,4 @@ job-change-receipts
 job-photo-notes-filed-by-server
 delivery-arrivals
 site-asks
+change-order-note-no-price

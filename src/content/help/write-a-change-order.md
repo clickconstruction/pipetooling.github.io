@@ -98,7 +98,7 @@ When the bid has no job yet, or has several, the strip's press reads {{button:bl
 
 A change order with no bid has no such press. On the accepted row or the detail page, you tap {{button:outline|Apply to job}}:
 
-- **Add to an existing job**: the usual case. You search for the job. Any job the search finds will do. It does not have to be a job you made. The preview shows exactly what will happen. The preview shows how many lines join the job's Specific Work. The preview also shows the job total before → after, moved by the **net change**. Credits subtract. You tap **Apply to job** and the job's activity feed gets a note. The note reads *"Change order #52 applied: +$2,450.00 — …"*, so the office sees the change in Pipeline and Job Detail.
+- **Add to an existing job**: the usual case. You search for the job. Any job the search finds will do. The job does not have to be one you made. The preview shows exactly what will happen. The preview shows how many lines join the job's Specific Work. The preview also shows the job total before → after, moved by the **net change**. Credits subtract. You tap **Apply to job** and the job's activity feed gets a note. The note reads *"Change order #52 applied — …"*, so the office sees the change in Pipeline and Job Detail. The note carries no amount, because the job's crew reads the job's notes. The amount is on the change order itself.
 - **Create a new job**: for change-order work you want billed on its own job number. This choice works exactly like creating a job from an estimate. The lines carry over as Specific Work.
 - ***Link only (no cost change)***: the quiet escape hatch for jobs already billed or tracked elsewhere. This choice connects the change order to the job without touching its numbers.
 
