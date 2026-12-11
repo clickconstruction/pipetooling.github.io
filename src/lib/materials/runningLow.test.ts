@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { plainSentence, sentenceParts } from '../valuesInPlace'
 import type { Movement, MovementReason } from './onSite'
-import { LOW_DAYS_MAX, LOW_DAYS_MIN, LOW_UNDER_DAYS, NONE_LEFT, TOO_LITTLE_USE, anyPartPaced, askForWords, daysLeftWords, lowDaysCheck, lowDaysSetting, lowDaysText, onHandWords, paceWindowWhole, partPace, runningLowRows, runningLowRule, runningLowTile, useByRow, usedAWeekWords, type PartUse } from './runningLow'
+import { LOW_DAYS_MAX, LOW_DAYS_MIN, LOW_UNDER_DAYS, NONE_LEFT, TOO_LITTLE_USE, anyPartCouldBeLow, anyPartPaced, askForWords, atMarkWords, daysLeftWords, lowByMarkCount, lowWhyWords, lowDaysCheck, lowDaysSetting, lowDaysText, onHandWords, paceWindowWhole, partPace, runningLowRows, runningLowRule, runningLowTile, useByRow, usedAWeekWords, type PartUse } from './runningLow'
 import type { SitePartRow } from './siteRollup'
 
 const NOW = new Date('2026-12-09T18:00:00Z')
@@ -97,6 +97,36 @@ describe('one part’s reading', () => {
     expect(partPace({ onHand: 21, used: 0, usedRows: 0, mark: 20 }).low).toBe(false)
     // The pace says it first when both do.
     expect(partPace({ onHand: 2, used: 6, usedRows: 3, mark: 20 }).lowBy).toBe('pace')
+  })
+
+  it('keeps the office’s mark on the reading, and says it where the days sit when the mark alone lists the part', () => {
+    expect(partPace({ onHand: 2, used: 6, usedRows: 3 }).mark).toBeNull()
+    expect(partPace({ onHand: 2, used: 6, usedRows: 3, mark: null }).mark).toBeNull()
+    expect(partPace({ onHand: 50, used: 0, usedRows: 0, mark: 20 })).toMatchObject({ low: false, lowBy: null, mark: 20 })
+    // No pace: the row read *too little use to say* before, which is no reason to be on the list.
+    const still = partPace({ onHand: 8, used: 0, usedRows: 0, mark: 10 })
+    expect(plainSentence(lowWhyWords(still))).toBe('at the office’s mark of 10')
+    expect(sentenceParts(lowWhyWords(still))).toEqual(['at the office’s mark of ', { kind: 'mark', text: '10' }])
+    // A slow pace: 8 on hand at 3 a week is about 18 days, which would read as no hurry.
+    const slow = partPace({ onHand: 8, used: 6, usedRows: 2, mark: 10 })
+    expect(slow).toMatchObject({ low: true, lowBy: 'mark', daysLeft: 18 })
+    expect(plainSentence(lowWhyWords(slow))).toBe('at the office’s mark of 10')
+    // Low by its pace reads its days, mark or no mark.
+    expect(plainSentence(lowWhyWords(partPace({ onHand: 2, used: 6, usedRows: 3, mark: 20 })))).toBe('about 4 days left')
+    expect(plainSentence(lowWhyWords(partPace({ onHand: 2, used: 6, usedRows: 3 })))).toBe('about 4 days left')
+    // None on hand reads none left either way.
+    expect(lowWhyWords(partPace({ onHand: 0, used: 0, usedRows: 0, mark: 10 }))).toBe(NONE_LEFT)
+    expect(plainSentence(atMarkWords(1200))).toBe('at the office’s mark of 1,200')
+  })
+
+  it('knows when any part could be low: one has a pace, or the office marked one', () => {
+    const paced = new Map<string, PartUse>([['words:a', { used: 6, rows: 2, name: 'a', partId: null, manufacturer: null, lastUsedAt: daysAgo(1) }]])
+    const once = new Map<string, PartUse>([['words:a', { used: 6, rows: 1, name: 'a', partId: null, manufacturer: null, lastUsedAt: daysAgo(1) }]])
+    expect(anyPartCouldBeLow(paced, new Map())).toBe(true)
+    expect(anyPartCouldBeLow(once, new Map())).toBe(false)
+    expect(anyPartCouldBeLow(once, null)).toBe(false)
+    expect(anyPartCouldBeLow(once, new Map([['id:p1', 10]]))).toBe(true)
+    expect(anyPartCouldBeLow(new Map(), new Map([['id:p1', 10]]))).toBe(true)
   })
 
   it('says about when the fortnight’s use is odd', () => {
@@ -206,6 +236,12 @@ describe('the words on the site’s screen', () => {
     expect(runningLowTile(2, 7)).toEqual({ big: '2', small: 'under a week left' })
     expect(runningLowTile(0, 10)).toEqual({ big: '0', small: 'under 10 days left' })
     expect(runningLowTile(1, 1)).toEqual({ big: '1', small: 'under a day left' })
+  })
+  it('the tile’s words stay true when the office’s mark lists a part', () => {
+    expect(runningLowTile(3, 7, 0)).toEqual({ big: '3', small: 'under a week left' })
+    expect(runningLowTile(3, 7, 1)).toEqual({ big: '3', small: 'under a week left, or at the office’s mark' })
+    expect(runningLowTile(2, 7, 2)).toEqual({ big: '2', small: 'at the office’s mark' })
+    expect(lowByMarkCount([partPace({ onHand: 8, used: 0, usedRows: 0, mark: 10 }), partPace({ onHand: 2, used: 6, usedRows: 3, mark: 20 }), partPace({ onHand: 2, used: 6, usedRows: 3 })])).toBe(1)
   })
   it('the rule marks the Settings number as its value', () => {
     expect(sentenceParts(runningLowRule(7))).toEqual(['Under ', { kind: 'lowDays', text: '7 days' }, ' left at the pace of the last two weeks.'])

@@ -35,10 +35,48 @@ export async function readLowMarks(): Promise<{ parts: PartLowMark[]; error: str
   }
 }
 
+/** The marks are read again once the last read is this old. */
+export const LOW_MARKS_STALE_MS = 5 * 60_000
+
+let kept: { parts: PartLowMark[]; at: number } | null = null
+let reading: Promise<{ parts: PartLowMark[]; error: string | null }> | null = null
+
+/**
+ * The marks as the Running low lists read them: one read shared by every list of this visit to the app, and read
+ * again once it is five minutes old. A read that failed is not kept, so the next list asks again. Keeping a mark on
+ * a part's window forgets what was read, so the list a person opens next shows it.
+ */
+export function readLowMarksShared(now: number = Date.now(), read: () => Promise<{ parts: PartLowMark[]; error: string | null }> = readLowMarks): Promise<{ parts: PartLowMark[]; error: string | null }> {
+  if (kept && now - kept.at < LOW_MARKS_STALE_MS) return Promise.resolve({ parts: kept.parts, error: null })
+  if (reading) return reading
+  const mine = read()
+    .then((r) => {
+      if (!r.error && reading === mine) kept = { parts: r.parts, at: now }
+      return r
+    })
+    .finally(() => {
+      if (reading === mine) reading = null
+    })
+  reading = mine
+  return mine
+}
+
+/** The marks last read in this visit, for a list's first draw. Null before any read answered. */
+export function lowMarksKept(): PartLowMark[] | null {
+  return kept?.parts ?? null
+}
+
+/** Forgets the marks read: after a mark was kept, and before a test. A read on its way is not kept either. */
+export function forgetLowMarks(): void {
+  kept = null
+  reading = null
+}
+
 /** Keeps a part's mark, or clears it with none. Answers why when the database refused. */
 export async function saveLowMark(partId: string, mark: number | null): Promise<string | null> {
   try {
     await withSupabaseRetry<null>(() => db.from('material_parts').update({ low_mark: mark }).eq('id', partId), 'keep the part’s low mark')
+    forgetLowMarks()
     return null
   } catch (e) {
     return formatErrorMessage(e, 'The low mark was not kept.')

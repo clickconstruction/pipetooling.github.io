@@ -8483,7 +8483,8 @@ Since v2.9640 (punch list #503) the site's screen says what is **running low**: 
 Since v2.9641 the Tally's On site tab lists the same running low parts of one job above its boxes (`TallyRunningLow.tsx`), with no tile.
 Since v2.9645 a low part's row on the Tally ends in one press (`runningLowAsk.ts`): **Ask for 6 more** for the office and a primary, which opens the part's own ask on the count that covers two more weeks, and **Tell the office** for every other seat, which writes one plain line on the job's thread with no push.
 Since v2.9646 the Job Mode card's **On this job now** line says *1 part running low* for the job it names (`runningLowDoor.ts`, `useJobRunningLowCount`), the same count as the Tally's list, read without loading the job's ledger.
-Since v2.9647 the office may set its own mark on a part, **Low on site at** in the part's window (`material_parts.low_mark`, `lowMark.ts`), a count at or under which the part is low whatever its pace, and no Running low list reads the mark yet.
+Since v2.9647 the office may set its own mark on a part, **Low on site at** in the part's window (`material_parts.low_mark`, `lowMark.ts`), a count at or under which the part is low whatever its pace.
+Since v2.9712 the three Running low lists read the mark (`readLowMarksShared`, `useLowMarks`, `marksByKey`): a part listed by its mark alone reads *at the office's mark of 10* where the days sit (`lowWhyWords`), and the Tally draws its section for one with no Used press at all.
 Since v2.9181 (findings 800 and 801) Worth and Ledger value say *Reading…* while the boxes are still being read, never *No price yet* or *Not set* (`worthWords`' `reading`, `ledgerValueReading`), **Undo** stands on a line of its own, and the day in *Set by …* carries its year.
 
 ### Documents page tabs (v2.9037)

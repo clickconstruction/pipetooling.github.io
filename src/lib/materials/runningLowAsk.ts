@@ -16,7 +16,7 @@ import { countedLabel } from '../batchWords'
 import { isOfficeRole } from '../doorRoles'
 import { plainSentence } from '../valuesInPlace'
 import { ASK_MORE_PRESS } from './boxScreen'
-import { askForWords, daysLeftWords, onHandWords, type RunningLowRow } from './runningLow'
+import { askForWords, atMarkWords, daysLeftWords, onHandWords, type RunningLowRow } from './runningLow'
 
 export const TELL_THE_OFFICE = 'Tell the office'
 /** What the row reads in place of the press once the line is on the thread. */
@@ -61,10 +61,13 @@ export function lowAskAfterWords(onHand: number, n: number): string {
 /**
  * The one line Tell the office writes on the job's thread:
  * *Running low on site: PEX coupling. 2 on hand, about 4 days left. 6 covers two more weeks.*
+ * A part listed by the office's mark alone says the mark where the days sit: *8 on hand, at the office’s mark of 10.*
  * The thread shows who wrote it and when, so the line names neither.
  */
-export function tellOfficeLine(row: Pick<RunningLowRow, 'name' | 'manufacturer' | 'onHand' | 'daysLeft' | 'askFor'>): string {
-  const facts = row.onHand <= 0 ? 'None left' : row.daysLeft == null ? plainSentence(onHandWords(row)) : `${plainSentence(onHandWords(row))}, ${plainSentence(daysLeftWords(row))}`
+export function tellOfficeLine(row: Pick<RunningLowRow, 'name' | 'manufacturer' | 'onHand' | 'daysLeft' | 'askFor'> & Partial<Pick<RunningLowRow, 'lowBy' | 'mark'>>): string {
+  const byMark = row.lowBy === 'mark' && row.mark != null
+  const why = byMark ? plainSentence(atMarkWords(row.mark!)) : row.daysLeft == null ? '' : plainSentence(daysLeftWords(row))
+  const facts = row.onHand <= 0 ? 'None left' : why ? `${plainSentence(onHandWords(row))}, ${why}` : plainSentence(onHandWords(row))
   const ask = plainSentence(askForWords(row))
   return `Running low on site: ${lowPartName(row)}. ${facts}.${ask ? ` ${ask}.` : ''}`
 }

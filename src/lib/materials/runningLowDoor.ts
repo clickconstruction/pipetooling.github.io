@@ -6,13 +6,14 @@
  * Tally's On site tab (`runningLow.ts` over `sitePartRows`), so the card and the tab never disagree.
  *
  * The card does not load the job's ledger. It reads the job's live boxes and its Used rows of the last two weeks,
- * and only when two Used rows exist does it ask the database for the job's lines (`on_site_job_summary`) and the one
- * Settings number. Pure here: the words, the two early answers and the count. The reads are `runningLowDoorIo.ts`.
+ * and only when a part could be low does it ask the database for the job's lines (`on_site_job_summary`) and the one
+ * Settings number: two Used rows exist, or the office marked a part (`lowMark.ts`). Pure here: the words, the early
+ * answers and the count. The reads are `runningLowDoorIo.ts`.
  */
 import type { Container, Movement } from './onSite'
 import { serverLines, type ServerSummary } from './onSiteServerSummary'
 // `useByRow` is a kernel, not a hook: it reads the Used rows. It is named here as what it answers.
-import { MIN_USED_ROWS, PACE_WINDOW_DAYS, anyPartPaced, runningLowRows, useByRow as usedByRow } from './runningLow'
+import { MIN_USED_ROWS, PACE_WINDOW_DAYS, anyPartCouldBeLow, runningLowRows, useByRow as usedByRow } from './runningLow'
 import { sitePartRows } from './siteRollup'
 
 /** *1 part running low* · *3 parts running low*. Null at none: the line then leaves the part out. */
@@ -32,13 +33,21 @@ export function usedRowsCouldPace(used: ReadonlyArray<Pick<Movement, 'reason'>>)
   return used.filter((m) => m.reason === 'used').length >= MIN_USED_ROWS
 }
 
-/** How many of the job's parts are running low, as the Tally's On site tab lists them. */
-export function jobLowCount(input: { jobId: string; containers: ReadonlyArray<Container>; summary: ServerSummary; used: ReadonlyArray<Movement>; now: Date; lowUnderDays: number }): number {
+/**
+ * True when the job's lines are worth reading: a part could have a pace, or the office marked a part. With neither,
+ * nothing is low and the card answers none.
+ */
+export function jobCouldRunLow(used: ReadonlyArray<Pick<Movement, 'reason'>>, marks: ReadonlyMap<string, number> | null | undefined): boolean {
+  return usedRowsCouldPace(used) || (marks?.size ?? 0) > 0
+}
+
+/** How many of the job's parts are running low, as the Tally's On site tab lists them. `marks` is `marksByKey`'s map. */
+export function jobLowCount(input: { jobId: string; containers: ReadonlyArray<Container>; summary: ServerSummary; used: ReadonlyArray<Movement>; now: Date; lowUnderDays: number; marks?: ReadonlyMap<string, number> }): number {
   const use = usedByRow(input.used, input.now)
-  if (!anyPartPaced(use)) return 0
+  if (!anyPartCouldBeLow(use, input.marks)) return 0
   const lastCounted = new Map((input.summary.last_counts ?? []).map((c) => [c.container_id, c.at] as const))
   const rows = sitePartRows([{ jobId: input.jobId, label: '', containers: input.containers, places: [], lines: serverLines(input.summary), lastCounted }], input.now)
-  return runningLowRows({ rows, use, lowUnderDays: input.lowUnderDays }).length
+  return runningLowRows({ rows, use, marks: input.marks, lowUnderDays: input.lowUnderDays }).length
 }
 
 /** The count is read again when the page comes back to the front with one this old. */
