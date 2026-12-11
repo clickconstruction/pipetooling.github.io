@@ -2,16 +2,16 @@
 name: "How long a question waited"
 number: 493
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-11 as v2.9705
 summary: >
   The site says communication delays fell by 35 percent. Messages already reads how fast a customer's message
   is answered, for the last 7 days and for the office. Nothing reads an RFI, a customer's waiting request or a
   trade's late notice, and nothing looks back three months. This card adds those three kinds and that window:
   one kernel over the reading that exists, a card on the Bridge that opens with what waits now, and the same
   reading where the answer is given.
-next: PR 1, the kernel with its tests, over the reading Messages already makes.
+next: PR 2, the Bridge card, with its one read function by migration. The kernel's picks and PR 2's calls, 493-a to 493-j, are with Taunya.
 size: M as a train of four (S · M · S · XS)
-blocker: Nothing. Nothing on prod is owed before PR 2.
+blocker: Nothing. PR 1 owes nothing on prod. PR 2 owes one migration push.
 ---
 
 # How long a question waited
@@ -129,12 +129,16 @@ The kernel is shared. #499 counts a site visitor's wait with it, and #506 draws 
 
 ## The plan
 
-1. **The kernel** (S). `questionWaits` with unit tests: the middle of each kind, the window before, the percent, *the same* when the change is small, and the too-few-to-say case. Messages come in as the turns `weekStrip.ts` makes. Owes nothing on prod.
+1. **The kernel** (S). `questionWaits` with unit tests: the middle of each kind, the window before, the percent, *the same* when the change is small, and the too-few-to-say case. Messages come in as the turns `weekStrip.ts` makes. Owes nothing on prod. Built 2026-12-11 as v2.9705, `src/lib/questionWaits/questionWaits.ts`.
 2. **The Bridge card** (M). One read function, by migration, that returns the four kinds' dates to the owner and a dev. The card as drawn, with **Open the N**. A guide.
 3. **Where the answer is given** (S). The thirteen weeks behind the Messages tile, and the middle wait on a project's RFIs.
 4. **The site's line** (XS, the site's repository). The 35% comes off, and one true line with its months goes on, read from the card on the day.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
+
+**What PR 1 decided.** These are the builder's picks, sent to Taunya on 2026-12-11 and not yet answered. Each is one name in the kernel, and no screen reads any of them before PR 2. The two windows roll: the last 30 days against the 90 days before them, where the mock-up draws a calendar month, since a month just begun has too few questions (493-a). A question is read in the window it was asked in (493-b). One still waiting counts at its wait so far (493-c). A change under ten percent reads *the same* (493-d). Fewer than five questions of a kind in either window reads *too few to say* (493-e). A wait is said in Messages' own words, *2 d 4 h* (493-f).
+
+**What PR 2 has to settle.** The message kind's name, where the mock-up says *A message nobody answered* over a middle wait of answered ones (493-g). What answers a trade's late notice: the office keeping it or pushing it back (493-h). An RFI keeps days and not hours, so its wait reads in whole days (493-i). Whose move a waiting one is, for the card's first line (493-j).
 
 ## How to verify
 
