@@ -7,7 +7,8 @@ import type { ShotIo } from '../lib/photos/jobPhotoNotesIo'
 import { keptPhotos, type KeptPhotosStore } from '../lib/offline/keptPhotos'
 import type { KeptJobPhoto } from '../lib/offline/outbox'
 import { edgeFor, shrinkReportPhoto, shrinkWords, withinCap, type ReportPhotoSize } from '../lib/photos/shrink'
-import { readTakenAt } from '../lib/photos/photoTakenAt'
+import { readTakenAtFacts } from '../lib/photos/photoTakenAt'
+import { photoTimeFromOfFile, type PhotoTimeFrom } from '../lib/photos/photoFacts'
 import { fileTimeOrNow, sendLostSignal, type ShotTileBase } from '../lib/photos/shotTiles'
 import { TAKEN_POINT_WAIT_MS, spotPhotoIsFresh, takenPointOf, type SpotReading, type TakenPoint } from '../lib/paintedMap/paintedSpot'
 import { readSpotNow, readSpotSoon } from '../lib/paintedMap/paintedSpotIo'
@@ -15,8 +16,8 @@ import { readSpotNow, readSpotSoon } from '../lib/paintedMap/paintedSpotIo'
 /**
  * Shot tiles (punch list #244): the state a camera-first form holds from the shutter to its press, written once for
  * every host that takes photos onto a job. `useShotTileEngine` is the machine. A shot comes in through the one hidden
- * file input; its time is the camera's own when the file carries one (punch list #247), else the host's `pickedAt`; it
- * is shrunk on the device to the office's size, its bytes are kept, and it is sent to its bucket with its row through
+ * file input; its time is the camera's own when the file carries one (punch list #247), else the host's `pickedAt`, and
+ * the send says which on the row (punch list #496); it is shrunk on the device to the office's size, its bytes are kept, and it is sent to its bucket with its row through
  * the `io` the host mounts. It then sits as a tile until the host's press owns it (`own`, or `clear` once it is taken)
  * or the form is closed without it (`drop`). With no signal the tile is kept on the phone, to go with the press; any
  * other failure keeps the tile with Retry. Remove is the same on every host.
@@ -94,7 +95,7 @@ export interface ShotTileEngine<T extends ShotTileBase> {
   remove: (tileId: string) => void
   /**
    * A marked copy of a shot on the form (punch list #497): a shot of its own, tied to the photo it was drawn on and
-   * carrying that photo's time and place. A copy made before is replaced. Answers the copy's id, or null when the
+   * carrying that photo's time, where that time came from, and its place. A copy made before is replaced. Answers the copy's id, or null when the
    * photo is not on the form, is itself a copy, or has not been sent or kept yet.
    */
   addCopy: (ofTileId: string, copy: { blob: Blob; width: number; height: number }) => string | null
@@ -209,7 +210,10 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
     let held = false
     try {
       // The photo's time is the file's own when the camera wrote one (punch list #247, PR 3), else the host's pickedAt.
-      const takenAt = await readTakenAt(file, Date.parse(pickedAt) || Date.now())
+      // Which of the two it was rides to the row (punch list #496): a screenshot must not read as a camera's shot.
+      const read = await readTakenAtFacts(file, Date.parse(pickedAt) || Date.now())
+      const takenAt = read.iso
+      const takenAtFrom = photoTimeFromOfFile(read.fromFile)
       // Where the phone was (#413): the reading of the pick, for a shot of this moment. A shot from the phone's library
       // takes none, and the send never waits long for one. A retry keeps the point its first try read.
       const takenPoint = spot.point !== undefined ? spot.point : spot.reading ? takenPointOf(await readSpotSoon(spot.reading, TAKEN_POINT_WAIT_MS), spotPhotoIsFresh(Date.parse(takenAt), Date.now())) : null
@@ -218,14 +222,14 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
       const preview = shot.shrunk ? keepUrl(URL.createObjectURL(shot.blob)) : null
       setTiles((prev) =>
         prev.map((t) =>
-          t.id === id ? { ...t, status: 'sending' as const, takenAt, takenPoint, bytes: shot.blob.size, width: shot.width, height: shot.height, shrunk: shot.shrunk, ...(preview ? { previewUrl: preview } : null) } : t,
+          t.id === id ? { ...t, status: 'sending' as const, takenAt, takenAtFrom, takenPoint, bytes: shot.blob.size, width: shot.width, height: shot.height, shrunk: shot.shrunk, ...(preview ? { previewUrl: preview } : null) } : t,
         ),
       )
       setLastShrink(shrinkWords({ before: file.size, after: shot.blob.size, longEdge: edgeFor(photoSize), shrunk: shot.shrunk }))
       if (!authUserId) throw new Error('Sign in again to send a photo.')
       if (!jobId) throw new Error(host.noJobWords)
       held = await bytes.keep(id, shot.blob)
-      const sent = await host.io.send({ id, jobId, blob: shot.blob, byUserId: authUserId, byName, takenAt, originalBytes: file.size, width: shot.width, height: shot.height, takenPoint })
+      const sent = await host.io.send({ id, jobId, blob: shot.blob, byUserId: authUserId, byName, takenAt, takenAtFrom, originalBytes: file.size, width: shot.width, height: shot.height, takenPoint })
       setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'sent' as const, storagePath: sent.storagePath, failWhy: null } : t)))
       void bytes.drop([id])
     } catch (err) {
@@ -284,7 +288,7 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
    * photo's own size. While the photo it was drawn on waits on the phone, that photo has no row for the copy's row to
    * name, so the copy waits with it and both go with the press, the photo first.
    */
-  async function sendCopy(id: string, file: File, markedOf: string, facts: { takenAt: string; takenPoint: TakenPoint | null; width: number; height: number }) {
+  async function sendCopy(id: string, file: File, markedOf: string, facts: { takenAt: string; takenAtFrom: PhotoTimeFrom | null; takenPoint: TakenPoint | null; width: number; height: number }) {
     const host = hostRef.current
     let held = false
     try {
@@ -295,7 +299,7 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
         setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'kept' as const, failWhy: null } : t)))
         return
       }
-      const sent = await host.io.send({ id, jobId, blob: file, byUserId: authUserId, byName, takenAt: facts.takenAt, originalBytes: file.size, width: facts.width, height: facts.height, takenPoint: facts.takenPoint, markedOf })
+      const sent = await host.io.send({ id, jobId, blob: file, byUserId: authUserId, byName, takenAt: facts.takenAt, takenAtFrom: facts.takenAtFrom, originalBytes: file.size, width: facts.width, height: facts.height, takenPoint: facts.takenPoint, markedOf })
       setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'sent' as const, storagePath: sent.storagePath, failWhy: null } : t)))
       void bytes.drop([id])
     } catch (err) {
@@ -317,6 +321,8 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
     const file = new File([copy.blob], `${id}.jpg`, { type: 'image/jpeg', lastModified: Date.parse(of.takenAt) || Date.now() })
     originalsRef.current.set(id, file)
     const takenPoint = of.takenPoint ?? null
+    // The copy's time is its photo's, and so is where that time came from (punch list #496): a drawing on a camera's shot is still that shot.
+    const takenAtFrom = of.takenAtFrom ?? null
     const tile = hostRef.current.tile({
       id,
       status: 'sending',
@@ -331,6 +337,7 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
       stageName: of.stageName,
       storagePath: null,
       takenAt: of.takenAt,
+      takenAtFrom,
       takenPoint,
       failWhy: null,
       markedOf: ofTileId,
@@ -340,7 +347,7 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
       const at = prev.findIndex((t) => t.id === ofTileId)
       return at < 0 ? [...prev, tile] : [...prev.slice(0, at + 1), tile, ...prev.slice(at + 1)]
     })
-    void sendCopy(id, file, ofTileId, { takenAt: of.takenAt, takenPoint, width: copy.width, height: copy.height })
+    void sendCopy(id, file, ofTileId, { takenAt: of.takenAt, takenAtFrom, takenPoint, width: copy.width, height: copy.height })
     return id
   }
 
@@ -350,7 +357,7 @@ export function useShotTileEngine<T extends ShotTileBase>(input: ShotTileEngineI
     if (!file || !tile) return
     if (tile.markedOf) {
       setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'sending' as const, failWhy: null } : t)))
-      void sendCopy(id, file, tile.markedOf, { takenAt: tile.takenAt, takenPoint: tile.takenPoint ?? null, width: tile.width, height: tile.height })
+      void sendCopy(id, file, tile.markedOf, { takenAt: tile.takenAt, takenAtFrom: tile.takenAtFrom ?? null, takenPoint: tile.takenPoint ?? null, width: tile.width, height: tile.height })
       return
     }
     setTiles((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'shrinking' as const, failWhy: null } : t)))
@@ -507,6 +514,7 @@ export function useShotTiles(input: UseShotTilesInput): ShotTilesHost {
         questionId: null,
         questionWords: null,
         takenAt: t.takenAt,
+        takenAtFrom: t.takenAtFrom ?? null,
         takenPoint: t.takenPoint ?? null,
         bytes: t.bytes,
         originalBytes: t.originalBytes,

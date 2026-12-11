@@ -4,11 +4,15 @@ import { appTzWallTimeMs } from '../../utils/dateUtils'
 import {
   PHOTO_FACTS_WORDS,
   photoFacts,
+  photoFactsSmallLines,
   photoFactsStamp,
   photoHasNoTimeOfItsOwn,
+  photoKeepsProof,
   photoMilesWords,
   photoPlaceOf,
   photoPlaceWords,
+  photoProofOfRow,
+  photoTimeFromColumns,
   photoTimeFromOf,
   photoTimeFromOfFile,
   photoWhenWords,
@@ -35,6 +39,13 @@ describe('photoTimeFromOf', () => {
   it('writes file for a picture with a time of its own and upload for one with none', () => {
     expect(photoTimeFromOfFile(true)).toBe('file')
     expect(photoTimeFromOfFile(false)).toBe('upload')
+  })
+
+  it('names the row’s column only for a send that learned which it was', () => {
+    expect(photoTimeFromColumns('file')).toEqual({ taken_at_from: 'file' })
+    expect(photoTimeFromColumns('upload')).toEqual({ taken_at_from: 'upload' })
+    // A shot an older copy of the app kept on the phone: its row keeps no word, and a resend wipes none.
+    for (const v of [null, undefined, '', 'camera']) expect(photoTimeFromColumns(v)).toEqual({})
   })
 
   it('shows only a picture whose time is when it reached the app under the filter', () => {
@@ -218,5 +229,69 @@ describe('the words a taker and the office read', () => {
     expect(PHOTO_FACTS_WORDS.shotNoTime).toBe('This picture carried no time of its own. Take it with the camera for a proof.')
     expect(PHOTO_FACTS_WORDS.takeAgain).toBe('Take it again')
     expect(PHOTO_FACTS_WORDS.filterNoTime).toBe('No time of its own')
+  })
+})
+
+describe('photoProofOfRow, the line under an opened photo', () => {
+  const row = { taken_at_from: 'file', taken_lat: ON_LOT.lat, taken_lng: ON_LOT.lng, taken_accuracy_m: ON_LOT.accuracyM }
+
+  it('draws for a job photo and a report photo, and for no other kind', () => {
+    expect(photoKeepsProof('job')).toBe(true)
+    expect(photoKeepsProof('report')).toBe(true)
+    for (const source of ['box', 'checklist', 'message', 'task', 'bid', '']) {
+      expect(photoKeepsProof(source)).toBe(false)
+      expect(photoProofOfRow({ source, takenAt: TAKEN, row, jobPoint: JOB, nowMs: NOW })).toBeNull()
+    }
+  })
+
+  it('reads the row’s own columns: the camera’s time, on the lot', () => {
+    const f = photoProofOfRow({ source: 'job', takenAt: TAKEN, byName: 'Marco Ellison', row, jobPoint: JOB, nowMs: NOW })!
+    expect(f.proof).toBe('strong')
+    expect(plainSentence(f.sentence)).toBe('Taken Tue Dec 8 at 2:41 pm, on the job’s lot.')
+    expect(photoFactsSmallLines(f)).toEqual(['The camera’s own time and place · by Marco Ellison'])
+  })
+
+  it('says how far a report photo was from the job', () => {
+    const away = { taken_at_from: 'file', taken_lat: AWAY.lat, taken_lng: AWAY.lng, taken_accuracy_m: AWAY.accuracyM }
+    const f = photoProofOfRow({ source: 'report', takenAt: TAKEN, row: away, jobPoint: JOB, nowMs: NOW })!
+    expect(plainSentence(f.sentence)).toBe('Taken Tue Dec 8 at 2:41 pm, 1.2 miles from the job.')
+  })
+
+  it('reads a picture with no time of its own as Received, and who sent it on a line of its own', () => {
+    const f = photoProofOfRow({ source: 'job', takenAt: REACHED, byName: 'Marco Ellison', row: { taken_at_from: 'upload', taken_lat: null, taken_lng: null }, jobPoint: JOB, nowMs: NOW })!
+    expect(f.proof).toBe('weak')
+    expect(plainSentence(f.sentence)).toBe('Received Wed Dec 9 at 8:02 am.')
+    expect(photoFactsSmallLines(f)).toEqual(['The photo carried no time and no place. This is when it reached us.', 'sent by Marco Ellison'])
+  })
+
+  it('says Received at the moment the row was made, not at the file’s own date', () => {
+    // A screenshot saved on Dec 8 and added at a desk on Dec 9: its `taken_at` is the file's date.
+    const f = photoProofOfRow({ source: 'job', takenAt: TAKEN, row: { taken_at_from: 'upload', created_at: REACHED }, jobPoint: JOB, nowMs: NOW })!
+    expect(plainSentence(f.sentence)).toBe('Received Wed Dec 9 at 8:02 am.')
+    // A camera's shot that waited a day for a signal keeps the camera's time.
+    const kept = photoProofOfRow({ source: 'job', takenAt: TAKEN, row: { taken_at_from: 'file', created_at: REACHED }, jobPoint: JOB, nowMs: NOW })!
+    expect(plainSentence(kept.sentence)).toBe('Taken Tue Dec 8 at 2:41 pm.')
+    // A read that hands over no such moment falls back to the photo's time.
+    const bare = photoProofOfRow({ source: 'job', takenAt: REACHED, row: { taken_at_from: 'upload', created_at: 'not a time' }, nowMs: NOW })!
+    expect(plainSentence(bare.sentence)).toBe('Received Wed Dec 9 at 8:02 am.')
+  })
+
+  it('claims nothing of the time on a row from before the column', () => {
+    const f = photoProofOfRow({ source: 'job', takenAt: TAKEN, byName: 'Marco Ellison', row: { taken_at_from: null, taken_lat: ON_LOT.lat, taken_lng: ON_LOT.lng, taken_accuracy_m: 6 }, jobPoint: JOB, nowMs: NOW })!
+    expect(f.proof).toBe('unknown')
+    expect(plainSentence(f.sentence)).toBe('Taken Tue Dec 8 at 2:41 pm, on the job’s lot.')
+    expect(photoFactsSmallLines(f)).toEqual(['This photo is from before the app kept where a time came from.', 'by Marco Ellison'])
+  })
+
+  it('leaves the place out when the job has no saved point', () => {
+    const f = photoProofOfRow({ source: 'job', takenAt: TAKEN, row, jobPoint: null, nowMs: NOW })!
+    expect(plainSentence(f.sentence)).toBe('Taken Tue Dec 8 at 2:41 pm.')
+    expect(photoFactsSmallLines(f)).toEqual(['The camera’s own time and place'])
+  })
+
+  it('draws nothing for a row that was not read: an unread photo is never called from before', () => {
+    expect(photoProofOfRow({ source: 'job', takenAt: TAKEN, row: null, jobPoint: JOB, nowMs: NOW })).toBeNull()
+    expect(photoProofOfRow({ source: 'job', takenAt: TAKEN, row: undefined, jobPoint: JOB, nowMs: NOW })).toBeNull()
+    expect(photoProofOfRow({ source: 'job', takenAt: 'not a time', row, jobPoint: JOB, nowMs: NOW })).toBeNull()
   })
 })

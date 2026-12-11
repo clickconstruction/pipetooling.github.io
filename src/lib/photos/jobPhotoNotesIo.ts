@@ -15,6 +15,7 @@ import { supabaseJobPhotosIo, type JobPhotosIo } from './jobPhotosIo'
 import { supabaseUploadedPhotosIo, type UploadedPhotosIo } from './uploadedPhotosIo'
 import { postJobThreadNoteBody } from '../jobs/postJobThreadNote'
 import { bytesAlreadyThere } from './shotTiles'
+import { photoTimeFromColumns, type PhotoTimeFrom } from './photoFacts'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -35,6 +36,8 @@ export type SendShotInput = {
   byUserId: string
   byName: string
   takenAt: string
+  /** Where that time came from (punch list #496): the file's own, or the moment it was added. Left out or null, the row names no column. */
+  takenAtFrom?: PhotoTimeFrom | null
   originalBytes: number
   width: number
   height: number
@@ -73,6 +76,7 @@ export async function sendJobPhotoNote(input: SendShotInput): Promise<{ storageP
       width: input.width,
       height: input.height,
       storage_path: storagePath,
+      ...photoTimeFromColumns(input.takenAtFrom),
       ...takenPointColumns(input.takenPoint),
       ...(input.markedOf ? { marked_of: input.markedOf } : null),
     },

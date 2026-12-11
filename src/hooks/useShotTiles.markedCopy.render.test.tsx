@@ -45,7 +45,7 @@ function Host() {
     <div>
       <input {...host.inputProps} />
       <output data-testid="order">{host.tiles.map((t) => `${t.markedOf ? 'copy' : 'photo'}:${t.status}`).join(' ')}</output>
-      <output data-testid="queued">{JSON.stringify(host.queuedPhotos().map((p) => ({ sent: p.sent, copy: Boolean(p.markedOf), sameTime: p.takenAt === host.tiles[0]?.takenAt })))}</output>
+      <output data-testid="queued">{JSON.stringify(host.queuedPhotos().map((p) => ({ sent: p.sent, copy: Boolean(p.markedOf), sameTime: p.takenAt === host.tiles[0]?.takenAt, from: p.takenAtFrom })))}</output>
       {host.tiles
         .filter((t) => !t.markedOf)
         .map((t, i) => (
@@ -88,6 +88,9 @@ describe('useShotTiles, a marked copy', () => {
     expect(sends).toHaveLength(3)
     expect(third?.markedOf).toBe(first?.id)
     expect(third?.takenAt).toBe(first?.takenAt)
+    // Where the photo's time came from is the copy's too (punch list #496). These files carry no time of their own.
+    expect(first?.takenAtFrom).toBe('upload')
+    expect(third?.takenAtFrom).toBe('upload')
     expect(third?.blob.size).toBe(400_000)
     expect(first?.markedOf).toBeUndefined()
     expect(lastCopyId).toBe(third?.id)
@@ -127,8 +130,8 @@ describe('useShotTiles, a marked copy', () => {
     await waitFor(() => expect(order()).toBe('photo:kept copy:kept'))
     expect(sends).toHaveLength(0)
     expect(JSON.parse(screen.getByTestId('queued').textContent ?? '[]')).toEqual([
-      { sent: false, copy: false, sameTime: true },
-      { sent: false, copy: true, sameTime: true },
+      { sent: false, copy: false, sameTime: true, from: 'upload' },
+      { sent: false, copy: true, sameTime: true, from: 'upload' },
     ])
   })
 
