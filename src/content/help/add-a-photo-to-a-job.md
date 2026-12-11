@@ -51,7 +51,7 @@ Close the window without pressing Add and the new photos are let go. Nothing lan
 
 ## Draw on a new photo to show where
 
-A new photo's tile has the press {{button:outline|Mark it}}. It sits beside the press that keeps the photo's spot on the job.
+A new photo's tile has the press {{button:outline|Mark it}}. The press sits beside the one that keeps the photo's spot on the job.
 
 1. Press {{button:outline|Mark it}}. The **Show where** screen opens on the photo.
 2. Draw on the photo with your finger. There is no tool to pick.
@@ -61,7 +61,7 @@ A new photo's tile has the press {{button:outline|Mark it}}. It sits beside the 
 
 The tile now shows the marked picture with the word *marked*. Press **See it as taken** to look at the photo with no drawing.
 
-The photo as taken is never changed. The marked picture is a copy. Both go to the job when you press Add. They count as one photo. In Drive the copy has the photo's name with *marked* at the end.
+The photo as taken is never changed. The marked picture is a copy. The photo and the copy go to the job when you press Add. The two count as one photo. In Drive the copy has the photo's name with *marked* at the end.
 
 Press {{button:outline|Skip}} to close the screen and keep nothing.
 
