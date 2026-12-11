@@ -94,6 +94,7 @@ Raised by the build on 2026-12-10 and sent to the owner with these picks. PR 2 i
 - **498-K, a press on a row (PR 3).** Pick: it opens the job's window and keeps the look, in the store the phone uses, so a look on the tab counts on the phone's Inbox too.
 - **498-L, the count (PR 3).** Pick: the tab's name wears the number of jobs with something new on My jobs. The Messages count in the app's header does not change.
 - **498-M, the search (PR 3).** Pick: one box over whichever list is open, by number, name or address. It reads the rows drawn, so it does not reach past Every job's 100.
+- **498-E to 498-H and 498-J to 498-M, answered.** Asked on 2026-12-11 *Do you take my picks on 498-E to 498-H and 498-J to 498-M, so I can arm #11312?*, Taunya answered: *Yes, all picks*.
 
 PR 3 is built on picks E to M (v2.9709). Calls E to H and J to M were sent on 2026-12-11.
 
