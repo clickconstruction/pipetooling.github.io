@@ -36,15 +36,16 @@ const HERE: Ask = (onOk) => onOk({ lat: 30.2, lng: -97.7, accuracyM: 9 })
 const NO_PLACE: Ask = (_ok, onFail) => onFail('refused')
 const NEVER: Ask = () => undefined
 
-function mount(over: { loads?: JobLoad[]; io?: Partial<DeliveryArrivalIo>; askFix?: Ask; userId?: string | null } = {}) {
+function mount(over: { loads?: JobLoad[]; io?: Partial<DeliveryArrivalIo>; askFix?: Ask; userId?: string | null; tellOffice?: (arrivalId: string) => Promise<{ told: number; pushed: number; held: number; already: boolean } | null> } = {}) {
   const io: DeliveryArrivalIo = { loads: vi.fn(async () => []), arrive: vi.fn(async () => 'arr-1'), setTicket: vi.fn(async () => {}), land: vi.fn(async () => null), ...over.io }
   const onChanged = vi.fn()
   const onClose = vi.fn()
   const onLanded = vi.fn()
+  const tellOffice = over.tellOffice ?? vi.fn(async () => null)
   renderWithProviders(
-    <DeliveryArrivalSheet jobId="job-cedar" loads={over.loads ?? [IRON, COPPER]} userId={over.userId === undefined ? 'u-ana' : over.userId} byName="Ana Reyes" io={io} today={TODAY} now={() => NOON} askFix={over.askFix ?? HERE} fixWaitMs={5} onChanged={onChanged} onLanded={onLanded} onClose={onClose} />,
+    <DeliveryArrivalSheet jobId="job-cedar" loads={over.loads ?? [IRON, COPPER]} userId={over.userId === undefined ? 'u-ana' : over.userId} byName="Ana Reyes" io={io} today={TODAY} now={() => NOON} askFix={over.askFix ?? HERE} fixWaitMs={5} onChanged={onChanged} onLanded={onLanded} tellOffice={tellOffice} onClose={onClose} />,
   )
-  return { io, onChanged, onClose, onLanded }
+  return { io, onChanged, onClose, onLanded, tellOffice }
 }
 
 const cardOf = (title: string) => screen.getAllByTestId('arrival-load').find((c) => c.textContent?.includes(title)) as HTMLElement
@@ -181,6 +182,25 @@ describe('DeliveryArrivalSheet', () => {
     fireEvent.click(within(cardOf('Copper')).getByRole('button', { name: 'All of it is here' }))
     await waitFor(() => expect(within(cardOf('Copper')).getByTestId('arrival-land-error').textContent).toBe('The arrival is kept. Its parts did not land in Unsorted. The person who took the delivery in lands it.'))
     expect(within(cardOf('Copper')).getByTestId('arrival-kept')).toBeTruthy()
+  })
+
+  it('a short load tells the office and says how many, and a load that is all in tells nobody', async () => {
+    const { tellOffice } = mount({ tellOffice: vi.fn(async () => ({ told: 2, pushed: 1, held: 1, already: false })) })
+    fireEvent.click(within(cardOf('Cast iron')).getByRole('button', { name: 'All of it is here' }))
+    await within(cardOf('Cast iron')).findByTestId('arrival-kept')
+    expect(tellOffice).not.toHaveBeenCalled()
+    fireEvent.click(within(cardOf('Copper')).getByRole('button', { name: 'Some is missing' }))
+    fireEvent.click(within(cardOf('Copper')).getByTestId('arrival-keep-short'))
+    await waitFor(() => expect(within(cardOf('Copper')).getByTestId('arrival-told-office').textContent).toBe('Told 2 people in the office.'))
+    expect(tellOffice).toHaveBeenCalledWith('arr-1')
+  })
+
+  it('a tell that does not come back says nothing, and the short load stays kept', async () => {
+    mount()
+    fireEvent.click(within(cardOf('Copper')).getByRole('button', { name: 'Some is missing' }))
+    fireEvent.click(within(cardOf('Copper')).getByTestId('arrival-keep-short'))
+    await within(cardOf('Copper')).findByTestId('arrival-kept')
+    expect(within(cardOf('Copper')).queryByTestId('arrival-told-office')).toBeNull()
   })
 
   it('with nobody signed in it offers no ticket, and with no load it says so', async () => {

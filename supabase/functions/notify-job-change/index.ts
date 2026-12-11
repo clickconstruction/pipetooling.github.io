@@ -10,11 +10,15 @@
 // GC desk just recorded the answer to. The two GC kinds tell the people on the project's Pipeline job. Each job is
 // told once of a change: a job already told of it is told nothing again.
 //
+// One kind tells the office and not the crew: `delivery_short`, a load a person on site just said came short (punch
+// list #502, `_shared/deliveryShortTell.ts`). Only the person who pressed may ask, and the office is told once.
+//
 // The push goes through each person's Push me hours (`_shared/pushHoursSend.ts`), a person who set none reads as
 // 6 AM to 8 PM, and everyone the change is for keeps a row of `job_change_receipts`. Answers counts, never a name.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { doorAskOf, doorRoleMay, tellOfChange } from '../_shared/jobChangeDoor.ts'
+import { DELIVERY_SHORT_KIND, deliveryShortIdOf, tellOfDeliveryShort } from '../_shared/deliveryShortTell.ts'
 import { webPushSender } from '../_shared/webPushSend.ts'
 import { refuseArchivedCaller } from '../_shared/refuseArchivedCaller.ts'
 
@@ -44,12 +48,24 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await userClient.auth.getUser(token)
     if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
-    const ask = doorAskOf(await req.json().catch(() => ({})))
-    if ('error' in ask) return json({ error: ask.error }, ask.status)
+    const body = await req.json().catch(() => ({}))
+    // A load that came short tells the office, not the job's crew, so it has a path of its own beside the door.
+    const shortId = (body as { kind?: unknown } | null)?.kind === DELIVERY_SHORT_KIND ? deliveryShortIdOf(body) : null
+    if ((body as { kind?: unknown } | null)?.kind === DELIVERY_SHORT_KIND && !shortId) return json({ error: 'id is required' }, 400)
+    const ask = shortId ? null : doorAskOf(body)
+    if (ask && 'error' in ask) return json({ error: ask.error }, ask.status)
 
     const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
     const archivedRefusal = await refuseArchivedCaller(admin, user?.id, corsHeaders)
     if (archivedRefusal) return archivedRefusal
+
+    if (shortId) {
+      // No role makes this ask: it belongs to the person who pressed, and the row says who that was.
+      const told = await tellOfDeliveryShort(admin, shortId, user.id, webPushSender(admin, 'notify-job-change'))
+      if ('error' in told) return json({ error: told.error }, told.status)
+      return json(told)
+    }
+    if (!ask || 'error' in ask) return json({ error: 'kind is required' }, 400)
 
     const { data: caller } = await admin.from('users').select('role').eq('id', user.id).maybeSingle()
     if (!doorRoleMay(caller?.role, ask.kind)) return json({ error: 'Your role does not make this change' }, 403)

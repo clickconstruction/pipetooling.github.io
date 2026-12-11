@@ -2,13 +2,13 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244) · PR 3b, the arrival sheet, built 2026-12-10 (v2.9684) · PR 3b merged and live 2026-12-10 (#11281), its look owed · the Needs you line of loads that need a call built 2026-12-10 (v2.9689) · findings 1096 and 1097 from its look mended 2026-12-10 (v2.9696) · the owner answered 502-U1 and 502-P4 on 2026-12-10, each the first pick · the landing in Unsorted, the database’s half, built 2026-12-10 (v2.9699) · migration 20261210223800 pushed 2026-12-10 · the sheet lands an arrived order in Unsorted, built 2026-12-10 (v2.9700)
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244) · PR 3b, the arrival sheet, built 2026-12-10 (v2.9684) · PR 3b merged and live 2026-12-10 (#11281), its look owed · the Needs you line of loads that need a call built 2026-12-10 (v2.9689) · findings 1096 and 1097 from its look mended 2026-12-10 (v2.9696) · the owner answered 502-U1 and 502-P4 on 2026-12-10, each the first pick · the landing in Unsorted, the database’s half, built 2026-12-10 (v2.9699) · migration 20261210223800 pushed 2026-12-10 · the sheet lands an arrived order in Unsorted, built 2026-12-10 (v2.9700) · PR 4, the office told once when a load is called short, built 2026-12-10 (v2.9701) · Taunya took the picks on 502-P4’s office and on 502-U2 on 2026-12-11
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: The walker’s look at the landing in Unsorted on ZZ Test rows (v2.9700). Then PR 4, the office told when a load is called short (v2.9701), which owes a deploy of notify-job-change.
+next: Deploy notify-job-change for PR 4 (v2.9701). Then the walker’s looks at the landing in Unsorted (v2.9700) and at the office’s push for a short load (v2.9701) on ZZ Test rows. Then the build of call 502-U2, a load finds its purchase order by a pick on the log’s line, which Taunya took on 2026-12-11.
 size: M as a train of four (S · M · M · S)
 blocker: None. The landing is a database function of its own beside the press. PR 4 follows card 494’s sender.
 ---
@@ -216,7 +216,7 @@ The Needs you line (v2.9689, decision 10): the office's Needs you card reads *A 
 Two calls went to the person before the two PRs left (asked 2026-12-10), and the owner took both picks the same day ("Yes to all picks on 499 and 502"):
 
 - **What lands in Unsorted.** A line of a bid's order log has a name and a typed order number, no count and no link to a Materials purchase order, so call 5 has no count to land. The builder's pick: land only where the typed number matches exactly one Materials purchase order by its name, with that order's parts and counts. Built as the database's half first (v2.9699, `docs/migrations/20261210223800_delivery_land_order.md`): `delivery_land_order` lands once an arrival and once a purchase order a job, by the person who pressed. The sheet's press is v2.9700 (`docs/recent-features/v2.9700.md`): after **All of it is here** on an order's load it asks the database to land it and says what landed.
-- **Who is pushed in PR 4.** The builder's pick: only the office, when a load is called short, through card 494's sender. Nobody on a plain arrival.
+- **Who is pushed in PR 4.** The builder's pick: only the office, when a load is called short, through card 494's sender. Nobody on a plain arrival. Built as v2.9701 (`docs/recent-features/v2.9701.md`): the kind `delivery_short` on `notify-job-change`, the office roles pushed once an arrival, and the sheet says how many were told.
 
 ## How to verify
 

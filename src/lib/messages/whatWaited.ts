@@ -75,6 +75,7 @@ const HELD_KINDS: Readonly<Record<string, string>> = {
   job_change_order_signed: 'change on a job',
   job_rfi_answered: 'answered question',
   job_day_moved: 'moved day',
+  delivery_short: 'short delivery',
   help_feedback: 'help note',
   lien_approval_ask: 'lien notice',
   lien_affidavit_approval_ask: 'lien affidavit',

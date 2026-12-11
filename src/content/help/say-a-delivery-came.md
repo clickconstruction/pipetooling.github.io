@@ -52,7 +52,7 @@ The load is in. Any work that waited on it is free to start. The office reads th
 
 :::card Some is missing
 
-The load stays on the list. The work it holds stays held. The office reads what you said is missing.
+The load stays on the list. The work it holds stays held. The office reads what you said is missing. The office is also told on their phones, once. The sheet says how many people were told.
 
 :::
 
