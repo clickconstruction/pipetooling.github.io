@@ -2,7 +2,7 @@
 
 A photo's row says where its time came from ([v2.9707](../recent-features/v2.9707.md), punch list #496, call 496-A).
 
-**Not applied yet.** It is pushed with `bash scripts/db-push.sh` after the merge, on the hand-off's push slot, and this line is amended with the time and the drift read-back.
+**Applied 2026-12-11 07:30 UTC** with `bash scripts/db-push.sh` from a checkout at `origin/main`, under the hand-off's push lock. `npm run check:migration-drift` read back *1604 local file(s), 1604 remote version(s), fully applied*.
 
 ## Why
 
