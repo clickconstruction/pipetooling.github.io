@@ -9,7 +9,7 @@ summary: >
   trade's late notice, and nothing looks back three months. This card adds those three kinds and that window:
   one kernel over the reading that exists, a card on the Bridge that opens with what waits now, and the same
   reading where the answer is given.
-next: PR 2, the Bridge card, with its one read function by migration. The kernel's picks and PR 2's calls, 493-a to 493-j, are with Taunya.
+next: PR 2, the Bridge card, with its one read function by migration. The kernel's picks and PR 2's calls, 493-a to 493-k, are with Taunya.
 size: M as a train of four (S · M · S · XS)
 blocker: Nothing. PR 1 owes nothing on prod. PR 2 owes one migration push.
 ---
@@ -138,7 +138,7 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
 
 **What PR 1 decided.** These are the builder's picks, sent to Taunya on 2026-12-11 and not yet answered. Each is one name in the kernel, and no screen reads any of them before PR 2. The two windows roll: the last 30 days against the 90 days before them, where the mock-up draws a calendar month, since a month just begun has too few questions (493-a). A question is read in the window it was asked in (493-b). One still waiting counts at its wait so far (493-c). A change under ten percent reads *the same* (493-d). Fewer than five questions of a kind in either window reads *too few to say* (493-e). A wait is said in Messages' own words, *2 d 4 h* (493-f).
 
-**What PR 2 has to settle.** The message kind's name, where the mock-up says *A message nobody answered* over a middle wait of answered ones (493-g). What answers a trade's late notice: the office keeping it or pushing it back (493-h). An RFI keeps days and not hours, so its wait reads in whole days (493-i). Whose move a waiting one is, for the card's first line (493-j).
+**What PR 2 has to settle.** The message kind's name, where the mock-up says *A message nobody answered* over a middle wait of answered ones (493-g). What answers a trade's late notice: the office pushing it back or taking it with a move, since keeping it is the trade's own word (493-h, corrected on 2026-12-11). An RFI keeps days and not hours, so its wait reads in whole days (493-i). Whose move a waiting one is, for the card's first line (493-j). Where the turns are worked out: in the database, since the span of the two windows is past the row limit of Messages' week read (493-k).
 
 ## How to verify
 

@@ -2,16 +2,16 @@
 name: "A photo says when and where it was taken"
 number: 496
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703) and the column written the same day (v2.9707), nothing drawn yet · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703) and the column written the same day (v2.9707) and pushed, with its types on main (#11311), nothing drawn yet · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises photo documentation with timestamp verification. The app already keeps the moment the camera
   fired and the place, and an opened photo says who took it, when, its stage and Taken here. It does not say
   whether that time is the camera's own, or how far the place is from the job, and none of it prints. This card
   draws one sentence under a photo, Taken Tue Dec 8 at 2:41 pm, on the job's lot, tells the taker at the shot
   when a picture has no time of its own, and prints the same sentence on a report.
-next: The push of the column `taken_at_from` (v2.9707) and the types, then the send and the line under a job's photo.
+next: The send and the line under a job's photo. The column `taken_at_from` (v2.9707) is pushed and its types are on main (#11311).
 size: S as a train of three (S · S · XS)
-blocker: The push of the column `taken_at_from` (v2.9707). Until it is pushed, a photo's row keeps no word on where its time came from, and the line cannot say *The camera's own time*.
+blocker: Nothing. The column `taken_at_from` (v2.9707) is pushed. Nothing writes it yet, so until the send does, a photo's row keeps no word on where its time came from.
 ---
 
 # A photo says when and where it was taken

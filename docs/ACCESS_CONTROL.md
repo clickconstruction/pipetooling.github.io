@@ -788,6 +788,7 @@ Since v2.6568 one door comes before those gates, for the dev seat alone: a `tag`
 since v2.6715 a tag onto a person's HR file, `person`, may read an archived login's box, its entries written as the dev), and then runs the same `tag` — or, with `plan`, its dry run and nothing written — out of that login's box as that person under the same delegation and the same planner, logged `gmail_mine_seat_tag` / `gmail_mine_tag_plan` with the dev and the login;
 a person's own press carrying `as` or `plan` is refused.
 Its cron door (v2.6279, PR 4: `X-Cron-Secret` alone, which no signed-in caller opens) reads, as each person whose switch is on and who would pass that gate to tag, that person's own box for the conversations they tagged and nothing else, and writes as the service role, a box's line it ties stamped with the tagger.
+The **Job threads** tab, `/messages?tab=jobs` (v2.9709, punch list #498, PR 3), is drawn for everyone the page opens for (`canOpenMessages`), with no migration: each list is read under the reader's own policies, so it changes nothing about who may read a note.
 The tab, `/messages?tab=my-email` (v2.6274, PR 3), and its card on Settings → Your account, **My email in Messages**, are the office team's (`canOpenMessages`, `GC_OFFICE_TEAM`), each person reading only their own mail: the function reads the signed-in person's `users.email` alone, so nobody on the team reads another's box through the app, and the card writes only the caller's own row.
 
 **Messages, cut 10's photos** (v2.5457, `20261014070000_photo_saves.sql`): `photo_saves` (a job's tick, *Save every photo on this job to Drive as it comes in*) is the office team's to read, `gc_office_team()`, one policy.
@@ -1485,6 +1486,10 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
 - **A wait's job is its project's billing job**, which has no crew, so the press on a wait is the office's today.
   An order's job is the newest job made from the line's bid.
 - `EXECUTE` is `authenticated`'s on the four, and nobody's but the owner's on `delivery_order_bid_of_job`.
+- **A short load tells the office** (v2.9701, call 502-P4): `notify-job-change`'s kind `delivery_short` takes an arrival's id and no words.
+  Only the person who took the delivery in may ask (`delivery_arrivals.by_user`), and only for an arrival answered `short`.
+  The told are the office as `is_office_staff` names it (dev, master_technician, assistant, controller), never an archived account, a digital twin or the caller, and a job's primary is not told.
+  The function claims `office_told_at` with the service role before it pushes, so a second ask tells nobody.
 
 ### Painted maps — lines and places on a job or a development (v2.7202, `20261113220000_painted_maps.sql`, punch list #345)
 
@@ -1782,6 +1787,8 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   The Job photos window (v2.6365) opens for every role from the Pipeline row's camera icon and the phone card's ⋯ sheet, and since v2.6368 from the Job Mode card's Photos line and the job window's Documents tab;
   a field user sees the jobs the gate lets them see (on the team, clocked in, or under the sub rule).
   Training mode's blocks and the digital-twin fence apply.
+  Since v2.9708 (punch list #497, PR 1) **Mark it** is offered under a photo the person has just added in the window, so whoever may add a photo may keep a marked copy of their own new one.
+  The copy is a `job_photo_notes` row under the same policies, and `marked_of` (v2.9706) adds no gate: the key only refuses a delete of a photo from under its copy.
 - **`counter_tickets` · `counter_ticket_pages`** (punch list #295 PR 1, `docs/migrations/20261109190000_counter_tickets.md`, v2.6812): a photo of a supply house ticket or a receipt.
   **Read** by the person who took it, the office (`is_office_staff()`: dev, leader, assistant, controller) and the holder of the card its charge is on (`counter_ticket_charge_is_mine`);
   the pages and the private bucket **`counter-tickets`** (10 MB a file;
