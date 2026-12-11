@@ -8,16 +8,19 @@
  * **Ask for 6 more**, which hands the row up to the tab's own ask sheet with the count filled in. Every other seat
  * reads **Tell the office**, which writes one plain line on the job's thread and then says so in the press's place.
  *
- * The one Settings number is read only once a part has a pace: with none, nothing can be low under any number, so a
- * job with no Used rows adds no read.
+ * The office's own marks are one short read the lists of a visit share (`useLowMarks`). The one Settings number is
+ * read only once a part could be low: one has a pace, or the office marked a part. With neither, nothing can be low
+ * under any number, so a job with no Used rows in a book with no marks adds no further read.
  */
 import { useState } from 'react'
 import { useToastContext } from '../../contexts/ToastContext'
 import { useOptionalAuth } from '../../hooks/useAuth'
+import { useLowMarks } from '../../hooks/useLowMarks'
 import { useRunningLowDays } from '../../hooks/useRunningLowDays'
 import { lastCountedByBox, type Container, type ContainerLine, type Movement, type Place } from '../../lib/materials/onSite'
 import { postJobThreadNoteBody } from '../../lib/jobs/postJobThreadNote'
-import { LEDGER_READ_CAP, anyPartPaced, paceWindowWhole, runningLowRows, useByRow, type PartUse, type RunningLowRow } from '../../lib/materials/runningLow'
+import { marksByKey, type PartLowMark } from '../../lib/materials/lowMark'
+import { LEDGER_READ_CAP, anyPartCouldBeLow, paceWindowWhole, runningLowRows, useByRow, type PartUse, type RunningLowRow } from '../../lib/materials/runningLow'
 import { TOLD_THE_OFFICE, lowRowPress, tellOfficeLine, tellRefusedWords, toldOfficeToast } from '../../lib/materials/runningLowAsk'
 import { sitePartRows } from '../../lib/materials/siteRollup'
 import SiteRunningLow, { type RunningLowRowPress } from '../materials/SiteRunningLow'
@@ -36,22 +39,26 @@ type Props = {
   onAsk: (row: RunningLowRow) => void
   /** The thread line's write; a test hands its own. */
   tell?: (jobId: string, authorUserId: string, body: string) => Promise<boolean>
+  /** The marks' read; a test hands its own. */
+  readMarks?: () => Promise<{ parts: PartLowMark[]; error: string | null }>
 }
 
 export default function TallyRunningLow(props: Props) {
+  const lowMarks = useLowMarks(props.readMarks)
   const use = useByRow(props.movements, props.now)
-  if (!anyPartPaced(use)) return null
-  return <Paced {...props} use={use} />
+  const marks = marksByKey(lowMarks.parts)
+  if (!anyPartCouldBeLow(use, marks)) return null
+  return <Paced {...props} use={use} marks={marks} marksRead={!lowMarks.failed} />
 }
 
-function Paced({ jobId, containers, places, lines, movements, now, onOpenBox, byUserId, onAsk, tell = postJobThreadNoteBody, use }: Props & { use: ReadonlyMap<string, PartUse> }) {
+function Paced({ jobId, containers, places, lines, movements, now, onOpenBox, byUserId, onAsk, tell = postJobThreadNoteBody, use, marks, marksRead }: Props & { use: ReadonlyMap<string, PartUse>; marks: ReadonlyMap<string, number>; marksRead: boolean }) {
   const auth = useOptionalAuth()
   const { showToast } = useToastContext()
   // Tell the office, by row key: the line is going, or it is on the thread. Held for this visit to the tab.
   const [told, setTold] = useState<Readonly<Record<string, 'busy' | 'done'>>>({})
   const lowDays = useRunningLowDays()
   const rows = sitePartRows([{ jobId, label: '', containers, places, lines, lastCounted: lastCountedByBox(movements) }], now)
-  const low = runningLowRows({ rows, use, lowUnderDays: lowDays.days })
+  const low = runningLowRows({ rows, use, marks, lowUnderDays: lowDays.days })
   const tellOffice = (row: RunningLowRow) => {
     if (!byUserId) {
       showToast('Sign in again to tell the office.', 'error')
@@ -71,5 +78,5 @@ function Paced({ jobId, containers, places, lines, movements, now, onOpenBox, by
     if (press.kind === 'ask') return { label: press.label, onPress: () => onAsk(row) }
     return told[row.key] === 'done' ? { done: TOLD_THE_OFFICE } : { label: press.label, busy: told[row.key] === 'busy', onPress: () => tellOffice(row) }
   }
-  return <SiteRunningLow rows={low} lowUnderDays={lowDays.days} whole={paceWindowWhole(movements, movements.length >= LEDGER_READ_CAP, now)} canSet={auth?.role === 'dev'} onKeepDays={lowDays.keep} onOpenBox={onOpenBox} rowPress={rowPress} />
+  return <SiteRunningLow rows={low} lowUnderDays={lowDays.days} whole={paceWindowWhole(movements, movements.length >= LEDGER_READ_CAP, now)} marksRead={marksRead} canSet={auth?.role === 'dev'} onKeepDays={lowDays.keep} onOpenBox={onOpenBox} rowPress={rowPress} />
 }

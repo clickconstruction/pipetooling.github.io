@@ -3,14 +3,15 @@
  * drawn above By part. Each row reads what is on hand, the pace of the last two weeks, the boxes that hold it, the
  * days left and the count that covers two more weeks. The rows and the arithmetic are `runningLowRows`
  * (`lib/materials/runningLow.ts`); nothing here reads or writes but the one Settings number, which a dev changes
- * where it sits. With no part low the section is not drawn, and the tile says none. The Tally's On site tab draws
+ * where it sits. A part listed by the office's own mark alone (`lowMark.ts`) reads the mark where the days sit, and
+ * the head then says a marked part is listed too. With no part low the section is not drawn, and the tile says none. The Tally's On site tab draws
  * the same section over one job's rows (`tally/TallyRunningLow.tsx`, PR 2b), where a box's chip is a press and a
  * row ends in its ask (PR 3, `rowPress`): **Ask for 6 more**, or **Tell the office** for a seat that cannot file.
  */
 import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ChangeableValue, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
-import { LOW_DAYS_LOCKED_WHY, LOW_DAYS_MAX, LOW_DAYS_MIN, PACE_IS_A_FLOOR, RUNNING_LOW, askForWords, daysLeftWords, lowDaysCheck, lowDaysText, onHandWords, runningLowRule, usedAWeekWords, type RunningLowRow } from '../../lib/materials/runningLow'
+import { LOW_AT_MARK_RULE, LOW_DAYS_LOCKED_WHY, LOW_DAYS_MAX, LOW_DAYS_MIN, MARKS_NOT_READ, PACE_IS_A_FLOOR, RUNNING_LOW, askForWords, lowByMarkCount, lowDaysCheck, lowDaysText, lowWhyWords, onHandWords, runningLowRule, usedAWeekWords, type RunningLowRow } from '../../lib/materials/runningLow'
 
 const sec: CSSProperties = { background: 'var(--surface)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--text-amber-800)', borderRadius: 10, overflow: 'hidden', minWidth: 0 }
 const head: CSSProperties = { padding: '0.45rem 0.75rem', background: 'var(--bg-amber-100)', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '0.15rem 0.6rem', alignItems: 'baseline' }
@@ -32,12 +33,14 @@ export type RunningLowRowPress = { label: string; onPress: () => void; busy?: bo
 /** The boxes a low row names before it says how many more hold the part. */
 const BOXES_SHOWN = 3
 
-export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKeepDays, boxHref, onOpenBox, rowPress }: {
+export default function SiteRunningLow({ rows, lowUnderDays, whole, marksRead = true, canSet, onKeepDays, boxHref, onOpenBox, rowPress }: {
   rows: ReadonlyArray<RunningLowRow>
   /** The Settings number the rows were read under. */
   lowUnderDays: number
   /** False when a job's ledger read came back full inside the last two weeks: every pace is then a floor. */
   whole: boolean
+  /** False when the office's low marks could not be read: the list then goes by the pace alone, and says so. */
+  marksRead?: boolean
   /** The viewer may change the Settings number: a dev. */
   canSet: boolean
   onKeepDays: (days: number) => Promise<void>
@@ -74,6 +77,7 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
               ),
             }}
           />
+          {lowByMarkCount(rows) > 0 ? <span data-testid="running-low-mark-rule"> {LOW_AT_MARK_RULE}</span> : null}
         </span>
       </div>
       {rows.map((r) => {
@@ -88,7 +92,7 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
               {r.manufacturer ? <span style={{ ...muted, fontWeight: 500 }}> · {r.manufacturer}</span> : null}
             </span>
             <span style={left} data-testid="running-low-days-left">
-              <ValueSentence text={daysLeftWords(r)} values={{ days: (text) => <WorkedOutValue tone="red">{text}</WorkedOutValue> }} />
+              <ValueSentence text={lowWhyWords(r)} values={{ days: (text) => <WorkedOutValue tone="red">{text}</WorkedOutValue>, mark: (text) => <WorkedOutValue tone="red">{text}</WorkedOutValue> }} />
             </span>
             <span style={facts}>
               <span><ValueSentence text={onHandWords(r)} /></span>
@@ -124,6 +128,7 @@ export default function SiteRunningLow({ rows, lowUnderDays, whole, canSet, onKe
         )
       })}
       {whole ? null : <p style={{ ...muted, margin: 0, padding: '0.4rem 0.75rem' }} role="note">{PACE_IS_A_FLOOR}</p>}
+      {marksRead ? null : <p style={{ ...muted, margin: 0, padding: '0.4rem 0.75rem' }} role="note" data-testid="running-low-marks-not-read">{MARKS_NOT_READ}</p>}
     </section>
   )
 }

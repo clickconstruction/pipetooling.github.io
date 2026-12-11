@@ -21,8 +21,10 @@ import { useSiteMultiplier } from '../../hooks/useSiteMultiplier'
 import SiteLedgerValueTile from './SiteLedgerValueTile'
 import SiteRunningLow from './SiteRunningLow'
 import { useAuth } from '../../hooks/useAuth'
+import { useLowMarks } from '../../hooks/useLowMarks'
 import { useRunningLowDays } from '../../hooks/useRunningLowDays'
-import { RUNNING_LOW, paceWindowWhole, runningLowRows, runningLowTile, useByRow } from '../../lib/materials/runningLow'
+import { marksByKey } from '../../lib/materials/lowMark'
+import { RUNNING_LOW, lowByMarkCount, paceWindowWhole, runningLowRows, runningLowTile, useByRow } from '../../lib/materials/runningLow'
 import OurPricePaperModal from './OurPricePaperModal'
 import { buildOurPricePaper, OUR_PRICE_DOOR_LABEL, OUR_PRICE_DOOR_TITLE, ourPriceBlockedWords } from '../../lib/materials/ourPricePaper'
 import OfflineRetryPanel from '../OfflineRetryPanel'
@@ -142,6 +144,8 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   // Running low (punch list #503): the one Settings number, which a dev changes where it sits.
   const { role } = useAuth()
   const lowDays = useRunningLowDays()
+  // The office's own marks (call 2): a marked part is low at or under its mark, whatever the pace.
+  const lowMarks = useLowMarks()
 
   // The store's own rows, job by job. A job past the ledger cap reads its lines from the database's summary.
   const rollup: SiteRollupJob[] = jobs.map((j) => {
@@ -173,9 +177,9 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
   const rows = sitePartRows(rollup, now, canon, bookNames)
   // What needs an order (punch list #503): each row's pace from the Used rows of the last two weeks, soonest first.
   // A job past the ledger cap holds its newest rows alone, so its pace is a floor when they stop inside the window.
-  const lowRows = runningLowRows({ rows, use: useByRow(movements, now, canon), lowUnderDays: lowDays.days })
+  const lowRows = runningLowRows({ rows, use: useByRow(movements, now, canon), marks: marksByKey(lowMarks.parts, canon), lowUnderDays: lowDays.days })
   const paceWhole = jobs.every((j) => paceWindowWhole(listMovements(j.id), serverSummary(j.id) != null, now))
-  const lowTile = runningLowTile(lowRows.length, lowDays.days)
+  const lowTile = runningLowTile(lowRows.length, lowDays.days, lowByMarkCount(lowRows))
   // A price on this site (punch list #342): the one rule with the site's own answers and its ties in it.
   const scope = useMemo(() => ({ developmentId: site.id }), [site.id])
   const scopeKey = `d:${site.id}`
@@ -388,7 +392,7 @@ export default function SiteMaterialsView({ site, jobs, showMoney, onBack, backL
         {worth ? <SiteLedgerValueTile worth={worth} state={multiplier} canSet={canSetLedgerValue} byName={byName} reading={Boolean(loading) && worth.lines === 0} /> : null}
       </div>
 
-      <SiteRunningLow rows={lowRows} lowUnderDays={lowDays.days} whole={paceWhole} canSet={role === 'dev'} onKeepDays={lowDays.keep} boxHref={boxHref} />
+      <SiteRunningLow rows={lowRows} lowUnderDays={lowDays.days} whole={paceWhole} marksRead={!lowMarks.failed} canSet={role === 'dev'} onKeepDays={lowDays.keep} boxHref={boxHref} />
 
       <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <span role="group" aria-label="How the list reads" style={{ display: 'inline-flex', gap: '0.35rem' }}>

@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderWithProviders } from '../../test/renderSmokeMocks'
-import { PACE_IS_A_FLOOR, partPace, type RunningLowRow } from '../../lib/materials/runningLow'
+import { LOW_AT_MARK_RULE, MARKS_NOT_READ, PACE_IS_A_FLOOR, partPace, type RunningLowRow } from '../../lib/materials/runningLow'
 import type { SitePartRow } from '../../lib/materials/siteRollup'
 import SiteRunningLow from './SiteRunningLow'
 
@@ -63,5 +63,28 @@ describe('SiteRunningLow', () => {
   it('says the pace is a floor when the ledger read stopped inside the last two weeks', () => {
     renderWithProviders(<SiteRunningLow rows={rows} lowUnderDays={7} whole={false} canSet={false} onKeepDays={async () => {}} boxHref={boxHref} />)
     expect(screen.getByRole('note').textContent).toBe(PACE_IS_A_FLOOR)
+  })
+
+  it('a part listed by the office’s mark alone reads the mark where the days sit, and the head says so (call 2)', () => {
+    // 8 on hand with no Used press, and the office's mark is 10.
+    const key = 'id:p1'
+    const marked: RunningLowRow = { ...partPace({ onHand: 8, used: 0, usedRows: 0, mark: 10 }), key, name: 'ZZ test valve', partId: 'p1', manufacturer: null, row: { key, name: 'ZZ test valve', partId: 'p1', manufacturer: null, spellings: [{ name: 'ZZ test valve', pieces: 8 }], total: 8, boxes: [hold('c2', 'C2', 8)], cannotFind: 0, short: 0, due: false, countedAt: null, memberKeys: [key] } }
+    renderWithProviders(<SiteRunningLow rows={[rows[1]!, marked]} lowUnderDays={7} whole canSet={false} onKeepDays={async () => {}} boxHref={boxHref} />)
+    const drawn = [...screen.getByRole('region', { name: 'Running low' }).querySelectorAll('[data-running-low-row]')] as HTMLElement[]
+    expect(drawn.map((el) => within(el).getByTestId('running-low-days-left').textContent)).toEqual(['about 4 days left', 'at the office’s mark of 10'])
+    expect(drawn[1]!.textContent).toContain('8 on hand')
+    // No pace, so no count is worked out: the count is the person's.
+    expect(within(drawn[1]!).queryByTestId('running-low-ask')).toBeNull()
+    expect(screen.getByTestId('running-low-mark-rule').textContent).toContain(LOW_AT_MARK_RULE)
+    expect(screen.queryByTestId('running-low-marks-not-read')).toBeNull()
+  })
+
+  it('says nothing of the office’s mark when the pace lists every part, and says so when the marks could not be read', () => {
+    const { unmount } = renderWithProviders(<SiteRunningLow rows={rows} lowUnderDays={7} whole canSet={false} onKeepDays={async () => {}} boxHref={boxHref} />)
+    expect(screen.queryByTestId('running-low-mark-rule')).toBeNull()
+    expect(screen.queryByTestId('running-low-marks-not-read')).toBeNull()
+    unmount()
+    renderWithProviders(<SiteRunningLow rows={rows} lowUnderDays={7} whole marksRead={false} canSet={false} onKeepDays={async () => {}} boxHref={boxHref} />)
+    expect(screen.getByTestId('running-low-marks-not-read').textContent).toBe(MARKS_NOT_READ)
   })
 })

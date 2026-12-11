@@ -13,7 +13,8 @@
  *     (`part_low_marks()`, the owner's word of 2026-12-10).
  *
  * Pure: nothing here reads or writes (`lowMarkIo.ts` does). `marksByKey` makes the map `runningLowRows` takes as
- * `marks`, which nobody filled before this.
+ * `marks`. The site's screen, the Tally's On site tab and the Job Mode card each hand it in (`useLowMarks`,
+ * `runningLowDoorIo.ts`).
  */
 
 /** A mark is a whole number between these. The upper one is the ledger's own cap on a count. */

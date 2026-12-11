@@ -67,9 +67,9 @@ Some parts the pace gets wrong. One is used in a burst. Another must never run o
 - Blank means no mark. The part is then low by its pace alone.
 - A mark is a whole number, 1 or more. The line under the field says what your mark will do.
 - The mark belongs to the part, so it is the same on every site.
-- Every seat will read a part low by its mark. That includes a helper and a subcontractor, who do not read the parts book.
+- Every seat reads a part low by its mark. That includes a helper and a subcontractor, who do not read the parts book.
 
-The Running low lists do not read the mark yet. Set a mark now and the lists will use it once they do. [See what is on every job site](/help/see-what-is-on-every-job-site-and-what-walked-away) covers those lists.
+The **Running low** lists read the mark. A part at its mark reads *at the office’s mark of 10* on its row. [See what is on every job site](/help/see-what-is-on-every-job-site-and-what-walked-away) covers those lists.
 
 ## Notes
 
