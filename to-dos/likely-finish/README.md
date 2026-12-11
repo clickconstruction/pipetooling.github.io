@@ -2,13 +2,13 @@
 name: "A likely finish"
 number: 505
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · PR 2, the record across jobs, built the same day (v2.9687, one migration) · the person took the seven builder's calls the same day · PR 3, the card and the Schedule window's measure, built the same day (v2.9692) · PR 4, the guide and the site's line, built the same day (v2.9693) · not seen live yet
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1, the kernel, built 2026-12-10 (v2.9685) · PR 2, the record across jobs, built the same day (v2.9687, one migration) · the person took the seven builder's calls the same day · PR 3, the card and the Schedule window's measure, built the same day (v2.9692) · PR 4, the guide and the site's line, built the same day (v2.9693) · finding 1099, two finish days that did not say whose they were, mended the same day (v2.9697) · the push of 20261210202000 and its types are on main (#11287) · seen live 2026-12-10 and 2026-12-11 for *Too early* alone
 summary: >
   The site promises predictive delay analysis. Today the app says when a job finishes if every bar goes as
   drawn. It does not say how likely that is. This card reads a range for the finish from each trade's record of
   weeks done as planned, late deliveries and days lost, sets it against the contract's day, and leads with the
   one thing that would bring it back.
-next: The walker's look at the card and the measure. Then the person pastes the site's line.
+next: The walker's look at a real range, the lead with Call and the Watch chip, once a ZZ Test job being built has four verified weeks. Too early passed on the card and on the measure on 2026-12-10 and 2026-12-11, and so did the guide and finding 1099's two lines. Then Taunya pastes the site's line.
 size: L as a train of four (M · M · S · S)
 blocker: Nothing. It reads thin until a few GC jobs have finished in the app, and it says so when it does.
 ---
@@ -20,8 +20,7 @@ Written 2026-12-08, hand-off run 29, from a read of the company's public site ag
 ## Left to do
 
 - **The site's line, pasted by the person.** The words are under *The site's line* below. Nothing of the site is built here.
-- **The types PR** after the push of `20261210202000`.
-- **The look.** PR 3's screens, on two ZZ Test GC projects being built (*How to verify* below). The card's lines show to a dev alone until #495 opens Building.
+- **The look at a range.** *Too early* passed on two ZZ Test GC projects being built, on the card and on the Schedule window's measure (2026-12-10, and again 2026-12-11). A real range, the lead with **Call** and the **Watch** chip are not seen: no ZZ Test job has four verified weeks, and a week counts only once it is verified and past (*How to verify* below). The card's lines show to a dev alone until #495 opens Building.
 
 ## What is built
 

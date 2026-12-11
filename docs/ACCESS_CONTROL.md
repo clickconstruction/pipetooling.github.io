@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -395,6 +395,9 @@ Each lane adds to its own line below, never to the paragraph above, so two lanes
   `gc_trade_answer_dates`, a company's answer, is granted to the service role only, for `submit-gc-trade-portal` once it has turned a link into its company (the Portal's P5d).
   A trade's four writes from its portal (the schedule's PR 14a, v2.5196, `20261010160000_gc_schedule_trade_writes.sql`): `gc_trade_say_late`, `gc_trade_keep_day`, `gc_trade_set_crew_count` and `gc_trade_mark_lookahead` are `SECURITY INVOKER` and granted to the service role only, for the same submit function (the Portal's P5d-ii);
   each checks the link's company owns the awarded trade on a job being built.
+  `gc_trade_weeks_on_closed_jobs()` (v2.9687, `docs/migrations/20261210202000_gc_trade_weeks_on_closed_jobs.md`) answers each company's verified look-ahead weeks on closed GC jobs, in counts only, to the GC office team alone (`gc_office_team()`).
+  It is `SECURITY DEFINER`, and anyone else, an archived account and a digital twin get no row and no error.
+  Since v2.9692 `/gc` calls it once for the page (`useTradeRecord`, behind `canOpenGcProjects`) for a likely finish, and no trade's portal reads it.
 
 - **Building:** Building's ten tables (`gc_daily_logs`, `gc_punch_items`, `gc_submittals`, `gc_rfis`, `gc_weekly_reports` and their children, `20261008030000`) stay dev only until Building's door, and so do its windows, the **Daily log**, **Punch list** (U3b-ii, v2.5143), **Submittals** and **RFIs** on a building job's card (`canUseGcBuilding` / `GC_BUILDING_TEAM` in `src/lib/gc/access.ts`;
   `access.test.ts` fails when that list and `doors.ts` disagree).
@@ -1460,6 +1463,7 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   Only the person who pressed **All of it is here** lands it, and they must still pass the gate.
   A training account, a digital twin and an archived account are refused in words.
   It writes the site ledger's Delivered rows as its owner, so a helper who reads no purchase order still lands one.
+  Since v2.9700 the arrival sheet calls it after **All of it is here** is kept on an order's load, and never for a wait or a load that came short (`shouldLand` in `deliveryLanding.ts`).
 - **One gate, `delivery_can_touch_job(job_id)`**, SECURITY DEFINER with row security off.
   It says yes to the same people `on_site_can_touch_job(job_id)` does (→ *Materials on site*): the office on every job, anyone on the job's team list, a primary on a job they are the account manager of, and anyone on its crew or its schedule this week or last or with a clock session of their own on it.
   It says no to a person who still owes the job a paper, a digital twin, an archived account and a caller signed in to nothing.
@@ -2945,6 +2949,8 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
   hidden for other roles;
   since v2.2907 its tint is its state — faint = never minted, blue = live, red = turned off — from the one kernel `src/lib/portal/portalGlobeTint.ts` the sub globe shares).
   The portal page itself is public-by-token (`/portal?t=…`), scoped to that customer's bills only.
+- **Sub portal links** (`20260902210000_sub_portal_links.sql`): `mint_sub_portal_link` makes or rotates a sub's link for dev / master / assistant-like alone, the roles `SubPortalGlobeButton` draws for.
+  Since v2.9697 the person desk's **Portal** row reads **No link yet**, **On** or **Off** from the globe's own state (`deskPortalRow.ts`), and offers **Create their link** to those same roles, with the words alone for anyone else.
 - Jobs page — Labor tab: Add labor jobs per person (fixture rows, job #, date, labor rate)
 - Jobs page — Sub Sheet Ledger tab: View all labor jobs;
   Edit and Delete (own jobs);
