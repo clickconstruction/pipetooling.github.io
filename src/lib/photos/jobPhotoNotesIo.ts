@@ -40,6 +40,8 @@ export type SendShotInput = {
   height: number
   /** Where the phone was when the shot was taken (punch list #413). Left out or null, the row keeps no point. */
   takenPoint?: TakenPoint | null
+  /** A marked copy (punch list #497): the photo it was drawn on. Left out, the row is a photo as taken and never names the column. */
+  markedOf?: string | null
 }
 
 /** The io a shot-tile host mounts: where the bytes and the row go, and how an unadded shot is taken back. */
@@ -72,6 +74,7 @@ export async function sendJobPhotoNote(input: SendShotInput): Promise<{ storageP
       height: input.height,
       storage_path: storagePath,
       ...takenPointColumns(input.takenPoint),
+      ...(input.markedOf ? { marked_of: input.markedOf } : null),
     },
     { onConflict: 'id' },
   )

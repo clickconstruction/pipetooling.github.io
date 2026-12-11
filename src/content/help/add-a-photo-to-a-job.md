@@ -2,7 +2,7 @@
 title: add a photo to a job and find it later
 category: Jobs & Scheduling
 roles: dev, master_technician, assistant, controller, estimator, primary, superintendent, helpers, subcontractor
-keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, send to a contact, send to the customer, email photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread
+keywords: photo, photos, share, share photos, select, select photos, pick photos, share this photo, send photos, send to a contact, send to the customer, email photos, text a photo, link, photo link, share a link, copy the link, turn a link off, download, camera, picture, job photos, description, words, add a photo, pipeline, job mode, browse, search, drive, customer pictures, edit the words, find a photo, documents tab, activity, thread, mark it, mark up, markup, draw on a photo, circle, show where, marked, see it as taken
 where: /jobs?tab=stages
 order: 31
 ---
@@ -48,6 +48,26 @@ Several photos at once? Type the words under the first one. Then press **Use the
 The press waits while a photo is still sending. A photo that did not send says why under its tile and offers {{button:outline|Retry}}.
 
 Close the window without pressing Add and the new photos are let go. Nothing lands on the job.
+
+## Draw on a new photo to show where
+
+A new photo's tile has the press {{button:outline|Mark it}}. It sits beside the press that keeps the photo's spot on the job.
+
+1. Press {{button:outline|Mark it}}. The **Show where** screen opens on the photo.
+2. Draw on the photo with your finger. There is no tool to pick.
+3. Press {{button:outline|Add a word}} to put one word on the photo. Drag the word to move it.
+4. Press {{button:outline|Undo}} to take back the last line or the word.
+5. Press {{button:blue|Keep it}}.
+
+The tile now shows the marked picture with the word *marked*. Press **See it as taken** to look at the photo with no drawing.
+
+The photo as taken is never changed. The marked picture is a copy. Both go to the job when you press Add. They count as one photo. In Drive the copy has the photo's name with *marked* at the end.
+
+Press {{button:outline|Skip}} to close the screen and keep nothing.
+
+Press {{button:outline|Mark it again}} to draw a new copy. The new copy takes the old one's place.
+
+The press waits until the photo has sent.
 
 ## Share the photos you just added
 

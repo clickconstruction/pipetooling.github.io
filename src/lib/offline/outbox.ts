@@ -158,6 +158,8 @@ export interface KeptShot {
   width: number
   height: number
   byName: string
+  /** A marked copy (punch list #497): the photo it was drawn on, which rides ahead of it in the same press. Left out on any other shot. */
+  markedOf?: string | null
 }
 
 /** A photo riding with a kept report (punch list #229, PR 6): the report ties it to its stage and its checklist question once it lands. */

@@ -32,6 +32,8 @@ export type ShotTileBase = {
   takenPoint?: TakenPoint | null
   /** Why it did not send, for the tile's Retry. */
   failWhy: string | null
+  /** A marked copy (punch list #497): the id of the photo it was drawn on, which sits on the same form. */
+  markedOf?: string | null
 }
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridSearch, gridTileWords, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, newPhotosLine, offersWordsForTheRest, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
+import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridSearch, gridTileWords, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, newPhotosLine, offersWordsForTheRest, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
 import type { UploadedPhotoRow } from './uploadedPhotos'
 
 function tile(over: Partial<JobPhotoTile> & { id: string }): JobPhotoTile {
@@ -152,5 +152,45 @@ describe('jobPhotoNotes', () => {
     expect(jobModePhotosLineWords(null)).toBe('Photos')
     expect(jobModePhotosLineWords(0)).toBe('Photos · add the first')
     expect(jobModePhotosLineWords(14)).toBe('Photos · 14')
+  })
+})
+
+describe('a marked copy on the window (punch list #497)', () => {
+  it('ends the photo’s own caption with marked', () => {
+    expect(markedCaption('Leak at the tee behind the water heater')).toBe('Leak at the tee behind the water heater marked')
+  })
+  it('names a photo with no words', () => {
+    expect(markedCaption('  ')).toBe('Job photo marked')
+  })
+  it('cuts a long caption on a word so the whole stays inside the cap', () => {
+    const long = 'The cleanout behind the second water heater in the north mechanical room closet'
+    const out = markedCaption(long)
+    expect(out.length).toBeLessThanOrEqual(JOB_PHOTO_CAPTION_MAX)
+    expect(out.endsWith(` ${JOB_PHOTO_WORDS.marked}`)).toBe(true)
+    expect(long.startsWith(out.slice(0, -(JOB_PHOTO_WORDS.marked.length + 1)))).toBe(true)
+  })
+  it('takes the words and the stage of the photo it was drawn on, as they stand at the press', () => {
+    const tiles = [
+      tile({ id: 'a', description: ' Leak at the tee \n behind the heater', fixtureId: 'f1', stageName: 'Rough in' }),
+      tile({ id: 'b', markedOf: 'a', description: '' }),
+      tile({ id: 'c' }),
+    ]
+    expect(addWrites(tiles)).toEqual([
+      { id: 'a', description: 'Leak at the tee \n behind the heater', fixtureId: 'f1', stageName: 'Rough in', caption: 'Leak at the tee' },
+      { id: 'b', description: 'Leak at the tee \n behind the heater', fixtureId: 'f1', stageName: 'Rough in', caption: 'Leak at the tee marked', markedOf: 'a' },
+      { id: 'c', description: '', fixtureId: null, stageName: null, caption: 'Job photo' },
+    ])
+  })
+  it('counts a photo and its marked copy as one photo, on the press and on the thread', () => {
+    const tiles = [tile({ id: 'a', description: 'Leak at the tee' }), tile({ id: 'b', markedOf: 'a' }), tile({ id: 'c' })]
+    expect(addPress({ tiles, adding: false })).toEqual({ label: 'Add 2 photos to the job', dead: false })
+    expect(addPress({ tiles: [...tiles, tile({ id: 'd', markedOf: 'c', status: 'sending' })], adding: false })).toEqual({ label: 'Sending 1 photo…', dead: true })
+    expect(threadLineWords(addWrites(tiles))).toBe('Added 2 photos: Leak at the tee')
+  })
+  it('tells the photos as taken from their copies', () => {
+    const tiles = [tile({ id: 'a' }), tile({ id: 'b', markedOf: 'a' }), tile({ id: 'c' })]
+    expect(tilesAsTaken(tiles).map((t) => t.id)).toEqual(['a', 'c'])
+    expect(markedCopyOf(tiles, 'a')?.id).toBe('b')
+    expect(markedCopyOf(tiles, 'c')).toBeNull()
   })
 })
