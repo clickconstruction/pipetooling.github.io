@@ -34,7 +34,7 @@ The top row of figures reads the site at a glance.
 - **Due a count** counts the boxes past 14 days. An empty box is not counted. A smaller line says how many more fall due this week.
 - **Can't find** and **Short at a count** count the lines to chase.
 - **Missing this week** is the money that walked away.
-- **Running low** counts the parts with under a week left.
+- **Running low** counts the parts with under a week left. It also counts a part at the office's own mark.
 - **This week** is what came in and what was used.
 - **Worth** is the money of the material that has a price. A smaller line says how many lines have one.
 
@@ -92,7 +92,7 @@ Press **Print the material location report** at the top to print the site. The [
 
 ### See what is running low
 
-The app works out how many days of each part are left. Nobody sets a low mark.
+The app works out how many days of each part are left. Nobody has to set a low mark.
 
 The app reads how many of a part the crew pressed **Used** in the last two weeks. The count is the part's pace. What is on hand lasts so many days at that pace.
 
@@ -101,6 +101,8 @@ A part with under a week left is low. **Running low** lists the low parts above 
 Each row shows what is on hand, the pace, the boxes and the days left. Press a box's stencil to open that job's page.
 
 Each row also says how many cover two more weeks. *6 covers two more weeks* means six more last two weeks at this pace.
+
+The office may set its own mark on a part the pace gets wrong. That part is low at its mark, whatever the pace. Its row reads *at the office’s mark of 10*. [Low on site at](/help/add-a-part-and-its-prices-fast#low-on-site-at-the-office-s-own-mark) shows where to set it.
 
 A part pressed **Used** only once in two weeks is never listed. One press is too little to tell a pace.
 

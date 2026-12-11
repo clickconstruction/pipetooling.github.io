@@ -57,11 +57,13 @@ A new photo's tile has the press {{button:outline|Mark it}}. The press sits besi
 2. Draw on the photo with your finger. There is no tool to pick.
 3. Press {{button:outline|Add a word}} to put one word on the photo. Drag the word to move it.
 4. Press {{button:outline|Undo}} to take back the last line or the word.
-5. Press {{button:blue|Keep it}}.
+5. Press {{button:blue|Keep it and tell the job}}.
 
 The tile now shows the marked picture with the word *marked*. Press **See it as taken** to look at the photo with no drawing.
 
 The photo as taken is never changed. The marked picture is a copy. The photo and the copy go to the job when you press Add. The two count as one photo. In Drive the copy has the photo's name with *marked* at the end.
+
+The job is told when you press Add. The job's Activity gets a note with the marked picture and your words. The note says *marked*. Anyone reading it can press **See it as taken** to open the photo with no drawing.
 
 Press {{button:outline|Skip}} to close the screen and keep nothing.
 

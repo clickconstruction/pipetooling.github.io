@@ -17,8 +17,9 @@
  *   * **The count to ask for covers two more weeks at the pace.** It is not less what is on hand: three a week asks
  *     for six.
  *
- * Pure: the rows and now are handed in, and nothing here reads or writes. No screen reads it yet. The site's screen
- * (`SiteMaterialsView.tsx`) draws it in PR 2, over the rows `sitePartRows` already makes.
+ * Pure: the rows and now are handed in, and nothing here reads or writes. The site's screen (`SiteMaterialsView.tsx`),
+ * the Tally's On site tab (`TallyRunningLow.tsx`) and the Job Mode card (`runningLowDoor.ts`) draw it over the rows
+ * `sitePartRows` makes, each with the office's marks (`lowMark.ts`).
  */
 import { val } from '../valuesInPlace'
 import { compareLabels, type Movement } from './onSite'
@@ -104,6 +105,14 @@ export function anyPartPaced(use: ReadonlyMap<string, PartUse>): boolean {
   return false
 }
 
+/**
+ * True when a part could be low at all: one has a pace, or the office marked one. With neither, nothing is low under
+ * any Settings number, so a screen draws no section and reads nothing further.
+ */
+export function anyPartCouldBeLow(use: ReadonlyMap<string, PartUse>, marks: ReadonlyMap<string, number> | null | undefined): boolean {
+  return anyPartPaced(use) || (marks?.size ?? 0) > 0
+}
+
 /** One part's reading: its pace, its days left, whether it is low and the count to ask for. */
 export type PartPace = {
   /** What the ledger holds, never under none. */
@@ -115,8 +124,10 @@ export type PartPace = {
   /** Whole days left at the pace, rounded down. Null with no pace. */
   daysLeft: number | null
   low: boolean
-  /** What made it low: the pace, or the office's own mark. Null when it is not low. */
+  /** What made it low: the pace, or the office's own mark. Null when it is not low. Low by both reads the pace. */
   lowBy: 'pace' | 'mark' | null
+  /** The office's own mark on the part, when it carries one. */
+  mark: number | null
   /** The count that covers two more weeks at the pace, rounded up. Null with no pace: the count is then the person's. */
   askFor: number | null
 }
@@ -129,7 +140,7 @@ export function lowDaysSetting(value: number | null | undefined): number {
 
 /**
  * One part's reading. `mark` is the office's own low mark on the part, a count: at or under it the part is low
- * whatever the pace says. Nobody fills it yet.
+ * whatever the pace says. The screens fill it from `marksByKey` (`lowMark.ts`).
  */
 export function partPace(input: { onHand: number; used: number; usedRows: number; mark?: number | null; lowUnderDays?: number }): PartPace {
   const onHand = Math.max(0, input.onHand)
@@ -140,7 +151,8 @@ export function partPace(input: { onHand: number; used: number; usedRows: number
   const daysLeft = paced ? Math.floor((onHand * PACE_WINDOW_DAYS) / used) : null
   // Whole-number arithmetic: 6.9 days is under a week, and no division rounds it to seven.
   const lowByPace = paced && onHand * PACE_WINDOW_DAYS < lowUnder * used
-  const lowByMark = input.mark != null && Number.isFinite(input.mark) && input.mark >= 0 && onHand <= input.mark
+  const mark = input.mark != null && Number.isFinite(input.mark) && input.mark >= 0 ? input.mark : null
+  const lowByMark = mark != null && onHand <= mark
   return {
     onHand,
     used,
@@ -148,6 +160,7 @@ export function partPace(input: { onHand: number; used: number; usedRows: number
     daysLeft,
     low: lowByPace || lowByMark,
     lowBy: lowByPace ? 'pace' : lowByMark ? 'mark' : null,
+    mark,
     askFor: paced ? Math.max(1, Math.ceil((used * ORDER_COVER_DAYS) / PACE_WINDOW_DAYS)) : null,
   }
 }
@@ -203,6 +216,21 @@ export function daysLeftWords(pace: Pick<PartPace, 'onHand' | 'daysLeft'>): stri
   return `about ${val('days', `${pace.daysLeft.toLocaleString('en-US')} ${pace.daysLeft === 1 ? 'day' : 'days'}`)} left`
 }
 
+/** *at the office’s mark of 10*. The mark is a value. */
+export function atMarkWords(mark: number): string {
+  return `at the office’s mark of ${val('mark', mark.toLocaleString('en-US'))}`
+}
+
+/**
+ * Why the part is listed, where the days sit on its row. A part low by its pace reads its days left. A part low by
+ * the office's mark alone reads the mark: its days left, when it has a pace, are a week or more and would read as
+ * no hurry. None on hand reads *none left* either way.
+ */
+export function lowWhyWords(pace: Pick<PartPace, 'onHand' | 'daysLeft' | 'lowBy' | 'mark'>): string {
+  if (pace.lowBy !== 'mark' || pace.mark == null) return daysLeftWords(pace)
+  return pace.onHand <= 0 ? NONE_LEFT : atMarkWords(pace.mark)
+}
+
 /** *3 used a week*, or *about 4 used a week* when the fortnight's use is odd. Empty with no pace. */
 export function usedAWeekWords(pace: Pick<PartPace, 'used' | 'perDay'>): string {
   if (pace.perDay == null) return ''
@@ -225,11 +253,25 @@ export function lowDaysText(days: number): string {
   return `${days.toLocaleString('en-US')} ${days === 1 ? 'day' : 'days'}`
 }
 
-/** The tile: how many parts are low, and under it what low means. */
-export function runningLowTile(count: number, lowUnderDays: number): { big: string; small: string } {
+/** Said after the section's rule when a part is listed by the office's mark alone. */
+export const LOW_AT_MARK_RULE = 'A part at the office’s own mark is listed too.'
+/** Said under the list when the marks could not be read: a marked part may be missing from it. */
+export const MARKS_NOT_READ = 'The office’s low marks could not be read just now. This list goes by the pace alone.'
+
+/** How many of the rows are listed by the office's mark alone. */
+export function lowByMarkCount(rows: ReadonlyArray<Pick<PartPace, 'lowBy'>>): number {
+  return rows.filter((r) => r.lowBy === 'mark').length
+}
+
+/**
+ * The tile: how many parts are low, and under it what low means. `byMark` is how many of them are listed by the
+ * office's mark alone, so the words under the count stay true of every part it counts.
+ */
+export function runningLowTile(count: number, lowUnderDays: number, byMark: number = 0): { big: string; small: string } {
   const days = lowDaysSetting(lowUnderDays)
   const span = days === 7 ? 'a week' : days === 1 ? 'a day' : lowDaysText(days)
-  return { big: count.toLocaleString('en-US'), small: `under ${span} left` }
+  const small = byMark <= 0 ? `under ${span} left` : byMark >= count ? 'at the office’s mark' : `under ${span} left, or at the office’s mark`
+  return { big: count.toLocaleString('en-US'), small }
 }
 
 /** The section's own rule, with the Settings number marked as its value: *Under 7 days left at the pace of the last two weeks.* */

@@ -53,10 +53,19 @@ describe('the line Tell the office writes on the job’s thread', () => {
     expect(tellOfficeLine(low('ZZ test elbow', 0, 6, 2, { manufacturer: 'ZZ Maker' }))).toBe('Running low on site: ZZ test elbow · ZZ Maker. None left. 6 covers two more weeks.')
   })
 
-  it('leaves the days and the count out for a part with no pace', () => {
+  it('says the office’s mark where the days sit for a part listed by its mark alone, and leaves the count out with no pace', () => {
     const row: RunningLowRow = { ...partPace({ onHand: 3, used: 0, usedRows: 0, mark: 5 }), key: 'name:x', name: 'ZZ test tee', partId: null, manufacturer: null, row: null }
     expect(row.low).toBe(true)
-    expect(tellOfficeLine(row)).toBe('Running low on site: ZZ test tee. 3 on hand.')
+    expect(tellOfficeLine(row)).toBe('Running low on site: ZZ test tee. 3 on hand, at the office’s mark of 5.')
+    // A marked part with a slow pace: 8 on hand at 3 a week is about 18 days, so the mark is why it is listed.
+    const slow: RunningLowRow = { ...partPace({ onHand: 8, used: 6, usedRows: 2, mark: 10 }), key: 'name:y', name: 'ZZ test tee', partId: null, manufacturer: null, row: null }
+    expect(slow.lowBy).toBe('mark')
+    expect(tellOfficeLine(slow)).toBe('Running low on site: ZZ test tee. 8 on hand, at the office’s mark of 10. 6 covers two more weeks.')
+    // None on hand reads none left, mark or no mark.
+    const none: RunningLowRow = { ...partPace({ onHand: 0, used: 0, usedRows: 0, mark: 5 }), key: 'name:z', name: 'ZZ test tee', partId: null, manufacturer: null, row: null }
+    expect(tellOfficeLine(none)).toBe('Running low on site: ZZ test tee. None left.')
+    // A row from before the mark was read, with no lowBy, reads as it did.
+    expect(tellOfficeLine({ name: 'ZZ test tee', manufacturer: null, onHand: 3, daysLeft: null, askFor: null })).toBe('Running low on site: ZZ test tee. 3 on hand.')
   })
 
   it('says after the press where the line is, and what to say when the thread refused it', () => {

@@ -52,9 +52,11 @@ Every press but Ask for more is one row in the ledger. A wrong press gets a new 
 
 ## See what is running low
 
-The app works out how many days of each part are left on your job. Nobody sets a low mark.
+The app works out how many days of each part are left on your job. Nobody has to set a low mark.
 
 A part with under a week left is low. **Running low** lists the low parts above the boxes, soonest first.
+
+The office may set its own mark on a part. That part is low at its mark, whatever the pace. Its row reads *at the office’s mark of 10*.
 
 Each row shows what is on hand, how many are used a week and the days left. Tap a box's name on the row to open that box.
 

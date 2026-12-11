@@ -2,7 +2,7 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written from the field on one of our own jobs, not built and with Taunya since 2026-12-10 · the row and the Needs you line walked again 2026-12-11 and passed, with finding 1101 met and open
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written from the field on one of our own jobs, not built and with Taunya since 2026-12-10 · the row and the Needs you line walked again 2026-12-11 and passed, with finding 1101 met · finding 1101 mended 2026-12-11 as v2.9710, its look owed
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
@@ -156,7 +156,7 @@ Read on 2026-12-11, hand-off run 34, against main and the walkers' notes of runs
 - The customer's own press of **Sign it** on their page. Run 33 lifted the hold by the office's **They signed**.
 - **Let it start** on a sent change order. It was pressed on a draft alone, since a sent one has no undo.
 
-**Open finding 1101** (2026-12-11, the Needs you line of v2.9674). The line's title says *about to stop a crew* of a hold whose work was planned to start a day ago, while its second line and the row say it has stopped the crew. The title has one form (`gcHoldsStopCrewTitle`). Small, and words alone.
+**Finding 1101, mended 2026-12-11 as v2.9710** (the Needs you line of v2.9674). The line's title said *about to stop a crew* of a hold whose work was planned to start a day ago, while its second line and the row said it had stopped the crew. The title now reads *has stopped a crew* once the start day has passed, and says both when some have and some have not (`gcHoldsStopCrewTitle`). Its look is owed, by the road in [v2.9710](../../docs/recent-features/v2.9710.md).
 
 ## How to verify
 

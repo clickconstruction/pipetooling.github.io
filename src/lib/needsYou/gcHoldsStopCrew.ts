@@ -1,5 +1,5 @@
 /**
- * An unsigned change order is about to stop a crew (punch list #507, decision 7).
+ * An unsigned change order is about to stop a crew, or has stopped one (punch list #507, decision 7).
  *
  * A change order that is a draft or sent holds the work ticked on it. Its row in the Change orders window counts the
  * days until that stops a crew. This is the same fact on the Dashboard's Needs you, for the people who can end it:
@@ -27,9 +27,18 @@ export type GcHoldsStopCrew = {
   rows: GcHoldStopCrewRow[]
 }
 
-/** The line's title: it counts change orders, never held lines. */
-export function gcHoldsStopCrewTitle(n: number): string {
-  return n === 1 ? 'An unsigned change order is about to stop a crew' : `${n} unsigned change orders are about to stop a crew`
+/**
+ * The line's title: it counts change orders, never held lines. It takes each one's `daysLeft`. A hold whose work was
+ * planned to start before today has stopped its crew, as the row and the line's own second sentence say, so the title
+ * says so too (finding 1101). Today still reads *about to*, as the row's *It stops the crew today.* does.
+ */
+export function gcHoldsStopCrewTitle(daysLeft: readonly number[]): string {
+  const n = daysLeft.length
+  const stopped = daysLeft.filter((d) => d < 0).length
+  const what = n === 1 ? 'An unsigned change order' : `${n} unsigned change orders`
+  if (stopped === 0) return `${what} ${n === 1 ? 'is' : 'are'} about to stop a crew`
+  if (stopped === n) return `${what} ${n === 1 ? 'has' : 'have'} stopped a crew`
+  return `${what} have stopped a crew or are about to`
 }
 
 /** The soonest one's day, and the two ways to end it. */

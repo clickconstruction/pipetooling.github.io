@@ -831,6 +831,7 @@ A **time extension** is a change order with no price that asks for the days the 
 Since v2.9660 one that is a draft or sent **holds the scope lines ticked on it** (`gc_change_order_holds`, **Work it holds**) until the customer signs or declines or the office lets it start, its bars hatched on the schedule in words that say whose move it is and never a price (`src/lib/gc/changeOrderHolds.ts`).
 Since v2.9672 its row counts the days until the hold stops the crew (`changeOrderHoldCount`, late at three days or fewer), and offers **Remind the customer** on a sent one and **Let it start** with a kept reason.
 Since v2.9674 the Dashboard's **Needs you** says *An unsigned change order is about to stop a crew* to the GC money team at three days or fewer (`gc-holds-stop-crew`, `holdsStoppingCrew`), on stored facts alone.
+Since v2.9710 that line's title reads *has stopped a crew* once the held work's planned start has passed, and says both when some have and some have not (`gcHoldsStopCrewTitle`, finding 1101).
 Since v2.9675 a trade's look-ahead says a held line *Waits on the customer's signature* with the added work and *Do not start the added work* (`changeOrderHoldCrewWords`, `holdCrewWords.ts`), and the customer's change order to sign says *Work waits on your signature* with its planned day.
 Since v2.9678 our own crew reads the same words on the Job Mode card, under *On this job now · added work on hold* (`gc_crew_job_holds`, `crewJobHolds.ts`).
 Since Messages cut 4b anyone in the office can **start a change order from a customer's message**: it is drafted on the job the message is tied to, signed by the customer who wrote, at no cost and no price, and the message carries *became CO 2*;
@@ -8493,7 +8494,8 @@ Since v2.9640 (punch list #503) the site's screen says what is **running low**: 
 Since v2.9641 the Tally's On site tab lists the same running low parts of one job above its boxes (`TallyRunningLow.tsx`), with no tile.
 Since v2.9645 a low part's row on the Tally ends in one press (`runningLowAsk.ts`): **Ask for 6 more** for the office and a primary, which opens the part's own ask on the count that covers two more weeks, and **Tell the office** for every other seat, which writes one plain line on the job's thread with no push.
 Since v2.9646 the Job Mode card's **On this job now** line says *1 part running low* for the job it names (`runningLowDoor.ts`, `useJobRunningLowCount`), the same count as the Tally's list, read without loading the job's ledger.
-Since v2.9647 the office may set its own mark on a part, **Low on site at** in the part's window (`material_parts.low_mark`, `lowMark.ts`), a count at or under which the part is low whatever its pace, and no Running low list reads the mark yet.
+Since v2.9647 the office may set its own mark on a part, **Low on site at** in the part's window (`material_parts.low_mark`, `lowMark.ts`), a count at or under which the part is low whatever its pace.
+Since v2.9712 the three Running low lists read the mark (`readLowMarksShared`, `useLowMarks`, `marksByKey`): a part listed by its mark alone reads *at the office's mark of 10* where the days sit (`lowWhyWords`), and the Tally draws its section for one with no Used press at all.
 Since v2.9181 (findings 800 and 801) Worth and Ledger value say *Reading…* while the boxes are still being read, never *No price yet* or *Not set* (`worthWords`' `reading`, `ledgerValueReading`), **Undo** stands on a line of its own, and the day in *Set by …* carries its year.
 
 ### Documents page tabs (v2.9037)
@@ -8629,6 +8631,7 @@ It goes when the signal is back.*, v2.6370) and the press goes through the waiti
 Since v2.7346 (punch list #338) a shot whose first upload landed while its answer was lost lands on the next try, here and for a task card's and a report's photo: `sendJobPhotoNote`, `sendTaskPhoto` and `sendReportPhoto` upload with `upsert: false`, since their three buckets have no update policy and refused the resend, read an *already exists* refusal as the bytes being there (`bytesAlreadyThere` in `lib/photos/shotTiles.ts`) and go on to the row.
 A job photo is quiet: no report, no push, no email, one line on the job's thread after the press (*Added 2 photos: Cracked flange under the second lav;
 Meter location*, `threadLineWords` through `postJobThreadNoteBody`, v2.6368);
+since v2.9711 (punch list #497, PR 2) a photo with a marked copy is told by a note of its own, *Added a marked photo: Leak at the tee*, written under the copy's id so the job window's Activity draws the picture, *marked* and **See it as taken** on it (`threadNotesOfAdd`, `MarkedPhotoOnNote.tsx`), and the plain line counts only the photos with no drawing;
 Leave report stays the press for news.
 Guide `add-a-photo-to-a-job`.
 

@@ -69,9 +69,10 @@ import {
   gridSearch,
   gridTileWords,
   markedCopyOf,
+  MARKED_TOLD_AT_ADD,
   newPhotosLine,
   offersWordsForTheRest,
-  threadLineWords,
+  threadNotesOfAdd,
   tilesAsTaken,
   type JobPhotoGridItem,
 } from '../../lib/photos/jobPhotoNotes'
@@ -367,9 +368,16 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
       if (out.added > 0) {
         setTick((t) => t + 1)
         onChanged?.()
-        // One line on the job's thread (call 5: a thread line, no push, no email), best-effort.
-        const line = threadLineWords(writes.filter((w) => !failed.has(w.id)))
-        if (authUserId && line) void io.thread(job.id, authUserId, line)
+        // The job's thread is told (call 5: a thread line, no push, no email), best-effort. A marked copy is a note of
+        // its own under the copy's id, so the thread draws the picture on it (punch list #497, PR 2); the photos with
+        // no drawing keep the one line.
+        const told = threadNotesOfAdd(landed)
+        if (authUserId) {
+          void (async () => {
+            for (const m of told.marked) await io.thread(job.id, authUserId, m.body, m.id)
+            if (told.line) await io.thread(job.id, authUserId, told.line)
+          })()
+        }
       }
     } finally {
       setAdding(false)
@@ -519,6 +527,8 @@ export function JobPhotosWindow({ job, onClose, onOpenJob, onChanged, io: ioProp
                           </button>
                         </>
                       ) : null}
+                      {/* The press said tell the job: the tile says when (punch list #497, PR 2). */}
+                      <span style={{ display: 'block' }} data-marked-told="">{MARKED_TOLD_AT_ADD}</span>
                     </div>
                   ) : null}
                   <div style={meta}>

@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 /**
  * Draw on a photo, in the Job photos window (punch list #497, PR 1): **Mark it** sits under a new photo beside Keep
- * this spot on the job. A finger draws, **Keep it** makes a marked copy that rides in the photo's tile with *marked*
- * and **See it as taken**, and the press adds the photo and its copy together as one photo, the copy named after the
- * photo with *marked*. **Skip** keeps nothing.
+ * this spot on the job. A finger draws, **Keep it and tell the job** makes a marked copy that rides in the photo's
+ * tile with *marked* and **See it as taken**, and the press adds the photo and its copy together as one photo, the
+ * copy named after the photo with *marked*. **Skip** keeps nothing.
+ *
+ * PR 2: the tile says the job is told when the photo is added, and the add writes the copy's note on the job's thread
+ * under the copy's own id, in place of the plain line.
  */
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithProviders, useAuthModuleMock } from '../../test/renderSmokeMocks'
 import type { SendShotInput } from '../../lib/photos/jobPhotoNotesIo'
-import type { JobPhotoAddWrite } from '../../lib/photos/jobPhotoNotes'
+import { MARKED_TOLD_AT_ADD, type JobPhotoAddWrite } from '../../lib/photos/jobPhotoNotes'
 
 vi.mock('../../hooks/useAuth', () => useAuthModuleMock({ role: 'assistant', profileName: 'Carla Nguyen' }))
 vi.mock('../../hooks/useNarrowViewport640', () => ({ useNarrowViewport640: () => false }))
@@ -36,6 +39,7 @@ const job = { id: 'job-1', hcp_number: '1077', job_name: 'ZZ Test Townhomes', jo
 function makeIo() {
   const sent: SendShotInput[] = []
   const added: JobPhotoAddWrite[] = []
+  const threads: Array<[string, string | undefined]> = []
   const io = {
     rows: () => Promise.resolve([]),
     drive: { list: () => Promise.resolve({ folder: { kind: 'none', url: null }, photos: [], capped: false, waiting: 0 }), thumb: () => Promise.resolve(null), full: () => Promise.resolve(null) },
@@ -53,9 +57,12 @@ function makeIo() {
     },
     editWords: () => Promise.resolve(),
     links: () => Promise.resolve({ google_drive_link: job.google_drive_link, job_pictures_link: null }),
-    thread: () => Promise.resolve(true),
+    thread: (_jobId: string, _by: string, body: string, noteId?: string) => {
+      threads.push([body, noteId])
+      return Promise.resolve(true)
+    },
   } as unknown as JobPhotosWindowIo
-  return { io, sent, added }
+  return { io, sent, added, threads }
 }
 
 const markPress = () => document.querySelector('[data-mark-it]') as HTMLButtonElement
@@ -102,8 +109,9 @@ describe('JobPhotosWindow, Mark it', () => {
   })
 
   it('keeps a marked copy in the photo’s tile, tied to the photo, and adds the two together', async () => {
-    const { sent, added } = await openWithOnePhoto()
+    const { sent, added, threads } = await openWithOnePhoto()
     const asTaken = tileImg().getAttribute('src')
+    expect(screen.queryByText(MARKED_TOLD_AT_ADD)).toBeNull()
     await drawAndKeep()
     await waitFor(() => expect(sent).toHaveLength(2))
     // A photo and its marked copy are one photo: the line over the tiles and the press both say one.
@@ -113,6 +121,9 @@ describe('JobPhotosWindow, Mark it', () => {
     expect(document.querySelectorAll('[data-shot-tile]')).toHaveLength(1)
     expect(document.querySelectorAll('textarea[data-shot-words]')).toHaveLength(1)
     expect(screen.getByText(MARK_WORDS.marked)).toBeTruthy()
+    // The press said tell the job: the tile says when, and nothing is on the thread yet.
+    expect(screen.getByText(MARKED_TOLD_AT_ADD)).toBeTruthy()
+    expect(threads).toEqual([])
     expect(markPress().textContent).toBe(MARK_WORDS.markAgain)
     const marked = tileImg().getAttribute('src')
     expect(marked).not.toBe(asTaken)
@@ -133,6 +144,8 @@ describe('JobPhotosWindow, Mark it', () => {
       ['Leak at the tee', 'Leak at the tee'],
       ['Leak at the tee', 'Leak at the tee marked'],
     ])
+    // The job is told: one note, under the copy's id, and no plain line for a photo its copy has told.
+    await waitFor(() => expect(threads).toEqual([['Added a marked photo: Leak at the tee', sent[1]?.id]]))
   })
 
   it('keeps nothing on Skip, and offers the same press again', async () => {
@@ -144,6 +157,7 @@ describe('JobPhotosWindow, Mark it', () => {
     expect(markPress().textContent).toBe(MARK_WORDS.markIt)
     expect(screen.getByText('Add 1 photo to the job')).toBeTruthy()
     expect(screen.queryByText(MARK_WORDS.marked)).toBeNull()
+    expect(screen.queryByText(MARKED_TOLD_AT_ADD)).toBeNull()
     expect(sent).toHaveLength(1)
   })
 })

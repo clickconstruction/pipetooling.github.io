@@ -400,6 +400,49 @@ export function threadLineWords(added: ReadonlyArray<Pick<JobPhotoAddWrite, 'cap
   return named.length ? `${head}: ${named.join('; ')}` : head
 }
 
+// ---------------------------------------------------------------------------
+// Keep it and tell the job (punch list #497, PR 2).
+// ---------------------------------------------------------------------------
+
+/** How the note a marked copy rides on begins. The thread tells such a note by it before it reads for the photo. */
+export const MARKED_NOTE_HEAD = 'Added a marked photo'
+
+/** Under a tile that holds a marked copy: the job's thread gets the picture with the add press, not before. */
+export const MARKED_TOLD_AT_ADD = 'The job is told when you add the photo.'
+
+/** A note of the job's thread that carries a marked copy: `id` is the copy's own id, so the note names its photo. */
+export type MarkedPhotoNote = { id: string; body: string }
+
+type AddedWrite = Pick<JobPhotoAddWrite, 'id' | 'caption' | 'description' | 'stageName' | 'markedOf'>
+
+/**
+ * What the job's thread is told after the press (punch list #497, PR 2). Each marked copy that landed is a note of
+ * its own, *Added a marked photo: Leak at the tee behind the water heater*, written under the copy's id so the thread
+ * can draw the picture on it. The photos with no drawing keep the one line, *Added 2 photos: …*, and that line no
+ * longer counts a photo its marked copy has told. A copy takes its photo's words, so its name is the photo's.
+ */
+export function threadNotesOfAdd(added: ReadonlyArray<AddedWrite>): { marked: MarkedPhotoNote[]; line: string } {
+  const copies = added.filter((w) => w.markedOf)
+  const told = new Set(copies.map((w) => w.markedOf))
+  const marked = copies.map((w) => {
+    const words = descriptionTrimmed(w.description)
+    const name = words ? jobPhotoCaption({ description: words, stageName: null }) : (w.stageName ?? '').trim()
+    return { id: w.id, body: name ? `${MARKED_NOTE_HEAD}: ${name}` : MARKED_NOTE_HEAD }
+  })
+  return { marked, line: threadLineWords(added.filter((w) => !w.markedOf && !told.has(w.id))) }
+}
+
+/** Whether a note's words are those of a marked copy's note: the thread reads for a photo under such a note alone. */
+export function isMarkedNoteBody(body: string): boolean {
+  const words = body.trim()
+  return words === MARKED_NOTE_HEAD || words.startsWith(`${MARKED_NOTE_HEAD}:`)
+}
+
+/** The notes of a thread that may carry a marked copy, by id: the one read for their photos asks for these alone. */
+export function markedNoteIds(notes: ReadonlyArray<{ id: string; body: string }>): string[] {
+  return notes.filter((n) => isMarkedNoteBody(n.body)).map((n) => n.id)
+}
+
 /** The Job Mode card's line: *Photos · 14*, *Photos · add the first*, *Photos* while the count is unread. */
 export function jobModePhotosLineWords(count: number | null): string {
   if (count == null) return 'Photos'
