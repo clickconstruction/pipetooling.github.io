@@ -6,7 +6,7 @@ keywords: job threads, messages, job notes, team thread, my jobs, by crew, every
 where: /messages?tab=jobs
 order: 122
 ---
-Messages has a tab named Job threads. It lists jobs with their newest note, and it counts the notes that are new to you.
+Messages has a tab named Job threads. The tab lists jobs with their newest note, and counts the notes that are new to you.
 
 A job's notes are the team's thread. You read them in the job's window. **Job threads** puts every job's thread in one list.
 
@@ -54,7 +54,7 @@ The first time a device draws the list, only today's notes are new.
 
 ## Opening a job
 
-Press a job's row. Its window opens, and the count goes away.
+Press a job's row. The job's window opens, and the count goes away.
 
 The look is kept on that device. The phone's Inbox keeps the same look. Open the notes in either place and both stop saying new.
 
@@ -62,18 +62,18 @@ The look is kept on that device. The phone's Inbox keeps the same look. Open the
 
 Press **Make quiet** beside a job. The job stops counting new notes for you, and it moves to the end of the list.
 
-Its notes are still there. Nobody else's list changes.
+The job's notes are still there. Nobody else's list changes.
 
 Press **Count again** to undo it. Quiet is kept on the device you pressed it on.
 
 ## Finding a job
 
-Type in the search box over the list. It reads the job's number, its name and its address.
+Type in the search box over the list. The search reads the job's number, its name and its address.
 
-The search reads the rows on the screen. It does not reach past the 100 jobs of **Every job**.
+Only the rows on the screen are searched. The search does not reach past the 100 jobs of **Every job**.
 
 ## Who can read what
 
-This tab changes nothing about who may read a note. It lists only notes you could already open in the job's window.
+This tab changes nothing about who may read a note. The tab lists only notes you could already open in the job's window.
 
 The phone's list is in [see every job I am on and what is new](/help/see-every-job-i-am-on).
