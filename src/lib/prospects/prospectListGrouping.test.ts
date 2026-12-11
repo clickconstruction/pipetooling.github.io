@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import {
   filterProspectsForList,
   groupProspectsForList,
   lastTouchLabel,
   LIST_SECTIONS_DEFAULT_OPEN,
+  LIST_SECTION_LABELS,
+  LIST_SECTION_NOTES,
   LIST_SECTION_ORDER,
   type ListGroupableProspect,
 } from './prospectListGrouping'
@@ -155,5 +158,26 @@ describe('lastTouchLabel', () => {
   it('falls back to noted, then added', () => {
     expect(lastTouchLabel(prospect({ id: 'a', last_contact: daysAgo(12) }), undefined, NOW)).toBe('noted 12d ago')
     expect(lastTouchLabel(prospect({ id: 'a', created_at: daysAgo(182) }), undefined, NOW)).toBe('added 182d ago')
+  })
+})
+
+describe('the words of a group heading (finding 1102)', () => {
+  it('draws a dash as the character, never as a written escape', () => {
+    expect(LIST_SECTION_NOTES.never_called).toBe('\u2014 oldest first, matches the calling queue')
+    for (const words of [...Object.values(LIST_SECTION_LABELS), ...Object.values(LIST_SECTION_NOTES)]) {
+      expect(words).not.toContain('\\')
+      expect(words).not.toMatch(/u[0-9a-fA-F]{4}/)
+    }
+  })
+
+  it('names a note only for a group the list has', () => {
+    for (const key of Object.keys(LIST_SECTION_NOTES)) expect(LIST_SECTION_ORDER).toContain(key)
+  })
+
+  it('leaves no escape written as text between two tags of the list', () => {
+    const source = readFileSync('src/components/prospects/ProspectsListTab.tsx', 'utf8')
+    const written = source.split('\n').filter((line) => />[^<>{}'"`]*\\u[0-9a-fA-F]{4}[^<>{}'"`]*</.test(line))
+    expect(written).toEqual([])
+    expect(source).toContain('{LIST_SECTION_NOTES[sectionKey]}')
   })
 })

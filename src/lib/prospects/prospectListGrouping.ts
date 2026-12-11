@@ -52,6 +52,15 @@ export const LIST_SECTION_LABELS: Record<ListSectionKey, string> = {
   not_a_fit: 'No longer a fit',
 }
 
+/**
+ * The small words after a group's heading and its count, for the groups that have any. A constant here and not text
+ * in the page: written between two tags, an escape such as a backslash, a u and four digits is drawn as those six
+ * characters, which is what the heading read (finding 1102). The dash is the character itself, as in the labels above.
+ */
+export const LIST_SECTION_NOTES: Partial<Record<ListSectionKey, string>> = {
+  never_called: '— oldest first, matches the calling queue',
+}
+
 /** Short names for the count chips above the list. */
 export const LIST_SECTION_CHIP_LABELS: Record<ListSectionKey, string> = {
   answered_before: 'Answered before',
