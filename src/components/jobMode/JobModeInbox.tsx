@@ -4,12 +4,14 @@ import { useDashboardBoot } from '../../hooks/useDashboardBoot'
 import { getCurrentUserName as getCurrentUserNameById } from '../../lib/getCurrentUserName'
 import { DashboardMyInboxCard } from '../dashboard/DashboardMyInboxCard'
 import { DashboardPinnedQuickRow } from '../dashboard/DashboardPinnedQuickRow'
+import JobModeMyJobs from './JobModeMyJobs'
 import JobModeMyRequests from './JobModeMyRequests'
 
 /**
  * Job Mode → Inbox tab: the tech's own inbox only — the Dashboard's My Inbox
  * card plus **My requests** (what they sent to Dispatch and what the office
- * answered; v2.2880). It used to mount the Settings push-log component
+ * answered; v2.2880), then **My jobs**, every job the person is on with what is
+ * new on its notes (punch list #498). It used to mount the Settings push-log component
  * verbatim, which on day one said "No push notifications have been logged"
  * (J2-F4) and never showed a request's outcome.
  */
@@ -60,6 +62,7 @@ export default function JobModeInbox() {
         loadOnMount
       />
       {authUser?.id ? <JobModeMyRequests userId={authUser.id} /> : null}
+      {authUser?.id ? <JobModeMyJobs userId={authUser.id} fieldSeat={role === 'helpers' || role === 'subcontractor'} /> : null}
     </div>
   )
 }
