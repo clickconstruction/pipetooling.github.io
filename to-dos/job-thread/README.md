@@ -2,14 +2,14 @@
 name: "A job's notes as the team's thread"
 number: 498
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 2, My jobs on the phone’s Inbox, built 2026-12-10 (v2.9702)
 summary: >
   The site promises instant messaging with team categorization. A crew on a job already reads and writes that
   job's notes, on the Job Mode card and in the job's window. But a note reaches a person only when it tags them,
   and nobody has one place to read every job they are on. This card adds a switch on the note box, Tell the job,
   a My jobs section on the phone's Inbox, and a Team tab in Messages. It changes nothing about who may read a
   note.
-next: PR 2, My jobs on the phone's Inbox, which needs nothing from another card. PR 1, Tell the job, follows card 494's PR 3.
+next: The walker’s look at My jobs on a phone (v2.9702). Then PR 3, the Team tab in Messages. PR 1, Tell the job, rides on card 494’s sender and owes a deploy of notify-job-change.
 size: M as a train of four (S · M · M · S)
 blocker: Nothing for PRs 2 and 3. PR 1 rides on card 494's sender and receipt. No migration changes who reads a note.
 ---
@@ -130,7 +130,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **Tell the job** (S). The switch on the note box, on the phone and in the job's window, over #494's sender and receipt. The *told and seen* line.
-2. **My jobs** (M). The section on the phone's Inbox, with what is new by job.
+2. **My jobs** (M). The section on the phone's Inbox, with what is new by job. Built as v2.9702 (`docs/recent-features/v2.9702.md`): the look is kept on the phone, in the store the Job updates row already uses, so this PR owed no migration.
 3. **Messages → Team** (M). The list by job, the three sorts, **quiet**.
 4. **The guide, and the site's line back** (S).
 
