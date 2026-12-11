@@ -2,13 +2,13 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written from the field on one of our own jobs, not built and with Taunya since 2026-12-10 · the row and the Needs you line walked again 2026-12-11 and passed, with finding 1101 met · finding 1101 mended 2026-12-11 as v2.9710, its look owed
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written from the field on one of our own jobs, not built and with Taunya since 2026-12-10 · the row and the Needs you line walked again 2026-12-11 and passed, with finding 1101 met · finding 1101 mended 2026-12-11 as v2.9710, its look passed the same day on steps 1, 2, 5 and 6, the *about to* title and the mixed title not seen
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: Taunya's word on call 5, the field's change order on one of our own jobs, and then its one PR. The mail on Send and the reminder's send are still to be seen.
+next: Taunya's word on call 5, the field's change order on one of our own jobs, and then its one PR. The mail on Send and the reminder's send are still to be seen, and so are two of the mended title's forms (v2.9710), *about to* and the mixed one, which can be walked from 2026-12-12.
 size: M as a train of three (M · S · S)
 blocker: Call 5's build waits on Taunya's word. Everything else is merged, pushed and deployed.
 ---

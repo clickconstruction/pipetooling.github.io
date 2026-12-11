@@ -2,13 +2,13 @@
 name: "Draw on a photo"
 number: 497
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · PR 1 built 2026-12-11: the tie's column (v2.9706) and the drawing screen with the marked copy (v2.9708) · PR 2 built 2026-12-11: Keep it and tell the job (v2.9711) · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
+status: asked 2026-12-08 · a mock-up and its second pass the same day · PR 1 built 2026-12-11: the tie's column (v2.9706) and the drawing screen with the marked copy (v2.9708), its look passed the same day but for finding 1104, mended as v2.9714 · PR 2 built 2026-12-11: Keep it and tell the job (v2.9711), its look passed the same day on all ten steps · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
 summary: >
   The site promises photo sharing with markup. A tech can take a photo and type what it shows, and nobody can
   circle the leak. This card lets a finger draw on a photo right after the shot, with no tool to pick, keeps
   the marked copy beside the photo as taken, and sends it to the job's notes so the office stops calling to ask
   which joint.
-next: PR 3, from an opened photo and the other photos: the office marks a tech's photo, the *marked* chip and **See it as taken** on an opened photo and in the job's Photos list, report photos and bid photos, the guide's recording.
+next: The look at finding 1104's mend, the *marked* chip on a copy's tile (v2.9714). Not seen on PR 1 or PR 2: a phone's width, **Mark it again**, a copy kept with no signal, and Share with a marked picture. Then PR 3, from an opened photo and the other photos: the office marks a tech's photo, the *marked* chip and **See it as taken** on an opened photo and in the job's Photos list, report photos and bid photos, the guide's recording.
 size: M as a train of three (M · S · S)
 blocker: Nothing. The column `marked_of` (v2.9706) is pushed before the screen (v2.9708) merges.
 ---

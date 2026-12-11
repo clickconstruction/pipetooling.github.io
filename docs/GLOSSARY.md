@@ -8618,8 +8618,8 @@ Since v2.9708 (punch list #497, PR 1) a new photo's tile has **Mark it** beside 
 It opens **Show where** (`PhotoMarkSheet.tsx` over `lib/photos/photoMarks.ts`), where a finger draws one red line with a white edge and there is no tool to pick.
 **Add a word** puts one word of up to 24 letters by the end of the last line for a finger to drag, **Undo** takes back the last thing put down, **Skip** keeps nothing, and the big press, **Keep it** in v2.9708 and **Keep it and tell the job** since v2.9711, makes the marked copy.
 The marked copy is the photo at its own size with the drawing over it (`photoMarksIo.ts`), a `job_photo_notes` row of its own that names its original in `marked_of` (`20261211061700_job_photo_notes_marked_of.sql`, v2.9706) and keeps the original's time and place, and the photo as taken is never written.
-The copy rides its photo's tile with *marked*, **See it as taken** and **Mark it again**, the two count as one photo on the press, on the kept line and in Share, and removing the photo removes its copy with it.
-In the job's Photos list the copy is a tile of its own whose words end with *marked*, as its file's name in Drive does.
+The copy rides its photo's tile with *marked*, **See it as taken** and **Mark it again**, the two count as one photo on the press, on the kept line and in Share, and removing a new photo's tile before the add removes its copy with it.
+In the job's Photos list the copy is a tile of its own, and its file's name in Drive ends with *marked*.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).
