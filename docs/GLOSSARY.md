@@ -1828,6 +1828,7 @@ The third section of Job Mode's Inbox tab (`/job-mode/inbox`), since v2.9702 (pu
 A job lists for a schedule block of theirs from last week's Monday through two weeks ahead, or for a note in the last 14 days on a job they are on (`myJobsSpan`, `buildMyJobs` in `src/lib/jobMode/myJobs.ts`).
 A helper or a sub is asked for no list of jobs, since the database answers only the notes of their jobs, and any other seat's notes are asked for by its own crew rows and blocks (`myJobsIo.ts`).
 New is another person's note newer than the look the Job updates row keeps on the phone (`jobUpdatesNewest.ts`), and a press on a row keeps that look and opens the job's window.
+Since v2.9716 a note whose writer the read left bare, as a helper's read of a note the office wrote does, is named through `get_user_display_names` (`nameBareWriters` in `myJobsIo.ts`), so the row's line opens on the writer's first name.
 It changes nothing about who may read a note.
 → *Job Mode (Dashboard)*;
 guide `see-every-job-i-am-on`.
