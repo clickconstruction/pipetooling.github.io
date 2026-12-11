@@ -9,6 +9,8 @@ import {
   myJobsSpan,
   newCountWords,
   noteIsNewToViewer,
+  unnamedWriterIds,
+  withWriterNames,
   type MyJobNote,
 } from './myJobs'
 
@@ -165,5 +167,30 @@ describe('the words', () => {
       'JP100 · ZZ Test Alder. 2 new. Rosa Office, Tue: The riser is in.',
     )
     expect(myJobRowSaid({ jobId: 'job-b', title: 'JP200', where: '', line: MY_JOBS_NO_NOTE_LINE, newCount: 0, newestAt: null })).toBe(`JP200. ${MY_JOBS_NO_NOTE_LINE}`)
+  })
+})
+
+describe('a writer the read left bare (finding 1103)', () => {
+  const bare = (jobId: string, by: string | null, name: string | null = null): MyJobNote => ({ jobId, createdAt: at(TODAY), body: 'The riser is in.', authorUserId: by, authorName: name })
+
+  it('lists each bare writer once, and no writer the read named', () => {
+    const notes = [bare('job-a', 'u-office'), bare('job-b', 'u-office'), bare('job-a', 'u-dev', '  '), bare('job-a', 'u-me', 'Sam Field'), bare('job-a', null)]
+    expect(unnamedWriterIds(notes)).toEqual(['u-office', 'u-dev'])
+    expect(unnamedWriterIds([bare('job-a', 'u-me', 'Sam Field')])).toEqual([])
+  })
+
+  it('puts the names function’s name on a bare note and leaves a named one alone', () => {
+    const notes = [bare('job-a', 'u-office'), bare('job-a', 'u-me', 'Sam Field'), bare('job-b', 'u-gone')]
+    const out = withWriterNames(notes, [{ id: 'u-office', name: ' Rosa Office ' }, { id: 'u-me', name: 'Someone Else' }, { id: 'u-gone', name: '' }])
+    expect(out.map((n) => n.authorName)).toEqual(['Rosa Office', 'Sam Field', null])
+    expect(notes[0]!.authorName).toBeNull()
+  })
+
+  it('makes the row’s line open on the writer’s name', () => {
+    const notes = withWriterNames([bare('job-a', 'u-office')], [{ id: 'u-office', name: 'Rosa Office' }])
+    const before = buildMyJobs({ notes: [bare('job-a', 'u-office')], blockJobIds: [], labels, viewer: me, looks: {}, todayYmd: TODAY })
+    const after = buildMyJobs({ notes, blockJobIds: [], labels, viewer: me, looks: {}, todayYmd: TODAY })
+    expect(before[0]!.line.startsWith('today')).toBe(true)
+    expect(after[0]!.line.startsWith('Rosa')).toBe(true)
   })
 })

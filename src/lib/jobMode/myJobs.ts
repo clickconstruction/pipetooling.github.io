@@ -28,6 +28,30 @@ export type MyJobNote = {
   authorName: string | null
 }
 
+/**
+ * The writers whose names the read came back without, each once. A helper or a sub cannot read another person's row in
+ * `users`, so the note's own read names only the reader and the few people they can see (finding 1103).
+ */
+export function unnamedWriterIds(notes: readonly MyJobNote[]): string[] {
+  const ids = new Set<string>()
+  for (const n of notes) if (n.authorUserId && !n.authorName?.trim()) ids.add(n.authorUserId)
+  return [...ids]
+}
+
+/**
+ * The notes with a name on each one the read left bare, from the names function's rows. A name the read gave stays.
+ * A writer the function does not name, or names with nothing, stays bare, and the line then opens on its day.
+ */
+export function withWriterNames(notes: readonly MyJobNote[], named: ReadonlyArray<{ id: string; name: string | null }>): MyJobNote[] {
+  const byId = new Map<string, string>()
+  for (const r of named) {
+    const name = (r.name ?? '').trim()
+    if (r.id && name) byId.set(r.id, name)
+  }
+  if (byId.size === 0) return [...notes]
+  return notes.map((n) => (n.authorUserId && !n.authorName?.trim() && byId.has(n.authorUserId) ? { ...n, authorName: byId.get(n.authorUserId)! } : n))
+}
+
 /** What a job is called: its number, its name and where it is. Any may be missing for a job the reader cannot be shown. */
 export type MyJobLabel = { number: string | null; name: string | null; address: string | null }
 
