@@ -2,14 +2,14 @@
 name: "A job's notes as the team's thread"
 number: 498
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · nothing built · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 2, My jobs on the phone’s Inbox, built 2026-12-10 (v2.9702)
 summary: >
   The site promises instant messaging with team categorization. A crew on a job already reads and writes that
   job's notes, on the Job Mode card and in the job's window. But a note reaches a person only when it tags them,
   and nobody has one place to read every job they are on. This card adds a switch on the note box, Tell the job,
   a My jobs section on the phone's Inbox, and a Team tab in Messages. It changes nothing about who may read a
   note.
-next: PR 2, My jobs on the phone's Inbox, which needs nothing from another card. PR 1, Tell the job, follows card 494's PR 3.
+next: The walker’s look at My jobs on a phone (v2.9702). Then PR 3, the Team tab in Messages. PR 1, Tell the job, rides on card 494’s sender and owes a deploy of notify-job-change.
 size: M as a train of four (S · M · M · S)
 blocker: Nothing for PRs 2 and 3. PR 1 rides on card 494's sender and receipt. No migration changes who reads a note.
 ---
@@ -77,6 +77,21 @@ Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-0
 3. **Does the office need a note a crew cannot read?** Answer: no new kind now. The pills already keep some kinds of line from a field seat. If an office-only note is wanted, it is one more kind, in its own PR.
 4. **Who gets the Team tab?** Answer: the office and estimators, who have Messages. A crew's list is My jobs on the Inbox.
 
+## The build's calls
+
+Raised by the build on 2026-12-10 and sent to the owner with these picks. PR 2 is built on picks A to D. None is answered yet, and each is easy to change after.
+
+- **498-A, where a person's last look at a job is kept.** Pick: on the phone, in the store the Job Mode card's Job updates row already uses, so the Inbox and the card agree and no migration is owed. The other way: a table, so a look follows the person to another device. That is the one migration this card may owe.
+- **498-B, which jobs My jobs lists.** Pick: a job the person has a schedule block on from last week's Monday through two weeks ahead, and a job they are on that had a note in the last 14 days.
+- **498-C, what a press on a job's row does.** Pick: it opens the job's window and keeps the look.
+- **498-D, what counts as new.** Pick: the Job updates row's rule. Another person's note newer than the look, and with no look kept, only a note of today. A clock stamp the app writes counts like any line.
+- **498-E, where quiet is kept, and for whom (PR 3).** Pick: per person, on the device, beside the looks, so a quiet job stops counting for the person who made it quiet. The other way: a table, so quiet follows the person or holds for the whole office, which is a migration.
+- **498-F, what By crew groups by (PR 3).** The app has no named crews. Pick: the job threads grouped under each job's primary, with the jobs that have none under *No primary*.
+- **498-G, what Every job lists (PR 3).** Pick: every job with a note in the last 14 days, newest note first, 100 rows, with a search by number or name.
+- **498-H, My jobs in the Team tab (PR 3).** Pick: the phone's own list and rule, drawn for the office seat.
+
+A limit PR 2 left: a superintendent, an estimator and a controller cannot read crew rows, so their jobs list by a schedule block alone. Closing it takes a function that answers a person's own jobs, which is a migration.
+
 ## The mock-up, and its second pass
 
 [`mockup.html`](mockup.html) draws the screen as it is today beside the screen after, with what is new marked in dashed blue. *Today* is drawn from the app's own guides and code, not from a screenshot.
@@ -130,7 +145,7 @@ The map was read against the app and against the other fourteen cards, and asked
 ## The plan
 
 1. **Tell the job** (S). The switch on the note box, on the phone and in the job's window, over #494's sender and receipt. The *told and seen* line.
-2. **My jobs** (M). The section on the phone's Inbox, with what is new by job.
+2. **My jobs** (M). The section on the phone's Inbox, with what is new by job. Built as v2.9702 (`docs/recent-features/v2.9702.md`): the look is kept on the phone, in the store the Job updates row already uses, so this PR owed no migration.
 3. **Messages → Team** (M). The list by job, the three sorts, **quiet**.
 4. **The guide, and the site's line back** (S).
 

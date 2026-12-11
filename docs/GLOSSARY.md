@@ -1801,6 +1801,15 @@ The hidden clock mount, the trial verdict and the customer's words strip stay on
 A leader or a dev in Job Mode keeps the full card, and field crew take no view. → *Short Dashboard*, *Job Mode (Dashboard)*;
 guide `job-mode-clocking`.
 
+### My jobs (Job Mode's Inbox)
+The third section of Job Mode's Inbox tab (`/job-mode/inbox`), since v2.9702 (punch list #498, PR 2): every job the person is on, one row a job, with its newest note and a count of the notes new to them.
+A job lists for a schedule block of theirs from last week's Monday through two weeks ahead, or for a note in the last 14 days on a job they are on (`myJobsSpan`, `buildMyJobs` in `src/lib/jobMode/myJobs.ts`).
+A helper or a sub is asked for no list of jobs, since the database answers only the notes of their jobs, and any other seat's notes are asked for by its own crew rows and blocks (`myJobsIo.ts`).
+New is another person's note newer than the look the Job updates row keeps on the phone (`jobUpdatesNewest.ts`), and a press on a row keeps that look and opens the job's window.
+It changes nothing about who may read a note.
+→ *Job Mode (Dashboard)*;
+guide `see-every-job-i-am-on`.
+
 ### Dispatch Mode (app-wide)
 The office-side companion to Job Mode: a per-user, per-device gear-menu toggle (**[`Layout.tsx`](../src/components/Layout.tsx)**, cohort = dev, master and assistant-like, `dispatchModeMenuEligible`, so not superintendents) that mounts a fixed bottom tab bar (**[`DispatchModeFooter`](../src/components/dispatchMode/DispatchModeFooter.tsx)**) on every page: **Dashboard** (clock in/out + compact Job Stages list), **Schedule** (month mini-calendar + all-people day agenda + Task Dispatch bell), **Inbox** (My + Dispatch + Estimator inboxes stacked;
 live badge = open requests only, v2.2880;
