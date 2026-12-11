@@ -19,7 +19,7 @@ import { Search } from 'lucide-react'
 import { KIND_PILLS, type KindPill } from '../../lib/messages/kindPills'
 import { SHOW_WORDS, type ShowLens } from '../../lib/messages/showLens'
 import type { JumpCounts, JumpLane } from '../../lib/messages/jumpStrip'
-import { pickerLabel, TOP_BAR_WORDS } from '../../lib/messages/topBar'
+import { jobsCountSaid, pickerLabel, TOP_BAR_WORDS } from '../../lib/messages/topBar'
 import { LEGEND_WORDS } from '../../lib/messages/laneLegend'
 import { MESSAGES_TABS, type MessagesTab } from '../../lib/myMail/tab'
 import { MessagesJumpStrip } from './MessagesJumpStrip'
@@ -41,10 +41,12 @@ export interface MessagesTopBarProps {
   /** The ? at the bar's end (v2.5802): what each lane holds, as a card under the bar. Left out: no ?. */
   legend?: { open: boolean; onToggle: (open: boolean) => void }
   /**
-   * The two tabs after the title (punch list #230 PR 3): the open one, the press, and whether My email is drawn, which
-   * is while the person's own switch is on. Left out, or with `myMailOn` false: no tabs, the bar as it was.
+   * The tabs after the title: the open one, the press, and whether My email is drawn, which is while the person's own
+   * switch is on (punch list #230 PR 3). Follow up and Job threads are drawn for everyone the page opens for (punch
+   * list #498, PR 3), and `jobsCount` is the number Job threads wears: its jobs with something new, none at zero or
+   * while it is not read yet. Left out: no tabs.
    */
-  tabs?: { tab: MessagesTab; onTab: (tab: MessagesTab) => void; myMailOn: boolean }
+  tabs?: { tab: MessagesTab; onTab: (tab: MessagesTab) => void; myMailOn: boolean; jobsCount?: number | null }
   /** The counts on the bar are the device's kept read (#183 PR 5): they mute until the live read lands. */
   kept?: boolean
 }
@@ -160,19 +162,23 @@ function KindPicker({ pill, onPick }: Pick<MessagesTopBarProps, 'pill' | 'onPick
   )
 }
 
-/** Follow up · My email, after the title. */
-function TabRow({ tab, onTab }: { tab: MessagesTab; onTab: (tab: MessagesTab) => void }) {
+const TAB_TIP: Readonly<Record<MessagesTab, string>> = { followUp: TOP_BAR_WORDS.followUpTip, jobs: TOP_BAR_WORDS.jobsTip, myMail: TOP_BAR_WORDS.myMailTip }
+
+/** Follow up · Job threads · My email, after the title. My email is drawn while its switch is on. */
+function TabRow({ tab, onTab, myMailOn, jobsCount }: { tab: MessagesTab; onTab: (tab: MessagesTab) => void; myMailOn: boolean; jobsCount: number | null }) {
   return (
     <div role="tablist" aria-label={TOP_BAR_WORDS.tabs} data-messages-tabs style={{ display: 'inline-flex', gap: '0.3rem' }}>
-      {MESSAGES_TABS.map((t) => {
+      {MESSAGES_TABS.filter((t) => t.key !== 'myMail' || myMailOn).map((t) => {
         const on = tab === t.key
+        const count = t.key === 'jobs' && jobsCount !== null && jobsCount > 0 ? jobsCount : null
         return (
           <button
             key={t.key}
             type="button"
             role="tab"
             aria-selected={on}
-            title={t.key === 'myMail' ? TOP_BAR_WORDS.myMailTip : TOP_BAR_WORDS.followUpTip}
+            title={TAB_TIP[t.key]}
+            aria-label={count !== null ? jobsCountSaid(t.label, count) : undefined}
             onClick={() => {
               if (!on) onTab(t.key)
             }}
@@ -180,6 +186,12 @@ function TabRow({ tab, onTab }: { tab: MessagesTab; onTab: (tab: MessagesTab) =>
             style={tabStyle(on)}
           >
             {t.label}
+            {count !== null ? (
+              <span className="keptCount" data-testid="messages-tab-jobs-count">
+                {' '}
+                · {count}
+              </span>
+            ) : null}
           </button>
         )
       })}
@@ -190,8 +202,9 @@ function TabRow({ tab, onTab }: { tab: MessagesTab; onTab: (tab: MessagesTab) =>
 export function MessagesTopBar({ pill, onPick, lens, lensCount, onLens, searchOpen, onSearch, weekOpen, onWeek, strip, phone, legend, tabs, kept = false }: MessagesTopBarProps) {
   const keptAttr = kept ? { 'data-kept-read': '' } : {}
   const title = <h1 className="messagesTopTitle">{TOP_BAR_WORDS.title}</h1>
-  const tabRow = tabs?.myMailOn ? <TabRow tab={tabs.tab} onTab={tabs.onTab} /> : null
-  const myMailOpen = Boolean(tabRow) && tabs?.tab === 'myMail'
+  const tabRow = tabs ? <TabRow tab={tabs.tab} onTab={tabs.onTab} myMailOn={tabs.myMailOn} jobsCount={tabs.jobsCount ?? null} /> : null
+  // My email and Job threads draw their own lists: the title, the tabs and the ?, with Follow up's controls out.
+  const ownTabOpen = Boolean(tabRow) && tabs?.tab !== 'followUp'
   const picker = <KindPicker pill={pill} onPick={onPick} />
   const show = (
     <div role="radiogroup" aria-label={SHOW_WORDS.label} data-messages-show style={{ display: 'inline-flex', border: '1px solid var(--border-strong)', borderRadius: 999, overflow: 'hidden', background: 'var(--surface)' }}>
@@ -224,13 +237,14 @@ export function MessagesTopBar({ pill, onPick, lens, lensCount, onLens, searchOp
     </button>
   ) : null
 
-  if (myMailOpen) {
-    // My email (punch list #230 PR 3): the title, the tabs and the ?; the rest is Follow up's.
+  if (ownTabOpen) {
+    // My email (punch list #230 PR 3): the title, the tabs and the ?; the rest is Follow up's. Job threads (#498 PR 3)
+    // draws no ? either: the card it opens says what Follow up's lanes hold.
     return (
       <div className={phone ? 'messagesTopBar isControls' : 'messagesTopBar'} {...(phone ? {} : { 'data-messages-pinned': '' })} {...keptAttr} data-messages-top-bar>
         {title}
         {tabRow}
-        {help ? <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>{help}</span> : null}
+        {help && tabs?.tab === 'myMail' ? <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>{help}</span> : null}
       </div>
     )
   }

@@ -2,14 +2,14 @@
 name: "A job's notes as the team's thread"
 number: 498
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 2, My jobs on the phone’s Inbox, built 2026-12-10 (v2.9702), live 2026-12-11 and not walked
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 2, My jobs on the phone’s Inbox, built 2026-12-10 (v2.9702), live 2026-12-11 and not walked · PR 3, the Job threads tab in Messages, built 2026-12-11 (v2.9709)
 summary: >
   The site promises instant messaging with team categorization. A crew on a job already reads and writes that
   job's notes, on the Job Mode card and in the job's window. But a note reaches a person only when it tags them,
   and nobody has one place to read every job they are on. This card adds a switch on the note box, Tell the job,
   a My jobs section on the phone's Inbox, and a Team tab in Messages. It changes nothing about who may read a
   note.
-next: The walker’s look at My jobs on a phone (v2.9702). Then PR 3, the Team tab in Messages. PR 1, Tell the job, rides on card 494’s sender and owes a deploy of notify-job-change.
+next: The walker’s look at Messages, Job threads (v2.9709), and at My jobs on a phone (v2.9702). Then PR 1, Tell the job, which rides on card 494’s sender and owes a deploy of notify-job-change. Then PR 4, the guide and the site’s line back.
 size: M as a train of four (S · M · M · S)
 blocker: Nothing for PRs 2 and 3. PR 1 rides on card 494's sender and receipt. No migration changes who reads a note.
 ---
@@ -86,9 +86,17 @@ Raised by the build on 2026-12-10 and sent to the owner with these picks. PR 2 i
 - **498-C, what a press on a job's row does.** Pick: it opens the job's window and keeps the look.
 - **498-D, what counts as new.** Pick: the Job updates row's rule. Another person's note newer than the look, and with no look kept, only a note of today. A clock stamp the app writes counts like any line.
 - **498-E, where quiet is kept, and for whom (PR 3).** Pick: per person, on the device, beside the looks, so a quiet job stops counting for the person who made it quiet. The other way: a table, so quiet follows the person or holds for the whole office, which is a migration.
-- **498-F, what By crew groups by (PR 3).** The app has no named crews. Pick: the job threads grouped under each job's primary, with the jobs that have none under *No primary*.
+- **498-F, what By crew groups by (PR 3).** The app has no named crews. The first pick was each job's primary. A read of prod on 2026-12-11 changed it: the newest 80 jobs all name one master account, and 2 name an account manager, so that pick would draw one group. Pick: one group for each person on a job, by its crew rows and its schedule blocks in My jobs' span. A job with three people shows under each of the three, and a job with nobody shows under *Nobody on it yet*. The other way: a group for each set of people who work together.
 - **498-G, what Every job lists (PR 3).** Pick: every job with a note in the last 14 days, newest note first, 100 rows, with a search by number or name.
 - **498-H, My jobs in the Team tab (PR 3).** Pick: the phone's own list and rule, drawn for the office seat.
+- **498-I, where the job threads live in Messages (PR 3).** The card put the tab at `/messages?kind=team`, which is already the **Our team** pill. Pick: a tab of the page named **Job threads**, at `?tab=jobs`, and the pill left as it is. Asked on 2026-12-11 whether she takes this pick, Taunya answered: *Yes, all picks*.
+- **498-J, the tab bar (PR 3).** The bar was drawn only while a person's My email switch was on. Pick: everyone with Messages sees **Follow up** and **Job threads**, and **My email** stays last, while its switch is on.
+- **498-K, a press on a row (PR 3).** Pick: it opens the job's window and keeps the look, in the store the phone uses, so a look on the tab counts on the phone's Inbox too.
+- **498-L, the count (PR 3).** Pick: the tab's name wears the number of jobs with something new on My jobs. The Messages count in the app's header does not change.
+- **498-M, the search (PR 3).** Pick: one box over whichever list is open, by number, name or address. It reads the rows drawn, so it does not reach past Every job's 100.
+- **498-E to 498-H and 498-J to 498-M, answered.** Asked on 2026-12-11 *Do you take my picks on 498-E to 498-H and 498-J to 498-M, so I can arm #11312?*, Taunya answered: *Yes, all picks*.
+
+PR 3 is built on picks E to M (v2.9709). Calls E to H and J to M were sent on 2026-12-11.
 
 A limit PR 2 left: a superintendent, an estimator and a controller cannot read crew rows, so their jobs list by a schedule block alone. Closing it takes a function that answers a person's own jobs, which is a migration.
 
@@ -146,7 +154,7 @@ The map was read against the app and against the other fourteen cards, and asked
 
 1. **Tell the job** (S). The switch on the note box, on the phone and in the job's window, over #494's sender and receipt. The *told and seen* line.
 2. **My jobs** (M). The section on the phone's Inbox, with what is new by job. Built as v2.9702 (`docs/recent-features/v2.9702.md`): the look is kept on the phone, in the store the Job updates row already uses, so this PR owed no migration.
-3. **Messages → Team** (M). The list by job, the three sorts, **quiet**.
+3. **Messages → Team** (M). The list by job, the three sorts, **quiet**. Built as v2.9709 (`docs/recent-features/v2.9709.md`): the tab is named **Job threads** (call 498-I), at `/messages?tab=jobs`, client only.
 4. **The guide, and the site's line back** (S).
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
@@ -158,7 +166,7 @@ On a ZZ Test job with one office person and two field people, one of them off th
 1. As the field person on the job, open the job's window. Every note on the job is there, as it is today.
 2. Write a note with **Tell the job** on. The other person on the job sees a count on the Inbox, and the note reads *told* and *seen*.
 3. As the field person off the job, open the Inbox. The job is not listed.
-4. As the office, open Messages → Team. The job is listed with its newest line. Make it quiet, and the next note does not count.
+4. As the office, open Messages → Job threads. The job is listed with its newest line. Make it quiet, and the next note does not count.
 
 ## What it rests on
 

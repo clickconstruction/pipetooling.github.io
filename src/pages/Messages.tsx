@@ -53,6 +53,9 @@ import { keepLens, lensCounts, queueForShow, readLens, SHOW_WORDS, type ShowLens
 import { waitsFromQueue } from '../lib/messages/weekStrip'
 import type { WentOutFilter } from '../lib/messages/wentOut'
 import { MyMailTab } from '../components/messages/myMail/MyMailTab'
+import JobThreadsTab from '../components/messages/jobThreads/JobThreadsTab'
+import { useJobThreadsCount } from '../hooks/useJobThreadsCount'
+import { jobThreadsSortOf, withJobThreadsSort } from '../lib/messages/jobThreads'
 import { loadMyMailSetting } from '../lib/myMail/myMailIo'
 import { contactOfLine, jobsOfAddress } from '../lib/myMail/picker'
 import { tabOf, viewOf, withTab, withView, type MessagesTab } from '../lib/myMail/tab'
@@ -89,6 +92,10 @@ export default function Messages() {
   }, [canOpen, user?.id])
   const tab = tabOf(params)
   const myMailOpen = canOpen && tab === 'myMail'
+  // Job threads (punch list #498, PR 3): every job's notes by job, in place of every Follow up section. Its sort lives
+  // in `?view=`, and the count its name wears is read once a load, then told by the open tab.
+  const jobThreadsOpen = canOpen && tab === 'jobs'
+  const [jobsCount, setJobsCount] = useJobThreadsCount({ enabled: canOpen, userId: user?.id, userName: profileName })
   const pickTab = useCallback((next: MessagesTab) => setParams((prev) => withTab(prev, next), { replace: true }), [setParams])
   // Everyone we have talked with (v2.5700): the people list under the queues, opened on a press, since its view reads
   // every contact and message there is. The queues never wait on that read.
@@ -99,7 +106,7 @@ export default function Messages() {
   const q = queryOf(params)
   const setQ = useCallback((words: string) => setParams((prev) => withQuery(prev, words), { replace: true }), [setParams])
   // On My email the words are the tab's own, a Gmail search: Follow up's search stays shut.
-  const searching = !myMailOpen && q.trim().length >= SEARCH_MIN
+  const searching = !myMailOpen && !jobThreadsOpen && q.trim().length >= SEARCH_MIN
   // On a phone, three empty lists fold to one line until something waits or the office opens them (v2.5708).
   const phone = useMatchMedia('(max-width: 760px)')
   const [queueCount, setQueueCount] = useState<number | null>(null)
@@ -248,11 +255,13 @@ export default function Messages() {
         strip={!searching && onFollowUp ? { counts: jumpCounts, onJump: jump } : undefined}
         phone={phone}
         legend={{ open: legendOpen, onToggle: setLegendOpen }}
-        tabs={{ tab, onTab: pickTab, myMailOn: myMailOn === true || myMailOpen }}
+        tabs={{ tab, onTab: pickTab, myMailOn: myMailOn === true || myMailOpen, jobsCount }}
         kept={keptAt != null}
       />
-      {legendOpen && !searching && <LaneLegend onClose={() => setLegendOpen(false)} />}
-      {myMailOpen ? (
+      {legendOpen && !searching && !jobThreadsOpen && <LaneLegend onClose={() => setLegendOpen(false)} />}
+      {jobThreadsOpen && user?.id ? (
+        <JobThreadsTab userId={user.id} userName={profileName} sort={jobThreadsSortOf(params)} onSort={(s) => setParams((prev) => withJobThreadsSort(prev, s), { replace: true })} onCount={setJobsCount} />
+      ) : myMailOpen ? (
         <MyMailTab
           view={viewOf(params)}
           onView={(v) => setParams((prev) => withView(prev, v), { replace: true })}

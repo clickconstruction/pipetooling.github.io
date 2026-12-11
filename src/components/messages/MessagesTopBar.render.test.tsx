@@ -131,8 +131,8 @@ describe('MessagesTopBar', () => {
   it('draws Follow up · My email after the title while the person’s switch is on, the open tab filled (punch list #230 PR 3)', () => {
     const onTab = vi.fn()
     bar({ tabs: { tab: 'followUp', onTab, myMailOn: true } })
-    const tabs = within(screen.getByRole('tablist', { name: 'Follow up or your own mail' }))
-    expect(tabs.getAllByRole('tab').map((t) => `${t.textContent}:${t.getAttribute('aria-selected')}`)).toEqual(['Follow up:true', 'My email:false'])
+    const tabs = within(screen.getByRole('tablist', { name: 'Follow up, the job threads or your own mail' }))
+    expect(tabs.getAllByRole('tab').map((t) => `${t.textContent}:${t.getAttribute('aria-selected')}`)).toEqual(['Follow up:true', 'Job threads:false', 'My email:false'])
     expect(screen.getByRole('heading', { name: 'Messages' }).nextElementSibling?.getAttribute('role')).toBe('tablist')
     fireEvent.click(tabs.getByRole('tab', { name: 'Follow up' }))
     expect(onTab).not.toHaveBeenCalled()
@@ -142,10 +142,35 @@ describe('MessagesTopBar', () => {
     expect(screen.getAllByTestId('jump-lane').length).toBe(5)
   })
 
-  it('draws no tabs while the switch is off, the bar as it was', () => {
-    bar({ tabs: { tab: 'followUp', onTab: vi.fn(), myMailOn: false } })
-    expect(screen.queryByRole('tablist')).toBeNull()
+  it('draws Follow up and Job threads while the switch is off, and no My email (punch list #498, PR 3)', () => {
+    const onTab = vi.fn()
+    bar({ tabs: { tab: 'followUp', onTab, myMailOn: false } })
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Follow up', 'Job threads'])
     expect(screen.getByTestId('kind-picker')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Job threads' }))
+    expect(onTab).toHaveBeenCalledWith('jobs')
+    cleanup()
+    bar()
+    expect(screen.queryByRole('tablist')).toBeNull()
+  })
+
+  it('Job threads wears the count of its jobs with something new, and none at zero', () => {
+    bar({ tabs: { tab: 'followUp', onTab: vi.fn(), myMailOn: false, jobsCount: 3 } })
+    expect(screen.getByRole('tab', { name: 'Job threads, 3 jobs with something new' }).textContent).toBe('Job threads · 3')
+    cleanup()
+    bar({ tabs: { tab: 'followUp', onTab: vi.fn(), myMailOn: false, jobsCount: 0 } })
+    expect(screen.getByRole('tab', { name: 'Job threads' }).textContent).toBe('Job threads')
+    cleanup()
+    bar({ tabs: { tab: 'followUp', onTab: vi.fn(), myMailOn: false, jobsCount: null } })
+    expect(screen.queryByTestId('messages-tab-jobs-count')).toBeNull()
+  })
+
+  it('on Job threads keeps the title and the tabs, and leaves Follow up’s controls and the ? out', () => {
+    bar({ tabs: { tab: 'jobs', onTab: vi.fn(), myMailOn: false }, legend: { open: false, onToggle: vi.fn() } })
+    const pinned = document.querySelector('[data-messages-pinned]') as HTMLElement
+    expect(within(pinned).getByRole('tab', { name: 'Job threads' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'What each lane holds' })).toBeNull()
+    for (const id of ['kind-picker', 'search-glass', 'week-fold', 'jump-lane']) expect(screen.queryByTestId(id)).toBeNull()
   })
 
   it('on My email keeps the title, the tabs and the ?, and leaves Follow up’s controls out', () => {
