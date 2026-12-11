@@ -2,14 +2,14 @@
 name: "Two public doors: a vendor applies, a visitor asks"
 number: 499
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · one kept ask of ZZ Test words seen live and passed 2026-12-11 · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered
 summary: >
   The site asks a visitor about their stalled job, and asks a vendor to apply. Neither answer reaches the app.
   One lands in an inbox, the other is an email address. This card gives each a door: a visitor's ask lands in
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: The walker's look at one kept ask, and Taunya's answers to calls 499-L to 499-T. Then PR 2, a vendor applies. The site's form posts to the door from the site's own repository (the request is below).
+next: Taunya's answers to calls 499-L to 499-T. The walker's look at one kept ask passed on 2026-12-11. Then PR 2, a vendor applies. The site's form posts to the door from the site's own repository (the request is below).
 size: M as a train of four (S · M · S · S)
 blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---

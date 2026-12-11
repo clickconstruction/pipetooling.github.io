@@ -524,6 +524,14 @@ since v2.5810 Add to the bench ✓ from a run, or from the board with a project 
 Kernel `src/lib/prospects/prospectKinds.ts`;
 guides *find subs for the bench*, *find jobs to build as the GC*, *work the prospect calling queue*.
 
+### Asked on the site (a visitor's ask from the public site)
+The mark on a Prospects row, and the opening words of its line on Messages, for an ask that came through the public site's contact form (v2.9698, punch list #499, `SITE_ASK_SOURCE` in `supabase/functions/_shared/siteAskGuard.ts`).
+The `site-ask` function lands it with no sign-in: a person's row under **Jobs to build** titled by the visitor's name, its contact, and one inbound line on that contact's thread, which the **New** list reads as *Who has it?* while nobody has the conversation.
+The row is the owner's account's, read by role on the server, and nothing in the post chooses it.
+A second ask from the same phone or email makes a second prospect and a second thread, which the office folds with **Who is this?**.
+→ `docs/EDGE_FUNCTIONS.md` → *site-ask*;
+`docs/ACCESS_CONTROL.md` → *The site's public door*.
+
 ### Team prospects (Prospects → Hires, the Hiring board — a tab labelled "Team" until v2.1253 and "Hiring" until v2.8776; URL key `?tab=team`)
 Prospective **hires** — candidates for the crew, tracked separately from customer leads.
 The Prospects page had two top-level tabs when the board landed, **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709), and since v2.8776 the board is the Decide, Contact and Ours steps under **Hires**.
@@ -1820,6 +1828,7 @@ The third section of Job Mode's Inbox tab (`/job-mode/inbox`), since v2.9702 (pu
 A job lists for a schedule block of theirs from last week's Monday through two weeks ahead, or for a note in the last 14 days on a job they are on (`myJobsSpan`, `buildMyJobs` in `src/lib/jobMode/myJobs.ts`).
 A helper or a sub is asked for no list of jobs, since the database answers only the notes of their jobs, and any other seat's notes are asked for by its own crew rows and blocks (`myJobsIo.ts`).
 New is another person's note newer than the look the Job updates row keeps on the phone (`jobUpdatesNewest.ts`), and a press on a row keeps that look and opens the job's window.
+Since v2.9716 a note whose writer the read left bare, as a helper's read of a note the office wrote does, is named through `get_user_display_names` (`nameBareWriters` in `myJobsIo.ts`), so the row's line opens on the writer's first name.
 It changes nothing about who may read a note.
 → *Job Mode (Dashboard)*;
 guide `see-every-job-i-am-on`.
@@ -5719,6 +5728,8 @@ The press keeps the time and where the person stands, and a place that does not 
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
 Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
+Since v2.9701 a kept **Some is missing** tells the office once, by a push titled *A load came short*, and the sheet adds the line *Told 2 people in the office* (`tellOfficeOfShortLoad` in `deliveryShortTold.ts`, asking `notify-job-change`'s kind `delivery_short`).
+A plain arrival tells nobody, and a tell that fails says nothing and leaves the arrival kept.
 Guide *say a delivery came*.
 Since v2.9689 the office's Needs You line *A load needs a call* (`loads-to-call`, `needsYou/loadsToCall.ts`) counts the loads the Deliveries tab puts under *Needs a call*, red when one holds work that starts by the next working day, and **Open Deliveries** opens the tab.
 
@@ -6502,6 +6513,7 @@ Since v2.8753 the pad adds a press's border back on each side that grows (`press
 no card on a job with fewer than two stages), the stage checklists, which the crew's phone no longer draws under the photos, and the folds **Plans** and **Materials on site**, whose **Open Materials on site** opens the Tally's On site tab on the job.
 **What's happening** is the block the window was opened from (*Next on site*, or *Was scheduled* once its day has passed) and **Last note**;
 **More on this job** folds **Notes and reports**, **Job accounts** once the job has a supply house on its list, and **Parts cost** for the roles that read it.
+Since v2.9719 a note whose writer the window's read left bare, as a helper's read of a note the office wrote does, is named through `get_user_display_names` (`nameBareThreadWriters` in `lib/jobThreadNoteWriters.ts`, called by `queryNotesForJob`), so **Last note** and the notes under **Notes and reports** name the writer in full where they read *Someone*.
 A helper and a subcontractor get no email row, and the two dates, the Status rail, the hours target and the foot's Close are not drawn on a phone.
 **A subcontractor** (`showsOurLead`) reads our lead under Who in place of the customer: the name with *runs this job* and their number from `job_lead_contact`, the office's number when the lead has none on file, *The office* when the job has no lead yet (v2.7380;
 the desk's plain window and Job Mode's details card follow the same rule), and on a phone a **Your pay** row under What's happening (v2.7399): what is open, agreed and paid on their own sheets on the job, from `my_sub_sheets_on_job` run through the portal's kernel `buildSubSheets` (`lib/jobs/subPayRow.ts`), then the hold, the promised day or the stage, with **Open your portal** only while a live portal link exists (v2.7417).
@@ -8607,6 +8619,12 @@ A text from it carries one link to the photos as `quo-send`'s `links`, the link 
 Since v2.9608 an email from it carries every photo by its `job_photo_notes` row, as a `jobPhoto` file ask (`jobphoto:<id>`) under the share's plain name, so `messages-email` reads the picture where the row says it is and files nothing a second time.
 A photo added a moment ago goes from the private `job-photo-notes` bucket, and a filed one from Drive by the row's own id once the sweep has let the bucket copy go.
 A photo with no picture kept or of no known size is left off the email with its reason while the rest go, an email that would carry none is not sent, and the press is not drawn at a secret site.
+Since v2.9708 (punch list #497, PR 1) a new photo's tile has **Mark it** beside **＋ Keep this spot on the job**, dead until the photo has sent or is kept on the phone with no signal.
+It opens **Show where** (`PhotoMarkSheet.tsx` over `lib/photos/photoMarks.ts`), where a finger draws one red line with a white edge and there is no tool to pick.
+**Add a word** puts one word of up to 24 letters by the end of the last line for a finger to drag, **Undo** takes back the last thing put down, **Skip** keeps nothing, and the big press, **Keep it** in v2.9708 and **Keep it and tell the job** since v2.9711, makes the marked copy.
+The marked copy is the photo at its own size with the drawing over it (`photoMarksIo.ts`), a `job_photo_notes` row of its own that names its original in `marked_of` (`20261211061700_job_photo_notes_marked_of.sql`, v2.9706) and keeps the original's time and place, and the photo as taken is never written.
+The copy rides its photo's tile with *marked*, **See it as taken** and **Mark it again**, the two count as one photo on the press, on the kept line and in Share, and removing a new photo's tile before the add removes its copy with it.
+In the job's Photos list the copy is a tile of its own, and its file's name in Drive ends with *marked*.
 The `photo-save` sweep files an added row into the job's Customer Pictures folder within five minutes, named by day, sender and caption (`photoDriveName`: *2026-11-02 Carla Nguyen · Cracked flange under the second lav.jpg*;
 v2.6363, one named-source pass with the report photos), and `uploaded_photos` lists it as a fifth source, `job`, the description as its caption, so Documents → Photos & maps → Photos' **Job photos** chip and search find it;
 while it waits, the strip's and the Documents tab's *N on its way* count it (`job-photos`' `waiting`, since v2.6489 — before, a photo just added read as nowhere until the sweep filed it).

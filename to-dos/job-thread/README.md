@@ -2,14 +2,14 @@
 name: "A job's notes as the team's thread"
 number: 498
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 2, My jobs on the phone’s Inbox, built 2026-12-10 (v2.9702), live 2026-12-11 and not walked · PR 3, the Job threads tab in Messages, built 2026-12-11 (v2.9709)
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the third pass corrected it, since a crew already reads its job's notes · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 2, My jobs on the phone’s Inbox, built 2026-12-10 (v2.9702), live 2026-12-11, its look passed the same day and met finding 1103, mended the same day (v2.9716), the mend's look passed and met finding 1105, the job window's *Someone*, mended the same day (v2.9719), that look passed · PR 3, the Job threads tab in Messages, built 2026-12-11 (v2.9709), its look passed the same day on one seat, the counts not seen
 summary: >
   The site promises instant messaging with team categorization. A crew on a job already reads and writes that
   job's notes, on the Job Mode card and in the job's window. But a note reaches a person only when it tags them,
   and nobody has one place to read every job they are on. This card adds a switch on the note box, Tell the job,
   a My jobs section on the phone's Inbox, and a Team tab in Messages. It changes nothing about who may read a
   note.
-next: The walker’s look at Messages, Job threads (v2.9709), and at My jobs on a phone (v2.9702). Then PR 1, Tell the job, which rides on card 494’s sender and owes a deploy of notify-job-change. Then PR 4, the guide and the site’s line back.
+next: The walker’s look at the Job threads tab’s counts (v2.9709), which needs a sample account in an office role on a ZZ Test job’s crew. The rest of the tab passed on one seat on 2026-12-11, and so did My jobs on a phone (v2.9702) and the mend of finding 1103 (v2.9716), a helper’s note line naming its writer. The mend of finding 1105 (v2.9719) passed too: as a helper, **Last note** and **Read the notes** name the writer. Then PR 1, Tell the job, which rides on card 494’s sender and owes a deploy of notify-job-change. Then PR 4, the guide and the site’s line back.
 size: M as a train of four (S · M · M · S)
 blocker: Nothing for PRs 2 and 3. PR 1 rides on card 494's sender and receipt. No migration changes who reads a note.
 ---
@@ -164,7 +164,7 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
 Mended 2026-12-11 (v2.9716), client only. A helper cannot read another person's row in `users`, so My jobs' read named no writer for a note the office wrote. The bare writers are now asked of `get_user_display_names`, once, and the line opens on the name.
 
 - Proved through the dev seat as the Sample helper: two of a ZZ Test job's three newest notes came back with no writer, and the names function answered a name for one of them.
-- Not walked: whether the job's own window reads *Unknown* for the same note on a helper's seat.
+- Walked on 2026-12-11: the mend passed on the My jobs row. The job's own window, which the row opens, names the same note's writer *Someone* on a helper's seat. That is finding 1105, mended the same day (v2.9719), client only: the window's own read asks the names function the same way (`nameBareThreadWriters` in `src/lib/jobThreadNoteWriters.ts`), for **Last note**, the notes under **Notes and reports** and the Job Mode card. A pick of the build: the window names the writer in full, as it always has, and My jobs keeps the first name. Its look passed on 2026-12-11: *Someone* is nowhere.
 
 ## How to verify
 
