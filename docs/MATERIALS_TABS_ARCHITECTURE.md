@@ -9,7 +9,7 @@ covers:
   - src/components/SupplyHousesTab.tsx
 mapped_at: 9c26f3f3e7
 audience: Developers, AI Agents
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 ---
 
 ## Overview
@@ -131,7 +131,7 @@ Each tab section lists: **parent JSX** (range + prop count), **parent-owned stat
 | `assembly-book` | Assembly Book | 1706–1766 | **extracted (v2.1290)** — [`MaterialsAssemblyBookTab`](../src/components/materials/MaterialsAssemblyBookTab.tsx) (1,004); engine [`useMaterialsAssemblies`](../src/hooks/useMaterialsAssemblies.ts) (195) | `editingItemQuantity*` (2) + Add Item modal (11) + R13 handlers | `selectedTemplate`/`templateItems` shared with PO Builder | — |
 | `assemblies-po` | PO Builder | 1769–1863 | **extracted (v2.1293)** — [`MaterialsPoBuilderTab`](../src/components/materials/MaterialsPoBuilderTab.tsx) (1,194); pure JSX consumer | 22 tab-local `useState` + 3 refs + R14 handlers | intersection of assembly + PO clusters | move tab-local state in (step 4) |
 
-Page-level modals: `PartFormModal` (extracted; opened from Parts Book, Assembly Book, PO Builder, `?addPart=true`; in add mode it checks the typed name 200 ms behind the keys against the book through `alreadyInBook` in `partMatch.ts` and offers *Already in the book* with **Use that part** / **Mine is different**, robot parts left out, reading the book's names itself when no `knownParts` is passed, v2.6898), Part Prices modal (inline shell around extracted [`PartPricesManager`](../src/components/materials/PartPricesManager.tsx); opened from the same three tabs), Price coverage modal (inline, stats only since v2.3168; opened from the Parts Book toolbar), Template Form modal (inline; opened from Assembly Book and `?addAssembly=true`), Add Item to Assembly modal (renders inside `MaterialsAssemblyBookTab`, state page-owned).
+Page-level modals: `PartFormModal` (extracted; opened from Parts Book, Assembly Book, PO Builder, `?addPart=true`; in add mode it checks the typed name 200 ms behind the keys against the book through `alreadyInBook` in `partMatch.ts` and offers *Already in the book* with **Use that part** / **Mine is different**, robot parts left out, reading the book's names itself when no `knownParts` is passed, v2.6898; since v2.9688 a delete tells the page through `onDeleted` and `handlePartDeleted` reads the list again as after a save, then closes the window, and with the prop left out the window closes by itself as Bids → Takeoff's mount does), Part Prices modal (inline shell around extracted [`PartPricesManager`](../src/components/materials/PartPricesManager.tsx); opened from the same three tabs), Price coverage modal (inline, stats only since v2.3168; opened from the Parts Book toolbar), Template Form modal (inline; opened from Assembly Book and `?addAssembly=true`), Add Item to Assembly modal (renders inside `MaterialsAssemblyBookTab`, state page-owned).
 
 ---
 

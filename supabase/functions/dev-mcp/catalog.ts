@@ -2478,6 +2478,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "sign-owner-records",
   "signing-code",
   "signing-code-open",
+  "site-ask",
   "statement-round-email-dispatch",
   "street-view-preview",
   "stripe-invoice-agreed-write-down",

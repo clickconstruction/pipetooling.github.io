@@ -29,6 +29,8 @@ A load is here when its day has passed and it is not in. A load due today is her
 
 The office reads these loads on the Dashboard as well. The **Needs you** card says *A load needs a call*, and **Open Deliveries** brings you to this list.
 
+When a person on site says a load came short, the office is told on their phones. The push reads *A load came short* and opens this list.
+
 :::
 
 :::card Today

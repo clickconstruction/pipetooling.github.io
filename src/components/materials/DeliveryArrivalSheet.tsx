@@ -52,15 +52,18 @@ import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { formatErrorMessage } from '../../utils/errorHandling'
 import { LANDING_FAILED, landedWords, shouldLand } from '../../lib/materials/deliveryLanding'
 import { loadJob } from '../../lib/materials/onSiteStore'
+import { tellOfficeOfShortLoad, toldOfficeWords } from '../../lib/materials/deliveryShortTold'
+import type { JobTold } from '../../lib/jobChanges/tellJob'
+import { supabase } from '../../lib/supabase'
 
 /** The longest the press waits for the phone's place. */
 export const ARRIVAL_FIX_WAIT_MS = 2500
 
 type Kept = { answer: ArrivalAnswer; arrivalId: string; hour: string; missing: string | null; ticket: 'none' | 'tied' | 'onPhone'; ticketError: string | null }
 /** `asking`: the field for what is missing is open. `busy`: the answer being sent. */
-type LoadState = { asking: boolean; busy: ArrivalAnswer | null; words: string; error: string | null; kept: Kept | null; landed: string; landError: string | null }
+type LoadState = { asking: boolean; busy: ArrivalAnswer | null; words: string; error: string | null; kept: Kept | null; landed: string; landError: string | null; toldOffice: string }
 
-const START: LoadState = { asking: false, busy: null, words: '', error: null, kept: null, landed: '', landError: null }
+const START: LoadState = { asking: false, busy: null, words: '', error: null, kept: null, landed: '', landError: null, toldOffice: '' }
 
 const body: CSSProperties = { overflowY: 'auto', minHeight: 0, padding: '0.5rem 1rem 1rem', display: 'grid', gap: '0.75rem' }
 const card: CSSProperties = { display: 'grid', gap: '0.5rem', padding: '0.75rem 0.85rem', border: '1px solid var(--border)', borderRadius: 10, background: 'var(--surface)' }
@@ -105,14 +108,18 @@ export interface DeliveryArrivalSheetProps {
   ticketCaptureIo?: TicketCaptureIo
   /** After an order's parts landed in Unsorted: the job's site ledger is read again, so its screens show them. */
   onLanded?: (jobId: string) => void
+  /** Tells the office a load came short, by its arrival. Null when nobody was told or the call did not come back. */
+  tellOffice?: (arrivalId: string) => Promise<JobTold | null>
 }
+
+const tellOfficeOverSupabase = (arrivalId: string): Promise<JobTold | null> => tellOfficeOfShortLoad(supabase, arrivalId)
 
 /** The site ledger this phone holds for the job, read again without its loading state. */
 const readLedgerAgain = (jobId: string): void => {
   void loadJob(jobId, { force: true, quiet: true })
 }
 
-export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onChanged, onClose, io = supabaseDeliveryArrivalIo, today = todayYmdInAppTz(), now = Date.now, askFix = requestMyFix, fixWaitMs = ARRIVAL_FIX_WAIT_MS, ticketIo, ticketCaptureIo, onLanded = readLedgerAgain }: DeliveryArrivalSheetProps) {
+export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onChanged, onClose, io = supabaseDeliveryArrivalIo, today = todayYmdInAppTz(), now = Date.now, askFix = requestMyFix, fixWaitMs = ARRIVAL_FIX_WAIT_MS, ticketIo, ticketCaptureIo, onLanded = readLedgerAgain, tellOffice = tellOfficeOverSupabase }: DeliveryArrivalSheetProps) {
   const [shown] = useState(() => [...loads])
   const [states, setStates] = useState<Record<string, LoadState>>({})
   const stateOf = (key: string): LoadState => states[key] ?? START
@@ -158,6 +165,8 @@ export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onC
       patch(load.key, { busy: null, asking: false, error: null, kept: { answer, arrivalId, hour, missing, ticket: 'none', ticketError: null } })
       onChanged()
       if (shouldLand(load, answer)) void land(load.key, arrivalId)
+      // A short load: the office is told, once. Best effort, and the sheet adds the count when one comes back.
+      if (answer === 'short') void tellOffice(arrivalId).then((told) => patch(load.key, { toldOffice: toldOfficeWords(told) }))
     } catch (e) {
       patch(load.key, { busy: null, error: formatErrorMessage(e, ARRIVAL_PRESS_FAILED) })
     }
@@ -202,6 +211,11 @@ export default function DeliveryArrivalSheet({ jobId, loads, userId, byName, onC
                     <ValueSentence text={arrivalKeptWords(s.kept.answer, s.kept.hour, s.kept.missing)} />
                   </span>
                   <div style={under}>{arrivalKeptNote(s.kept.answer, load.holdsWork)}</div>
+                  {s.toldOffice ? (
+                    <div style={under} role="status" data-testid="arrival-told-office">
+                      {s.toldOffice}
+                    </div>
+                  ) : null}
                   {s.landed ? (
                     <div style={under} role="status" data-testid="arrival-landed">
                       {s.landed}

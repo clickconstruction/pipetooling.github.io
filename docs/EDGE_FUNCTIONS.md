@@ -5,7 +5,7 @@ file: EDGE_FUNCTIONS.md
 type: API Reference
 purpose: Complete API documentation for all 210 Supabase Edge Functions
 audience: Developers, DevOps, AI Agents
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 estimated_read_time: 20-25 minutes
 difficulty: Intermediate
 
@@ -267,6 +267,7 @@ when_to_read:
    - [pay-link](#pay-link)
    - [box-read](#box-read)
    - [first-look](#first-look)
+   - [site-ask](#site-ask)
    - [painted-map-link](#painted-map-link)
    - [receipt-link](#receipt-link)
    - [receipt-request](#receipt-request)
@@ -2048,7 +2049,7 @@ The window writes the words (`src/lib/gc/customerEmail.ts` and the reminder's `p
 8. The sent copy, after step 9's write-back ([SENT_COPIES.md](./SENT_COPIES.md)), by `GC_CUSTOMER_EMAIL_FILED_AS`: `bill_gc_pay_app` for the pay application and the ask, `bill_gc_certified` for the certified bill (both under Bills on the Documents page; never `pay_application`, the Pipeline's G702 workbook), `bill_gc_reminder` for a reminder and `bill_gc_interest` for an interest bill, also under Bills, `job_contract_gc_change_order` under Contracts, `field_report_gc_weekly` for a weekly report and `field_report_gc_schedule` for the customer's schedule, both under Statements. A weekly report's copy carries its `cc`. Each carries the recipient's name and customer, the billing job (`gc_projects.billing_job_id`, when there is one) and its row as the source. Nothing else is written but a reminder's, a weekly report's or a schedule's log (step 9): the copies are the record of what went, and the windows read them for their *Emailed to* lines.
 9. A reminder keeps its email's log row, found by the Resend id, as `gc_owner_pay_reminders.email_send_log_id` (O1's one door on a sent reminder), a weekly report as `gc_weekly_reports.email_send_log_id`, and the customer's schedule as `gc_schedule_sends.email_send_log_id` (both by the service role, since a signed-in caller has no UPDATE on either table). It is written right after the send, before the copy is filed, so the gap where a failed write-back would let a retry send twice is as short as it can be. The window reads a reminder with none as *The email did not go*, a weekly report from the company with none is not a sent report, and the Schedule window reads a letter with none as *not emailed yet*. Before a row kind's send, a row whose `email_send_log_id` is still null is looked for in `email_send_log` (`gcCustomerEmailLoggedAlready`, v2.5203): the type `gc_customer_email`, the address it is about to go to, the row's own subject, and a log no earlier than the row. A match is written back and answers `409 alreadySent`, so a send whose write-back failed is never emailed twice. A test copy skips the look.
 
-Each window does its own write first, then the email: the pay application (`gc_send_owner_pay_app`), the certificate (`gc_record_certificate`), the change order's send (`gc_send_change_order`), the reminder (`gc_remind_customer_to_pay`) the interest bill (`gc_send_owner_interest_bill`), or the customer's schedule (a plain insert of its `gc_schedule_sends` row, or the same row again when the letter kept that day did not go, `src/lib/gc/scheduleLetterIo.ts`). An email that does not go leaves that write in place, and the window says why with `gcCustomerEmailRefusal(key)`. It calls the function with `sendGcCustomerEmail` (`src/lib/gc/customerEmailIo.ts`), which never throws for a refusal.
+Each window does its own write first, then the email: the pay application (`gc_send_owner_pay_app`), the certificate (`gc_record_certificate`), the change order's send (`gc_send_change_order`), the reminder (`gc_remind_customer_to_pay`) the interest bill (`gc_send_owner_interest_bill`), or the customer's schedule (a plain insert of its `gc_schedule_sends` row, or the same row again when the letter kept that day did not go, `src/lib/gc/scheduleLetterIo.ts`). An email that does not go leaves that write in place, and the window says why with `gcCustomerEmailRefusalWords(answer)` (`src/lib/gc/customerEmail.ts`, since v2.9691): a send the mail service refused (`sendFailed`) shows the service's own reason from `detail`, cut at 200 characters, and offers *Try again in a minute* only when the service was busy. It calls the function with `sendGcCustomerEmail` (`src/lib/gc/customerEmailIo.ts`), which never throws for a refusal.
 
 **Required secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ORIGIN` (the portal link's address; clicktooling.com when unset). Logged to `email_send_log` by `_shared/resendSendEmail.ts` with `email_type` `gc_customer_email`, or `gc_customer_email_test` for a test copy.
 
@@ -2679,7 +2680,7 @@ Devs: **Settings → Templates & testing → Workflow email (Edge Function)** (c
 
 ### sub-portal
 
-> **v2.9694 — the miles card** (punch list #500, PR 2; owes a deploy): the read answers `miles`, the card for the pay week just ended, `{ weekStart, weekEnd, reported: { miles, day } | null, open }`, and `null` for a person who is not asked. Asked means a People file of kind `sub`, not archived, with a row in `people_pay_config` (by `person_id`, else by name), since the pay stub is the paper the miles print on. `open` is false once a pay stub of the person's prints that week. Its reads are its own: a failure leaves `miles` null and the rest of the page as it was. A POST with `action: 'report_miles'` (`week_start`, `miles`) or `action: 'no_miles'` (`week_start`) upserts the week's one row of `contractor_mile_reports` on `person_id,week_start`, with the link's id and the sender's address, and answers `{ ok: true, miles }`. It refuses the office looking at the page (403), a person who is not asked (403), a week other than the one asked or a week whose stub is made (409), and miles that are not whole miles from 1 to 9,999 (400). The rules are `_shared/mileReports.ts`, which the app reads through `src/lib/pay/mileReports.ts`.
+> **v2.9694 — the miles card** (punch list #500, PR 2; deployed 2026-12-10): the read answers `miles`, the card for the pay week just ended, `{ weekStart, weekEnd, reported: { miles, day } | null, open }`, and `null` for a person who is not asked. Asked means a People file of kind `sub`, not archived, with a row in `people_pay_config` (by `person_id`, else by name), since the pay stub is the paper the miles print on. `open` is false once a pay stub of the person's prints that week. Its reads are its own: a failure leaves `miles` null and the rest of the page as it was. A POST with `action: 'report_miles'` (`week_start`, `miles`) or `action: 'no_miles'` (`week_start`) upserts the week's one row of `contractor_mile_reports` on `person_id,week_start`, with the link's id and the sender's address, and answers `{ ok: true, miles }`. It refuses the office looking at the page (403), a person who is not asked (403), a week other than the one asked or a week whose stub is made (409), and miles that are not whole miles from 1 to 9,999 (400). The rules are `_shared/mileReports.ts`, which the app reads through `src/lib/pay/mileReports.ts`.
 
 > **v2.7843 — the customer paid** (punch list #388, step 2; deployed 2026-11-18): a sheet at `customer_pay` gains `customerPaidOn` (YYYY-MM-DD) once the bill it is tied to is paid in full. The function reads the waiting sheets' `people_labor_jobs.draw_invoice_id` (migration `20261118180000`), those bills' `status` from `jobs_ledger_invoices` and their payments' `paid_on` from `jobs_ledger_payments`, and hands the rows to `customerPaidDays` in [`_shared/subPortalCustomerPaid.ts`](../supabase/functions/_shared/subPortalCustomerPaid.ts): the bill's status is `paid` and the day is the latest `paid_on` on it. No amount and no payer is sent. A sheet with no tie, a part payment, a paid bill with no dated payment and any failed read all send nothing, and the page reads as it did. The page draws the day only while the sheet has no payable-after date.
 >
@@ -4574,7 +4575,10 @@ The first kind is `change_order_signed`: a signed change order the office just p
 { "kind": "gc_change_order_signed", "id": "<gc_change_orders.id>" }
 { "kind": "rfi_answered", "id": "<gc_rfis.id>" }
 { "kind": "day_moved", "id": "<job_schedule_blocks.id, or its shared_block_group_id>" }
+{ "kind": "delivery_short", "id": "<delivery_arrivals.id>" }
 ```
+
+`delivery_short` (punch list #502, call 502-P4) tells the office, not the job's crew, that a load a person on site just took in came short ([`_shared/deliveryShortTell.ts`](../supabase/functions/_shared/deliveryShortTell.ts)). It has a path of its own beside the door and keeps no receipt. Only the person who pressed **Some is missing** may ask (403 for anyone else), the arrival must read `short` (409), and any signed-in role may be that person. The office is the roles `is_office_staff` names (dev, master_technician, assistant, controller), still with us, never a twin and never the caller. The function claims `delivery_arrivals.office_told_at` before it pushes, so the office is told once of an arrival and a second ask answers `already: true`. The push reads *A load came short*, with the job, the load, what is missing and who took it in, opens Materials, Deliveries, goes through each person's Push me hours and writes `notification_history` rows of type `delivery_short`. It answers the same counts as the other kinds.
 
 The caller sends no text. An unknown kind and an id that is not a uuid answer 400.
 
@@ -6769,6 +6773,29 @@ interface Body {
 **Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` (the desk caller's own client), `QUO_COMPANY_PHONE` (the office number when Settings names no team line; optional).
 
 **Implementation**: [`supabase/functions/first-look/index.ts`](../supabase/functions/first-look/index.ts); the pure part — the code, the caps, the first-bytes check, a look's state, every word — in [`_shared/firstLook.ts`](../supabase/functions/_shared/firstLook.ts), re-exported by [`src/lib/firstLook/look.ts`](../src/lib/firstLook/look.ts) and tested from `src/lib/firstLook/look.test.ts`. The tables and the bucket are `docs/migrations/20261112060000_first_looks.md`. **Deploy**: `supabase functions deploy first-look` after the migration is pushed.
+
+### site-ask
+
+**Purpose** (punch list #499, PR 1, **v2.9698**): a visitor's ask from the company's public site. The site's contact form posts here, and the ask lands on Messages' **New** list as *Who has it?* and on Prospects, instead of in an inbox. **No sign-in and no code** (`verify_jwt = false` in `config.toml`): the door is open to the internet, so its guard is everything.
+
+**Request**: `POST`, as JSON or as a plain form post (`application/x-www-form-urlencoded`), straight from the visitor's browser. The boxes: `name` (required), `email` and `phone` (one of the two is required; a phone is ten digits of a US number), `company`, `role`, `city`, `project_type`, `stage`, `message` (required), and the hidden box `website`, which a person never fills. Any other key in the body is dropped: nothing in the post chooses an owner, a channel, a role or an id.
+
+**Answers**:
+
+- **200** `{ ok: true, thanks }`: the ask is kept. The same answer, word for word, when the hidden box was filled, and then nothing was read or written.
+- **422** `{ ok: false, code, error }`: a person's mistake, with words for the page. `code` is `noName`, `noReach` (neither a phone nor an email), `badEmail`, `badPhone` or `noWords`.
+- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 asks an hour and 20 a day from one address, and 60 a day through the whole door. A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
+- **413** for a body past 20,000 characters, **405** for a method that is not `POST`, **500** `{ ok: false, code: "failed", error }` when the count or the write failed.
+
+**Every refusal happens before any row is written.** The hidden box and the shape are read first and touch nothing. The limit is then counted, a read of `site_asks`. Only an ask that passed is written, by one call to `site_ask_land`, which counts the limit again under its own lock and writes all of it or none. Long words are cut, never refused (a name at 120 characters, the words at 4,000).
+
+**What a kept ask writes** (`site_ask_land`, `docs/migrations/20261210224500_site_asks.md`): a row of `site_asks` for the count; a Prospects row of kind `gc_lead`, a person's row titled by the visitor's name, owned by the owner's account read by role on the server, with `source` *Asked on the site*, the city as its address, and the project type, the stage, the company and the role in its notes above their words; its contact, through `contact_for_prospect`, with the phone and the email as its channels; and one inbound line on the `portal` channel of that contact's thread, which opens with *Asked on the site*. The line moves the thread to waiting, and with nobody on the conversation the New list reads it as *Who has it?*.
+
+**The address the limit counts** is the first hop of `x-forwarded-for`, kept only as its SHA-256. The site's page posts straight from the browser, so the address is the visitor's. A worker that forwarded the post would make every visitor share one address.
+
+**Logs**: one line a post, `{ event: "site_ask", outcome }`, where `outcome` is `landed`, `trap`, `limited`, `burst`, `failed` or `refused:<code>`. Never a word a visitor wrote.
+
+**Implementation**: [`supabase/functions/site-ask/index.ts`](../supabase/functions/site-ask/index.ts); the order of one post in [`_shared/siteAskDoor.ts`](../supabase/functions/_shared/siteAskDoor.ts) and the guard, the limits and every word in [`_shared/siteAskGuard.ts`](../supabase/functions/_shared/siteAskGuard.ts), tested from `src/lib/siteAskDoor.test.ts` and `src/lib/siteAskGuard.test.ts`. **Deploy**: `bash scripts/deploy-functions.sh site-ask` after the migration is pushed. The site's side, which lives in another repository, is written in `to-dos/public-doors/README.md` under *The request the site sends*.
 
 ### painted-map-link
 

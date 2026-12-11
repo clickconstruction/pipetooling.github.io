@@ -32,4 +32,6 @@ No table, so the four fences have nothing to add. No policy changes.
 
 ## After the push
 
-`fetchTradeRecord` (`src/lib/gc/tradeRecordIo.ts`) calls the function untyped until `src/types/database.ts` is regenerated in a types PR. No screen calls it yet, so the client is safe on either side of the push.
+**Applied 2026-12-10**, before the card's PR was armed: the drift check then read 1599 local files and 1599 remote versions. The types came in their own PR (#11287).
+
+`fetchTradeRecord` (`src/lib/gc/tradeRecordIo.ts`) calls the function. Since [v2.9692](../recent-features/v2.9692.md) `/gc` reads it once for the page through `useTradeRecord`, for the project's card and the Schedule window's measure.

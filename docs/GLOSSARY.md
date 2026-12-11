@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-10
+last_updated: 2026-12-11
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -724,11 +724,24 @@ Since v2.5215 **Follow up** and **Work the list** there open the **Follow up she
 ### Wait · place · part · baseline (GC mode, the schedule)
 A **wait** is something a GC job's work waits on from outside the trades: a delivery, the customer's decision, a permit or the utility's work (`gc_schedule_waits`, G-73 to G-75, since v2.5104).
 It holds the bars that need it until it is in.
+Since v2.9696 **Take it off** asks first in the confirm window, which names the lines that stop waiting on it and, for a delivery, what a person on site said of the load, which goes with the wait (`waitTakeOffAsk` in `schedule/waitTakeOff.ts`).
 A **place** is where a bar's work is, kept by the office, so the chart flags a day with too many trades in one place (G-83).
 A **part** is one of the bars a trade's line splits into, with its own dates and its share of the work (G-39);
 the line keeps its dates and its percent.
 The **baseline** is the plan every measure reads against, kept at Start;
 a new one is taken after a signed change order's days, and the old ones stay, named (G-41).
+
+### A likely finish (GC mode, the schedule, punch list #505)
+The range of days a GC job being built is likely to finish in, read from its own record and set against the contract's day (since v2.9685, on a screen since v2.9692).
+The kernel is `likelyFinish` in `src/lib/gc/schedule/likelyFinish.ts`, and every screen reaches it through `likelyFinishFor` in `likelyFinishReads.ts`, so the card and the Schedule window say one range.
+Under four verified look-ahead weeks it says *Too early for a likely finish* with the job's count (`LIKELY_FINISH_WEEKS`).
+Otherwise it adds the days of three facts to the drawn day: a trade's weeks done as planned, what the work waits on, and the weather.
+A trade is read once it has three verified weeks (`LIKELY_TRADE_WEEKS`), and since v2.9687 its company's weeks on closed GC jobs join them (`gc_trade_weeks_on_closed_jobs`, `ACCESS_CONTROL.md` → *Schedule*).
+A range that reaches or passes the contract's day reads **Watch**.
+**My finish date** is drawn as a fourth fact and moves nothing.
+It is on no paper, portal, letter or Friday report: the customer keeps the drawn day.
+The wiring is `PROJECT_DOCUMENTATION.md` → *GcProjects*;
+guide `read-a-likely-finish-on-a-gc-job`.
 
 ### Walk · pull · days got back (GC mode, the schedule)
 The **walk** is the weekly pass over a GC job's schedule, Friday morning before the Friday report: **Update the week** goes one bar at a time through those that should have moved, each kept as drawn, given its real days, or moved with why, and **Finish the walk** keeps it (`gc_schedule_walks`: what was kept, the moves it made, how many were not looked at;
@@ -5688,6 +5701,8 @@ It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving tod
 **Some is missing** takes the words for what did not come, and the load stays on the list with its work held.
 The press keeps the time and where the person stands, and a place that does not come in time never stops it.
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
+Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
+Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
 Guide *say a delivery came*.
 Since v2.9689 the office's Needs You line *A load needs a call* (`loads-to-call`, `needsYou/loadsToCall.ts`) counts the loads the Deliveries tab puts under *Needs a call*, red when one holds work that starts by the next working day, and **Open Deliveries** opens the tab.
 
@@ -8317,7 +8332,7 @@ A **span** is set against an earlier span, each read by its page's own kernel ([
 A number is listed only for a seat whose door opens its page (`myNumbersFor`), and a helper and a sub have no card (`canHaveMyNumbers`).
 A person who has never chosen sees the three suggested for their role (`suggestedMyNumbers`), and their picks are rows of `user_dashboard_buttons` under `my_number:<key>`.
 A number draws a tile, and the Change sheet offers it, only once something reads it (`MY_NUMBER_KEYS_READ`, `myNumbersDrawn` and `myNumbersSheetDrawn` in `myNumbersRead.ts`).
-Ready to bill, Jobs working and Answered within the hour have a read so far, and the other five wait for theirs, Bids sent among them (on the list since v2.9661), so a dev and an estimator start on one tile.
+Since v2.9686 all eight on the list have a read, so a seat that never chose starts on its own three tiles.
 A count that needs a press is never a tile: it stays a line of the Needs You card (→ *Needs You card*).
 Drawn by [`DashboardMyNumbers`](../src/components/dashboard/DashboardMyNumbers.tsx) over `useMyNumbers`, since v2.9657.
 **Change** on the card's head opens the sheet ([`DashboardMyNumbersChange`](../src/components/dashboard/DashboardMyNumbersChange.tsx) over `myNumbersSheet`, since v2.9665): the role's own short list first, each number marked on or off, and one press adds a number or takes it off and saves it (`picksAfterAdd`, `picksAfterTakeOff`, `saveMyNumberPicks`).

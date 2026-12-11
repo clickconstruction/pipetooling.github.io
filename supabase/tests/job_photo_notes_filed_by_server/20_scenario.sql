@@ -135,5 +135,34 @@ SELECT fbs.same('a migration writes a row whole', fbs.try($$INSERT INTO public.j
   VALUES ('00000000-0000-0000-0000-0000005f1e09', '00000000-0000-0000-0000-0000005f1f01', 'Filing Sam', '00000000-0000-0000-0000-0000005f1f01/n9.jpg', 'a-kept-file', now())$$), 'ok');
 SELECT fbs.same('the row is as it was written', fbs.shot('00000000-0000-0000-0000-0000005f1e09'), 'job 01 · words none · added false · drive a-kept-file · filed true · bucket 5f1f01/n9.jpg');
 
+-- 8 · A marked copy names the photo it was drawn on (migration *_job_photo_notes_marked_of, punch list #497). Sam
+-- takes a shot on J1 and keeps a marked copy of it. A photo is never its own original. The photo as taken cannot be
+-- deleted from under its copy, and the two go together in one statement, as the app lets go of an unadded pair.
+CREATE FUNCTION fbs.try_tied(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  BEGIN
+    EXECUTE p_sql;
+  EXCEPTION WHEN foreign_key_violation THEN RETURN 'tied';
+  END;
+  RETURN 'ok';
+END $$;
+GRANT EXECUTE ON FUNCTION fbs.try_tied(text) TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT fbs.as_user('00000000-0000-0000-0000-0000005f1a08');
+SELECT fbs.same('Sam takes a shot', fbs.try($$INSERT INTO public.job_photo_notes (id, job_id, by_user_id, by_name, bytes)
+  VALUES ('00000000-0000-0000-0000-0000005f1e11', '00000000-0000-0000-0000-0000005f1f01', auth.uid(), 'Filing Sam', 4096)$$), 'ok');
+SELECT fbs.same('Sam keeps a marked copy of it', fbs.try($$INSERT INTO public.job_photo_notes (id, job_id, by_user_id, by_name, bytes, marked_of)
+  VALUES ('00000000-0000-0000-0000-0000005f1e12', '00000000-0000-0000-0000-0000005f1f01', auth.uid(), 'Filing Sam', 5120, '00000000-0000-0000-0000-0000005f1e11')$$), 'ok');
+SELECT fbs.same('the copy names its photo and the photo names none', (SELECT string_agg(right(id::text, 2) || ' of ' || coalesce(right(marked_of::text, 2), 'none'), ' · ' ORDER BY id)
+  FROM public.job_photo_notes WHERE id IN ('00000000-0000-0000-0000-0000005f1e11', '00000000-0000-0000-0000-0000005f1e12')), '11 of none · 12 of 11');
+SELECT fbs.same('a photo is not its own marked copy', fbs.try($$UPDATE public.job_photo_notes SET marked_of = id WHERE id = '00000000-0000-0000-0000-0000005f1e11'$$), 'held');
+SELECT fbs.same('a copy of a photo that is not there is refused', fbs.try_tied($$INSERT INTO public.job_photo_notes (id, job_id, by_user_id, by_name, bytes, marked_of)
+  VALUES ('00000000-0000-0000-0000-0000005f1e13', '00000000-0000-0000-0000-0000005f1f01', auth.uid(), 'Filing Sam', 5120, '00000000-0000-0000-0000-0000005f1eff')$$), 'tied');
+SELECT fbs.same('the photo as taken stays while its marked copy stands', fbs.try_tied($$DELETE FROM public.job_photo_notes WHERE id = '00000000-0000-0000-0000-0000005f1e11'$$), 'tied');
+SELECT fbs.same('the photo and its copy go together', fbs.try($$DELETE FROM public.job_photo_notes WHERE id IN ('00000000-0000-0000-0000-0000005f1e11', '00000000-0000-0000-0000-0000005f1e12')$$), 'ok');
+RESET ROLE;
+SELECT fbs.as_nobody();
+SELECT fbs.same('both rows are gone', (SELECT count(*)::text FROM public.job_photo_notes WHERE id IN ('00000000-0000-0000-0000-0000005f1e11', '00000000-0000-0000-0000-0000005f1e12')), '0');
+
 DO $$ BEGIN RAISE NOTICE 'job_photo_notes_filed_by_server PASSED'; END $$;
 ROLLBACK;
