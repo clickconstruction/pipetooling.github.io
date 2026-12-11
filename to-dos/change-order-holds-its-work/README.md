@@ -2,15 +2,15 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and held as a draft for its push · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written from the field on one of our own jobs, not built and with Taunya since 2026-12-10
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: The walker's looks at PR 2 and the Needs you line on a ZZ Test GC project. Then PR 3, the crew's words and the customer's page.
+next: Taunya's word on call 5, the field's change order on one of our own jobs, and then its one PR. The mail on Send and the reminder's send are still to be seen.
 size: M as a train of three (M · S · S)
-blocker: None. PR 1a's migration is on prod, PR 1b's four functions are deployed, and PR 2 owes nothing.
+blocker: Call 5's build waits on Taunya's word. Everything else is merged, pushed and deployed.
 ---
 
 # A change order holds its work
@@ -130,7 +130,7 @@ The map was read against the app and against the other fourteen cards, and asked
 
 1. **The hold** (M), in two PRs. **1a** is the migration: a change order's held lines and the one let start, with the four fences. Built 2026-12-10 as v2.9656. It owes one push and a types PR. **1b** is the client, built 2026-12-10 as v2.9660: ticking lines on the change order, the bar hatched, and the hold read by `chartHolds`. Signing lifts it. It merges only after 1a's push.
 2. **The row** (S). The count, **Remind the customer**, **Let it start** with its reason. Built 2026-12-10 as v2.9672, client only. The Needs you line for a hold within three days followed the same day as v2.9674, shown to the GC money team alone until the person says whether the whole office sees it.
-3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide. Cut in two on 2026-12-10. PR 3a, v2.9675: the trade partner's look-ahead and the customer's change order to sign, owing the redeploy of four edge functions. PR 3b, v2.9678: our own crew's line on the Job Mode card, and the guide, owing one migration push and a types PR.
+3. **The crew's words** (S). On the look-ahead, with no dollar figure. A guide. Cut in two on 2026-12-10. PR 3a, v2.9675: the trade partner's look-ahead and the customer's change order to sign, owing the redeploy of four edge functions. PR 3b, v2.9678: our own crew's line on the Job Mode card, and the guide, owing one migration push and a types PR. Both merged on 2026-12-10. 3a's four functions were redeployed and 3b's migration was pushed the same day.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
@@ -138,12 +138,30 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
 
 **What PR 1b decided.** These are the builder's picks too, each one function of `src/lib/gc/changeOrderHolds.ts`. A draft's bar reads *waits on change order 3, not sent yet, our move*, and a sent one's reads *not signed yet, the customer's move*, since the chart writes *waits on* before every hold's words. No hold is late yet: PR 2's count decides that. On the schedule's call list a sent one is a line under the customer and a draft is an aside under the trade, never the trade's to clear. A lift row is honoured before **Let it start** has a press. A failed read of the holds leaves the Schedule and the window whole, and each says so.
 
+## Left to do
+
+Read on 2026-12-11, hand-off run 34, against main and the walkers' notes of runs 32 and 33.
+
+**Not built: call 5.** A change order written from the field on one of our own jobs has no GC project and no schedule bar. It is an estimate of the change order kind that names its job. The Job Mode card of that job says nothing of it yet. The card's answer to call 5 is yes, and run 32 carried it open as 507-m, so it waits on Taunya's word. It would be one PR: the function `gc_crew_job_holds` answers the job's own unsigned change orders too, so the card says the words it says today. It owes one push and no types PR. Three things it has to settle, each with the builder's pick:
+
+- **Which ones hold.** An unsigned one, a draft or a sent one, that names the job and has a line that adds money. A credit alone holds nothing.
+- **A draft nobody sent.** It holds too, as call 2 says, and its words say *we have not sent yet*.
+- **No Let it start.** The line goes when the change order is signed, declined, replaced or deleted.
+
+**The builder's picks still with Taunya,** each built as written, under *The builder's picks* of the fragment shown: 507-f and 507-g ([v2.9672](../../docs/recent-features/v2.9672.md)), 507-i to 507-l ([v2.9674](../../docs/recent-features/v2.9674.md)), 507-n ([v2.9675](../../docs/recent-features/v2.9675.md)) and 507-o ([v2.9678](../../docs/recent-features/v2.9678.md)).
+
+**Not seen by a walker yet.**
+
+- The mail on **Send for signature**, the reminder's send and the *Reminded* line. The mail provider refuses an example.com address (finding 1095), so they need a ZZ Test customer whose billing email the provider takes.
+- The customer's own press of **Sign it** on their page. Run 33 lifted the hold by the office's **They signed**.
+- **Let it start** on a sent change order. It was pressed on a draft alone, since a sent one has no undo.
+
 ## How to verify
 
 On a ZZ Test GC project:
 
 1. Write a change order, tick two lines of one bar, and send it. The bar is hatched, and the row counts the days until it stops the crew.
-2. As a test crew member, open the look-ahead. The bar's words name the added work and carry no dollar figure.
+2. Open the trade partner's portal as the office and read *Your next three weeks*. The held line's words name the added work and carry no dollar figure. On a trade we do ourselves, the Job Mode card of a crew member on the linked job says the same words.
 3. Press **Let it start** and give a reason. The hatch lifts, and the reason and the name are kept beside the change order, in the table PR 1a made for them.
 4. On a second change order, sign it in the portal. The hold lifts by itself.
 5. On a draft that holds two lines, press the held lines on its row, untick one and press **Hold 1 line**. That bar's hatch lifts. The other bar reads *not sent yet, our move*, and reads *not signed yet, the customer's move* once it is sent.
