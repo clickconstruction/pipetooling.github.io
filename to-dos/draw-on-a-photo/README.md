@@ -156,6 +156,15 @@ Built 2026-12-11 (v2.9711), client only. The road a walker follows is *How to ve
 - The note is written under the marked copy's own id, so no column ties them. The job window's Activity draws the marked picture, *marked* and **See it as taken** on that note.
 - Every other list of a job's notes shows the note's words alone.
 
+## Run 35: finding 1104, the copy's tile says marked
+
+Mended 2026-12-11 (v2.9714), client only. The walker's look of v2.9708 found the copy's tile in the Job photos grid reading the same words as its photo, with nothing ending in *marked*.
+
+- The `uploaded_photos` view hands a job photo its description as its caption, and a copy's description is its photo's. Only the Drive file's name carried the word.
+- The window now reads which of the job's photos are marked copies, by id, beside the rows. A copy's tile says *marked* in a chip under its words, and its press's name ends with *marked*.
+- This is the grid's half of PR 3's *marked* chip. **See it as taken** in the grid, the chip on an opened photo, and Documents → Photos are still PR 3.
+- An added job photo has no remove press in the app today. The roads of v2.9708 and v2.9711 ask a walker to remove its photos, and nothing does. A walk's photo rows stay until someone with the database takes them off.
+
 ## How to verify
 
 On a ZZ Test job, on a real phone:

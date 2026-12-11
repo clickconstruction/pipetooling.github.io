@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, MARKED_NOTE_HEAD, addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridSearch, gridTileWords, isMarkedNoteBody, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, markedNoteIds, newPhotosLine, offersWordsForTheRest, threadNotesOfAdd, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
+import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, MARKED_NOTE_HEAD, addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridTileName, gridSearch, gridTileWords, isMarkedNoteBody, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, markedNoteIds, newPhotosLine, offersWordsForTheRest, threadNotesOfAdd, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
 import type { UploadedPhotoRow } from './uploadedPhotos'
 
 function tile(over: Partial<JobPhotoTile> & { id: string }): JobPhotoTile {
@@ -108,6 +108,27 @@ describe('jobPhotoNotes', () => {
     expect(gridTileWords(items[1]!)).toEqual({ text: 'No description', none: true, who: 'Carla Nguyen' })
     expect(gridTileWords(items[2]!)).toEqual({ text: 'Rough In', none: false, who: 'Mateo Ruiz · Report' })
     expect(gridItems({ rows: [], drive: null, job: { id: 'job-1' } })).toEqual([])
+  })
+
+  // Finding 1104 (punch list #497): the view hands a marked copy its photo's words, so the grid is told which rows are copies.
+  it('a marked copy’s tile says marked with its photo’s words, and the photo as taken does not', () => {
+    const copy: UploadedPhotoRow = { ...base, id: 'n9', taken_at: base.taken_at }
+    const items = gridItems({ rows: [base, copy, report], drive: null, job: { id: 'job-1' }, marked: new Set(['n9', 'r1']) })
+    const byId = new Map(items.map((i) => [i.row.id, i]))
+    expect(gridTileWords(byId.get('n9')!)).toEqual({ text: 'Cracked flange under the second lav', none: false, who: 'Carla Nguyen', marked: true })
+    expect(gridTileName(gridTileWords(byId.get('n9')!))).toBe('Cracked flange under the second lav marked')
+    expect(gridTileWords(byId.get('n1')!)).toEqual({ text: 'Cracked flange under the second lav', none: false, who: 'Carla Nguyen' })
+    expect(gridTileName(gridTileWords(byId.get('n1')!))).toBe('Cracked flange under the second lav')
+    // Only a job photo is ever a marked copy: an id that names a report's photo marks nothing.
+    expect(byId.get('r1')!.marked).toBeUndefined()
+    // A copy with no words still says it is one.
+    const bare = gridItems({ rows: [{ ...waiting, id: 'n8' }], drive: null, job: { id: 'job-1' }, marked: new Set(['n8']) })[0]!
+    expect(gridTileWords(bare)).toEqual({ text: 'No description', none: true, who: 'Carla Nguyen', marked: true })
+    // The search finds the marked copies by the word.
+    expect(gridSearch(items, 'marked').map((i) => i.row.id)).toEqual(['n9'])
+    // With no ids handed in, nothing is marked.
+    expect(gridItems({ rows: [base, copy], drive: null, job: { id: 'job-1' } }).some((i) => i.marked)).toBe(false)
+    expect(gridItems({ rows: [base, copy], drive: null, job: { id: 'job-1' }, marked: null }).some((i) => i.marked)).toBe(false)
   })
 
   it('the search reads the words, the person, the stage and the source; the chips show only with two sources and carry counts', () => {

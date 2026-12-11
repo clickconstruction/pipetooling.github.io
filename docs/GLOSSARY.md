@@ -8633,6 +8633,7 @@ A job photo is quiet: no report, no push, no email, one line on the job's thread
 Meter location*, `threadLineWords` through `postJobThreadNoteBody`, v2.6368);
 since v2.9711 (punch list #497, PR 2) a photo with a marked copy is told by a note of its own, *Added a marked photo: Leak at the tee*, written under the copy's id so the job window's Activity draws the picture, *marked* and **See it as taken** on it (`threadNotesOfAdd`, `MarkedPhotoOnNote.tsx`), and the plain line counts only the photos with no drawing;
 Leave report stays the press for news.
+Since v2.9714 (finding 1104) a marked copy's tile in the Job photos grid says *marked* under its words and in its press's name (`gridTileWords`, `loadJobMarkedCopyIds`), since the view hands a copy its photo's words.
 Guide `add-a-photo-to-a-job`.
 
 ### Bid photos (punch list #306)

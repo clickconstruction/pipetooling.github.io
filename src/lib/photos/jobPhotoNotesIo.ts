@@ -179,6 +179,17 @@ export async function loadJobUploadedPhotos(jobId: string, limit = 500): Promise
   return (data ?? []) as UploadedPhotoRow[]
 }
 
+/**
+ * The marked copies among a job's added photos, by id (punch list #497, finding 1104). The `uploaded_photos` view
+ * carries nothing of the tie, so the window's grid asks for the ids apart to say *marked* on those tiles. Throws with
+ * the reason; the window treats it as an extra and draws the grid without the word.
+ */
+export async function loadJobMarkedCopyIds(jobId: string): Promise<Set<string>> {
+  const { data, error } = await db.from('job_photo_notes').select('id').eq('job_id', jobId).not('marked_of', 'is', null).not('added_at', 'is', null)
+  if (error) throw new Error(formatErrorMessage(error, 'The marked photos did not read.'))
+  return new Set(((data ?? []) as Array<{ id: string }>).map((r) => r.id))
+}
+
 /** How many photos the view holds for one job (every source), for the Job Mode card's line; null when the count cannot be read. */
 export async function countJobUploadedPhotos(jobId: string): Promise<number | null> {
   try {
@@ -224,6 +235,8 @@ export interface JobPhotosWindowIo {
   rows: (jobId: string) => Promise<UploadedPhotoRow[]>
   /** The photos of the bid the job was won from (punch list #306, PR 9); a window handed no such read lists the job's alone. */
   bidRows?: (jobId: string) => Promise<UploadedPhotoRow[]>
+  /** The ids of the job's marked copies (punch list #497, finding 1104); a window handed no such read says *marked* on no tile. */
+  markedIds?: (jobId: string) => Promise<Set<string>>
   drive: JobPhotosIo
   photos: UploadedPhotosIo
   shots: ShotIo
@@ -236,5 +249,5 @@ export interface JobPhotosWindowIo {
 }
 
 export function supabaseJobPhotosWindowIo(): JobPhotosWindowIo {
-  return { rows: loadJobUploadedPhotos, bidRows: loadJobBidPhotos, drive: supabaseJobPhotosIo(), photos: supabaseUploadedPhotosIo(), shots: jobPhotoNotesShotIo, add: addJobPhotoNotes, editWords: editJobPhotoNoteWords, links: loadJobPhotoLinks, thread: postJobThreadNoteBody }
+  return { rows: loadJobUploadedPhotos, bidRows: loadJobBidPhotos, markedIds: loadJobMarkedCopyIds, drive: supabaseJobPhotosIo(), photos: supabaseUploadedPhotosIo(), shots: jobPhotoNotesShotIo, add: addJobPhotoNotes, editWords: editJobPhotoNoteWords, links: loadJobPhotoLinks, thread: postJobThreadNoteBody }
 }

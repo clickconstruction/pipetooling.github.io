@@ -260,8 +260,9 @@ export function addedWords(input: { added: number; failed: ReadonlyArray<string>
 /**
  * One tile of the grid: a row of ours, or a file put in the folder by hand (`hand`), drawn from Drive's list alone.
  * `fromBid` (punch list #306, PR 9): a photo of the bid the job was won from, listed as *from the bid*.
+ * `marked` (punch list #497, finding 1104): a marked copy, a tile of its own that says *marked* under its words.
  */
-export type JobPhotoGridItem = { row: UploadedPhotoRow; hand: boolean; fromBid?: boolean }
+export type JobPhotoGridItem = { row: UploadedPhotoRow; hand: boolean; fromBid?: boolean; marked?: boolean }
 
 /** The words that stand in for a person on a file put in the folder by hand. */
 export const ADDED_IN_DRIVE = 'Added in Drive'
@@ -274,10 +275,16 @@ type GridJob = { id: string; hcp_number?: string | null; click_number?: string |
  * no time last. A row still in a bucket has no Drive id and so is never doubled. The rows may carry the photos of
  * the bid the job was won from (`withBidRows`): each is marked `fromBid`, and a bid's filed photo is a known Drive
  * file, so a job whose photo folder is the bid's never draws it a second time as a hand-added tile.
+ *
+ * `marked` names the job photos that are marked copies (punch list #497), by id. The view's rows carry a copy's
+ * words as its photo's and nothing of the tie, so the window reads the ids apart and hands them in here.
  */
-export function gridItems(input: { rows: ReadonlyArray<UploadedPhotoRow>; drive: ReadonlyArray<JobPhoto> | null | undefined; job: GridJob }): JobPhotoGridItem[] {
+export function gridItems(input: { rows: ReadonlyArray<UploadedPhotoRow>; drive: ReadonlyArray<JobPhoto> | null | undefined; job: GridJob; marked?: ReadonlySet<string> | null }): JobPhotoGridItem[] {
   const known = new Set(input.rows.map((r) => r.drive_file_id).filter((id): id is string => Boolean(id)))
-  const items: JobPhotoGridItem[] = input.rows.map((row) => (isFromBid(row, input.job.id) ? { row, hand: false, fromBid: true } : { row, hand: false }))
+  const items: JobPhotoGridItem[] = input.rows.map((row) => {
+    if (isFromBid(row, input.job.id)) return { row, hand: false, fromBid: true }
+    return row.source === 'job' && input.marked?.has(row.id) ? { row, hand: false, marked: true } : { row, hand: false }
+  })
   for (const p of input.drive ?? []) {
     if (known.has(p.id)) continue
     items.push({
@@ -323,11 +330,11 @@ export function gridItems(input: { rows: ReadonlyArray<UploadedPhotoRow>; drive:
   return items.sort((a, b) => ms(b.row.taken_at) - ms(a.row.taken_at))
 }
 
-/** The search box: the words, the person, the stage and the source's word, case blind; fewer than two characters narrows nothing. */
+/** The search box: the words, the person, the stage, the source's word and *marked* on a marked copy, case blind; fewer than two characters narrows nothing. */
 export function gridSearch(items: ReadonlyArray<JobPhotoGridItem>, typed: string): JobPhotoGridItem[] {
   const q = typed.trim().toLowerCase()
   if (q.length < 2) return [...items]
-  return items.filter((it) => [it.row.caption, it.row.by_name, it.row.stage_name, it.hand ? ADDED_IN_DRIVE : sourceWords(it.row), it.fromBid ? FROM_THE_BID : ''].some((w) => w.toLowerCase().includes(q)))
+  return items.filter((it) => [it.row.caption, it.row.by_name, it.row.stage_name, it.hand ? ADDED_IN_DRIVE : sourceWords(it.row), it.fromBid ? FROM_THE_BID : '', it.marked ? JOB_PHOTO_WORDS.marked : ''].some((w) => w.toLowerCase().includes(q)))
 }
 
 /** The source chip filter: a hand-added file counts under Job photos. */
@@ -353,13 +360,22 @@ export function gridChips(items: ReadonlyArray<JobPhotoGridItem>, role: string |
   return out
 }
 
-/** The words under a grid tile: the caption as the view holds it (the description, the stage, the box's words, the file's name). */
-export function gridTileWords(item: JobPhotoGridItem): { text: string; none: boolean; who: string } {
+/**
+ * The words under a grid tile: the caption as the view holds it (the description, the stage, the box's words, the
+ * file's name). A marked copy's words are its photo's, so the tile says `marked` with them (finding 1104): before,
+ * only the red lines in the thumbnail told the two tiles apart.
+ */
+export function gridTileWords(item: JobPhotoGridItem): { text: string; none: boolean; who: string; marked?: true } {
   if (item.hand) return { text: item.row.caption || 'A file in Drive', none: true, who: ADDED_IN_DRIVE }
   if (item.fromBid) return fromBidTileWords(item.row, JOB_PHOTO_WORDS.noDescription)
   const w = tileWords({ description: item.row.caption, stage_name: item.row.stage_name })
   const who = [item.row.by_name.trim(), item.row.source === 'job' ? '' : sourceWords(item.row)].filter(Boolean).join(' · ')
-  return { ...w, who }
+  return item.marked ? { ...w, who, marked: true } : { ...w, who }
+}
+
+/** A tile's name as its press says it aloud: the words, with *marked* at their end on a marked copy. */
+export function gridTileName(words: { text: string; marked?: boolean }): string {
+  return words.marked ? `${words.text} ${JOB_PHOTO_WORDS.marked}` : words.text
 }
 
 /** Whether the search or a chip hides rows, for the empty state's kind. */
