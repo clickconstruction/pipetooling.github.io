@@ -13,6 +13,7 @@ import { REPORT_PHOTOS_BUCKET, reportPhotoPath, type ReportPhotoRow } from './re
 import { chunkIds, countPhotosByReport } from './reportPhotoCounts'
 import { REPORT_PHOTO_SIZE_SETTING_KEY, photoSizeFromSetting, type ReportPhotoSize } from './shrink'
 import { bytesAlreadyThere } from './shotTiles'
+import { photoTimeFromColumns, type PhotoTimeFrom } from './photoFacts'
 
 const db = supabase as unknown as SupabaseClient
 
@@ -49,6 +50,8 @@ export type SendReportPhotoInput = {
   byUserId: string
   byName: string
   takenAt: string
+  /** Where that time came from (punch list #496): the file's own, or the moment it was added. Left out or null, the row names no column. */
+  takenAtFrom?: PhotoTimeFrom | null
   originalBytes: number
   width: number
   height: number
@@ -79,6 +82,7 @@ export async function sendReportPhoto(input: SendReportPhotoInput): Promise<{ st
       width: input.width,
       height: input.height,
       storage_path: storagePath,
+      ...photoTimeFromColumns(input.takenAtFrom),
       ...takenPointColumns(input.takenPoint),
     },
     { onConflict: 'id' },

@@ -8,6 +8,7 @@ export type ShotTileStatus = 'shrinking' | 'sending' | 'sent' | 'kept' | 'failed
 
 /** A shot on a form, from the shutter to its press: what every host's tile has. */
 import type { TakenPoint } from '../paintedMap/paintedSpot'
+import type { PhotoTimeFrom } from './photoFacts'
 export type ShotTileBase = {
   id: string
   status: ShotTileStatus
@@ -28,6 +29,8 @@ export type ShotTileBase = {
   storagePath: string | null
   /** The camera's own time once read, else the moment the host's `pickedAt` gave. */
   takenAt: string
+  /** Where that time came from (punch list #496): the file's own, or the moment it was added. Null until the file is read. */
+  takenAtFrom?: PhotoTimeFrom | null
   /** Where the phone was when the shot was taken (punch list #413), on a host that keeps it. Null with no good reading in time. */
   takenPoint?: TakenPoint | null
   /** Why it did not send, for the tile's Retry. */
