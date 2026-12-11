@@ -45,6 +45,9 @@ import { useNoteTagBox } from './jobs/NoteTagBox'
 import { TaggedNoteBody } from './jobs/TaggedNoteBody'
 import { ReportPhotoCount } from './reports/ReportPhotoCount'
 import { useReportPhotoCounts } from '../hooks/useReportPhotoCounts'
+import { useMarkedPhotoNotes } from '../hooks/useMarkedPhotoNotes'
+import { markedNoteIds } from '../lib/photos/jobPhotoNotes'
+import { MarkedPhotoOnNote } from './photos/MarkedPhotoOnNote'
 import type { ClockTripTag } from '../lib/trips/jobTrips'
 import { TripClockTag } from './trips/TripClockTag'
 import type { JobThreadNoteRow, JobThreadActivityItem } from '../lib/jobThreadActivityItem'
@@ -348,6 +351,9 @@ export function JobThreadNotesPanel({
   // compact strip under its lines when it has any.
   const reportIds = useMemo(() => activity.flatMap((i) => (i.kind === 'report' ? [i.report.id] : [])), [activity])
   const photoCounts = useReportPhotoCounts(reportIds)
+  // A marked copy rides on its note (punch list #497, PR 2): one read for the notes whose words are a marked copy's.
+  const markedIds = useMemo(() => markedNoteIds(activity.flatMap((i) => (i.kind === 'note' ? [i.note] : []))), [activity])
+  const markedPhotos = useMarkedPhotoNotes(markedIds)
 
   const [chosenFilter, setActivityFilter] = useState<JobActivityFilter>('all')
   const filterEnabled = activityProp != null
@@ -791,6 +797,7 @@ export function JobThreadNotesPanel({
                       <div style={{ color: 'var(--text-gray-800)', whiteSpace: 'pre-wrap' }}>
                         <TaggedNoteBody body={n.body} tags={noteTags.get(n.id)} postedIso={n.created_at} viewerId={viewerId} />
                       </div>
+                      {markedPhotos.get(n.id) ? <MarkedPhotoOnNote photo={markedPhotos.get(n.id)!} /> : null}
                     </li>
                   )
                 }

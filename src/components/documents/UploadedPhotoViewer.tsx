@@ -41,7 +41,8 @@ export function UploadedPhotoViewer({
   onJob: ((row: UploadedPhotoRow) => void) | null
   /** The source's door; null when the row has none to offer. */
   onSource: ((row: UploadedPhotoRow) => void) | null
-  onPerson: (name: string) => void
+  /** Only this person's photos; null when the caller has no list to narrow (a photo opened from a note of the job's thread). */
+  onPerson: ((name: string) => void) | null
   /** The title bar's words, when the caller's list is one job's (punch list #244): the caption alone, never the job again. */
   titleOf?: (row: UploadedPhotoRow) => string
   /** Edit the words on a job photo (punch list #244): offered on a `job` row when the caller allows it. */
@@ -109,7 +110,7 @@ export function UploadedPhotoViewer({
           Edit the words
         </button>
       ) : null}
-      {person ? (
+      {person && onPerson ? (
         <button type="button" style={S.secondaryBtn} onClick={() => onPerson(row.by_name)}>
           Only {person}’s photos
         </button>

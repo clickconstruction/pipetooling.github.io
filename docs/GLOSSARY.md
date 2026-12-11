@@ -8614,6 +8614,7 @@ It goes when the signal is back.*, v2.6370) and the press goes through the waiti
 Since v2.7346 (punch list #338) a shot whose first upload landed while its answer was lost lands on the next try, here and for a task card's and a report's photo: `sendJobPhotoNote`, `sendTaskPhoto` and `sendReportPhoto` upload with `upsert: false`, since their three buckets have no update policy and refused the resend, read an *already exists* refusal as the bytes being there (`bytesAlreadyThere` in `lib/photos/shotTiles.ts`) and go on to the row.
 A job photo is quiet: no report, no push, no email, one line on the job's thread after the press (*Added 2 photos: Cracked flange under the second lav;
 Meter location*, `threadLineWords` through `postJobThreadNoteBody`, v2.6368);
+since v2.9711 (punch list #497, PR 2) a photo with a marked copy is told by a note of its own, *Added a marked photo: Leak at the tee*, written under the copy's id so the job window's Activity draws the picture, *marked* and **See it as taken** on it (`threadNotesOfAdd`, `MarkedPhotoOnNote.tsx`), and the plain line counts only the photos with no drawing;
 Leave report stays the press for news.
 Guide `add-a-photo-to-a-job`.
 

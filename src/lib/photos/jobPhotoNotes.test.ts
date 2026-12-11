@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridSearch, gridTileWords, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, newPhotosLine, offersWordsForTheRest, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
+import { JOB_PHOTO_CAPTION_MAX, JOB_PHOTO_WORDS, MARKED_NOTE_HEAD, addPress, addWrites, addedWords, canEditJobPhotoWords, threadLineWords, descriptionTrimmed, gridBySource, gridChips, gridFootWords, gridItems, gridSearch, gridTileWords, isMarkedNoteBody, jobModePhotosLineWords, jobPhotoCaption, jobPhotoNotePath, markedCaption, markedCopyOf, markedNoteIds, newPhotosLine, offersWordsForTheRest, threadNotesOfAdd, tilesAsTaken, tileWords, wordsForTheRest, type JobPhotoTile } from './jobPhotoNotes'
 import type { UploadedPhotoRow } from './uploadedPhotos'
 
 function tile(over: Partial<JobPhotoTile> & { id: string }): JobPhotoTile {
@@ -192,5 +192,35 @@ describe('a marked copy on the window (punch list #497)', () => {
     expect(tilesAsTaken(tiles).map((t) => t.id)).toEqual(['a', 'c'])
     expect(markedCopyOf(tiles, 'a')?.id).toBe('b')
     expect(markedCopyOf(tiles, 'c')).toBeNull()
+  })
+})
+
+describe('Keep it and tell the job: what the thread is told (punch list #497, PR 2)', () => {
+  it('writes a marked copy as a note of its own, under the copy’s id, named by the photo’s words', () => {
+    const tiles = [tile({ id: 'a', description: 'Leak at the tee behind the water heater' }), tile({ id: 'b', markedOf: 'a' })]
+    expect(threadNotesOfAdd(addWrites(tiles))).toEqual({ marked: [{ id: 'b', body: 'Added a marked photo: Leak at the tee behind the water heater' }], line: '' })
+  })
+  it('keeps the one line for the photos with no drawing, and never counts a marked photo twice', () => {
+    const tiles = [tile({ id: 'a', description: 'Leak at the tee' }), tile({ id: 'b', markedOf: 'a' }), tile({ id: 'c', description: 'Meter location' }), tile({ id: 'd' })]
+    expect(threadNotesOfAdd(addWrites(tiles))).toEqual({ marked: [{ id: 'b', body: 'Added a marked photo: Leak at the tee' }], line: 'Added 2 photos: Meter location' })
+  })
+  it('names a marked photo with no words by its stage, or not at all', () => {
+    expect(threadNotesOfAdd(addWrites([tile({ id: 'a', stageName: 'Rough In' }), tile({ id: 'b', markedOf: 'a' })])).marked).toEqual([{ id: 'b', body: 'Added a marked photo: Rough In' }])
+    expect(threadNotesOfAdd(addWrites([tile({ id: 'a' }), tile({ id: 'b', markedOf: 'a' })])).marked).toEqual([{ id: 'b', body: MARKED_NOTE_HEAD }])
+  })
+  it('counts a photo in the plain line when its copy did not land, and tells of a copy whose photo did not', () => {
+    const writes = addWrites([tile({ id: 'a', description: 'Leak at the tee' }), tile({ id: 'b', markedOf: 'a' })])
+    expect(threadNotesOfAdd(writes.filter((w) => w.id === 'a'))).toEqual({ marked: [], line: 'Added 1 photo: Leak at the tee' })
+    expect(threadNotesOfAdd(writes.filter((w) => w.id === 'b'))).toEqual({ marked: [{ id: 'b', body: 'Added a marked photo: Leak at the tee' }], line: '' })
+  })
+  it('says nothing with nothing added', () => {
+    expect(threadNotesOfAdd([])).toEqual({ marked: [], line: '' })
+  })
+  it('tells a marked copy’s note by its first words, and no other note', () => {
+    expect(isMarkedNoteBody('Added a marked photo')).toBe(true)
+    expect(isMarkedNoteBody(' Added a marked photo: Leak at the tee ')).toBe(true)
+    expect(isMarkedNoteBody('Added 2 photos: Leak at the tee')).toBe(false)
+    expect(isMarkedNoteBody('Added a marked photograph')).toBe(false)
+    expect(markedNoteIds([{ id: 'n1', body: 'Added a marked photo: Leak at the tee' }, { id: 'n2', body: 'Called the customer' }, { id: 'n3', body: 'Added a marked photo' }])).toEqual(['n1', 'n3'])
   })
 })

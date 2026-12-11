@@ -50,7 +50,8 @@ export const MARK_WORDS = {
   changeWord: 'Change the word',
   undo: 'Undo',
   skip: 'Skip',
-  keep: 'Keep it',
+  /** The big press. The job's thread gets the marked copy as a note of its own once the photo is on the job (PR 2). */
+  keep: 'Keep it and tell the job',
   keeping: 'Keeping…',
   /** The word box. */
   wordLabel: 'The word',
