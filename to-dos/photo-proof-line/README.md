@@ -2,16 +2,16 @@
 name: "A photo says when and where it was taken"
 number: 496
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · nothing built · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
+status: asked 2026-12-08 · a mock-up and its second pass the same day · the kernel built 2026-12-11 (v2.9703), nothing drawn yet · the time, the place, who took it and Taken here are already kept and drawn · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day
 summary: >
   The site promises photo documentation with timestamp verification. The app already keeps the moment the camera
   fired and the place, and an opened photo says who took it, when, its stage and Taken here. It does not say
   whether that time is the camera's own, or how far the place is from the job, and none of it prints. This card
   draws one sentence under a photo, Taken Tue Dec 8 at 2:41 pm, on the job's lot, tells the taker at the shot
   when a picture has no time of its own, and prints the same sentence on a report.
-next: PR 1, the sentence as a kernel and under a job's photo.
+next: The column `taken_at_from` on both photo tables (a migration, owes a push), then the line under a job's photo.
 size: S as a train of three (S · S · XS)
-blocker: Nothing. PR 1 checks first whether a photo's row keeps where its time came from, and adds that one column if not.
+blocker: Nothing. Checked 2026-12-11: a photo's row keeps no word on where its time came from, so the column is owed before the line can say *The camera's own time*.
 ---
 
 # A photo says when and where it was taken
@@ -146,3 +146,25 @@ On a ZZ Test job:
 ## What it rests on
 
 Nothing. Punch list #247 and #413 already keep the facts.
+
+## Run 33: the kernel, and the build order from here
+
+Built on 2026-12-11 (v2.9703): `src/lib/photos/photoFacts.ts` with its tests. It writes the sentence, the small line, who took it, the one line for paper, and says whether the proof is strong, weak or unknown. Nothing draws it yet.
+
+**Checked first, as the plan asked.** `job_photo_notes` and `report_photos` keep `taken_at` and the point. Neither keeps where the time came from. A camera shot sent at once and a screenshot read the same on the row. The app keeps a point only for a shot under five minutes old, so a screenshot added on the lot keeps the phone's place too.
+
+**Picks taken on the owner's behalf.** Sent to the managing session as calls 496-A to 496-G on 2026-12-11. No answer had come when the kernel merged. Each is words or one branch in the kernel.
+
+- 496-A. One column, `taken_at_from` (`file` or `upload`, empty on rows before it), on both tables. The client writes it at the send. Not built.
+- 496-B. A photo from before the column reads *Taken* with its place. Its small line reads *This photo is from before the app kept where a time came from.*
+- 496-C. The lot's reach is the clock's Settings number, **Miles from the job** (card #504).
+- 496-D. A picture with no time of its own keeps the place out of its sentence. The small line may add *The phone was on the job's lot then.*
+- 496-E. A photo with its own time and no place reads *The camera's own time. No place was kept.*
+- 496-F. A place that was not measured stays out of the sentence.
+
+**The build order.**
+
+1. **The column** (XS, owes a push). `ALTER TABLE … ADD COLUMN IF NOT EXISTS taken_at_from text` with a check of the two words, on `job_photo_notes` and `report_photos`. No new table, so no fence calls. Then the types.
+2. **The send and the line** (S, client, after the push). `takenAtFromBytes` already answers `fromFile`. `readTakenAt` drops it, so the send learns it there (`useShotTiles.ts`, `useReportPhotos.ts`, the kept photos of `offline/keptPhotos.ts`) and writes `photoTimeFromOfFile`. The line draws in `UploadedPhotoViewer.tsx` beside `PhotoTakenHere`, for a job photo and a report photo. `loadPhotoTakenPoint` reads the point by id and can read the column with it. The job's point is the saved point of its address (`address_geocodes`, as `clock/pressPlaceLineIo.ts` reads it), and the reach is `readOffLotMiles`.
+3. **At the shot, and the filter** (S). The tile's line and **Take it again** need no column, since the tile knows `fromFile` as it sends. The filter reads the column, and the photo lists read a view (`uploaded_photos`) that must carry it.
+4. **On paper and in the portal** (XS), with `photoFactsStamp`. Then the attorney's packet.
