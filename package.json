@@ -120,6 +120,7 @@
     "test:pg:voided-test-bills": "bash scripts/pgtest-voided-test-bills.sh",
     "test:pg:primary-money-verbs": "bash scripts/pgtest-primary-money-verbs.sh",
     "test:pg:change-order-lines": "bash scripts/pgtest-change-order-lines.sh",
+    "test:pg:change-order-note-no-price": "bash scripts/pgtest-change-order-note-no-price.sh",
     "test:pg:write-down-first-amount": "bash scripts/pgtest-write-down-first-amount.sh",
     "test:pg:messages-follow-up": "bash scripts/pgtest-messages-follow-up.sh",
     "test:pg:messages-spine": "bash scripts/pgtest-messages-spine.sh",
