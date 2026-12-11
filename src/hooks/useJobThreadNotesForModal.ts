@@ -7,6 +7,7 @@ import type { JobThreadNotePostOptions } from './useJobThreadNotes'
 import { KEPT_ON_PHONE_WORDS } from '../lib/offline/pendingSession'
 import { OUTBOX_LANDED_EVENT, type OutboxLandedDetail } from './useOutboxReplay'
 import type { JobThreadActivityItem, JobThreadNoteRow } from '../lib/jobThreadActivityItem'
+import { nameBareThreadWriters } from '../lib/jobThreadNoteWriters'
 import { appendToastRefreshHint, formatErrorMessage, withSupabaseRetry } from '../utils/errorHandling'
 import { buildJobThreadStampBody, type JobThreadStampKind } from '../lib/jobThreadNoteStampBody'
 import { fetchJobScheduleBlocksForJob, type JobScheduleBlockWithAssigneeName } from '../lib/jobScheduleBlocks'
@@ -93,7 +94,9 @@ async function queryNotesForJob(jobId: string): Promise<JobThreadNoteRow[]> {
         }),
     'load jobs_ledger_thread_notes modal',
   )
-  return (data as JobThreadNoteRow[] | null) ?? []
+  // A helper or a sub reads few rows of `users`, so a note the office wrote comes back with no writer: those are
+  // asked of the names function, once (finding 1105). The ask fails quiet, and the rows then stay as read.
+  return nameBareThreadWriters((data as JobThreadNoteRow[] | null) ?? [])
 }
 
 /**
