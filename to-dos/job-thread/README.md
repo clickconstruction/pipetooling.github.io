@@ -77,6 +77,21 @@ Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-0
 3. **Does the office need a note a crew cannot read?** Answer: no new kind now. The pills already keep some kinds of line from a field seat. If an office-only note is wanted, it is one more kind, in its own PR.
 4. **Who gets the Team tab?** Answer: the office and estimators, who have Messages. A crew's list is My jobs on the Inbox.
 
+## The build's calls
+
+Raised by the build on 2026-12-10 and sent to the owner with these picks. PR 2 is built on picks A to D. None is answered yet, and each is easy to change after.
+
+- **498-A, where a person's last look at a job is kept.** Pick: on the phone, in the store the Job Mode card's Job updates row already uses, so the Inbox and the card agree and no migration is owed. The other way: a table, so a look follows the person to another device. That is the one migration this card may owe.
+- **498-B, which jobs My jobs lists.** Pick: a job the person has a schedule block on from last week's Monday through two weeks ahead, and a job they are on that had a note in the last 14 days.
+- **498-C, what a press on a job's row does.** Pick: it opens the job's window and keeps the look.
+- **498-D, what counts as new.** Pick: the Job updates row's rule. Another person's note newer than the look, and with no look kept, only a note of today. A clock stamp the app writes counts like any line.
+- **498-E, where quiet is kept, and for whom (PR 3).** Pick: per person, on the device, beside the looks, so a quiet job stops counting for the person who made it quiet. The other way: a table, so quiet follows the person or holds for the whole office, which is a migration.
+- **498-F, what By crew groups by (PR 3).** The app has no named crews. Pick: the job threads grouped under each job's primary, with the jobs that have none under *No primary*.
+- **498-G, what Every job lists (PR 3).** Pick: every job with a note in the last 14 days, newest note first, 100 rows, with a search by number or name.
+- **498-H, My jobs in the Team tab (PR 3).** Pick: the phone's own list and rule, drawn for the office seat.
+
+A limit PR 2 left: a superintendent, an estimator and a controller cannot read crew rows, so their jobs list by a schedule block alone. Closing it takes a function that answers a person's own jobs, which is a migration.
+
 ## The mock-up, and its second pass
 
 [`mockup.html`](mockup.html) draws the screen as it is today beside the screen after, with what is new marked in dashed blue. *Today* is drawn from the app's own guides and code, not from a screenshot.
