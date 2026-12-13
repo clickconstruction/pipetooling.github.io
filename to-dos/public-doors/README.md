@@ -9,7 +9,7 @@ summary: >
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: PR 2's door (v2.9729) is pushed and deployed after its merge, then the walker looks at one kept application. *Your application* on the portal (PR 2b, v2.9731) is pushed and deployed after its merge, then the walker adds the three parts on that company's page. Then whole then seen (PR 3), told and counted (PR 4). The site's two forms post to the doors from the site's own repository (both requests are below).
+next: The walker's look at one kept application through PR 2's door (v2.9729), by the road in its fragment. The door is pushed and `site-vendor` is deployed (2026-12-13), with its guard read on prod and nothing kept. Then the walker's look at *Your application* on that company's page (PR 2b, v2.9731, pushed and deployed the same day), adding the three parts. Then whole then seen (PR 3), told and counted (PR 4), neither started. The site's two forms post to the doors from the site's own repository (both requests are below).
 size: M as a train of four (S · M · S · S)
 blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---
