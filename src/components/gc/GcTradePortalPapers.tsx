@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { GC_COMPANY } from '../../lib/gc/company'
-import { aYearFrom, portalApplication, portalInsurance, portalPapers, portalVetting, type PortalPaper } from '../../lib/gc/portal'
+import { aYearFrom, portalApplication, portalInsurance, portalPapers, portalVetting, type PortalApplicationPart, type PortalPaper } from '../../lib/gc/portal'
 import { pDate } from '../../lib/gc/portalI18n'
 import { portalCoiUpload, type PickedFile } from '../../lib/gc/tradePortalFile'
 import type { PaperworkLine } from '../../lib/gc/tradePortalPage'
@@ -209,6 +209,8 @@ function Application({
     setPiece(null)
     onOpen(null)
   }
+  // One press leads: the first line still missing. The others stay plain, so the page asks for one thing at a time.
+  const pressKind = (part: PortalApplicationPart) => (app.next === part ? ('primary' as const) : undefined)
   const small = { fontSize: '0.8rem', color: MUTED }
   return (
     <div style={{ border: `1px solid ${HAIR}`, borderRadius: 8, padding: '0.6rem', display: 'grid', gap: '0.5rem' }}>
@@ -221,7 +223,7 @@ function Application({
         {app.license.in && <Chip tone="green">{t('appIn')}</Chip>}
         {app.license.value && <span style={small}>{app.license.value}</span>}
         {press && formOpen !== 'license' && (
-          <Btn kind={app.license.in ? 'quiet' : 'primary'} onClick={() => openPiece('license')}>
+          <Btn kind={app.license.in ? 'quiet' : pressKind('license')} onClick={() => openPiece('license')}>
             {t(app.license.in ? 'appChange' : 'appAddIt')}
           </Btn>
         )}
@@ -237,7 +239,7 @@ function Application({
           press &&
           !certOpen && (
             <Btn
-              kind="primary"
+              kind={pressKind('certificate')}
               onClick={() => {
                 setPiece(null)
                 onOpen('coi')
@@ -253,7 +255,7 @@ function Application({
       <Line label={t('appReferences')}>
         {app.references.in && <Chip tone="green">{t('appIn')}</Chip>}
         {press && formOpen !== 'references' && (
-          <Btn kind={app.references.in ? 'quiet' : 'primary'} onClick={() => openPiece('references')}>
+          <Btn kind={app.references.in ? 'quiet' : pressKind('references')} onClick={() => openPiece('references')}>
             {t(app.references.in ? 'appChangeThem' : 'appAddThem')}
           </Btn>
         )}
