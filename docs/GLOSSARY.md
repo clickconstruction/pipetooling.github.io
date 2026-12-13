@@ -5158,6 +5158,7 @@ In GC mode we are the general contractor, and a **trade partner** is a company w
 It is a company (`gc_companies`), not a person: unlike a sub, who is a `people` row, it has a main contact and others it names (`gc_company_people`), each with the kinds of email they get (quotes, the job, contracts, pay).
 It also keeps where it drives from and how far (its coverage), its language (English or Spanish), and its **vetting**: a company new to us can quote, but nothing is awarded to it until the office approves it, optionally up to a dollar limit.
 It tells us about itself in its **vetting form** (its license, insurance, years, references and past jobs), which it sends from its portal (`gc_company_vetting_forms`, v2.5201).
+Since v2.9731 (punch list #499) its portal draws the form and its certificate as **Your application**: three lines (License, Insurance certificate, Two references) it adds one at a time, the two references as two rows of a name and a phone (`reference_rows`), whole once all three are in.
 An **ask** (`gc_invites`) is one company asked to quote one trade on one project, and its quotes (`gc_quotes`) are kept, the newest counting.
 A **promise** (`gc_trade_promises`) is a day the company gave us for something other than a quote, such as a renewed insurance certificate;
 a new day moves it and the old one is kept.

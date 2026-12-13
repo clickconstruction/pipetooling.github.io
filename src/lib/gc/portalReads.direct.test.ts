@@ -69,11 +69,15 @@ describe('vetting and promises', () => {
   it('says where a company new to us stands', () => {
     const vet = (vetting: Partner['vetting']) => portalVetting({ ...base, vetting })
     expect(vet(undefined)).toEqual({ state: 'known', words: null })
-    expect(vet({ status: 'new' })).toEqual({ state: 'send', words: 'not sent yet' })
+    // Your application (punch list #499): the made-up company's certificate is on file, so one of three is in.
+    expect(vet({ status: 'new' })).toEqual({ state: 'send', words: '1 of 3 in' })
+    expect(vet({ status: 'new', form: { license: 'TECL 1', insurance: '', yearsInBusiness: null, references: '', pastJobs: '', sentOn: '2026-10-01' } })).toEqual({ state: 'send', words: '2 of 3 in' })
     expect(vet({ status: 'new', form: { license: 'TECL 1', insurance: 'Acme', yearsInBusiness: 4, references: 'Two', pastJobs: 'Some', sentOn: '2026-10-01' } })).toEqual({
       state: 'checking',
       words: 'Click is checking it · sent Oct 1',
     })
+    // With no certificate on file and none sent, a whole form alone is two of three.
+    expect(portalVetting({ ...base, coiExpires: null, coiReceived: undefined, vetting: { status: 'new', form: { license: 'TECL 1', insurance: '', yearsInBusiness: null, references: 'Two', pastJobs: '', sentOn: '2026-10-01' } } })).toEqual({ state: 'send', words: '2 of 3 in' })
     expect(vet({ status: 'approved', limit: 50000 })).toEqual({ state: 'approved', words: 'approved for jobs up to $50,000 each' })
     expect(vet({ status: 'declined' })).toEqual({ state: 'declined', words: 'Click cannot work with you right now' })
   })

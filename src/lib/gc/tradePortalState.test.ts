@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { AWARDED_ELSEWHERE, tradePortalSlice, type TradePortalRows } from '../../../supabase/functions/_shared/gcTradePortalSlice'
 import { quotesWantedOn } from './planQuestions'
-import { inviteMessage, mailRecipients, portalAsks, portalBackCharges, portalCanAskChange, portalChangeRequests, portalPlanNews, portalPromiseLine, portalPromises, portalQuestions, portalVetting } from './portal'
+import { inviteMessage, mailRecipients, portalAsks, portalBackCharges, portalCanAskChange, portalChangeRequests, portalPlanNews, portalPromiseLine, portalPromises, portalApplication, portalQuestions, portalVetting } from './portal'
 import { portalHomeGroups } from './tradePortalPage'
 import { stageOf, tradePortalState } from './tradePortalState'
 
@@ -67,13 +67,31 @@ describe('the company', () => {
     expect(mailRecipients(partner, 'quotes').map((r) => r.name)).toEqual(['Dana Whitfield'])
   })
 
-  it('reads a company new to us as being checked once it sent its form, from the day alone (P5b-1)', () => {
-    const newRows = { ...rows(), company: { ...rows().company, vetting_status: 'new', vetting_limit: null, vetting_decided_on: null } }
-    const notSent = tradePortalState(tradePortalSlice(newRows, ME), TODAY).state.partners[0]!
-    expect([notSent.vetting, portalVetting(notSent, 'en').state]).toEqual([{ status: 'new' }, 'send'])
-    const sent = tradePortalState(tradePortalSlice({ ...newRows, vettingForm: { company_id: ME, sent_on: '2026-10-07' } }, ME), TODAY).state.partners[0]!
-    expect(sent.vetting?.form?.sentOn).toBe('2026-10-07')
-    expect(portalVetting(sent, 'en')).toEqual({ state: 'checking', words: expect.stringContaining('Oct 7') })
+  it('reads a company new to us as being checked once all three parts of its application are in (P5b-1, punch list #499)', () => {
+    // No certificate on file, so the certificate is the application's to count.
+    const newRows: TradePortalRows = { ...rows(), papers: [], company: { ...rows().company, vetting_status: 'new', vetting_limit: null, vetting_decided_on: null } }
+    const partnerOf = (r: TradePortalRows) => tradePortalState(tradePortalSlice(r, ME), TODAY).state.partners[0]!
+    const notSent = partnerOf(newRows)
+    expect([notSent.vetting, portalVetting(notSent, 'en')]).toEqual([{ status: 'new' }, { state: 'send', words: '0 of 3 in' }])
+    expect(portalApplication(notSent)).toMatchObject({ count: 0, whole: false, next: 'license' })
+    // The license alone: one of three, and the page shows it back. The references are next after the certificate.
+    const licensed = partnerOf({ ...newRows, vettingForm: { company_id: ME, sent_on: '2026-10-07', license: ' TECL 12345 ', reference_list: '', reference_rows: null } })
+    expect(portalApplication(licensed)).toEqual({ license: { in: true, value: 'TECL 12345' }, certificate: { in: false }, references: { in: false }, count: 1, whole: false, next: 'certificate' })
+    expect(portalVetting(licensed, 'en')).toEqual({ state: 'send', words: '1 of 3 in' })
+    // The license and two references, and a certificate it sent that waits for the office's look: whole, being checked.
+    const coi = { id: 'paper-coi', company_id: ME, doc_type: 'coi', status: 'received', sent_at: '2026-10-07T15:00:00Z', signed_at: null, expires_at: '2027-10-07', created_at: '2026-10-07T15:00:00Z' }
+    const whole = partnerOf({ ...newRows, papers: [coi], vettingForm: { company_id: ME, sent_on: '2026-10-07', license: 'TECL 12345', reference_list: 'x', reference_rows: [{ name: 'A', phone: '1' }, { name: 'B', phone: '2' }] } })
+    expect(portalApplication(whole)).toMatchObject({ count: 3, whole: true, next: null })
+    expect(portalVetting(whole, 'en')).toEqual({ state: 'checking', words: expect.stringContaining('Oct 7') })
+  })
+
+  it('reads a form from the function before Your application as whole, since every line was needed then (punch list #499)', () => {
+    const newRows = { ...rows(), papers: [], company: { ...rows().company, vetting_status: 'new', vetting_limit: null, vetting_decided_on: null } }
+    // A slice from the function as it was deployed before: the day alone, no license and no word on the references.
+    const slice = { ...tradePortalSlice(newRows, ME), vettingForm: { company_id: ME, sent_on: '2026-10-07' } }
+    const partner = tradePortalState(slice, TODAY).state.partners[0]!
+    expect(partner.vetting?.form?.parts).toEqual({ license: true, references: true })
+    expect(portalApplication(partner)).toMatchObject({ license: { in: true, value: '' }, references: { in: true }, count: 2, next: 'certificate' })
   })
 })
 

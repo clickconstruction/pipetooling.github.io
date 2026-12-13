@@ -422,6 +422,7 @@ export const TRADE_ERROR_WORDS: Record<TradeSubmitErrorKey, PortalKey> = {
   // P5b-1: the company's own papers; the certificate's four for P5b-2.
   vetDecided: 'errVetDecided',
   formIncomplete: 'errFormIncomplete',
+  refsNeeded: 'errRefsNeeded',
   msaNotSent: 'errMsaNotSent',
   noW9Form: 'errNoW9Form',
   coiDayNeeded: 'errCoiDayNeeded',

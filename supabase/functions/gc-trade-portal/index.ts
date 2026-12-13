@@ -96,8 +96,9 @@ async function readRows(admin: SupabaseClient, companyId: string): Promise<Trade
     admin.from('gc_trade_change_requests').select('*').eq('company_id', companyId).order('asked_on').then(rowsOf),
     // Its own papers (B6-b-ii), where each stands: for its master agreement first.
     admin.from('person_contract_documents').select('id, company_id, doc_type, status, sent_at, signed_at, expires_at, created_at').eq('company_id', companyId).then(rowsOf),
-    // Its vetting form (P5b-1): the day it sent it, never its answers.
-    admin.from('gc_company_vetting_forms').select('company_id, sent_on').eq('company_id', companyId).then(rowsOf),
+    // Its vetting form (P5b-1; punch list #499, PR 2b: Your application): the day it sent it, its license as it wrote
+    // it, and its references, which the slice turns into whether they are in and never passes.
+    admin.from('gc_company_vetting_forms').select('company_id, sent_on, license, reference_list, reference_rows').eq('company_id', companyId).then(rowsOf),
     // Its uploads (punch list #205, PR 4): what it sent us, newest first, for Your files on this job.
     admin.from('gc_trade_files').select('id, company_id, project_id, purpose, paper, name, drive_url, uploaded_at, made_by').eq('company_id', companyId).order('uploaded_at', { ascending: false }).limit(200).then(rowsOf),
     // The changes Tell the trades told it of and it has not pressed We saw it on (punch list #494, PR 5c), newest first.

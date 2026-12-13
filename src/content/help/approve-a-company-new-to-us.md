@@ -27,10 +27,12 @@ The box is gone when no company is waiting.
 Each company sends us a short form about itself. The box shows what they wrote.
 
 - **License** is their license number.
-- **Insurance** is their insurance company and how much it covers.
-- **Years in business** is how long they have worked.
-- **References** are people we can call about them.
-- **Jobs like ours** are jobs they did that look like this one.
+- **Insurance** is their insurance company and how much it covers. A company is not asked for it now, since its certificate says both.
+- **Years in business** is how long they have worked. They may leave it blank.
+- **References** are two people we can call about them, each with a name and a phone.
+- **Jobs like ours** are jobs they did that look like this one. They may leave it blank.
+
+A company adds its license and its references one at a time. A part that has not come in reads *Not in yet*. A part they left blank reads *Not given*.
 
 A company whose form has not come in says so. You can still decide when you know enough about them.
 

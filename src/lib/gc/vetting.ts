@@ -4,13 +4,22 @@
  */
 import { leveledTotal } from './bids'
 import { partnerById } from './lookups'
-import type { GcState, Invite, Partner, PartnerVetting, TradePackage } from './types'
+import type { GcState, Invite, Partner, PartnerVetting, PartnerVettingForm, TradePackage } from './types'
 import { money } from './words'
 
 const KNOWN: PartnerVetting = { status: 'approved' }
 
 export function vettingOf(partner: Partner): PartnerVetting {
   return partner.vetting ?? KNOWN
+}
+
+/**
+ * The two parts of an application the form holds (punch list #499, pick 499-M): its license and its two references.
+ * The third part, the insurance certificate, is a paper of the company's and is read beside these.
+ */
+export function applicationFormParts(form: PartnerVettingForm | undefined): { license: boolean; references: boolean } {
+  if (!form) return { license: false, references: false }
+  return form.parts ?? { license: form.license.trim() !== '', references: form.references.trim() !== '' }
 }
 
 /** Can we award this company work worth `amount`? `why` says what stops it, in a sentence. */

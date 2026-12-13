@@ -163,6 +163,8 @@ export const TRADE_SQL_ERRORS = {
   // P5b-m's gc_trade_vetting_form and gc_trade_paper_open (P5b-1), and gc_trade_coi (its kind lands in P5b-2).
   vetDecided: 409,
   formIncomplete: 400,
+  // Punch list #499 (PR 2b): the two references of Your application, each a name and a phone.
+  refsNeeded: 400,
   msaNotSent: 409,
   noW9Form: 409,
   coiDayNeeded: 400,
@@ -285,6 +287,21 @@ function text(v: unknown, max: number): string {
   if (v === undefined || v === null) return ''
   if (typeof v !== 'string' || v.trim().length > max) throw new Bad()
   return v.trim()
+}
+
+/**
+ * The two references of Your application (punch list #499, PR 2b): the rows as the page sent them, a name and a phone
+ * each. Not sent is null, which the SQL reads as no references in this send. A list of anything but two rows of words
+ * still reaches the SQL, which says refsNeeded in the company's language.
+ */
+function referenceRows(v: unknown): { name: string; phone: string }[] | null {
+  if (v === undefined || v === null) return null
+  if (!Array.isArray(v) || v.length > 4) throw new Bad()
+  return v.map((r) => {
+    if (typeof r !== 'object' || r === null || Array.isArray(r)) throw new Bad()
+    const row = r as Record<string, unknown>
+    return { name: text(row.name, 200), phone: text(row.phone, 200) }
+  })
 }
 
 /** A week's Monday, as the look-ahead and the crew counts key a week. */
@@ -496,7 +513,8 @@ function callOf(kind: TradeSubmitKind, b: Record<string, unknown>): TradeCall {
       // Read by parseTradeFile and messageOf before callOf; never reached.
       throw new Bad()
     case 'vetting_form': {
-      // A blank line or no years reaches the SQL, which says formIncomplete; years in part is not the form's.
+      // A piece at a time (punch list #499, PR 2b): a piece that is blank is not sent, and the SQL leaves what is
+      // there. A send of nothing reaches the SQL, which says formIncomplete; years in part is not the form's.
       const years = num(b.years)
       if (years !== null && !Number.isInteger(years)) throw new Bad()
       return {
@@ -507,6 +525,7 @@ function callOf(kind: TradeSubmitKind, b: Record<string, unknown>): TradeCall {
           p_years: years,
           p_references: text(b.references, 2000),
           p_past_jobs: text(b.pastJobs, 2000),
+          p_reference_rows: referenceRows(b.referenceRows),
         },
       }
     }
