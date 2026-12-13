@@ -7,7 +7,7 @@ file: GLOSSARY.md
 type: Reference
 purpose: Comprehensive definitions of all domain-specific terms and technical concepts
 audience: All users (especially new developers and AI agents)
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 estimated_read_time: 15-20 minutes (reference only)
 difficulty: Beginner
 
@@ -164,6 +164,8 @@ Runs jobs, manages subcontractors, and drafts bids — but only on projects they
 Sees Jobs Reports + Sub Sheet Ledger tabs, the Schedule Dispatch week grid, and the Bids draft flow;
 the Pricing, Cover Letter, and Submission tabs are hidden ([`Bids.tsx`](../src/pages/Bids.tsx)).
 Since v2.6666 their Job Mode card reads their month's score and the office reads every superintendent's on People → Review → **Scoreboard** (*Projects board* below).
+The office puts one on a project with **+ Superintendent** on Projects, and a refused **Add** or **Remove** draws its red line on the pressed project's own row (v2.9717) and in sight (v2.9720).
+Since v2.9722 (punch list #494, finding 1107) the scroll waits for the app's one scroll lock to let go, since a scroll asked for under an open window moves nothing and the lock puts the page back (`bringRefusalIntoViewOncePageIsFree` in `src/lib/refusalInView.ts`).
 
 **Capabilities**: Workflow stage visibility + people assignment on assigned projects, Jobs Reports/Sub Sheet Ledger, draft-flow Bids tabs, Materials Price/Assembly books, Dispatch
 
