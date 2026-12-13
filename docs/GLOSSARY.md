@@ -5728,6 +5728,7 @@ The press keeps the time and where the person stands, and a place that does not 
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
 Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
+Since v2.9724 a purchase order picked on the load's lines wins over the typed number (`bid_procurement_items.purchase_order_id`), and a load with two picked orders lands nothing.
 Since v2.9701 a kept **Some is missing** tells the office once, by a push titled *A load came short*, and the sheet adds the line *Told 2 people in the office* (`tellOfficeOfShortLoad` in `deliveryShortTold.ts`, asking `notify-job-change`'s kind `delivery_short`).
 A plain arrival tells nobody, and a tell that fails says nothing and leaves the arrival kept.
 Guide *say a delivery came*.

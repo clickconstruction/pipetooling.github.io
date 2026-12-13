@@ -1472,6 +1472,8 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   A training account, a digital twin and an archived account are refused in words.
   It writes the site ledger's Delivered rows as its owner, so a helper who reads no purchase order still lands one.
   Since v2.9700 the arrival sheet calls it after **All of it is here** is kept on an order's load, and never for a wait or a load that came short (`shouldLand` in `deliveryLanding.ts`).
+  Since v2.9724 it reads the purchase order picked on the load's lines first (`bid_procurement_items.purchase_order_id`, `docs/migrations/20261213012632_delivery_order_pick.md`).
+  The line's own four policies hold the pick, as they hold its typed number.
 - **One gate, `delivery_can_touch_job(job_id)`**, SECURITY DEFINER with row security off.
   It says yes to the same people `on_site_can_touch_job(job_id)` does (→ *Materials on site*): the office on every job, anyone on the job's team list, a primary on a job they are the account manager of, and anyone on its crew or its schedule this week or last or with a clock session of their own on it.
   It says no to a person who still owes the job a paper, a digital twin, an archived account and a caller signed in to nothing.
