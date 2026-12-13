@@ -15,7 +15,7 @@ import {
 const TRADES = ['Concrete', 'Electrical']
 const form = { company: 'ZZ Test Trade Co', trade: 'concrete', name: 'ZZ Test Vendor', email: 'zz.test.vendor@example.com', phone: '(512) 555-0142', website: '' }
 const HASH = 'b'.repeat(64)
-const MAIL = { to: 'zz.test.vendor@example.com', token: 'c'.repeat(64), company: 'ZZ Test Trade Co', contactName: 'ZZ Test Vendor' }
+const MAIL = { to: 'zz.test.vendor@example.com', token: 'c'.repeat(64), companyId: '00000000-0000-0000-0000-0000004992c0', company: 'ZZ Test Trade Co', contactName: 'ZZ Test Vendor' }
 const fresh: SiteVendorLanded = { limited: false, existing: false, mail: MAIL }
 
 /** A made-up database and mail service that remember what the door asked of them. */

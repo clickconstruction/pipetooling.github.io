@@ -82,6 +82,7 @@ export const IMPORTERS = [
   'send-report-notification',
   'send-scheduled-reminders',
   'send-workflow-notification',
+  'site-vendor',
   'stripe-webhook',
   'submit-portal-request',
   'team-scores',

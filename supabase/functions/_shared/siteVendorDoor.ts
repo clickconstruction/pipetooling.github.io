@@ -45,10 +45,11 @@ export interface SiteVendorLanded {
   /** The company was on record already (pick 499-O): no second company was made. */
   existing: boolean
   /**
-   * The mail to send: the address on record, the company's link, and the names on record for the greeting. Null: the
+   * The mail to send: the address on record, the company's link, the company its kept copy is filed under, and the
+   * names on record for the greeting. Null: the
    * company has no address on record, the office turned its link off, or it was mailed its link enough for one day.
    */
-  mail: { to: string; token: string; company: string; contactName: string } | null
+  mail: { to: string; token: string; companyId: string; company: string; contactName: string } | null
 }
 
 /** The door's three reaches outside itself. */

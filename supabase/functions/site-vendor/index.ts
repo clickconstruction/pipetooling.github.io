@@ -34,8 +34,8 @@ import { answerSiteVendor, type SiteVendorIo, type SiteVendorLanded } from '../_
  *
  * The mail goes to the address the database hands back and to no other, so a stranger who types a company's phone
  * with their own address is mailed nothing. Its words are fixed (`_shared/siteVendorGuard.ts`): the greeting reads
- * the name on record, and the portal's button carries the link. It is logged as `site_vendor_link`. No copy is filed
- * and no line is written on the portal's messages: it is the way in, as a sign-in link is.
+ * the name on record, and the portal's button carries the link. It is logged as `site_vendor_link`, and its copy is
+ * kept as a trade email is, with the link cut to `/t/…`. No line is written on the portal's messages.
  *
  * The address the limit counts is the first hop of `x-forwarded-for`, kept only as its SHA-256. The site's page posts
  * here straight from the vendor's browser, so that address is the vendor's.
@@ -136,7 +136,7 @@ serve(async (req) => {
         return {
           limited: d.limited === true,
           existing: d.existing === true,
-          mail: to && token ? { to, token, company: text(d.company_name), contactName: text(d.contact_name) } : null,
+          mail: to && token ? { to, token, companyId: text(d.company_id), company: text(d.company_name), contactName: text(d.contact_name) } : null,
         }
       },
       async send(mail) {
@@ -159,6 +159,9 @@ serve(async (req) => {
         const sent = await sendEmailViaResend(mail.to, email.subject, email.text, email.html, resendApiKey, {
           from: mailboxWithName(GC_TRADE_EMAIL_FROM_NAME, EMAIL_FROM),
           emailType: 'site_vendor_link',
+          // Mail that leaves the company keeps a copy (docs/SENT_COPIES.md). The kind is the trade email's, so the kept page
+          // shows `/t/…` and never the link.
+          file: { kind: 'gc_trade_email', title: email.subject, recipientName: mail.company, source: { table: 'gc_companies', id: mail.companyId } },
         })
         // The reason, never the address or the link.
         if (!sent.success) console.error('site-vendor: the mail did not go', sent.error ?? 'the mail service said no')
