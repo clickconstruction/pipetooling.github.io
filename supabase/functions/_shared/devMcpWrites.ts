@@ -54,6 +54,7 @@ import { isLastWorkDayVerb, lastWorkDayInput } from './devMcpLastWorkDay.ts'
 import { isPaySetupVerb, paySetupInput } from './devMcpPaySetup.ts'
 import { isNoticeByHandVerb, noticeByHandInput } from './devMcpNoticeByHand.ts'
 import { affidavitDraftInput, isAffidavitDraftVerb } from './devMcpAffidavitDraft.ts'
+import { claimByHandInput, isClaimByHandVerb } from './devMcpClaimByHand.ts'
 import { isLienFilingVerb, lienFilingApplyInput, lienFilingPlanInput } from './devMcpLienFiling.ts'
 import { isLienServiceVerb, lienServiceApplyInput, lienServicePlanInput } from './devMcpLienService.ts'
 import { isLienReceiptOffVerb, lienReceiptOffApplyInput, lienReceiptOffPlanInput } from './devMcpLienReceiptOff.ts'
@@ -270,6 +271,12 @@ export const WRITE_VERBS = {
   // desk's own queue (devMcpAffidavitDraft.ts). A draft alone: never sent for approval, approved or printed.
   plan_affidavit_draft: { rpc: null, step: 'plan' },
   apply_affidavit_draft: { rpc: null, step: 'apply' },
+  // v2.9736 / 0.145.0 (punch list #513, piece 1): a job's lien claim set by hand, or cleared, as the Lien desk's claim
+  // box saves it — the job's one job_lien_claim_corrections row, an amount off what the sent bills owe with its reason;
+  // rpc is null, the dry run the server's read of the desk's reader and the row that stands (devMcpClaimByHand.ts).
+  // Refused once the paper is sent for approval, approved, held, filed or missed. The claim alone: no paper is drafted.
+  plan_claim_by_hand: { rpc: null, step: 'plan' },
+  apply_claim_by_hand: { rpc: null, step: 'apply' },
   // v2.7511 (punch list #366's seat door): a filed lien affidavit recorded as the job's Lien window records it — one
   // job_lien_filings row, the scan into the job's Drive folder, the desk's item marked sent; rpc is null, the dry run
   // the server's read of the job, the desk's reader and the filings on record (devMcpLienFiling.ts). A plan takes one
@@ -653,6 +660,12 @@ export function writeRpcBody(verb: WriteVerb, input: Json): WriteBody {
   if (isAffidavitDraftVerb(verb)) {
     // v2.7247: the shape check is devMcpAffidavitDraft's; the dry run is the server's read of the job, the desk's reader and the notices on record.
     const built = affidavitDraftInput(verb, input)
+    if (!built.ok) return built
+    return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
+  }
+  if (isClaimByHandVerb(verb)) {
+    // v2.9736: the shape check is devMcpClaimByHand's; the dry run is the server's read of the desk's reader and the claim that stands.
+    const built = claimByHandInput(verb, input)
     if (!built.ok) return built
     return { ok: true, rpc: null, step, body: { p: built.p }, dryRunBody: null, target: built.target, planHash }
   }
@@ -1797,9 +1810,11 @@ export function planReply(verb: WriteVerb, reply: unknown, hash: string): Json {
  * is refused; the log would only turn away a person added, taken off in the app and added again.
  * A change order draft (v2.9502) commits to the change orders the bid already holds, so a draft that landed moves the
  * hash and its own plan is refused; the log would only turn away a draft made, deleted in Estimates and made again.
+ * A claim set by hand (v2.9736) commits to the claim that stands, so a set that landed is refused as changing nothing
+ * and a clear that landed finds nothing to clear; the log would only turn away a claim set, cleared and set again.
  */
 export function stateGuarded(verb: string): boolean {
-  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip' || verb === 'apply_job_team' || verb === 'apply_change_order'
+  return verb === 'apply_container' || verb === 'apply_delivery' || verb === 'apply_movement' || verb === 'apply_count' || verb === 'apply_materials_move' || verb === 'apply_container_edit' || verb === 'apply_part_rename' || verb === 'apply_task' || verb === 'apply_task_place' || verb === 'apply_task_photo' || verb === 'apply_task_close' || verb === 'apply_trip' || verb === 'apply_job_team' || verb === 'apply_change_order' || verb === 'apply_claim_by_hand'
 }
 
 /**
