@@ -240,7 +240,7 @@ Six more the build met. Each is undone by a small PR.
 - **499-V. A match by phone never mails the typed address.** The link goes to the typed address only when that address is on record for the company, else to the company's own address. So nobody gets a company's page by typing its phone. To undo: nothing should.
 - **499-W. Three mails a day to one company.** The door is open, so a stranger can type a real company's address again and again. Past three in a day the door says its thanks and mails nothing. To undo: `SITE_VENDOR_AGAIN_PER_DAY` in `_shared/siteVendorGuard.ts`.
 - **499-X. A link the office turned off stays off.** A company whose every link is off gets no new one from this door. A company that never had a link gets its first. To undo: the link's rule in `site_vendor_land`.
-- **499-Y. The mail holds none of the vendor's words** but the names on record in its greeting, and a web address inside a name is refused at the door. It is logged as `site_vendor_link`, with no sent copy and no line on the portal's messages. To undo: the lines in `_shared/siteVendorGuard.ts`.
+- **499-Y. The mail holds none of the vendor's words** but the names on record in its greeting, and a web address inside a name is refused at the door. It is logged as `site_vendor_link`, its copy is kept as a trade email's is with the link cut out, and no line is written on the portal's messages. To undo: the lines in `_shared/siteVendorGuard.ts`.
 - **499-Z. A mail that does not go answers as a failure,** and the company stays. The vendor's second try finds the company on record and mails the link. To undo: answer the thanks in `_shared/siteVendorDoor.ts`, and a vendor whose mail failed never hears of it.
 
 ### The request the site sends for a vendor
