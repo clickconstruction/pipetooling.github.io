@@ -1,4 +1,4 @@
-# 20261213023500_gc_trade_application_pieces.sql (2026-12-13, v2.9731)
+# 20261213023149_gc_trade_application_pieces.sql (2026-12-13, v2.9731)
 
 Two public doors (punch list #499, `to-dos/public-doors/README.md`, PR 2b): *Your application* on the trade partner's portal, pick 499-M. The portal's form for a company new to us is drawn as three lines, and the company adds one at a time. This file is what the kind `vetting_form` of `submit-gc-trade-portal` stands on.
 

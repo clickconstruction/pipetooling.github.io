@@ -9,7 +9,7 @@ SET lock_timeout = '3s';
 --   - Years in business, past jobs and insurance in words stay, none of them required.
 -- The verb gains a seventh value with a default, so the six values the page before sends still land: the old verb is
 -- dropped and the new one made in this file. A certificate still goes by gc_trade_coi.
--- Doc: docs/migrations/20261213023500_gc_trade_application_pieces.md.
+-- Doc: docs/migrations/20261213023149_gc_trade_application_pieces.md.
 
 -- 1) The two references, as rows. Null: none yet, or references in words alone (a form sent before this).
 ALTER TABLE public.gc_company_vetting_forms

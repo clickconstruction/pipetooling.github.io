@@ -281,7 +281,7 @@ Turn the **Apply** press off while the post is on its way. The page never shows 
 
 ## PR 2b as built (v2.9731, 2026-12-13)
 
-*Your application* on the trade partner's portal. `docs/recent-features/v2.9731.md` says what it adds and how to verify it, and `docs/migrations/20261213023500_gc_trade_application_pieces.md` says what the database keeps.
+*Your application* on the trade partner's portal. `docs/recent-features/v2.9731.md` says what it adds and how to verify it, and `docs/migrations/20261213023149_gc_trade_application_pieces.md` says what the database keeps.
 
 A company new to us opens its page and meets **Your application**: License, Insurance certificate and Two references, with *1 of 3 in*. It adds one at a time. The page says we are checking it once all three are in.
 
