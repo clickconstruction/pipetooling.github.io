@@ -54,6 +54,7 @@ import { LienFootMenu } from './LienFootMenu'
 import { LienWordRecordRow } from './LienWordRecordRow'
 import { buildLienNoticeFieldsForJob, homesteadStatementApplies, lienAffidavitSwornMonths } from '../../lib/jobs/lienNoticeDraft'
 import { LIEN_NOTICE_CHECK_LEAD, lienAffidavitNoticeCheck, lienNoticeCheckLines } from '../../lib/jobs/lienAffidavitNoticeCheck'
+import { lienWaiverOnRecordLines } from '../../lib/jobs/lienWaiversOnRecord'
 import { lienAffidavitOwnerSends, lienAffidavitWorkMonths } from '../../lib/jobs/lienAffidavitNotices'
 import { lienGateRow, type LienGateRowFacts } from '../../lib/jobs/lienGateRow'
 import { lienGateLanding } from '../../lib/jobs/lienGateLanding'
@@ -287,6 +288,11 @@ export default function LienDeskAffidavitPane({
     return lienAffidavitNoticeCheck({ isSub: entry.isSub, propertyKind: entry.propertyKind, months: lienAffidavitSwornMonths({ ...facts, filings }), filings, work: workMonthKeys })
   }, [data.filingsByJob, entry.jobId, entry.isSub, entry.propertyKind, entry.lastMonth, job, todayYmd, byHand, workMonthKeys])
   const noticeCheckLines = lienNoticeCheckLines(noticeCheck)
+  // A waiver and release kept on the job (v2.9737, punch list #513): each one past a draft is said here, before the claim is sworn.
+  // A waiver can be a year old, so its day carries its year.
+  const waiverDay = (ymd: string) => `${formatYmdMonthDay(ymd)}, ${ymd.slice(0, 4)}`
+  const waiverLines = lienWaiverOnRecordLines(data.waiversOnRecord?.byJob[entry.jobId], data.waiversOnRecord?.billLabels, waiverDay)
+  const attorneyLines = [...noticeCheckLines, ...waiverLines]
   // The last work month's own § 53.056 notice still due and not recorded (punch list #353, part 2): said above Send for approval.
   const noticeDue = useMemo(() => lienLastMonthNoticeDue({ isSub: entry.isSub, lastMonth: entry.lastMonth, propertyKind: entry.propertyKind, filings: data.filingsByJob[entry.jobId] ?? [], todayYmd }), [entry.isSub, entry.lastMonth, entry.propertyKind, data.filingsByJob, entry.jobId, todayYmd])
   // The stand-in month (v2.7224) and where it stands (v2.7280): a question with two doors, or the quiet line once a person confirmed it. Never a hold.
@@ -820,10 +826,10 @@ export default function LienDeskAffidavitPane({
             )}
           </div>
         ) : null}
-        {noticeCheckLines.length > 0 ? (
+        {attorneyLines.length > 0 ? (
           <div data-lien-affidavit-notice-check style={{ fontSize: '0.78rem', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)', borderRadius: 6, padding: '0.35rem 0.55rem', display: 'grid', gap: '0.15rem' }}>
             <strong>{LIEN_NOTICE_CHECK_LEAD}</strong>
-            {noticeCheckLines.map((line) => (
+            {attorneyLines.map((line) => (
               <span key={line}>{line}</span>
             ))}
           </div>

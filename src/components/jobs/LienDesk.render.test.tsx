@@ -3137,6 +3137,26 @@ describe('LienDesk affidavits · a paper keeps the form it was drafted on (punch
     expect(document.querySelector('[data-lien-affidavit-notice-check]')).toBeNull()
   })
 
+  it('a signed waiver and release kept on the job is said under Ask the attorney, and holds nothing (punch list #513)', async () => {
+    const whole = { ...notice, sends: [{ recipient: 'owner', method: 'certified_mail', tracking: '9407 1', sent_on: '2026-08-14' }, { recipient: 'original_contractor', method: 'certified_mail', tracking: '9407 2', sent_on: '2026-08-14' }] }
+    const d = data([], [], true)
+    d.affidavitRows = [affRow]
+    d.affidavits = buildLienAffidavitQueue([affRow], [], TODAY)
+    d.filingsByJob = { j650: [whole] } as unknown as LienDeskData['filingsByJob']
+    d.waiversOnRecord = {
+      byJob: { j650: [{ id: 'w1', jobId: 'j650', form: 'unconditional_progress', state: 'signed', dayYmd: '2026-08-20', throughYmd: '2026-07-31', amount: 1500, invoiceIds: ['inv2'] }] },
+      billLabels: { inv2: 'bill 2' },
+    }
+    renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={d} initialKind="affidavit" />)
+    await settle()
+    const flag = document.querySelector('[data-lien-affidavit-notice-check]') as HTMLElement
+    expect(flag.textContent).toContain('Ask the attorney before this is filed.')
+    expect(flag.textContent).toContain('This job has a signed waiver and release, unconditional, on a progress payment, signed Aug 20, 2026. It covers $1,500.00 through Jul 31, 2026 on bill 2.')
+    // A line, not a hold: the paper is still ready to draft.
+    expect(d.affidavits.entries[0]!.pile).toBe('to_draft')
+    expect(document.body.textContent).not.toContain('Blocked until every gate above is clear.')
+  })
+
   it('a GC with no address on file holds the affidavit: the gate says so, the door opens the GC’s record, and the paper keeps its words', async () => {
     const d = data([], [], true)
     d.gcsById = { lowbeck: { ...d.gcsById.lowbeck!, address: '' } }

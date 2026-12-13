@@ -10,6 +10,7 @@ import type { OwnerCall } from './lienOwnerCall'
 import type { CustomerAddressRow, JobPropertyOwnerLike } from './lienProperty'
 import type { LienClaimCorrection } from './lienClaimCorrection'
 import type { LienAffidavitMonthsByHand } from './lienAffidavitMonthsByHand'
+import type { LienWaiversOnRecordRead } from './lienWaiversOnRecord'
 import type { JobLienFilingRow } from './lienDeadlines'
 import type { JobDemandLetterRow } from './demandLetterTracking'
 import type { LienOffPathJob } from './lienOffPathBin'
@@ -136,6 +137,8 @@ export type LienDeskData = {
   claimCorrectionsByJob: Record<string, LienClaimCorrection>
   /** The months set by hand per job (v2.7270, `job_lien_affidavit_months`): the paper names these in place of the record's. Empty in light mode, and when the read failed. */
   affidavitMonthsByJob: Record<string, LienAffidavitMonthsByHand>
+  /** The waivers and releases kept on each job, past a draft and not voided, with the place of each bill one names (v2.9737, `lienWaiversOnRecord.ts`). Absent in a fixture that predates it, and read as none. */
+  waiversOnRecord?: LienWaiversOnRecordRead
   /** The payments on every job with a sent notice, with their day (PR 2 of #274): the step brief's timeline draws each as a row. Absent in light mode or when the read failed. */
   paymentsByJob?: Record<string, Array<{ amount: number; paidOn: string | null }>>
   /** The job's affidavits and releases of record (v2.3761) — the timeline's tail; empty in light mode. */

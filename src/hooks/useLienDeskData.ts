@@ -34,6 +34,8 @@ import { effectiveJobLedgerNumber } from '../lib/ledgerDisplayPrefixes'
 import { parseLienClaimCorrection } from '../lib/jobs/lienClaimCorrectionIo'
 import type { LienClaimCorrection } from '../lib/jobs/lienClaimCorrection'
 import { readLienAffidavitMonthsByHand } from '../lib/jobs/lienAffidavitMonthsByHandIo'
+import { EMPTY_LIEN_WAIVERS_ON_RECORD, type LienWaiversOnRecordRead } from '../lib/jobs/lienWaiversOnRecord'
+import { readLienWaiversOnRecord } from '../lib/jobs/lienWaiversOnRecordIo'
 import type { LienAffidavitMonthsByHand } from '../lib/jobs/lienAffidavitMonthsByHand'
 import type { JobLienFilingRow } from '../lib/jobs/lienDeadlines'
 import type { JobDemandLetterRow } from '../lib/jobs/demandLetterTracking'
@@ -468,8 +470,12 @@ export function useLienDeskData(
         }
         // The months set by hand per job (v2.7270): the affidavit pane, the help sheet and the papers read them. A failed read (the table not pushed yet) leaves none, never the desk dark.
         let affidavitMonthsByJob: Record<string, LienAffidavitMonthsByHand> = {}
+        let waiversOnRecord: LienWaiversOnRecordRead = EMPTY_LIEN_WAIVERS_ON_RECORD
         if (!light && jobIds.length) {
           affidavitMonthsByJob = await readLienAffidavitMonthsByHand(jobIds).catch(() => ({}))
+          if (cancelled) return
+          // The waivers and releases kept on these jobs (v2.9737, punch list #513): the Affidavits pane says each one before a claim is sworn. A failed read leaves the desk standing.
+          waiversOnRecord = await readLienWaiversOnRecord(jobIds).catch(() => EMPTY_LIEN_WAIVERS_ON_RECORD)
           if (cancelled) return
         }
         // The claim set by hand per job (v2.3682) — loaded in light mode too (v2.3684): one indexed select, and the Stages board's Collections line reads it.
@@ -530,6 +536,7 @@ export function useLienDeskData(
           gcsHeldBefore,
           claimCorrectionsByJob,
           affidavitMonthsByJob,
+          waiversOnRecord,
           filingsByJob,
           demandLettersByJob,
           mailPiecesByFiling,
