@@ -10,7 +10,8 @@ import type { PortalLang } from '../../lib/gc/portalI18n'
 import { insuranceRenewalWords, insuranceRenewals } from '../../lib/gc/promises'
 import { answerRecord, quotedWords, type AnswerRecord } from '../../lib/gc/reliability'
 import type { GcState, Partner } from '../../lib/gc/types'
-import { vettingOf } from '../../lib/gc/vetting'
+import { formStanding, vettingOf } from '../../lib/gc/vetting'
+import { appliedFromSiteLine, notVettedLine } from '../../lib/gc/applicationWords'
 import { money, shortDate } from '../../lib/gc/words'
 import { FlowTab } from '../flows/FlowTab'
 import { CompanyActivity, CompanyDocuments, CompanyTabStrip, type CompanyTab, type ContactHow } from './GcCompanyDocuments'
@@ -319,8 +320,9 @@ function About({ state, partner, onOpenProject }: { state: GcState; partner: Par
             : 'a company we know'
           : vetting.status === 'declined'
             ? `declined${vetting.note ? `: ${vetting.note}` : ''}`
-            : `not vetted yet${vetting.form ? '. Their form is in.' : '. Their form is not in yet.'}`,
+            : notVettedLine(formStanding(partner)),
     },
+    ...(partner.appliedFromSiteOn ? [{ label: 'Came to us', text: appliedFromSiteLine(partner.appliedFromSiteOn) }] : []),
     {
       label: 'Drives from',
       text: partner.address || partner.base ? `${partner.address || partner.base}${partner.maxMiles === null ? '' : `, up to ${partner.maxMiles} mi`}` : 'address not set',

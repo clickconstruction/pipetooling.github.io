@@ -618,6 +618,11 @@ export interface Partner {
   coiReceived?: { id: string; sentOn: string; expires: string | null }
   /** Whether we have checked them (question 3). Unset: a company we know, approved. */
   vetting?: PartnerVetting
+  /**
+   * The day the company applied through the site's public door (punch list #499, pick 499-R). Unset: the office added
+   * it. While it is new to us and its application is not whole, the office's read leaves it out (`officeCompanies`).
+   */
+  appliedFromSiteOn?: string
   /** Calls and notes with the company itself, not about one ask (the company window, 2026-10-04). Newest first. */
   contacts?: { on: string; by: string; note: string }[]
   /** The contact's phone and email, for Follow up's Call, Text and Email (the owner, 2026-10-04). Unset: a made-up one stands in (`partnerReach`). */
@@ -903,6 +908,11 @@ export interface GcState {
   customerSends?: CustomerSend[]
   /** Schedule templates, oldest first (G-44): a job's shape for the next job like it. Unset: none saved. */
   scheduleTemplates?: ScheduleTemplate[]
+  /**
+   * How many companies applied from the site and are not whole yet (punch list #499, pick 499-S): the office's read
+   * leaves them out of `partners`, and a developer reads the count on Trade partners. Unset: none, or not counted.
+   */
+  applicationsWaiting?: number
 }
 
 /** What the trade typed on a draw's pay application. The numbers are rebuilt from the draws (`payApplicationForDraw`). */

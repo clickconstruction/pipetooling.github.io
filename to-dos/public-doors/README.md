@@ -2,14 +2,14 @@
 name: "Two public doors: a vendor applies, a visitor asks"
 number: 499
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · one kept ask of ZZ Test words seen live and passed 2026-12-11 · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered · PR 2's door built 2026-12-13 (v2.9729) on the sheet's picks 499-L to 499-Q · PR 2b's *Your application* built the same day (v2.9731) on pick 499-M
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · one kept ask of ZZ Test words seen live and passed 2026-12-11 · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered · PR 2's door built 2026-12-13 (v2.9729) on the sheet's picks 499-L to 499-Q · PR 2b's *Your application* built the same day (v2.9731) on pick 499-M · PR 3's whole, then seen built the same day (v2.9734) on picks 499-R and 499-S
 summary: >
   The site asks a visitor about their stalled job, and asks a vendor to apply. Neither answer reaches the app.
   One lands in an inbox, the other is an email address. This card gives each a door: a visitor's ask lands in
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: The walker's look at one kept application through PR 2's door (v2.9729), by the road in its fragment. The door is pushed and `site-vendor` is deployed (2026-12-13), with its guard read on prod and nothing kept. Then the walker's look at *Your application* on that company's page (PR 2b, v2.9731, pushed and deployed the same day), adding the three parts. Then whole then seen (PR 3), told and counted (PR 4), neither started. The site's two forms post to the doors from the site's own repository (both requests are below).
+next: The walker's look at one kept application through PR 2's door (v2.9729), by the road in its fragment. The door is pushed and `site-vendor` is deployed (2026-12-13), with its guard read on prod and nothing kept. Then the walker's look at *Your application* on that company's page (PR 2b, v2.9731, pushed and deployed the same day), adding the three parts. Then the walker's look at whole, then seen (PR 3, v2.9734), by the road in its fragment, once its push and its deploys are done. Then told and counted (PR 4), not started: its push for a visitor's ask reaches a real person's phone, which is the person's to answer first. The site's two forms post to the doors from the site's own repository (both requests are below).
 size: M as a train of four (S · M · S · S)
 blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---
@@ -134,7 +134,7 @@ The visitor's wait is #493's kernel.
 
 1. **A visitor's ask** (S). The public function, its guard, the prospect's row and its mark. The site's form posts to it. One function deploy. **The door is built (v2.9698) and on prod since 2026-12-11; the site's form is not pointed at it yet.**
 2. **A vendor applies** (M). The public function that makes a company not vetted yet and sends the portal link. *Your application* on the portal. One migration for what the application keeps. **The door is built (v2.9729); *Your application* on the portal is cut from it as PR 2b and built too (v2.9731), so each fit one sitting.**
-3. **Whole, then seen** (S). Trade partners shows it only when all three are in.
+3. **Whole, then seen** (S). Trade partners shows it only when all three are in. **Built (v2.9734).**
 4. **Told, and counted** (S). Needs you, the push, and the wait. A guide.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
@@ -300,11 +300,37 @@ A company new to us opens its page and meets **Your application**: License, Insu
 - **499-M7. A form sent before this reads as whole.** Its references are words, and they count as in. Nobody is asked to send theirs again.
 - **499-M8. The office's words are not changed yet.** Trade partners says *form in* once any part is in, and its box shows a missing part as *Not in yet*. Making the office see only a whole application is PR 3 (pick 499-R).
 
-### What PR 3 can stand on
+### What PR 3 stood on
 
 - `applicationFormParts` in `src/lib/gc/vetting.ts` says whether the license and the references are in, from the office's rows too.
-- On the server, whole is: `license <> ''`, and two rows in `reference_rows` or words in `reference_list`, and a certificate paper of the company's that is `received` or `signed`.
+- On the server, whole is: `license <> ''`, and two rows in `reference_rows` or words in `reference_list`, and a certificate paper of the company's that is `received`, or `signed` with its last day.
 - The places that say *form in* from the form's row alone: `vettingChip` and `canAward` in `vetting.ts`, `GcCompanyWindow.tsx`, `benchRemove.ts`, and `form_in` in `20261009140000_gc_award_and_sow.sql`.
+
+## PR 3 as built (v2.9734, 2026-12-13)
+
+Whole, then seen. `docs/recent-features/v2.9734.md` says what it adds and how to verify it, and `docs/migrations/20261213174049_gc_award_three_parts.md` says what the database changes.
+
+A company that applied on the site shows on Trade partners once its license, its insurance certificate and its two references are all in, marked *applied from the site*. Until then it is on no office screen. A company the office added shows as it always did.
+
+### PR 3's picks
+
+- **499-R, whole then seen.** The whole-only rule holds for a company that applied from the site alone. To undo: `waitsOnApplication` in `src/lib/gc/vetting.ts` returns false.
+- **499-S, nothing chases it.** The portal says what is missing, and a developer's count says how many wait.
+
+### PR 3's own picks
+
+- **499-R1. The hide is in the office's read.** `officeCompanies` leaves a waiting applicant out of `loadGcBoardRows`, so it is on no office screen: Trade partners, the Ask window, the bench count. The row stays in the database and its portal is untouched. To undo: `loadGcBoardRows` returns every company again.
+- **499-R2. *Form in* means all three parts, for every company new to us.** Fewer reads *2 of 3 in*. A certificate on file counts as a part. `gc_award` says the same three sentences. To undo: `vettingWords`, `canAward` and `notVettedLine` read the form's row again, and a migration puts `form_in` back in `gc_award`.
+- **499-R3. The mark stays after approval.** *applied from the site* is on the New to us row, and the company's window keeps a **Came to us** line. To undo: delete the chip and the line.
+- **499-R4. Bench remove's words are not changed.** *They sent us their form* still holds a company with one part in, which is true as history. Changing it means restating `gc_remove_bench_company` and `gc_bench_holds`.
+- **499-R5. The company file's *Company form* line is not changed.** It says the day the form was sent and the license.
+- **499-S1. The developer's count is a line on Trade partners,** read from the same rows, with no RPC. To undo: delete the line and `applicationsWaiting`.
+
+### What PR 4 can stand on
+
+- `applicationParts(partner).whole` with `partner.appliedFromSiteOn` set is a whole application from the site: the Needs you line of pick 499-T reads it from the board's state.
+- Prospects → Subs reads the bench through `loadGcBoardRows` (`src/lib/prospects/benchRead.ts`), so a site applicant counts *On the bench* once it is whole, and never before.
+- `GcState.applicationsWaiting` is the count of the ones not whole yet.
 
 ## The calls for PRs 2 to 4
 
@@ -318,8 +344,8 @@ Sent to Taunya on 2026-12-11, each with the pick below. None is answered yet. On
 - **499-O. A company already on record,** by the same email or phone. Pick: no second company. The email on record gets its link again. The page says the same thanks either way, so it never tells a stranger who is on record.
 - **499-P. The limit.** Pick: the ask's numbers, 5 an hour and 20 a day from one address and 60 a day through the door, counted apart from the asks in the same small table.
 - **499-Q. The trade box.** Pick: the site's page offers the app's own trade words. The door keeps one trade, and a word off the list is kept as typed.
-- **499-R. Whole, then seen (PR 3).** Pick: the whole-only rule holds for a company that applied from the site alone. One the office added itself shows under **New to us** as it does today.
-- **499-S. An application that never gets whole.** Pick: nothing chases it in this train. The portal says what is missing, and a developer's count says how many wait. A reminder is a later card.
+- **499-R. Whole, then seen (PR 3).** Pick: the whole-only rule holds for a company that applied from the site alone. One the office added itself shows under **New to us** as it does today. **Built as picked (v2.9734).**
+- **499-S. An application that never gets whole.** Pick: nothing chases it in this train. The portal says what is missing, and a developer's count says how many wait. A reminder is a later card. **Built as picked (v2.9734): the count is a line on Trade partners.**
 - **499-T. Told, and counted (PR 4).** Pick: a whole application is one line on the office's Needs you card with its door to Trade partners. A visitor's ask pushes whoever has it by the rule Messages already has for a reply. Prospects → Subs counts a site applicant under *On the bench* from the bench itself, with no Prospects row.
 
 ## How to verify
