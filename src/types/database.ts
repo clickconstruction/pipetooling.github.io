@@ -2611,6 +2611,7 @@ export type Database = {
           ordered_on: string | null
           part_key: string | null
           po_ref: string
+          purchase_order_id: string | null
           sort_order: number
           stage: string | null
           tag: string | null
@@ -2629,6 +2630,7 @@ export type Database = {
           ordered_on?: string | null
           part_key?: string | null
           po_ref?: string
+          purchase_order_id?: string | null
           sort_order?: number
           stage?: string | null
           tag?: string | null
@@ -2646,6 +2648,7 @@ export type Database = {
           ordered_on?: string | null
           part_key?: string | null
           po_ref?: string
+          purchase_order_id?: string | null
           sort_order?: number
           stage?: string | null
           tag?: string | null
@@ -2657,6 +2660,13 @@ export type Database = {
             columns: ["bid_id"]
             isOneToOne: false
             referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_procurement_items_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
             referencedColumns: ["id"]
           },
         ]
