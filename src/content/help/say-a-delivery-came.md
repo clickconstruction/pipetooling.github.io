@@ -62,7 +62,9 @@ When the rest of a short load comes, press **It's here** again. Then press **All
 
 ## When the parts land in Unsorted
 
-Some loads put their parts on the job for you. The office typed an order number on such a load. That number is the name of one order on Materials.
+Some loads put their parts on the job for you. The office picked a purchase order on such a load. They pick it on the bid's order log, beside the number they type.
+
+A load with no picked order can still land. The number typed on it must be the whole name of one order on Materials.
 
 Press **All of it is here** on such a load. The order's parts land in the job's Unsorted place. The sheet says how many lines landed.
 
