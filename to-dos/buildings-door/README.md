@@ -81,6 +81,13 @@ Each had a pick the mock-up was drawn to. The owner took every pick on 2026-12-0
 3. **All at once, or a window at a time?** Answer: the daily log first, then the rest a week later, after one real week of logs.
 4. **Is the phone's ask wanted in week one?** Answer: yes. A log is written on a site, and the project's card is a computer page.
 
+## Carried from card #506
+
+Punch list #506, My numbers, was retired on 2026-12-13 with two calls open and nothing built for either. They are carried here because a superintendent's My numbers tiles wait on this card.
+
+- **506-11.** Under View as a named real person, **Change** saves onto that person's own card. The pick put to the person: hold the save while View as is on, and say nothing was saved. A small build if taken.
+- **506-12.** The tile and the guide say *within the hour* and Messages says *within an hour*. The tile's door lands on Messages with the strip folded. The pick put to the person: Messages' words win on the tile and the guide, and the guide says the one more press.
+
 ## The mock-up, and its second pass
 
 [`mockup.html`](mockup.html) draws the screen as it is today beside the screen after, with what is new marked in dashed blue. *Today* is drawn from the app's own guides and code, not from a screenshot.
