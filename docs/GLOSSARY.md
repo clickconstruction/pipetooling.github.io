@@ -844,6 +844,7 @@ Since v2.9710 that line's title reads *has stopped a crew* once the held work's 
 Since v2.9675 a trade's look-ahead says a held line *Waits on the customer's signature* with the added work and *Do not start the added work* (`changeOrderHoldCrewWords`, `holdCrewWords.ts`), and the customer's change order to sign says *Work waits on your signature* with its planned day.
 Since v2.9678 our own crew reads the same words on the Job Mode card, under *On this job now · added work on hold* (`gc_crew_job_holds`, `crewJobHolds.ts`).
 Since v2.9723 the card says the same of a change order written for one of our own jobs, from the field or by the office, with no GC project behind it: it holds while it is a draft or sent and a line adds money, a field write-up holds from **Send to Dispatch**, and a credit alone holds nothing.
+Since v2.9732 (finding 1109) a draft whose lines net below $0 is not written, and **Save draft** says so in one line with the next press (`estimateDraftNetBelowZeroStopsSave`), since the database holds an estimate's total at $0 or more (`estimates_total_cents_check`).
 Since Messages cut 4b anyone in the office can **start a change order from a customer's message**: it is drafted on the job the message is tied to, signed by the customer who wrote, at no cost and no price, and the message carries *became CO 2*;
 the money team prices it (**Price it**) and sends it.
 On a Pipeline job's line the press is **Line on the estimate** instead (v2.5430).

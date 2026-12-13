@@ -31,4 +31,6 @@ No table, so the four fences have nothing to add. No policy changes. No new func
 
 ## After the push
 
-Not pushed yet.
+**Applied 2026-12-13 at about 02:00 UTC** with `bash scripts/db-push.sh`, right after its PR merged (#11327), in one run with `20261213012632_delivery_order_pick`. The ledger then read 1607 local files and 1607 remote versions.
+Read back through the dev seat: `gc_crew_job_holds` runs on the real schema and answers no row for the one job a real unsigned change order names, so no real crew's card changed.
+The signature did not change, so it owed no types.
