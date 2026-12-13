@@ -18,7 +18,7 @@ import { isEstimateUuidSegment, parseEstimateQuoteNumberSegment } from '../lib/e
 import { readStoredEstimateAcceptUrl } from '../lib/estimates/estimateAcceptUrlSession'
 import { customerFieldsFromEstimate, defaultAcceptNotifyIds, estimateFormFromRow, estimateInitialTitle } from '../lib/estimates/estimateDetailHydration'
 import type { EstimateDetailRow } from '../lib/estimates/estimateDetailRow'
-import { estimateDraftHeldDateMessage, estimateDraftUnfinishedDateBlocksSend, estimateDraftUnfinishedDates } from '../lib/estimates/estimateDraftPersist'
+import { estimateDraftHeldDateMessage, estimateDraftNetBelowZeroStopsSave, estimateDraftUnfinishedDateBlocksSend, estimateDraftUnfinishedDates } from '../lib/estimates/estimateDraftPersist'
 import type { EstimateNotifyUserOption } from '../lib/estimates/estimateNotifyOptions'
 import type { EstimateOption } from '../lib/estimates/estimateOptions'
 import {
@@ -602,6 +602,8 @@ export function useEstimateDetailData({ routeSegment }: { routeSegment: string }
     if (why) showToast(why, 'error')
     return why !== null
   }
+  /** The draft whose net below $0 was already said by a save nobody pressed (finding 1109). */
+  const toldNetBelowZeroRef = useRef<string | null>(null)
   async function saveDraft(options?: { quiet?: boolean; skipReload?: boolean }): Promise<boolean> {
     if (!row || !isDraft || saving) return false
     const quiet = options?.quiet ?? false
@@ -612,6 +614,15 @@ export function useEstimateDetailData({ routeSegment }: { routeSegment: string }
     }
     // The form as this save writes it: what the read-back below weighs the screen against.
     const sent = screenForm
+    // Lines that net below $0 are refused by the database whole (finding 1109): say why here, and make no write.
+    // Save draft says it every time. A save nobody pressed says it once a draft, until the net is back at $0.
+    const belowZero = estimateDraftNetBelowZeroStopsSave(sumNormalizedLineItems(sent.lines), isCO)
+    if (belowZero) {
+      if (!quiet || toldNetBelowZeroRef.current !== row.id) showToast(belowZero, 'error')
+      toldNetBelowZeroRef.current = row.id
+      return false
+    }
+    toldNetBelowZeroRef.current = null
     setSaving(true)
     try {
       await withSupabaseRetry(

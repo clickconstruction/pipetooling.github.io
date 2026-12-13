@@ -144,7 +144,7 @@ Read on 2026-12-11, hand-off run 34, against main and the walkers' notes of runs
 
 **Built 2026-12-13 as [v2.9723](../../docs/recent-features/v2.9723.md): call 5.** A change order written from the field on one of our own jobs has no GC project and no schedule bar. It is an estimate of the change order kind that names its job. The function `gc_crew_job_holds` now answers the job's own unsigned change orders too, so the Job Mode card says the words it says today. One migration, one push, no types PR and no change to the page's code. It was built on the builder's picks, which the person has not answered. Each is listed in the fragment under *Picks taken* with its undo.
 
-- **507-p, which ones hold.** An unsigned one, a draft or a sent one, that names the job and has a line that adds money. A credit alone holds nothing.
+- **507-p, which ones hold.** An unsigned one, a draft or a sent one, that names the job and has a line that adds money. A credit alone holds nothing. Finding 1109 (2026-12-13): a draft that is a credit alone cannot be saved at all, since the database holds a total at $0 or more, and since v2.9732 the editor says so in plain words and makes no write. Whether it may be saved is the owner's call, 507-credit, and owes a migration.
 - **507-q, a draft nobody sent.** It holds too, as call 2 says, and its words say *we have not sent yet*.
 - **507-r, no Let it start.** The line goes when the change order is signed, declined, replaced or deleted.
 - **507-s, the field's write-up holds before it is priced.** The wizard saves every line at $0, so 507-p alone would say nothing until the office priced it. A write-up handed to Dispatch holds while no line is priced. This one is run 36's builder's, and it is with the person too.
