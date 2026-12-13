@@ -16,7 +16,7 @@ import { useEditProjectModal } from '../contexts/EditProjectModalContext'
 import { useJobDetailModal } from '../contexts/JobDetailModalContext'
 import { useBidPreview } from '../contexts/BidPreviewModalContext'
 import { withSupabaseRetry, formatErrorMessage } from '../utils/errorHandling'
-import { REFUSAL_SCROLL_MARGIN, bringRefusalIntoView } from '../lib/refusalInView'
+import { REFUSAL_SCROLL_MARGIN, bringRefusalIntoViewOncePageIsFree } from '../lib/refusalInView'
 import { isRowBackgroundClick } from '../lib/rowBackgroundClick'
 import { formatProjectNumberLabel } from '../lib/projectNumberLabel'
 import { GC_PROJECT_WORDS, gcProjectHref } from '../lib/gc/links'
@@ -218,8 +218,11 @@ export default function Projects() {
   const pressErrorLineRef = useRef<HTMLParagraphElement | null>(null)
   // The line draws under the row's press. On a row at the foot of the screen that is under the screen's edge, so
   // the page moves by the least scroll that shows it, and not at all when it already shows (finding 1106).
+  // The window that made the refusal is still closing then and holds the page, and its lock puts the page back as
+  // it lets go, so the ask waits for that (finding 1107).
   useEffect(() => {
-    if (pressError) bringRefusalIntoView(pressErrorLineRef.current)
+    if (!pressError) return
+    return bringRefusalIntoViewOncePageIsFree(pressErrorLineRef.current)
   }, [pressError])
   const [customerName, setCustomerName] = useState<string | null>(null)
   const [superintendentsByProject, setSuperintendentsByProject] = useState<
