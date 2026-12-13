@@ -31,6 +31,7 @@ export function JobDocumentsPhotos({
   job,
   io: ioProp,
   windowIo,
+  onOverlayOpenChange,
 }: {
   jobId: string
   driveLink: string | null | undefined
@@ -39,6 +40,8 @@ export function JobDocumentsPhotos({
   job?: Pick<JobPhotosWindowJob, 'hcp_number' | 'click_number' | 'job_name' | 'job_address'>
   io?: JobPhotosIo
   windowIo?: JobPhotosWindowIo
+  /** Told while the job's photos window is open, so the job's window leaves Escape to it (finding 1108). */
+  onOverlayOpenChange?: (open: boolean) => void
 }) {
   const io = useMemo(() => ioProp ?? supabaseJobPhotosIo(), [ioProp])
   const hasFolder = Boolean(driveFolderIdFromUrl(picturesLink) || driveFolderIdFromUrl(driveLink))
@@ -46,6 +49,11 @@ export function JobDocumentsPhotos({
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!open || !onOverlayOpenChange) return
+    onOverlayOpenChange(true)
+    return () => onOverlayOpenChange(false)
+  }, [open, onOverlayOpenChange])
 
   useEffect(() => {
     let live = true

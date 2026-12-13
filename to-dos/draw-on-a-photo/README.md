@@ -165,6 +165,14 @@ Mended 2026-12-11 (v2.9714), client only. The walker's look of v2.9708 found the
 - This is the grid's half of PR 3's *marked* chip. **See it as taken** in the grid, the chip on an opened photo, and Documents → Photos are still PR 3.
 - An added job photo has no remove press in the app today. The roads of v2.9708 and v2.9711 ask a walker to remove its photos, and nothing does. A walk's photo rows stay until someone with the database takes them off.
 
+## Run 36: finding 1108, one Escape closes one window
+
+Mended 2026-12-13 (v2.9728), client only. The walker's look of v2.9721 found one Escape closing the opened photo, the Job photos window and the job window together.
+
+- Every window drawn by `ResponsiveModalShell` listened for Escape by itself, so the photo and the Job photos window under it both closed. The shell now sits on the modal stack (`useModalStackEntry`), and only the one opened last answers the key.
+- The job window's **Documents** tab did not tell the job window that the Job photos window was open, as its other parts do. `JobDocumentsPhotos` now tells it (`onOverlayOpenChange`), and the job window leaves Escape alone until the photos close.
+- It was older than v2.9721: the photo and the window have shared the shell since the window was built.
+
 ## How to verify
 
 On a ZZ Test job, on a real phone:

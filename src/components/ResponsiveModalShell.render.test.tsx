@@ -151,4 +151,33 @@ describe('ResponsiveModalShell: the head’s wrench on a phone', () => {
     draw()
     expect(screen.queryByRole('button', { name: 'Tell the dev' })).toBeNull()
   })
+
+  it('one Escape closes one window: only the shell opened last answers the key (finding 1108)', () => {
+    const closeUnder = vi.fn()
+    const closeOver = vi.fn()
+    function Stack({ over }: { over: boolean }) {
+      return (
+        <ResponsiveModalShell title="Job photos" onRequestClose={closeUnder}>
+          <div>the grid</div>
+          {over ? (
+            <ResponsiveModalShell title="A photo" onRequestClose={closeOver}>
+              <div>the photo</div>
+            </ResponsiveModalShell>
+          ) : null}
+        </ResponsiveModalShell>
+      )
+    }
+    const { rerender, unmount } = render(<Stack over={false} />)
+    // A photo is opened over the window, as a tile's press opens the viewer.
+    rerender(<Stack over />)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(closeOver).toHaveBeenCalledTimes(1)
+    expect(closeUnder).not.toHaveBeenCalled()
+    // The photo closes. The next Escape is the window's own.
+    rerender(<Stack over={false} />)
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(closeOver).toHaveBeenCalledTimes(1)
+    expect(closeUnder).toHaveBeenCalledTimes(1)
+    unmount()
+  })
 })
