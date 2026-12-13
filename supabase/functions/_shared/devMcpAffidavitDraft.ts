@@ -200,6 +200,21 @@ const PILE_REFUSALS: Record<string, string> = {
 }
 
 /**
+ * Where the job's paper stands on the desk: the desk's own three fills (the GC's address, a public owner, the homestead
+ * answer), then its queue, so the gates and the pile are the pane's. Undefined when the desk lists no window for the
+ * job, or its paper was filed and has left the desk. The claim set by hand reads it too (devMcpClaimByHand.ts).
+ */
+export function affidavitDeskEntry(world: AffidavitDraftWorld, todayYmd: string): LienAffidavitEntry | undefined {
+  const job = world.job
+  if (!job || !world.row) return undefined
+  const addressIdByJob = { [job.id]: job.customer_address_id }
+  const addressesById = world.address && job.customer_address_id ? { [job.customer_address_id]: world.address } : {}
+  const gcsById = world.gc ? { [world.gc.id]: { address: world.gc.address } } : {}
+  const rows = withHomesteadAnswer(withPublicOwner(withContractorAddress([world.row], gcsById), addressIdByJob, addressesById as never), addressIdByJob, addressesById)
+  return buildLienAffidavitQueue(rows as LienAffidavitRow[], world.items as never, todayYmd).entries[0]
+}
+
+/**
  * What the plan says and what the hash commits to: where the job stands on the desk, what its paper would say today,
  * the questions for the attorney, and the draft row. Refuses a job not visible, one the desk lists no window for, one
  * a gate still holds and one whose paper is past a draft.
@@ -209,12 +224,7 @@ export function affidavitDraftDryRun(p: AffidavitDraftPayload, world: AffidavitD
   if (!job) return { ok: false, refused: `No job ${p.job_id} is visible to you — find_job resolves a number or a name.` }
   const label = jobLabelOf(job)
   if (!world.row) return { ok: false, refused: `${label}: the Lien desk lists no affidavit window for this job in the next ${AFFIDAVIT_DRAFT_WINDOW_DAYS} days. The desk lists a job while its sent bills are unpaid and its filing window is open; the job's Lien window says which of the two is missing.` }
-  const addressIdByJob = { [job.id]: job.customer_address_id }
-  const addressesById = world.address && job.customer_address_id ? { [job.customer_address_id]: world.address } : {}
-  const gcsById = world.gc ? { [world.gc.id]: { address: world.gc.address } } : {}
-  // The desk's own three fills, then its queue: the gates and the pile are the pane's.
-  const rows = withHomesteadAnswer(withPublicOwner(withContractorAddress([world.row], gcsById), addressIdByJob, addressesById as never), addressIdByJob, addressesById)
-  const entry: LienAffidavitEntry | undefined = buildLienAffidavitQueue(rows as LienAffidavitRow[], world.items as never, todayYmd).entries[0]
+  const entry = affidavitDeskEntry(world, todayYmd)
   if (!entry) return { ok: false, refused: `${label}: its affidavit was filed and has left the desk. There is nothing to draft.` }
   // Waiting on its notice alone (v2.7457): nothing on a record is missing, so the refusal names the mailing, not a record to fill.
   if (entry.pile === 'needs_notice') return { ok: false, refused: `${label}: the desk will not draft this yet. It waits on its § 53.056 notice, which must be mailed and recorded first. Monthly notices on the Lien desk says where that notice stands; plan again once the mailing is on record.` }

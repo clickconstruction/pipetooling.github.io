@@ -79,9 +79,9 @@ describe('the team verbs are on the allowlist, and the write is the form\'s own'
     expect(planVerbFor('apply_job_team')).toBe('plan_job_team')
     expect(stateGuarded('apply_job_team')).toBe(true)
     expect(SERVER).toContain('plan_job_team → apply_job_team')
-    expect(SERVER).toContain("const SERVER_VERSION = '0.144.0'")
-    expect(SERVER).toContain('Writes are one hundred and sixty verbs and nothing else:')
-    expect(Object.keys(WRITE_VERBS)).toHaveLength(160)
+    expect(SERVER).toContain("const SERVER_VERSION = '0.145.0'")
+    expect(SERVER).toContain('Writes are one hundred and sixty-two verbs and nothing else:')
+    expect(Object.keys(WRITE_VERBS)).toHaveLength(162)
   })
 
   it('writes the rows the Team row writes, one at a time, as the dev and never the service role', () => {
