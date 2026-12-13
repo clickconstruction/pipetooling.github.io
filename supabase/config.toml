@@ -1210,3 +1210,6 @@ verify_jwt = false
 # The site's public door (punch list #499): a visitor's ask, no sign-in and no code. Its guard is the hidden box, the shape, and the limit `site_ask_land` counts.
 [functions.site-ask]
 verify_jwt = false
+# The site's second public door (punch list #499, PR 2): a vendor applies, no sign-in and no code. Its guard is the hidden box, the shape, and the limit `site_vendor_land` counts.
+[functions.site-vendor]
+verify_jwt = false

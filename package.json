@@ -166,6 +166,7 @@
     "test:pg:contact-for-customer": "bash scripts/pgtest-contact-for-customer.sh",
     "test:pg:contact-for-team-prospect": "bash scripts/pgtest-contact-for-team-prospect.sh",
     "test:pg:site-asks": "bash scripts/pgtest-site-asks.sh",
+    "test:pg:site-vendor": "bash scripts/pgtest-site-vendor.sh",
     "test:pg:messages-tech-send": "bash scripts/pgtest-messages-tech-send.sh",
     "test:pg:stage-checklist-items": "bash scripts/pgtest-stage-checklist-items.sh",
     "test:pg:start-checks": "bash scripts/pgtest-start-checks.sh",

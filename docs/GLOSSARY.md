@@ -532,6 +532,15 @@ A second ask from the same phone or email makes a second prospect and a second t
 → `docs/EDGE_FUNCTIONS.md` → *site-ask*;
 `docs/ACCESS_CONTROL.md` → *The site's public door*.
 
+### Applied from the site (a vendor's application from the public site)
+A company on GC projects → Trade partners that made itself through the public site's Vendors form (v2.9729, punch list #499, PR 2): `gc_companies.applied_from_site_at` holds the moment.
+The `site-vendor` function makes it with no sign-in from four boxes (the company, its trade, a name and an email address), not vetted yet, and mails the company the link to its trade partner's portal.
+The license, the insurance certificate and the references go on that portal, never through the public form.
+A company already on record by the same email or phone gets no second company, and is mailed its own link again.
+No screen reads the moment yet: the mark on Trade partners and the rule that shows an application only once it is whole are the card's next PRs.
+→ `docs/EDGE_FUNCTIONS.md` → *site-vendor*;
+`docs/ACCESS_CONTROL.md` → *The site's second public door*.
+
 ### Team prospects (Prospects → Hires, the Hiring board — a tab labelled "Team" until v2.1253 and "Hiring" until v2.8776; URL key `?tab=team`)
 Prospective **hires** — candidates for the crew, tracked separately from customer leads.
 The Prospects page had two top-level tabs when the board landed, **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709), and since v2.8776 the board is the Decide, Contact and Ours steps under **Hires**.

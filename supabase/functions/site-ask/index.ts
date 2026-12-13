@@ -79,7 +79,8 @@ serve(async (req) => {
         const now = Date.now()
         const dayAgo = new Date(now - 86_400_000).toISOString()
         const hourAgo = new Date(now - 3_600_000).toISOString()
-        const count = () => admin.from('site_asks').select('id', { count: 'exact', head: true })
+        // Its own door's rows alone: a vendor's applications are counted apart (punch list #499, PR 2).
+        const count = () => admin.from('site_asks').select('id', { count: 'exact', head: true }).eq('door', 'ask')
         const [hour, day, door] = await Promise.all([
           count().eq('address_hash', addressHash).gte('asked_at', hourAgo),
           count().eq('address_hash', addressHash).gte('asked_at', dayAgo),

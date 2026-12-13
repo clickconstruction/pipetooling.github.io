@@ -125,6 +125,8 @@ export const CUSTOMER_SURFACES: readonly SurfaceEntry[] = [
   { kind: 'sender', ref: 'gc-architect-email', audience: 'owner', steps: [G('submittal-email'), G('rfi-email')] },
   // GC mode (P3-a): every email to a trade partner company, from one sender.
   { kind: 'sender', ref: 'gc-trade-email', audience: 'sub', steps: [S('gc-trade-email')] },
+  // Punch list #499: a vendor who applied on our public site is mailed the link to their page, in the same trade email frame.
+  { kind: 'sender', ref: 'site-vendor', audience: 'sub', steps: [S('gc-trade-email')] },
   // #404: the Document builder's send. A job's insurance sheet goes to a trade as the same trade email, with the sheet's own link in it. The Sub NDA goes to a GC as an email to their own page (#416).
   { kind: 'sender', ref: 'document-builder-send', audience: 'sub', steps: [S('gc-trade-email'), S('insurance-sheet-link'), G('gc-secrecy-email')] },
   { kind: 'sender', ref: 'send-sub-paper-email', audience: 'sub', steps: [S('sub-papers-email')] },

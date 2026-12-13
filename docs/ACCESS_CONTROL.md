@@ -1438,6 +1438,12 @@ the Accounts Receivable modal's 🏦 panel shows to every role that can open the
   `site_ask_land` is the service role's alone.
   A developer reads a count and a time, never a row, through `site_ask_counts`.
   `contact_for_prospect` lets the server's own key past its two sign-in gates for this door, and nobody signed in gains anything.
+- **The site's second public door, no sign-in and no code** (v2.9729, punch list #499, PR 2): the `site-vendor` function takes a vendor's four boxes from the company's public site and makes one company on Trade partners, not vetted yet, with the moment it applied.
+  Its guard is the first door's: a hidden box, the form's shape and a limit of 5 an hour and 20 a day from one address and 60 a day through the whole door, counted apart from a visitor's asks.
+  Nothing in the post chooses a vetting, a link or an id, and the office's **Approve**, **Approve up to this** and **Decline** are untouched.
+  The door's answer never carries the company's portal link: the link goes by mail to an address on record for that company, and never to an address a stranger typed beside a company's phone.
+  A company whose every link the office turned off gets no new link from this door, and a company on record is mailed three times a day at most.
+  `site_vendor_land` is the service role's alone, and `gc_companies.applied_from_site_at` is written by it and by nothing a browser sends.
 - **The box page, no sign-in** (v2.6797, punch list #294): the `box-read` function reads one live container by the eight-character code its label's QR carries, as the service role, and since v2.7379 answers the box's name as its label prints it, its kind and the office's own number (the Phone of Settings' company block since v2.7390, the team box's text line before), since v2.7405 the company's own email and the bids box's address where Settings holds them, and nothing the box holds: it selects no place, part, count or photo, and refuses the search and the photo it once served (`?find=`, `?photo=`) with 401 `sign_in` before the database is touched (Taunya's call of 2026-11-15;
   from v2.6797 it answered the place, the newest photo's bytes, the lines with their counts and the day of the last count to anyone with the code).
   Never the job, the customer, a price or a person's name;
