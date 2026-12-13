@@ -2,6 +2,8 @@
  * GC mode, punch list #507, PR 3b: what an unsigned change order holds on our own crew's job, for the Job Mode card.
  * The crew reads no `gc_*` table, so the fact comes from `gc_crew_job_holds` (migration 20261210131700), which answers
  * whose move it is and the added work for a job the caller may read, and nothing else. Pure; `crewJobHoldsIo.ts` reads.
+ * Since call 5 the same function answers the job's own unsigned change orders too, the ones written from the field or
+ * by the office that name the job (`estimates.contract_job_id`), in the same three columns. Nothing here changed for it.
  */
 import type { LookAheadHold } from './holdCrewWords'
 

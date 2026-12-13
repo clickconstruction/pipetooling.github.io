@@ -38,5 +38,6 @@ Someone flags you down who isn't your current job? You tap the link under My Sch
 
 - The ✕ **saves and closes**. Nothing is thrown away. Next time you open **Make change order**, the write-up asks first. **Pick it back up** brings back your words, photos and job. **Start fresh** leaves the old one in Estimates → Unsent. **Leave it for the office** stops it asking about that one.
 - After you send, the draft shows a {{chip:yellow|With Dispatch}} chip in Estimates so nobody double-works it.
+- After you send a change order, the **Job Mode** card of that job says the added work is on hold. The card reads like *Waits on a change order we have not sent yet: Two added hose bibs. Do not start the added work.* The words show no price. The line goes by itself when the customer signs.
 - Send needs at least a description **or** a photo. Everything else is skippable.
 - You may have already sent a write-up for the same job today. Then the **Ready to send** screen says so, with the time. You send again only if it's different work. Otherwise the office already has it.
