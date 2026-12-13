@@ -8640,6 +8640,7 @@ since v2.9711 (punch list #497, PR 2) a photo with a marked copy is told by a no
 Leave report stays the press for news.
 Since v2.9714 (finding 1104) a marked copy's tile in the Job photos grid says *marked* under its words and in its press's name (`gridTileWords`, `loadJobMarkedCopyIds`), since the view hands a copy its photo's words.
 Since v2.9721 (punch list #497, PR 3) the read is `loadJobMarkedCopies`, which also names the photo each copy was drawn on, so an opened copy says *marked* beside its words and offers **See it as taken** (`asTakenDoor`).
+Since v2.9727 Documents → Photos says *marked* on a copy's row and on the opened copy and offers **See it as taken** there: the ties are read by the rows shown (`useMarkedOnPage`, `loadMarkedCopiesAmong`), and a photo as taken that is not among the rows is read by its id and opened by itself (`asTakenOnPage`).
 Guide `add-a-photo-to-a-job`.
 
 ### Bid photos (punch list #306)
