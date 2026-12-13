@@ -15652,6 +15652,7 @@ export type Database = {
           license: string
           past_jobs: string
           reference_list: string
+          reference_rows: Json | null
           sent_on: string
           years_in_business: number | null
         }
@@ -15662,6 +15663,7 @@ export type Database = {
           license?: string
           past_jobs?: string
           reference_list?: string
+          reference_rows?: Json | null
           sent_on?: string
           years_in_business?: number | null
         }
@@ -15671,6 +15673,7 @@ export type Database = {
           license?: string
           past_jobs?: string
           reference_list?: string
+          reference_rows?: Json | null
           sent_on?: string
           years_in_business?: number | null
         }
@@ -53063,6 +53066,7 @@ export type Database = {
           p_insurance: string
           p_license: string
           p_past_jobs: string
+          p_reference_rows?: Json
           p_references: string
           p_years: number
         }

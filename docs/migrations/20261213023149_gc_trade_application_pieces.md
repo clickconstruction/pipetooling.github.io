@@ -2,7 +2,7 @@
 
 Two public doors (punch list #499, `to-dos/public-doors/README.md`, PR 2b): *Your application* on the trade partner's portal, pick 499-M. The portal's form for a company new to us is drawn as three lines, and the company adds one at a time. This file is what the kind `vetting_form` of `submit-gc-trade-portal` stands on.
 
-**Not applied yet.** It is pushed with `bash scripts/db-push.sh` right after its PR merges, before the functions `submit-gc-trade-portal` and `gc-trade-portal` are deployed.
+**Applied 2026-12-13, 03:40 UTC**, with `bash scripts/db-push.sh` right after its PR merged (1609 of 1609). The functions `submit-gc-trade-portal` and `gc-trade-portal` were deployed after it, then the nine that only bundle a shared file the PR touched.
 
 ## What it changes
 
