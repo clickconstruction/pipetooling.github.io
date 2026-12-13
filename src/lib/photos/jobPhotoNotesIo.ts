@@ -195,6 +195,55 @@ export async function loadJobMarkedCopies(jobId: string): Promise<Map<string, st
   return new Map(((data ?? []) as Array<{ id: string; marked_of: string }>).map((r) => [r.id, r.marked_of]))
 }
 
+/** How many ids one read asks for: a page of Documents → Photos is 100 rows, and an id is 36 characters of the address. */
+const IDS_A_READ = 100
+
+function inReads(ids: ReadonlyArray<string>): string[][] {
+  const out: string[][] = []
+  for (let i = 0; i < ids.length; i += IDS_A_READ) out.push(ids.slice(i, i + IDS_A_READ))
+  return out
+}
+
+/**
+ * The marked copies among the job photos named, each with the photo it was drawn on (punch list #497, PR 3):
+ * `loadJobMarkedCopies` for a list that is not one job's, which is Documents → Photos. Asked by the rows shown, so
+ * the read is as wide as the page. Throws with the reason; the page treats it as an extra and draws no chip.
+ */
+export async function loadMarkedCopiesAmong(ids: ReadonlyArray<string>): Promise<Map<string, string>> {
+  const out = new Map<string, string>()
+  for (const some of inReads(ids)) {
+    const { data, error } = await db.from('job_photo_notes').select('id, marked_of').in('id', some).not('marked_of', 'is', null).not('added_at', 'is', null)
+    if (error) throw new Error(formatErrorMessage(error, 'The marked photos did not read.'))
+    for (const r of (data ?? []) as Array<{ id: string; marked_of: string }>) out.set(r.id, r.marked_of)
+  }
+  return out
+}
+
+/**
+ * Job photos by their ids, as the view draws them (punch list #497, PR 3): the photo a marked copy was drawn on when
+ * it is not among the rows of the page. A photo the reader may not read, or one that is gone, is not in the answer.
+ * Throws with the reason.
+ */
+export async function loadJobPhotosByIds(ids: ReadonlyArray<string>): Promise<UploadedPhotoRow[]> {
+  const out: UploadedPhotoRow[] = []
+  for (const some of inReads(ids)) {
+    const { data, error } = await db.from('uploaded_photos').select(UPLOADED_PHOTOS_SELECT).eq('source', 'job').in('id', some)
+    if (error) throw new Error(formatErrorMessage(error, 'The photo as taken did not read.'))
+    out.push(...((data ?? []) as UploadedPhotoRow[]))
+  }
+  return out
+}
+
+/** The two reads Documents → Photos makes for its marked copies. */
+export interface MarkedOnPageIo {
+  copies: typeof loadMarkedCopiesAmong
+  taken: typeof loadJobPhotosByIds
+}
+
+export function supabaseMarkedOnPageIo(): MarkedOnPageIo {
+  return { copies: loadMarkedCopiesAmong, taken: loadJobPhotosByIds }
+}
+
 /** How many photos the view holds for one job (every source), for the Job Mode card's line; null when the count cannot be read. */
 export async function countJobUploadedPhotos(jobId: string): Promise<number | null> {
   try {
