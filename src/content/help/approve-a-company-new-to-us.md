@@ -28,9 +28,9 @@ Each company sends us a short form about itself. The box shows what they wrote.
 
 - **License** is their license number.
 - **Insurance** is their insurance company and how much it covers. A company is not asked for it now, since its certificate says both.
-- **Years in business** is how long they have worked. They may leave it blank.
+- **Years in business** is how long they have worked. The company may leave this line blank.
 - **References** are two people we can call about them, each with a name and a phone.
-- **Jobs like ours** are jobs they did that look like this one. They may leave it blank.
+- **Jobs like ours** are jobs they did that look like this one. The company may leave this line blank.
 
 A company adds its license and its references one at a time. A part that has not come in reads *Not in yet*. A part they left blank reads *Not given*.
 
