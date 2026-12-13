@@ -126,12 +126,18 @@ export interface PartnerVettingForm {
   license: string
   /** Their insurance company and the policy's limits, as they wrote it. */
   insurance: string
-  yearsInBusiness: number
+  /** Null: not given. Since punch list #499 (PR 2b) only the license and the two references are asked for. */
+  yearsInBusiness: number | null
   /** Two or three people we can call, as they wrote them. */
   references: string
   /** Jobs like ours they did, as they wrote them. */
   pastJobs: string
   sentOn: string
+  /**
+   * Which parts are in, as the portal's slice says them (punch list #499, PR 2b): the portal never reads the references
+   * themselves. Unset: read from the words above, as the office's page does (`applicationFormParts`).
+   */
+  parts?: { license: boolean; references: boolean }
 }
 
 /**

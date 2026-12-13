@@ -440,7 +440,7 @@ function vettingOf(c: CompanyRow, names: Record<string, string>, form: VettingFo
     ...(c.vetting_decided_on ? { decidedOn: c.vetting_decided_on } : {}),
     ...(c.vetting_decided_by ? { decidedBy: names[c.vetting_decided_by] ?? 'Someone on our team' } : {}),
     ...(c.vetting_note ? { note: c.vetting_note } : {}),
-    ...(form ? { form: { license: form.license, insurance: form.insurance, yearsInBusiness: form.years_in_business ?? 0, references: form.reference_list, pastJobs: form.past_jobs, sentOn: form.sent_on } } : {}),
+    ...(form ? { form: { license: form.license, insurance: form.insurance, yearsInBusiness: form.years_in_business, references: form.reference_list, pastJobs: form.past_jobs, sentOn: form.sent_on } } : {}),
   }
 }
 
