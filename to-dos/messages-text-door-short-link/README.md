@@ -2,13 +2,13 @@
 name: "Messages: a text with the short estimate link opens its estimate"
 number: 512
 group: ready
-status: written 2026-12-13 from the slip card #281 named when it closed · built 2026-12-13 as v2.9733, client only · not yet seen on the live site
+status: written 2026-12-13 from the slip card #281 named when it closed · built 2026-12-13 as v2.9733, client only · step A of its look passed on the live site the same day, step B not seen
 summary: >
   A text that carries an estimate's accept link draws a door to that estimate on the Messages
   thread. The door reads the long link's token alone. Since v2.6678 the Tell the customer sheet
   sends the short link, my.clickplumbing.com/e/<code>, so the texts the office sends today draw
   no door. The What went card and the job tie already read the short link (v2.6725).
-next: The look, by the road in `docs/recent-features/v2.9733.md`. Step A reads only. Step B, the door itself, wants one text sent to a made-up 555 number and waits on the person's typed word, since a text send is not a standing yes. No call is open.
+next: Step B of the look, by the road in `docs/recent-features/v2.9733.md`. Step A, which reads only, passed on the live site on 2026-12-13. Step B, the door itself, wants one text sent to a made-up 555 number and waits on the person's typed word, since a text send is not a standing yes. No call is open.
 size: S
 blocker: none
 mockup: not required — the door is drawn today on a text with the long link; this card makes the same door appear on a text with the short one

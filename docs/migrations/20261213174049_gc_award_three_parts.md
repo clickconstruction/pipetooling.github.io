@@ -2,7 +2,7 @@
 
 Two public doors (punch list #499, `to-dos/public-doors/README.md`, PR 3): whole, then seen. Since PR 2b a company new to us sends its application a piece at a time, so a row in `gc_company_vetting_forms` no longer means the form is in. The office's words now say *form in* only with all three parts, and `gc_award`'s refusal is the office's sentence word for word (`canAward`, `src/lib/gc/vetting.ts`).
 
-**Not applied yet.** It goes with `bash scripts/db-push.sh` after its PR merges.
+**Applied 2026-12-13, 18:25 UTC**, with `bash scripts/db-push.sh` right after its PR merged (1610 of 1610). Four functions were deployed after it: `customer-portal`, `drive-link`, `gc-trade-portal` and `photo-save`.
 
 ## What it changes
 
