@@ -15,6 +15,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 
 let jobRow: Record<string, unknown> | null = { pct_complete: 40, status: 'working', google_drive_link: null, job_pictures_link: null }
 const inserted: Array<Record<string, unknown>> = []
+/** Each write of the job's own percent (`set_job_pct_from_field`), as the form asked for it. */
+const pctWrites: Array<Record<string, unknown>> = []
 
 /** A table whose every chain ends in `rows` (or the first row for `.single()` / `.maybeSingle()`). */
 function table(rows: () => unknown[]) {
@@ -48,7 +50,10 @@ vi.mock('../lib/supabase', async () => {
   const originalRpc = stub.rpc.bind(stub)
   stub.rpc = (fn: string, args: unknown) => {
     if (fn === 'list_job_stage_progress') return Promise.resolve({ data: [], error: null })
-    if (fn === 'set_job_pct_from_field') return Promise.resolve({ data: { ok: true }, error: null })
+    if (fn === 'set_job_pct_from_field') {
+      pctWrites.push(args as Record<string, unknown>)
+      return Promise.resolve({ data: { ok: true }, error: null })
+    }
     if (fn === 'land_field_press') {
       // The report lands through the outbox's RPC; its payload carries the row's columns.
       const a = args as { p_kind: string; p_payload: Record<string, unknown> }
@@ -175,5 +180,43 @@ describe('AdditionalReportModal', () => {
     jobRow = { pct_complete: null, status: 'working', google_drive_link: null, job_pictures_link: null }
     renderWithProviders(<AdditionalReportModal {...props} />)
     await waitFor(() => expect(screen.getByText("Opens on the job's 0%. Leave it, and the report files 0%.")).toBeTruthy())
+  })
+
+  it('an untouched Save on a job with no number files 0 on the report and leaves the job blank (v2.9735, finding 1110)', async () => {
+    inserted.length = 0
+    pctWrites.length = 0
+    jobRow = { pct_complete: null, status: 'working', google_drive_link: null, job_pictures_link: null }
+    const onSaved = vi.fn()
+    renderWithProviders(<AdditionalReportModal {...props} onSaved={onSaved} />)
+    await waitFor(() => expect(screen.getByText("Opens on the job's 0%. Leave it, and the report files 0%.")).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Save report' }))
+    // onSaved runs after the step that mirrors the percent, so the write would have been asked for by now.
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect((inserted[0]!.field_values as Record<string, string>)['How complete is the job?']).toBe('0')
+    expect(pctWrites).toEqual([])
+  })
+
+  it('a pick on a job with no number writes the pick to the job, and a 0 picked on a job at 40 writes the 0', async () => {
+    inserted.length = 0
+    pctWrites.length = 0
+    jobRow = { pct_complete: null, status: 'working', google_drive_link: null, job_pictures_link: null }
+    const onSaved = vi.fn()
+    const first = renderWithProviders(<AdditionalReportModal {...props} onSaved={onSaved} />)
+    await waitFor(() => expect(screen.getByText("Opens on the job's 0%. Leave it, and the report files 0%.")).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Set How complete is the job? to 75 percent' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save report' }))
+    await waitFor(() => expect(onSaved).toHaveBeenCalled())
+    expect(pctWrites).toEqual([{ p_job_id: 'job-1', p_pct: 75, p_note: 'from field report' }])
+    first.unmount()
+
+    pctWrites.length = 0
+    jobRow = { pct_complete: 40, status: 'working', google_drive_link: null, job_pictures_link: null }
+    const onSavedAgain = vi.fn()
+    renderWithProviders(<AdditionalReportModal {...props} onSaved={onSavedAgain} />)
+    await waitFor(() => expect(screen.getByText("Opens on the job's 40%. Leave it, and the report files 40%.")).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Set How complete is the job? to 0 percent' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save report' }))
+    await waitFor(() => expect(onSavedAgain).toHaveBeenCalled())
+    expect(pctWrites).toEqual([{ p_job_id: 'job-1', p_pct: 0, p_note: 'from field report' }])
   })
 })
