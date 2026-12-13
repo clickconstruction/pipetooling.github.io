@@ -88,6 +88,21 @@ The customer sees that link with the change order. Every list of the contract's 
 
 Sometimes the mail service refuses the address. No email leaves then. The change order stays a draft, and the page says why. Check the address and send again.
 
+## What the crew reads while it waits
+
+A change order that names a job holds its added work until the customer signs. The crew on that job reads the hold on the **Job Mode** card.
+
+The card reads *On this job now · added work on hold*. Under that line the card says whose move it is and names the added work.
+
+- A draft reads like *Waits on a change order we have not sent yet: Two added hose bibs. Do not start the added work.*
+- A sent one reads like *Waits on the customer's signature: Two added hose bibs. Do not start the added work.*
+
+The added work is your **Description of change**. The words show no price.
+
+A change order holds once one of its lines adds money. A credit alone holds nothing. A write-up from the field holds from the moment it is handed to Dispatch, before anyone prices it.
+
+The line goes by itself when the change order is signed, declined, replaced or deleted. Nobody presses anything.
+
 ## After the customer signs
 
 An accepted change order's money needs to land on a job.

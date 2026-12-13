@@ -2,15 +2,15 @@
 name: "A change order holds its work"
 number: 507
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written from the field on one of our own jobs, not built and with Taunya since 2026-12-10 · the row and the Needs you line walked again 2026-12-11 and passed, with finding 1101 met · finding 1101 mended 2026-12-11 as v2.9710, its look passed the same day on steps 1, 2, 5 and 6, the *about to* title and the mixed title not seen
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1a, the migration, built 2026-12-10 as v2.9656 · PR 1b, the client, built 2026-12-10 as v2.9660 · PR 2, the row, built 2026-12-10 as v2.9672 · the Needs you line built 2026-12-10 as v2.9674 · PR 3a, the two portals, built 2026-12-10 as v2.9675 · PR 3b, the crew's line, built 2026-12-10 as v2.9678 and pushed the same day · three small things on the window mended 2026-12-10 as v2.9683 · findings 1094 and 1095 from its look mended 2026-12-10 as v2.9691 · every PR of the plan walked and passed by 2026-12-10 · call 5, a change order written for one of our own jobs, built 2026-12-13 as v2.9723 on the builder's picks 507-p, q, r and s, owing one push · the row and the Needs you line walked again 2026-12-11 and passed, with finding 1101 met · finding 1101 mended 2026-12-11 as v2.9710, its look passed the same day on steps 1, 2, 5 and 6, the *about to* title and the mixed title not seen
 summary: >
   The field notes on the site say open RFIs and unpriced changes are visible against the tasks they block. An
   RFI holds its bar today. A change order that is not signed holds nothing, so a crew may build what nobody
   agreed to pay for. This card lets an unsigned change order hold the work it changes, counts the days until
   that stops a crew, and tells the crew in plain words.
-next: Taunya's word on call 5, the field's change order on one of our own jobs, and then its one PR. The mail on Send and the reminder's send are still to be seen, and so are two of the mended title's forms (v2.9710), *about to* and the mixed one, which can be walked from 2026-12-12.
+next: The push of v2.9723's migration and its look, by the road in its fragment. The person's word on the picks 507-p, q, r and s. The mail on Send and the reminder's send are still to be seen, and so are two of the mended title's forms (v2.9710), *about to* and the mixed one, which can be walked from 2026-12-12.
 size: M as a train of three (M · S · S)
-blocker: Call 5's build waits on Taunya's word. Everything else is merged, pushed and deployed.
+blocker: None. Call 5 is built on picks the person may still change, each undone by one migration.
 ---
 
 # A change order holds its work
@@ -142,11 +142,14 @@ Every PR that adds a screen ships its guide, its release note and its fragment, 
 
 Read on 2026-12-11, hand-off run 34, against main and the walkers' notes of runs 32 and 33.
 
-**Not built: call 5.** A change order written from the field on one of our own jobs has no GC project and no schedule bar. It is an estimate of the change order kind that names its job. The Job Mode card of that job says nothing of it yet. The card's answer to call 5 is yes, and run 32 carried it open as 507-m, so it waits on Taunya's word. It would be one PR: the function `gc_crew_job_holds` answers the job's own unsigned change orders too, so the card says the words it says today. It owes one push and no types PR. Three things it has to settle, each with the builder's pick:
+**Built 2026-12-13 as [v2.9723](../../docs/recent-features/v2.9723.md): call 5.** A change order written from the field on one of our own jobs has no GC project and no schedule bar. It is an estimate of the change order kind that names its job. The function `gc_crew_job_holds` now answers the job's own unsigned change orders too, so the Job Mode card says the words it says today. One migration, one push, no types PR and no change to the page's code. It was built on the builder's picks, which the person has not answered. Each is listed in the fragment under *Picks taken* with its undo.
 
-- **Which ones hold.** An unsigned one, a draft or a sent one, that names the job and has a line that adds money. A credit alone holds nothing.
-- **A draft nobody sent.** It holds too, as call 2 says, and its words say *we have not sent yet*.
-- **No Let it start.** The line goes when the change order is signed, declined, replaced or deleted.
+- **507-p, which ones hold.** An unsigned one, a draft or a sent one, that names the job and has a line that adds money. A credit alone holds nothing.
+- **507-q, a draft nobody sent.** It holds too, as call 2 says, and its words say *we have not sent yet*.
+- **507-r, no Let it start.** The line goes when the change order is signed, declined, replaced or deleted.
+- **507-s, the field's write-up holds before it is priced.** The wizard saves every line at $0, so 507-p alone would say nothing until the office priced it. A write-up handed to Dispatch holds while no line is priced. This one is run 36's builder's, and it is with the person too.
+
+Its look is owed, by the road in the fragment.
 
 **The builder's picks still with Taunya,** each built as written, under *The builder's picks* of the fragment shown: 507-f and 507-g ([v2.9672](../../docs/recent-features/v2.9672.md)), 507-i to 507-l ([v2.9674](../../docs/recent-features/v2.9674.md)), 507-n ([v2.9675](../../docs/recent-features/v2.9675.md)) and 507-o ([v2.9678](../../docs/recent-features/v2.9678.md)).
 
