@@ -218,6 +218,16 @@ export const EMAIL_CATALOG: EmailCatalogEntry[] = [
     subjectExample: 'Click Construction asks you to quote Electrical on Sample Retail Shell',
   },
   {
+    id: 'site_vendor_link',
+    name: 'GC mode — a vendor who applied on our site is sent the link to their page',
+    group: 'bids',
+    audience: 'customer',
+    builtWhere: 'server',
+    sender: 'site-vendor',
+    editable: { kind: 'hardcoded' },
+    subjectExample: 'Your application to Click Construction',
+  },
+  {
     id: 'document_builder_email',
     name: 'Document builder — a builder sent to a GC to look at (the Sub NDA; devs only for now)',
     group: 'bids',

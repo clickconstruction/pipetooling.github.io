@@ -268,6 +268,7 @@ when_to_read:
    - [box-read](#box-read)
    - [first-look](#first-look)
    - [site-ask](#site-ask)
+   - [site-vendor](#site-vendor)
    - [painted-map-link](#painted-map-link)
    - [receipt-link](#receipt-link)
    - [receipt-request](#receipt-request)
@@ -6784,7 +6785,7 @@ interface Body {
 
 - **200** `{ ok: true, thanks }`: the ask is kept. The same answer, word for word, when the hidden box was filled, and then nothing was read or written.
 - **422** `{ ok: false, code, error }`: a person's mistake, with words for the page. `code` is `noName`, `noReach` (neither a phone nor an email), `badEmail`, `badPhone` or `noWords`.
-- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 asks an hour and 20 a day from one address, and 60 a day through the whole door. A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
+- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 asks an hour and 20 a day from one address, and 60 a day through the whole door, counted over a visitor's asks alone since v2.9729 (a vendor's applications through [site-vendor](#site-vendor) are counted apart). A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
 - **413** for a body past 20,000 characters, **405** for a method that is not `POST`, **500** `{ ok: false, code: "failed", error }` when the count or the write failed.
 
 **Every refusal happens before any row is written.** The hidden box and the shape are read first and touch nothing. The limit is then counted, a read of `site_asks`. Only an ask that passed is written, by one call to `site_ask_land`, which counts the limit again under its own lock and writes all of it or none. Long words are cut, never refused (a name at 120 characters, the words at 4,000).
@@ -6796,6 +6797,35 @@ interface Body {
 **Logs**: one line a post, `{ event: "site_ask", outcome }`, where `outcome` is `landed`, `trap`, `limited`, `burst`, `failed` or `refused:<code>`. Never a word a visitor wrote.
 
 **Implementation**: [`supabase/functions/site-ask/index.ts`](../supabase/functions/site-ask/index.ts); the order of one post in [`_shared/siteAskDoor.ts`](../supabase/functions/_shared/siteAskDoor.ts) and the guard, the limits and every word in [`_shared/siteAskGuard.ts`](../supabase/functions/_shared/siteAskGuard.ts), tested from `src/lib/siteAskDoor.test.ts` and `src/lib/siteAskGuard.test.ts`. **Deploy**: `bash scripts/deploy-functions.sh site-ask` after the migration is pushed. The site's side, which lives in another repository, is written in `to-dos/public-doors/README.md` under *The request the site sends*.
+
+### site-vendor
+
+**Purpose** (punch list #499, PR 2, **v2.9729**): a vendor applies from the company's public site. The site's Vendors page posts four boxes here, and the door makes one company on GC projects → **Trade partners**, not vetted yet, then mails that company the link to its trade partner's portal, where the license, the insurance certificate and the references go. **No sign-in and no code** (`verify_jwt = false` in `config.toml`): the door is open to the internet, so its guard is everything. No file goes through it.
+
+**Request**: `POST`, as JSON or as a plain form post (`application/x-www-form-urlencoded`), straight from the vendor's browser. The boxes: `company`, `trade`, `name` and `email` (all four required), `phone` (extra; ten digits of a US number when typed), and the hidden box `website`, which a person never fills. Any other key in the body is dropped: nothing in the post chooses a vetting, a link or an id.
+
+**Answers**:
+
+- **200** `{ ok: true, thanks }`: the door took the post. The same answer, word for word, for a new company, for a company already on record, and when the hidden box was filled. **It never carries the link**, and it never says who is on record.
+- **422** `{ ok: false, code, error }`: a person's mistake, with words for the page. `code` is `noCompany`, `noTrade`, `noName`, `noEmail`, `badEmail`, `badPhone` or `noLinks` (a web address inside the company, the trade or the name, which would otherwise ride in a mail's greeting).
+- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 applications an hour and 20 a day from one address, and 60 a day through the whole door, counted apart from a visitor's asks. A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
+- **413** for a body past 20,000 characters, **405** for a method that is not `POST`, **500** `{ ok: false, code: "failed", error }` when the count or the write failed, or when the mail did not go. A second try finds the company on record and mails its link.
+
+**Every refusal happens before any row is written.** The hidden box and the shape are read first and touch nothing. The limit is then counted, a read of `site_asks` over the rows whose `door` is `vendor`. Only a post that passed is written, by one call to `site_vendor_land`, which counts the limit again under its own lock and writes all of it or none. The mail goes last.
+
+**What a kept application writes** (`site_vendor_land`, `docs/migrations/20261213020500_site_vendor_door.md`): one `gc_companies` row with `vetting_status` `new`, the one trade, the name as its main contact, the email and the phone, `applied_from_site_at` the moment it applied and nobody as `created_by`; that company's row of `gc_trade_portal_links`; and a row of `site_asks` with `door` `vendor` and the company, for the count. The trade is kept in the app's own spelling when what they typed is one of the app's trade words in any case (`TRADE_TEMPLATES`), else as typed. No Prospects row is made.
+
+**A company already on record** by the same email (its main contact's, or a person's still on the company) or the same phone gets no second company, and nothing on its record changes. The address on record is mailed its link again: the typed address when that address is on record for the company, else the company's own address. So a stranger who types a company's phone with their own address is mailed nothing. A company on record is mailed three times a day at most, and a company whose every link the office turned off gets no new link from this door.
+
+**The mail** goes through `sendEmailViaResend` as *Click Construction*, logged as `site_vendor_link` (a row of the email catalog). It is the trade partner's email frame (`buildGcTradeEmail`): a greeting to the name on record, three fixed lines, and the portal's button. No word of its subject or its lines is the vendor's. No sent copy is filed and no row is written on the portal's messages (`gc_trade_messages`): the mail is the way in, as a sign-in link is.
+
+**The address the limit counts** is the first hop of `x-forwarded-for`, kept only as its SHA-256, as for [site-ask](#site-ask).
+
+**Logs**: one line a post, `{ event: "site_vendor", outcome }`, where `outcome` is `applied`, `again` (a company on record was mailed its link), `quiet` (on record, nothing mailed), `trap`, `limited`, `burst`, `failed`, `mailFailed` or `refused:<code>`. Never a word a vendor wrote, an address or the link.
+
+**Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ORIGIN`.
+
+**Implementation**: [`supabase/functions/site-vendor/index.ts`](../supabase/functions/site-vendor/index.ts); the order of one post in [`_shared/siteVendorDoor.ts`](../supabase/functions/_shared/siteVendorDoor.ts) and the guard, the limits and every word in [`_shared/siteVendorGuard.ts`](../supabase/functions/_shared/siteVendorGuard.ts), tested from `src/lib/siteVendorDoor.test.ts` and `src/lib/siteVendorGuard.test.ts`; the write in the SQL bed `site-vendor`. **Deploy**: `bash scripts/deploy-functions.sh site-vendor site-ask` after the migration is pushed, then `bash scripts/deploy-functions.sh dev-mcp` for the catalog. The site's side, which lives in another repository, is written in `to-dos/public-doors/README.md` under *The request the site sends for a vendor*.
 
 ### painted-map-link
 
