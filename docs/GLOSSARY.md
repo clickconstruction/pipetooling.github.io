@@ -5741,6 +5741,7 @@ After a kept press the sheet offers the ticket's photo with the Ticket press's c
 Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
 Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
 Since v2.9724 a purchase order picked on the load's lines wins over the typed number (`bid_procurement_items.purchase_order_id`), and a load with two picked orders lands nothing.
+Since v2.9725 the office picks it with **Purchase order**, beside the **PO** box in a Procure line's editor (`pickOptions` in `src/lib/submittals/orderPick.ts`: the orders the person may read, newest 200, the picked one always shown).
 Since v2.9701 a kept **Some is missing** tells the office once, by a push titled *A load came short*, and the sheet adds the line *Told 2 people in the office* (`tellOfficeOfShortLoad` in `deliveryShortTold.ts`, asking `notify-job-change`'s kind `delivery_short`).
 A plain arrival tells nobody, and a tell that fails says nothing and leaves the arrival kept.
 Guide *say a delivery came*.
@@ -8654,6 +8655,7 @@ Leave report stays the press for news.
 Since v2.9714 (finding 1104) a marked copy's tile in the Job photos grid says *marked* under its words and in its press's name (`gridTileWords`, `loadJobMarkedCopyIds`), since the view hands a copy its photo's words.
 Since v2.9721 (punch list #497, PR 3) the read is `loadJobMarkedCopies`, which also names the photo each copy was drawn on, so an opened copy says *marked* beside its words and offers **See it as taken** (`asTakenDoor`).
 Since v2.9727 Documents → Photos says *marked* on a copy's row and on the opened copy and offers **See it as taken** there: the ties are read by the rows shown (`useMarkedOnPage`, `loadMarkedCopiesAmong`), and a photo as taken that is not among the rows is read by its id and opened by itself (`asTakenOnPage`).
+Since v2.9730 the Development page's Photos look does the same over a site's row of tiles: *marked* in a copy's top corner and in its press's name, and the chip and **See it as taken** on the opened copy (`DevelopmentPhotosLook.tsx`).
 Guide `add-a-photo-to-a-job`.
 
 ### Bid photos (punch list #306)
