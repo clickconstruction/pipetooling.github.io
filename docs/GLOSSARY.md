@@ -536,6 +536,8 @@ A second ask from the same phone or email makes a second prospect and a second t
 A company on GC projects → Trade partners that made itself through the public site's Vendors form (v2.9729, punch list #499, PR 2): `gc_companies.applied_from_site_at` holds the moment.
 The `site-vendor` function makes it with no sign-in from four boxes (the company, its trade, a name and an email address), not vetted yet, and mails the company the link to its trade partner's portal.
 The license, the insurance certificate and the references go on that portal, never through the public form.
+Since v2.9734 (PR 3) the office sees it only once those three parts are all in (`waitsOnApplication`, `officeCompanies`): until then it is on no office screen, and a developer reads how many wait on a line of Trade partners.
+Its **New to us** row carries the chip *applied from the site*, and *form in* means all three parts for every company new to us, with *2 of 3 in* before that.
 A company already on record by the same email or phone gets no second company, and is mailed its own link again.
 No screen reads the moment yet: the mark on Trade partners and the rule that shows an application only once it is whole are the card's next PRs.
 → `docs/EDGE_FUNCTIONS.md` → *site-vendor*;

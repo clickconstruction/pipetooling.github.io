@@ -22,15 +22,60 @@ export function applicationFormParts(form: PartnerVettingForm | undefined): { li
   return form.parts ?? { license: form.license.trim() !== '', references: form.references.trim() !== '' }
 }
 
+/** The three parts of an application (punch list #499): which are in, how many, and whether that is all of them. */
+export interface ApplicationParts {
+  license: boolean
+  certificate: boolean
+  references: boolean
+  /** How many of the three are in. */
+  count: number
+  whole: boolean
+}
+
+/**
+ * A company's application as the office and the portal both read it (punch list #499, picks 499-M and 499-R): the
+ * license and the two references from its form, and the insurance certificate from its papers. A certificate is in
+ * once the company sent one, waiting for the office's look or on file. The server's award refusal reads the same
+ * three (`gc_award`).
+ */
+export function applicationParts(partner: Partner): ApplicationParts {
+  const form = applicationFormParts(vettingOf(partner).form)
+  const certificate = partner.coiReceived !== undefined || partner.coiExpires !== null
+  const count = [form.license, certificate, form.references].filter(Boolean).length
+  return { license: form.license, certificate, references: form.references, count, whole: count === 3 }
+}
+
+/**
+ * Whole, then seen (punch list #499, pick 499-R): a company that applied from the site is the office's to see once
+ * its application is whole. True while it still waits: it applied from the site, we have not decided on it, and a
+ * part is missing. A company the office added never waits, whatever is in.
+ */
+export function waitsOnApplication(partner: Partner): boolean {
+  return partner.appliedFromSiteOn !== undefined && partner.vetting?.status === 'new' && !applicationParts(partner).whole
+}
+
+/**
+ * Where a new company's form stands, for the office's words: `in` once all three parts are in, `part` with fewer,
+ * `none` with nothing. *Form in* means the whole application since punch list #499's PR 3.
+ */
+export function formStanding(partner: Partner): { state: 'in' | 'part' | 'none'; count: number } {
+  const { count, whole } = applicationParts(partner)
+  return { state: whole ? 'in' : count > 0 ? 'part' : 'none', count }
+}
+
 /** Can we award this company work worth `amount`? `why` says what stops it, in a sentence. */
 export function canAward(partner: Partner, amount: number): { ok: boolean; why: string | null } {
   const v = vettingOf(partner)
   if (v.status === 'new') {
+    const form = formStanding(partner)
     return {
       ok: false,
-      why: v.form
-        ? `${partner.company} is not vetted yet. Their form came in. Approve them on Trade partners first.`
-        : `${partner.company} is not vetted yet. They have not sent their form.`,
+      why:
+        form.state === 'in'
+          ? `${partner.company} is not vetted yet. Their form came in. Approve them on Trade partners first.`
+          : form.state === 'part'
+            ? `${partner.company} is not vetted yet. Their form is ${form.count} of 3 in.`
+            : `${partner.company} is not vetted yet. They have not sent their form.`,
     }
   }
   if (v.status === 'declined') return { ok: false, why: `We declined ${partner.company}${v.note ? `: ${v.note}` : ''}.` }
@@ -40,19 +85,28 @@ export function canAward(partner: Partner, amount: number): { ok: boolean; why: 
   return { ok: true, why: null }
 }
 
-/** A chip's words: "not vetted yet", "approved up to $250,000", "declined". Empty for a plain approval. */
+/** A chip's words: "not vetted yet", "not vetted yet · 2 of 3 in", "approved up to $250,000", "declined". Empty for a plain approval. */
 export function vettingWords(partner: Partner): string {
   const v = vettingOf(partner)
-  if (v.status === 'new') return v.form ? 'not vetted yet · form in' : 'not vetted yet'
+  if (v.status === 'new') {
+    const form = formStanding(partner)
+    return form.state === 'in' ? 'not vetted yet · form in' : form.state === 'part' ? `not vetted yet · ${form.count} of 3 in` : 'not vetted yet'
+  }
   if (v.status === 'declined') return 'declined'
   return v.limit !== undefined ? `approved up to ${money(v.limit)}` : ''
 }
 
-/** Companies waiting on the office's decision, the ones whose form came in first, oldest form first. */
+/**
+ * Companies waiting on the office's decision: a whole application first, then the ones whose form came in, oldest
+ * form first. One that applied from the site and is not whole yet is not the office's to see (`waitsOnApplication`).
+ */
 export function partnersToVet(state: GcState): Partner[] {
   return state.partners
-    .filter((p) => vettingOf(p).status === 'new')
+    .filter((p) => vettingOf(p).status === 'new' && !waitsOnApplication(p))
     .sort((a, b) => {
+      const wa = applicationParts(a).whole
+      const wb = applicationParts(b).whole
+      if (wa !== wb) return wa ? -1 : 1
       const fa = a.vetting?.form?.sentOn
       const fb = b.vetting?.form?.sentOn
       if (fa && fb) return fa.localeCompare(fb)

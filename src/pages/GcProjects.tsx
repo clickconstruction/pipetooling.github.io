@@ -2232,7 +2232,7 @@ export default function GcProjects() {
                 kind="trade"
                 by={partnersBy}
                 onBy={setPartnersBy}
-                list={<GcTradePartners state={board} writes={partnerWrites} onOpenProject={openProjectCard} onAsk={openAsk} onFind={(trade) => navigate(subsLaneHref(trade))} trades={[...new Set(loaded.projects.flatMap((p) => p.trades.map((t) => t.trade)))]} scriptOpenAtStart={scriptAtStart} origins={benchOrigins} holds={benchHolds} />}
+                list={<GcTradePartners state={board} writes={partnerWrites} onOpenProject={openProjectCard} onAsk={openAsk} onFind={(trade) => navigate(subsLaneHref(trade))} trades={[...new Set(loaded.projects.flatMap((p) => p.trades.map((t) => t.trade)))]} scriptOpenAtStart={scriptAtStart} origins={benchOrigins} holds={benchHolds} showWaiting={role === 'dev'} />}
                 onFollowUp={boardNeedsAHand}
                 onOpenProject={boardOpenProject}
                 onBillDay={boardBillDay}

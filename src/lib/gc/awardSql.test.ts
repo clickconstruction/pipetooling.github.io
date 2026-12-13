@@ -19,7 +19,7 @@ const BED = readFileSync(resolve(__dirname, '../../../supabase/tests/gc_award/20
 const bedLines = (kind: 'leveled' | 'refused') => [...BED.matchAll(new RegExp(`^-- ${kind} (\\w+): (.+)$`, 'gm'))].map((m) => [m[1]!, m[2]!] as const)
 
 const id = (tail: string) => `00000000-0000-0000-0000-000000000${tail}`
-const ASK = { lonestar: id('621'), hillside: id('622'), capped: id('623'), gone: id('624') } as const
+const ASK = { lonestar: id('621'), hillside: id('622'), capped: id('623'), gone: id('624'), halfway: id('627'), whole: id('628') } as const
 const at = (day: string) => `${day}T10:00:00Z`
 
 /** The bed's clinic and companies, as the board's rows. */
@@ -67,12 +67,22 @@ function bedRows(): BoardRows {
       company('612', 'Hillside Excavation', ['Sitework'], 'new', null, ''),
       company('613', 'Capped Concrete', ['Concrete'], 'approved', 50000, ''),
       company('614', 'Gone Grading', ['Sitework'], 'declined', null, 'no insurance'),
+      company('615', 'Halfway Hauling', ['Sitework'], 'new', null, ''),
+      company('616', 'Whole Works', ['Sitework'], 'new', null, ''),
     ],
+    // Their applications (punch list #499, PR 3): a license alone, and all three parts with the certificate waiting.
+    vettingForms: [
+      { company_id: id('615'), license: 'TX 5150', insurance: '', years_in_business: null, reference_list: '', past_jobs: '', sent_on: '2026-10-06' },
+      { company_id: id('616'), license: 'TX 6160', insurance: '', years_in_business: null, reference_list: 'Ana Ruiz, 210-555-0188\nBo Tran, 210-555-0199', past_jobs: '', sent_on: '2026-10-06' },
+    ],
+    papers: [{ id: 'coi616', company_id: id('616'), doc_type: 'coi', status: 'received', sent_at: at('2026-10-06'), signed_at: null, expires_at: '2027-06-30', created_at: at('2026-10-06') }],
     invites: [
       ask('621', '6b1', '611', { plugs: { [id('6e2')]: 9000 }, exclusion_covers: { Dewatering: 2500, 'Permits and fees': 999 }, taken_alternates: ['Thicker base'] }),
       ask('622', '6b1', '612'),
       ask('623', '6b2', '613'),
       ask('624', '6b1', '614'),
+      ask('627', '6b1', '615'),
+      ask('628', '6b1', '616'),
     ],
     quotes: [
       quote('q0', '621', 58000, { [id('6e1')]: 'yes', [id('6e2')]: 'yes' }, '2026-10-03', { based_on_rev: 0 }),
@@ -86,6 +96,8 @@ function bedRows(): BoardRows {
       quote('q2', '622', 60000, { [id('6e1')]: 'yes', [id('6e2')]: 'yes' }, '2026-10-06'),
       quote('q3', '623', 61200, { [id('6e3')]: 'yes' }, '2026-10-06'),
       quote('q4', '624', 40000, { [id('6e1')]: 'yes', [id('6e2')]: 'yes' }, '2026-10-06'),
+      quote('q5', '627', 61000, { [id('6e1')]: 'yes', [id('6e2')]: 'yes' }, '2026-10-06'),
+      quote('q6', '628', 62000, { [id('6e1')]: 'yes', [id('6e2')]: 'yes' }, '2026-10-06'),
     ],
     contacts: [],
     promises: [],
@@ -105,7 +117,7 @@ function kernels(name: keyof typeof ASK) {
 describe('gc_award holds to the kernels (B6-a, call G)', () => {
   it('reads its numbers and words from the bed', () => {
     expect(bedLines('leveled').map(([n]) => n)).toEqual(['lonestar', 'hillside', 'capped'])
-    expect(bedLines('refused').map(([n]) => n)).toEqual(['hillside', 'capped', 'gone'])
+    expect(bedLines('refused').map(([n]) => n)).toEqual(['hillside', 'halfway', 'whole', 'capped', 'gone'])
   })
 
   it.each(bedLines('leveled'))('the leveled total of %s is the bed’s', (name, line) => {

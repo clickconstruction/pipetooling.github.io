@@ -15,7 +15,7 @@ import { extractContactInfo } from '../bids/bidContactInfo'
 import { draftForRpc, type NewProjectDraft } from './newProjectDraft'
 import { issueDraftForRpc, type IssuePlanSetDraft } from './planSetDraft'
 import { inviteAsks, type AskOutcome, type NewAsk } from './askEmail'
-import type { BoardRows } from './boardRows'
+import { officeCompanies, type BoardRows } from './boardRows'
 import type { TradeEmailAnswer } from './tradeEmail'
 import type { ChangeOrderDraft, ChangeOrderRow, ChangeRequestDraft, ChangeRequestRow } from './changeOrderRows'
 import { COMPANY_CHANGE_RECEIPT_COLUMNS, companyChangeReceiptsFromRows, type CompanyChangeKind, type CompanyChangeReceipt } from './changesToTell'
@@ -413,7 +413,7 @@ export async function loadGcBoardRows(projects: GcProjectView[], today: string, 
       (from, to) =>
         supabase
           .from('gc_companies')
-          .select('id, name, trades, contact_name, phone, email, address, max_miles, license, lang, vetting_status, vetting_limit, vetting_decided_on, vetting_decided_by, vetting_note, contact_gets')
+          .select('id, name, trades, contact_name, phone, email, address, max_miles, license, lang, vetting_status, vetting_limit, vetting_decided_on, vetting_decided_by, vetting_note, contact_gets, applied_from_site_at')
           .order('name')
           .order('id')
           .range(from, to),
@@ -526,19 +526,23 @@ export async function loadGcBoardRows(projects: GcProjectView[], today: string, 
         'load our contract’s emails',
       ).map((e) => ({ source_id: e.source_id, sent_on: calendarYmdInAppTzFromIso(e.sent_at), recipient_name: e.recipient_name }))
     : []
+  // Whole, then seen (punch list #499, pick 499-R): a site applicant with a part missing is left out of the office's read.
+  const formRows = taken(forms, 'load the vetting forms')
+  const seen = officeCompanies({ companies: companyRows, vettingForms: formRows, papers })
   return {
     today,
     projects,
     boardDates: Object.fromEntries(dateRows.map((d) => [d.project_id, d])),
     customers: taken(customers, 'load the customers'),
-    companies: companyRows,
+    companies: seen.companies,
+    applicationsWaiting: seen.waiting,
     invites: inviteRows as BoardRows['invites'],
     quotes: taken(quotes, 'load the quotes') as unknown as BoardRows['quotes'],
     contacts,
     promises: promiseRows,
     promiseMoves: taken(moves, 'load the promises’ earlier days'),
     userNames: Object.fromEntries(taken(users, 'load our team').map((u) => [u.id, u.name ?? ''])),
-    vettingForms: taken(forms, 'load the vetting forms'),
+    vettingForms: formRows,
     people: taken(people, 'load the people each company named'),
     money: taken(moneyRows, 'load our number'),
     moneyShown: money,

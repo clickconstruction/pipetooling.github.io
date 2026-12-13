@@ -26,7 +26,7 @@ import { OPEN_WITHIN_DAYS, askPromise } from './followUp.ts'
 import { questionState, questionsFor, quotesWantedOn } from './planQuestions.ts'
 import { preBidInvited } from './preBid.ts'
 import type { QuestionState } from './questions.ts'
-import { applicationFormParts, vettingOf } from './vetting.ts'
+import { applicationParts, vettingOf } from './vetting.ts'
 import { SOV_STAGES, theirSovGap } from './theirSov.ts'
 import { punchItems, punchState } from './buildingPunch.ts'
 import { submittalRowsOn } from './buildingSubmittals.ts'
@@ -895,11 +895,10 @@ export type PortalApplicationPart = 'license' | 'certificate' | 'references'
  */
 export function portalApplication(partner: Partner): { license: { in: boolean; value: string }; certificate: { in: boolean }; references: { in: boolean }; count: number; whole: boolean; next: PortalApplicationPart | null } {
   const form = vettingOf(partner).form
-  const parts = applicationFormParts(form)
-  const certificate = partner.coiReceived !== undefined || partner.coiExpires !== null
-  const count = [parts.license, certificate, parts.references].filter(Boolean).length
-  const next: PortalApplicationPart | null = !parts.license ? 'license' : !certificate ? 'certificate' : !parts.references ? 'references' : null
-  return { license: { in: parts.license, value: form?.license.trim() ?? '' }, certificate: { in: certificate }, references: { in: parts.references }, count, whole: count === 3, next }
+  // The office reads the same three (`applicationParts`), so the page and Trade partners never disagree on whole.
+  const parts = applicationParts(partner)
+  const next: PortalApplicationPart | null = !parts.license ? 'license' : !parts.certificate ? 'certificate' : !parts.references ? 'references' : null
+  return { license: { in: parts.license, value: form?.license.trim() ?? '' }, certificate: { in: parts.certificate }, references: { in: parts.references }, count: parts.count, whole: parts.whole, next }
 }
 
 export function portalVetting(partner: Partner, lang: PortalLang = 'en'): { state: PortalVettingState; words: string | null } {

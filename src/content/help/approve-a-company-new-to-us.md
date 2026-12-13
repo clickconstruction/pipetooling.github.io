@@ -19,20 +19,33 @@ The office and estimators see Trade partners.
 The box is gone when no company is waiting.
 
 :::example A company waiting for our answer
-{{chip:yellow|not vetted yet}} {{button:blue|Approve}} {{button:outline|Approve up to this}} {{button:outline|Decline}}
+{{chip:yellow|not vetted yet · form in}} {{button:blue|Approve}} {{button:outline|Approve up to this}} {{button:outline|Decline}}
 :::
+
+## A company that applied on our site
+
+A company can apply from the Vendors page of our site. Nobody on our team adds it.
+
+It shows in **New to us** once its application is whole. Whole means three parts are in. The parts are its license, its insurance certificate and its two references.
+
+Its row carries the chip {{chip:blue|applied from the site}}. Point at the chip to see the day it applied.
+
+Until then the company is not on Trade partners. It finishes its application on its own page. Nothing reminds it.
 
 ## Read their form
 
 Each company sends us a short form about itself. The box shows what they wrote.
 
 - **License** is their license number.
-- **Insurance** is their insurance company and how much it covers. A company is not asked for it now, since its certificate says both.
+- **Insurance certificate** says whether their certificate came in. Open the company's window to look at it.
+- **Insurance** is their insurance company and how much it covers, on a form sent before we asked for the certificate.
 - **Years in business** is how long they have worked. The company may leave this line blank.
 - **References** are two people we can call about them, each with a name and a phone.
 - **Jobs like ours** are jobs they did that look like this one. The company may leave this line blank.
 
-A company adds its license and its references one at a time. A part that has not come in reads *Not in yet*. A part they left blank reads *Not given*.
+A company adds its license, its certificate and its references one at a time. A part that has not come in reads *Not in yet*. A part they left blank reads *Not given*.
+
+The chip counts the three parts. {{chip:yellow|not vetted yet · form in}} means all three are in. {{chip:yellow|not vetted yet · 2 of 3 in}} means one is missing.
 
 A company whose form has not come in says so. You can still decide when you know enough about them.
 
