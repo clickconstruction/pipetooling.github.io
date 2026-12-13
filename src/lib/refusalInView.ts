@@ -5,6 +5,7 @@
  * foot of the screen, the line draws under the screen's edge and only a screen reader hears it. So the page moves by
  * the least scroll that shows the line, and not at all when the line already shows.
  */
+import { isBodyScrollLockHeld, subscribeBodyScrollLock } from './bodyScrollLock'
 
 /** The least scroll that shows the line: to the nearest edge, and none when it is already in view. */
 export const REFUSAL_IN_VIEW: ScrollIntoViewOptions = { block: 'nearest', inline: 'nearest' }
@@ -23,4 +24,41 @@ export function bringRefusalIntoView(line: Pick<Element, 'scrollIntoView'> | nul
   if (!line || typeof line.scrollIntoView !== 'function') return false
   line.scrollIntoView(REFUSAL_IN_VIEW)
   return true
+}
+
+/** What says whether a window holds the page still, and tells when that changes. `bodyScrollLock` is the one. */
+export interface PageHold {
+  isHeld: () => boolean
+  subscribe: (cb: () => void) => () => void
+}
+
+const BODY_SCROLL_LOCK: PageHold = { isHeld: isBodyScrollLockHeld, subscribe: subscribeBodyScrollLock }
+
+/**
+ * Brings the line into view once no window holds the page (finding 1107, punch list #494).
+ *
+ * A refusal mostly draws while the window that made it is still closing. The page is pinned under that window, so a
+ * scroll asked then moves nothing, and when the window lets go the lock puts the page back where it was before the
+ * window opened. So the ask waits for the lock to be let go, which tells its listeners after it has put the page
+ * back. With no window open the ask is made at once. Returns the way to call the wait off, for a line that leaves
+ * first.
+ */
+export function bringRefusalIntoViewOncePageIsFree(
+  line: Pick<Element, 'scrollIntoView'> | null | undefined,
+  hold: PageHold = BODY_SCROLL_LOCK,
+): () => void {
+  if (!hold.isHeld()) {
+    bringRefusalIntoView(line)
+    return () => {}
+  }
+  let unsubscribe: (() => void) | null = hold.subscribe(() => {
+    if (hold.isHeld()) return
+    unsubscribe?.()
+    unsubscribe = null
+    bringRefusalIntoView(line)
+  })
+  return () => {
+    unsubscribe?.()
+    unsubscribe = null
+  }
 }

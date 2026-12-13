@@ -5,12 +5,14 @@
  * took the whole list off the page. Since finding 1087 the reason is drawn in the row that was pressed, not over the
  * top of the list, which a person on a row further down has scrolled past. Since finding 1106 the line is brought
  * into view when it draws, by the least scroll that shows it, since a row at the foot of the screen draws it under
- * the screen's edge. Every name is made up.
+ * the screen's edge. Since finding 1107 the ask waits for the Add window to let the page go, since the window's scroll
+ * lock puts the page back as it closes and undid a scroll asked before. Every name is made up.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import Projects from './Projects'
 import { renderWithProviders, settle } from '../test/renderSmokeMocks'
+import { acquireBodyScrollLock, resetBodyScrollLockForTests } from '../lib/bodyScrollLock'
 
 const PROJECT = { id: 'p-1', name: 'ZZ Test Sample Tower', address: null, description: null, status: 'active', customer_id: null, master_user_id: null, customers: null, users: null, gc_projects: { project_id: 'p-1' } }
 const OTHER = { ...PROJECT, id: 'p-2', name: 'ZZ Test Sample Annex', gc_projects: { project_id: 'p-2' } }
@@ -54,6 +56,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  resetBodyScrollLockForTests()
   delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
 })
 
@@ -93,5 +96,27 @@ describe('Projects: a press the database refuses', () => {
     expect(broughtIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'nearest' })
     // The line keeps clear of the app's bars at either edge.
     expect(alert.style.scrollMargin).toContain('--app-bottom-chrome')
+  })
+
+  it('waits for the Add window to let the page go before it asks (finding 1107)', async () => {
+    renderWithProviders(<Projects />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Add superintendent to ZZ Test Sample Tower' }))
+    await settle()
+    // The app's sentinel holds the page under an open window. This render has no sentinel, so the lock is taken by hand.
+    const scrollTo = vi.fn()
+    const letGo = acquireBodyScrollLock(document.documentElement, { scrollY: 120, scrollTo })
+    fireEvent.change(screen.getByLabelText('Choose superintendent'), { target: { value: 'u-sup' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const alert = await screen.findByRole('alert')
+    await waitFor(() => expect(screen.queryByLabelText('Choose superintendent')).toBeNull())
+    await settle()
+    // The line is drawn and the page is still pinned: nothing is asked, since the lock would undo it.
+    expect(broughtIntoView).not.toHaveBeenCalled()
+    letGo()
+    // The lock puts the page back first, and the ask comes after it.
+    expect(scrollTo).toHaveBeenCalledWith(0, 120)
+    expect(broughtIntoView).toHaveBeenCalledTimes(1)
+    expect(broughtIntoView.mock.instances[0]).toBe(alert)
+    expect(scrollTo.mock.invocationCallOrder[0]).toBeLessThan(broughtIntoView.mock.invocationCallOrder[0]!)
   })
 })
