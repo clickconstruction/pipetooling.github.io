@@ -246,7 +246,7 @@ function workRows(): TradePortalRows {
       { id: 'paper-msa', company_id: ME, person_name: `gc-company:${ME}`, document_name: 'Master Subcontract Agreement', doc_type: 'agreement', status: 'signed', sent_at: '2026-08-01T15:00:00Z', signed_at: '2026-08-02', expires_at: null, url: NEVER.paperLink, form_values: { name: NEVER.paperValues }, signing_body_html: NEVER.paperBody },
       { id: NEVER.otherPaper, company_id: THEM, doc_type: 'agreement', status: 'signed', sent_at: '2026-08-01T15:00:00Z', signed_at: '2026-08-02', expires_at: null },
     ],
-    vettingForm: { company_id: ME, license: NEVER.vettingAnswer, insurance: NEVER.vettingAnswer, years_in_business: 5, reference_list: NEVER.vettingAnswer, past_jobs: NEVER.vettingAnswer, sent_on: '2026-10-09' },
+    vettingForm: { company_id: ME, license: 'TECL 12345', insurance: NEVER.vettingAnswer, years_in_business: 5, reference_list: NEVER.vettingAnswer, reference_rows: [{ name: NEVER.vettingAnswer, phone: NEVER.vettingAnswer }, { name: NEVER.vettingAnswer, phone: NEVER.vettingAnswer }], past_jobs: NEVER.vettingAnswer, sent_on: '2026-10-09' },
     files: [
       { id: 'f-mine', company_id: ME, project_id: 'proj-3', package_id: 'pkg-job', purpose: 'note', paper: null, record_id: NEVER.fileRecord, name: 'Dump ticket.jpg', mime: 'image/jpeg', bytes: NEVER.fileBytes, drive_file_id: NEVER.driveFileId, drive_url: 'https://drive.google.com/file/d/f-mine/view', uploaded_at: '2026-10-10T15:00:00Z', made_by: 'trade' },
       { id: 'f-them', company_id: THEM, project_id: 'proj-3', package_id: 'pkg-job', purpose: 'change', paper: null, record_id: null, name: NEVER.otherFile, mime: 'image/jpeg', bytes: 1, drive_file_id: 'x', drive_url: 'https://drive.google.com/file/d/f-them/view', uploaded_at: '2026-10-10T15:00:00Z', made_by: 'trade' },
@@ -370,8 +370,11 @@ describe('its own work, and only its part of a change order (P4b-i)', () => {
     expect(tradePortalSlice(rows(), ME).files).toEqual([])
   })
 
-  it('reads the day it sent its vetting form, never its answers, nor another company’s form (P5b-1)', () => {
-    expect(slice.vettingForm).toEqual({ company_id: ME, sent_on: '2026-10-09' })
+  it('reads the day it sent its vetting form, its license and whether its references are in, never its other answers, nor another company’s form (P5b-1, punch list #499)', () => {
+    expect(slice.vettingForm).toEqual({ company_id: ME, sent_on: '2026-10-09', license: 'TECL 12345', references_in: true })
+    const form = (more: Record<string, unknown>) => tradePortalSlice({ ...rows(), vettingForm: { company_id: ME, sent_on: '2026-10-09', license: '', reference_list: '', reference_rows: null, ...more } }, ME).vettingForm
+    // Two rows are in; one row is not; references in words alone (a form from before the rows) are in.
+    expect([form({})?.references_in, form({ reference_rows: [{ name: 'A', phone: '1' }] })?.references_in, form({ reference_list: 'Ann 555-0101' })?.references_in]).toEqual([false, false, true])
     expect(tradePortalSlice({ ...rows(), vettingForm: { company_id: THEM, sent_on: '2026-10-09' } }, ME).vettingForm).toBeNull()
     expect(tradePortalSlice({ ...rows(), vettingForm: null }, ME).vettingForm).toBeNull()
   })

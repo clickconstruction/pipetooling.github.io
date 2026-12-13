@@ -40,9 +40,11 @@ export type SiteAskRead =
   /** A person's mistake, said back to them in the page's words. */
   | { ok: false; why: 'noName' | 'noReach' | 'badEmail' | 'badPhone' | 'noWords' }
 
-const text = (v: unknown, cap: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, cap) : '')
+/** One box as kept text: control characters dropped, runs of spaces made one, trimmed and cut at `cap`. Anything that is not text is empty. */
+export const siteAskText = (v: unknown, cap: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, cap) : '')
 
-const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/
+/** An address a mail can go to: one @, no spaces, a dot in the part after it. */
+export const SITE_ASK_EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]{2,}$/
 
 /** Ten digits of a US number, or eleven that start with 1, as +1 and ten digits. Null: not a number we can reach. */
 export function siteAskPhone(raw: string): string | null {
@@ -54,16 +56,16 @@ export function siteAskPhone(raw: string): string | null {
 /** The form's body as an ask, or why not. Reads only the boxes it knows; anything else in the body is dropped. */
 export function readSiteAsk(body: unknown): SiteAskRead {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>
-  if (text(b[SITE_ASK_HIDDEN_BOX], 400)) return { ok: false, why: 'trap' }
-  const name = text(b.name, SITE_ASK_CAPS.name)
+  if (siteAskText(b[SITE_ASK_HIDDEN_BOX], 400)) return { ok: false, why: 'trap' }
+  const name = siteAskText(b.name, SITE_ASK_CAPS.name)
   if (!name) return { ok: false, why: 'noName' }
-  const emailRaw = text(b.email, SITE_ASK_CAPS.email).toLowerCase()
-  const phoneRaw = text(b.phone, SITE_ASK_CAPS.phone)
+  const emailRaw = siteAskText(b.email, SITE_ASK_CAPS.email).toLowerCase()
+  const phoneRaw = siteAskText(b.phone, SITE_ASK_CAPS.phone)
   if (!emailRaw && !phoneRaw) return { ok: false, why: 'noReach' }
-  if (emailRaw && !EMAIL.test(emailRaw)) return { ok: false, why: 'badEmail' }
+  if (emailRaw && !SITE_ASK_EMAIL.test(emailRaw)) return { ok: false, why: 'badEmail' }
   const phone = phoneRaw ? siteAskPhone(phoneRaw) : null
   if (phoneRaw && !phone) return { ok: false, why: 'badPhone' }
-  const message = text(b.message, SITE_ASK_CAPS.message)
+  const message = siteAskText(b.message, SITE_ASK_CAPS.message)
   if (!message) return { ok: false, why: 'noWords' }
   return {
     ok: true,
@@ -71,11 +73,11 @@ export function readSiteAsk(body: unknown): SiteAskRead {
       name,
       email: emailRaw || null,
       phone,
-      company: text(b.company, SITE_ASK_CAPS.company),
-      role: text(b.role, SITE_ASK_CAPS.role),
-      city: text(b.city, SITE_ASK_CAPS.city),
-      projectType: text(b.project_type, SITE_ASK_CAPS.projectType),
-      stage: text(b.stage, SITE_ASK_CAPS.stage),
+      company: siteAskText(b.company, SITE_ASK_CAPS.company),
+      role: siteAskText(b.role, SITE_ASK_CAPS.role),
+      city: siteAskText(b.city, SITE_ASK_CAPS.city),
+      projectType: siteAskText(b.project_type, SITE_ASK_CAPS.projectType),
+      stage: siteAskText(b.stage, SITE_ASK_CAPS.stage),
       message,
     },
   }

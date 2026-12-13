@@ -1,11 +1,12 @@
 /**
  * Punch list #507, PR 3b: what an unsigned change order holds on our own crew's job, as the Job Mode card says it.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { onThisJobNowParts } from '../jobChanges/changeReceiptLines'
 import { CREW_HOLDS_STALE_MS, crewHoldPart, crewHoldsAreStale, crewJobHoldsFromRows } from './crewJobHolds'
 import { changeOrderHoldCrewWords } from './holdCrewWords'
+import { quickEstimateSplitChangeDescription } from '../quickEstimate'
 
 const JOB = 'job-1'
 
@@ -65,5 +66,55 @@ describe('the work on hold on our own crew’s job (punch list #507, PR 3b)', ()
     // Whose move it is and the added work, and no other column of the change order.
     expect(body.match(/co\.[a-z_]+/g)?.filter((c, at, all) => all.indexOf(c) === at).sort()).toEqual(['co.description', 'co.id', 'co.number', 'co.status'])
     expect(sql).toContain('RETURNS TABLE (job_id uuid, status text, description text)')
+  })
+})
+
+describe('a change order written for one of our own jobs (punch list #507, call 5)', () => {
+  const file = readdirSync('supabase/migrations').find((f) => f.endsWith('_crew_job_holds_own_change_orders.sql'))
+  const sql = readFileSync(`supabase/migrations/${file}`, 'utf8')
+  const body = sql.slice(sql.indexOf('AS $fn$'), sql.indexOf('$fn$;'))
+  const [gcLeg, ownLeg] = body.split('UNION ALL') as [string, string]
+
+  it('is a second leg of the same function, with the same answers and the four gates said again', () => {
+    expect(sql.startsWith("SET lock_timeout = '3s';")).toBe(true)
+    expect(sql).toContain('CREATE OR REPLACE FUNCTION public.gc_crew_job_holds(p_job_ids uuid[])')
+    expect(sql).toContain('RETURNS TABLE (job_id uuid, status text, description text)')
+    expect(sql).toContain('SECURITY DEFINER')
+    expect(body.split('UNION ALL')).toHaveLength(2)
+    for (const seal of ['(SELECT auth.uid()) IS NOT NULL', 'NOT public.is_digital_twin()', 'NOT public.caller_is_archived()']) {
+      expect(gcLeg).toContain(seal)
+      expect(ownLeg).toContain(seal)
+    }
+    expect(gcLeg).toContain('public.can_read_job_activity(k.job_ledger_id, false)')
+    expect(ownLeg).toContain('public.can_read_job_activity(e.contract_job_id, false)')
+    // The GC leg still lets go of a change order the office let start.
+    expect(gcLeg).toContain('gc_change_order_hold_lifts')
+  })
+
+  it('holds for an unsigned one that names the job, and reads no money column into its answer', () => {
+    expect(ownLeg).toContain("e.doc_kind = 'change_order'")
+    expect(ownLeg).toContain('e.contract_job_id = ANY (COALESCE(p_job_ids, ARRAY[]::uuid[]))')
+    // Signed, declined and replaced are other statuses: each lifts the hold with nothing to press.
+    expect(ownLeg).toContain("e.status::text IN ('draft', 'sent')")
+    // A line that adds money, or a field write-up handed over that nobody has priced yet.
+    expect(ownLeg).toContain('m.adds_money')
+    expect(ownLeg).toContain('e.field_write_up IS NOT NULL AND e.sent_to_dispatch_at IS NOT NULL AND NOT m.priced')
+    // Every column of the row it reads. No title, total, customer, number of its own in the answer, or note.
+    const columns = ownLeg.match(/\be\.[a-z_]+/g)?.filter((c, at, all) => all.indexOf(c) === at).sort()
+    expect(columns).toEqual(['e.change_order_fields', 'e.contract_job_id', 'e.doc_kind', 'e.estimate_number', 'e.field_write_up', 'e.id', 'e.line_items_snapshot', 'e.sent_to_dispatch_at', 'e.status'])
+    // The three answers are the job, the status and the typed words. The number and the id only order the rows.
+    expect(body.slice(0, body.indexOf('FROM ('))).toContain('SELECT x.job_id, x.status, x.description')
+  })
+
+  it('answers what the person typed, as the wizard’s own reader splits it, and the card says a draft is ours to send', () => {
+    // The function leaves out the same two paragraphs this reader does, and joins the rest with a space.
+    expect(ownLeg).toContain("p.t LIKE 'Job: %'")
+    expect(ownLeg).toContain("p.t LIKE 'Phone: %'")
+    expect(ownLeg).toContain("string_agg(p.t, ' ' ORDER BY p.ord)")
+    const typed = quickEstimateSplitChangeDescription('Job: HCP 1 — X (addr)\n\nPhone: 555-0100\n\nTwo added hose bibs.\n\nBehind the garage.').description.replace(/\n\n/g, ' ')
+    expect(typed).toBe('Two added hose bibs. Behind the garage.')
+    const said = changeOrderHoldCrewWords({ status: 'draft', description: typed })
+    expect(said).toBe('Waits on a change order we have not sent yet: Two added hose bibs. Behind the garage. Do not start the added work.')
+    for (const never of ['Job:', 'Phone', '555', '$']) expect(said).not.toContain(never)
   })
 })

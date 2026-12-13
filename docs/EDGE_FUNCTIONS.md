@@ -268,6 +268,7 @@ when_to_read:
    - [box-read](#box-read)
    - [first-look](#first-look)
    - [site-ask](#site-ask)
+   - [site-vendor](#site-vendor)
    - [painted-map-link](#painted-map-link)
    - [receipt-link](#receipt-link)
    - [receipt-request](#receipt-request)
@@ -1816,6 +1817,8 @@ The function reads and writes with the service role, so every bid-scoped verb en
 
 ### gc-trade-portal
 
+> **v2.9731 — Your application's parts** (punch list #499, PR 2b): the read of `gc_company_vetting_forms` widens to `company_id, sent_on, license, reference_list, reference_rows`, and the slice's `vettingForm` becomes `company_id, sent_on, license` (`TRADE_PORTAL_FIELDS.vettingForm`) with `references_in` added by `tradePortalSlice`: true for two rows, or for references in words on a form from before the rows. The references themselves, the insurance, the years and the past jobs never pass. The page counts the three lines of **Your application** from it (`portalApplication`). **Redeploy required, after the push of `20261213023149_gc_trade_application_pieces.sql`** (it reads the new column), with `submit-gc-trade-portal`. The page reads a slice whose form has no `references_in` as a whole form, so the client may ship first.
+
 > **v2.9675 — the work an unsigned change order holds** (punch list #507, PR 3a): each look-ahead item gains `hold: { status: 'draft' | 'sent', description } | null`, the unsigned change order that holds that line now (`lookAheadHold`, `changeOrderHolds.ts`). The schedule read's trade path takes the draft and sent change orders' non-money half with `gc_change_order_holds` and `gc_change_order_hold_lifts`. Never a price, a cost, the change order's number or days, who let one start, or another trade's change (`tradePortalScheduleWork.test.ts`).
 
 > **v2.9635 — the changes a company was told of** (punch list #494, PR 5c): the slice carries `changeReceipts`, the company's rows of `gc_company_change_receipts` it has not pressed **We saw it** on (one read by `company_id` with `seen_at` null, newest 200), on its own projects, as `id, project_id, change_kind, change_id, told_on` (`TRADE_PORTAL_FIELDS.changeReceipts`) with three fields added from the change itself: `number`, `text` and `answer`. A change order's words pass only when it is one sent to this company on its own statement of work (its description, which it already signs). An RFI's are its question and its answer, read by id (`gc_rfis`, one read), since an RFI may hold this company's work from a trade that is another's; one with no answer passes nothing. Never who of ours told it, the email's log row or an RFI's cost. The page draws them as **Changed since you last opened** on the job's page and one line a job in the home's Needs you (`tradeChangesByProject`, `changedTodos`, `GcTradePortalChanged.tsx`). **Redeploy required**, with `submit-gc-trade-portal`. The page reads a slice with no `changeReceipts` as none, so the client may ship first. **Tell the trades** writes the receipt since v2.9643 (PR 5b), so the block stays empty only for a company nobody has told.
@@ -1865,6 +1868,8 @@ The function reads and writes with the service role, so every bid-scoped verb en
 ---
 
 ### submit-gc-trade-portal
+
+> **v2.9731 — the form, a piece at a time** (punch list #499, PR 2b): the kind `vetting_form` also reads `referenceRows`, a list of rows with a `name` and a `phone` (each 200 characters at most, four rows at most, anything else a bad request), and hands it to `gc_trade_vetting_form` as `p_reference_rows`; not sent is null. The verb now keeps the piece sent and leaves the rest, so the page sends a license alone, or the two references alone. One refusal is new, `refsNeeded` (400, *Add two references. Each needs a name and a phone number.*), and `formIncomplete` now means a send of nothing. **Redeploy required, after the push of `20261213023149_gc_trade_application_pieces.sql`**: before it the verb has no seventh value and the call is not found.
 
 > **v2.9635 — We saw it** (punch list #494, PR 5c): the kind `saw_change` (`TRADE_SUBMIT_KINDS`, 34 kinds now) calls `gc_trade_saw_change(p_company_id, p_receipt_id)` with the link's company and the receipt the page sent. A click, outside the hourly cap. The kernel copy is regenerated for the portal's five new words (`portalI18n.ts`). **Redeploy required**, with `gc-trade-portal` and every function `check:edge-drift` names for the copy.
 
@@ -6784,7 +6789,7 @@ interface Body {
 
 - **200** `{ ok: true, thanks }`: the ask is kept. The same answer, word for word, when the hidden box was filled, and then nothing was read or written.
 - **422** `{ ok: false, code, error }`: a person's mistake, with words for the page. `code` is `noName`, `noReach` (neither a phone nor an email), `badEmail`, `badPhone` or `noWords`.
-- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 asks an hour and 20 a day from one address, and 60 a day through the whole door. A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
+- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 asks an hour and 20 a day from one address, and 60 a day through the whole door, counted over a visitor's asks alone since v2.9729 (a vendor's applications through [site-vendor](#site-vendor) are counted apart). A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
 - **413** for a body past 20,000 characters, **405** for a method that is not `POST`, **500** `{ ok: false, code: "failed", error }` when the count or the write failed.
 
 **Every refusal happens before any row is written.** The hidden box and the shape are read first and touch nothing. The limit is then counted, a read of `site_asks`. Only an ask that passed is written, by one call to `site_ask_land`, which counts the limit again under its own lock and writes all of it or none. Long words are cut, never refused (a name at 120 characters, the words at 4,000).
@@ -6796,6 +6801,35 @@ interface Body {
 **Logs**: one line a post, `{ event: "site_ask", outcome }`, where `outcome` is `landed`, `trap`, `limited`, `burst`, `failed` or `refused:<code>`. Never a word a visitor wrote.
 
 **Implementation**: [`supabase/functions/site-ask/index.ts`](../supabase/functions/site-ask/index.ts); the order of one post in [`_shared/siteAskDoor.ts`](../supabase/functions/_shared/siteAskDoor.ts) and the guard, the limits and every word in [`_shared/siteAskGuard.ts`](../supabase/functions/_shared/siteAskGuard.ts), tested from `src/lib/siteAskDoor.test.ts` and `src/lib/siteAskGuard.test.ts`. **Deploy**: `bash scripts/deploy-functions.sh site-ask` after the migration is pushed. The site's side, which lives in another repository, is written in `to-dos/public-doors/README.md` under *The request the site sends*.
+
+### site-vendor
+
+**Purpose** (punch list #499, PR 2, **v2.9729**): a vendor applies from the company's public site. The site's Vendors page posts four boxes here, and the door makes one company on GC projects → **Trade partners**, not vetted yet, then mails that company the link to its trade partner's portal, where the license, the insurance certificate and the references go. **No sign-in and no code** (`verify_jwt = false` in `config.toml`): the door is open to the internet, so its guard is everything. No file goes through it.
+
+**Request**: `POST`, as JSON or as a plain form post (`application/x-www-form-urlencoded`), straight from the vendor's browser. The boxes: `company`, `trade`, `name` and `email` (all four required), `phone` (extra; ten digits of a US number when typed), and the hidden box `website`, which a person never fills. Any other key in the body is dropped: nothing in the post chooses a vetting, a link or an id.
+
+**Answers**:
+
+- **200** `{ ok: true, thanks }`: the door took the post. The same answer, word for word, for a new company, for a company already on record, and when the hidden box was filled. **It never carries the link**, and it never says who is on record.
+- **422** `{ ok: false, code, error }`: a person's mistake, with words for the page. `code` is `noCompany`, `noTrade`, `noName`, `noEmail`, `badEmail`, `badPhone` or `noLinks` (a web address inside the company, the trade or the name, which would otherwise ride in a mail's greeting).
+- **429** `{ ok: false, code: "limited", error }`: past the limit. 5 applications an hour and 20 a day from one address, and 60 a day through the whole door, counted apart from a visitor's asks. A burst of more than 30 posts a minute from one address is refused the same way, in memory, before any count.
+- **413** for a body past 20,000 characters, **405** for a method that is not `POST`, **500** `{ ok: false, code: "failed", error }` when the count or the write failed, or when the mail did not go. A second try finds the company on record and mails its link.
+
+**Every refusal happens before any row is written.** The hidden box and the shape are read first and touch nothing. The limit is then counted, a read of `site_asks` over the rows whose `door` is `vendor`. Only a post that passed is written, by one call to `site_vendor_land`, which counts the limit again under its own lock and writes all of it or none. The mail goes last.
+
+**What a kept application writes** (`site_vendor_land`, `docs/migrations/20261213020500_site_vendor_door.md`): one `gc_companies` row with `vetting_status` `new`, the one trade, the name as its main contact, the email and the phone, `applied_from_site_at` the moment it applied and nobody as `created_by`; that company's row of `gc_trade_portal_links`; and a row of `site_asks` with `door` `vendor` and the company, for the count. The trade is kept in the app's own spelling when what they typed is one of the app's trade words in any case (`TRADE_TEMPLATES`), else as typed. No Prospects row is made.
+
+**A company already on record** by the same email (its main contact's, or a person's still on the company) or the same phone gets no second company, and nothing on its record changes. The address on record is mailed its link again: the typed address when that address is on record for the company, else the company's own address. So a stranger who types a company's phone with their own address is mailed nothing. A company on record is mailed three times a day at most, and a company whose every link the office turned off gets no new link from this door.
+
+**The mail** goes through `sendEmailViaResend` as *Click Construction*, logged as `site_vendor_link` (a row of the email catalog). It is the trade partner's email frame (`buildGcTradeEmail`): a greeting to the name on record, three fixed lines, and the portal's button. No word of its subject or its lines is the vendor's. Its copy is kept (`docs/SENT_COPIES.md`) under the kind `gc_trade_email` with the company as its source, so the kept page shows `/t/…` and never the link. No row is written on the portal's messages (`gc_trade_messages`), so Trade partners' **Remove** still takes a company the door made.
+
+**The address the limit counts** is the first hop of `x-forwarded-for`, kept only as its SHA-256, as for [site-ask](#site-ask).
+
+**Logs**: one line a post, `{ event: "site_vendor", outcome }`, where `outcome` is `applied`, `again` (a company on record was mailed its link), `quiet` (on record, nothing mailed), `trap`, `limited`, `burst`, `failed`, `mailFailed` or `refused:<code>`. Never a word a vendor wrote, an address or the link.
+
+**Secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `APP_ORIGIN`.
+
+**Implementation**: [`supabase/functions/site-vendor/index.ts`](../supabase/functions/site-vendor/index.ts); the order of one post in [`_shared/siteVendorDoor.ts`](../supabase/functions/_shared/siteVendorDoor.ts) and the guard, the limits and every word in [`_shared/siteVendorGuard.ts`](../supabase/functions/_shared/siteVendorGuard.ts), tested from `src/lib/siteVendorDoor.test.ts` and `src/lib/siteVendorGuard.test.ts`; the write in the SQL bed `site-vendor`. **Deploy**: `bash scripts/deploy-functions.sh site-vendor site-ask` after the migration is pushed, then `bash scripts/deploy-functions.sh dev-mcp` for the catalog. The site's side, which lives in another repository, is written in `to-dos/public-doors/README.md` under *The request the site sends for a vendor*.
 
 ### painted-map-link
 

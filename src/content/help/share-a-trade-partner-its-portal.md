@@ -78,7 +78,7 @@ Under **Where you are**, **Needs you** lists what else the company has to do, li
 
 **Your paperwork with Click** is on the company's home. It shows where each of its own papers stands.
 
-- A company new to us presses **Tell us about your company** and fills in the form. Once it is sent, the line says we are checking it.
+- A company new to us sees **Your application** with three lines: License, Insurance certificate and Two references. The company adds one at a time, and the title counts how many are in. Once all three are in, the block says we are checking it.
 - **Read and sign** opens our master agreement once we send it.
 - **Fill in your W-9** opens its W-9, even if we never asked for one.
 - Its insurance certificate shows the day it runs out. **Send your certificate** sends a photo or PDF of a new one.

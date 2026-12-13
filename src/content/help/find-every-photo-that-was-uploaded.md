@@ -22,6 +22,8 @@ A bid's photo shows its bid where the job would be. The row reads the bid's numb
 
 The time is the moment the camera fired. A photo kept on a phone with no signal and sent the next morning keeps its own time.
 
+A photo someone drew on has a second row. That row is the marked copy, and it says *marked* beside its source. Read [add a photo to a job](/help/add-a-photo-to-a-job) for how a photo is marked.
+
 On the right the row says where the photo is.
 
 - **In Drive** means the photo is in the job's Drive folder. Press {{button:outline-blue|Open ↗}} to see it there.
@@ -44,6 +46,8 @@ Press **Not in Drive yet**. Every photo the app could not file is on this list w
 Press the small picture. The viewer opens with the photo at full size. Its facts sit under it. Press {{button:outline|Next ›}} to move to the next photo on the list.
 
 The viewer has doors too. Press {{button:blue|Open in Drive}} to see the file there. Press **Open the report**, **Open the box** or **Open the thread** to see what the photo came with. Press **Open the checklist** for a task card's photo. Press **Open the bid** for a bid's photo. Press **Open the job** for the job window. Press **Only Mateo's photos** to see one person's photos alone.
+
+An opened marked copy says *marked* beside its words. Press **See it as taken** to open the photo with no drawing.
 
 ## A bid's photos after the bid is won
 

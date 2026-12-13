@@ -2,13 +2,13 @@
 name: "Draw on a photo"
 number: 497
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · PR 1 built 2026-12-11: the tie's column (v2.9706) and the drawing screen with the marked copy (v2.9708), its look passed the same day but for finding 1104, mended as v2.9714, whose look passed the same day · PR 2 built 2026-12-11: Keep it and tell the job (v2.9711), its look passed the same day on all ten steps · the first piece of PR 3 built 2026-12-11 (v2.9721): an opened marked copy says marked and offers See it as taken, its look not seen yet · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
+status: asked 2026-12-08 · a mock-up and its second pass the same day · PR 1 built 2026-12-11: the tie's column (v2.9706) and the drawing screen with the marked copy (v2.9708), its look passed the same day but for finding 1104, mended as v2.9714, whose look passed the same day · PR 2 built 2026-12-11: Keep it and tell the job (v2.9711), its look passed the same day on all ten steps · the first piece of PR 3 built 2026-12-11 (v2.9721): an opened marked copy says marked and offers See it as taken, its look not seen yet · the second piece of PR 3 built 2026-12-13 (v2.9727): the same chip and press on Documents → Photos, its look owed · the third piece built 2026-12-13 (v2.9730): the same on the Development page's Photos look, its look owed · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · Taunya took the drawing screen’s seven calls on 2026-12-11
 summary: >
   The site promises photo sharing with markup. A tech can take a photo and type what it shows, and nobody can
   circle the leak. This card lets a finger draw on a photo right after the shot, with no tool to pick, keeps
   the marked copy beside the photo as taken, and sends it to the job's notes so the office stops calling to ask
   which joint.
-next: The look at PR 3's first piece (v2.9721), not seen yet, then the rest of PR 3. Its window is the Job photos window on the job window's **Documents** tab, not the header's **Photos** press, which opens the Drive folder's viewer. Finding 1104's mend, the *marked* chip on a copy's tile (v2.9714), passed its look on 2026-12-11. Not seen on PR 1, PR 2 or the mend: a new copy wearing the chip right after its add, a phone's width, **Mark it again**, a copy kept with no signal, and Share with a marked picture. Built of PR 3: in the Job photos window an opened marked copy says *marked* and offers **See it as taken**. Left of PR 3, not built: the office marks a tech's photo, which may owe a migration, the chip and the press on Documents → Photos, report photos and bid photos, which owe a migration, and the guide's recording.
+next: The look at PR 3's first piece (v2.9721), not seen yet, then the rest of PR 3. Its window is the Job photos window on the job window's **Documents** tab, not the header's **Photos** press, which opens the Drive folder's viewer. Finding 1104's mend, the *marked* chip on a copy's tile (v2.9714), passed its look on 2026-12-11. Not seen on PR 1, PR 2 or the mend: a new copy wearing the chip right after its add, a phone's width, **Mark it again**, a copy kept with no signal, and Share with a marked picture. Built of PR 3: in the Job photos window an opened marked copy says *marked* and offers **See it as taken**, and since v2.9727 Documents → Photos says *marked* on a copy's row and offers the same press on the opened copy, its look owed, and since v2.9730 the Development page's Photos look does the same on its tiles, its look owed. Left of PR 3, not built: the office marks a tech's photo, which may owe a migration, report photos and bid photos, which owe a migration, and the guide's recording.
 size: M as a train of three (M · S · S)
 blocker: Nothing. The column `marked_of` (v2.9706) is pushed before the screen (v2.9708) merges.
 ---
@@ -126,7 +126,7 @@ The marked copy keeps the original's time and place (#496's facts). A drawing is
 
 1. **Draw, and keep the copy** (M). Built 2026-12-11 (v2.9706, v2.9708). The surface, with a pure kernel for the strokes and a render smoke. The copy saved beside the original. One migration: the tie from a copy to its original.
 2. **Tell the job** (S). Built 2026-12-11 (v2.9711). **Keep it and tell the job** posts the copy to the job's notes. *marked* and **See it as taken** on the note.
-3. **From an opened photo, and the other photos** (S). The office marks a tech's photo. Report photos and bid photos. A guide with a recording. The first piece is built 2026-12-11 (v2.9721): an opened marked copy in the Job photos window says *marked* and offers **See it as taken**. Two picks of the build: no press inside a grid tile, and a search that hides the photo as taken is cleared, not kept.
+3. **From an opened photo, and the other photos** (S). The office marks a tech's photo. Report photos and bid photos. A guide with a recording. The first piece is built 2026-12-11 (v2.9721): an opened marked copy in the Job photos window says *marked* and offers **See it as taken**. Two picks of the build: no press inside a grid tile, and a search that hides the photo as taken is cleared, not kept. The second piece is built 2026-12-13 (v2.9727): the chip on a copy's row of Documents → Photos, and the chip and the press on the copy opened there. Its pick: a photo as taken that is not among the rows shown is read by its id and opened by itself, with no list to walk. The third piece is built 2026-12-13 (v2.9730): the same on the Development page's Photos look, with the chip in the tile's top corner.
 
 Every PR that adds a screen ships its guide, its release note and its fragment, by the usual rule.
 
@@ -164,6 +164,14 @@ Mended 2026-12-11 (v2.9714), client only. The walker's look of v2.9708 found the
 - The window now reads which of the job's photos are marked copies, by id, beside the rows. A copy's tile says *marked* in a chip under its words, and its press's name ends with *marked*.
 - This is the grid's half of PR 3's *marked* chip. **See it as taken** in the grid, the chip on an opened photo, and Documents → Photos are still PR 3.
 - An added job photo has no remove press in the app today. The roads of v2.9708 and v2.9711 ask a walker to remove its photos, and nothing does. A walk's photo rows stay until someone with the database takes them off.
+
+## Run 36: finding 1108, one Escape closes one window
+
+Mended 2026-12-13 (v2.9728), client only. The walker's look of v2.9721 found one Escape closing the opened photo, the Job photos window and the job window together.
+
+- Every window drawn by `ResponsiveModalShell` listened for Escape by itself, so the photo and the Job photos window under it both closed. The shell now sits on the modal stack (`useModalStackEntry`), and only the one opened last answers the key.
+- The job window's **Documents** tab did not tell the job window that the Job photos window was open, as its other parts do. `JobDocumentsPhotos` now tells it (`onOverlayOpenChange`), and the job window leaves Escape alone until the photos close.
+- It was older than v2.9721: the photo and the window have shared the shell since the window was built.
 
 ## How to verify
 

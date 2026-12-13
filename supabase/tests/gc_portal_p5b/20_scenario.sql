@@ -1,7 +1,7 @@
 -- A trade partner company's own papers from its portal (P5b-m and P5b-2m, the Portal lane): the files ledger takes a
 -- certificate on no job, and the three verbs the service role calls with the link's company first: gc_trade_coi files a
 -- certificate from the company's own upload as received (P5b-2m: the owner's "Office looks first"), which the office's
--- gc_mark_company_coi_good marks good, gc_trade_vetting_form writes the form of a company new to us, and
+-- gc_mark_company_coi_good marks good, gc_trade_vetting_form writes the form of a company new to us a piece at a time, and
 -- gc_trade_paper_open opens a master agreement the office sent or a W-9 (copied once from the Contract Book's W-9
 -- form) to sign. The fixture is made as postgres; the verbs run as the service role; everything rolls back. Raises on
 -- the first failed assertion; ends with "gc_portal_p5b PASSED". See scripts/pgtest-gc-portal-p5b.sh. Never against prod.
@@ -116,9 +116,9 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA p5b TO service_role, authenticated;
 -- 1. The three verbs are the service role's alone.
 SELECT p5b.same('the three verbs are the service role''s alone',
   (SELECT string_agg(f || ':' || has_function_privilege('anon', f, 'EXECUTE') || '/' || has_function_privilege('authenticated', f, 'EXECUTE') || '/' || has_function_privilege('service_role', f, 'EXECUTE'), ',') FROM unnest(ARRAY[
-    'public.gc_trade_coi(uuid, date, text)', 'public.gc_trade_vetting_form(uuid, text, text, integer, text, text)',
+    'public.gc_trade_coi(uuid, date, text)', 'public.gc_trade_vetting_form(uuid, text, text, integer, text, text, jsonb)',
     'public.gc_trade_paper_open(uuid, text, text, timestamptz)']) f),
-  'public.gc_trade_coi(uuid, date, text):false/false/true,public.gc_trade_vetting_form(uuid, text, text, integer, text, text):false/false/true,public.gc_trade_paper_open(uuid, text, text, timestamptz):false/false/true');
+  'public.gc_trade_coi(uuid, date, text):false/false/true,public.gc_trade_vetting_form(uuid, text, text, integer, text, text, jsonb):false/false/true,public.gc_trade_paper_open(uuid, text, text, timestamptz):false/false/true');
 SELECT p5b.same('the office''s Mark it good is a signed-in person''s, never anon''s (P5b-2m)',
   has_function_privilege('anon', 'public.gc_mark_company_coi_good(uuid)', 'EXECUTE')::text || '/' || has_function_privilege('authenticated', 'public.gc_mark_company_coi_good(uuid)', 'EXECUTE')::text,
   'false/true');
@@ -231,7 +231,10 @@ SELECT p5b.refused_words('marked good twice',
 RESET ROLE;
 SET LOCAL ROLE service_role;
 
--- 4. gc_trade_vetting_form: only a company still new, every line, then a second send replacing the first.
+-- 4. gc_trade_vetting_form (punch list #499, PR 2b: Your application): only a company still new, a piece at a time, a
+-- piece sent kept and a piece not sent left as it was, the two references as two rows of a name and a phone.
+SELECT p5b.same('the six-value form verb is gone, one verb stands',
+  (SELECT count(*)::text FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'public' AND p.proname = 'gc_trade_vetting_form'), '1');
 SELECT p5b.refused('a company that is not there',
   $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb99', 'TECL 12345', 'Acme, $1M', 5, 'Ann 555-0101', 'Two clinics')$$,
   'notFound', 'No company with that id.');
@@ -241,31 +244,55 @@ SELECT p5b.refused('a company we know',
 SELECT p5b.refused('a company declined',
   $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb13', 'TECL 12345', 'Acme, $1M', 5, 'Ann 555-0101', 'Two clinics')$$,
   'vetDecided', 'The office has decided on this company.');
-SELECT p5b.refused('a blank line',
-  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', '  ', 'Acme, $1M', 5, 'Ann 555-0101', 'Two clinics')$$,
-  'formIncomplete', 'Every line of the form is needed.');
-SELECT p5b.refused('no years',
-  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', 'Acme, $1M', NULL, 'Ann 555-0101', 'Two clinics')$$,
-  'formIncomplete', 'Every line of the form is needed.');
+SELECT p5b.refused('a send of nothing',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', '  ', NULL, NULL, '', NULL)$$,
+  'formIncomplete', 'Nothing was sent to add.');
 SELECT p5b.refused('years below zero',
-  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', 'Acme, $1M', -1, 'Ann 555-0101', 'Two clinics')$$,
-  'formIncomplete', 'Every line of the form is needed.');
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', NULL, -1, NULL, NULL)$$,
+  'badRequest', 'Years in business is a number from 0 to 200.');
 SELECT p5b.refused('a line over 2,000 characters',
-  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', 'Acme, $1M', 5, 'Ann 555-0101', repeat('x', 2001))$$,
-  'tooLong', 'A line is over 2,000 characters, or the years over 200.');
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', NULL, NULL, NULL, repeat('x', 2001))$$,
+  'tooLong', 'A line is over 2,000 characters, a reference over 200, or the years over 200.');
 SELECT p5b.refused('years over 200',
-  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', 'Acme, $1M', 201, 'Ann 555-0101', 'Two clinics')$$,
-  'tooLong', 'A line is over 2,000 characters, or the years over 200.');
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 12345', NULL, 201, NULL, NULL)$$,
+  'tooLong', 'A line is over 2,000 characters, a reference over 200, or the years over 200.');
+SELECT p5b.refused('one reference alone',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, '[{"name":"Ann Lee","phone":"512-555-0101"}]'::jsonb)$$,
+  'refsNeeded', 'Two references are needed, each a name and a phone.');
+SELECT p5b.refused('three references',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, '[{"name":"Ann Lee","phone":"512-555-0101"},{"name":"Bo Diaz","phone":"512-555-0102"},{"name":"Cy Roe","phone":"512-555-0103"}]'::jsonb)$$,
+  'refsNeeded', 'Two references are needed, each a name and a phone.');
+SELECT p5b.refused('a reference with no name',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, '[{"name":"Ann Lee","phone":"512-555-0101"},{"name":"  ","phone":"512-555-0102"}]'::jsonb)$$,
+  'refsNeeded', 'Two references are needed, each a name and a phone.');
+SELECT p5b.refused('a phone with no number in it',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, '[{"name":"Ann Lee","phone":"512-555-0101"},{"name":"Bo Diaz","phone":"call me"}]'::jsonb)$$,
+  'refsNeeded', 'Two references are needed, each a name and a phone.');
+SELECT p5b.refused('references that are not rows',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, '["Ann 512-555-0101","Bo 512-555-0102"]'::jsonb)$$,
+  'refsNeeded', 'Two references are needed, each a name and a phone.');
+SELECT p5b.refused('a reference''s name over 200 characters',
+  $$SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, jsonb_build_array(jsonb_build_object('name', repeat('x', 201), 'phone', '512-555-0101'), jsonb_build_object('name', 'Bo Diaz', 'phone', '512-555-0102')))$$,
+  'tooLong', 'A line is over 2,000 characters, a reference over 200, or the years over 200.');
 SELECT p5b.same('no refusal wrote a form', (SELECT count(*)::text FROM public.gc_company_vetting_forms), '0');
-SELECT p5b.same('Bright Line''s form is sent today',
-  (SELECT (public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', ' TECL 12345 ', 'Acme, $1M', 5, 'Ann 555-0101', 'Two clinics') = public.app_today())::text), 'true');
-SELECT p5b.same('the form is kept trimmed',
-  (SELECT concat_ws(' | ', license, insurance, years_in_business, reference_list, past_jobs, (sent_on = public.app_today())::text) FROM public.gc_company_vetting_forms WHERE company_id = '00000000-0000-0000-0000-00000000fb11'),
-  'TECL 12345 | Acme, $1M | 5 | Ann 555-0101 | Two clinics | true');
+SELECT p5b.same('Bright Line''s license alone is sent today',
+  (SELECT (public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', ' TECL 12345 ', NULL, NULL, NULL, NULL) = public.app_today())::text), 'true');
+SELECT p5b.same('the license is kept trimmed, and nothing else is in',
+  (SELECT concat_ws(' | ', license, '[' || insurance || ']', coalesce(years_in_business::text, 'no years'), '[' || reference_list || ']', coalesce(reference_rows::text, 'no rows'), '[' || past_jobs || ']', (sent_on = public.app_today())::text) FROM public.gc_company_vetting_forms WHERE company_id = '00000000-0000-0000-0000-00000000fb11'),
+  'TECL 12345 | [] | no years | [] | no rows | [] | true');
+SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, NULL, NULL, NULL, '[{"name":" Ann Lee ","phone":"512-555-0101","more":"dropped"},{"name":"Bo Diaz","phone":"(512) 555-0102"}]'::jsonb) AS references_sent \gset
+SELECT p5b.same('two references are two rows of a name and a phone, in words too, and the license stays',
+  (SELECT concat_ws(' | ', license, reference_rows::text, replace(reference_list, E'\n', ' / ')) FROM public.gc_company_vetting_forms WHERE company_id = '00000000-0000-0000-0000-00000000fb11'),
+  'TECL 12345 | [{"name": "Ann Lee", "phone": "512-555-0101"}, {"name": "Bo Diaz", "phone": "(512) 555-0102"}] | Ann Lee, 512-555-0101 / Bo Diaz, (512) 555-0102');
+SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', NULL, NULL, 7, NULL, 'Two clinics') AS extras_sent \gset
+SELECT p5b.same('years and past jobs are kept when sent, and the license and the references stay',
+  (SELECT concat_ws(' | ', count(*), min(license), min(years_in_business), min(past_jobs), jsonb_array_length(min(reference_rows::text)::jsonb)) FROM public.gc_company_vetting_forms WHERE company_id = '00000000-0000-0000-0000-00000000fb11'),
+  '1 | TECL 12345 | 7 | Two clinics | 2');
+-- The page before this sends every line in words, six values: each replaces, and its references in words take the rows away.
 SELECT public.gc_trade_vetting_form('00000000-0000-0000-0000-00000000fb11', 'TECL 99999', 'Acme, $2M', 6, 'Bo 555-0102', 'Three clinics') AS resent \gset
-SELECT p5b.same('a second send replaces the first',
-  (SELECT count(*) || ' | ' || min(license) || ' | ' || min(years_in_business) FROM public.gc_company_vetting_forms WHERE company_id = '00000000-0000-0000-0000-00000000fb11'),
-  '1 | TECL 99999 | 6');
+SELECT p5b.same('a send of every line in words replaces each, and no rows stand beside the words',
+  (SELECT concat_ws(' | ', count(*), min(license), min(insurance), min(years_in_business), min(reference_list), coalesce(min(reference_rows::text), 'no rows'), min(past_jobs)) FROM public.gc_company_vetting_forms WHERE company_id = '00000000-0000-0000-0000-00000000fb11'),
+  '1 | TECL 99999 | Acme, $2M | 6 | Bo 555-0102 | no rows | Three clinics');
 SELECT p5b.same('the office''s decision is untouched', (SELECT vetting_status FROM public.gc_companies WHERE id = '00000000-0000-0000-0000-00000000fb11'), 'new');
 
 -- 5. gc_trade_paper_open: the master agreement the office sent, and a W-9 copied once from the Book.

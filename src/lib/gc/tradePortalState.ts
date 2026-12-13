@@ -44,8 +44,13 @@ function partnerOf(slice: TradePortalSlice): Partner {
   const c = slice.company
   const people: PartnerPerson[] = slice.people.map((p) => ({ id: str(p.id), name: str(p.name), email: str(p.email), role: str(p.role), gets: groupsOf(p.gets) }))
   const status = strOrNull(c.vetting_status)
-  // Its vetting form (P5b-1): only the day it sent it passes, so portalVetting reads it as being checked.
+  // Its vetting form (P5b-1): the day it sent it. Since punch list #499 (PR 2b) the slice says the license it wrote and
+  // whether its two references are in, so Your application counts its parts. A slice from the function before that
+  // names neither: its form was sent when every line was needed, so it reads as whole.
   const formOn = slice.vettingForm ? strOrNull(slice.vettingForm.sent_on) : null
+  const formWhole = slice.vettingForm ? slice.vettingForm.references_in === undefined : false
+  const formLicense = slice.vettingForm ? str(slice.vettingForm.license ?? '') : ''
+  const formParts = { license: formWhole || formLicense.trim() !== '', references: formWhole || slice.vettingForm?.references_in === true }
   // The asks we took back after they heard (v2.8518): out of the rate of asks they answered, as on the board.
   const tookBack = slice.invites.filter((i) => str(i.status) === 'declined' && str(i.declined_why) === 'withdrawn').length
   return {
@@ -76,7 +81,7 @@ function partnerOf(slice: TradePortalSlice): Partner {
             status,
             ...(c.vetting_limit !== null && c.vetting_limit !== undefined ? { limit: num(c.vetting_limit) } : {}),
             ...(strOrNull(c.vetting_decided_on) ? { decidedOn: str(c.vetting_decided_on) } : {}),
-            ...(formOn ? { form: { license: '', insurance: '', yearsInBusiness: 0, references: '', pastJobs: '', sentOn: formOn } } : {}),
+            ...(formOn ? { form: { license: formLicense, insurance: '', yearsInBusiness: null, references: '', pastJobs: '', sentOn: formOn, parts: formParts } } : {}),
           },
         }
       : {}),

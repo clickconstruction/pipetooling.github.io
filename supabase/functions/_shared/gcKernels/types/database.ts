@@ -3379,6 +3379,7 @@ export type Database = {
       gc_companies: {
         Row: {
           address: string
+          applied_from_site_at: string | null
           contact_gets: string[] | null
           contact_name: string
           created_at: string
@@ -3402,6 +3403,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string
+          applied_from_site_at?: string | null
           contact_gets?: string[] | null
           contact_name?: string
           created_at?: string
@@ -3424,6 +3426,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          applied_from_site_at?: string | null
           contact_gets?: string[] | null
           contact_name?: string
           created_at?: string

@@ -96,6 +96,21 @@ export function estimateDraftHeldDateMessage(held: readonly EstimateDraftDateBox
   return unfinishedDateMessage(thisYear)
 }
 
+/**
+ * Why a draft whose lines net below $0 is not saved, or null (finding 1109, punch list #507). The database holds an
+ * estimate's total at $0 or more (`estimates_total_cents_check`), so the write would be refused whole in the
+ * database's own words. The page says it first, in plain words with the next press, and makes no write.
+ *
+ * Whether a change order that is a credit alone may be saved is the owner's call, and it owes a migration. The day
+ * one lifts the rule, this goes with it.
+ */
+export function estimateDraftNetBelowZeroStopsSave(totalCents: number, isChangeOrder: boolean): string | null {
+  if (!(totalCents < 0)) return null
+  return isChangeOrder
+    ? 'A change order whose net is below $0 cannot be saved yet. Nothing typed since the last save is kept. Press + Added work to bring Net change to contract to $0 or more.'
+    : 'An estimate whose total is below $0 cannot be saved. Nothing typed since the last save is kept. Add a line to bring the total to $0 or more.'
+}
+
 /** Why a draft cannot go out yet, or null: what is sent is what is saved, and a half-typed date is not. */
 export function estimateDraftUnfinishedDateBlocksSend(held: readonly EstimateDraftDateBox[], thisYear: number): string | null {
   if (held.length === 0) return null

@@ -2,14 +2,14 @@
 name: "Two public doors: a vendor applies, a visitor asks"
 number: 499
 group: ready
-status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · one kept ask of ZZ Test words seen live and passed 2026-12-11 · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered
+status: asked 2026-12-08 · a mock-up and its second pass the same day · mapped by person and read a third time on 2026-12-08 · the owner took every pick the same day · PR 1's door built 2026-12-10 (v2.9698) and on prod 2026-12-11 with its guard read, the site's form not pointed at it yet · one kept ask of ZZ Test words seen live and passed 2026-12-11 · Taunya took picks 499-F to 499-K on 2026-12-11 · calls 499-L to 499-T sent the same day, not answered · PR 2's door built 2026-12-13 (v2.9729) on the sheet's picks 499-L to 499-Q · PR 2b's *Your application* built the same day (v2.9731) on pick 499-M
 summary: >
   The site asks a visitor about their stalled job, and asks a vendor to apply. Neither answer reaches the app.
   One lands in an inbox, the other is an email address. This card gives each a door: a visitor's ask lands in
   Messages, on the New list where the office already sorts what came in, and counts in Prospects. A vendor fills
   four boxes and gets the trade partner's portal link, where the license, the insurance certificate and the
   references go.
-next: Taunya's answers to calls 499-L to 499-T. The walker's look at one kept ask passed on 2026-12-11. Then PR 2, a vendor applies. The site's form posts to the door from the site's own repository (the request is below).
+next: PR 2's door (v2.9729) is pushed and deployed after its merge, then the walker looks at one kept application. *Your application* on the portal (PR 2b, v2.9731) is pushed and deployed after its merge, then the walker adds the three parts on that company's page. Then whole then seen (PR 3), told and counted (PR 4). The site's two forms post to the doors from the site's own repository (both requests are below).
 size: M as a train of four (S · M · S · S)
 blocker: Nothing to start. Each door is a public write onto prod, so each owes a function deploy and a read of its guard.
 ---
@@ -133,7 +133,7 @@ The visitor's wait is #493's kernel.
 ## The plan
 
 1. **A visitor's ask** (S). The public function, its guard, the prospect's row and its mark. The site's form posts to it. One function deploy. **The door is built (v2.9698) and on prod since 2026-12-11; the site's form is not pointed at it yet.**
-2. **A vendor applies** (M). The public function that makes a company not vetted yet and sends the portal link. *Your application* on the portal. One migration for what the application keeps.
+2. **A vendor applies** (M). The public function that makes a company not vetted yet and sends the portal link. *Your application* on the portal. One migration for what the application keeps. **The door is built (v2.9729); *Your application* on the portal is cut from it as PR 2b and built too (v2.9731), so each fit one sitting.**
 3. **Whole, then seen** (S). Trade partners shows it only when all three are in.
 4. **Told, and counted** (S). Needs you, the push, and the wait. A guide.
 
@@ -214,9 +214,101 @@ What the door answers, and what the page does with it:
 
 Turn the **Send** press off while the post is on its way, so one press sends one ask. A browser's check before the post (`OPTIONS`) is answered for every origin.
 
+## PR 2 as built (v2.9729, 2026-12-13)
+
+The door is the edge function `site-vendor`. Its section in `docs/EDGE_FUNCTIONS.md` is the reference, `docs/migrations/20261213020500_site_vendor_door.md` says what the database keeps, and `docs/recent-features/v2.9729.md` says how to verify it.
+
+It is the door alone. *Your application* on the portal (pick 499-M) is PR 2b, below: until it lands, a vendor who opens the link meets the portal's form for a company new to us as it stood, and its certificate upload.
+
+### PR 2's picks
+
+The sheet's picks, taken as they stand. Nobody has answered them, so each says how a later PR would undo it.
+
+- **499-L, what the door makes.** One company on Trade partners, not vetted yet, with its contact, written all or nothing by `site_vendor_land`, which only the server's key may call. `gc_companies.applied_from_site_at` says when it applied. No Prospects row. To undo: have `site_vendor_land` write a Prospects row of kind `sub_lead` beside the company, in one migration.
+- **499-N, how the link reaches the vendor.** The box asks for an email, a phone is extra, and the door's answer never carries the link. To undo for a phone alone: no function sends a text today, so that is a build of its own. To put the link in the answer: one line in `_shared/siteVendorDoor.ts`, which the card advises against, since the link opens a page that takes file uploads.
+- **499-O, a company already on record.** No second company. The address on record gets its link again, and the page says the same thanks either way. To undo: drop the match in `site_vendor_land`, and every post makes a company.
+- **499-P, the limit.** The ask's numbers, 5 an hour and 20 a day from one address and 60 a day through the door, counted apart in the same small table by a new column, `site_asks.door`. To undo: the three numbers in `_shared/siteVendorGuard.ts`.
+- **499-Q, the trade box.** The door keeps one trade. A word that is one of the app's trade words in any case is kept in the app's spelling, and a word off the list is kept as typed. To undo: refuse a word off the list in `readSiteVendor`.
+
+Pick 499-M is PR 2b's, 499-R and 499-S are PR 3's, and 499-T is PR 4's.
+
+### PR 2's own picks
+
+Six more the build met. Each is undone by a small PR.
+
+- **499-U. Which address is on record.** A company matches by its own email, by the email of anyone still on the company, or by its own phone. A person taken off the company is no match. To undo: the match in `site_vendor_land`.
+- **499-V. A match by phone never mails the typed address.** The link goes to the typed address only when that address is on record for the company, else to the company's own address. So nobody gets a company's page by typing its phone. To undo: nothing should.
+- **499-W. Three mails a day to one company.** The door is open, so a stranger can type a real company's address again and again. Past three in a day the door says its thanks and mails nothing. To undo: `SITE_VENDOR_AGAIN_PER_DAY` in `_shared/siteVendorGuard.ts`.
+- **499-X. A link the office turned off stays off.** A company whose every link is off gets no new one from this door. A company that never had a link gets its first. To undo: the link's rule in `site_vendor_land`.
+- **499-Y. The mail holds none of the vendor's words** but the names on record in its greeting, and a web address inside a name is refused at the door. It is logged as `site_vendor_link`, its copy is kept as a trade email's is with the link cut out, and no line is written on the portal's messages. To undo: the lines in `_shared/siteVendorGuard.ts`.
+- **499-Z. A mail that does not go answers as a failure,** and the company stays. The vendor's second try finds the company on record and mails the link. To undo: answer the thanks in `_shared/siteVendorDoor.ts`, and a vendor whose mail failed never hears of it.
+
+### The request the site sends for a vendor
+
+For whoever edits the site's repository. The Vendors page gets four boxes in place of its email address.
+
+- **Address:** `https://yewfzhbofbbyvkvtaatw.supabase.co/functions/v1/site-vendor`
+- **Method:** `POST`, sent by the vendor's own browser, as for the contact form. Do not pass it through a worker.
+- **Headers:** `Content-Type: application/json`. No key and no `Authorization` header.
+- **Body:** one JSON object with the form's boxes as text.
+
+```json
+{
+  "company": "their company's name",
+  "trade": "one trade",
+  "name": "their name",
+  "email": "their email address",
+  "phone": "their phone number, or empty",
+  "website": ""
+}
+```
+
+- **Required:** `company`, `trade`, `name` and `email`. A phone is extra, and when given it is ten digits of a US number, in any punctuation.
+- **The trade box** offers the app's own words, and may take a word of the vendor's own: Sitework, Landscaping, Concrete, Masonry, Structural steel, Framing and drywall, Roofing, Doors and hardware, Glass and storefront, Painting, Flooring, Millwork, Fire sprinkler, Plumbing, HVAC, Electrical.
+- **The hidden box:** keep `website` in the form, hidden from a person and from a screen reader, and always send it.
+- **A plain form post works too** (`application/x-www-form-urlencoded`, the same names).
+
+What the door answers, and what the page does with it:
+
+| Status | Body | The page |
+|---|---|---|
+| 200 | `{ "ok": true, "thanks": "..." }` | Shows `thanks`, which tells them to look for an email with their link, and clears the form. |
+| 422 | `{ "ok": false, "code": "...", "error": "..." }` | Shows `error` beside the form and keeps what was typed. `code` is `noCompany`, `noTrade`, `noName`, `noEmail`, `badEmail`, `badPhone` or `noLinks`. |
+| 429 | `{ "ok": false, "code": "limited", "error": "..." }` | Shows `error`, which asks them to call. |
+| 413, 500 | `{ "ok": false, "code": "...", "error": "..." }` | Shows `error`, which asks them to try again or call. |
+
+Turn the **Apply** press off while the post is on its way. The page never shows a link: the link comes by email.
+
+## PR 2b as built (v2.9731, 2026-12-13)
+
+*Your application* on the trade partner's portal. `docs/recent-features/v2.9731.md` says what it adds and how to verify it, and `docs/migrations/20261213023149_gc_trade_application_pieces.md` says what the database keeps.
+
+A company new to us opens its page and meets **Your application**: License, Insurance certificate and Two references, with *1 of 3 in*. It adds one at a time. The page says we are checking it once all three are in.
+
+### PR 2b's picks
+
+- **499-M, *Your application*.** The portal's own form and its certificate upload under that name, as three lines with their count. The two references are two rows of a name and a phone (`gc_company_vetting_forms.reference_rows`). Years in business and past jobs stay, not required. To undo: draw the form as one send again in `GcTradePortalPapers.tsx`, and have `gc_trade_vetting_form` refuse a blank line.
+
+### PR 2b's own picks
+
+- **499-M1. One piece at a time.** The verb keeps the piece sent and leaves the rest, so a license goes alone and the references go alone. To undo: have the verb refuse a send without both.
+- **499-M2. Insurance in words is no longer asked.** The certificate says the insurer and the limits. The column stays, a form already sent keeps its words, and the office's box says *Not given*. To undo: one more line in `LicenseForm`, since the verb still takes it.
+- **499-M3. Exactly two references, each with a phone of seven digits or more.** To undo: the count and the digits in the verb and in `ReferencesForm`.
+- **499-M4. The page shows the license back, and of the references only that they are in.** The portal's slice never carries a reference's name or phone. To undo: take `license` out of `TRADE_PORTAL_FIELDS.vettingForm`.
+- **499-M5. Every company new to us meets it,** not only one that applied from the site. It is the portal's one form, so a company the office added meets the same three lines. To undo: pass `applied_from_site_at` in the slice and draw the old form for the rest.
+- **499-M6. A certificate counts as in once it is sent.** It waits for the office's look as before, and one already on file counts too. To undo: `portalApplication` in `src/lib/gc/portal.ts`.
+- **499-M7. A form sent before this reads as whole.** Its references are words, and they count as in. Nobody is asked to send theirs again.
+- **499-M8. The office's words are not changed yet.** Trade partners says *form in* once any part is in, and its box shows a missing part as *Not in yet*. Making the office see only a whole application is PR 3 (pick 499-R).
+
+### What PR 3 can stand on
+
+- `applicationFormParts` in `src/lib/gc/vetting.ts` says whether the license and the references are in, from the office's rows too.
+- On the server, whole is: `license <> ''`, and two rows in `reference_rows` or words in `reference_list`, and a certificate paper of the company's that is `received` or `signed`.
+- The places that say *form in* from the form's row alone: `vettingChip` and `canAward` in `vetting.ts`, `GcCompanyWindow.tsx`, `benchRemove.ts`, and `form_in` in `20261009140000_gc_award_and_sow.sql`.
+
 ## The calls for PRs 2 to 4
 
-Sent to Taunya on 2026-12-11, each with the pick below. None is answered yet, and nothing of PR 2 is built until 499-L, 499-M and 499-N are.
+Sent to Taunya on 2026-12-11, each with the pick below. None is answered yet. On 2026-12-13 the hand-off's run 36 built PR 2's door on the picks as they stand, by the owner's standing word that nothing waits parked: each pick taken is under *PR 2 as built* with how a later PR would undo it.
 
 **What the read found first.** The trade partner's portal already has a form for a company new to us: a license, insurance in words, years in business, references and past jobs (`gc_company_vetting_forms`, the verb `gc_trade_vetting_form`). It has a certificate upload too (`gc_trade_coi`). Trade partners already lists a company not vetted yet under **New to us**, form or no form, with **Approve**, **Approve up to this** and **Decline**. A portal link goes by email alone, and no function sends a text. So the vendor's door is mostly a way in, not a new page.
 

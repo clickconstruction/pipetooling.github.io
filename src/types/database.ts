@@ -2611,6 +2611,7 @@ export type Database = {
           ordered_on: string | null
           part_key: string | null
           po_ref: string
+          purchase_order_id: string | null
           sort_order: number
           stage: string | null
           tag: string | null
@@ -2629,6 +2630,7 @@ export type Database = {
           ordered_on?: string | null
           part_key?: string | null
           po_ref?: string
+          purchase_order_id?: string | null
           sort_order?: number
           stage?: string | null
           tag?: string | null
@@ -2646,6 +2648,7 @@ export type Database = {
           ordered_on?: string | null
           part_key?: string | null
           po_ref?: string
+          purchase_order_id?: string | null
           sort_order?: number
           stage?: string | null
           tag?: string | null
@@ -2657,6 +2660,13 @@ export type Database = {
             columns: ["bid_id"]
             isOneToOne: false
             referencedRelation: "bids"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bid_procurement_items_purchase_order_id_fkey"
+            columns: ["purchase_order_id"]
+            isOneToOne: false
+            referencedRelation: "purchase_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -15374,6 +15384,7 @@ export type Database = {
       gc_companies: {
         Row: {
           address: string
+          applied_from_site_at: string | null
           contact_gets: string[] | null
           contact_name: string
           created_at: string
@@ -15397,6 +15408,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string
+          applied_from_site_at?: string | null
           contact_gets?: string[] | null
           contact_name?: string
           created_at?: string
@@ -15419,6 +15431,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          applied_from_site_at?: string | null
           contact_gets?: string[] | null
           contact_name?: string
           created_at?: string
@@ -15639,6 +15652,7 @@ export type Database = {
           license: string
           past_jobs: string
           reference_list: string
+          reference_rows: Json | null
           sent_on: string
           years_in_business: number | null
         }
@@ -15649,6 +15663,7 @@ export type Database = {
           license?: string
           past_jobs?: string
           reference_list?: string
+          reference_rows?: Json | null
           sent_on?: string
           years_in_business?: number | null
         }
@@ -15658,6 +15673,7 @@ export type Database = {
           license?: string
           past_jobs?: string
           reference_list?: string
+          reference_rows?: Json | null
           sent_on?: string
           years_in_business?: number | null
         }
@@ -41269,6 +41285,8 @@ export type Database = {
         Row: {
           address_hash: string
           asked_at: string
+          company_id: string | null
+          door: string
           id: string
           prospect_id: string | null
         }
@@ -41276,16 +41294,27 @@ export type Database = {
         Insert: {
           address_hash: string
           asked_at?: string
+          company_id?: string | null
+          door?: string
           id?: string
           prospect_id?: string | null
         }
         Update: {
           address_hash?: string
           asked_at?: string
+          company_id?: string | null
+          door?: string
           id?: string
           prospect_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "site_asks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "gc_companies"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "site_asks_prospect_id_fkey"
             columns: ["prospect_id"]
@@ -53037,6 +53066,7 @@ export type Database = {
           p_insurance: string
           p_license: string
           p_past_jobs: string
+          p_reference_rows?: Json
           p_references: string
           p_years: number
         }
@@ -58288,6 +58318,21 @@ export type Database = {
           p_book_document_id: string
           p_code_name?: string
           p_development_id: string
+        }
+        Returns: Json
+      }
+      site_vendor_land: {
+        Args: {
+          p_address_hash: string
+          p_again_per_day: number
+          p_company: string
+          p_door_per_day: number
+          p_email: string
+          p_name: string
+          p_per_day: number
+          p_per_hour: number
+          p_phone: string
+          p_trade: string
         }
         Returns: Json
       }

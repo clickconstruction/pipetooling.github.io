@@ -3,6 +3,7 @@ import { STICKY_MODAL_CLOSE_BUTTON_STYLE, STICKY_MODAL_INSET, STICKY_MODAL_WRENC
 import { ModalFullScreenButton, useModalFullScreen } from './ModalFullScreenToggle'
 import { TellTheDevButton } from './tellTheDev/TellTheDevButton'
 import { isTellTheDevListening } from '../lib/tellTheDev/openBox'
+import { useModalStackEntry } from '../hooks/useModalStackEntry'
 
 /** A phone, as the sheet's own rules in index.css draw it. */
 function isPhoneWidth(): boolean {
@@ -76,15 +77,18 @@ export default function ResponsiveModalShell({
    *  to throw a half-filled sheet away. Only a press that began on the backdrop closes. */
   const downOnBackdrop = useRef(false)
 
+  // One Escape closes one window (finding 1108): every shell listens on `window`, so a photo opened over the Job
+  // photos window used to close both on one press. Only the shell opened last answers the key.
+  const isTopmost = useModalStackEntry()
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       // A window inside the panel (the reply box's send window) takes its own Escape first; that press is not a
       // request to close the panel too, and losing the draft under it (punch list #140 PR 6, Answer all).
-      if (e.key === 'Escape' && !e.defaultPrevented) onRequestClose()
+      if (e.key === 'Escape' && !e.defaultPrevented && isTopmost()) onRequestClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onRequestClose])
+  }, [onRequestClose, isTopmost])
 
   return (
     <div

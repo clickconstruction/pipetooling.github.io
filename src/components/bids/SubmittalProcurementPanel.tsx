@@ -55,6 +55,8 @@ import { blockersPress, onSiteDoor, procurementNextLine, procurementSteps, rowsF
 import { calendarAxis, groupMark, type CalendarAxis, type CalendarMark } from '../../lib/submittals/procurementCalendar'
 import { groupDateWords, orderSections, rowsToMark, theyWrote, type OrderGroup, type OrderTone } from '../../lib/submittals/procurementOrders'
 import { loadProcurementRecords, loadProcurementUpdates, loadStageDatesForBid, loadTagStagesForBid, type ProcurementUpdate } from '../../lib/submittals/procurementLogIo'
+import { PICK_LABEL, PICK_TITLE, pickOptions, type PickOrder } from '../../lib/submittals/orderPick'
+import { loadOrderPicks, loadPickOrders } from '../../lib/submittals/orderPickIo'
 
 type Props = {
   bidId: string
@@ -236,6 +238,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   const [stageDates, setStageDates] = useState<StageDates>({})
   const [jobId, setJobId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
+  // 2026-12-13 · the purchase order picked on a line (call 502-U2), by the line's record id, and the orders a pick offers.
+  const [picks, setPicks] = useState<Record<string, string>>({})
+  const [pickOrders, setPickOrders] = useState<PickOrder[] | null>(null)
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const [saving, setSaving] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
@@ -309,6 +314,27 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   const reloadRecords = useCallback(async () => {
     applyRecords(await loadProcurementRecords(supabase, bidId))
   }, [bidId, applyRecords])
+
+  // The picks are read apart from the log, so the log draws when this read fails. The pick is left off the line then.
+  useEffect(() => {
+    let cancelled = false
+    setPicks({})
+    setPickOrders(null)
+    void (async () => {
+      try {
+        const found = await loadOrderPicks(supabase, bidId)
+        const orders = await loadPickOrders(supabase, found)
+        if (cancelled) return
+        setPicks(found)
+        setPickOrders(orders)
+      } catch (e) {
+        if (!cancelled) showToast(formatErrorMessage(e, 'Could not read the purchase orders to pick from'), 'error')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [bidId, showToast])
   const reloadUpdates = useCallback(async () => {
     setUpdates(await loadProcurementUpdates(supabase, bidId))
   }, [bidId])
@@ -391,15 +417,30 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     })
   }
 
+  /** The record a row's writes land on: its own, or the one an earlier write of this visit made for its part or tag. */
+  function recordIdOf(row: ProcurementRow): string | null {
+    return row.recordId ?? (row.partKey ? recordsRef.current.find((r) => r.partKey === row.partKey)?.id ?? null : row.tag ? recordsRef.current.find((r) => r.tag === row.tag && !r.partKey)?.id ?? null : null)
+  }
+
+  /** Picks the line's purchase order, or none. The pick is read back from the record the write landed on. */
+  async function pickOrder(row: ProcurementRow, orderId: string) {
+    await write(row, { purchase_order_id: orderId || null })
+    try {
+      setPicks(await loadOrderPicks(supabase, bidId))
+    } catch (e) {
+      showToast(formatErrorMessage(e, 'Could not read the picked purchase order back'), 'error')
+    }
+  }
+
   /**
    * One row per tag (or hand row id): insert on first write, update after. Writes run one at
    * a time, so the second box filled on a new row updates the record the first one made.
    */
-  function write(row: ProcurementRow, patch: Partial<{ ordered_on: string | null; po_ref: string; expected_on: string | null; delivered_on: string | null; note: string; label: string; lead_time_days: number | null; stage: ProcurementStage | null }>): Promise<void> {
+  function write(row: ProcurementRow, patch: Partial<{ ordered_on: string | null; po_ref: string; purchase_order_id: string | null; expected_on: string | null; delivered_on: string | null; note: string; label: string; lead_time_days: number | null; stage: ProcurementStage | null }>): Promise<void> {
     const run = async () => {
       setSaving(true)
       try {
-        const recordId = row.recordId ?? (row.partKey ? recordsRef.current.find((r) => r.partKey === row.partKey)?.id ?? null : row.tag ? recordsRef.current.find((r) => r.tag === row.tag && !r.partKey)?.id ?? null : null)
+        const recordId = recordIdOf(row)
         if (recordId) {
           const { error } = await supabase.from('bid_procurement_items').update(patch).eq('id', recordId)
           if (error) throw error
@@ -846,6 +887,8 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       </button>
     ) : null
     const remove = r.isHand ? <button type="button" onClick={() => void removeHandRow(r)} disabled={disabled} title="Remove this item" aria-label={`Remove ${r.product || 'item'}`} style={{ ...link, color: 'var(--text-red-600)', textDecoration: 'none', fontSize: '0.95rem' }}>×</button> : null
+    const pickedRecord = recordIdOf(r)
+    const picked = pickedRecord ? picks[pickedRecord] ?? '' : ''
     const editor = (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem 1.1rem', alignItems: 'flex-start' }}>
                 <div style={editorField}>
@@ -856,6 +899,14 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
                   <span style={editorLabel}>PO</span>
                   <input type="text" aria-label={`${name} PO`} placeholder="PO" value={draftOf(r.key, 'po', r.poRef)} onChange={(e) => setDraft(r.key, 'po', e.target.value)} onBlur={() => void commitText(r, 'po')} maxLength={60} style={{ ...inp, width: '8rem' }} />
                 </label>
+                {pickOrders ? (
+                  <label style={editorField}>
+                    <span style={editorLabel}>{PICK_LABEL}</span>
+                    <select aria-label={`${name} purchase order`} title={PICK_TITLE} value={picked} onChange={(e) => void pickOrder(r, e.target.value)} disabled={busy} data-testid="procurement-order-pick" style={{ ...inp, maxWidth: '15rem' }}>
+                      {pickOptions(pickOrders, picked || null).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </label>
+                ) : null}
                 <div style={editorField}>
                   <span style={editorLabel}>Expected</span>
                   {dateCell(r, 'expected_on', r.expectedOn, {

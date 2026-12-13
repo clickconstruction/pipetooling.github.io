@@ -112,7 +112,11 @@ export interface TradePortalSlice {
   changeOrders?: SliceRow[]
   /** Its own papers (B6-b-ii). Absent from a slice the function sent before B6-b-ii was deployed: the page reads none. */
   papers?: SliceRow[]
-  /** Its vetting form's day (P5b-1), or null. Absent from a slice the function sent before P5b-1 was deployed. */
+  /**
+   * Its vetting form's day (P5b-1), or null. Absent from a slice the function sent before P5b-1 was deployed. Since punch
+   * list #499 (PR 2b) it carries the license it wrote and `references_in`; a slice sent before that carries neither,
+   * and the page reads such a form as whole, as it was when every line was needed.
+   */
   vettingForm?: SliceRow | null
   /**
    * The trades' cut-off for bill day (Messages cut 9): the days before the 25th a pay application is due. A day count, never
@@ -183,8 +187,10 @@ export const TRADE_PORTAL_FIELDS = {
   changeOrders: ['id', 'number', 'status', 'sent_on', 'answered_on', 'cost', 'package_id', 'reason'],
   // Where each of its papers stands, for its master agreement first (msaFirst): never the paper's link, body or values.
   papers: ['id', 'company_id', 'doc_type', 'status', 'sent_at', 'signed_at', 'expires_at'],
-  // That it sent its vetting form, and when (P5b-1): never its answers, which the office reads.
-  vettingForm: ['company_id', 'sent_on'],
+  // That it sent its vetting form, and when (P5b-1), and the license it wrote (punch list #499, PR 2b: Your application
+  // shows it back, as its company's own license already passes). Never its other answers, which the office reads:
+  // its references pass only as whether they are in (`references_in`, worked out in `tradePortalSlice`).
+  vettingForm: ['company_id', 'sent_on', 'license'],
   // The job's work (P5c-1), on the trades awarded to it. Never who of ours recorded, added, checked or took off a row,
   // the email that carried it, an RFI's cost or the change order it became, nor who asked an RFI (`mine` says whether
   // it did), nor a punch item taken off.
@@ -240,6 +246,16 @@ function contactLine(r: Row): SliceRow {
 }
 
 /**
+ * Whether the two references of its application are in (punch list #499, PR 2b), which is all the portal reads of
+ * them: two rows of a name and a phone, or, on a form sent before the rows, references in words.
+ */
+function referencesIn(form: Row): boolean {
+  const rows = form.reference_rows
+  if (Array.isArray(rows)) return rows.length === 2
+  return typeof form.reference_list === 'string' && form.reference_list.trim() !== ''
+}
+
+/**
  * The slice for one company. Every list is held to that company again here: its invites, the
  * packages and projects they are on, the quotes and lines on its invites, the sets of those
  * projects, its own questions in full and the answered ones sent to it without who asked. It always
@@ -274,7 +290,7 @@ export function tradePortalSlice(rows: TradePortalRows, companyId: string): Requ
     messages: rows.messages.filter((m) => idOf(m, 'company_id') === companyId).map((m) => pick(m, TRADE_PORTAL_FIELDS.messages)),
     setSends: rows.setSends.filter((s) => idOf(s, 'company_id') === companyId && setIds.has(idOf(s, 'set_id'))).map((s) => pick(s, TRADE_PORTAL_FIELDS.setSends)),
     papers: (rows.papers ?? []).filter((d) => idOf(d, 'company_id') === companyId).map((d) => pick(d, TRADE_PORTAL_FIELDS.papers)),
-    vettingForm: rows.vettingForm && idOf(rows.vettingForm, 'company_id') === companyId ? pick(rows.vettingForm, TRADE_PORTAL_FIELDS.vettingForm) : null,
+    vettingForm: rows.vettingForm && idOf(rows.vettingForm, 'company_id') === companyId ? { ...pick(rows.vettingForm, TRADE_PORTAL_FIELDS.vettingForm), references_in: referencesIn(rows.vettingForm) } : null,
     billDayCutoffDays: typeof rows.billDayCutoffDays === 'number' ? rows.billDayCutoffDays : null,
     // Its files (punch list #205, PR 4): its own rows on its own projects. A certificate is on no job and shows with its papers.
     files: (rows.files ?? []).filter((f) => idOf(f, 'company_id') === companyId && projectIds.has(idOf(f, 'project_id'))).map((f) => pick(f, TRADE_PORTAL_FIELDS.files)),

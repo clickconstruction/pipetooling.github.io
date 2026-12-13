@@ -532,6 +532,15 @@ A second ask from the same phone or email makes a second prospect and a second t
 → `docs/EDGE_FUNCTIONS.md` → *site-ask*;
 `docs/ACCESS_CONTROL.md` → *The site's public door*.
 
+### Applied from the site (a vendor's application from the public site)
+A company on GC projects → Trade partners that made itself through the public site's Vendors form (v2.9729, punch list #499, PR 2): `gc_companies.applied_from_site_at` holds the moment.
+The `site-vendor` function makes it with no sign-in from four boxes (the company, its trade, a name and an email address), not vetted yet, and mails the company the link to its trade partner's portal.
+The license, the insurance certificate and the references go on that portal, never through the public form.
+A company already on record by the same email or phone gets no second company, and is mailed its own link again.
+No screen reads the moment yet: the mark on Trade partners and the rule that shows an application only once it is whole are the card's next PRs.
+→ `docs/EDGE_FUNCTIONS.md` → *site-vendor*;
+`docs/ACCESS_CONTROL.md` → *The site's second public door*.
+
 ### Team prospects (Prospects → Hires, the Hiring board — a tab labelled "Team" until v2.1253 and "Hiring" until v2.8776; URL key `?tab=team`)
 Prospective **hires** — candidates for the crew, tracked separately from customer leads.
 The Prospects page had two top-level tabs when the board landed, **Customers** (lead pipeline: Follow Up / Prospect List / Convert / Activity) and **Team** (v2.709), and since v2.8776 the board is the Decide, Contact and Ours steps under **Hires**.
@@ -834,6 +843,7 @@ Since v2.9674 the Dashboard's **Needs you** says *An unsigned change order is ab
 Since v2.9710 that line's title reads *has stopped a crew* once the held work's planned start has passed, and says both when some have and some have not (`gcHoldsStopCrewTitle`, finding 1101).
 Since v2.9675 a trade's look-ahead says a held line *Waits on the customer's signature* with the added work and *Do not start the added work* (`changeOrderHoldCrewWords`, `holdCrewWords.ts`), and the customer's change order to sign says *Work waits on your signature* with its planned day.
 Since v2.9678 our own crew reads the same words on the Job Mode card, under *On this job now · added work on hold* (`gc_crew_job_holds`, `crewJobHolds.ts`).
+Since v2.9723 the card says the same of a change order written for one of our own jobs, from the field or by the office, with no GC project behind it: it holds while it is a draft or sent and a line adds money, a field write-up holds from **Send to Dispatch**, and a credit alone holds nothing.
 Since Messages cut 4b anyone in the office can **start a change order from a customer's message**: it is drafted on the job the message is tied to, signed by the customer who wrote, at no cost and no price, and the message carries *became CO 2*;
 the money team prices it (**Price it**) and sends it.
 On a Pipeline job's line the press is **Line on the estimate** instead (v2.5430).
@@ -1973,6 +1983,7 @@ At a desk the wrench floats bottom left;
 on a phone it sits in the header beside Search, because Job Mode's bars own the bottom of a phone and toasts the top right.
 While it floats the page's foot pad is at least the wrench's **reach**, 64 px, so a page's last line scrolls clear of it (`pillReach.ts`, `--tell-the-dev-reach`, v2.8815).
 Since v2.8889 (finding 466) the wrench that `ResponsiveModalShell` draws in a window's head on a phone is a 44 px square level with the ×, in every window that takes the shell (`STICKY_MODAL_WRENCH_STYLE` in `lib/stickyModalHeaderStyle.ts`).
+Since v2.9728 (finding 1108) a window drawn by `ResponsiveModalShell` sits on the modal stack (`useModalStackEntry`) and answers Escape only when it was opened last, so one press closes one window, and the job window's Documents tab tells the job window while the Job photos window is open (`JobDocumentsPhotos`' `onOverlayOpenChange`).
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 Since v2.9018 (finding 613) a desk whose header folded for want of room still opens the phone's sheet, but its note is stamped by the screen's own width, *Desk, 1024 wide*, and the sheet's box takes the cursor (`phoneWidth` on `TellTheDevRoot`, which `Layout` passes as `viewportNarrow`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
@@ -5147,6 +5158,7 @@ In GC mode we are the general contractor, and a **trade partner** is a company w
 It is a company (`gc_companies`), not a person: unlike a sub, who is a `people` row, it has a main contact and others it names (`gc_company_people`), each with the kinds of email they get (quotes, the job, contracts, pay).
 It also keeps where it drives from and how far (its coverage), its language (English or Spanish), and its **vetting**: a company new to us can quote, but nothing is awarded to it until the office approves it, optionally up to a dollar limit.
 It tells us about itself in its **vetting form** (its license, insurance, years, references and past jobs), which it sends from its portal (`gc_company_vetting_forms`, v2.5201).
+Since v2.9731 (punch list #499) its portal draws the form and its certificate as **Your application**: three lines (License, Insurance certificate, Two references) it adds one at a time, the two references as two rows of a name and a phone (`reference_rows`), whole once all three are in.
 An **ask** (`gc_invites`) is one company asked to quote one trade on one project, and its quotes (`gc_quotes`) are kept, the newest counting.
 A **promise** (`gc_trade_promises`) is a day the company gave us for something other than a quote, such as a renewed insurance certificate;
 a new day moves it and the old one is kept.
@@ -5728,6 +5740,8 @@ The press keeps the time and where the person stands, and a place that does not 
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
 Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
+Since v2.9724 a purchase order picked on the load's lines wins over the typed number (`bid_procurement_items.purchase_order_id`), and a load with two picked orders lands nothing.
+Since v2.9725 the office picks it with **Purchase order**, beside the **PO** box in a Procure line's editor (`pickOptions` in `src/lib/submittals/orderPick.ts`: the orders the person may read, newest 200, the picked one always shown).
 Since v2.9701 a kept **Some is missing** tells the office once, by a push titled *A load came short*, and the sheet adds the line *Told 2 people in the office* (`tellOfficeOfShortLoad` in `deliveryShortTold.ts`, asking `notify-job-change`'s kind `delivery_short`).
 A plain arrival tells nobody, and a tell that fails says nothing and leaves the arrival kept.
 Guide *say a delivery came*.
@@ -8640,6 +8654,8 @@ since v2.9711 (punch list #497, PR 2) a photo with a marked copy is told by a no
 Leave report stays the press for news.
 Since v2.9714 (finding 1104) a marked copy's tile in the Job photos grid says *marked* under its words and in its press's name (`gridTileWords`, `loadJobMarkedCopyIds`), since the view hands a copy its photo's words.
 Since v2.9721 (punch list #497, PR 3) the read is `loadJobMarkedCopies`, which also names the photo each copy was drawn on, so an opened copy says *marked* beside its words and offers **See it as taken** (`asTakenDoor`).
+Since v2.9727 Documents → Photos says *marked* on a copy's row and on the opened copy and offers **See it as taken** there: the ties are read by the rows shown (`useMarkedOnPage`, `loadMarkedCopiesAmong`), and a photo as taken that is not among the rows is read by its id and opened by itself (`asTakenOnPage`).
+Since v2.9730 the Development page's Photos look does the same over a site's row of tiles: *marked* in a copy's top corner and in its press's name, and the chip and **See it as taken** on the opened copy (`DevelopmentPhotosLook.tsx`).
 Guide `add-a-photo-to-a-job`.
 
 ### Bid photos (punch list #306)

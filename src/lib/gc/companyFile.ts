@@ -117,7 +117,7 @@ export function partnerDocuments(state: GcState, partner: Partner, links: { coiR
       title: 'Company form',
       status: form ? 'info' : 'missing',
       statusWords: form ? `sent ${shortDate(form.sentOn)}` : 'not sent yet',
-      meta: form ? `License ${form.license} · ${form.yearsInBusiness} years in business` : 'A company new to us sends it from its portal before any award.',
+      meta: form ? [form.license ? `License ${form.license}` : 'No license yet', ...(form.yearsInBusiness === null ? [] : [`${form.yearsInBusiness} years in business`])].join(' · ') : 'A company new to us sends it from its portal before any award.',
     })
   }
   const groups: CompanyDocGroup[] = [{ title: 'Their company papers', docs: company }]
@@ -265,7 +265,7 @@ export function partnerPaper(state: GcState, partner: Partner, key: string): Com
       rows: [
         { label: 'License', value: form.license },
         { label: 'Insurance', value: form.insurance },
-        { label: 'Years in business', value: `${form.yearsInBusiness}` },
+        { label: 'Years in business', value: form.yearsInBusiness === null ? 'not given' : `${form.yearsInBusiness}` },
         { label: 'References', value: form.references },
         { label: 'Jobs like ours', value: form.pastJobs },
         { label: 'Sent', value: shortDate(form.sentOn) },

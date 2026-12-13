@@ -266,11 +266,11 @@ function VetRow({ partner, writes }: { partner: Partner; writes: TradePartnerWri
       {form ? (
         <div style={{ display: 'grid', gap: '0.2rem' }}>
           {row('Form came in', shortDate(form.sentOn))}
-          {row('License', form.license)}
-          {row('Insurance', form.insurance)}
-          {row('Years in business', form.yearsInBusiness)}
-          {row('References', form.references)}
-          {row('Jobs like ours', form.pastJobs)}
+          {row('License', form.license || 'Not in yet')}
+          {row('Insurance', form.insurance || 'Not given')}
+          {row('Years in business', form.yearsInBusiness ?? 'Not given')}
+          {row('References', form.references || 'Not in yet')}
+          {row('Jobs like ours', form.pastJobs || 'Not given')}
         </div>
       ) : (
         <div style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Their form has not come in. You can still decide if you know enough.</div>
