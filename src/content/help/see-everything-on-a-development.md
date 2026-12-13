@@ -330,6 +330,8 @@ Chips above the row narrow it. Press a job's chip to see that job's photos alone
 
 The open photo shows the job, who took it, when and where it is filed. Press {{button:outline|Open the job}} to go to the job. Press {{button:outline|Only Deon's photos}} to see one person's photos on the row.
 
+A photo someone drew on has a second tile. That tile is the marked copy, and it says *marked* in its top corner. Open it and press **See it as taken** to open the photo with no drawing.
+
 The row reads the same photos as Documents → Photos & maps → Photos. The guide [find every photo that was uploaded](/help/find-every-photo-that-was-uploaded) explains where each one is saved.
 
 ## The site's papers
