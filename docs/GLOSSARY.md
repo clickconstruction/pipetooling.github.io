@@ -1974,6 +1974,7 @@ At a desk the wrench floats bottom left;
 on a phone it sits in the header beside Search, because Job Mode's bars own the bottom of a phone and toasts the top right.
 While it floats the page's foot pad is at least the wrench's **reach**, 64 px, so a page's last line scrolls clear of it (`pillReach.ts`, `--tell-the-dev-reach`, v2.8815).
 Since v2.8889 (finding 466) the wrench that `ResponsiveModalShell` draws in a window's head on a phone is a 44 px square level with the ×, in every window that takes the shell (`STICKY_MODAL_WRENCH_STYLE` in `lib/stickyModalHeaderStyle.ts`).
+Since v2.9728 (finding 1108) a window drawn by `ResponsiveModalShell` sits on the modal stack (`useModalStackEntry`) and answers Escape only when it was opened last, so one press closes one window, and the job window's Documents tab tells the job window while the Job photos window is open (`JobDocumentsPhotos`' `onOverlayOpenChange`).
 Since v2.7781 a phone's header is one line at every width: on a row with no room the wrench is the gear menu's first row, **Tell the dev**, then the people press and then the customers press become gear rows too (`navRowFit.ts`, `useNavRowFit`, `NavRowMenuRows`).
 Since v2.9018 (finding 613) a desk whose header folded for want of room still opens the phone's sheet, but its note is stamped by the screen's own width, *Desk, 1024 wide*, and the sheet's box takes the cursor (`phoneWidth` on `TellTheDevRoot`, which `Layout` passes as `viewportNarrow`).
 The box opens three **starts**, *I want…*, *This page is confusing because…* and *Something went wrong when I…*;
@@ -8643,6 +8644,7 @@ since v2.9711 (punch list #497, PR 2) a photo with a marked copy is told by a no
 Leave report stays the press for news.
 Since v2.9714 (finding 1104) a marked copy's tile in the Job photos grid says *marked* under its words and in its press's name (`gridTileWords`, `loadJobMarkedCopyIds`), since the view hands a copy its photo's words.
 Since v2.9721 (punch list #497, PR 3) the read is `loadJobMarkedCopies`, which also names the photo each copy was drawn on, so an opened copy says *marked* beside its words and offers **See it as taken** (`asTakenDoor`).
+Since v2.9727 Documents → Photos says *marked* on a copy's row and on the opened copy and offers **See it as taken** there: the ties are read by the rows shown (`useMarkedOnPage`, `loadMarkedCopiesAmong`), and a photo as taken that is not among the rows is read by its id and opened by itself (`asTakenOnPage`).
 Guide `add-a-photo-to-a-job`.
 
 ### Bid photos (punch list #306)
