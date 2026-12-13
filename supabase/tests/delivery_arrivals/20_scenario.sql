@@ -384,6 +384,31 @@ SELECT da.same('PO-7 landed on this job already: its other load lands nothing', 
 SELECT da.same('a load with no typed number lands nothing', da.land(da.id('04'), da.id('af')::text), '0 - no_number');
 SELECT da.same('Some is missing lands nothing', da.land(da.id('04'), (SELECT id FROM da.got WHERE label = 'short')), '0 - no_number');
 SELECT da.same('still two rows on the ledger', (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')), '2');
+-- The pick (migration *_delivery_order_pick, call 502-U2). A line of the order log can carry the purchase order
+-- itself. A picked order wins over a typed number, and a load with two picked orders lands nothing.
+INSERT INTO public.purchase_orders (id, name, created_by, service_type_id) VALUES
+  (da.id('ba'), 'Job Parts 1139', da.id('01'), da.id('f9')), (da.id('bb'), 'Copy of Job Parts 1139', da.id('01'), da.id('f9'));
+INSERT INTO public.purchase_order_items (purchase_order_id, part_id, quantity, price_at_time, sequence_order) VALUES
+  (da.id('ba'), da.id('ab'), 3, 0, 1), (da.id('bb'), da.id('aa'), 1, 0, 1);
+UPDATE public.bid_procurement_items SET purchase_order_id = da.id('ba') WHERE id = da.id('83');
+SELECT da.same('a line with a pick and no typed number lands its picked order', da.land(da.id('04'), da.id('af')::text), '1 Job Parts 1139 -');
+UPDATE public.bid_procurement_items SET purchase_order_id = da.id('bb') WHERE id = da.id('88');
+SELECT da.same('a picked order wins over the typed number, whose own order landed already', da.land(da.id('04'), da.id('ae')::text), '1 Copy of Job Parts 1139 -');
+SELECT da.same('each picked order''s part is on the ledger from its order, by Hector',
+  (SELECT string_agg(m.part_name || ' x' || m.quantity || ' ' || m.source || ' by ' || m.by_name, '; ' ORDER BY m.source)
+   FROM public.job_material_movements m WHERE m.job_id = da.id('41') AND m.by_user_id = da.id('04')),
+  'Water heater, 50 gal x1 Copy of Job Parts 1139 by Hector Helper Da; Expansion tank x3 Job Parts 1139 by Hector Helper Da');
+INSERT INTO public.delivery_arrivals (id, source, line_ids, job_id, answer, by_user, by_name) VALUES
+  (da.id('bc'), 'order', ARRAY[da.id('84'), da.id('85')], da.id('41'), 'all', da.id('04'), 'Hector Helper Da');
+UPDATE public.bid_procurement_items SET purchase_order_id = da.id('ba') WHERE id = da.id('84');
+UPDATE public.bid_procurement_items SET purchase_order_id = da.id('bb') WHERE id = da.id('85');
+SELECT da.same('two picked orders on one load: nothing lands', da.land(da.id('04'), da.id('bc')::text), '0 - many');
+UPDATE public.bid_procurement_items SET purchase_order_id = NULL WHERE id = da.id('85');
+SELECT da.same('one pick among a load''s lines is the load''s order, and an order lands once a job', da.land(da.id('04'), da.id('bc')::text), '0 Job Parts 1139 already');
+SELECT da.same('four rows on the ledger', (SELECT count(*)::text FROM public.job_material_movements WHERE job_id = da.id('41')), '4');
+DELETE FROM public.purchase_orders WHERE id = da.id('bb');
+SELECT da.same('a deleted order empties the pick on its line',
+  (SELECT (purchase_order_id IS NULL)::text FROM public.bid_procurement_items WHERE id = da.id('88')), 'true');
 ROLLBACK TO SAVEPOINT landing;
 RELEASE SAVEPOINT landing;
 
