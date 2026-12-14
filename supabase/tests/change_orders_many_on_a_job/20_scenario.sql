@@ -115,9 +115,9 @@ SELECT mco.same('the old index is gone and the two new ones are in, one of them 
    WHERE i.schemaname = 'public' AND i.tablename = 'estimates'
      AND i.indexname IN ('estimates_job_ledger_id_unique', 'estimates_job_one_estimate', 'idx_estimates_job_ledger_id')
 ), 'estimates_job_one_estimate:true idx_estimates_job_ledger_id:false');
-SELECT mco.same('the combine''s body is this file''s', (
+SELECT mco.same('the combine includes job issue history', (
   SELECT md5(p.prosrc) FROM pg_proc p WHERE p.oid = 'public.migrate_job_ledger_costs_and_delete(uuid, uuid, boolean)'::regprocedure
-), '51db22bed2bbcb50a4249911710d7b86');
+), '677f537716867908f1ec4c4c4a3794b9');
 
 -- ---------- 2. Two change orders on one job ----------
 
