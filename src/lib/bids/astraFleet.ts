@@ -37,7 +37,7 @@ export function checkerWords(f: AstraFleet) {
   if (f.checker === 'unavailable') return 'Seat unavailable'
   if (f.checker === 'stopped') return 'Rounds stopped'
   if (!f.checkedAt) return 'Awaiting first check'
-  const late = !f.busy && Date.parse(f.asOf) - Date.parse(f.checkedAt) > 180000
+  const late = f.queued > 0 && !f.busy && Date.parse(f.asOf) - Date.parse(f.checkedAt) > 180000
   return (late ? 'Check overdue · ' : 'Last check · ') + astraAge(f, f.checkedAt)
 }
 

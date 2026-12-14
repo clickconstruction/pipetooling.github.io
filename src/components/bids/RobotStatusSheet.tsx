@@ -84,7 +84,8 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
   const surface = useContext(AstraSurfaceContext)
   const row = surface?.row?.(bid.id)
   const line = surface?.line(bid.id)
-  const astra = useAstraBid(row?.mine === false ? null : /^ZZ Test /i.test(bid.project_name ?? '') && !bid.bid_date_sent ? bid.id : null)
+  const pilotBid = row?.mine !== false && /^ZZ Test /i.test(bid.project_name ?? '') && !bid.bid_date_sent
+  const astra = useAstraBid(pilotBid ? bid.id : null, surface?.refresh)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
   const label = `b${bid.bid_number ?? '?'} · ${bid.project_name ?? 'bid'}`

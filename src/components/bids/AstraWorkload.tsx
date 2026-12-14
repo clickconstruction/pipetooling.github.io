@@ -9,6 +9,7 @@ import {
   type AstraRow,
 } from '../../lib/bids/astraFleet'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import { EmptyState } from '../EmptyState'
 import { BTN, CARD, MUTED, TWIN_VIOLET } from './twinConsoleStyles'
 
 const flex = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.65rem' } as const
@@ -79,7 +80,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
               ? 'Set up the dedicated test seat in Settings → Digital twins.'
               : f.busy
                 ? 'The checker looks for another bid after this turn. Each bid reports its own progress.'
-                : 'The Mac checks once a minute when awake and idle. Use the key controls below to stop or restart rounds.'}
+                : 'With scheduling on, the Mac checks once a minute while awake and idle. With scheduling off, run a check for each turn.'}
           </p>
         )}
         <div
@@ -174,7 +175,13 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
           </button>
         )
       })}
-      {!rows.length && <p style={{ ...MUTED, padding: '0 1rem' }}>No matching bids in your view.</p>}
+      {!rows.length && (
+        <EmptyState
+          compact
+          main={filter === 'All' ? 'No test bids in your view.' : 'No bids match this filter.'}
+          next={filter === 'All' ? { label: 'Refresh', onPress: refresh } : { label: 'Show all', onPress: () => select('All') }}
+        />
+      )}
     </section>
   )
 }

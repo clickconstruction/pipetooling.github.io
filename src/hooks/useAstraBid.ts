@@ -1,5 +1,4 @@
-import { useContext, useCallback, useEffect, useRef, useState } from 'react'
-import { AstraSurfaceContext } from '../components/bids/AstraSurface'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { AstraAction, AstraBid } from '../lib/bids/astraBid'
@@ -7,8 +6,7 @@ import type { AstraAction, AstraBid } from '../lib/bids/astraBid'
 // New RPC, until the usual database type refresh.
 const db = supabase as unknown as SupabaseClient
 
-export function useAstraBid(id: string | null) {
-  const refresh = useContext(AstraSurfaceContext)?.refresh
+export function useAstraBid(id: string | null, refresh?: () => void) {
   const [view, setView] = useState<AstraBid | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')

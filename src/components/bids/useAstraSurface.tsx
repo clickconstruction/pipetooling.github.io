@@ -1,12 +1,12 @@
 import { useMemo } from 'react'
 import { Activity, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { astraLine, checkerWords, needsAstra } from '../lib/bids/astraFleet'
-import { useAstraFleet } from './useAstraFleet'
-import type { BidWithBuilder } from '../types/bidWithBuilder'
-import type { AstraSurface } from '../components/bids/AstraSurface'
-import { AstraWorkload } from '../components/bids/AstraWorkload'
-import { BTN, CARD, MUTED, TWIN_VIOLET } from '../components/bids/twinConsoleStyles'
+import { astraLine, checkerWords, needsAstra } from '../../lib/bids/astraFleet'
+import { useAstraFleet } from '../../hooks/useAstraFleet'
+import type { BidWithBuilder } from '../../types/bidWithBuilder'
+import type { AstraSurface } from './AstraSurface'
+import { AstraWorkload } from './AstraWorkload'
+import { BTN, CARD, MUTED, TWIN_VIOLET } from './twinConsoleStyles'
 const flex = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '.65rem' } as const
 
 export function useAstraSurface(
