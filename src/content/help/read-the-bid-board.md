@@ -13,7 +13,10 @@ Choose **My color** to highlight your name. The color is private. On Team board,
 
 Choose **Needs you** to find bids that need setup. **Link plans** opens the bid editor. **Fix access** opens instructions for a file the robot cannot read. Add a readable PDF or give the robot access, then check again.
 
-Press a robot sentence for its pickup and finish times and your place in line. **Move to front** is available on your queued Astra requests. The active bid finishes first. [Ask for a count](/help?g=ask-astra-to-count-a-test-bid).
+The five bars track plans, counts, takeoff, pricing and the final number.
+Blue means working, amber needs attention and green means done.
+Astra shows elapsed time for its latest turn when recorded.
+Open the status for pickup and finish times or your place in line. **Move to front** is available on your queued Astra requests. The active bid finishes first. [Ask for a count](/help?g=ask-astra-to-count-a-test-bid).
 
 ## Find the next step
 

@@ -419,6 +419,15 @@ Test suite: **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)*
 ### Purpose
 Enter fixture and tie-in counts for each bid. Counts form the foundation for material takeoffs and labor estimates.
 
+### Astra status and timing (v2.9754)
+
+The five bars track plans, counts, takeoff, pricing and the final number.
+A question pauses Counts and a draft awaits review in amber.
+The latest turn runs from pickup to the current fleet snapshot or recorded completion.
+An answer starts a fresh timed turn at pickup.
+The compact summary omits missing times and keeps the approval warning on the draft.
+The status sheet gives the recorded times in Central time.
+
 ### Review Astra in Counts (v2.9746)
 
 An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.

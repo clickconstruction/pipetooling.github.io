@@ -1,4 +1,5 @@
-import { astraMessage, type AstraBid } from './astraBid'
+import type { AstraBid } from './astraBid'
+import { astraTiming } from './astraTiming'
 import type { RobotLine } from './robotLine'
 
 export type AstraRow = {
@@ -50,36 +51,28 @@ export function needsAstra(row: AstraRow) {
 }
 
 export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
+  const timing = astraTiming(row, f.asOf)
+  const onPlans = row.step === 'fetching' || row.step === 'reading' || !row.step
   const { state, mine, answered, position } = row
   const waiting = needsAstra(row)
   const name = {
     ready: 'Ask for a count',
     queued: answered ? 'Answer saved' : 'Queued',
-    running: 'Working',
-    waiting: mine ? 'Needs your answer' : 'Waiting on estimator',
+    running: onPlans ? 'Reading plans' : row.step === 'validating' ? 'Checking counts' : 'Counting',
+    waiting: mine ? 'Needs answer' : 'Awaiting answer',
     review: mine ? 'Review draft' : 'In review',
-    approved: 'Approved internally',
+    approved: 'Draft approved',
     cancelled: 'Cancelled',
     held: 'On hold',
     stale: 'Check plans',
     reassigned: 'Owner changed',
   }[state]
-  const info = astraMessage({ enabled: f.checker === 'enabled', event: null, state, step: row.step ?? undefined })
-  let line = info
+  let line = timing?.elapsed ?? ''
   if (state === 'queued') {
-    const next =
-      f.checker !== 'enabled'
-        ? 'On pause'
-        : position === 1
-          ? f.busy
-            ? 'Next after the current bid'
-            : 'Next for pickup'
-          : 'Awaiting pickup'
-    line = 'Queue ' + position + ' of ' + f.queued + ' · ' + next
+    line = f.checker !== 'enabled' ? 'Paused' : position ? '#' + position + ' of ' + f.queued : 'Awaiting pickup'
   } else if (state === 'ready') line = 'Plumbing fixtures · Beside me'
-  else if (!mine && state !== 'running') line = 'Assigned estimator only'
-  else if (state === 'approved') line = 'Internal draft only'
   return {
+    timeHint: timing?.hint,
     head: 'Astra · ' + name,
     line,
     group: waiting
@@ -99,15 +92,13 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
           ? 'blue'
           : 'gray',
     press: null,
-    bar:
-      state === 'running'
-        ? row.step === 'reading' || row.step === 'fetching'
-          ? ['now', 'todo', 'todo', 'todo', 'todo']
-          : ['done', 'now', 'todo', 'todo', 'todo']
-        : state === 'review'
-          ? ['done', 'waiting', 'todo', 'todo', 'todo']
-          : state === 'approved'
-            ? ['done', 'done', 'todo', 'todo', 'todo']
-            : null,
+    bar: state === 'queued' ? ['todo', 'todo', 'todo', 'todo', 'todo']
+      : state === 'running' ? onPlans
+        ? ['now', 'todo', 'todo', 'todo', 'todo']
+        : ['done', 'now', 'todo', 'todo', 'todo']
+      : state === 'waiting' ? ['done', 'question', 'todo', 'todo', 'todo']
+      : state === 'review' ? ['done', 'waiting', 'todo', 'todo', 'todo']
+      : state === 'approved' ? ['done', 'done', 'todo', 'todo', 'todo']
+      : null,
   }
 }

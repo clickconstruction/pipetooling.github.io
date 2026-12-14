@@ -167,6 +167,9 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             {astra.view.state === 'review' && onOpenCheck && (
               <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
             )}
+            {line?.timeHint && row?.state === astra.view.state && (
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{line.timeHint} · {line.line}</div>
+            )}
             <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra}
               queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + line.line : undefined} />
           </> : row ? <section role="status">

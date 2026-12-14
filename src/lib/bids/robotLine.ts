@@ -30,12 +30,13 @@ export const ROBOT_LINE_STEP_WORDS: Record<RobotLineStep, string> = {
 }
 
 /** A part of the bar. `unchecked` is drawn from step 4 on, when the robot can go on without her check. */
-export type RobotLinePart = 'done' | 'unchecked' | 'waiting' | 'now' | 'todo'
+export type RobotLinePart = 'done' | 'unchecked' | 'waiting' | 'question' | 'now' | 'todo'
 
 export const ROBOT_LINE_PART_WORDS: Record<RobotLinePart, string> = {
   done: 'Done',
   unchecked: 'Done, and the robot went on without your check',
   waiting: 'Done, and waiting on your check',
+  question: 'Waiting for an answer before this step can finish',
   now: 'The robot is on this step now',
   todo: 'Not reached yet',
 }
@@ -45,6 +46,7 @@ export const ROBOT_LINE_PART_FILL: Record<RobotLinePart, string> = {
   done: '#15803d',
   unchecked: '#86efac',
   waiting: '#d97706',
+  question: 'var(--text-amber-700)',
   now: '#2563eb',
   todo: 'var(--border-strong)',
 }
@@ -75,6 +77,8 @@ export type RobotLine = {
   head: string
   /** Where it is, or why none has it. *Plans: reading the sheets, 12 of 31 sheets.* */
   line: string
+  /** Recorded times for the latest Astra turn, in company time. */
+  timeHint?: string
   press: RobotLinePress | null
   /** The five parts, or null where no robot's run has steps to draw. */
   bar: RobotLinePart[] | null

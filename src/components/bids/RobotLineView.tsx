@@ -54,7 +54,7 @@ export function RobotLineBar({ parts, underEstimate = false }: { parts: readonly
               flex: 1, height: 4, borderRadius: 2,
               background: underEstimate && part !== 'todo' ? 'var(--text-violet-700)' : ROBOT_LINE_PART_FILL[part],
               opacity: underEstimate && part === 'now' ? 0.55 : 1,
-              outline: underEstimate && (part === 'unchecked' || part === 'waiting') ? '1px dashed var(--text-violet-700)' : undefined,
+              outline: underEstimate && (part === 'unchecked' || part === 'waiting' || part === 'question') ? '1px dashed var(--text-violet-700)' : undefined,
             }}
           />
         )
@@ -89,9 +89,10 @@ export function RobotLineView({
       <span data-robot-head style={{ fontWeight: 600, color: HEAD_COLOR[line.tone] }}>
         <ValueSentence text={line.head} />
       </span>{' '}
-      <span data-robot-where style={{ color: 'var(--text-muted)' }}>
+      {line.line && <span data-robot-where style={{ color: 'var(--text-muted)',
+        ...(line.timeHint ? { fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', marginLeft: '0.25rem' } : {}) }}>
         <ValueSentence text={line.line} />
-      </span>
+      </span>}
     </>
   )
   const press = line.press
@@ -101,7 +102,7 @@ export function RobotLineView({
     <div data-robot-line data-robot-group={line.group} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.78rem', lineHeight: 1.35, minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '0.4rem', minWidth: 0 }}>
         {onOpen ? (
-          <button type="button" onClick={onOpen} title="Open the robot’s sheet" style={{ ...WORDS_BUTTON, ...wordsThumb }}>
+          <button type="button" onClick={onOpen} title={line.timeHint ?? 'Open the robot’s sheet'} style={{ ...WORDS_BUTTON, ...wordsThumb }}>
             {words}
           </button>
         ) : (
