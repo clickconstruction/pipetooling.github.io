@@ -38,7 +38,7 @@ import { noticeDeadlineForMonth } from '../../lib/jobs/lienDeadlines'
 import { claimDeltaWords, correctedClaim } from '../../lib/jobs/lienClaimCorrection'
 import { lienDayValues } from '../../lib/jobs/lienDayValues'
 import { correctionSetValues, lienNoticeValues } from '../../lib/jobs/lienNoticePaneValues'
-import { ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
+import { ValueLine, ValueLines, ValueSentence, WorkedOutValue } from '../valuesInPlace/ValuesInPlace'
 import { daysBetweenYmd } from '../../lib/jobs/billedExpectedPay'
 import { holdUntilFor, isLienLeader, isLienOffice, monthFromBill, monthIsStandIn } from '../../lib/jobs/lienDesk'
 import { lienStandInSourceOf } from '../../lib/jobs/lienBillMonths'
@@ -65,7 +65,7 @@ import { buildLienDeskAffidavitFields } from '../../lib/jobs/lienDeskAffidavitFi
 import { lienAffidavitSubmitOutcome } from '../../lib/jobs/lienAffidavitBatch'
 import { LIEN_AFFIDAVIT_LONG_FORM_WORDS, LIEN_AFFIDAVIT_SHORT_FORM_MARK, lienAffidavitFormForItem } from '../../lib/jobs/lienAffidavitForm'
 import type { LienDeskData } from '../../hooks/useLienDeskData'
-import { AFFIDAVIT_PILE_WORDS, affidavitPileFor, ownerCallWords, reservationHoldEndsOn, type OwnerCall } from '../../lib/jobs/lienOwnerCall'
+import { AFFIDAVIT_PILE_WORDS, affidavitPileFor, ownerCallParts, reservationHoldEndsOn, type OwnerCall } from '../../lib/jobs/lienOwnerCall'
 import type { LienPaymentBond } from '../../lib/jobs/lienDeskRetainage'
 import { useToastContext } from '../../contexts/ToastContext'
 import { formatErrorMessage } from '../../utils/errorHandling'
@@ -836,14 +836,25 @@ export default function LienDeskAffidavitPane({
       {(() => {
         const pile = affidavitPileFor(ownerCall)
         const tone = pile === 'A' ? chip('var(--bg-green-tint)', 'var(--text-green-800)') : pile === 'B' ? chip('var(--bg-amber-tint)', 'var(--text-amber-800)') : chip('var(--bg-red-tint)', 'var(--text-red-600)')
+        const answers = ownerCall && ownerCallParts(ownerCall, formatYmdMonthDay, formatUsdNoCents)
         const hold = ownerCall?.originalContractCompletedOn ? reservationHoldEndsOn(ownerCall.originalContractCompletedOn) : ''
         return (
           <>
           {heads.head('owner')}
           <div data-lien-pane-body="owner" data-lien-affidavit-owner-answers data-pile={pile ?? 'none'} style={{ display: 'grid', gap: '0.35rem' }}>
-            {ownerCall ? (
+            {ownerCall && answers ? (
               <div style={{ fontSize: '0.8125rem', display: 'grid', gap: '0.25rem' }}>
-                <div data-lien-affidavit-owner-call><ValueSentence text={lienNoticeValues(ownerCallWords(ownerCall, formatYmdMonthDay, formatUsdNoCents))} />{ownerCall.originalContractCompletedOn ? <> · their contract completed <WorkedOutValue>{formatYmdMonthDay(ownerCall.originalContractCompletedOn)}</WorkedOutValue>{hold ? <> · the 10% hold (§ 53.101) ends <WorkedOutValue>{formatYmdMonthDay(hold)}</WorkedOutValue></> : ''}</> : ' · their contract still open'}{ownerCall.note ? ` · “${ownerCall.note}”` : ''}</div>
+                <div data-lien-affidavit-owner-call>
+                  <ValueLines>
+                    <ValueLine label="Owner called"><WorkedOutValue>{answers.day}</WorkedOutValue></ValueLine>
+                    <ValueLine label="Owes the GC"><ValueSentence text={lienNoticeValues(answers.owes)} /></ValueLine>
+                    <ValueLine label="The 10%"><ValueSentence text={lienNoticeValues(answers.reserved)} /></ValueLine>
+                    <ValueLine label="Their contract">{ownerCall.originalContractCompletedOn ? <>completed <WorkedOutValue>{formatYmdMonthDay(ownerCall.originalContractCompletedOn)}</WorkedOutValue></> : 'still open'}</ValueLine>
+                    {hold ? <ValueLine label="The 10% hold (§ 53.101) ends"><WorkedOutValue>{formatYmdMonthDay(hold)}</WorkedOutValue></ValueLine> : null}
+                    {answers.tails.length > 0 ? <ValueLine label="Follow-up">{answers.tails.join(' · ')}</ValueLine> : null}
+                    {ownerCall.note ? <ValueLine label="Note">“{ownerCall.note}”</ValueLine> : null}
+                  </ValueLines>
+                </div>
                 {pile ? (
                   <div><span style={tone}>Pile {pile} · {AFFIDAVIT_PILE_WORDS[pile].short}</span> <span style={{ color: 'var(--text-muted)' }}>{AFFIDAVIT_PILE_WORDS[pile].next}.</span></div>
                 ) : (

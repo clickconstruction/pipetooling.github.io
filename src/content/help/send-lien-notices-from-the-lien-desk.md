@@ -527,6 +527,8 @@ The link reads **held** when nothing can print yet, like a notice nobody has sig
 
 ## Affidavits
 
+The owner’s answers appear on separate lines. Read **Owes the GC**, **The 10%** and **Their contract** together. The last line shows whether the contract is still open or when it was completed.
+
 The notice keeps a month's lien right alive. The **affidavit** is the lien itself. Its deadline is one date per job, the 15th of the fourth month after the last month worked. On a residential property it is the third month. The **Lien affidavits** tab lists every unpaid job whose deadline is within 30 days. An affidavit someone already drafted stays listed, whatever its day. When none is that close, **By date ›** shows the later ones.
 
 - {{chip:yellow|Needs the property facts}} is the affidavit's gate. The gate needs the owner of record, the county and the legal description on the property record. A public owner, such as a city or a school district, holds the affidavit until someone answers the property's question. A job with a GC also needs a recorded § 53.056 notice. An affidavit that lacks only that notice sits under {{chip:yellow|Waiting on its notice}}. Its row says where the notice stands, like *Notice approved · not mailed yet*. The notice's gate row says the same and opens Monthly notices on the job. A job with a GC needs the GC's address too, because the affidavit gives that address. Press **Add the address ›** on that line to open the GC's customer record. A homestead is for the attorney, because its lien needs a contract recorded before the work. A house also waits until someone answers the homestead question. Press **Answer it ›** on that line. The property record opens, and you pick **Yes** or **No** under *Is this the owner's homestead?* Each missing fact has its door. Every row is a press, checked or not. A checked row shows the fact it holds after its name and ends in **Change ›**. Press anywhere on the row and that record opens at the right line. The notice row ends in **See it ›** and opens Monthly notices on the job.
@@ -542,6 +544,8 @@ Each row of the list carries the same five gates as small marks, after its last 
 The Dashboard's card for a closing lien filing window opens the desk here. The whole affidavit path is in [file a lien and never miss its deadlines](/help/file-a-lien-and-never-miss-its-deadlines).
 
 ## Retainage
+
+On a monthly notice the office can press the amount held on the job under the claim. Enter the full amount held. Check the portion included in this notice before pressing **Keep**. A saved pay application controls its own amount.
 
 The monthly notice claims what is unpaid for a month's work. The **§ 53.057 retainage notice** claims the retainage the GC holds back and has not paid. There is one per job. It is due 30 days after our contract on the job is complete, terminated or abandoned. That is a short fuse, and the app cannot see the day on its own. Two facts start it, and a person types both. Type them in Edit Job or on the desk.
 
