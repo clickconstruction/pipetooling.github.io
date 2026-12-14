@@ -5766,11 +5766,13 @@ It opens the **arrival sheet** (`DeliveryArrivalSheet.tsx`, titled *Arriving tod
 The press keeps the time and where the person stands, and a place that does not come in time never stops it.
 After a kept press the sheet offers the ticket's photo with the Ticket press's camera and puts the ticket with the arrival (`delivery_arrival_set_ticket`).
 Since v2.9696 the kept words say whether the load held work, and a load that held none reads as marked in with no work waiting on it (`arrivalKeptNote`).
-Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, only where the load's typed number is the whole name of exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
+Since v2.9700 **All of it is here** on an order's load also lands its parts in the job's Unsorted place, using the whole typed number as a fallback when it names exactly one Materials purchase order (`delivery_land_order`, with `shouldLand` and `landedWords` in `deliveryLanding.ts`).
 Since v2.9724 a purchase order picked on the load's lines wins over the typed number (`bid_procurement_items.purchase_order_id`), and a load with two picked orders lands nothing.
 Since v2.9725 the office picks it with **Purchase order**, beside the **PO** box in a Procure line's editor (`pickOptions` in `src/lib/submittals/orderPick.ts`: the orders the person may read, newest 200, the picked one always shown).
 Since v2.9701 a kept **Some is missing** tells the office once, by a push titled *A load came short*, and the sheet adds the line *Told 2 people in the office* (`tellOfficeOfShortLoad` in `deliveryShortTold.ts`, asking `notify-job-change`'s kind `delivery_short`).
 A plain arrival tells nobody, and a tell that fails says nothing and leaves the arrival kept.
+Since v2.9751 the recipient sees **Retry inventory** on the arrival sheet, Job Mode card and Materials → Deliveries if a matched order still needs its inventory update.
+The retry sends only the saved arrival ID, even on a later day.
 Guide *say a delivery came*.
 Since v2.9689 the office's Needs You line *A load needs a call* (`loads-to-call`, `needsYou/loadsToCall.ts`) counts the loads the Deliveries tab puts under *Needs a call*, red when one holds work that starts by the next working day, and **Open Deliveries** opens the tab.
 

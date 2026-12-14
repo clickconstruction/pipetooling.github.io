@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 PORT="${PGTEST_PORT:-55502}"
 NAME="pgtest-delivery-arrivals"
 IMAGE="${PGTEST_SUPABASE_IMAGE:-public.ecr.aws/supabase/postgres:17.6.1.071}"
-WRITES="$(ls supabase/migrations/*_delivery_arrivals.sql supabase/migrations/*_delivery_land_order.sql supabase/migrations/*_delivery_order_pick.sql)"
+WRITES="$(ls supabase/migrations/*_delivery_arrivals.sql supabase/migrations/*_delivery_land_order.sql supabase/migrations/*_delivery_order_pick.sql supabase/migrations/*_delivery_inventory_recovery.sql)"
 
 command -v docker >/dev/null || { echo "docker not on PATH"; exit 2; }
 docker info >/dev/null 2>&1 || { echo "docker is not running"; exit 2; }

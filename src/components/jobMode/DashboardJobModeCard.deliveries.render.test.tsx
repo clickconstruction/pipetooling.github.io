@@ -16,10 +16,11 @@ loadAhead(() => import('../../lib/materials/deliveryArrivalIo'))
 
 const JOB_C = '00000000-0000-0000-0000-00000000cccc'
 const LOAD = { source: 'wait', wait_id: 'w-iron', line_ids: [], project_id: 'p-1', title: 'Cast iron, level 2', from: 'Larkspur Supply', expected_on: '2026-12-08', short: null }
-const scenario: { openSession: Record<string, unknown> | null; role: string; tail: unknown[]; siteBoxes: number; loads: unknown[]; pressed: Array<Record<string, unknown>> } = {
+const scenario: { openSession: Record<string, unknown> | null; role: string; tail: unknown[]; pending: unknown[]; siteBoxes: number; loads: unknown[]; pressed: Array<Record<string, unknown>> } = {
   openSession: { id: 'sess-1', job_ledger_id: JOB_C, bid_id: null },
   role: 'primary',
   tail: [],
+  pending: [],
   siteBoxes: 0,
   loads: [LOAD],
   pressed: [],
@@ -33,6 +34,7 @@ vi.mock('../../lib/supabase', () => {
     builder.single = () => { single = true; return builder }
     builder.maybeSingle = () => { single = true; return builder }
     const result = () => {
+      if (table === 'delivery_arrivals') return Promise.resolve({ data: scenario.pending, error: null })
       if (table === 'job_schedule_blocks') return Promise.resolve({ data: [{ id: 'blk-3', job_id: JOB_C, time_start: '14:00', time_end: '17:00', jobs_ledger: { hcp_number: '503', click_number: null, job_name: 'Smoke Job 3', job_address: '3 Test St', service_type_id: null } }], error: null, count: 0 })
       if (table === 'clock_sessions') return single ? Promise.resolve({ data: scenario.openSession, error: null, count: 0 }) : Promise.resolve({ data: [], error: null, count: 0 })
       // The head count behind the Materials on site press: the live boxes on the job's site.
@@ -67,6 +69,7 @@ afterEach(() => {
   forgetJobDeliveries()
   scenario.loads = [LOAD]
   scenario.pressed = []
+  scenario.pending = []
 })
 
 async function mount() {
@@ -96,6 +99,26 @@ describe('DashboardJobModeCard — a delivery arrives today', { timeout: 15_000 
     fireEvent.click(within(sheet).getByRole('button', { name: 'All of it is here' }))
     await within(sheet).findByTestId('arrival-kept')
     expect(scenario.pressed).toEqual([expect.objectContaining({ p_job_id: JOB_C, p_source: 'wait', p_wait_id: 'w-iron', p_answer: 'all' })])
+  })
+
+  it('shows only my unfinished post on this job after the due list clears', async () => {
+    scenario.loads = []
+    const old = { id: 'a1', pending_inventory: 'PO-37', by_user: 'u1', job_id: JOB_C, arrived_on: '2026-11-02', arrived_at: '2026-11-02T15:00:00Z', source: 'order', answer: 'all', landed_at: null }
+    // An over-broad response cannot turn an old, paid-in, short or someone else's receipt into a press.
+    scenario.pending = [
+      old,
+      { ...old, id: 'a2', by_user: 'u2' },
+      { ...old, id: 'a3', job_id: 'another-job' },
+      { ...old, id: 'a4', pending_inventory: null },
+      { ...old, id: 'a5', landed_at: old.arrived_at },
+      { ...old, id: 'a6', answer: 'short' },
+      { ...old, id: 'a7', source: 'wait' },
+    ]
+    await mount()
+    await screen.findByText(/PO-37/)
+    expect(screen.getAllByRole('button', { name: 'Retry inventory' })).toHaveLength(1)
+    expect(screen.queryByTestId('job-mode-line-press')).toBeNull()
+    expect(scenario.pressed).toEqual([])
   })
 
   it('with no load the card says nothing of a delivery', async () => {

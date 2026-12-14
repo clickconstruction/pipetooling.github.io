@@ -15,6 +15,7 @@
  */
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { DeliveryRecovery } from './DeliveryInventory'
 import DeliveryArrivalSheet from './DeliveryArrivalSheet'
 import { EmptyState } from '../EmptyState'
 import OfflineRetryPanel from '../OfflineRetryPanel'
@@ -24,7 +25,7 @@ import { emptyWords } from '../../lib/emptyWords'
 import { weekdayDate } from '../../lib/gc/words'
 import { SET_THE_DAY, deliveriesByDay, repPress, type DeliveryLoad, type DeliveryRow } from '../../lib/materials/deliveriesByDay'
 import { ITS_HERE, jobLoadOfDelivery, type JobLoad } from '../../lib/materials/deliveryArrival'
-import type { DeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
+import { supabaseDeliveryArrivalIo, type DeliveryArrivalIo } from '../../lib/materials/deliveryArrivalIo'
 import { supabaseDeliveryLoadsIo, type DeliveryLoadsIo } from '../../lib/materials/deliveryLoadsIo'
 import { MATERIALS_TAB_LABELS } from '../../lib/materials/materialsGroups'
 import { recoveryFailureFromError, type OfflineRecoveryLastError } from '../../lib/offlineRecoveryState'
@@ -69,7 +70,7 @@ const beside: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: '
 
 export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, arrivalIo }: { io?: DeliveryLoadsIo; /** The arrival sheet's reads and its press, for a test. */ arrivalIo?: DeliveryArrivalIo }) {
   const today = todayYmdInAppTz()
-  const { user: authUser, profileName } = useAuth()
+  const { user: authUser, profileName, readOnly } = useAuth()
   /** The load whose arrival sheet is open, with its job. */
   const [arriving, setArriving] = useState<{ jobId: string; load: JobLoad } | null>(null)
   const [loads, setLoads] = useState<DeliveryLoad[] | null>(null)
@@ -150,6 +151,9 @@ export default function MaterialsDeliveriesTab({ io = supabaseDeliveryLoadsIo, a
 
   return (
     <div data-testid="materials-deliveries-tab">
+      {!arriving && authUser && !readOnly ? (
+        <DeliveryRecovery key={authUser.id} userId={authUser.id} io={arrivalIo ?? (io === supabaseDeliveryLoadsIo ? supabaseDeliveryArrivalIo : undefined)} />
+      ) : null}
       {failure ? <OfflineRetryPanel failure={failure} onRetry={read} surface="materials-deliveries" idempotent busy={busy} style={{ margin: '0 0 0.75rem' }} /> : null}
       {loads === null ? (
         failure ? null : <p style={{ margin: 0, padding: '2rem', textAlign: 'center', color: 'var(--text-muted)' }}>{DELIVERIES_READING}</p>
