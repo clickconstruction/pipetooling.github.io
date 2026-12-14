@@ -10528,6 +10528,7 @@ export type Database = {
           by_user: string | null
           created_at: string
           id: string
+          inventory_stamp: string | null
           job_id: string
           landed_at: string | null
           landed_lines: number | null
@@ -10538,6 +10539,7 @@ export type Database = {
           lng: number | null
           missing: string | null
           office_told_at: string | null
+          pending_inventory: string | null
           project_id: string | null
           source: string
           ticket_id: string | null
@@ -10553,6 +10555,7 @@ export type Database = {
           by_user?: string | null
           created_at?: string
           id?: string
+          inventory_stamp?: string | null
           job_id: string
           landed_at?: string | null
           landed_lines?: number | null
@@ -10563,6 +10566,7 @@ export type Database = {
           lng?: number | null
           missing?: string | null
           office_told_at?: string | null
+          pending_inventory?: string | null
           project_id?: string | null
           source: string
           ticket_id?: string | null
@@ -10577,6 +10581,7 @@ export type Database = {
           by_user?: string | null
           created_at?: string
           id?: string
+          inventory_stamp?: string | null
           job_id?: string
           landed_at?: string | null
           landed_lines?: number | null
@@ -10587,6 +10592,7 @@ export type Database = {
           lng?: number | null
           missing?: string | null
           office_told_at?: string | null
+          pending_inventory?: string | null
           project_id?: string | null
           source?: string
           ticket_id?: string | null
@@ -56054,6 +56060,7 @@ export type Database = {
         Args: { p_bid_id: string; p_name: string }
         Returns: string
       }
+      materials_arrival_order: { Args: { p_lines: string[] }; Returns: Json }
       matter_counsel_only_count: {
         Args: { p_matter_id: string }
         Returns: number
