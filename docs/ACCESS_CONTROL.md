@@ -3023,9 +3023,8 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
   Masters must be in **`pay_approved_masters`** (same gate as Hours / Payroll — the underlying `clock_sessions` RLS and `people_pay_config` wages require it, so a non-approved master would only see a silently-zero tab)
 
 **Bids**:
-- Full access to all bids features
+- [Estimating workflow and Bid Costs](./BIDS_SYSTEM.md#role-access), including dollar amounts
 - Create, edit, delete bids
-- All tabs (Board, Counts, Takeoff, Cost Estimate, Pricing, Cover Letter, Submission)
 - Manage takeoff/labor/price book versions
 
 **Materials**:
@@ -3111,7 +3110,7 @@ Since v2.9635 the press is the `saw_change` kind of `submit-gc-trade-portal`, an
 - **People → Users → Team leads modal**: retired v2.3616 (see *Supervision*)
 
 **Bids**:
-- Full access to all bids features (same as master/dev)
+- [Estimating workflow and Bid Costs](./BIDS_SYSTEM.md#role-access) in hours for assistants
 - Can create customers via "+ Add new customer" in Bids (must select master)
 - Manage bids, counts, takeoffs, cost estimates, pricing
 
@@ -3378,8 +3377,9 @@ The window's **Open your portal** is drawn only while the person has a live port
 
 **Permissions**:
 
-**Bids - Full Access**:
-- All 14 tabs (`BIDS_TABS` in [`Bids.tsx`](../src/pages/Bids.tsx)): Bid Board, Builder Review, Unsent/Working, Bid Costs, Estimators, Counts, Takeoff, Cost Estimate (Labor), Pricing, Cover Letter, Submission & Followup, RFI, Change Order, Lien Release
+**Bids (estimator)**
+- Estimators can open the estimating workflow and see [Bid Costs](./BIDS_SYSTEM.md#bid-costs-tab) in hours.
+- Day book and the dev-only robot Queue and Console are unavailable to estimators (see [Bids role access](./BIDS_SYSTEM.md#role-access) and the [route tests](../src/lib/bids/bidsTabAccess.test.ts)).
 - Create, edit, and delete bids
 - Enter counts, map templates, calculate costs
 - Manage price book assignments;
@@ -3552,7 +3552,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Dashboard, Projects, Workflow, Jobs, Bids, Materials, Calendar, Checklist, Settings, Tally
 - **Blocked**: Customers (direct), People, Templates, Prospects
 - **Jobs tabs**: Reports, Sub Sheet Ledger (hide Team Labor, Crew P&L, Stages)
-- **Bids tabs**: Bid Board, Builder Review, Counts, Takeoff, Cost Estimate, RFI, Change Order, Lien Release (hide Pricing, Cover Letter, Submission — and the doors into it: the board's Last contact date is read, not clicked, and By builder draws no View submissions glass)
+- **[Bids navigation](./BIDS_SYSTEM.md#role-access)** — By builder is the only Followup view.
+  The board shows Last contact as a date without a link, and By builder omits View submissions.
 - **Customers**: Create from Bids modal only (like estimator)
 - **Assign people**: Yes (Workflow) — superintendent can assign subcontractors to stages
 - **Write someone up**: since v2.8157 (punch list #410) a superintendent sends a field report about a person through `land_person_report`, as a leader and a dev do, never about themselves, and reads only their own rows of `person_reports`, while the queue and the HR file stay a dev's.
@@ -3616,8 +3617,8 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 - Team and Crew P&L tabs hidden
 
 **Bids**:
-- Draft flow: Bid Board, Builder Review, Counts, Takeoff, Cost Estimate, RFI, Change Order, Lien Release
-- Pricing, Cover Letter, Submission tabs hidden
+- Draft flow includes Bid Board, Counts, Takeoffs, Labor, RFI, Change Order and Lien Release.
+- The [route tests](../src/lib/bids/bidsTabAccess.test.ts) list all allowed views, including Unsent/Working and Estimators.
 
 **Materials**:
 - Price book and Assembly book (subject to superintendent_service_type_ids if set)
@@ -3629,7 +3630,7 @@ before that, the 3-arg `can_access_project_row` the `projects` policy calls stil
 **What They Cannot Do**:
 - No People page (only enough access to support Workflow assignment)
 - No Customers page (create from Bids modal only)
-- No Pricing, Cover Letter, Submission tabs on Bids
+- No Pricing, Cover Letter, Submittals or Followup → By status in Bids
 
 **Layout Behavior**:
 - Navigation shows: Dashboard, Projects, Workflow, Jobs, Bids, Materials, Calendar, Checklist, Settings, Tally
@@ -3724,7 +3725,7 @@ Mercury **Person** attribution (job splits modal): staff use **`list_users_for_b
 | **Partnerships** (`/partnerships`, v2.1880 — **dev only**; partner deal config per [`PARTNERSHIPS_PLAN.md`](./PARTNERSHIPS_PLAN.md); `Partnerships.tsx` redirects every other role to `/dashboard`; tables are dev-only RLS — partner-facing surfaces read config via SECURITY DEFINER RPCs, never directly) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Checklist** (`/checklist`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Roadmap** (`/roadmap`, v2.2916 — the planner as its own page; `PRIMARY_PATHS` admits it, `canOpenRoadmap` is the door) | ✅ | ✅ | ✅ | ❌ | ❌ | ✅ | ❌ |
-| **Punch list** (`/punch-list`, v2.3558 — the to-do board rendered from `src/content/punchList.generated.ts`; `canOpenPunchList` is the door, a refused link lands on Today; since v2.9256 its tab in the Bridge's row of tabs is drawn by the same door, and the Bridge's by `isOwnerOrDev`, `src/lib/bridge/sisterPages.ts`) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **Punch list** (`/punch-list`, v2.3558 — the [to-do board](../to-dos/README.md) loaded from `virtual:punch-list` by [Vite](../vite.config.ts); [`canOpenPunchList`](../src/lib/todos/punchListAccess.ts) is the door, a refused link lands on Today; since v2.9256 its tab in the Bridge's row of tabs is drawn by the same door, and the Bridge's by `isOwnerOrDev`, `src/lib/bridge/sisterPages.ts`) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | **Partner statement** (`/my-statement`, v2.2157 — the partner's own statement page, the customer portal's sibling on paper; self-gating through the `get_my_partner_*` RPCs: a caller with no live partnership sees a quiet "no partner statement" note. Partners can be sub-like OR `estimator` accounts (Bryan is an estimator), so the path is in the sub-like, estimator, and (v2.2179) primary allowlists; the nav's Statement link (v2.2165, `useIsPartner`) shows only when `get_my_partner_summary` says the caller is a partner; devs reach the same view through Partnerships → "View as …") | ✅ (lens / own) | — | — | ✅ partners only | ✅ partners only | ✅ partners only | — |
 | **Tally** (`/tally`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Documents** (`/documents`) | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ (hidden since PR #275 (2026-07-13); restored v2.2181 now that rows are scoped to Account-Man jobs) | ✅ |
@@ -3775,7 +3776,7 @@ Projects and Prospects hidden
 
 **Superintendent**: Any page except Dashboard/Projects/Workflow/Jobs/Dispatch/Bids/Materials/Estimates/**Documents**/Calendar/Checklist/Settings/Tally/Help → `/dashboard`;
 Jobs shows Reports, Sub Sheet Ledger;
-Bids shows draft tabs only (no Pricing, Cover Letter, Submission);
+Bids limits [estimating and Followup views](./BIDS_SYSTEM.md#role-access);
 Materials shows Price book and Assembly book;
 People and Customers pages blocked
 
@@ -4069,6 +4070,8 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 
 ### Bids System
 
+For the complete navigation rules, including controller access, see [Bids role access](./BIDS_SYSTEM.md#role-access) and [route tests](../src/lib/bids/bidsTabAccess.test.ts).
+
 | Feature | dev | master | assistant | sub | estimator | primary | superintendent |
 |---------|-----|--------|-----------|-----|-----------|---------|----------------|
 | View bids | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
@@ -4076,20 +4079,20 @@ since v2.1411 the surfaces are the **Contract library** modal's Documents/Packet
 | Edit bid number | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Delete bids | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Bid Board tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Builder Review tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
+| Followup → By builder | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
 | RFI tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Change Order tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Lien Release tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Lien Release tab — send an UNCONDITIONAL out (v2.5893: Copy for email / Print / Download PDF on an unconditional form; `BID_LIEN_WAIVER_SENDER_ROLES` in [`bidLienWaiver.ts`](../src/lib/bids/bidLienWaiver.ts) — controller passes too; every other role drafts it and sees the leader hold line; since v2.5958 a paper the leader's code signed opens its outputs for anyone who sees it) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Lien Release tab — the waiver recorded on the bid, Already on this bid (v2.5958, migration `20261027020000`: a `job_lien_releases` row with `bid_id` and no job, minted when a paper goes out or is signed. The office's own policies cover every row (controller too); an estimator reads, makes and updates a bid's waivers only, never a job's, and the `job_lien_releases_estimator_guard` trigger holds his row to the paper he made, unsigned, but for the leader's code. Any other role's print or copy still goes out, unrecorded) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Lien Release tab — **Sign with his code** on a held unconditional (v2.5958, board 3; `BID_LIEN_WAIVER_CODE_DOOR_ROLES`: the held assistant and estimator. The leader at the screen types his code; `sign_lien_release_with_code` admits an estimator on a bid's waiver only, never a job's, never a twin or training mode, with the signer still a live master or dev; `lien_sign_code_status` answers an estimator about a leader's code. Dev, master and controller are never held, so they never see the door) | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Counts tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Takeoff tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Cost Estimate tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Pricing tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
-| Cover Letter tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| Counts tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Takeoffs tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Labor tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ✅ |
+| Pricing tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
+| Cover Letter tab | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Submittals tab (v2.3466) | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
-| Submission tab | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ❌ |
+| Followup → By status | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ |
 | Manage book versions | ✅ | ✅ | ✅ | ❌ | ✅ | ✅ | ✅ |
 
 ### Materials System
