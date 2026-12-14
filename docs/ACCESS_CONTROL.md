@@ -4662,6 +4662,9 @@ dev only before) — the ⚙ dials and *Use for everyone* render for `isOwnerOrD
 A dev's exploration of other settings is per device (localStorage) and never changes what anyone else sees.
 
 ## Legal desk and legal matters (v2.3293, v2.3313)
+The office can read and append job_issue_entries for a job it can read through can_read_job_activity(job_id, true) (v2.9766).
+These entries stay outside job thread notes, counsel packets and client portals.
+
 
 The ⚖ Legal desk, a page at `/legal-desk` since v2.5894 whose doors are the Pipeline's Collections tier, the stage bar and the ☰ Section tools menu (v2.5750;
 links to the page since v2.5936, punch list #182), the ⋯ tools menu's row under the Lien desk (v2.5990, gated `legalDeskEligible` = `canManageCollections`, with no wait for Collections rows), the Lien desk's door and the Dashboard's law-firm lines, is visible to the Collections managers — **dev, master_technician, assistant, controller** (`canManageCollections`;

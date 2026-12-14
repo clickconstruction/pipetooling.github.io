@@ -2,7 +2,7 @@
 title: review a collections account before it goes to your attorney
 category: Billing & Money
 roles: dev, master_technician, assistant, controller
-keywords: legal, attorney, law firm, copy a letter, paste into an email, clipboard, collections, packet, sworn account, lien clock, demand letter, worth it, write down, theory, exhibits, contact history, attorney ready, release, held back, ask a dev, timeline, planned step, plan, what happens next, email, eml, messages, from the job's messages
+keywords: review issue, case history, legal, attorney, law firm, copy a letter, paste into an email, clipboard, collections, packet, sworn account, lien clock, demand letter, worth it, write down, theory, exhibits, contact history, attorney ready, release, held back, ask a dev, timeline, planned step, plan, what happens next, email, eml, messages, from the job's messages
 where: /legal-desk
 ---
 Before an account that will not pay goes to a law firm, the office should see what the firm sees. The Legal desk in the Pipeline's Collections section is that review, one account at a time.
@@ -204,3 +204,11 @@ The owner or a dev presses {{button:outline|Firms…}} at the top right. It adds
 Once an account is with the firm, their fees, steps, questions and payments received arrive on the desk. Steps, questions and payments land on the **Fees & steps** tab, under **On the matter**, counted as waiting on you. Fees and costs list under **Attorney fees and costs**. They also show on the Dashboard as "The law firm has N things for you". Every entry still waiting on you carries an age chip. The chip turns amber after 2 days and red after 5. You answer a question inline. You acknowledge a fee or step. For a payment received, you apply it on the job with Mark Paid. Then you press **Mark applied** so the recovery and the firm's cut are on the record.
 
 The whole path runs from moving a job to Collections to the matter closing. It is in [send a customer account to your attorney](/help/send-a-customer-account-to-your-attorney).
+
+## Review an issue on one job
+
+Choose {{button:outline|Review issue}} under the job name in the Job window. On the Lien desk, look beside the job. On the Legal desk, look beside the account actions. For a group of jobs, choose one first. The same job opens the same office history in all three places.
+
+Choose **Note**, **Decision**, **Next step**, **Resolved** or **Reopened**. Write what happened, where the evidence is and who will follow up. Choose {{button:blue|Save entry}}. Add a new entry to correct an earlier one. **Refresh** checks for recent changes and **Show older entries** loads more history.
+
+Only the office can see this history. Saving an entry sends nothing and leaves filings, deadlines and the legal matter unchanged. Jobs with entries keep their history when combined and cannot be permanently deleted while they hold entries.

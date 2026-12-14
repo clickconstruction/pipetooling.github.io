@@ -2,7 +2,7 @@
 title: send lien notices from the Lien desk
 category: Billing & Money
 roles: dev, master_technician, assistant, controller
-keywords: lien desk, to do, by date, by paper, by job, paid in kind, in kind, rent credit, missing from the desk, off the desk, monthly notices, lien affidavits, retainage notices, timeline, do now, deadlines, all filings, lien notice, he is here, standing over me, typing it in, the attorney’s letter, paid out, owner called, piles, grid, 53.056, 53.057, retainage, contract ended, payment bond, work month, GC, subcontractor, approve, standing rule, on his word, owner of record, deadline, notice due, sent by hand, retainage release, pay application figure, void a notice, mailing recorded by mistake
+keywords: review issue, case history, lien desk, to do, by date, by paper, by job, paid in kind, in kind, rent credit, missing from the desk, off the desk, monthly notices, lien affidavits, retainage notices, timeline, do now, deadlines, all filings, lien notice, he is here, standing over me, typing it in, the attorney’s letter, paid out, owner called, piles, grid, 53.056, 53.057, retainage, contract ended, payment bond, work month, GC, subcontractor, approve, standing rule, on his word, owner of record, deadline, notice due, sent by hand, retainage release, pay application figure, void a notice, mailing recorded by mistake
 where: /lien-desk
 ---
 Texas counts lien deadlines from the month the work was done, not from the bill. The Lien desk keeps every notice in one queue, so no deadline passes quietly.
@@ -663,3 +663,11 @@ The offer lasts while Put a GC on notice stays open. It ends once the run is rec
 A storefront on a row means a supply house is still owed on that job. The card that explains it is in [see which supply houses are owed on a lien job](/help/see-which-supply-houses-are-owed-on-a-lien-job).
 
 The Texas rules behind these dates are in [read the Texas lien rules the app follows](/help/texas-lien-rules-the-app-follows).
+
+## Review an issue on one job
+
+Choose {{button:outline|Review issue}} under the job name in the Job window. On the Lien desk, look beside the job. On the Legal desk, look beside the account actions. For a group of jobs, choose one first. The same job opens the same office history in all three places.
+
+Choose **Note**, **Decision**, **Next step**, **Resolved** or **Reopened**. Write what happened, where the evidence is and who will follow up. Choose {{button:blue|Save entry}}. Add a new entry to correct an earlier one. **Refresh** checks for recent changes and **Show older entries** loads more history.
+
+Only the office can see this history. Saving an entry sends nothing and leaves filings, deadlines and the legal matter unchanged. Jobs with entries keep their history when combined and cannot be permanently deleted while they hold entries.

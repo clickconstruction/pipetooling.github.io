@@ -193,6 +193,7 @@ describe('LegalDesk · a window inside the desk (v2.4352)', () => {
 
   it('a click outside Ask a dev to review closes the sheet only', async () => {
     await renderDesk({ canEditReview: true })
+    expect(screen.getByRole('button', { name: 'Review issue' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ask a dev to review…' }))
     fireEvent.click(screen.getByRole('dialog', { name: 'Ask a dev to review' }).parentElement!)
     expect(screen.queryByRole('dialog', { name: 'Ask a dev to review' })).toBeNull()

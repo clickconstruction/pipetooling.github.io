@@ -1,3 +1,4 @@
+import { ReviewIssue } from '../ReviewIssue'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ChevronRight, Link2, Mail, Scale } from 'lucide-react'
 import type { JobWithDetails } from '../../../types/jobWithDetails'
@@ -1207,6 +1208,7 @@ export default function LegalDesk(props: LegalDeskProps) {
                   ) : null}
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', width: '100%' }}>
                     {packet ? pill(packet.readiness.label, packet.readiness.stops > 0 ? 'stop' : packet.readiness.warns > 0 ? 'warn' : 'ok') : null}
+                    {canEditReview || canMarkReady ? <ReviewIssue jobs={selected.jobs.map(j => ({ id: j.id, label: [j.hcp_number || j.click_number, j.job_name || j.job_address].filter(Boolean).join(' · ') || j.id }))} /> : null}
                     <button type="button" onClick={printPacket} disabled={!packet} style={{ ...btn, opacity: packet ? 1 : 0.5 }}>⎙ Print packet</button>
                     <span style={{ flex: 1 }} />
                     {headerActs}

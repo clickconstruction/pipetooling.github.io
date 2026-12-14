@@ -1,3 +1,4 @@
+import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LienJobHeading } from './LienJobNumber'
 import { createPortal } from 'react-dom'
@@ -703,6 +704,7 @@ export default function LienDeskAffidavitPane({
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={label} onOpenJob={onOpenJob ? () => onOpenJob(entry.jobId) : undefined} />
+        {office ? <ReviewIssue jobs={[{ id: entry.jobId, label }]} /> : null}
         <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>{entry.isSub ? <>· GC {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : ''}</> : '· contracted with the owner'} {job?.job_address ? `· ${job.job_address}` : ''}</span>
         {/* Steps · Windows on the title line (v2.7317): the owner's ask, out of the timeline box's corner. */}
         {!isMobile ? <span style={{ marginLeft: 'auto', alignSelf: 'center' }}><LienTimelineViewSwitch /></span> : null}
