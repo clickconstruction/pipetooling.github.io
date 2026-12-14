@@ -1,0 +1,213 @@
+.bt-board {
+  container-type: inline-size;
+  color: var(--text-strong);
+  font-size: 0.84rem;
+}
+.bt-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.bt-switch {
+  margin-bottom: 0.6rem;
+  font-size: 0.85rem;
+}
+.bt-switch small,
+.bt-board small,
+.bt-edit span {
+  color: var(--text-muted);
+  font-size: 0.76rem;
+}
+.bt-tabs {
+  margin: 0.35rem 0 0.6rem;
+}
+.bt-tabs select:first-of-type {
+  margin-left: auto;
+}
+.bt-line:is(.bt-tabs, .bt-switch) > button,
+.bt-edit button,
+.bt-board :is(.bt-line select, .bt-edit input),
+.bt-box > button {
+  color: var(--text-strong);
+  background: var(--surface);
+  font: inherit;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.42rem 0.65rem;
+  cursor: pointer;
+  max-width: 100%;
+}
+.bt-edit input {
+  width: auto;
+}
+.bt-tabs b {
+  font-size: 0.76rem;
+  margin-left: 0.3rem;
+}
+.bt-line:is(.bt-tabs, .bt-switch) button[aria-pressed='true'],
+.bt-edit button[aria-pressed='true'],
+.bt-edit button[type='submit'] {
+  background: var(--text-blue-700);
+  color: var(--surface);
+  border-color: transparent;
+}
+.bt-tabs button:disabled,
+.bt-edit button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.bt-board summary {
+  padding: 0.9rem 0.45rem 0.4rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+.bt-board summary > span {
+  float: right;
+  font-size: 0.79rem;
+  font-weight: 550;
+}
+.bt-box {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.bt-grid {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 0.86fr 1fr 1.36fr 0.93fr 0.72fr;
+  align-items: center;
+  padding: 0.52rem 0.8rem;
+  gap: 0.68rem;
+}
+.bt-head {
+  background: var(--bg-subtle);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  border-radius: 8px 8px 0 0;
+  padding-block: 0.4rem;
+}
+.bt-box > article {
+  border-top: 1px solid var(--border);
+}
+.bt-box > article:focus-within {
+  background: var(--bg-blue-tint);
+}
+.bt-grid > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bt-grid small {
+  display: block;
+  margin-top: 0.18rem;
+}
+.bt-grid button {
+  display: block;
+  font: inherit;
+  font-weight: 650;
+  color: var(--text-link);
+  border: 0;
+  padding: 0.09rem 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.bt-grid small button {
+  display: inline;
+}
+.bt-grid button:hover {
+  text-decoration: underline;
+}
+.bt-grid button.bt-name {
+  color: var(--text-strong);
+}
+.bt-grid button.bt-sub {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.bt-grid button.bt-plans {
+  border: 1px solid var(--border-strong);
+  padding: 0.38rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+.bt-grid button:is(.bt-late, .bt-today) {
+  font-size: 0.77rem;
+  padding: 0.18rem 0.34rem;
+  border-radius: 5px;
+}
+.bt-grid button.bt-late {
+  color: var(--text-red-700);
+  background: var(--bg-red-tint);
+}
+.bt-grid button.bt-today {
+  color: var(--text-amber-700);
+  background: var(--bg-amber-tint);
+}
+.bt-edit,
+.bt-more {
+  padding: 0.7rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.bt-edit .bt-line + .bt-line,
+.bt-more > .bt-line {
+  margin-block: 0.5rem;
+}
+.bt-edit .bt-line:first-child > button {
+  margin-left: auto;
+}
+@container (max-width: 800px) {
+  .bt-tabs {
+    gap: 0.33rem;
+  }
+  .bt-line.bt-tabs > button {
+    padding: 0.42rem;
+    font-size: 0.8rem;
+  }
+  .bt-tabs select:first-of-type {
+    margin-left: 0;
+  }
+  .bt-grid {
+    grid-template-columns: 1.3fr 1fr 1fr;
+    gap: 0.65rem 0.4rem;
+  }
+  .bt-grid > div:first-child {
+    grid-column: span 2;
+  }
+  .bt-grid > div:nth-child(5) {
+    grid-column: 1 / 3;
+    grid-row: 3;
+  }
+  .bt-grid > div:nth-child(7) {
+    grid-column: 3;
+    grid-row: 3;
+  }
+  .bt-grid > div:nth-child(6)::before {
+    content: 'Contact';
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+  .bt-head {
+    display: none;
+  }
+  .bt-box > article:first-of-type {
+    border: 0;
+  }
+  .bt-grid button {
+    padding-block: 0.24rem;
+  }
+  .bt-board summary > span {
+    float: none;
+    display: block;
+    padding: 0.2rem 1rem;
+  }
+  .bt-edit label,
+  .bt-edit input {
+    width: 100%;
+  }
+}

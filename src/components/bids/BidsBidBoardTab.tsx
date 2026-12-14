@@ -1,3 +1,5 @@
+import { BidTeamBoard } from './BidTeamBoard'
+import { canTryTeamBoard } from '../../lib/bids/teamBoard'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { bidFollowupColumns, followupChip } from '../../lib/bids/bidNextFollowup'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
@@ -442,6 +444,24 @@ export function BidsBidBoardTab({
   const [dueLegendOpen, setDueLegendOpen] = useState(false)
   /** The robot chip the board is narrowed to (punch list #468, step 3); null shows every bid. */
   const [robotGroup, setRobotGroup] = useState<RobotLineGroup | null>(null)
+  const canSwitchBoard = showMap && !!authUser?.id && !!onLastContactClick && canSeePricingTabs && canTryTeamBoard(boardRole)
+  const viewKey = 'bid-team-view:' + authUser?.id
+  const [teamUser, setTeamUser] = useState<string | null>(null)
+  useEffect(() => {
+    // Existing deep links land in Classic, where the target is revealed and scrolled into view.
+    try {
+      setTeamUser(canSwitchBoard && !deepLinkHighlightId && localStorage.getItem(viewKey) === 'team' ? authUser?.id ?? null : null)
+    } catch { setTeamUser(null) }
+  }, [canSwitchBoard, viewKey, authUser?.id, deepLinkHighlightId, deepLinkHighlightGen])
+  const team = canSwitchBoard && teamUser === authUser?.id
+  function chooseView(next: boolean) {
+    if (next === team) return
+    setTeamUser(next ? authUser?.id ?? null : null)
+    setExpandedBidBoardBidId(null)
+    setRobotGroup(null)
+    try { localStorage.setItem(viewKey, next ? 'team' : 'classic') } catch { /* session only */ }
+  }
+
   // v2.6169: the bid whose plan sets the picker lists (two or more sets; one opens itself).
   const [planSetsModalBid, setPlanSetsModalBid] = useState<BidWithBuilder | null>(null)
   // Punch list #306: the bid whose Photos window is open.
@@ -1913,6 +1933,11 @@ export function BidsBidBoardTab({
 
   return (
     <div>
+      {canSwitchBoard && <div className="bt-line bt-switch" role="group" aria-label="Bid Board view">
+        <button type="button" aria-pressed={!team} onClick={() => chooseView(false)}>Classic</button>
+        <button type="button" aria-pressed={team} onClick={() => chooseView(true)}>Team board</button>
+        {team && <small>Spike · Go, Pass and waits are personal to this browser. Standard bid actions still use the app.</small>}
+      </div>}
       {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter's house, the ask to rate a GC
           when one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
           The two book presses fold to their icons before the search is squeezed, and the row wraps before it
@@ -2025,6 +2050,29 @@ export function BidsBidBoardTab({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          {team && authUser && onLastContactClick ? (
+            <BidTeamBoard key={authUser.id} userId={authUser.id} buckets={bidBoardBuckets} packets={gcPacketsByBid}
+              flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
+              number={b => b.bid_number ? formatBidLedgerNumberLabel(resolveBidLedgerPrefix(b.service_type_id, ledgerPrefixMap), b.bid_number) : null}
+              unread={bidBoardNotesUnreadByBidId}
+              mark={b => bidMarksForMe.has(b.id) ? <>{renderBidMarkInitial(b)} For you</> : (
+                <button type="button" aria-label="Mark bid" aria-pressed={isBidMarkedOrForMe(b.id)} onClick={() => toggleBidMark(b.id)}>
+                  {isBidMarkedOrForMe(b.id) ? '◆' : '◇'}
+                </button>
+              )}
+              expanded={expandedBidBoardBidId} expand={toggleBidBoardRowExpanded}
+              details={b => <>
+                <div className="bt-line">{renderBidBoardBidNumberCluster(b)}{renderBidBoardLinksCluster(b, narrowViewport)}{renderGcSentBadge(b.id)}</div>
+                {renderRobotLine(b)}
+                {renderBidBoardExpandedContent(b)}
+              </>}
+              alternate={renderAlternateAddOnChip} edit={onEditBid} call={onLastContactClick}
+              step={(b, step) => { if (bidFlowDoorAllowed(step.door)) openBidFlowDoor(b, step.door, step) }}
+              letter={b => onOpenBidTab(b, 'cover-letter')}
+              sets={b => planSetsForBid(planSetsByBid?.get(b.id) ?? [], b).length} picker={setPlanSetsModalBid}
+              searching={!!bidBoardSearchQuery.trim()}
+            />
+          ) : <>
           <nav
             aria-label="Bid Board sections"
             style={{
@@ -2369,6 +2417,7 @@ export function BidsBidBoardTab({
               </div>
             )
           })}
+          </>}
           <BidBoardLostSummaryModal
             open={lostSummaryModalOpen}
             onClose={onCloseLostSummary}

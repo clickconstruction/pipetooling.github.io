@@ -151,6 +151,7 @@ async function landOnBoard(role: string) {
 describe('Bids — the Bid Board’s Last contact door', () => {
   it.each(BIDS_ROLES)('%s: the door is drawn only when By status stands for the role', async (role) => {
     await landOnBoard(role)
+    expect(!!screen.queryByRole('button', { name: 'Team board' })).toBe(bidsTabOpenFor('submission-followup', role))
     // The date is what the row knows; every role that reads the board reads it.
     expect(screen.getAllByText(/8\/10/).length).toBeGreaterThan(0)
     const doors = lastContactDoors()
@@ -181,6 +182,28 @@ describe('Bids — the By builder lens’s View submissions door', () => {
     }
     expect(doors.length).toBeGreaterThan(0)
     fireEvent.click(doors[0]!)
+    await waitFor(() => expect(onByStatus()).toBe(true))
+  })
+})
+
+describe('Bid Board view switch', () => {
+  it('starts in Classic and keeps personal waits through a round trip without losing the bid', async () => {
+    await landOnBoard('estimator')
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+    expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
+    press('Team board')
+    press(/^Pipeline 1/)
+    press('Set next step')
+    fireEvent.change(screen.getByLabelText('Waiting on'), { target: { value: 'Supplier quote' } })
+    press('Save wait')
+    press('Classic')
+    expect(lastContactDoors().length).toBeGreaterThan(0)
+    press('Team board')
+    press(/^Waiting 1/)
+    press('Waiting on Supplier quote')
+    press('Resolve wait')
+    press(/^Pipeline 1/)
+    press('Log call')
     await waitFor(() => expect(onByStatus()).toBe(true))
   })
 })
