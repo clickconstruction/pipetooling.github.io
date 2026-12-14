@@ -4,6 +4,20 @@ Apply after merge before deploying the new client.
 The existing arrival and landing calls keep their signatures and role checks.
 No historical data is updated.
 
+## Release order
+
+Queue this PR when a database operator can run the repository push script right after merge.
+Pages warns on replacement of an existing function and may publish first.
+Until the new columns are present a newer client keeps the original arrival and first posting and offers no unverified recovery.
+An older client can still record and post against the new schema.
+Reload it to see recovery actions.
+A receipt saved before the migration without a successful posting needs an office check, including one in flight at cutover.
+
+After the push, check the migration ledger for this stamp and verify the live Pages revision with `npm run check:live -- 11363`.
+Under the approved test account, use only a synthetic order on a test job.
+Stop the inventory call after saving the arrival, reopen the card and retry.
+Confirm one receipt, one movement per matched line, and no open retry after refresh.
+
 ## Recovery
 
 A trigger on a new full order arrival saves the matched name in `pending_inventory` and a fingerprint of the PO, its usable lines, parts and quantities in `inventory_stamp`.

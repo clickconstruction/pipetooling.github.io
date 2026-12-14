@@ -9,11 +9,14 @@ export const refresh = () => { inventoryChanged.dispatchEvent(new Event('refresh
 export type Result = { message: string; retry: boolean; blocked?: boolean }
 
 /** Start on receipt, even if the sheet was closed during the arrival write. A lost reply may mean a committed post. */
-export async function postInventory(io: DeliveryArrivalIo, arrivalId: string, jobId: string, onLanded?: (jobId: string) => void): Promise<Result> {
+export async function postInventory(io: DeliveryArrivalIo, arrivalId: string, jobId: string, onLanded?: (jobId: string) => void, retry = false): Promise<Result> {
   let landing: Landing | null = null
   let detail = ''
   try {
-    landing = await io.land(arrivalId)
+    // Never post on a manual retry until the server confirms that this exact receipt is still pending.
+    // An unreadable receipt must not turn an old schema or an office-handled order into a second posting.
+    if (retry && io.receipt) landing = await io.receipt(arrivalId)
+    if (!landing) landing = await io.land(arrivalId)
   } catch (error) {
     detail = formatErrorMessage(error, '')
     if (error && typeof error === 'object' && 'code' in error && error.code === '42501') {
@@ -21,7 +24,7 @@ export async function postInventory(io: DeliveryArrivalIo, arrivalId: string, jo
     }
   }
   if (!landing && io.receipt) {
-    // The connection may have dropped after commit. The original RPC is still safe if this read fails too.
+    // The connection may have dropped after commit. If the read fails too, the next press checks again.
     landing = await io.receipt(arrivalId).catch(() => null)
   }
   if (!landing) return { message: [LANDING_FAILED, detail].filter(Boolean).join(' '), retry: true }

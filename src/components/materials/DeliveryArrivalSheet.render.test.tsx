@@ -206,6 +206,17 @@ describe('DeliveryArrivalSheet', () => {
     expect(screen.queryByRole('button', { name: 'Retry inventory' })).toBeNull()
   })
 
+  it('checks again before a manual retry, including when the previous confirmation was offline', async () => {
+    const receipt = vi.fn().mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({ landed: 2, order: 'PO-18', why: null })
+    const { io, onLanded } = mount({ io: { land: vi.fn().mockRejectedValue(new Error('Lost reply')), receipt } })
+    fireEvent.click(within(cardOf('Copper')).getByRole('button', { name: 'All of it is here' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry inventory' }))
+    await screen.findByText(/2 lines from order PO-18/)
+    expect(receipt.mock.calls).toEqual([['arr-1'], ['arr-1']])
+    expect(io.land).toHaveBeenCalledTimes(1)
+    expect(onLanded).toHaveBeenCalledTimes(1)
+  })
+
   it('explains a refusal without offering a retry that cannot work', async () => {
     const receipt = vi.fn()
     mount({ io: { land: vi.fn().mockRejectedValue(Object.assign(new Error('This delivery belongs to another person.'), { code: '42501' })), receipt } })

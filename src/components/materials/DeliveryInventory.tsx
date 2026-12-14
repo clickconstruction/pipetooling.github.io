@@ -29,7 +29,7 @@ export function DeliveryInventory({ io, arrivalId, jobId, first, onLanded }: Inv
     if (running.current) return
     running.current = true
     setResult(null)
-    const next = await postInventory(io, arrivalId, jobId, onLanded)
+    const next = await postInventory(io, arrivalId, jobId, onLanded, true)
     if (first) refresh()
     setResult(next.message ? next : { message: 'No parts added. The office can check the bill.', retry: false })
     running.current = false

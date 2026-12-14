@@ -36,12 +36,18 @@ export async function fetchJobLoads(jobId: string): Promise<JobLoad[]> {
   return jobLoadsFromRows(result.data)
 }
 
+// Pages may finish before the database push. A replaced RPC does not stop that deploy.
+// Keep the old arrival path available, but never infer an open inventory update on the old schema.
+const beforeRecovery = (error: { code?: string; message?: string } | null) =>
+  (error?.code === '42703' || error?.code === 'PGRST204') && !!error.message?.includes('pending_inventory')
+
 export const supabaseDeliveryArrivalIo: DeliveryArrivalIo = {
   loads: fetchJobLoads,
   receipt: async (arrivalId) => {
     const read = await supabase.from('delivery_arrivals')
       .select('landed_at, landed_lines, landed_order, pending_inventory')
       .eq('id', arrivalId).maybeSingle()
+    if (beforeRecovery(read.error)) return { landed: 0, order: null, why: 'unconfirmed' }
     checkSupabaseError(read, 'check the saved delivery')
     const row: unknown = read.data
     if (row && typeof row === 'object' && 'landed_at' in row && row.landed_at && 'landed_lines' in row && 'landed_order' in row) {
@@ -53,13 +59,15 @@ export const supabaseDeliveryArrivalIo: DeliveryArrivalIo = {
   pending: async (userId, jobId) => {
     // Separate from today's loads. A failed post can survive midnight, a later shift, or a device change.
     // Validate this migration's new marker at the boundary before offering any write.
-    const rows = await fetchAllRows<unknown>((from, to) => {
+    const rows = await fetchAllRows<unknown>(async (from, to) => {
       let query = supabase.from('delivery_arrivals')
         .select('id, job_id, by_user, arrived_on, arrived_at, pending_inventory, landed_at, source, answer, job:jobs_ledger!delivery_arrivals_job_id_fkey(job_name)')
         .eq('by_user', userId).eq('source', 'order').eq('answer', 'all')
         .is('landed_at', null).not('pending_inventory', 'is', null)
       if (jobId) query = query.eq('job_id', jobId)
-      return query.order('arrived_at').order('id').range(from, to)
+      const page = await query.order('arrived_at').order('id').range(from, to)
+      if (beforeRecovery(page.error)) return { data: [], error: null }
+      return page
     }, 'read unfinished inventory updates')
     return rows.flatMap((value) => {
       if (!value || typeof value !== 'object') return []
