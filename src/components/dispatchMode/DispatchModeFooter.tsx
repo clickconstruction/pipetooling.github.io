@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useMyNoteTags } from '../../hooks/useMyNoteTags'
+import { canTagInJobNotes, tagIsTask } from '../../lib/jobs/noteTags'
 import { useDispatchInbox } from '../../hooks/useDispatchInbox'
 import { useEstimatorInbox } from '../../hooks/useEstimatorInbox'
 import { useOnScreenKeyboardOpen } from '../../hooks/useOnScreenKeyboardOpen'
@@ -152,7 +154,7 @@ const tabBtnBase: CSSProperties = {
  * regular top nav keeps the whole app reachable with the bar present.
  */
 export function DispatchModeFooter({
-  inboxBadgeCount = 0,
+  inboxBadgeCount: suppliedCount,
   inboxWaitingCount = 0,
   inboxCrewWaitingCount = 0,
   variant = 'dispatch',
@@ -193,6 +195,14 @@ export function DispatchModeFooter({
   const location = useLocation()
   const keyboardOpen = useOnScreenKeyboardOpen()
   const { user: authUser, role } = useAuth()
+  // Job Mode shares the Inbox read and its reply / No reply needed invalidation.
+  const { tags } = useMyNoteTags(variant === 'job' && canTagInJobNotes(role))
+  const inboxBadgeCount = suppliedCount ?? (variant === 'job'
+    ? tags?.filter((tag) => tag.kind === 'waiting' && !tagIsTask(tag)).length ?? 0
+    : 0)
+  const inboxWords = variant === 'job'
+    ? `${inboxBadgeCount} tagged job ${inboxBadgeCount === 1 ? 'note needs' : 'notes need'} your reply`
+    : dispatchBadgeAriaLabel(inboxBadgeCount, inboxWaitingCount, inboxCrewWaitingCount)
   const navRef = useRef<HTMLElement>(null)
   // A tab's own height, so the words and the icon keep their room on a phone whose inset the bar's minimum counts.
   const tabBtn: CSSProperties = compact ? { ...tabBtnBase, minHeight: PHONE_TABS_MIN_HEIGHT_PX, padding: '0.2rem 0.15rem' } : tabBtnBase
@@ -300,7 +310,7 @@ export function DispatchModeFooter({
             <button
               key={tab.key}
               type="button"
-              aria-label={tab.label}
+              aria-label={variant === 'job' && tab.key === 'inbox' && inboxBadgeCount ? `Inbox, ${inboxWords}` : tab.label}
               aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 // On Short the Dashboard tab is the way home: the short page, and back out of Everything else.
@@ -319,8 +329,8 @@ export function DispatchModeFooter({
                 {tab.icon}
                 {tab.key === 'inbox' && inboxBadgeCount > 0 ? (
                   <span
-                    aria-label={dispatchBadgeAriaLabel(inboxBadgeCount, inboxWaitingCount, inboxCrewWaitingCount)}
-                    title={dispatchBadgeAriaLabel(inboxBadgeCount, inboxWaitingCount, inboxCrewWaitingCount)}
+                    aria-label={inboxWords}
+                    title={inboxWords}
                     data-waiting={inboxWaitingCount > 0 ? 'true' : undefined}
                     style={{
                       position: 'absolute',

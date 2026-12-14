@@ -113,6 +113,8 @@ Press **Fold** on the section's top line to shut it. Press **Open** to bring it 
 
 ## Tag from the job's own window
 
+In Job Mode, the number above **Inbox** counts job notes that still need your reply. Opening the note keeps it in the count. Reply or press **No reply needed** to clear it.
+
 The note box in the job's window has the same **@** button and the same row of names. So does the box in Job Mode. A note you type there answers a tag the same way.
 
 On a phone the window has a bar at the bottom. {{button:outline|Note}} on that bar opens a note box over the keyboard. That box tags too.

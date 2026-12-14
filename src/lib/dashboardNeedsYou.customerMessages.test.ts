@@ -76,23 +76,22 @@ describe('customer-messages (residential build, R8 · 14)', () => {
     expect(card({ customerMessagesEnabled: false, customerMessages: mockup })).toBeUndefined()
   })
 
-  it('once on, says Customers with the three counts, under Messages', () => {
+  it('leads with replies and separates secondary work', () => {
     expect(card({ customerMessages: mockup })).toMatchObject({
       severity: 'amber',
-      kicker: 'Messages',
-      title: 'Customers',
-      detail: '3 need a reply, 1 we owe, 2 to sort.',
-      figure: '6',
-      actionLabel: 'Messages',
+      kicker: 'Customers',
+      title: '3 customers need a reply',
+      detail: '1 follow-up owed. 2 to sort by job or teammate.',
+      figure: '3',
+      actionLabel: 'Review messages',
     })
   })
 
-  it('drops each count that is zero, and says one in the singular', () => {
-    expect(customerMessagesLine({ needReply: 1, weOwe: 0, toSort: 0 })).toBe('1 needs a reply.')
-    expect(customerMessagesLine({ needReply: 0, weOwe: 2, toSort: 0 })).toBe('2 we owe.')
-    expect(customerMessagesLine({ needReply: 0, weOwe: 0, toSort: 1 })).toBe('1 to sort.')
-    expect(customerMessagesLine({ needReply: 4, weOwe: 0, toSort: 1 })).toBe('4 need a reply, 1 to sort.')
-    expect(card({ customerMessages: { needReply: 0, weOwe: 1, toSort: 0 } })).toMatchObject({ detail: '1 we owe.', figure: '1' })
+  it('keeps the figure on the headline group, including when replies run out', () => {
+    expect(customerMessagesLine({ needReply: 1, weOwe: 0, toSort: 0 })).toMatchObject({ title: '1 customer needs a reply', figure: '1' })
+    expect(customerMessagesLine({ needReply: 0, weOwe: 2, toSort: 1 })).toMatchObject({ title: '2 customers need follow-up', figure: '2', detail: '1 to sort by job or teammate.' })
+    expect(customerMessagesLine({ needReply: 0, weOwe: 0, toSort: 1 })).toMatchObject({ title: '1 customer to sort', figure: '1' })
+    expect(customerMessagesLine({ needReply: 120, weOwe: 1, toSort: 0 })).toMatchObject({ title: '120 customers need a reply', figure: '99+' })
   })
 
   it('shows nothing when off, loading or with all three at zero', () => {

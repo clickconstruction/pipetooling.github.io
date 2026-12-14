@@ -105,14 +105,18 @@ export const CUSTOMER_MESSAGES_LINE_ON = true
 /** Where the Customers line's press goes: Messages, its customers only. */
 export const CUSTOMER_MESSAGES_HREF = '/messages?kind=customer'
 
-/** "3 need a reply, 1 we owe, 2 to sort.": each count that is not zero, in that order. Empty when all three are. */
-export function customerMessagesLine(c: CustomerMessagesCounts): string {
-  const parts = [
-    c.needReply > 0 ? `${c.needReply} ${c.needReply === 1 ? 'needs' : 'need'} a reply` : null,
-    c.weOwe > 0 ? `${c.weOwe} we owe` : null,
-    c.toSort > 0 ? `${c.toSort} to sort` : null,
-  ].filter((p): p is string => p !== null)
-  return parts.length ? `${parts.join(', ')}.` : ''
+/* The headline and figure always count the same group. One person can need more than one action. */
+export function customerMessagesLine({ needReply, weOwe, toSort }: CustomerMessagesCounts) {
+  const n = needReply || weOwe || toSort
+  const people = n === 1 ? '1 customer' : `${n} customers`
+  const needs = n === 1 ? 'needs' : 'need'
+  const title = needReply ? `${people} ${needs} a reply` : weOwe ? `${people} ${needs} follow-up` : `${people} to sort`
+  const parts = []
+  if (needReply && weOwe) parts.push(`${weOwe} follow-up${weOwe === 1 ? '' : 's'} owed`)
+  if ((needReply || weOwe) && toSort) parts.push(`${toSort} to sort by job or teammate`)
+  const detail = parts.length ? parts.join('. ') + '.' : needReply ? 'Review the messages waiting for you.' : weOwe
+    ? 'Check what we promised or who needs a call.' : 'Choose the job or the teammate who will handle it.'
+  return { title, detail, figure: n > 99 ? '99+' : String(n) }
 }
 
 /** Whole days from today (the company calendar) to a 'YYYY-MM-DD' — the Lien desk cards' urgency. */
@@ -1715,16 +1719,13 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
 
   if (inputs.customerMessagesEnabled && inputs.customerMessages) {
     const c = inputs.customerMessages
-    const n = c.needReply + c.weOwe + c.toSort
-    if (n > 0) {
+    if (c.needReply || c.weOwe || c.toSort) {
       items.push({
         key: 'customer-messages',
         severity: 'amber',
-        kicker: 'Messages',
-        title: 'Customers',
-        detail: customerMessagesLine(c),
-        figure: n > 99 ? '99+' : String(n),
-        actionLabel: 'Messages',
+        kicker: 'Customers',
+        ...customerMessagesLine(c),
+        actionLabel: 'Review messages',
       })
     }
   }

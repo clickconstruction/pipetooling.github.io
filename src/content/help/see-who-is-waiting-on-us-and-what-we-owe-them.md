@@ -12,6 +12,8 @@ The office team and estimators can use it. Open [Follow up](/gc?view=followUp) o
 
 The Dashboard's **Needs you** card shows the same count on a **GC projects** line, like *2 people are waiting on us*. Press {{button:outline|Follow up}} on that line to come straight here.
 
+The Dashboard’s **Customers** row leads with customers waiting for a reply. Follow-ups and sorting appear underneath. When replies are clear, the next group moves up. Press {{button:outline|Review messages}} to open the customer list.
+
 ## The lists
 
 The tab has four lists at the top.
