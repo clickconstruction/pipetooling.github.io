@@ -13,7 +13,7 @@ next: Define the attribution needed for unattended estimating before choosing th
 ask: owner · decide · For a robot estimate, should the record name the person who started the run, the person who reviewed it, or both?
 size: L
 blocker: The human attribution rule for automated estimates is still open.
-opinion: hold — Distinguish a person starting a run from the automated seat performing it.
+opinion: later — Distinguish a person starting a run from the automated seat performing it.
 mockup: not required — a Worker and a server; the one screen (issuing a dev key) copies the Digital twins key card
 ---
 

@@ -17,13 +17,15 @@ next: Preview Offers with a test recipient and check the text, held reason and c
 ask: dev · walk · Does the test visit reminder show the right recipient, wording, held reason and cancellation behavior without sending?
 size: L as a train of six (the sheet and the receipt, the estimate, offers and Today's sends, calls and scripts, the customer's say and the assistant's way); each PR M, offers L
 blocker: Confirm campaign status before considering any automatic delivery.
-opinion: close out — Keep delivery off during the walkthrough. This choice does not enable a campaign.
+opinion: your call — Keep delivery off during the walkthrough. This choice does not enable a campaign.
 mockup: to-dos/tell-the-customer/mockup.html
 ---
 
 # Tell the customer
 
 **Owner review · 2026-12-13.** Preview a visit reminder first on a test customer. Keep delivery off during the walkthrough. This choice does not enable a campaign.
+
+**Verification · 2026-12-13.** The local visit example showed the intended customer and text. The held row showed why it could not go out. Skipping the visit dismissed it without sending. Production settings were untouched.
 
 ## The ask
 

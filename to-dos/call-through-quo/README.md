@@ -16,7 +16,7 @@ next: Close out the phone test. Track any future Quo API or desktop work separat
 size: S
 blocker: None for the reported phone check.
 ver: v2.5803
-opinion: close out — This settles the phone check. No separate desktop or platform-by-platform result was reported.
+opinion: your call — This settles the phone check. No separate desktop or platform-by-platform result was reported.
 ---
 
 # Call through Quo (#152)

@@ -11,7 +11,7 @@ summary: >
   picked from a list under the note box, a tag kept as its own row, a Tagged job notes section at
   the top of the Pipeline counted above Jobs, one line on the Dashboard's Needs you card for the
   roles with no Pipeline, an answer box that posts back on the job, and a push.
-next: Wire the Inbox count and check clearing it, keyboard operation, the superintendent view and a tag on a job the viewer cannot open. Keep the original requester’s walkthrough.
+next: Check the Inbox count in PR #11349, clearing it, keyboard operation, the superintendent view and a tag on a job the viewer cannot open. Keep the original requester’s walkthrough.
 size: L as a train of six (S · M · M · M · S · M)
 blocker: None for the Inbox count.
 opinion: build — Use the tagged person’s own pending list and clear each tag on reply or No reply needed.
@@ -425,7 +425,7 @@ Walked on clicktooling.com on the ZZ Test Walk Project job, as the dev and, thro
 - The menu button's count leaves helpers out on purpose (`Layout.tsx`). The Job Mode bottom bar's Inbox tab can carry a count and is handed none (`DispatchModeFooter`, `inboxBadgeCount`).
 - So a tagged helper sees nothing until they open Inbox.
 
-**What would mend it,** not built, and the pick is open. My pick is the first: the Inbox tab of Job Mode's bottom bar carries the count of tags that wait. It is the client alone, size S, and the bar already takes a count. The other way is a line on Job Mode's own Dashboard.
+**Original alternatives.** The owner picked the first on 2026-12-13. the Inbox tab of Job Mode's bottom bar carries the count of tags that wait. It is the client alone, size S, and the bar already takes a count. The other way is a line on Job Mode's own Dashboard.
 
 **Mended: the small presses.** At 380 px the answer box was 22 px high, **@** 20, **Post** 26 and **No reply needed** 30. v2.8556 stands each a thumb tall on a phone, in the window, on the Pipeline and on the Checklist.
 

@@ -14,7 +14,7 @@ ask: dev · walk · Does a backdated test event appear on its event day with the
 ver: v2.6004 · 6682
 size: S (the two event verbs and their docs; the document verbs shipped as v2.6004)
 blocker: A controlled test matter walkthrough remains.
-opinion: close out — Use fictional evidence, a past event and a disposable test matter.
+opinion: your call — Use fictional evidence, a past event and a disposable test matter.
 mockup: not required — MCP verbs; the desk already shows what they write
 ---
 

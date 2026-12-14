@@ -16,12 +16,14 @@ next: Check a billed payer on each side of the cutoff, the accepted day after re
 ask: dev · walk · On a billed test job, do Due and Expected reflect the cutoff, saved accepted day and job override after reload?
 size: L as a train of seven (M · M · S · M · S · M · S); PRs 1 to 3 carry most of the worth
 blocker: The live accepted-day and billed-payer checks remain.
-opinion: close out — Keep the forecast and Money waiting emails parked.
+opinion: your call — Keep the forecast and Money waiting emails parked.
 ---
 
 # Pay calendar (#323)
 
 **Owner review · 2026-12-13.** Verify a billed example first. Keep the forecast and Money waiting emails parked.
+
+**Verification · 2026-12-13.** With fictional month-end terms, a bill received Nov 30 read Due Dec 10 and Expected Dec 16. Dec 1 receipt or acceptance moved those dates to Jan 10 and Jan 16. An actual save and reload still needs a billed test payer.
 
 ## The ask
 

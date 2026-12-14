@@ -19,12 +19,14 @@ ask: dev · walk · Does each mailbox path put one reply on the intended thread 
 size: M (four PRs, S to M; one small migration for the signature's two lines; a second migration only if call 1 picks reading each estimator's own Sent)
 blocker: A controlled walkthrough is still needed to confirm the two user actions.
 ver: v2.5496 · 5504 · 5541 · 5686 · 5699 · 5707 · 5722 · 5739 · 6038 · 6702 · 6731 · 6745
-opinion: close out — Automated tests and read-only checks support both paths. A personal outbound line does not establish which button was used. Later activity prevents confirming the shared thread state immediately after the reply.
+opinion: your call — Confirm both actions in the interface before retiring the card.
 ---
 
 # Messages and the estimator's own mailbox (#207)
 
 **Owner review · 2026-12-13.** The owner had verified neither path and requested both checks. Automated tests and read-only checks support both paths. A personal outbound line does not establish which button was used. Later activity prevents confirming the shared thread state immediately after the reply.
+
+**Verification · 2026-12-13.** Local tests cover the shared Sent import, manual tagging and duplicate handling. The read-only check found a matching user tag for the personal examples and no repeated Message-ID in either sample. Later activity on the shared examples prevents proving their state immediately after import.
 
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, what *took* means for the clock: nothing changes. *Took* says who, and the clock says since when. Each pick can still be changed.
 

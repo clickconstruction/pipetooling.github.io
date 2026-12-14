@@ -16,7 +16,7 @@ next: Close out the existing counts-only scope. Any future expansion needs a def
 size: L as a train of four (M+migration, M, L, M+edge); one migration, the legal-portal function changed, no new function
 blocker: None for the counts-only scope.
 ver: v2.5756 · 5758 · 5784 · 5792 · 5862
-opinion: close out — Keep other firms’ client names, matter details and amounts hidden. There is no request to expand access.
+opinion: your call — Keep other firms’ client names, matter details and amounts hidden. There is no request to expand access.
 mockup: required — the county picker on Settings and the Map lens on the desk; the desk's header change is small
 ---
 

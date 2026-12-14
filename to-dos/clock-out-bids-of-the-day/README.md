@@ -8,7 +8,7 @@ summary: >
   This card reads those records into a list at clock out: the bids the person worked on today, with nothing
   to type. The person takes one off or adds one the app missed in one press. Step 1 needs no new table. The
   later steps add one small beat so the list also holds bids a person read and did not change.
-next: Check the CountTooling integration with #475. Compare overlapping and consecutive intervals on one linked test bid, preserving the current allocation rules. Recheck finding 1044.
+next: Pilot one linked bid with #475. Check short overlaps at the source before using bid costs. Recheck finding 1044.
 size: L as a train of six (S · M · M · S · S · M); steps 1 to 3 are live; left: the Bid Board, the My Time card and CountTooling (S · S · M)
 blocker: The pilot needs the CountTooling side of the link.
 ver: v2.8605 · 8609 · 8610 · 8636 · 8637 · 8638 · 8641 · 8651
@@ -18,6 +18,8 @@ opinion: build — Check overlapping time across the two apps before using it in
 # Clock out: the bids of the day (#445)
 
 **Owner review · 2026-12-13.** Pilot time tracking on one linked CountTooling bid. Check overlapping time across the two apps before using it in reports. Leave the separate cost and salary decisions on #475.
+
+**Verification · 2026-12-13.** One fictional bid, two apps. The existing day reader counted 40 minutes for 20 minutes of pricing and 30 of takeoff with 10 minutes shared. In one five-minute bucket, two minutes per app with a minute shared read as four minutes for three elapsed. The input is identical to four consecutive minutes. Keep the pilot out of costs until the sender can distinguish the two cases. No live activity was written.
 
 The 2026-12-08 checks of fixes 1023 and 1034 passed, with Pricing untried. Finding 1044 (v2.9537) still needs a walkthrough.
 

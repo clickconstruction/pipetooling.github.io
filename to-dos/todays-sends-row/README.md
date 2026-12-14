@@ -11,7 +11,7 @@ summary: >
   before and after of the row and of the window behind it. It also weighs a new name. The same day
   the owner added The office's round, the card under the list, for the same fault. It is drawn
   before and after on the same page.
-next: Build the Customers row independently of the send window and name. Check replies, promises, sorting and an empty list.
+next: Review the Customers row in PR #11349 independently of the send window and name. Check replies, promises, sorting and an empty list.
 size: M as a train of five (S · M · S · XS · S); left: the window (M), the name (S), the Customers row (XS)
 blocker: None for the Customers row. The choice about timed texts is separate.
 ver: v2.8331 · v2.8336 · v2.8365

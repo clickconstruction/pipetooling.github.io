@@ -21,7 +21,7 @@ next: Collect the licensed reader’s corrections and code cycle. Record attribu
 ask: owner · read · Has the licensed reviewer completed the course read and confirmed corrections and the applicable code cycle?
 size: L (PR 0 is M; each part is an M PR of five to eight drawings; the reader's corrections ride each one)
 blocker: Licensed review outstanding.
-opinion: hold — The course stays in preview until the read, corrections, code cycle and attribution are recorded.
+opinion: later — The course stays in preview until the read, corrections, code cycle and attribution are recorded.
 mockup: not required — the outline is the thing to read; PR 0 draws three lessons on the real course page as the proof, shot at three widths in both themes
 ---
 

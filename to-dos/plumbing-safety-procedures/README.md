@@ -17,7 +17,7 @@ next: Locate the written policy, then check every Confirm line, record locations
 ask: owner · read · Where is the current written policy, and which Confirm lines in the plumbing draft still need corrections?
 size: S for PR 1 (one guide and one line on the card); M for the signing flow; S for the Spanish copy
 blocker: The owner’s read and confirmations remain open.
-opinion: hold — The source policy, responsible people and individual confirmations are still outstanding.
+opinion: later — The source policy, responsible people and individual confirmations are still outstanding.
 mockup: not required — the paper beside this file is the thing to read; PR 1 draws it on the real help page as a dev preview
 ---
 

@@ -14,7 +14,7 @@ ask: counsel · read · What wording covers a bill before its due date, filing a
 size: XS + S
 blocker: Counsel’s three timing answers.
 ver: v2.3815
-opinion: hold — Consider a separate desk card only if the guide leaves a gap.
+opinion: later — Consider a separate desk card only if the guide leaves a gap.
 ---
 
 # Lien windows: when each paper can go out

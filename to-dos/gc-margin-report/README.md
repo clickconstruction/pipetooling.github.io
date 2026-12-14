@@ -15,13 +15,15 @@ next: Prepare a ZZ Test company with hours and bid activity, check the displayed
 ask: dev · walk · Does the test report show crew wages, measured bidding cost and a separate estimate on screen and in print?
 size: L as a train of five (S · M · M · S · M)
 blocker: The live walkthrough needs a test company with both costs.
-opinion: close out — Keep the measured subtotal separate from additional estimated bidding cost.
+opinion: your call — Check that readers can distinguish measured bidding wages from the estimate across all bids.
 mockup: "`mockup.html` in this folder. The report as it would print, with the bar that picks the GC and the date, and calls 3 and 4 drawn at their picks. Every name and figure on it is made up."
 ---
 
 # A GC's margin report, printed on command (#485)
 
-**Owner review · 2026-12-13.** Use a test company with crew hours and bids for the owner’s review. Keep the measured subtotal separate from additional estimated bidding cost.
+**Owner review · 2026-12-13.** Use a test company with crew hours and bids for the owner’s review. Check that readers can distinguish measured bidding wages from the estimate across all bids.
+
+**Verification · 2026-12-13.** In a local test company with five jobs and two bids, the report showed $3,000 of crew wages and $250 measured on one bid. The displayed margins used $500 estimated across both bids. The estimate includes the measured amount. Compare the two bases in the printed report before signing off.
 
 ## The ask
 

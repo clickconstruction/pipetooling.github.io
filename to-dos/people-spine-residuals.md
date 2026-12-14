@@ -3,20 +3,20 @@ name: People spine — residuals
 number: 29
 group: gated
 status: >
-  open 2026-09-22 — the six-PR train shipped (v2.3698 · 3700 · 3701 · 3702 · 3705; the planned PR 4 was already in place since July); the view is pushed and typed. 2026-10-06 (v2.4658): item 2 swept (the edge functions take one `REAL_ACCOUNT` rule; deployed in waves after the merge), item 1 closed by a pin; v2.4664: item 5 done; v2.4671: item 3a (the archived names from the roster view); v2.4859: item 3b (the RPC dropped, pushed 2026-10-07); 3c the types PR (#4906, dev-mcp redeployed); v2.4862, v2.4865, v2.4867 and v2.4910: item 3, id-first archived matching on the Hours grid, Teams, Offsets, Contracts and Review (done); item 4 open · 2026-12-13 owner review — Twin Estimator 2 is a test identity
+  open 2026-09-22 — the six-PR train shipped (v2.3698 · 3700 · 3701 · 3702 · 3705; the planned PR 4 was already in place since July); the view is pushed and typed. 2026-10-06 (v2.4658): item 2 swept (the edge functions take one `REAL_ACCOUNT` rule; deployed in waves after the merge), item 1 closed by a pin; v2.4664: item 5 done; v2.4671: item 3a (the archived names from the roster view); v2.4859: item 3b (the RPC dropped, pushed 2026-10-07); 3c the types PR (#4906, dev-mcp redeployed); v2.4862, v2.4865, v2.4867 and v2.4910: item 3, id-first archived matching on the Hours grid, Teams, Offsets, Contracts and Review (done); item 4 verified · 2026-12-13 owner review — Twin Estimator 2 is a test identity
 summary: >
   **People spine residuals**: after the roster view, Leave, Hire, the Users lenses and the pointers
   landed, small things stayed open. Done in v2.4658: the edge functions' hand-written sample
   filters (one shared rule that also refuses twins), and the crew pickers (pinned to the view, not
   moved); in v2.4664, the `as never` cast. In v2.4859, `get_archived_user_names()` is dropped (its five surfaces
   moved to the roster view in v2.4671), and v2.4862 to v2.4910 match archived people by id on all
-  five. Open: one fixture account has its twin flag unset in prod, which is the owner's.
-next: Check the current twin flag against the roster before any correction. Confirm Training Helper separately. Leave similar names alone.
+  five. The twin flag is set. Training Helper is a separate question.
+next: Confirm Training Helper separately. Leave similar names alone.
 ask: owner · decide · Is Training Helper still in use for training, and who owns the record?
 size: S
 blocker: Training Helper status and ownership remain unknown.
 ver: v2.3698 · 3700 · 3701 · 3702 · 3705 · 4658 · 4664 · 4671 · 4859 · 4862 · 4865 · 4867 · 4910
-opinion: hold — Training Helper and the possible duplicate are separate records. No merge or change to a person was requested.
+opinion: later — Training Helper and the possible duplicate are separate records. No merge or change to a person was requested.
 mockup: not required — a sweep and a data fix, no screen changes
 ---
 
@@ -44,7 +44,7 @@ The train: [`docs/recent-features/v2.3698.md`](../docs/recent-features/v2.3698.m
    - **Id-first matching** (by `person_id`, which the roster rows carry), one PR per consumer, per the identity plan: the row's id takes the roster row's verdict and the archived names are only the fallback (`isArchivedRosterRef`). **Done in v2.4862:** the Hours grid's rule 1 and the Teams member filter. **v2.4865:** Offsets (the one `person_id` a board name's offsets and hours carry). **v2.4867:** Contracts (each `people` row by its id, each account by its own). **v2.4910:** Review (its pay-config rows carry `person_id`, the same rule as the Hours grid). Item 3 is done. On 2026-10-07's prod rows the train moved one person: Kyle, a living linked person whom an archived duplicate sub row hid on Offsets and Contracts.
    - **3b, done in v2.4859:** `20261008060000_drop_get_archived_user_names.sql` drops the RPC. No REVOKE first: the DROP takes the grants with it. Pushed 2026-10-07 (drift 787/787).
    - **3c, done (#4906):** the types PR after that push regenerated `database.ts` and dev-mcp's `catalog.ts`; dev-mcp redeployed from main 1f2439900.
-4. **Twin Estimator 2** (`twin-estimator-2@twins.pipetooling.local`) has `is_digital_twin = false` in prod, so it sits in the People → Users roster under Estimators and the roster view calls it a person. Until the flag is set, v2.4658's twin refusal does not catch it either. A dev sets the flag from Settings → System → Digital twins & samples (the twin minter sets it after `create-user`; this one predates that). Data, not code — the owner's.
+4. **Twin Estimator 2** is a test identity. A read-only check on 2026-12-13 found its twin flag already set. No account was changed.
 5. **The `as never` cast** in `src/lib/people/rosterPeople.ts` — done in v2.4664: `fetchRosterPeople` takes the typed client and reads `roster_people` by name (`src/types/database.ts` has carried the view since the 2026-09-22 regen).
 
 ## How to verify the sweep
@@ -76,8 +76,7 @@ For v2.4658 the pickers do not change, so they need no check. The edge half is p
   bundle over the checkout, `git diff` reads deployed against main, then `git checkout --
   supabase/functions` before deploying; probe with an OPTIONS request (200 booted; 503, redeploy
   the previous version).
-- **Item 4 (the owner).** Twin Estimator 2's `is_digital_twin` flag is unset; until it is set, the
-  twin refusal does not catch that account.
+- **Item 4 verified 2026-12-13.** The existing twin flag matches the owner’s answer.
 - **Data (the owner).** An archived login named Training Helper and a separate live roster-only
   person row with the same name. Before v2.4671 the archived login hid the live row; now the
   person row shows on the Hours grid, Teams and Review. If it is retired, archive the person half

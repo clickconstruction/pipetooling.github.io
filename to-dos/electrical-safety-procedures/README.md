@@ -19,7 +19,7 @@ next: The owner confirms contacts and handoffs including procedure 13. The licen
 ask: owner · read · Which company confirmations are complete, and has the licensed reader returned the technical review?
 size: S for PR 1 (one guide and one line on the card); M for the signing flow; S for the Spanish copy
 blocker: Both reviews remain pending.
-opinion: hold — Keep the company and technical sign-offs separate from the course review on #120.
+opinion: later — Keep the company and technical sign-offs separate from the course review on #120.
 mockup: not required — the paper beside this file is the thing to read; PR 1 draws it on the real help page as a dev preview
 ---
 

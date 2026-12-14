@@ -29,6 +29,8 @@ mockup: to-dos/show-us-the-problem/mockup.html
 
 **Owner review · 2026-12-13.** Longer customer clips matter. The review set no new size or duration limit. Keep the current limit while sizing the change.
 
+**Verification · 2026-12-13.** The size check accepted the sample 31 and 50 MiB files and rejected 51 and 87 MiB. This tests the gate only. No video was uploaded or played.
+
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, who sends the link: a person's press only. The missed-call text back does not carry it. Each pick can still be changed.
 
 ## The ask

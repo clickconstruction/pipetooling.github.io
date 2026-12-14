@@ -20,6 +20,8 @@ mockup: not required — the work changes no screen
 
 **Owner review · 2026-12-13.** Engineering owns the remaining measurement. Keep full offline coverage and reuse downloaded files across sign-in.
 
+**Verification · 2026-12-13.** PR #10430 is open and marked HOLD. Keep the experiment on hold pending the engineering comparison.
+
 From run 12's findings 553, 566 and 570, brought by the two walkers. Read in the code and measured on 2026-11-30. Steps 1 and 2 are built (step 1 in PR 10407, step 2 in v2.8995); steps 3 and 4 are not. Client only: no migration, no edge function, nothing owed on prod.
 
 ## The ask
