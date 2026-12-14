@@ -147,6 +147,11 @@ Outside this linear workflow: the **Followup** tab's eight lenses — **By build
 ## Bid Board Tab
 
 ### Purpose
+**Team board** (v2.9743) is an optional view beside **Classic**. It shares the board's trade, development, search, marks, archive exclusions and role checks. Worklist groups the outgoing bids, including separate GC letters still to send. A personal Pass hides a row only in Worklist. Pipeline retains all stages. Followup owns the call queue. Incoming links to specific bids use Classic for the existing scroll and highlight.
+
+The five estimating shortcuts sit above the human progress strip. A second, purple strip opens the existing robot status dialog through the board's status callback. Preview looks for a likely plumbing floor plan in the indexed main set. The sheet index and the original file controls remain available. Go, Pass and waits are browser-local by account and bid. A change in stage invalidates them. The board adds no server fields or notifications.
+
+
 Central hub for viewing and managing all bids. Provides high-level overview of bid status, values, and outcomes.
 
 ### Features

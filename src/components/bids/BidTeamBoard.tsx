@@ -365,7 +365,7 @@ export function BidTeamBoard(p: Props) {
       {storageError && <p role="alert">Local storage unavailable. Your changes last until you leave this view.</p>}
       {!grouped.size && (
         <p>
-          No bids here.{' '}
+          Nothing matches this list.{' '}
           {view !== 'Pipeline' && (
             <button type="button" onClick={() => setTab('Pipeline')}>
               Check Pipeline ({scoped.length})

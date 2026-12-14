@@ -19,7 +19,7 @@ import { ToastProvider } from '../contexts/ToastContext'
 import { ConfirmDialogProvider } from '../contexts/ConfirmDialogContext'
 import { ThemeProvider } from '../contexts/ThemeContext'
 
-const smoke = vi.hoisted(() => ({ role: 'dev' as string, unsent: false }))
+const smoke = vi.hoisted(() => ({ role: 'dev' as string, unsent: false, robot: false }))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub, SMOKE_AUTH_USER_ID } = await import('../test/renderSmokeMocks')
@@ -99,6 +99,24 @@ vi.mock('../hooks/useAuth', async () => {
   return useAuthModuleMock()
 })
 
+// Seed the five visible segments while the page owns the bid and opens the real status sheet.
+vi.mock('../hooks/useBidRobotLayer', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../hooks/useBidRobotLayer')>()
+  return {
+    ...real,
+    useBidRobotLayer: (...args: Parameters<typeof real.useBidRobotLayer>) => {
+      const layer = real.useBidRobotLayer(...args)
+      return smoke.robot ? {
+        ...layer,
+        robotLineFor: () => ({
+          head: 'Working.', line: 'Reading the plans.', group: 'working', tone: 'blue',
+          bar: ['now', 'todo', 'todo', 'todo', 'todo'], press: null,
+        }),
+      } : layer
+    },
+  }
+})
+
 import Bids from './Bids'
 import { installDomShims, settle } from '../test/renderSmokeMocks'
 import { bidsTabOpenFor } from '../lib/bids/bidsTabAccess'
@@ -132,6 +150,7 @@ function renderBidsAt(url: string, role: string) {
 
 afterEach(() => {
   smoke.unsent = false
+  smoke.robot = false
   cleanup()
 })
 
@@ -188,6 +207,25 @@ describe('Bids — the By builder lens’s View submissions door', () => {
 })
 
 describe('Bid Board view switch', () => {
+  it('opens the right robot status from the purple bar and returns focus on Escape', async () => {
+    smoke.unsent = true
+    smoke.robot = true
+    await landOnBoard('estimator')
+    fireEvent.click(screen.getByRole('button', { name: 'Team board' }))
+    const bar = await screen.findByRole('button', { name: 'Robot progress for Jarvis Burgers' })
+    expect(bar.querySelectorAll('[data-part]')).toHaveLength(5)
+    expect(bar.getAttribute('aria-haspopup')).toBe('dialog')
+    bar.focus()
+    fireEvent.click(bar)
+    const dialog = await screen.findByRole('dialog', { name: /Robot on b482.*Jarvis Burgers/ })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(screen.getByTestId('robot-status-subtitle').textContent).toBeTruthy()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(dialog.isConnected).toBe(false)
+    expect(document.activeElement).toBe(bar)
+    fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
+  })
+
   it('keeps the active bid, its file slots and a personal wait through a Classic round trip', async () => {
     smoke.unsent = true
     await landOnBoard('estimator')

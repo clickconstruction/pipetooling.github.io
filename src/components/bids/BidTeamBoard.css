@@ -176,8 +176,28 @@
 .bt-jumps > span:first-child {
   justify-content: space-between;
 }
-.bt-jumps [data-robot-bar] {
-  margin-top: 4px;
+/* Give the thin bar a full button target without covering the estimator's shortcuts. */
+.bt-robot-status {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  margin: 1px 0 -3px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bt-robot-status [data-robot-bar] {
+  width: 100%;
+  max-width: none !important;
+}
+.bt-shortcuts .bt-robot-status:is(:hover, :focus-visible) {
+  background: var(--bg-violet-tint) !important;
+  outline: 2px solid var(--text-violet-700);
+}
+@media (pointer: coarse) {
+  .bt-robot-status { min-height: 40px; margin-bottom: 0; }
 }
 .bt-project {
   display: flex;
@@ -384,9 +404,6 @@
     width: auto !important;
     flex: 1;
     height: 38px !important;
-  }
-  .bt-jumps [data-robot-bar] {
-    max-width: none !important;
   }
   .bt-files {
     align-items: flex-start;

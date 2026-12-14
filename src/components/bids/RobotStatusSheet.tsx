@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Bid } from '../../types/bids'
 import { robotRowState, robotStatusTimeline, type RobotRowInput } from '../../lib/bids/robotRowState'
 import type { RobotProgress } from '../../lib/bids/robotProgress'
@@ -76,6 +76,14 @@ export function RobotStatusSheet(props: RobotStatusSheetProps) {
 }
 
 function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    closeButton.current?.focus({ preventScroll: true })
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
   const { bid } = input
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
@@ -142,7 +150,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{subtitle}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
+          <button ref={closeButton} type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
         {robotSteps && stage && !stage.void ? (

@@ -4447,6 +4447,10 @@ SELECT * FROM master_shares WHERE viewing_master_id = auth.uid();
 3. User has required role for function
 4. Service role key configured (for admin functions)
 
+## Bid Board views (v2.9743)
+
+The human board offers **Team board** alongside Classic to dev, master_technician, assistant, controller and estimator with Pricing and Followup access. Other roles keep their existing access. The view uses the same bids and existing action permissions. The progress button opens the existing robot status dialog. The plan preview uses the read-only viewer. Personal choices stay in this browser. No new database permissions.
+
 ## Bid Board job chips (v2.2741)
 
 The J#### chip in the Bid Board's Links column (the job made from a bid's signed proposal) renders only for `dev`, `master_technician`, `assistant`, and `controller` — the roles that can open Jobs.

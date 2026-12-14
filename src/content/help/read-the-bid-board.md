@@ -1,13 +1,37 @@
 ---
 title: read the bid board
 category: Office
-roles: dev, master_technician, assistant, estimator
-keywords: reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+roles: dev, master_technician, assistant, controller, estimator
+keywords: team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
-The Bid Board shows every bid in five sections. It also shows Estimating Health at the bottom.
+The Bid Board opens in Classic. Choose Team board to focus on the estimates you still need to send.
 
-You open it at Bids → Bid Board. The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Started or Complete**, and **Lost**. **Estimating Health** sits at the bottom.
+## Find the next step
+
+Open **Bids** and select **Bid Board**. Choose {{button:outline|Team board}}. This browser remembers your choice. Choose **Classic** for the map and the usual sections.
+
+**Worklist** shows unsent bids. A bid stays here if another GC still needs a separate letter. Check **Pipeline** for all stages. Use **Followup** for calls.
+
+Choose **By person** to group outgoing bids by estimator. The person filter finds bids for either the estimator or the account manager.
+
+Press **Go/no-go** to review a new bid. **Go** shows the next step. **Pass** hides it from your Worklist. Open **Pipeline** and choose **Reconsider** to change your mind.
+
+Choose **Set next step** to record who you are waiting on. You can pick a day to check back. Press **Save wait**. Find the bid in **Waiting** and press **Edit wait** to resolve it. The bid deadline stays visible.
+
+Go, Pass and waits stay in this browser for your account. Other people do not see them. Your usual bid edits still update the bid for everyone.
+
+## Check the robot
+
+When the robot reports progress, a purple bar appears below your green and blue bar. Press the purple bar to see the current step and what the robot has finished. Open **Read the run** for more detail. Close the window to return to the bid.
+
+## Look at plans
+
+Press **Preview** to check the main set. The viewer suggests a plumbing floor plan when it recognizes one. Check the sheet and revision. Use the sheet index to pick another page. The plans icon opens the set or lets you choose between sets. A plus on a missing link opens **Files** where you can add it.
+
+## Read Classic
+
+The sections are **Unsent / Working**, **Not yet won or lost**, **Won**, **Started or Complete**, and **Lost**. **Estimating Health** sits at the bottom.
 
 ## Jump between sections
 

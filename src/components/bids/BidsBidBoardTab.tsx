@@ -958,7 +958,18 @@ export function BidsBidBoardTab({
             ))}
           </span>
           <BidFlowStrip variant="hairline" flow={deriveBidFlow(bid, bidFlowFactsFor(bid))} bidLabel={label ?? undefined} />
-          {robotParts && <RobotLineBar parts={robotParts} underEstimate />}
+          {robotParts && robotReadiness && (
+            <button
+              type="button"
+              className="bt-robot-status"
+              aria-haspopup="dialog"
+              aria-label={`Robot progress for ${bid.project_name || label || 'bid'}`}
+              title="Open robot progress"
+              onClick={() => robotReadiness.onOpenStatus(bid)}
+            >
+              <RobotLineBar parts={robotParts} underEstimate />
+            </button>
+          )}
         </span>
         {robotReadiness ? renderRobotIcon(bid, actionStyle) : null}
         {numberNode}
@@ -1151,7 +1162,7 @@ export function BidsBidBoardTab({
                   </button>
                 ) : null}
               </span>
-              {/* The job's pair sits right after the bid's own camera and folder (PR 6). With no job the two slots stand empty. */}
+              {/* Classic reserves both job slots. Team board keeps the bid links together and shows a job pair only when linked. */}
               {kind === 'folder' && planPreview}
               {kind === 'folder' && drawJobPair && (!planPreview || door) ? (
                 <>
@@ -1949,7 +1960,7 @@ export function BidsBidBoardTab({
       {canSwitchBoard && <div className="bt-line bt-switch" role="group" aria-label="Bid Board view">
         <button type="button" aria-pressed={!team} onClick={() => chooseView(false)}>Classic</button>
         <button type="button" aria-pressed={team} onClick={() => chooseView(true)}>Team board</button>
-        {team && <small>Spike · Go, Pass and waits are personal to this browser. Standard bid actions still use the app.</small>}
+        {team && <small>Go, Pass and waits are personal to this browser.</small>}
       </div>}
       {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter's house, the ask to rate a GC
           when one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
