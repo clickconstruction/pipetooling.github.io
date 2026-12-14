@@ -262,12 +262,16 @@ export function useBidRobotLayer(input: {
   const robotWayChoiceFor = useCallback(
     (bid: BidWithBuilder): { choices: RobotWay[]; current: RobotWay } | null => {
       const row = bid as { robot_opt_out?: boolean | null; robot_way?: string | null; project_name?: string | null }
-      const offered = besideOffered({ settings: robotsBeside, userId: authUserId, projectName: row.project_name, isDigitalTwin })
+      const manual = !!authUserId && authUserId===bid.estimator_id && !bid.twin_source_bid_id &&
+        !bid.bid_date_sent && !bid.outcome && !bid.working_board_archived_at && !bid.adopted_into_bid_id &&
+        !shadowRunByBidNumber.has((bid.bid_number??'').trim()) &&
+        serviceTypeNameById.get(bid.service_type_id)?.toLowerCase()==='plumbing'
+      const offered = besideOffered({ settings: manual ? {...robotsBeside,liveBids:true} : robotsBeside, userId: authUserId, projectName: row.project_name, isDigitalTwin })
       if (!robotWayChoiceShown(offered, row)) return null
       const current = robotWayOf(row)
       return { choices: robotWayChoices(offered, current, robotWayColumnOf(row)), current }
     },
-    [robotsBeside, authUserId, isDigitalTwin],
+    [robotsBeside, authUserId, isDigitalTwin, shadowRunByBidNumber,serviceTypeNameById],
   )
   // Punch list #468, step 3: the robot's line, one kernel for every place a bid is drawn. A bid is beside her
   // when it is set Beside me and Beside me is offered on it. Her finished check is read for those bids alone.

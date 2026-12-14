@@ -92,8 +92,8 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
   const surface = useContext(AstraSurfaceContext)
   const row = surface?.row?.(bid.id)
   const line = surface?.line(bid.id)
-  const pilotBid = row?.mine !== false && /^ZZ Test /i.test(bid.project_name ?? '') && !bid.bid_date_sent
-  const astra = useAstraBid(pilotBid ? bid.id : null, surface?.refresh)
+  const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && !bid.bid_date_sent
+  const astra = useAstraBid(canAsk ? bid.id : null, surface?.refresh)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
   const label = `b${bid.bid_number ?? '?'} · ${bid.project_name ?? 'bid'}`
@@ -173,6 +173,8 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             <p>{astra.problem || 'Checking this request with Astra…'}</p>
             <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>
           </section> : <>
+        {wayShown && way?.current==='blind' && way.choices.includes('beside') && state.kind==='queued' && input.serviceTypeName?.toLowerCase()==='plumbing' &&
+          <button type="button" style={btn(true)} onClick={()=>onPickWay?.(bid,'beside')}>Choose Beside me to request a count</button>}
         {robotSteps && stage && !stage.void ? (
           <RobotStageStrip
             steps={robotSteps}

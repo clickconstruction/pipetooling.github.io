@@ -11,7 +11,18 @@ BEGIN
    INSERT INTO twin_credentials(id,twin_user_id) VALUES(key(6),key(3));
    RAISE EXCEPTION 'shared key accepted';
  EXCEPTION WHEN raise_exception THEN ASSERT SQLERRM='Astra needs its own estimator twin.'; END;
+ ASSERT astra_bid(key(9))->>'state'='ready';
+ UPDATE bids SET robot_way='blind' WHERE id=key(9);
  ASSERT astra_bid(key(9),'request') IS NULL;
+ UPDATE bids SET robot_way='beside' WHERE id=key(9);
+ INSERT INTO app_settings VALUES('robots_beside_v1',jsonb_build_object('off',jsonb_build_array(key(1)))::text);
+ ASSERT astra_bid(key(9),'request') IS NULL;
+ DELETE FROM app_settings;
+ FOR i IN 1..9 LOOP
+   UPDATE users SET role=(ARRAY['dev','master_technician','assistant','controller','estimator','subcontractor','helpers','primary','superintendent'])[i] WHERE id=key(1);
+   ASSERT (astra_bid(key(9)) IS NOT NULL)=(i<=5);
+ END LOOP;
+ UPDATE users SET role='estimator' WHERE id=key(1);
  ASSERT astra_round(key(7),'{"op":"claim"}')->>'state'='stopped';
  ASSERT astra_round(key(5),'{"op":"claim"}')->>'state'='idle';
  PERFORM set_config('test.uid',key(2)::text,false);
@@ -43,6 +54,19 @@ BEGIN
  ASSERT a->>'state'='queued' AND a->>'event'<>e::text;
  ASSERT astra_bid(key(10),'answer',e,'changed')->>'event'=a->>'event';
  ASSERT astra_round(key(5),prior||result)->>'state'='stale';
+ -- A manual move may supersede a fresh answer without interrupting a running turn.
+ prior:=astra_bid(key(9),'request');
+ ASSERT astra_fleet()#>>'{rows,1,id}'=key(10)::text;
+ PERFORM set_config('test.uid',key(2)::text,false);
+ ASSERT astra_bid(key(9),'front',(prior->>'event')::uuid) IS NULL;
+ PERFORM set_config('test.uid',key(1)::text,false);
+ b:=astra_bid(key(9),'front',(prior->>'event')::uuid);
+ ASSERT astra_fleet()#>>'{rows,1,id}'=key(9)::text;
+ ASSERT astra_fleet()#>>'{rows,0,pickupAt}' IS NOT NULL;
+ ASSERT astra_bid(key(9),'undo_front',(prior->>'event')::uuid)->>'state'='changed';
+ b:=astra_bid(key(9),'undo_front',(b->>'event')::uuid);
+ ASSERT astra_fleet()#>>'{rows,1,id}'=key(10)::text;
+ ASSERT astra_bid(key(9),'cancel',(b->>'event')::uuid)->>'state'='cancelled';
  ASSERT astra_round(key(5),'{"op":"claim"}')->>'state'='busy';
  UPDATE twin_credentials SET stopped_at=now();
  ASSERT astra_round(key(5),t||result)->>'state'='stopped';
@@ -54,6 +78,7 @@ BEGIN
  ASSERT astra_round(key(5),t||result||jsonb_build_object('thread',key(7)))->>'state'='invalid';
  result:=result||'{"result":{"kind":"draft","lines":[{"name":"Lav","count":2,"page":1,"source":"P1","rate":300},{"name":"Missing","count":1,"page":1,"source":"P1"}]}}';
  ASSERT astra_round(key(5),t||result)->>'state'='saved';
+ ASSERT astra_fleet()#>>'{rows,0,completedAt}' IS NOT NULL;
  ASSERT astra_bid(key(10))#>>'{result,lines,0,amount}'='85.00';
  ASSERT astra_bid(key(10))#>>'{result,lines,1,rate}' IS NULL;
  ASSERT astra_bid(key(10),'approve',(a->>'event')::uuid)->>'state'='approved';

@@ -1,17 +1,21 @@
 ---
-title: ask Astra to count a test bid
+title: ask Astra to count plumbing fixtures
 category: Bids & Estimating
 roles: dev, master_technician, assistant, controller, estimator
 keywords: Astra, robot, plumbing, fixtures, bid board, answer, test, Beside me, count
 where: /bids
 ---
-Astra can count plumbing fixtures on a practice bid assigned to you. This pilot needs a dedicated robot and a running checker on the rounds Mac. Ask your operator if it is available.
+Astra can count plumbing fixtures on an unsent plumbing bid assigned to you. Only bids you request enter the Astra queue. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
 
 ## Start a count
 
-Use a practice bid whose name starts with **ZZ Test**. Use made-up plans only. Attach one readable PDF with up to 16 pages and 12 MB. Complete the bid details and choose **Beside me**.
+Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Beside me**. Leave a blind estimate in progress alone. Changing the choice does not request work.
 
-Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to count}}. You can close the sheet. The Bid Board shows your place in line. On the [Robot Board](/bids?tab=robot-board), the totals cover the whole queue. The rows below show your test bids. **Last check** tells you when the Mac looked for work. While a count runs, check the update on that bid.
+Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to count}}. You can close the sheet. The Bid Board shows your place in line. On the [Robot Board](/bids?tab=robot-board), the totals cover the whole queue. The rows below show your bids. **Last check** tells you when the Mac looked for work. While a count runs, check the update on that bid.
+
+## Move a request
+
+Press the queue sentence on your bid to see the whole line. Other people’s work can occupy a place without exposing their bid. Choose **Move to front** to go next. A later answer or move can take that place. Choose **Undo** before pickup to restore the previous priority.
 
 ## Answer a question
 
