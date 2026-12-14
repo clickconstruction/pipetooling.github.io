@@ -578,6 +578,11 @@ export function BidsBidBoardTab({
     clearRobot: () => setRobotGroup(null),
   }
 
+  // Keep Team board mounted while a search temporarily returns no rows, so correcting it retains Sent bids.
+  const emptyBoard = boardBody === 'empty'
+    ? <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
+    : null
+
   const bidBoardBuckets = useMemo(() => {
     const buckets: Record<SubmissionSectionKey, BidWithBuilder[]> = {
       unsent: [],
@@ -2137,14 +2142,15 @@ export function BidsBidBoardTab({
             }}
           />
         </div>
-      ) : boardBody === 'empty' ? (
+      ) : emptyBoard && (!team || !bids.length) ? (
         <div style={{ border: '1px solid var(--border)', borderRadius: 4 }}>
-          <EmptyState {...bidBoardEmptyWords({ ...boardHiddenBy, total: bids.length, newBid: onNewBid })} />
+          {emptyBoard}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {team && authUser && onLastContactClick ? (
             <BidTeamBoard key={authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
+              searching={!!bidBoardSearchQuery.trim()} emptyBoard={emptyBoard}
               robotStatus={robotLineOf ? (b) => {
                 const block=robotBlock(b)
                 if(block) return block.mine ? 'Needs you' : 'Blocked'
