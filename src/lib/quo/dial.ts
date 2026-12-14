@@ -5,7 +5,7 @@
  * a person, and a desk has no link at all, only the one-time setting that makes Quo the computer's default calling
  * app. The owner's one change to the proposal (2026-10-23): "the user can choose to call with QO or on their own
  * phone." So the choice is the person's, at the press: a seat holder's first Call on a phone opens a small sheet with
- * the two ways, the pick is kept on that phone (`localStorage`, as Show Mine · Everyone is), the next press is one tap
+ * the two ways, the pick is kept on that phone (`localStorage`, as Show Mine · Everyone is), a company call is one tap
  * again, and a ▾ beside the button brings the sheet back. The button says **Call in Quo** only when that is what it
  * will do. Pure; `useCallThrough` reads the seats, the boxes and the device, `CallButton` draws it.
  */
@@ -31,7 +31,7 @@ export const DIAL_WORDS = {
   quoNote: (from: string | null) => `Dials from ${from ? numberWords(from) : 'the company number'}. Quo writes the call in the thread.`,
   phoneNote: 'Dials from your own number. Quo does not see the call.',
   kept: 'Kept on this phone',
-  keptLine: 'The app keeps your pick on this phone. Press ▾ beside Call to change it.',
+  keptLine: 'The app remembers your choice. A personal call always asks first.',
   storeLine: 'No Quo app on this phone? Quo sends you to the store.',
   /** The ▾'s name. */
   change: 'Call another way',
@@ -143,22 +143,14 @@ export interface CallPlan {
   ways: CallWay[]
 }
 
-/**
- * What the button is, from the seat, the device, the kept pick and the number. No seat: `tel:` as it always was. A
- * seat on a desk: `tel:` with the desk's words a ▾ away. A seat on a phone: the first press asks, the kept way then
- * dials at once, and the ▾ asks again. No silent default: nobody is sent through Quo on a press they did not pick.
- */
+/** A personal call always needs an explicit press. A verified company choice gets a shortcut. */
 export function planCall({ number, from = null, seat, phone, kept, verb = 'Call' }: CallPlanInput): CallPlan {
   const tel = telHrefFor(number)
-  const quo = seat && phone ? quoDialHref(number, from) : null
-  if (!seat) return { href: tel, words: verb, through: 'phone', sheet: null, ways: [] }
-  if (!phone) return { href: tel, words: verb, through: 'phone', sheet: 'desk', ways: [] }
-  if (!quo) return { href: tel, words: verb, through: 'phone', sheet: null, ways: [] }
-  const ways: CallWay[] = [
-    { through: 'quo', href: quo, words: DIAL_WORDS.quoWay, note: DIAL_WORDS.quoNote(from), kept: kept === 'quo' },
-    { through: 'phone', href: tel, words: DIAL_WORDS.phoneWay, note: DIAL_WORDS.phoneNote, kept: kept === 'phone' },
-  ]
-  if (!kept) return { href: null, words: verb, through: 'phone', sheet: 'ways', ways }
-  const way = ways.find((w) => w.through === kept)!
-  return { href: way.href, words: callWords(verb, kept), through: kept, sheet: 'ways', ways }
+  if (!phone) return { href: tel, words: verb, through: 'phone', sheet: seat ? 'desk' : null, ways: [] }
+  const quo = seat && from && toE164(from) ? quoDialHref(number, from) : null
+  const ways: CallWay[] = []
+  if (quo) ways.push({ through: 'quo', href: quo, words: DIAL_WORDS.quoWay, note: DIAL_WORDS.quoNote(from), kept: kept === 'quo' })
+  ways.push({ through: 'phone', href: tel, words: DIAL_WORDS.phoneWay, note: DIAL_WORDS.phoneNote, kept: kept === 'phone' })
+  if (quo && kept === 'quo') return { href: quo, words: callWords(verb, 'quo'), through: 'quo', sheet: 'ways', ways }
+  return { href: null, words: verb, through: 'phone', sheet: 'ways', ways }
 }

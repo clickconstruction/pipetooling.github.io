@@ -240,7 +240,7 @@ describe('JobFormEditFactRows', () => {
     renderWithProviders(<Harness />)
     await settle()
     const phone = screen.getByRole('link', { name: '(210) 555-0142' }) as HTMLAnchorElement
-    expect(phone.getAttribute('href')).toBe('tel:2105550142')
+    expect(phone.getAttribute('href')).toBe('tel:+12105550142')
     const email = screen.getByRole('link', { name: 'Todd@crayleproperties.example' }) as HTMLAnchorElement
     expect(email.getAttribute('href')).toBe('mailto:Todd@crayleproperties.example')
   })

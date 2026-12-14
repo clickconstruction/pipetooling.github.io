@@ -1,3 +1,4 @@
+import { CallButton } from '../messages/CallButton'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useQuickEstimateDoor } from '../../hooks/useQuickEstimateDoor'
 import { QuickEstimateWizard } from '../estimates/QuickEstimateWizard'
@@ -541,7 +542,9 @@ export function DetailJobModalCustomerPanel({
         </div>
       ) : null}
       <div style={forSub && !ourLead ? { display: 'none' } : { display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: forSub ? '0.3rem' : '0.5rem' }}>
-        {phone ? (
+        {phone && !forSub ? (
+          <CallButton site="job-detail" number={phone} name={name} verb={phone} ariaLabel="Customer phone — call number" style={contactChipStyle} />
+        ) : phone ? (
           <span
             role="link"
             tabIndex={0}

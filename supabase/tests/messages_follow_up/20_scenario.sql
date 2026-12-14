@@ -507,18 +507,19 @@ SELECT mfu.same('Skip closes it with a gray line',
   (SELECT t.done_how || '|' || (SELECT body FROM public.messages WHERE contact_id = t.contact_id AND channel = 'event' ORDER BY at DESC, id DESC LIMIT 1) FROM public.call_tasks t WHERE t.id = (SELECT id FROM calls WHERE what = 'skip')),
   'skipped|Rosa skipped the call to Greg Paulk about the portal.');
 RESET ROLE;
--- The webhook's close: an answered call to her closes every open call, with its line.
+-- Neither the older webhook nor an answered call can select a task.
 SELECT mfu.as_user('00000000-0000-0000-0000-0000000006d3');
 SET LOCAL ROLE authenticated;
 INSERT INTO calls SELECT 'webhook', public.call_task_add(priya, 'approved', 'project', '00000000-0000-0000-0000-0000000006f1', public.app_today() + 2, 'about the estimate', NULL) FROM ids;
+SELECT mfu.refused('an assistant cannot query company calls', $q$SELECT public.quo_call_log('{}')$q$, 'Only the owner');
 SELECT mfu.refused('the office does not close by call', $q$SELECT public.call_tasks_close_by_call(priya, NULL) FROM ids$q$, 'permission denied');
 RESET ROLE;
 CREATE TEMP TABLE the_call AS SELECT mfu.line((SELECT priya FROM ids), 'call', 'out', interval '1 minute', 'Rosa called Dr. Priya Raman, 4:12') AS id;
 GRANT SELECT ON the_call TO service_role;
 SET LOCAL ROLE service_role;
-SELECT mfu.same('the webhook closes the open call with its line', public.call_tasks_close_by_call((SELECT priya FROM ids), (SELECT id FROM the_call))::text, '1');
+SELECT mfu.same('a webhook cannot settle a task', public.call_tasks_close_by_call((SELECT priya FROM ids), (SELECT id FROM the_call))::text, '0');
 RESET ROLE;
-SELECT mfu.same('closed by the call', (SELECT t.done_how || '|' || (t.done_message_id = (SELECT id FROM the_call))::text FROM public.call_tasks t WHERE t.id = (SELECT id FROM calls WHERE what = 'webhook')), 'call|true');
+SELECT mfu.same('the task stays open', (SELECT (done_at IS NULL)::text FROM public.call_tasks WHERE id = (SELECT id FROM calls WHERE what = 'webhook')), 'true');
 -- Who may not: a superintendent reads none and adds none; training mode and a twin are refused in words; anon reads nothing.
 SELECT mfu.as_user('00000000-0000-0000-0000-0000000006d4');
 SET LOCAL ROLE authenticated;

@@ -30,7 +30,7 @@ import { deriveCustomersList, isMissingRpcError, parseCustomersListBundle, witho
 import { parsePaySpeedsRpc, type PaySpeedData } from '../lib/jobs/billedExpectedPay'
 import { paySpeedSpread } from '../lib/jobs/paymentReliability'
 import { paysInTitle, paysInWords } from '../lib/customers/customerRowPaysIn'
-import { telHrefFor } from '../lib/phoneContact'
+import { CallButton } from '../components/messages/CallButton'
 import { useNarrowViewport640 } from '../hooks/useNarrowViewport640'
 import { CustomersPhoneView } from '../components/customers/CustomersPhoneView'
 import type { PhoneCustomer } from '../lib/customers/customerPhoneSearch'
@@ -1163,9 +1163,8 @@ export default function Customers() {
                     return (
                       <>
                         {phone && (
-                          <a
-                            href={telHrefFor(phone)}
-                            onClick={(e) => e.stopPropagation()}
+                          <CallButton compact site="customers"
+                            number={phone} ariaLabel={"Call "+phone}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -1173,16 +1172,13 @@ export default function Customers() {
                               textDecoration: 'none',
                               cursor: 'pointer',
                             }}
-                            title={`Call ${phone}`}
-                          >
-                            <svg
+                            title={`Call ${phone}`} glyph={<svg
                               xmlns="http://www.w3.org/2000/svg"
                               viewBox="0 0 640 640"
                               style={{ width: '16px', height: '16px', fill: 'currentColor' }}
                             >
                               <path d="M224.2 89C216.3 70.1 195.7 60.1 176.1 65.4L170.6 66.9C106 84.5 50.8 147.1 66.9 223.3C104 398.3 241.7 536 416.7 573.1C493 589.3 555.5 534 573.1 469.4L574.6 463.9C580 444.2 569.9 423.6 551.1 415.8L453.8 375.3C437.3 368.4 418.2 373.2 406.8 387.1L368.2 434.3C297.9 399.4 241.3 341 208.8 269.3L253 233.3C266.9 222 271.6 202.9 264.8 186.3L224.2 89z" />
-                            </svg>
-                          </a>
+                            </svg>} />
                         )}
                         {email && (
                           <a

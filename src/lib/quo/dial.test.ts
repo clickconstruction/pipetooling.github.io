@@ -1,9 +1,4 @@
-/**
- * To-do #152 (v2.5803): the Call buttons through Quo. Quo's link as its deep-linking page gives it; the device; the
- * seat, own or shared; the kept pick, read and written like Show Mine · Everyone; and the plan behind every button: no
- * seat is `tel:`, a seat on a desk is `tel:` with the desk's words a ▾ away, a seat on a phone asks once and then
- * dials the kept way, and an extension stays `tel:`. The words a first-timer reads pass the plain-words rules.
- */
+/** Mobile personal calls require confirmation and the company shortcut requires a verified line. */
 import { describe, expect, it } from 'vitest'
 import { plainWordsFailures } from '../plainWords'
 import { CALL_THROUGH_KEY, callWords, DIAL_WORDS, hasQuoSeat, isPhoneDevice, keepCallThrough, numberWords, planCall, quoDialHref, readCallThrough } from './dial'
@@ -108,11 +103,10 @@ describe('the kept pick', () => {
 describe('planCall', () => {
   const base = { number: DANA, from: COMPANY }
 
-  it('no seat: the tel: link as it always was, no sheet, on a phone and on a desk', () => {
-    for (const phone of [true, false]) {
-      const plan = planCall({ ...base, seat: false, phone, kept: 'quo' })
-      expect(plan).toEqual({ href: 'tel:+15125550187', words: 'Call', through: 'phone', sheet: null, ways: [] })
-    }
+  it('does not fall through to a personal number without a seat', () => {
+    const plan = planCall({ ...base, seat: false, phone: true, kept: 'quo' })
+    expect(plan.href).toBeNull()
+    expect(plan.ways.map(w => w.through)).toEqual(['phone'])
   })
 
   it('a seat on a desk: tel: with the desk’s words a ▾ away, whatever the kept pick', () => {
@@ -146,26 +140,18 @@ describe('planCall', () => {
     expect(plan.ways.find((w) => w.kept)?.through).toBe('quo')
   })
 
-  it('a seat on a phone, the phone kept: tel: and plain words, the Quo way a ▾ away', () => {
+  it('requires an explicit personal choice even after it was picked before', () => {
     const plan = planCall({ ...base, seat: true, phone: true, kept: 'phone' })
-    expect(plan.href).toBe('tel:+15125550187')
-    expect(plan.words).toBe('Call')
-    expect(plan.through).toBe('phone')
-    expect(plan.sheet).toBe('ways')
-    expect(plan.ways.find((w) => w.kept)?.through).toBe('phone')
+    expect(plan.href).toBeNull()
+    expect(plan.ways[1]?.kept).toBe(true)
   })
-
-  it('the boxes not read yet: Quo’s link leaves from out and the note names the company number', () => {
-    const plan = planCall({ number: DANA, seat: true, phone: true, kept: null })
-    expect(plan.ways[0]?.href).toBe('openphone://dial?number=%2B15125550187&action=call')
-    expect(plan.ways[0]?.note).toBe('Dials from the company number. Quo writes the call in the thread.')
+  it.each([null, '', 'unknown'])('blocks a company shortcut if the line is %s',from=>{
+    const plan=planCall({ ...base, from, phone:true, seat:true, kept:'quo' })
+    expect(plan.href).toBeNull()
+    expect(plan.ways.map(w=>w.through)).toEqual(['phone'])
   })
-
-  it('an extension stays tel: for a seat holder on a phone, with no sheet, whatever was kept', () => {
-    const plan = planCall({ number: '(512) 555-0187 ext 12', from: COMPANY, seat: true, phone: true, kept: 'quo' })
-    expect(plan.href).toBe('tel:512555018712')
-    expect(plan.words).toBe('Call')
-    expect(plan.sheet).toBeNull()
+  it('an extension never dials automatically',()=>{
+    expect(planCall({...base,number:'(512) 555-0187 ext 12',phone:true,seat:true,kept:'quo'}).href).toBeNull()
   })
 })
 

@@ -1,3 +1,4 @@
+import { forgetDialSettings } from '../quo/dialIo'
 /**
  * Messages, cut 5's screens: Company phone seats' read and its one write, beside cut 2's Who gets a new message
  * (`messages/assignRuleIo.ts`) in Settings → Phone and texts, and written the same way. The seats are `app_settings`'s
@@ -41,6 +42,7 @@ export function supabaseQuoSeatsIo(client: SupabaseClient<Database> = supabase):
       const result = await client.from('app_settings').update({ value_text: quoSeatsText(seats) }).eq('key', APP_SETTINGS_KEY_MESSAGES_QUO_SEATS_V1).select('key')
       checkSupabaseError(result, 'save the company phone seats')
       if (result.data.length === 0) throw new Error(SEATS_NOT_SAVED)
+      forgetDialSettings()
     },
   }
 }

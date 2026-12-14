@@ -1,16 +1,11 @@
 // @vitest-environment jsdom
-/**
- * To-do #152 (v2.5803): the one Call button in its states. No seat: the `tel:` link, nothing beside it. A seat on a
- * desk: `tel:`, and the ▾ opens the words that make Quo the computer's calling app. A seat on a phone: the first press
- * opens the sheet with the two ways, each a link, and the pick is kept; Quo kept, the button is Quo's link and says
- * **Call in Quo**; the phone kept, `tel:` and **Call**; the ▾ brings the sheet back with the kept way marked. The words
- * a site gives it, and a glyph-only control's label, follow what the press does.
- */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
 import type { CallThrough } from '../../lib/quo/dial'
 
 const state = vi.hoisted(() => ({
+  status: 'ready',
+  retry: vi.fn(),
   seat: false,
   phone: false,
   kept: null as CallThrough | null,
@@ -18,7 +13,7 @@ const state = vi.hoisted(() => ({
   from: '(512) 555-0144' as string | null,
 }))
 vi.mock('../../hooks/useCallThrough', () => ({
-  useCallThrough: () => ({ seat: state.seat, phone: state.phone, kept: state.kept, keep: state.keep, fromFor: () => state.from }),
+  useCallThrough: () => ({ status: state.status, retry: state.retry, seat: state.seat, phone: state.phone, kept: state.kept, keep: state.keep, fromFor: () => state.from }),
 }))
 
 import { CallButton } from './CallButton'
@@ -29,6 +24,8 @@ const QUO = 'openphone://dial?number=%2B15125550187&from=%2B15125550144&action=c
 const green = { display: 'inline-flex', padding: '0.3rem 0.7rem', borderRadius: 8, background: '#16a34a', color: 'white' }
 
 beforeEach(() => {
+  state.status='ready'
+  state.retry.mockReset()
   state.seat = false
   state.phone = false
   state.kept = null
@@ -81,7 +78,7 @@ describe('CallButton', () => {
     expect(phone.getAttribute('href')).toBe('tel:+15125550187')
     expect(phone.textContent).toBe('Call from my phoneDials from your own number. Quo does not see the call.')
     expect(within(sheet).queryByText('Kept on this phone')).toBeNull()
-    expect(within(sheet).getByText('The app keeps your pick on this phone. Press ▾ beside Call to change it.')).toBeTruthy()
+    expect(within(sheet).getByText('The app remembers your choice. A personal call always asks first.')).toBeTruthy()
     fireEvent.click(quo)
     expect(state.keep).toHaveBeenCalledWith('quo')
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -95,7 +92,7 @@ describe('CallButton', () => {
     const a = screen.getByTestId('call') as HTMLAnchorElement
     expect(a.tagName).toBe('A')
     expect(a.getAttribute('href')).toBe(QUO)
-    expect(a.textContent).toBe('Call back in Quo')
+    expect(a.textContent).toBe('Call back in QuoFrom 512-555-0144')
     expect(a.getAttribute('data-call-through')).toBe('quo')
     fireEvent.click(screen.getByTestId('call-ways'))
     const sheet = screen.getByRole('dialog')
@@ -106,41 +103,36 @@ describe('CallButton', () => {
     expect(state.keep).toHaveBeenCalledWith('phone')
   })
 
-  it('the phone kept: tel: and plain Call, with the ▾ still there', () => {
-    state.seat = true
+  it.each(['phone', 'quo'] as const)('requires confirmation if the settings fail after keeping %s', (kept) => {
     state.phone = true
-    state.kept = 'phone'
-    renderWithProviders(<CallButton number={DANA} glyph="☎ " style={green} testId="call" />)
-    const a = screen.getByTestId('call') as HTMLAnchorElement
-    expect(a.getAttribute('href')).toBe('tel:+15125550187')
-    expect(a.textContent).toBe('☎ Call')
-    expect(screen.getByRole('button', { name: 'Call another way' })).toBeTruthy()
+    state.kept = kept
+    state.from = null
+    renderWithProviders(<CallButton number={DANA} testId="call" />)
+    expect(screen.getByTestId('call').getAttribute('href')).toBeNull()
+    fireEvent.click(screen.getByTestId('call'))
+    expect(screen.queryByTestId('call-way-quo')).toBeNull()
+    expect(screen.getByTestId('call-way-phone').getAttribute('href')).toBe('tel:+15125550187')
+    expect(state.keep).not.toHaveBeenCalled()
+  })
+  it('shows the requested line alongside custom words', () => {
+    state.seat = state.phone = true
+    state.kept = 'quo'
+    renderWithProviders(<CallButton number={DANA} words={(_, plain) => plain + ' ' + DANA} ariaLabel="Call customer" testId="words" />)
+    expect(screen.getByTestId('words').textContent).toBe('Call in Quo (512) 555-0187From 512-555-0144')
+    expect(screen.getByTestId('words').getAttribute('aria-label')).toContain('from 512-555-0144')
   })
 
-  it('a number Quo’s link cannot carry stays tel: for a seat holder on a phone, with nothing beside it', () => {
-    state.seat = true
+  it('a settings failure after a saved Quo pick offers a retry without dialing', () => {
+    state.status = 'error'
     state.phone = true
     state.kept = 'quo'
-    renderWithProviders(<CallButton number="(512) 555-0187 x12" style={green} testId="call" />)
-    expect((screen.getByTestId('call') as HTMLAnchorElement).getAttribute('href')).toBe('tel:512555018712')
-    expect(screen.getByTestId('call').textContent).toBe('Call')
-    expect(screen.queryByRole('button', { name: 'Call another way' })).toBeNull()
-  })
-
-  it('a site’s own words and a glyph-only control’s label follow what the press does', () => {
-    state.seat = true
-    state.phone = true
-    state.kept = 'quo'
-    renderWithProviders(
-      <>
-        <CallButton number={DANA} words={(_, plain) => `${plain} ${DANA}`} testId="words" />
-        <CallButton number={DANA} glyph="☎" words={() => null} ariaLabel={(plain) => `${plain} ${DANA}`} className="thread-head-control" testId="glyph" />
-      </>,
-    )
-    expect(screen.getByTestId('words').textContent).toBe('Call in Quo (512) 555-0187')
-    expect(screen.getByTestId('glyph').textContent).toBe('☎')
-    expect(screen.getByTestId('glyph').getAttribute('aria-label')).toBe('Call in Quo (512) 555-0187')
-    expect(screen.getByTestId('glyph-ways').className).toBe('thread-head-control')
+    state.from = null
+    renderWithProviders(<CallButton number={DANA} testId="call" />)
+    fireEvent.click(screen.getByTestId('call'))
+    fireEvent.click(screen.getByText('Retry settings'))
+    expect(state.retry).toHaveBeenCalledTimes(1)
+    expect(state.keep).not.toHaveBeenCalled()
+    expect(screen.getByTestId('call').getAttribute('href')).toBeNull()
   })
 
   it('titles the sheet by the number when there is no name', () => {

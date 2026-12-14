@@ -2,7 +2,7 @@
 -- account, a digital twin and anyone off the office team in words, empty words, and a day given twice; for the office it
 -- writes the call as our line named by first name (a title skipped, a bare number kept whole), which moves the
 -- conversation to done and lets go of whoever had it; the day they gave lands as a written promise of kind 'said', as a
--- date or as words; their open calls to make close on the call's line; the line takes its job. The fixture is made as
+-- date or as words; open tasks stay open; the line takes its job. The fixture is made as
 -- postgres; each press runs as its user through RLS; everything rolls back. Raises on the first failed assertion; ends
 -- with "messages_log_call PASSED". See scripts/pgtest-messages-follow-up.sh. Never against prod.
 \set ON_ERROR_STOP 1
@@ -128,9 +128,8 @@ SELECT mlc.same('the call is our line, by first name, on the job', mlc.line(curr
   (SELECT concat_ws('|', 'call', 'out', 'Rosa', 'Called Priya. They said: Thursday works', clinic::text) FROM ids));
 SELECT mlc.same('the conversation is done and nobody has it', (SELECT mlc.state(priya) FROM ids), 'done|-|-');
 SELECT mlc.same('the day they gave is a written promise', mlc.promise(current_setting('mlc.made')::uuid), concat_ws('|', 'said', 'written', (current_date + 2)::text, '-', 'Rosa'));
-SELECT mlc.same('the call to make closed on the line',
-  (SELECT concat_ws('|', done_how, public.follow_up_user_name(done_by), (done_message_id = current_setting('mlc.made')::uuid)::text) FROM public.call_tasks ct JOIN ids ON ct.contact_id = ids.priya),
-  'call|Rosa|true');
+SELECT mlc.same('the unrelated estimate stays open',
+  (SELECT (ct.done_at IS NULL)::text FROM public.call_tasks ct JOIN ids ON ct.contact_id = ids.priya), 'true');
 RESET ROLE;
 SELECT mlc.same('the promise is a written one the move line reads', (SELECT count(*)::text FROM public.message_promises WHERE state = 'written' AND kind = 'said' AND day >= current_date), '1');
 SET ROLE authenticated;

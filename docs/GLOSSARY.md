@@ -1667,12 +1667,12 @@ guide *work Today's sends*.
 ### Call task (Follow up)
 A call to make, as a row in Follow up → We owe them (v2.5596, punch list #115): the person, what it is about (*Call Dana about the estimate*), its day, and the script to read (**What to say**).
 It comes from the Tell the customer receipt's **Add to my calls** (for tomorrow, with the receipt's script as filled) or the quiet line under a text we sent a customer today on Messages.
-**Call** dials: a `tel:` link for anyone with no seat on the Company phone seats card;
-for a seat holder on a phone the first press asks **Call in Quo** (Quo's own link, from the box's number) or **Call from my phone**, the pick is kept on that phone and a ▾ beside the button changes it, and the button says *Call in Quo* only when that is what it does (v2.5803, to-do #152, `CallButton` over `quo/dial.ts`, the same button on every Call in the app);
-**I called** closes it with a team note in the thread;
-**Tomorrow** moves it a day;
-**Skip** closes it with a gray line;
-and `quo-webhook` closes every open call to a person when an answered call to or from them lands (`call_tasks_close_by_call`), as `log_call` does when the office logs a call from the reply box (v2.5710).
+**Call** offers a verified Quo line on a phone and asks before using a personal number.
+**I called** closes one task with a team note in the thread.
+**Tomorrow** moves it a day.
+**Skip** closes it with a gray line.
+Incoming and outgoing calls leave commitments open for review.
+**Call log** in Messages lists calls by time, direction, line and known caller for the owner and developers.
 One open task a person a step a job.
 The script lives on the flow step (`flow_steps.call_script` / `call_script_es`, with **Suggest a call after this goes**), seeded on the residential flow's Booked, Estimate sent and Approved.
 Table `call_tasks`;

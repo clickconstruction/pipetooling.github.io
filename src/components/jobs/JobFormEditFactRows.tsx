@@ -1,3 +1,4 @@
+import { CallButton } from '../messages/CallButton'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useNarrowViewport640 } from '../../hooks/useNarrowViewport640'
 import { JobFormLienContractRow } from './JobFormLienContractRow'
@@ -505,9 +506,10 @@ export function JobFormEditFactRows(props: JobFormEditFactRowsProps) {
    * address IS the link. stopPropagation so tapping it doesn't also open the
    * row's editor; no preventDefault — the tel:/mailto: proceeds natively.
    */
-  const contactLink = (kind: 'tel' | 'mailto', raw: string) => (
-    <a
-      href={kind === 'tel' ? `tel:${raw.replace(/[^+\d]/g, '')}` : `mailto:${raw.trim()}`}
+  const contactLink = (kind: 'tel' | 'mailto', raw: string) => kind === 'tel' ? (
+    <CallButton site="job-form" number={raw} verb={raw.trim()} style={{color:'var(--text-link)',background:'transparent',border:'none',cursor:'pointer'}} />
+  ) : (
+    <a href={'mailto:'+raw.trim()}
       onClick={(e) => e.stopPropagation()}
       style={{ color: 'var(--text-link)', textDecoration: 'none' }}
     >

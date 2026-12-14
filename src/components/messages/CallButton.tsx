@@ -1,20 +1,13 @@
-/**
- * To-do #152 (v2.5803): the one Call button, wherever the app dials. It wears the site's own look (`style`,
- * `className`, its glyph) and takes its link and its words from `planCall`: `tel:` for anyone with no seat, as it
- * always was; for a seat holder on a phone, the first press opens the sheet with the two ways, **Call in Quo** and
- * **Call from my phone**, the pick is kept on that phone and the next press is one tap again; a ▾ beside the button
- * brings the sheet back, so the other way is always in sight. On a desk the ▾ opens the one-time words that make Quo
- * the computer's calling app. The sheet's rows are links: the tap that picks is the tap that dials.
- */
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useCallThrough } from '../../hooks/useCallThrough'
 import type { Mailbox } from '../../lib/messages/boxes'
-import { DIAL_WORDS, planCall, type CallPlan, type CallThrough, type CallWay } from '../../lib/quo/dial'
+import { DIAL_WORDS, numberWords, planCall, type CallPlan, type CallThrough, type CallWay } from '../../lib/quo/dial'
 import { recordCallPressed } from '../../lib/navClickViewer'
 import ResponsiveModalShell from '../ResponsiveModalShell'
 
 export interface CallButtonProps {
+  compact?: boolean
   number: string
   /** The person's name, for the sheet's title. */
   name?: string | null
@@ -40,9 +33,38 @@ export interface CallButtonProps {
   onPress?: (through: CallThrough) => void
 }
 
-export function CallButton({ number, name, verb = 'Call', words, glyph, box = 'team', style, className, testId, ariaLabel, title, zIndex = 1300, site, onPress }: CallButtonProps) {
-  const { seat, phone, kept, fromFor, keep } = useCallThrough()
-  const plan = planCall({ number, from: fromFor(box), seat, phone, kept, verb })
+export function CallButton({
+  compact,
+  number,
+  name,
+  verb = 'Call',
+  words,
+  glyph,
+  box = 'team',
+  style,
+  className,
+  testId,
+  ariaLabel,
+  title,
+  zIndex = 1300,
+  site,
+  onPress,
+}: CallButtonProps) {
+  const { seat, phone, kept, fromFor, keep, status, retry } = useCallThrough()
+  const from = fromFor(box)
+  const plan = planCall({ number, from, seat, phone, kept: compact ? null : kept, verb })
+  const problem =
+    status === 'loading'
+      ? 'Checking the company line…'
+      : status === 'error'
+        ? 'Could not check the company line.'
+        : !seat
+          ? 'You do not have a Quo seat.'
+          : !from
+            ? 'The company number is missing.'
+            : 'Quo cannot dial this number.'
+  const direct = plan.through === 'quo' && from
+
   /** v2.5904: one `call_pressed` row per dial, on the press that dials (the kept way, or a way picked on the sheet). */
   const noteCall = (through: CallThrough) => {
     if (site) recordCallPressed(site)
@@ -52,20 +74,54 @@ export function CallButton({ number, name, verb = 'Call', words, glyph, box = 't
   const inner = (
     <>
       {glyph}
-      {words ? words(plan.through, plan.words) : plan.words}
+      {compact ? null : (
+        <span>
+          {words ? words(plan.through, plan.words) : plan.words}
+          {direct && (
+            <small style={{ display: 'block', fontSize: '0.75rem', lineHeight: 1.25, overflowWrap: 'anywhere' }}>From {numberWords(direct)}</small>
+          )}
+        </span>
+      )}
     </>
   )
-  const split = plan.sheet !== null
+  const split = !compact && plan.sheet !== null && !!plan.href
   const mainStyle: CSSProperties | undefined =
-    split && style ? { ...style, borderTopRightRadius: 0, borderBottomRightRadius: 0, ...(style.width ? { width: undefined, flex: 1, minWidth: 0 } : {}) } : style
-  const label = typeof ariaLabel === 'function' ? ariaLabel(plan.words) : ariaLabel
+    split && style
+      ? { ...style, borderTopRightRadius: 0, borderBottomRightRadius: 0, ...(style.width ? { width: undefined, flex: 1, minWidth: 0 } : {}) }
+      : style
+  const baseLabel = typeof ariaLabel === 'function' ? ariaLabel(plan.words) : ariaLabel
+  const label = direct && baseLabel ? baseLabel + ' from ' + numberWords(direct) : baseLabel
   const tip = typeof title === 'function' ? title(plan.words) : title
   const main = plan.href ? (
-    <a href={plan.href} style={mainStyle} className={className} data-testid={testId} data-call-through={plan.through} aria-label={label} title={tip} onClick={() => noteCall(plan.through)}>
+    <a
+      href={plan.href}
+      style={mainStyle}
+      className={className}
+      data-testid={testId}
+      data-call-through={plan.through}
+      aria-label={label}
+      title={tip}
+      onClick={(e) => {
+        e.stopPropagation()
+        noteCall(plan.through)
+      }}
+    >
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={() => setOpen(true)} style={mainStyle} className={className} data-testid={testId} data-call-through="ask" aria-label={label} title={tip}>
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation()
+        setOpen(true)
+      }}
+      style={mainStyle}
+      className={className}
+      data-testid={testId}
+      data-call-through="ask"
+      aria-label={label}
+      title={tip}
+    >
       {inner}
     </button>
   )
@@ -76,7 +132,10 @@ export function CallButton({ number, name, verb = 'Call', words, glyph, box = 't
           {main}
           <button
             type="button"
-            onClick={() => setOpen(true)}
+            onClick={(e) => {
+              e.stopPropagation()
+              setOpen(true)
+            }}
             aria-label={DIAL_WORDS.change}
             title={DIAL_WORDS.change}
             className={className}
@@ -92,6 +151,8 @@ export function CallButton({ number, name, verb = 'Call', words, glyph, box = 't
       {open && (
         <CallWaysSheet
           plan={plan}
+          problem={problem}
+          retry={status === 'error' ? retry : undefined}
           name={name}
           number={number}
           zIndex={zIndex}
@@ -119,7 +180,7 @@ function caretStyle(style: CSSProperties | undefined): CSSProperties {
     fontSize,
     fontWeight,
     border: border ?? 'none',
-    borderLeft: background ? '1px solid rgba(255, 255, 255, 0.45)' : border ?? 'none',
+    borderLeft: background ? '1px solid rgba(255, 255, 255, 0.45)' : (border ?? 'none'),
     borderRadius,
     borderTopLeftRadius: 0,
     borderBottomLeftRadius: 0,
@@ -152,12 +213,35 @@ const quiet: CSSProperties = { margin: '0.75rem 0 0', fontSize: '0.8rem', color:
  * The sheet: on a phone the two ways, each a link that dials and keeps the pick; on a desk the words that make Quo the
  * computer's calling app, with the `tel:` link under them.
  */
-function CallWaysSheet({ plan, name, number, zIndex, onPick, onClose }: { plan: CallPlan; name: string | null | undefined; number: string; zIndex: number; onPick: (way: CallWay) => void; onClose: () => void }) {
+function CallWaysSheet({
+  problem,
+  retry,
+  plan,
+  name,
+  number,
+  zIndex,
+  onPick,
+  onClose,
+}: {
+  problem: string
+  retry?: () => void
+  plan: CallPlan
+  name: string | null | undefined
+  number: string
+  zIndex: number
+  onPick: (way: CallWay) => void
+  onClose: () => void
+}) {
   if (plan.sheet === 'desk') {
     return (
       <ResponsiveModalShell title={DIAL_WORDS.title(name, number)} onRequestClose={onClose} maxWidthDesktop={420} zIndex={zIndex}>
         <div data-testid="call-ways-desk" style={{ display: 'grid', gap: '0.6rem', paddingTop: '0.5rem' }}>
-          <a href={plan.href ?? undefined} onClick={onClose} style={{ ...wayRow, fontWeight: 700, color: 'var(--text-blue-700)' }} data-testid="call-ways-tel">
+          <a
+            href={plan.href ?? undefined}
+            onClick={onClose}
+            style={{ ...wayRow, fontWeight: 700, color: 'var(--text-blue-700)' }}
+            data-testid="call-ways-tel"
+          >
             {DIAL_WORDS.title(null, number)}
           </a>
           <p style={{ margin: 0 }}>{DIAL_WORDS.deskLine}</p>
@@ -178,8 +262,25 @@ function CallWaysSheet({ plan, name, number, zIndex, onPick, onClose }: { plan: 
   return (
     <ResponsiveModalShell title={DIAL_WORDS.title(name, number)} onRequestClose={onClose} maxWidthDesktop={420} zIndex={zIndex}>
       <div data-testid="call-ways" style={{ display: 'grid', gap: '0.6rem', paddingTop: '0.5rem' }}>
+        {plan.ways.length === 1 && (
+          <div role="status">
+            {problem}{' '}
+            {retry && (
+              <button type="button" onClick={retry}>
+                Retry settings
+              </button>
+            )}
+          </div>
+        )}
         {plan.ways.map((way) => (
-          <a key={way.through} href={way.href} onClick={() => onPick(way)} style={wayRow} data-testid={`call-way-${way.through}`} data-kept={way.kept || undefined}>
+          <a
+            key={way.through}
+            href={way.href}
+            onClick={() => onPick(way)}
+            style={wayRow}
+            data-testid={`call-way-${way.through}`}
+            data-kept={way.kept || undefined}
+          >
             <span style={{ fontWeight: 700, fontSize: '1rem' }}>
               {way.words}
               {way.kept ? <span style={keptChip}>{DIAL_WORDS.kept}</span> : null}
@@ -187,8 +288,8 @@ function CallWaysSheet({ plan, name, number, zIndex, onPick, onClose }: { plan: 
             <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{way.note}</span>
           </a>
         ))}
-        <p style={quiet}>{DIAL_WORDS.keptLine}</p>
-        <p style={{ ...quiet, marginTop: '0.25rem' }}>{DIAL_WORDS.storeLine}</p>
+        {plan.ways.length > 1 && <p style={quiet}>{DIAL_WORDS.keptLine}</p>}
+        {plan.ways.length > 1 && <p style={quiet}>{DIAL_WORDS.storeLine}</p>}
       </div>
     </ResponsiveModalShell>
   )
