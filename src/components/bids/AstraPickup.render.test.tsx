@@ -61,7 +61,7 @@ it('the slider can be left alone, dragged or tapped without requesting a turn', 
     />,
   )
   const slider = screen.getByRole('slider')
-  expect(screen.queryByText('Ask Astra to count')).toBeNull()
+  expect(screen.queryByText('Ask Astra to bid')).toBeNull()
   expect(props.read).not.toHaveBeenCalled()
   fireEvent.pointerDown(slider)
   fireEvent.change(slider, { target: { value: 0 } })

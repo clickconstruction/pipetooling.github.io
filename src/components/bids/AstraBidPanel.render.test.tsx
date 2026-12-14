@@ -26,7 +26,7 @@ it('leaves regular bids on the existing robot controls without a pilot call', as
   show({ ...bid, project_name: 'Dental' })
   await settle()
   expect(rpc).not.toHaveBeenCalled()
-  expect(screen.queryByText('Ask Astra to count')).toBeNull()
+  expect(screen.queryByText('Ask Astra to bid')).toBeNull()
 })
 
 it('requests work, answers the displayed event and approves only the returned draft', async () => {
@@ -40,7 +40,7 @@ it('requests work, answers the displayed event and approves only the returned dr
     { state: 'approved', event: '2' },
   ]) rpc.mockResolvedValueOnce({ data: data && { ...data, enabled: true }, error: null })
   show(bid)
-  fireEvent.click(await screen.findByText('Ask Astra to count'))
+  fireEvent.click(await screen.findByText('Ask Astra to bid'))
   await screen.findByText('In line for the next free turn.')
   fireEvent.click(screen.getByText('Refresh'))
   const field = await screen.findByLabelText('Include P1?')
