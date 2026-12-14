@@ -327,16 +327,22 @@ export type Database = {
       astra_runs: {
         Row: {
           bid_id: string
+          completed_at: string | null
+          count_log: NonNullable<Json>
+          count_start: Json | null
           created_at: string
           credential_id: string
           digest: string | null
           enqueued_at: string
           event_id: string
           expires_at: string | null
+          front_ticket: number | null
           history: NonNullable<Json>
           id: string
           lease: string | null
           owner_id: string
+          pickup_at: string | null
+          previous_ticket: number | null
           queue_order: number
           result: Json | null
           revision: string
@@ -350,16 +356,22 @@ export type Database = {
         ComputedFields: "astra_current"
         Insert: {
           bid_id: string
+          completed_at?: string | null
+          count_log?: NonNullable<Json>
+          count_start?: Json | null
           created_at?: string
           credential_id: string
           digest?: string | null
           enqueued_at?: string
           event_id?: string
           expires_at?: string | null
+          front_ticket?: number | null
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
           owner_id: string
+          pickup_at?: string | null
+          previous_ticket?: number | null
           queue_order?: number
           result?: Json | null
           revision: string
@@ -371,16 +383,22 @@ export type Database = {
         }
         Update: {
           bid_id?: string
+          completed_at?: string | null
+          count_log?: NonNullable<Json>
+          count_start?: Json | null
           created_at?: string
           credential_id?: string
           digest?: string | null
           enqueued_at?: string
           event_id?: string
           expires_at?: string | null
+          front_ticket?: number | null
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
           owner_id?: string
+          pickup_at?: string | null
+          previous_ticket?: number | null
           queue_order?: number
           result?: Json | null
           revision?: string
@@ -5489,6 +5507,9 @@ export type Database = {
           id: string
           question: string
           rfi_number: number
+          robot_impact: string | null
+          robot_question_key: string | null
+          robot_revision: string | null
           sent_at: string | null
           sent_to: NonNullable<Json>
           sent_via: string | null
@@ -5508,6 +5529,9 @@ export type Database = {
           id?: string
           question: string
           rfi_number: number
+          robot_impact?: string | null
+          robot_question_key?: string | null
+          robot_revision?: string | null
           sent_at?: string | null
           sent_to?: NonNullable<Json>
           sent_via?: string | null
@@ -5526,6 +5550,9 @@ export type Database = {
           id?: string
           question?: string
           rfi_number?: number
+          robot_impact?: string | null
+          robot_question_key?: string | null
+          robot_revision?: string | null
           sent_at?: string | null
           sent_to?: NonNullable<Json>
           sent_via?: string | null
@@ -50700,6 +50727,18 @@ export type Database = {
         }
         Returns: Json
       }
+      astra_count_attached: { Args: { p_row: string }; Returns: boolean }
+      astra_counts: {
+        Args: {
+          p_action?: string
+          p_bid: string
+          p_event: string
+          p_line?: number
+          p_stamp?: string
+          p_version: string
+        }
+        Returns: Json
+      }
       astra_current: {
         Args: {
           r: Omit<
@@ -57760,6 +57799,15 @@ export type Database = {
           went_on_at: string
           went_on_kind: string
         }[]
+      }
+      robot_question_rfi: {
+        Args: {
+          p_bid: string
+          p_draft?: Json
+          p_kind: string
+          p_source: string
+        }
+        Returns: Json
       }
       robot_rounds_stop: {
         Args: { p_credential_id: string; p_stop: boolean }
