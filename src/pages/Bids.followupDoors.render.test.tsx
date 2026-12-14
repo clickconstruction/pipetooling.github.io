@@ -19,7 +19,7 @@ import { ToastProvider } from '../contexts/ToastContext'
 import { ConfirmDialogProvider } from '../contexts/ConfirmDialogContext'
 import { ThemeProvider } from '../contexts/ThemeContext'
 
-const smoke = vi.hoisted(() => ({ role: 'dev' as string }))
+const smoke = vi.hoisted(() => ({ role: 'dev' as string, unsent: false, robot: false }))
 
 vi.mock('../lib/supabase', async () => {
   const { makeSupabaseStub, SMOKE_AUTH_USER_ID } = await import('../test/renderSmokeMocks')
@@ -66,7 +66,7 @@ vi.mock('../lib/supabase', async () => {
       bid_value: 100000,
       outcome: null,
       bid_due_date: '2026-08-01',
-      bid_date_sent: '2026-08-01',
+      bid_date_sent: smoke.unsent ? null : '2026-08-01',
       last_contact: '2026-08-10T15:00:00Z',
       customer_id: builder.id,
       gc_builder_id: null,
@@ -97,6 +97,24 @@ vi.mock('../lib/supabase', async () => {
 vi.mock('../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../test/renderSmokeMocks')
   return useAuthModuleMock()
+})
+
+// Seed the five visible segments while the page owns the bid and opens the real status sheet.
+vi.mock('../hooks/useBidRobotLayer', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../hooks/useBidRobotLayer')>()
+  return {
+    ...real,
+    useBidRobotLayer: (...args: Parameters<typeof real.useBidRobotLayer>) => {
+      const layer = real.useBidRobotLayer(...args)
+      return smoke.robot ? {
+        ...layer,
+        robotLineFor: () => ({
+          head: 'Working.', line: 'Reading the plans.', group: 'working', tone: 'blue',
+          bar: ['now', 'todo', 'todo', 'todo', 'todo'], press: null,
+        }),
+      } : layer
+    },
+  }
 })
 
 import Bids from './Bids'
@@ -131,6 +149,8 @@ function renderBidsAt(url: string, role: string) {
 }
 
 afterEach(() => {
+  smoke.unsent = false
+  smoke.robot = false
   cleanup()
 })
 
@@ -151,6 +171,7 @@ async function landOnBoard(role: string) {
 describe('Bids — the Bid Board’s Last contact door', () => {
   it.each(BIDS_ROLES)('%s: the door is drawn only when By status stands for the role', async (role) => {
     await landOnBoard(role)
+    expect(!!screen.queryByRole('button', { name: 'Team board' })).toBe(bidsTabOpenFor('submission-followup', role))
     // The date is what the row knows; every role that reads the board reads it.
     expect(screen.getAllByText(/8\/10/).length).toBeGreaterThan(0)
     const doors = lastContactDoors()
@@ -181,6 +202,65 @@ describe('Bids — the By builder lens’s View submissions door', () => {
     }
     expect(doors.length).toBeGreaterThan(0)
     fireEvent.click(doors[0]!)
+    await waitFor(() => expect(onByStatus()).toBe(true))
+  })
+})
+
+describe('Bid Board view switch', () => {
+  it('opens the right robot status from the purple bar and returns focus on Escape', async () => {
+    smoke.unsent = true
+    smoke.robot = true
+    await landOnBoard('estimator')
+    fireEvent.click(screen.getByRole('button', { name: 'Team board' }))
+    const bar = await screen.findByRole('button', { name: 'Robot progress for Jarvis Burgers' })
+    expect(bar.querySelectorAll('[data-part]')).toHaveLength(5)
+    expect(bar.getAttribute('aria-haspopup')).toBe('dialog')
+    bar.focus()
+    fireEvent.click(bar)
+    const dialog = await screen.findByRole('dialog', { name: /Robot on b482.*Jarvis Burgers/ })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(screen.getByTestId('robot-status-subtitle').textContent).toBeTruthy()
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(dialog.isConnected).toBe(false)
+    expect(document.activeElement).toBe(bar)
+    fireEvent.click(screen.getByRole('button', { name: 'Classic' }))
+  })
+
+  it('keeps the active bid, its file slots and a personal wait through a Classic round trip', async () => {
+    smoke.unsent = true
+    await landOnBoard('estimator')
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+    press('Team board')
+    expect(screen.getByRole('button', { name: /^Worklist 1/ })).toBeTruthy()
+    expect(document.querySelectorAll('[data-bid-board-link-slots] [data-link-kind]')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: /^Photos:/ })).toBeTruthy()
+    press('Set next step')
+    fireEvent.change(screen.getByLabelText('Waiting on'), { target: { value: 'Supplier quote' } })
+    press('Save wait')
+    press('Classic')
+    press('Team board')
+    press(/^Waiting 1/)
+    press('Waiting on Supplier quote')
+    press('Resolve wait')
+    press('Classic')
+  })
+
+  it('starts in Classic, excludes submitted bids from Worklist and keeps all the doors in Pipeline', async () => {
+    await landOnBoard('estimator')
+    const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }))
+    expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
+    press('Team board')
+    press(/^Pipeline 1/)
+    for (const name of ['Counts', 'Takeoffs', 'Labor', 'Pricing', 'Cover Letter']) {
+      expect(screen.getByRole('button', { name: new RegExp('Open in ' + name + ' — Jarvis Burgers', 'i') })).toBeTruthy()
+    }
+    expect(screen.getByRole('button', { name: /^Worklist 0/ })).toBeTruthy()
+    expect(document.querySelector('[data-bid-board-link-slots]')).toBeTruthy()
+    press('Classic')
+    expect(lastContactDoors().length).toBeGreaterThan(0)
+    press('Team board')
+    press(/^Pipeline 1/)
+    press('Log call')
     await waitFor(() => expect(onByStatus()).toBe(true))
   })
 })

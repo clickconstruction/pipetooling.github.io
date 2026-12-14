@@ -40,12 +40,24 @@ const WORDS_BUTTON: CSSProperties = {
   minWidth: 0,
 }
 
-export function RobotLineBar({ parts }: { parts: readonly RobotLinePart[] }) {
+export function RobotLineBar({ parts, underEstimate = false }: { parts: readonly RobotLinePart[]; underEstimate?: boolean }) {
   return (
-    <span role="img" aria-label={robotLineBarWords(parts)} data-robot-bar style={{ display: 'flex', gap: 2, maxWidth: '11rem' }}>
+    <span role="img" aria-label={underEstimate ? `Robot · ${robotLineBarWords(parts)}` : robotLineBarWords(parts)} data-robot-bar style={{ display: 'flex', gap: 2, maxWidth: '11rem' }}>
       {ROBOT_LINE_STEPS.map((key, i) => {
         const part = parts[i] ?? 'todo'
-        return <span key={key} data-part={part} title={`${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[part]}`} style={{ flex: 1, height: 4, borderRadius: 2, background: ROBOT_LINE_PART_FILL[part] }} />
+        return (
+          <span
+            key={key}
+            data-part={part}
+            title={`${underEstimate ? 'Robot · ' : ''}${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[part]}`}
+            style={{
+              flex: 1, height: 4, borderRadius: 2,
+              background: underEstimate && part !== 'todo' ? 'var(--text-violet-700)' : ROBOT_LINE_PART_FILL[part],
+              opacity: underEstimate && part === 'now' ? 0.55 : 1,
+              outline: underEstimate && (part === 'unchecked' || part === 'waiting') ? '1px dashed var(--text-violet-700)' : undefined,
+            }}
+          />
+        )
       })}
     </span>
   )
@@ -56,8 +68,10 @@ export function RobotLineView({
   onOpen,
   onPress,
   thumb = false,
+  separateBar = false,
 }: {
   line: RobotLine
+  separateBar?: boolean
   /** A press on the words opens the robot's sheet, as a press on the mark did. */
   onOpen?: () => void
   /** The press in the line. Left out, the line shows no press. */
@@ -103,7 +117,7 @@ export function RobotLineView({
           </button>
         ) : null}
       </div>
-      {line.bar ? <RobotLineBar parts={line.bar} /> : null}
+      {line.bar && !separateBar ? <RobotLineBar parts={line.bar} /> : null}
     </div>
   )
 }

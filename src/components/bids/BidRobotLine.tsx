@@ -29,17 +29,19 @@ export function BidRobotLine({
   doors,
   onOpenCounts,
   thumb = false,
+  separateBar = false,
 }: {
   bid: BidWithBuilder
   doors: BidRobotLineDoors
   /** *Check them to see them*: the bid on Counts, where the check is. Left out, the line shows no such press. */
   onOpenCounts?: (bid: BidWithBuilder) => void
   thumb?: boolean
+  separateBar?: boolean
 }) {
   const astra = useContext(AstraSurfaceContext)
   const assist = astra?.line(bid.id)
   if (astra && assist) {
-    return <RobotLineView line={assist} onOpen={() => astra.open(bid.id)} thumb={thumb} />
+    return <RobotLineView line={assist} separateBar={separateBar} onOpen={() => astra.open(bid.id)} thumb={thumb} />
   }
   const line = doors.lineFor(bid)
   if (!line) return null
@@ -66,7 +68,7 @@ export function BidRobotLine({
   const pressDoes = key === 'compare' ? !!twin : key === 'back-in' ? !!doors.onOpenLeft : key === 'check' ? !!onOpenCounts : !!key
   return (
     <div title={robotLinePlain(line)} style={{ alignSelf: 'stretch', minWidth: 0 }}>
-      <RobotLineView line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} thumb={thumb} />
+      <RobotLineView separateBar={separateBar} line={line} onOpen={onOpen} onPress={pressDoes ? onPress : undefined} thumb={thumb} />
     </div>
   )
 }

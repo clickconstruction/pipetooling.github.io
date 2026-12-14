@@ -1,5 +1,5 @@
 import { AstraSurfaceContext } from './AstraSurface'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import type { Bid } from '../../types/bids'
 import { robotRowState, robotStatusTimeline, type RobotRowInput } from '../../lib/bids/robotRowState'
 import type { RobotProgress } from '../../lib/bids/robotProgress'
@@ -80,6 +80,14 @@ export function RobotStatusSheet(props: RobotStatusSheetProps) {
 }
 
 function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    closeButton.current?.focus({ preventScroll: true })
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
   const { bid } = input
   const surface = useContext(AstraSurfaceContext)
   const row = surface?.row?.(bid.id)
@@ -151,7 +159,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{row && !row.mine ? 'Astra · Status only' : astra.view ? 'Astra · For your review only' : subtitle}</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
+          <button ref={closeButton} type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
         {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.line}</p></section>
@@ -314,10 +322,10 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
 
 /** The seven steps as a bar: the done ones green, the lit one blue (amber when quiet), the rest gray; the last word under it. */
 function ProgressBar({ progress }: { progress: RobotProgress }) {
-  const tone = progress.tone === 'amber' ? '#d97706' : progress.tone === 'green' ? '#16a34a' : '#2563eb'
+  const tone = progress.tone === 'amber' ? 'var(--text-amber-700)' : progress.tone === 'green' ? 'var(--text-green-700)' : 'var(--text-blue-700)'
   return (
     <div data-testid="robot-progress-bar" style={{ marginTop: '0.45rem' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 3.375rem), 1fr))', gap: '0.6rem 4px', overflowWrap: 'anywhere' }}>
         {progress.steps.map((s) => (
           <div
             key={s.key}
@@ -325,7 +333,7 @@ function ProgressBar({ progress }: { progress: RobotProgress }) {
             data-state={s.state}
             style={{ fontSize: '0.64rem', lineHeight: 1.2, textAlign: 'center', color: s.state === 'now' ? tone : s.state === 'done' ? 'var(--text-700)' : 'var(--text-muted)', fontWeight: s.state === 'now' ? 700 : 400 }}
           >
-            <div style={{ height: 6, borderRadius: 3, marginBottom: 4, background: s.state === 'done' ? '#16a34a' : s.state === 'now' ? tone : 'var(--border)', boxShadow: s.state === 'now' ? `0 0 0 2px ${tone}38` : undefined }} />
+            <div style={{ height: 6, borderRadius: 3, marginBottom: 4, background: s.state === 'done' ? 'var(--text-green-700)' : s.state === 'now' ? tone : 'var(--border)', boxShadow: s.state === 'now' ? `0 0 0 2px color-mix(in srgb, ${tone} 22%, transparent)` : undefined }} />
             {s.label}
             {s.detail ? <><br />{s.detail}</> : null}
           </div>
