@@ -102,8 +102,8 @@
 }
 .issueDialog .issueSave {
   white-space: nowrap;
-  background: var(--text-blue-700);
-  color: var(--surface);
+  background: #2563eb;
+  color: #fff;
   border-color: transparent;
 }
 .issueDialog button:disabled {
