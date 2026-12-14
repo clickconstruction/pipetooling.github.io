@@ -21,7 +21,7 @@ The sheet has the fixtures and the line editor the classic tab had. It adds two 
 
 ## What Pricing sees
 
-This is the materials total before tax and labor. **Pricing → Cost/unit** includes applicable material tax and labor. Select the cost to see each amount. A fixture can include several parts or its share of order rounding. An applied quote can replace the material cost on a Pricing row.
+The rail shows the materials total before tax and labor. **Pricing → Cost/unit** includes applicable material tax and labor. Select the cost to see each amount. A fixture can include several parts or its share of order rounding. An applied quote can replace the material cost on a Pricing row.
 
 When a pipe run and a loose pipe part give different diameters, you may see **Check size**. Check the part and the supplier’s unit before changing the line. The warning leaves your selection in place.
 
