@@ -971,8 +971,10 @@ describe('Procure bulk marks (#502)', () => {
     rejected.add('B')
     fireEvent.click(screen.getAllByTestId('procurement-mark-open')[0]!)
     const box = within(screen.getByTestId('procurement-mark-form')).getByLabelText('PO')
-    fireEvent.change(box, { target: { value: 'GROUP' } })
     fireEvent.change(await screen.findByLabelText('Purchase order for this group'), { target: { value: 'po1' } })
+    expect(screen.getByText(/whole order to Unsorted/)).toBeTruthy()
+    fireEvent.change(box, { target: { value: 'GROUP' } })
+    expect(screen.queryByText(/whole order to Unsorted/)).toBeNull()
     fireEvent.keyDown(box, { key: 'Enter' })
     fireEvent.keyDown(box, { key: 'Enter' })
     expect((await screen.findByTestId('procurement-retry')).textContent).toContain('2 of 3 saved.')
@@ -1110,6 +1112,27 @@ describe('Procure bulk marks (#502)', () => {
     await retry()
     expect(writes.map(w => w.op)).toEqual(['update', 'update', 'update', 'update'])
     expect(state.records.every(r => r.delivered_on && r.po_ref === 'Supplier' && r.purchase_order_id === 'po1')).toBe(true)
+  })
+
+  it('warns about one whole order across distinct loads, using the stored day and the typed number', async () => {
+    state.records = [
+      { id: 'a', bid_id: 'b1', tag: 'A', po_ref: '', expected_on: '2027-02-16', sort_order: 0 },
+      { id: 'b', bid_id: 'b1', tag: 'B', po_ref: '', expected_on: '2027-02-16', sort_order: 1 },
+      { id: 'c', bid_id: 'b1', tag: 'C', po_ref: 'Supplier', expected_on: '2027-02-17', sort_order: 2 },
+    ]
+    await mount()
+    pick('A', 'B')
+    const po = screen.getByLabelText('PO, for every ticked line')
+    const choice = await screen.findByLabelText('Purchase order for ticked lines')
+    fireEvent.change(choice, { target: { value: 'po1' } })
+    expect(screen.getByText(/whole order to Unsorted/)).toBeTruthy()
+    fireEvent.change(po, { target: { value: 'Supplier' } })
+    expect(screen.queryByText(/whole order to Unsorted/)).toBeNull()
+    pick('C')
+    expect(screen.getByText(/whole order to Unsorted/)).toBeTruthy()
+    fireEvent.change(choice, { target: { value: '' } })
+    expect(screen.queryByText(/whole order to Unsorted/)).toBeNull()
+    expect(writes).toHaveLength(0)
   })
 
   it('checks order access again before a retry', async () => {

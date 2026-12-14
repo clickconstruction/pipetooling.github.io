@@ -55,7 +55,7 @@ import { blockersPress, onSiteDoor, procurementNextLine, procurementSteps, rowsF
 import { calendarAxis, groupMark, type CalendarAxis, type CalendarMark } from '../../lib/submittals/procurementCalendar'
 import { groupDateWords, orderSections, rowsToMark, theyWrote, type OrderGroup, type OrderTone } from '../../lib/submittals/procurementOrders'
 import { loadProcurementRecords, loadProcurementUpdates, loadStageDatesForBid, loadTagStagesForBid, type ProcurementUpdate } from '../../lib/submittals/procurementLogIo'
-import { PICK_LABEL, PICK_TITLE, pickOptions, type PickOrder } from '../../lib/submittals/orderPick'
+import { PICK_LABEL, PICK_TITLE, pickOptions, pickSpansLoads, type PickOrder } from '../../lib/submittals/orderPick'
 import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
 import { markProcurementLines, type HeldMark, type ProcurementMark } from '../../lib/submittals/procurementMarkIo'
 import { loadOrderPicks, loadPickOrders } from '../../lib/submittals/orderPickIo'
@@ -858,17 +858,24 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   const onlyGroupRetry = retry?.group && ticked.size === retryRows.length && retryRows.every(row => ticked.has(row.key))
   const canRetry = retryRows.every(row => rows.some(r => r.key === row.key))
 
-  function orderPicker(group: boolean) {
+  function orderPicker(group?: OrderGroup) {
     if (!pickOrders) return null
     const value = group ? groupOrder : bulkOrder
+    const separate = value && pickSpansLoads(value, group ? markPo : bulkPo, group ? rowsToMark(group, ticked) : rows.filter(r => ticked.has(r.key)), records, picks)
+    const hint = group ? 'group-load-hint' : 'bulk-load-hint'
     return (
       <label style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', maxWidth: '100%' }}>
         {PICK_LABEL}
-        <select disabled={disabled} aria-label={group ? 'Purchase order for this group' : 'Purchase order for ticked lines'} title="Link this order when marking ordered. Existing links stay in place." value={value}
+        <select disabled={disabled} aria-describedby={separate ? hint : undefined} aria-label={group ? 'Purchase order for this group' : 'Purchase order for ticked lines'} title="Link this order when marking ordered. Existing links stay in place." value={value}
           onChange={e => { setRetry(null); (group ? setGroupOrder : setBulkOrder)(e.target.value) }} style={{ ...inp, width: '14rem', maxWidth: '100%' }}>
           <option value="">Keep existing links</option>
           {pickOptions(pickOrders, null).slice(1).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
+        {separate ? (
+          <span role="status" id={hint} style={{ flexBasis: '100%', color: 'var(--text-amber-800)' }}>
+            Separate loads. The first “All of it is here” can add the whole order to Unsorted. It is added once per job.
+          </span>
+        ) : null}
       </label>
     )
   }
@@ -1389,7 +1396,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
             PO
             <input type="text" aria-label="PO, for every ticked line" placeholder="PO number" disabled={markBusy} value={bulkPo} onChange={(e) => { setRetry(null); setBulkPo(e.target.value) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
           </label>
-          {orderPicker(false)}
+          {orderPicker()}
           <span style={{ display: 'flex', gap: '0.4rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
             <button type="button" disabled={disabled} onClick={() => { setTicked(new Set()); setRetry(null); setBulkOrder(''); setBulkPo(''); setBulkOrdered('') }} style={btn}>Clear</button>
             <button type="button" disabled={disabled} onClick={() => void markTicked('delivered_on')} style={btn} data-testid="procurement-bulk-delivered">Mark {ticked.size} delivered today</button>
@@ -1478,7 +1485,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
                 PO
                 <input type="text" aria-label="PO" placeholder="PO number" disabled={markBusy} value={markPo} onChange={(e) => { setRetry(null); setMarkPo(e.target.value) }} onKeyDown={(e) => { if (e.key === 'Enter') void markGroup(g) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
               </label>
-              {orderPicker(true)}
+              {orderPicker(g)}
               <button type="button" disabled={disabled} onClick={() => void markGroup(g)} style={btnPrimary} data-testid="procurement-mark-save">Mark {n} ordered</button>
               <button type="button" disabled={markBusy} onClick={() => { setMarking(null); setRetry(null) }} style={link}>Cancel</button>
               <span style={smallMuted}>{n < g.count ? 'Only the ticked parts are marked.' : 'Tick parts first to order only some of them.'}</span>

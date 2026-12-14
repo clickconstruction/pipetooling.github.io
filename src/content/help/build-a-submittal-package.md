@@ -235,6 +235,8 @@ A row with parts gets one line per part, under its tag. Each part is bought on i
 
 Tick lines or choose **Mark ordered…** on a group. Enter the order date and the supplier’s **PO** number. To link the same Materials order to those lines, choose **Purchase order**. Leave **Keep existing links** selected to leave each link alone. Tap {{button:blue|Mark 5 ordered}}. **Mark delivered today** changes only the delivery date.
 
+A blank supplier number gives each line its own load. Different expected dates also make separate loads. If several loads share a Materials order, the first **All of it is here** can add the whole order to Unsorted. The app adds it only once per job. Check the number and expected day before you link those lines.
+
 If two of three lines save, the app names the remaining line and explains why. Tap {{button:blue|Retry 1 line}} to check it again with the same details. If a different order is already linked, open the line’s dates and review that link before making a change.
 
 The three date boxes are as narrow as a month and a day, like *09/28*. A date in another year shows it, like *09/28/27*. Under each a soft line says how far it is from today, like *2 days ago* or *in 12 days*. On a phone a tap opens the phone's own date picker.

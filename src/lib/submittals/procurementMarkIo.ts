@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database'
 import { formatErrorMessage } from '../../utils/errorHandling'
+import { orderLoadKey } from './orderPick'
 import type { ProcurementRow } from './procurementLog'
 import { loadProcurementItems, procurementRecordFromRow, type ProcurementItemRow } from './procurementLogIo'
 
@@ -26,15 +27,10 @@ async function confirmLine(client: Client, bidId: string, row: ProcurementRow, i
 
 // Delivery groups by reference and expected day within a bid. Two different picks on one
 // load prevent the field crew's arrival from landing any parts. Check unticked lines as well.
-function loadKey(ref: string, expected: string | null) {
-  const normalized = ref.trim().toLowerCase()
-  return normalized ? (expected ?? '') + ':' + normalized : null
-}
-
 function linkedLoads(items: ProcurementItemRow[]) {
   const loads = new Map<string, Set<string>>()
   for (const item of items) {
-    const key = loadKey(item.po_ref ?? '', item.expected_on)
+    const key = orderLoadKey(item.po_ref ?? '', item.expected_on)
     if (key && item.ordered_on && !item.delivered_on && item.purchase_order_id) {
       const ids = loads.get(key) ?? new Set<string>()
       ids.add(item.purchase_order_id)
@@ -73,7 +69,7 @@ export async function markProcurementLines(client: Client, bidId: string, rows: 
       continue
     }
     if ('ordered_on' in patch && !old?.delivered_on) {
-      const key = loadKey(patch.po_ref ?? old?.po_ref ?? '', old?.expected_on ?? null)
+      const key = orderLoadKey(patch.po_ref ?? old?.po_ref ?? '', old?.expected_on ?? null)
       const linked = pick ?? old?.purchase_order_id
       if (key && linked && [...(loads.get(key) ?? [])].some(id => id !== linked)) {
         hold('Another line on this load links to a different purchase order. Check the PO and expected date.')
