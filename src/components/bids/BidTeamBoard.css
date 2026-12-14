@@ -75,10 +75,10 @@
 }
 .bt-grid {
   display: grid;
-  grid-template-columns: 156px minmax(0, 2fr) minmax(90px, 0.93fr) 90px minmax(84px, 1fr) minmax(105px, 1.2fr) 76px 196px;
+  grid-template-columns: 156px minmax(0, 1.12fr) 120px 124px minmax(0, 1fr) 144px;
   align-items: center;
   padding: 0.52rem 0.8rem;
-  gap: 0.52rem;
+  gap: 0.8rem;
 }
 .bt-head {
   background: var(--bg-subtle);
@@ -102,8 +102,8 @@
   display: block;
   margin-top: 0.18rem;
 }
-.bt-grid :is(.bt-title, .bt-action, .bt-amount, .bt-deadline, .bt-people, .bt-contact, .bt-files) > button,
-.bt-files small > button {
+.bt-grid :is(.bt-title, .bt-action, .bt-next, .bt-amount, .bt-deadline, .bt-people, .bt-contact) > button,
+.bt-files .bt-plans {
   display: block;
   font: inherit;
   font-weight: 650;
@@ -215,21 +215,67 @@
 .bt-tip {
   font-weight: 400;
 }
-.bt-grid.bt-head > :is(:first-child, :nth-child(4), :nth-child(7), :last-child) {
+.bt-grid.bt-head > :is(:first-child, :nth-child(3), :last-child) {
   text-align: center;
 }
-.bt-grid .bt-files {
-  flex-direction: row;
-  justify-content: center;
-  flex-wrap: wrap;
+
+.bt-terms,
+.bt-amount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.bt-terms {
   gap: 0.34rem;
+}
+.bt-amount small,
+.bt-deadline small,
+.bt-next small {
+  margin: 0;
+}
+.bt-deadline {
+  gap: 0.1rem;
+}
+.bt-contact,
+.bt-next {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.55rem;
+  row-gap: 0.1rem;
+}
+.bt-next {
+  margin-block: 0.12rem;
+}
+.bt-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+}
+.bt-grid .bt-action > button:is(.bt-late, .bt-today) {
+  line-height: 1.42;
+  padding: 0.28rem 0.45rem;
 }
 .bt-files > span {
   max-width: 100%;
 }
+.bt-file-grid {
+  display: grid;
+  grid-template-columns: 36px 36px 72px;
+  align-items: center;
+  justify-items: center;
+  row-gap: 0.45rem;
+}
+.bt-file-grid > [data-job-pair-slot] {
+  order: 1;
+}
 .bt-grid .bt-files button.bt-plans {
-  padding: 0.22rem 0.5rem;
-  font-size: 0.75rem;
+  padding: 0.28rem 0.34rem;
+  font-size: 0.74rem;
+  white-space: nowrap;
 }
 .bt-grid .bt-files button[data-testid='bid-board-missing-link']:is(:hover, :focus-visible) {
   opacity: 1 !important;
@@ -246,26 +292,23 @@
 .bt-files :is(button, a):hover {
   background-color: var(--bg-blue-tint) !important;
 }
-@container (max-width: 1050px) {
+@container (max-width: 970px) {
   .bt-head {
     display: none;
   }
   .bt-grid {
-    grid-template-columns: 160px minmax(0, 1fr) 110px minmax(105px, 0.65fr) 196px;
-    grid-template-areas: 'tools project due action files' 'contact project price staff files';
-  }
-  .bt-amount {
-    grid-area: price;
-    justify-self: center;
-  }
-  .bt-deadline {
-    grid-area: due;
-  }
-  .bt-action {
-    grid-area: action;
+    grid-template-columns: 156px minmax(0, 1.08fr) 122px minmax(0, 1fr);
+    grid-template-areas: 'tools project terms action' 'files project terms staff';
+    gap: 0.55rem 0.8rem;
   }
   .bt-tools {
     grid-area: tools;
+  }
+  .bt-terms {
+    grid-area: terms;
+  }
+  .bt-action {
+    grid-area: action;
   }
   .bt-project {
     grid-area: project;
@@ -273,24 +316,19 @@
   .bt-people {
     grid-area: staff;
   }
-  .bt-contact {
-    grid-area: contact;
-    flex-direction: row;
-    justify-content: center;
+  .bt-files {
+    grid-area: files;
   }
   .bt-contact::before {
     content: 'Contact';
     font-size: 0.75rem;
     color: var(--text-muted);
   }
-  .bt-files {
-    grid-area: files;
-  }
   .bt-box > article:first-of-type {
     border: 0;
   }
 }
-@container (max-width: 800px) {
+@container (max-width: 740px) {
   .bt-tabs {
     gap: 0.33rem;
   }
@@ -302,9 +340,12 @@
     margin-left: 0;
   }
   .bt-grid {
-    grid-template-columns: 160px minmax(0, 1fr) minmax(110px, 0.75fr);
-    grid-template-areas: 'tools project due' 'price staff action' 'contact files files';
-    gap: 0.65rem;
+    grid-template-columns: minmax(156px, 1fr) minmax(0, 1.35fr);
+    grid-template-areas: 'project project' 'terms action' 'tools staff' 'files staff';
+  }
+  .bt-file-grid {
+    grid-template-columns: 42px 42px 72px;
+    row-gap: 0.2rem;
   }
   .bt-board summary > span {
     float: none;
@@ -319,15 +360,17 @@
 @container (max-width: 540px) {
   .bt-grid {
     padding: 0.8rem 0.6rem;
-    grid-template-columns: minmax(0, 1fr) minmax(92px, 0.68fr);
-    grid-template-areas: 'project project' 'due price' 'action staff' 'tools tools' 'files files' 'contact contact';
+    grid-template-columns: minmax(0, 1fr) minmax(106px, 0.8fr);
+    grid-template-areas: 'project project' 'terms staff' 'action action' 'tools tools' 'files files';
+  }
+  .bt-terms,
+  .bt-amount {
+    align-items: flex-start;
   }
   .bt-deadline {
     flex-direction: row;
     flex-wrap: wrap;
-  }
-  .bt-amount {
-    justify-self: start;
+    gap: 0.32rem;
   }
   .bt-shortcuts {
     width: 100%;
@@ -345,19 +388,25 @@
   .bt-jumps [data-robot-bar] {
     max-width: none !important;
   }
-  .bt-grid .bt-files {
-    justify-content: flex-start;
+  .bt-files {
+    align-items: flex-start;
   }
-  .bt-contact {
-    justify-content: flex-start;
+  .bt-file-grid {
+    grid-template-columns: repeat(2, 44px) 76px repeat(3, minmax(31px, 44px));
+    width: 100%;
+  }
+}
+@container (max-width: 325px) {
+  .bt-file-grid {
+    grid-template-columns: 44px 44px 76px;
   }
 }
 
-.bt-files button:is([data-link-kind], [data-photos-state="gray"]) {
+.bt-files button:is([data-link-kind], [data-photos-state='gray']) {
   opacity: 1 !important;
   color: var(--text-muted) !important;
 }
-.bt-grid .bt-contact > button[title="Log a contact"] {
+.bt-grid .bt-contact > button[title='Log a contact'] {
   min-width: 28px;
   min-height: 28px;
   text-align: center;

@@ -81,10 +81,10 @@ describe('RobotLineView', () => {
 })
 
 it('can move the robot bar below the estimate while preserving its five reported states', () => {
-  const { container } = render(<><RobotLineBar parts={waits.bar!} orange /><RobotLineView line={waits} separateBar /></>)
+  const { container } = render(<><RobotLineBar parts={waits.bar!} underEstimate /><RobotLineView line={waits} separateBar /></>)
   expect(container.querySelectorAll('[data-robot-bar]')).toHaveLength(1)
   expect(screen.getByRole('img').getAttribute('aria-label')).toBe('Robot · ' + robotLineBarWords(waits.bar!))
-  expect(container.querySelector('[data-part="done"]')?.getAttribute('style')).toContain('orange')
-  expect(container.querySelector('[data-part="todo"]')?.getAttribute('style')).not.toContain('orange')
+  expect(container.querySelector('[data-part="done"]')?.getAttribute('style')).toContain('violet')
+  expect(container.querySelector('[data-part="todo"]')?.getAttribute('style')).not.toContain('violet')
   expect(screen.getByText('Waits on you.')).toBeTruthy()
 })

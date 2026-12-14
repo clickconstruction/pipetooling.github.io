@@ -958,7 +958,7 @@ export function BidsBidBoardTab({
             ))}
           </span>
           <BidFlowStrip variant="hairline" flow={deriveBidFlow(bid, bidFlowFactsFor(bid))} bidLabel={label ?? undefined} />
-          {robotParts && <RobotLineBar parts={robotParts} orange />}
+          {robotParts && <RobotLineBar parts={robotParts} underEstimate />}
         </span>
         {robotReadiness ? renderRobotIcon(bid, actionStyle) : null}
         {numberNode}
@@ -985,7 +985,7 @@ export function BidsBidBoardTab({
    * Files window on its row (PR 5). A second CountTooling project follows the slots. A won bid's chips sit on their
    * own line above the icons. '—' only where the page draws no photos icon and the bid has nothing.
    */
-  function renderBidBoardLinksCluster(bid: BidWithBuilder, touch = false) {
+  function renderBidBoardLinksCluster(bid: BidWithBuilder, touch = false, planPreview?: React.ReactNode) {
     const links: Array<{ kind: BoardLinkKind; href: string; title: string; d: string; /** v2.6169: the plans icon with two or more sets opens the picker instead of a link; `count` rides on the icon. */ pick?: () => void; count?: string | null }> = []
     if (bid.drive_link) links.push({ kind: 'folder', href: bid.drive_link, title: 'Project folder', d: BID_BOARD_ICON_PATHS.folder })
     // v2.6169: the bid's plan sets — one set is the link it always was (its title names the set); two or more open the picker.
@@ -1002,7 +1002,7 @@ export function BidsBidBoardTab({
     if (bid.bid_submission_link) links.push({ kind: 'submission', href: bid.bid_submission_link, title: 'Bid submission', d: BID_BOARD_ICON_PATHS.bidSend })
     const job = jobsByBidId?.get(bid.id) ?? null
     const budgetChip = isWonOutcome(bid.outcome) ? (budgetChips?.get(bid.id) ?? null) : null
-    if (links.length === 0 && !job && !budgetChip && !drawPhotosIcon) return <span style={{ color: 'var(--text-muted)' }}>—</span>
+    if (links.length === 0 && !job && !budgetChip && !drawPhotosIcon) return planPreview ?? <span style={{ color: 'var(--text-muted)' }}>—</span>
     const photos = drawPhotosIcon ? photosSlot(photoCountsByBid == null ? null : (photoCountsByBid.get(bid.id) ?? 0)) : null
     const chipBase: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.1rem 0.45rem', borderRadius: 9999, fontSize: '0.7rem', fontWeight: 700, whiteSpace: 'nowrap', lineHeight: 1.3, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-700)' }
     const { slots, extra } = boardLinkSlots(links)
@@ -1113,7 +1113,7 @@ export function BidsBidBoardTab({
         ) : null}
           </span>
         ) : null}
-        <span data-bid-board-link-slots="" style={boardSlotRowStyle(boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0), touch)}>
+        <span data-bid-board-link-slots="" className={planPreview ? 'bt-file-grid' : undefined} style={planPreview ? undefined : boardSlotRowStyle(boardLinkSlotCount(Boolean(photos)) + (drawJobPair ? JOB_PAIR_SLOTS : 0), touch)}>
           {photos ? (
             <span style={slotBox}>
           <button
@@ -1152,7 +1152,8 @@ export function BidsBidBoardTab({
                 ) : null}
               </span>
               {/* The job's pair sits right after the bid's own camera and folder (PR 6). With no job the two slots stand empty. */}
-              {kind === 'folder' && drawJobPair ? (
+              {kind === 'folder' && planPreview}
+              {kind === 'folder' && drawJobPair && (!planPreview || door) ? (
                 <>
                   <span style={slotBox} data-job-pair-slot="camera">
                     {door && jobCamera ? (
@@ -2067,7 +2068,7 @@ export function BidsBidBoardTab({
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
               shortcuts={b => renderBidBoardBidNumberCluster(b, true)}
               context={b => renderProjectContext(b, true)}
-              links={b => renderBidBoardLinksCluster(b, narrowViewport)}
+              links={(b, preview) => renderBidBoardLinksCluster(b, narrowViewport, preview)}
               due={b => renderBidBoardDueChip(b)}
               contact={b => <>{renderBidBoardLastContact(b, bidBoardLastContactParts(b.last_contact))}{renderBidFollowupChip(b, 'short')}</>}
               price={b => onOpenBidTab(b, 'pricing')}

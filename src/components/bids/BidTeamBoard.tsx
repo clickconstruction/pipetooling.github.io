@@ -20,7 +20,7 @@ type Props = {
   value: (bid: Bid) => number | null
   shortcuts: (bid: Bid) => ReactNode
   context: (bid: Bid) => ReactNode
-  links: (bid: Bid) => ReactNode
+  links: (bid: Bid, preview: ReactNode) => ReactNode
   due: (bid: Bid) => ReactNode
   contact: (bid: Bid) => ReactNode
   price: (bid: Bid) => void
@@ -252,26 +252,34 @@ export function BidTeamBoard(p: Props) {
             </div>
             {p.context(b)}
           </div>
-          <div className="bt-amount">
-            <button type="button" className="bt-name" onClick={() => p.edit(b, { focus: 'bidValue' })}>
-              {value == null ? 'Unpriced' : <Amount value={value} />}
-            </button>
-            <small>
-              {t.partial ? 'Partly sent' : stage === 'unsent' ? 'Draft' : stage === 'pending' ? 'Sent' : groups[stage]}{' '}
-              {p.alternate(b)}
-            </small>
-          </div>
-          <div className="bt-deadline">
-            <button type="button" title="Edit due date" onClick={() => p.edit(b, { focus: 'dueDate' })}>
-              {p.due(b)}
-            </button>
-            <small>{formatBidDueTime(b.bid_due_time)}</small>
+          <div className="bt-terms">
+            <div className="bt-amount">
+              <button type="button" className="bt-name" onClick={() => p.edit(b, { focus: 'bidValue' })}>
+                {value == null ? 'Unpriced' : <Amount value={value} />}
+              </button>
+              <small>
+                {t.partial ? 'Partly sent' : stage === 'unsent' ? 'Draft' : stage === 'pending' ? 'Sent' : groups[stage]}{' '}
+                {p.alternate(b)}
+              </small>
+            </div>
+            <div className="bt-deadline">
+              <button type="button" title="Edit due date" onClick={() => p.edit(b, { focus: 'dueDate' })}>
+                {p.due(b)}
+              </button>
+              <small>{formatBidDueTime(b.bid_due_time)}</small>
+            </div>
           </div>
           <div className="bt-people">
             <button className={est.id ? 'bt-name' : 'bt-late'} type="button" onClick={() => p.edit(b)}>
               {est.id ? `Est. ${est.name}` : 'No estimator'}
             </button>
             <small>Acct. {am.name}</small>
+            <div className="bt-contact">
+              {p.contact(b)}
+              <button type="button" className="bt-sub" aria-expanded={open} onClick={() => p.expand(b.id)}>
+                Notes
+              </button>
+            </div>
           </div>
           <div className="bt-action">
             {t.wait && (
@@ -280,10 +288,12 @@ export function BidTeamBoard(p: Props) {
                 {t.wait.until && ` · ${t.check ? 'Check ' : ''}${short(t.wait.until)}`}
               </button>
             )}
-            <button type="button" onClick={act}>
-              {t.action}
-            </button>
-            <small>{hint}</small>
+            <div className="bt-next">
+              <button type="button" onClick={act}>
+                {t.action}
+              </button>
+              {hint && <small>{hint}</small>}
+            </div>
             {(t.active || t.group === 'pass') && (
               <button type="button" className="bt-sub" onClick={edit}>
                 {trial.decision === 'go' ? 'Go · ' : ''}
@@ -291,28 +301,18 @@ export function BidTeamBoard(p: Props) {
               </button>
             )}
           </div>
-          <div className="bt-contact">
-            {p.contact(b)}
-            <button type="button" className="bt-sub" aria-expanded={open} onClick={() => p.expand(b.id)}>
-              Notes
-            </button>
-          </div>
           <div className="bt-files">
-            {p.links(b)}
-            <button
-              type="button"
-              className="bt-plans"
-              title={hasLink ? 'Look for the plumbing floor plan in the main set' : undefined}
-              onClick={() => (hasLink ? setPreview(b) : sets ? p.picker(b) : p.edit(b, { focus: 'plansLink' }))}
-            >
-              {hasLink ? 'Preview plans' : sets ? 'Pick set' : 'Add plans'}
-            </button>
-            {hasLink && sets > 1 && (
-              <small>
-                <button type="button" onClick={() => p.picker(b)}>
-                  All {sets} sets
-                </button>
-              </small>
+            {p.links(
+              b,
+              <button
+                type="button"
+                className="bt-plans"
+                aria-label={hasLink ? 'Preview plans' : sets ? 'Pick set' : 'Add plans'}
+                title={hasLink ? 'Look for the plumbing floor plan in the main set' : undefined}
+                onClick={() => (hasLink ? setPreview(b) : sets ? p.picker(b) : p.edit(b, { focus: 'plansLink' }))}
+              >
+                {hasLink ? 'Preview' : sets ? 'Pick set' : 'Add plans'}
+              </button>,
             )}
           </div>
         </div>
@@ -391,7 +391,7 @@ export function BidTeamBoard(p: Props) {
             </summary>
             <div className="bt-box">
               <div className="bt-grid bt-head">
-                {['Estimate / Bid #', 'Project / GC', 'Bid amount', 'Due', 'Team', 'Next step', 'Contact', 'Links'].map(
+                {['Estimate / Bid #', 'Project / GC', 'Amount / Due', 'Team / Contact', 'Next step', 'Links'].map(
                   (label) => (
                     <span key={label}>
                       {label === 'Links' ? (

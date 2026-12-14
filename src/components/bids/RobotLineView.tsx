@@ -40,21 +40,21 @@ const WORDS_BUTTON: CSSProperties = {
   minWidth: 0,
 }
 
-export function RobotLineBar({ parts, orange = false }: { parts: readonly RobotLinePart[]; orange?: boolean }) {
+export function RobotLineBar({ parts, underEstimate = false }: { parts: readonly RobotLinePart[]; underEstimate?: boolean }) {
   return (
-    <span role="img" aria-label={orange ? `Robot · ${robotLineBarWords(parts)}` : robotLineBarWords(parts)} data-robot-bar style={{ display: 'flex', gap: 2, maxWidth: '11rem' }}>
+    <span role="img" aria-label={underEstimate ? `Robot · ${robotLineBarWords(parts)}` : robotLineBarWords(parts)} data-robot-bar style={{ display: 'flex', gap: 2, maxWidth: '11rem' }}>
       {ROBOT_LINE_STEPS.map((key, i) => {
         const part = parts[i] ?? 'todo'
         return (
           <span
             key={key}
             data-part={part}
-            title={`${orange ? 'Robot · ' : ''}${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[part]}`}
+            title={`${underEstimate ? 'Robot · ' : ''}${ROBOT_LINE_STEP_WORDS[key]}: ${ROBOT_LINE_PART_WORDS[part]}`}
             style={{
               flex: 1, height: 4, borderRadius: 2,
-              background: orange && part !== 'todo' ? 'var(--text-orange-700)' : ROBOT_LINE_PART_FILL[part],
-              opacity: orange && part === 'now' ? 0.55 : 1,
-              outline: orange && (part === 'unchecked' || part === 'waiting') ? '1px dashed var(--text-orange-700)' : undefined,
+              background: underEstimate && part !== 'todo' ? 'var(--text-violet-700)' : ROBOT_LINE_PART_FILL[part],
+              opacity: underEstimate && part === 'now' ? 0.55 : 1,
+              outline: underEstimate && (part === 'unchecked' || part === 'waiting') ? '1px dashed var(--text-violet-700)' : undefined,
             }}
           />
         )
