@@ -457,6 +457,10 @@ export function BidChangeOrderTab({ bids, onlyMyBids, setOnlyMyBids, isMyBid, au
               <ContractChangeOrdersCard
                 title="Change orders on this bid"
                 list={list}
+                onRetryBilling={prior?.billing === null ? () => {
+                  setPriorChangeOrders(null)
+                  setPriorReadTick((t) => t + 1)
+                } : undefined}
                 onPress={pressRow}
                 onOpen={openChangeOrder}
                 onCopyDoc={copySavedDoc}

@@ -320,13 +320,19 @@ describe('BidChangeOrderTab', () => {
     await waitFor(() => expect(loadBidChangeOrders).toHaveBeenCalledTimes(2))
   })
 
-  it('a change order on the job says nothing about a bill when its lines could not be read', async () => {
+  it('keeps an unread billing status out of Done until a successful retry', async () => {
     loadBidChangeOrders.mockResolvedValue([{ ...SIGNED_ROW, job_ledger_id: 'job-1' }])
     loadChangeOrderBilling.mockResolvedValue(null)
     renderTab()
     const list = await screen.findByTestId('co-list')
-    expect(list.textContent).not.toContain('Needs you')
+    expect(within(list).getByRole('alert').textContent).toContain('Billing unavailable')
+    expect(list.textContent).not.toContain('Done')
+    expect(within(list).getByTestId('co-row-co-3')).toBeTruthy()
     expect(within(list).queryByRole('button', { name: 'Bill it' })).toBeNull()
+    loadChangeOrderBilling.mockResolvedValue({ 'co-3': { kind: 'open', lineCount: 1, openLineIds: ['line-9'] } })
+    fireEvent.click(within(list).getByRole('button', { name: 'Retry billing' }))
+    expect(await screen.findByRole('button', { name: 'Bill it' })).toBeTruthy()
+    expect(screen.queryByText(/Billing unavailable/)).toBeNull()
   })
 
   it('a failed read leaves the form open and says why', async () => {

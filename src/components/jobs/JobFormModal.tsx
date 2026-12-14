@@ -3085,7 +3085,7 @@ export default function JobFormModal({
           <div style={{ display: !embedded || embeddedRegion === 'bill' ? 'flex' : 'none', flexDirection: 'column', gap: '0.75rem' }}>
           {/* Punch list #355 F (v2.7284): on a phone the money card, Make a bill, the bills and the payments come first and the line items last; the desk keeps its order. */}
           <div data-job-form-lines="" style={embedded && narrowViewport ? { order: 9 } : undefined}>
-          <JobChangeOrdersMoneyLine money={jobChangeOrdersRead.result?.money ?? null} />
+          <JobChangeOrdersMoneyLine money={jobChangeOrdersRead.result?.money ?? null} billingUnavailable={jobChangeOrdersRead.billingUnavailable} />
           <JobFormFixturesSection
             fixtures={fixtures}
             riderRows={editing && hazmatIncidents.length > 0 ? <JobFormHazmatRiderRows job={editing} incidents={hazmatIncidents} onChanged={refreshHazmatIncidents} onBillSeparately={(row) => void billHazmatFeeSeparately(row)} billSeparatelyBusyId={billingFeeSeparatelyId} /> : null}

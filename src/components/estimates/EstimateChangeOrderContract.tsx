@@ -134,7 +134,12 @@ export function EstimateChangeOrderContract({ row, doc, title, customerName, cus
     if (row.job_ledger_id) openJobOnBill(row.job_ledger_id, billItLineIds(billing), contract.retry)
   }
   const owesBill = billing !== null && (billing.kind === 'open' || billing.kind === 'part' || billing.kind === 'draft')
-  const billNeedsYou = owesBill
+  const billNeedsYou = onJob && read?.billing === null
+    ? {
+        words: <strong role="alert">Billing unavailable</strong>,
+        press: <button type="button" onClick={contract.retry} style={changeOrderPressStyle('quiet', narrow)}>Retry billing</button>,
+      }
+    : owesBill
     ? {
         words: (
           <>

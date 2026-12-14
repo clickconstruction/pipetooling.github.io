@@ -313,13 +313,15 @@ describe('a change order on a job and its bill (PR 8)', () => {
   const PART: ChangeOrderBilling = { kind: 'part', lineCount: 3, openLineIds: ['l5'], bills: [BILL_2] }
   const BILLED: ChangeOrderBilling = { kind: 'billed', lineCount: 2, bills: [BILL_2], paid: false }
 
-  it('says nothing of a bill while the lines are not read: the row stays done, with no press', () => {
-    for (const billing of [undefined, null]) {
-      const site = build(ROWS, { billing })
-      const a1 = site.list.lines.find((l) => l.key === 'a1')!
-      expect([a1.state, a1.group, a1.press, a1.billing]).toEqual(['on_job', 'done', null, null])
-      expect(site.counts.notBilled).toBe(0)
-    }
+  it('leaves an unavailable billing read out of the Done count and flags the site summary', () => {
+    const site = build([A3], { billing: null })
+    expect(site.list.lines[0]).toMatchObject({ state: 'on_job', press: null, billing: null })
+    expect(site.counts).toMatchObject({ done: 0, notBilled: 0, billingUnavailable: true })
+    expect(changeOrderTileWords(site.counts)?.sub).toBe('Billing unavailable')
+    expect(changeOrdersLookWords(site.counts).need).toBe('Billing unavailable')
+    expect(changeOrderCountCard(site, money)).toMatchObject({ head: 'Billing unavailable', folded: null, empty: null })
+    expect(build([A3], { billing: {} }).counts.done).toBe(1)
+    expect(build([A3]).counts.done).toBe(1)
   })
 
   it('moves one on a job with lines on no bill up to Needs you, with Bill it, and counts it', () => {

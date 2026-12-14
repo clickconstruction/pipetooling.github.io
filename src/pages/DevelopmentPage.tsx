@@ -1814,7 +1814,7 @@ export default function DevelopmentPage() {
           >
             {/* The list runs to the card's edges, as it does on Bids. */}
             <div style={{ margin: '-10px -14px' }} data-testid="development-change-orders">
-              <SiteChangeOrdersList site={siteChangeOrders} showMoney={changeOrderMoney} onPress={pressChangeOrder} onOpen={openChangeOrder} busyKey={changeOrderRemind.busyKey} gcDesk={siteGcDesk} onOpenGcDesk={(href) => navigate(href)} />
+              <SiteChangeOrdersList site={siteChangeOrders} onRetryBilling={load} showMoney={changeOrderMoney} onPress={pressChangeOrder} onOpen={openChangeOrder} busyKey={changeOrderRemind.busyKey} gcDesk={siteGcDesk} onOpenGcDesk={(href) => navigate(href)} />
             </div>
           </Card>
         ) : data.changeOrdersError ? (

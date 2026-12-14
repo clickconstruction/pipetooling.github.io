@@ -21,7 +21,7 @@ import type { ChangeOrderPress, ContractChangeOrderLine } from '../../lib/change
  * on no sent bill stands there in amber too (punch list #511): it is inside *Now* and still to bill.
  * Draws nothing on a job with no change order that is signed, on the job or sent.
  */
-export function JobChangeOrdersMoneyLine({ money }: { money: JobChangeOrderMoney | null }) {
+export function JobChangeOrdersMoneyLine({ money, billingUnavailable }: { money: JobChangeOrderMoney | null; billingUnavailable?: boolean }) {
   if (!money || !jobHasMoneyLine(money)) return null
   return (
     <div
@@ -41,6 +41,9 @@ export function JobChangeOrdersMoneyLine({ money }: { money: JobChangeOrderMoney
           </span>,
         ]
       })}
+      {billingUnavailable ? (
+        <span style={{ gridColumn: '1 / -1', color: 'var(--text-amber-800)' }}>Billing unavailable. Retry below in Change orders.</span>
+      ) : null}
     </div>
   )
 }
@@ -151,6 +154,7 @@ export function JobChangeOrdersCard({ read, bidId, onLeave, onBill, jobId = null
       <ContractChangeOrdersCard
         title="Change orders on this job"
         list={list}
+        onRetryBilling={read.billingUnavailable ? read.reload : undefined}
         sum={false}
         onPress={press}
         onOpen={(line) => {

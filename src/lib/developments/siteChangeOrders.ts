@@ -59,6 +59,7 @@ export type SiteChangeOrderPlace = {
 }
 
 export type SiteChangeOrderCounts = {
+  billingUnavailable?: boolean
   total: number
   /** Drafts, and signed ones not on a job: our move. */
   needsYou: number
@@ -185,7 +186,9 @@ export function buildSiteChangeOrders(input: {
   const signed = inState('signed', 'on_job', 'billed')
   const waiting = inState('sent')
   const notBilled = lines.filter((l) => owesBill(l.billing))
+  const billingUnavailable = input.billing === null && lines.some((l) => l.state === 'on_job')
   const counts: SiteChangeOrderCounts = {
+    ...(billingUnavailable ? { billingUnavailable: true } : {}),
     total: lines.length,
     needsYou: lines.filter((l) => l.group === 'you').length,
     drafts: inState('draft').length,
@@ -198,7 +201,7 @@ export function buildSiteChangeOrders(input: {
     waitingCents: cents(waiting),
     signed: signed.length,
     signedCents: cents(signed),
-    done: lines.filter((l) => l.group === 'done').length,
+    done: lines.filter((l) => l.group === 'done' && !(billingUnavailable && l.state === 'on_job')).length,
   }
 
   const groups = GROUP_ORDER.map((group) => ({ group, label: GROUP_LABELS[group], lines: lines.filter((l) => l.group === group) })).filter((g) => g.lines.length > 0)
@@ -242,14 +245,14 @@ const needWords = (n: number): string => `${n} ${n === 1 ? 'needs' : 'need'} you
 
 /** What the look says of itself on the strip and on its folded card: the count, and in amber what needs a person. */
 export function changeOrdersLookWords(counts: SiteChangeOrderCounts, gcDesk = 0): { n: number; count: string; need: string | null } {
-  return { n: counts.total + gcDesk, count: String(counts.total + gcDesk), need: counts.needsYou > 0 ? needWords(counts.needsYou) : null }
+  return { n: counts.total + gcDesk, count: String(counts.total + gcDesk), need: counts.billingUnavailable ? 'Billing unavailable' : counts.needsYou > 0 ? needWords(counts.needsYou) : null }
 }
 
 /** What the card says beside its name: *7 on this site*, and *2 on the GC desk* where the GC desk has some (PR 6). */
 export function changeOrdersCardMeta(counts: SiteChangeOrderCounts, gcDesk = 0): string {
   const desk = gcDeskCountWords(gcDesk)
   if (counts.total === 0 && desk) return desk
-  return [`${counts.total} on this site`, desk].filter(Boolean).join(' · ')
+  return [`${counts.total} on this site`, counts.billingUnavailable ? 'Billing unavailable' : null, desk].filter(Boolean).join(' · ')
 }
 
 /**
@@ -297,6 +300,7 @@ export function pieceChangeOrderTags(site: SiteChangeOrders, pieces: ReadonlyArr
 
 /** The count tile, or null on a site where no change order needs a person or waits on the customer. */
 export function changeOrderTileWords(counts: SiteChangeOrderCounts): { cap: string; value: string; sub: string; tone?: 'amber' } | null {
+  if (counts.billingUnavailable) return { cap: 'Change orders', value: String(counts.total), sub: 'Billing unavailable', tone: 'amber' }
   if (counts.needsYou === 0 && counts.waiting === 0) return null
   const withCustomer = counts.waiting > 0 ? `${counts.waiting} with the customer` : null
   if (counts.needsYou === 0) return { cap: 'Change orders', value: `${counts.waiting} waiting`, sub: 'on the customer' }
@@ -337,13 +341,13 @@ export function changeOrderCountCard(site: SiteChangeOrders, money: ((n: number)
     .filter((g) => g.rows.length > 0)
   const open = counts.needsYou + counts.waiting
   return {
-    head: counts.needsYou > 0 ? `${counts.needsYou} ${pluralNoun('change order', counts.needsYou)} ${counts.needsYou === 1 ? 'needs' : 'need'} you` : `${counts.waiting} ${pluralNoun('change order', counts.waiting)} waiting on the customer`,
-    headMeta: 'signed first, then the oldest',
+    head: counts.billingUnavailable ? 'Billing unavailable' : counts.needsYou > 0 ? `${counts.needsYou} ${pluralNoun('change order', counts.needsYou)} ${counts.needsYou === 1 ? 'needs' : 'need'} you` : `${counts.waiting} ${pluralNoun('change order', counts.waiting)} waiting on the customer`,
+    headMeta: counts.billingUnavailable ? 'Retry billing in Change orders.' : 'signed first, then the oldest',
     groups,
     more,
     folded: counts.done > 0 ? `${counts.done} done` : null,
     foot: { door: 'changeOrders', label: 'Go to Change orders ›', note: null },
-    empty: open === 0 ? { lead: 'Nothing waiting on a change order.', rest: 'A draft, a signed one not on its job, one not billed and one out with the customer show here.' } : null,
+    empty: !counts.billingUnavailable && open === 0 ? { lead: 'Nothing waiting on a change order.', rest: 'A draft, a signed one not on its job, one not billed and one out with the customer show here.' } : null,
   }
 }
 

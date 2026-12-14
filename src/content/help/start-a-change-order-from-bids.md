@@ -49,7 +49,9 @@ The change order's page in Estimates has the same press, and a place to keep the
 
 The last step says where the money stands. It reads *not billed yet*, or it names the bill the lines are on.
 
-An older change order may stop at *On the job*. That can also happen if the app cannot load every line. Look on the Bill tab of the job.
+An older change order may stop at *On the job*. Look on the Bill tab of the job.
+
+If you see **Billing unavailable**, press {{button:outline|Retry billing}}. This checks the lines again. It does not send a bill.
 
 On a phone the window is a sheet from the bottom.
 

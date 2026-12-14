@@ -59,7 +59,7 @@ const READ: ChangeOrderContractRead = {
     coRow({ id: 'a', estimate_number: 301, status: 'customer_accepted', total_cents: 624000, created_at: '2026-11-10T16:00:00Z' }),
     coRow({ id: 'c', estimate_number: 318, status: 'draft', total_cents: 1187500, created_at: '2026-12-01T16:00:00Z' }),
   ],
-  billing: null,
+  billing: {},
 }
 
 const PROPS: EstimateChangeOrderContractProps = {
@@ -319,15 +319,18 @@ describe('EstimateChangeOrderContract', () => {
       expect(within(line).getByRole('button', { name: 'Open bill 2' })).toBeTruthy()
     })
 
-    it('says nothing about a bill when its lines remember nothing, or were not read', async () => {
+    it('distinguishes a legacy change order from a failed billing read and retries', async () => {
       h.load.mockResolvedValue({ ...READ, rows, billing: {} })
       renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
       await screen.findByTestId('co-contract-doors')
       expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
       expect(screen.queryByTestId('co-contract-standing')).toBeNull()
       cleanup()
-      h.load.mockResolvedValue({ ...READ, rows, billing: null })
+      h.load.mockResolvedValueOnce({ ...READ, rows, billing: null })
       renderWithProviders(<EstimateChangeOrderContract {...PROPS} row={ON_JOB_ROW} />)
+      expect((await screen.findByRole('alert')).textContent).toContain('Billing unavailable')
+      expect(screen.queryByRole('button', { name: 'Bill it' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Retry billing' }))
       await screen.findByTestId('co-contract-doors')
       expect(screen.queryByTestId('co-contract-needs-you')).toBeNull()
     })
