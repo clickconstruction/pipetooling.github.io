@@ -13,7 +13,7 @@ import { BidEvaluateChecklistModal } from './BidEvaluateChecklistModal'
 import { BidPlansPanel } from './BidPlansPanel'
 import './BidTeamBoard.css'
 
-import { Users, Bot } from 'lucide-react'
+import { Users, Bot, ChevronDown } from 'lucide-react'
 
 type Props = {
   selfStyle: {backgroundColor:string;color:string}
@@ -386,24 +386,30 @@ export function BidTeamBoard(p: Props) {
             {name} <b>{lists[name].length}</b>
           </button>
         ))}
-        <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
-          <option value="*">Everyone</option>
-          {[...people]
-            .sort((a, b) => a[1].localeCompare(b[1]))
-            .map(([id, name]) => (
-              <option key={id} value={id}>
-                {id===p.userId ? name+' (me)' : name}
-              </option>
-            ))}
-        </select>
-        <select
-          aria-label="Group bids"
-          value={byPerson ? 'person' : 'task'}
-          onChange={(e) => {choosePerson(undefined);setByPerson(e.target.value === 'person')}}
-        >
-          <option value="task">By task</option>
-          <option value="person">By person</option>
-        </select>
+        <span className="bt-filter">
+          <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
+            <option value="*">Everyone</option>
+            {[...people]
+              .sort((a, b) => a[1].localeCompare(b[1]))
+              .map(([id, name]) => (
+                <option key={id} value={id}>
+                  {id===p.userId ? name+' (me)' : name}
+                </option>
+              ))}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
+        <span className="bt-filter">
+          <select
+            aria-label="Group bids"
+            value={byPerson ? 'person' : 'task'}
+            onChange={(e) => {choosePerson(undefined);setByPerson(e.target.value === 'person')}}
+          >
+            <option value="task">By task</option>
+            <option value="person">By person</option>
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </span>
         {!!(current.length||filtered) && <button className="bt-toggle-breakdown" type="button" aria-expanded={!compact} aria-controls="breakdown" onClick={()=>setCompact(!compact)}>{compact?'Show':'Hide'} filters</button>}
       </div>
       {!!(current.length||filtered) && <div id="breakdown" className={'bt-slices'+(compact?' compact':'')}>

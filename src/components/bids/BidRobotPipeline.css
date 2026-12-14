@@ -183,9 +183,9 @@
   .bt-tabs .bt-toggle-breakdown {
     display: block;
   }
-  .bt-tabs select {
-    flex: 1;
-    min-width: 0;
+  .bt-filter > svg {
+    width: 14px;
+    inset-inline-end: 6px;
   }
   .bt-tabs button:not(.bt-toggle-breakdown) {
     flex-grow: 1;
@@ -208,6 +208,7 @@
 }
 @media (max-width: 700px) {
   .bt-line.bt-tabs {
+    --bt-arrow-space: 24px;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
@@ -216,16 +217,14 @@
     letter-spacing: -0.2px;
     padding: 6px 1px;
   }
-  .bt-line.bt-tabs select,
+  .bt-line.bt-tabs .bt-filter,
   .bt-line.bt-tabs button.bt-toggle-breakdown {
     grid-column: span 4;
     width: 100%;
     margin: 0;
   }
-  .bt-tabs select:first-of-type {
-    margin-left: 0;
-  }
 }
+
 @media (max-width: 355px) {
   .bt-line.bt-tabs > button:not(.bt-toggle-breakdown) {
     grid-column: span 6;
