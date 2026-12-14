@@ -1483,12 +1483,12 @@ export default function DevelopmentPage() {
       <div style={{ marginBottom: '0.4rem', display: 'flex', gap: 12, fontSize: '0.8rem' }}>
         <LinkButton onClick={() => (window.history.length > 1 ? navigate(-1) : navigate(moneyShown ? '/jobs?tab=stages' : '/bids'))}>← Back</LinkButton>
         {moneyShown ? (
-          <Link to="/jobs?tab=stages" style={{ color: 'var(--text-link)', textDecoration: 'none' }}>
-            Pipeline
+          <Link to={`/jobs?tab=stages&development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Pipeline filtered to ${dev.name}`}>
+            Site pipeline ›
           </Link>
         ) : null}
-        <Link to="/bids" style={{ color: 'var(--text-link)', textDecoration: 'none' }}>
-          Bid Board
+        <Link to={`/bids?development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Bid Board filtered to ${dev.name}`}>
+          Site bids ›
         </Link>
       </div>
 
@@ -1786,12 +1786,12 @@ export default function DevelopmentPage() {
                   {pairMode ? 'Done pairing' : 'Pair bids with jobs'}
                 </SmallButton>
               ) : null}
-              <Link to="/bids" style={{ color: 'var(--text-link)', textDecoration: 'none' }} title="The Bid Board, its house filter set to this development (the filter comes next)">
-                Bid Board
+              <Link to={`/bids?development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Bid Board filtered to ${dev.name}`}>
+                Site bids ›
               </Link>
               {moneyShown ? (
-                <Link to="/jobs?tab=stages" style={{ color: 'var(--text-link)', textDecoration: 'none' }} title="The Pipeline, its house filter set to this development (the filter comes next)">
-                  Pipeline
+                <Link to={`/jobs?tab=stages&development=${encodeURIComponent(dev.id)}`} style={{ color: 'var(--text-link)', textDecoration: 'none' }} title={`Pipeline filtered to ${dev.name}`}>
+                  Site pipeline ›
                 </Link>
               ) : null}
             </>

@@ -126,6 +126,15 @@ export function readHereWords(lines: ConsoleView['lines']): string | null {
   return `${val('read', String(lines.read))} of the chain’s ${val('lines', String(lines.all))} lines are read here so far. Each of the rest names the page that counts it.`
 }
 
+// Search in chart order, including folded bands, and skip unread or closed steps.
+export function firstWaitingStep(bands: readonly ConsoleBandView[]) {
+  for (const band of bands) {
+    const step = band.steps.find((s) => s.people.kind === 'line' && s.people.count > 0)
+    if (step) return { bandKey: band.key, key: step.key, name: step.name }
+  }
+  return null
+}
+
 // ---------- The bands a reader folded, kept on the device ----------
 
 export const CONSOLE_FOLDED_KEY = 'console_folded_bands_v1'

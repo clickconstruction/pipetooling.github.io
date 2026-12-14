@@ -4,7 +4,7 @@ category: Office
 roles: dev, master_technician, assistant, controller
 keywords: portal statement, what the customer sees, pay online, pay by card, card fee, gc bill by card, check reference, print all, save as pdf, your payments, where each check went, find a check, show all, visit request, ask us to bid, ask the office, we'll call you at, as gc, your customers' open bills, job by job, balance on this job, billed to date, your account any time
 ---
-A customer's portal shows one statement of the bills they pay us, job by job. The portal also shows where each check went, and lets them ask for a visit or a bid.
+A customer's portal shows one statement of the bills they pay us, job by job. The portal also shows where each check went, and lets them ask for a visit or a bid. **Request a visit ↓** in the letterhead jumps to the form. The customer still reviews it and presses **Send request**.
 
 ## What the customer sees
 

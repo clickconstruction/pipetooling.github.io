@@ -472,6 +472,7 @@ function SubPortalStatement({
   const jobPapers = payload.jobPapers ?? []
   const waitingJobIds = new Set(jobPapers.map((j) => j.jobId))
   const heldBack = (row: { papersFirstJobId?: string | null }) => !!row.papersFirstJobId && waitingJobIds.has(row.papersFirstJobId)
+  const hasDays = payload.days.bookings.length > 0 || payload.days.offDays.length > 0 || payload.sheets.length > 0
   const openSheets = payload.sheets.filter((s) => !heldBack(s))
   const openOffers = payload.offers.filter((o) => !heldBack(o))
   // A held-back day keeps its dates and its job's number, and says why the address is not there.
@@ -513,7 +514,10 @@ function SubPortalStatement({
 
       {switcher ?? null}
 
-      <div data-screen-only style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginTop: 16 }}>
+      <div data-screen-only style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: 10, marginTop: 16 }}>
+        {hasDays && (
+          <a href="#your-days" style={{ marginRight: 'auto', color: COPPER, fontSize: 14, fontWeight: 700, padding: '10px 0' }}>{t('yourDays')} ↓</a>
+        )}
         <span style={{ fontSize: 11, color: FAINT }}>{t('printHint')}</span>
         <button
           type="button"
@@ -769,9 +773,9 @@ function SubPortalStatement({
         </section>
       ) : null}
 
-      {(payload.days.bookings.length > 0 || payload.days.offDays.length > 0 || payload.sheets.length > 0) && (
+      {hasDays && (
         <section style={{ marginTop: 22 }} data-screen-only>
-          <h2 style={sectionTitleStyle}>{t('yourDays')}</h2>
+          <h2 id="your-days" tabIndex={-1} style={sectionTitleStyle}>{t('yourDays')}</h2>
           <SubPortalYourDays
             days={days}
             todayYmd={payload.preparedOn}

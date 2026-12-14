@@ -218,8 +218,9 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
   const [personDayModal, setPersonDayModal] = useState<{ userId: string; name: string; ymd: string } | null>(null)
 
   const visibleDayKeys = useMemo(
-    () => (isTomorrow ? [tomorrowYmd] : getScheduleDispatchVisibleDayKeys(weekStart, hideWeekend)),
-    [isTomorrow, tomorrowYmd, weekStart, hideWeekend],
+    // Hiding weekend columns in a grid must not drop a link to Saturday or Sunday on the Day tab.
+    () => (isTomorrow ? [tomorrowYmd] : getScheduleDispatchVisibleDayKeys(weekStart, hideWeekend && hubTab !== 'day')),
+    [isTomorrow, tomorrowYmd, weekStart, hideWeekend, hubTab],
   )
   // One resolver for the `?day=` link (tested in scheduleDispatchDayLink.ts):
   // it focuses the week-grid column AND is the day the Day tab opens on —
@@ -265,7 +266,7 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
   const [teamMembers, setTeamMembers] = useState<ScheduleTeamMember[]>([])
   const [blocks, setBlocks] = useState<JobScheduleBlockRow[]>([])
 
-  const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [shareDay, setShareDay] = useState<string | null>(null)
   const canEdit = role != null && CAN_USE_SCHEDULE_DISPATCH.has(role)
   /** "off" / undo / picker not-coming-in: only roles the time-off RPC accepts (J18-N2 — superintendent is refused server-side). */
   const canTimeOff = canEdit && canWriteTimeOff(role)
@@ -922,10 +923,10 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
             showHideWeekendToggle={!isTomorrow}
             mobileNewMode={!isTomorrow && narrowViewport}
             weekNavRightSlot={
-              canEdit && !isTomorrow ? (
+              canEdit && !isTomorrow ? (day) => (
                 <button
                   type="button"
-                  onClick={() => setShareModalOpen(true)}
+                  onClick={() => setShareDay(day || columnFocusDayYmd || scheduleTodayYmd)}
                   style={{
                     padding: '0.4rem 0.85rem',
                     border: `1px solid ${SAFETY_ORANGE_UNDER_WORDS}`,
@@ -937,7 +938,7 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
                     cursor: 'pointer',
                   }}
                 >
-                  Share
+                  Share schedule…
                 </button>
               ) : undefined
             }
@@ -1028,8 +1029,9 @@ export function ScheduleDispatchHubPage({ variant = 'url' }: { variant?: 'url' |
           />
         </DndContext>
         <ScheduleShareModal
-          open={shareModalOpen}
-          onClose={() => setShareModalOpen(false)}
+          open={shareDay !== null}
+          textDay={shareDay ?? scheduleTodayYmd}
+          onClose={() => setShareDay(null)}
           baseDateYmd={scheduleTodayYmd}
         />
         <ScheduleDispatchMultiCellBar

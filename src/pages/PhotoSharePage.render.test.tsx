@@ -59,6 +59,21 @@ describe('PhotoSharePage', () => {
     await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({ id: 'a', fileName: 'photo-1.jpg' })))
   })
 
+  it('offers the failed photo only, then clears the error on a successful retry', async () => {
+    const save = open()
+    save.mockRejectedValueOnce(new Error('Offline'))
+    const press = await screen.findByRole('button', { name: 'Save: Cleanout by the back fence' })
+    fireEvent.click(press)
+    expect((await screen.findByRole('alert')).textContent).toContain('Download failed.')
+    const fallback = screen.getByRole('link', { name: /Open original photo/ })
+    expect(fallback.getAttribute('href')).toBe(photo('a', '').url)
+    expect(fallback.getAttribute('rel')).toContain('noreferrer')
+    fireEvent.click(press)
+    await waitFor(() => expect(press.hasAttribute('disabled')).toBe(false))
+    expect(save).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('the office’s preview flag rides to the open door, so its look is not counted', async () => {
     open(`/ph/${TOKEN}?preview=1`)
     await screen.findByRole('heading', { name: '2 photos' })

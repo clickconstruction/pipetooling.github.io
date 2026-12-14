@@ -333,7 +333,7 @@ const FOLLOW_UP_IO = supabaseFollowUpIo()
 
 export default function GcProjects() {
   const { user, role, profileName, loading: authLoading } = useAuth()
-  // New here? opens itself on a first visit, once per browser; a blocked storage means no auto open. Only where the
+  // Tour GC projects opens itself on a first visit, once per browser; a blocked storage means no auto open. Only where the
   // page stands on its first view: over a link to one view, one thread or one card it stays shut and the seen mark
   // is not set, so it opens on the next plain visit (finding 423, `gcNewHereOpensItself`).
   const cameIn = useLocation()
@@ -1045,7 +1045,7 @@ export default function GcProjects() {
   // says what will show there.
   const tourShowing = tourOpen !== null && loaded !== null
   const [tourSteps, setTourSteps] = useState<SpotlightTourStep[] | null>(null)
-  // The ? and its card (punch list #187 PR 4): what each part of the page holds, beside New here?.
+  // The ? and its card (punch list #187 PR 4): what each part of the page holds, beside Tour GC projects.
   const [legendOpen, setLegendOpen] = useState(false)
   useEffect(() => {
     if (!tourShowing || !tourOpen) {
@@ -2178,7 +2178,7 @@ export default function GcProjects() {
         <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <LegendButton legend={PROJECT_BOARD_LEGEND} open={legendOpen} onToggle={setLegendOpen} style={{ alignSelf: 'center' }} />
           <Btn kind="quiet" dataTour="gc-new-here" onClick={() => setTourOpen('button')} disabled={!loaded}>
-            New here?
+            Tour GC projects
           </Btn>
           <Btn kind="quiet" dataTour="gc-scope-book" onClick={() => setBook({})} disabled={!loaded}>
             Open the scope book

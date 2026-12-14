@@ -94,7 +94,7 @@ function TallyPostedDateOpenButton({
       type="button"
       onClick={onOpen}
       title="Split this transaction across jobs from your clock: posted day, previous day, and next day (Chicago calendar)."
-      aria-label={`Open clock jobs for ${posted.date} ${posted.weekday}`}
+      aria-label={`Split by clock for ${posted.date} ${posted.weekday}`}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setFocus(true)}
@@ -114,6 +114,9 @@ function TallyPostedDateOpenButton({
         boxShadow: focus ? '0 0 0 2px rgba(29, 78, 216, 0.2)' : 'none',
       }}
     >
+      <div style={{ color: 'var(--text-strong)', fontWeight: 600 }}>
+        {posted.date} <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem', fontWeight: 400 }}>{posted.weekday}</span>
+      </div>
       <div
         style={{
           color: 'var(--text-blue-700)',
@@ -122,9 +125,8 @@ function TallyPostedDateOpenButton({
           textUnderlineOffset: 3,
         }}
       >
-        {posted.date}
+        Split by clock
       </div>
-      <div style={{ color: 'var(--text-slate-500)', fontSize: '0.75rem', marginTop: 2 }}>{posted.weekday}</div>
     </button>
   )
 }

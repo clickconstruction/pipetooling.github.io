@@ -19,9 +19,9 @@ A day is too narrow for a name. So a day says how many of each kind it holds, on
 - **Stages** are workflow stages assigned to you that day.
 - **Callbacks** are prospect calls you set for that day.
 - **Follow-ups** are bids you promised to call about again.
-- **Time off** shows when **Show my workday** is on.
+- **Time off** shows when **Workday** is on. Scheduled hours start tomorrow. You can still see time off on earlier days.
 
-A day can also say **no-show**, **planned**, **workday** or **recorded**. The word **recorded** shows when **Show recorded time** is on. A day with nothing on it shows its number alone.
+A day can also say **no-show**, **planned**, **workday** or **recorded**. The word **recorded** shows when **Recorded time** is on. A day with nothing on it shows its number alone.
 
 ## Read the names of a day
 
@@ -37,6 +37,6 @@ Tap {{button:outline|Open the day}} at the foot of the list. The press opens the
 
 ## Weekends
 
-The month hides weekends on a phone. **Show weekends** under the month brings them back. The days get narrower then, so a line may stand two lines tall. No word is cut.
+The month hides weekends on a phone. **Weekends** under the month brings them back. The days get narrower then, so a line may stand two lines tall. No word is cut.
 
 **Upcoming** stays under the list and reads every dated row from today on.

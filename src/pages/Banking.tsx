@@ -116,8 +116,8 @@ function mercuryTabFromParam(raw: string | null): MercuryBankingTab | null {
 
 /** One caption per staff tab, rendered under the strip (v2.2899, J33-F4): who the tab is for and which verb it owns. */
 const MERCURY_TAB_CAPTIONS: { tab: MercuryBankingTab; caption: string }[] = [
-  { tab: 'sorting', caption: 'User Sort — who spent it' },
-  { tab: 'drag_sort', caption: 'Drag Sort — what kind' },
+  { tab: 'sorting', caption: 'By spender — assign a person' },
+  { tab: 'drag_sort', caption: 'By category — drag to classify' },
   { tab: 'accounting', caption: 'Accounting — rules & approvals' },
   { tab: 'card_review', caption: 'Reviews — read-only' },
   { tab: 'reconciliation', caption: 'Reconciliation — against bank statements, read-only' },
@@ -816,7 +816,7 @@ export default function Banking() {
         setRows((prev) => applyMercuryRawPatch(prev, patch))
       } catch (e) {
         if (!cancelled) {
-          showToast(formatErrorMessage(e, 'Could not load card details for Drag Sort'), 'error')
+          showToast(formatErrorMessage(e, 'Could not load card details for By category'), 'error')
         }
       }
     })()
@@ -1521,7 +1521,7 @@ export default function Banking() {
                       onClick={() => setMercurySubTab('sorting')}
                       style={pageTabStyle(bankingView.mercuryTab === 'sorting')}
                     >
-                      User Sort
+                      By spender
                     </button>
                     <button
                       type="button"
@@ -1531,7 +1531,7 @@ export default function Banking() {
                       onClick={() => setMercurySubTab('drag_sort')}
                       style={pageTabStyle(bankingView.mercuryTab === 'drag_sort')}
                     >
-                      Drag Sort
+                      By category
                     </button>
                     <button
                       type="button"
@@ -1663,7 +1663,7 @@ export default function Banking() {
           {bankingView.product === 'mercury' && bankingView.mercuryTab === 'sorting' && (isBankingAdmin || canAccessBanking) ? (
             <div
               role="region"
-              aria-label="Banking User Sort tools"
+              aria-label="Banking By spender tools"
               style={{
                 alignSelf: 'flex-end',
                 display: 'flex',

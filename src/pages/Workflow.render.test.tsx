@@ -360,8 +360,9 @@ describe('Workflow page', () => {
   it('hides the older finished stages behind one summary row, keeping the latest finished one', async () => {
     renderWorkflow('dev', fourSteps())
     await stagesLoaded('s3')
-    fireEvent.click(screen.getByRole('button', { name: 'Hide Old Steps' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hide 1 old step' }))
     expect(screen.getByText(/^1 previous step · Started/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Show 1 old step' })).toBeTruthy()
     expect(document.getElementById('step-s1')).toBeNull()
     expect(document.getElementById('step-s2')).toBeTruthy()
     fireEvent.click(screen.getByText(/^1 previous step · Started/))
@@ -374,6 +375,7 @@ describe('Workflow page', () => {
       renderWorkflow('subcontractor', fourSteps())
       await stagesLoaded('s3')
       expect(world.stepReads.some((r) => r.some((s) => s.method === 'eq' && s.args[0] === 'assigned_to_name' && s.args[1] === 'Sam Sub'))).toBe(true)
+      expect(screen.queryByRole('button', { name: /old step/ })).toBeNull()
       expect(document.getElementById('step-s1')).toBeNull()
       expect(document.getElementById('step-s3')).toBeTruthy()
       expect(screen.queryByText(/^Projections:/)).toBeNull()

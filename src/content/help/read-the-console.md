@@ -9,7 +9,7 @@ order: 130
 **The Console** draws the company's work as one long chart, from Prospects to Paid. Each step of the chart has two sides. The left side says what waits on a robot. The right side says what waits on a person.
 
 1. Open the Console. Press ⌘K or Ctrl+K and type *console*. The page's address is `/console`.
-2. Read the chart from the top down. The work moves that way.
+2. Press **Go to** under **People** to jump to the first step that needs someone. The group opens if it was closed. You can also read the chart from the top down. The work moves that way.
 3. Find a step with a large number on its right side. That many things wait on a person there.
 4. Press the step's press. The press opens the page where that work is done.
 

@@ -262,7 +262,7 @@ export default function CustomerPortal() {
       <div style={{ maxWidth: 730, margin: '0 auto' }}>
         {sample ? <SampleModeBanner /> : null}
         {/* Letterhead */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap', padding: '0.5rem 0 1.1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '8px 16px', flexWrap: 'wrap', padding: '0.5rem 0 0.625rem' }}>
           <div>
             <div style={{ fontSize: 27, fontWeight: 900, letterSpacing: '-0.03em', lineHeight: 1 }}>
               CLICK<span style={{ color: COPPER }}>.</span>
@@ -273,14 +273,27 @@ export default function CustomerPortal() {
             </div>
           </div>
           {state.kind === 'ready' && (
-            <div style={{ textAlign: 'right', fontSize: 11.5, color: MUTED, lineHeight: 1.7 }}>
-              {[state.payload.company.cityLine, state.payload.company.licenseLine].filter(Boolean).join(' · ')}
-              {(state.payload.company.phone || state.payload.company.email) && (
-                <>
-                  <br />
-                  {[state.payload.company.phone, state.payload.company.email].filter(Boolean).join(' · ')}
-                </>
-              )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: '1 1 306px', minWidth: 0 }}>
+              <div style={{ textAlign: 'right', fontSize: 11.5, color: MUTED, lineHeight: 1.7, overflowWrap: 'anywhere', flex: 1 }}>
+                {[state.payload.company.cityLine, state.payload.company.licenseLine].filter(Boolean).join(' · ')}
+                {(state.payload.company.phone || state.payload.company.email) && (
+                  <>
+                    <br />
+                    {[state.payload.company.phone, state.payload.company.email].filter(Boolean).join(' · ')}
+                  </>
+                )}
+              </div>
+              <a
+                data-screen-only
+                href="#visit-request"
+                style={{
+                  display: 'grid', placeItems: 'center', flex: 'none', minWidth: '5em', minHeight: 44,
+                  borderRadius: 8, background: COPPER, color: CARD, fontSize: 14, fontWeight: 700,
+                  lineHeight: 1.2, textDecoration: 'none', textAlign: 'center', whiteSpace: 'nowrap',
+                }}
+              >
+                <span>Request<br />a visit <span aria-hidden="true">↓</span></span>
+              </a>
             </div>
           )}
         </div>
@@ -331,7 +344,7 @@ export default function CustomerPortal() {
             <PortalYourJobs jobs={state.payload.myJobs} />
             <PortalStatement requestToken={state.payload.requestToken ?? token} payload={state.payload} today={today} />
             {state.payload.checks ? <PortalPaymentsSection checks={state.payload.checks} formatUsd={formatPortalUsd} /> : null}
-            <div data-screen-only>
+            <div data-screen-only id="visit-request" tabIndex={-1}>
               <PortalRequestForms token={state.payload.requestToken ?? token} payload={state.payload} />
             </div>
             {state.payload.slug && <PortalShortAddressCard slug={state.payload.slug} />}

@@ -327,7 +327,7 @@ export default function Templates() {
                 borderBottom: '1px solid var(--border)',
                 display: 'flex',
                 justifyContent: 'space-between',
-                alignItems: 'center',
+                  alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem',
               }}
             >
               <div>
@@ -336,10 +336,10 @@ export default function Templates() {
               </div>
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <button type="button" onClick={() => openWorkflow(t)} style={{ padding: '4px 8px', fontSize: '0.875rem' }}>
-                  Edit workflow
+                  Edit steps
                 </button>
                 <button type="button" onClick={() => openEdit(t)} style={{ padding: '4px 8px', fontSize: '0.875rem' }}>
-                  Edit
+                  Edit details
                 </button>
                 <button
                   type="button"

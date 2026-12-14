@@ -352,7 +352,7 @@ export function customerJourneys(): Journey[] {
           label: 'Review: five stars',
           sublabel: 'the same page after a five',
           when: 'The moment after a five.',
-          customerCan: 'Press Post it on Google, with their words copied for the paste, when the company’s Google link is set.',
+          customerCan: 'Press Open Google reviews and finish their review on Google when the company’s link is set.',
           guide: 'ask-a-customer-for-a-review',
           reflects: ['The Google review link (Settings → What customers see → Reviews)', 'Company name and phone'],
           render: { kind: 'page', path: RATE_SAMPLE_DONE_PATH },

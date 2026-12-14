@@ -2130,9 +2130,9 @@ export default function People() {
       {payStubDeleteConfirm && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: Z_PEOPLE_PAY_MODAL_NESTED, paddingTop: 'var(--app-top-chrome, 0px)' }}>
           <div role="dialog" aria-modal="true" style={{ background: 'var(--surface)', padding: '1.5rem', borderRadius: 8, minWidth: 320, maxWidth: 400 }}>
-            <h2 style={{ margin: '0 0 1rem', fontSize: '1.25rem' }}>Are you sure?</h2>
+            <h2 style={{ margin: '0 0 1rem', fontSize: '1.25rem' }}>Delete {payStubDeleteConfirm.person_name}’s pay report?</h2>
             <p style={{ margin: '0 0 1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
-              Delete this pay report for {payStubDeleteConfirm.person_name} ({new Date(payStubDeleteConfirm.period_start + 'T12:00:00').toLocaleDateString()} – {new Date(payStubDeleteConfirm.period_end + 'T12:00:00').toLocaleDateString()})? A dev can put it back for 90 days from Settings → Data &amp; recovery → Recently deleted.
+              Period {new Date(payStubDeleteConfirm.period_start + 'T12:00:00').toLocaleDateString()} – {new Date(payStubDeleteConfirm.period_end + 'T12:00:00').toLocaleDateString()}. A dev can put it back for 90 days from Settings → Data &amp; recovery → Recently deleted.
             </p>
             <p style={{ margin: '0 0 0.5rem', fontSize: '0.875rem' }}>{typedConfirmMessage('delete this pay report', payReportPeriodWord(payStubDeleteConfirm.period_end))}</p>
             <input

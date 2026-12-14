@@ -290,6 +290,7 @@ export default function CustomerRating() {
                       </span>
                       {R.googleButton}
                     </a>
+                    <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--text-muted)' }}>{R.googleFinish}</p>
                     {copied ? <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-green-700)', fontWeight: 600 }}>{R.copied}</p> : null}
                     {pressed && !copied ? <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-green-700)', fontWeight: 600 }}>{R.googlePressed}</p> : null}
                   </div>

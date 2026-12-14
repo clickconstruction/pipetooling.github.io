@@ -186,6 +186,16 @@ describe('The Console', () => {
     expect(bill.loadHeld).toHaveBeenCalledTimes(1)
   })
 
+  it('opens the first folded band with work and moves focus to that step', async () => {
+    window.localStorage.setItem(CONSOLE_FOLDED_KEY, JSON.stringify(['prospects', 'bill']))
+    await open()
+    await waitFor(() => expect(text('console-band-prospects-people')).toBe('104 waiting'))
+    expect(screen.queryByTestId('console-step-prospects.identify')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /^Go to / }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('console-step-prospects.identify')))
+    expect(JSON.parse(window.localStorage.getItem(CONSOLE_FOLDED_KEY)!)).toEqual(['bill'])
+  })
+
   it('leaves the held bills unread while the Bill band is folded, reads them once when it opens, and never again', async () => {
     window.localStorage.setItem(CONSOLE_FOLDED_KEY, JSON.stringify(['bill']))
     await open()

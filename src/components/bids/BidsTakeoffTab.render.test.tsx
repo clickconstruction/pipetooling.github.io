@@ -4,7 +4,7 @@
  * sub-decomposition (see docs/BIDS_TAKEOFF_TAB_ARCHITECTURE.md). Pins
  * crash-on-mount for the main regions BEFORE extractions move code: the
  * no-bid picker and the two Combined views (Old retired v2.3588), which a bid
- * still flagged By Stage opens on too (By Stage retired v2.4389). NOT behavior tests.
+ * still flagged By Stage opens on too (By Stage retired v2.4389). The assembly picker also checks both destinations.
  *
  * The tab is a props component (its selection + engine live in Bids.tsx), so
  * this is a makeProps exercise over the ~53-prop seam; supabase is stubbed
@@ -28,6 +28,7 @@ vi.mock('../../lib/bids/materialsByStageIo', async (importOriginal) => ({
   loadStageSplitsForBid: (supabase: unknown, bidId: string) => loadStageSplits(supabase, bidId),
 }))
 
+import * as lines from '../../hooks/useTakeoffRoughLines'
 import { BidsTakeoffTab } from './BidsTakeoffTab'
 import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 
@@ -217,6 +218,40 @@ describe('BidsTakeoffTab render smoke', () => {
       expect(screen.queryByTestId('takeoff-cost-rail-view')).toBeNull()
       expect(screen.queryByText('Apply Matching Fixture Assemblies')).toBeNull()
     } finally {
+      window.localStorage.removeItem('bids_takeoff_view_v1')
+    }
+  })
+
+  it('adds parts or one bundle only from the chosen action on a matching assembly', async () => {
+    window.localStorage.setItem('bids_takeoff_view_v1', 'new2')
+    const parts = vi.fn(async () => {})
+    const bundle = vi.fn(async () => {})
+    const useLines = lines.useTakeoffRoughLines
+    const hook = vi.spyOn(lines, 'useTakeoffRoughLines').mockImplementation(function useLocalLines(args) {
+      return { ...useLines(args), applyRoughAddAssemblyTemplate: parts, applyRoughAddAssemblyBundle: bundle }
+    })
+    try {
+      renderWithProviders(
+        <BidsTakeoffTab {...makeProps({
+          selectedBidForTakeoff: makeBid(),
+          takeoffCountRows: [{ id: 'row-1', bid_id: 'bid-1', fixture: 'LAV-1', count: 2, sequence_order: 1 } as unknown as Props['takeoffCountRows'][number]],
+          materialTemplates: [{ id: 'a', name: 'Lavatory kit' }, { id: 'b', name: 'Vanity kit' }] as unknown as Props['materialTemplates'],
+        })} />,
+      )
+      fireEvent.click(await screen.findByRole('button', { name: 'Add assembly' }))
+      fireEvent.click(screen.getByText('Lavatory kit'))
+      expect(parts).not.toHaveBeenCalled()
+      expect(bundle).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Add individual parts for Lavatory kit' }))
+      expect(parts).toHaveBeenCalledWith('row-1', 'a')
+      expect(bundle).not.toHaveBeenCalled()
+      fireEvent.change(screen.getByPlaceholderText(/Search assemblies by name/), { target: { value: 'vanity' } })
+      expect(screen.queryByText('Lavatory kit')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Add as one bundle for Vanity kit' }))
+      expect(bundle).toHaveBeenCalledWith('row-1', 'b')
+      expect(parts).toHaveBeenCalledTimes(1)
+    } finally {
+      hook.mockRestore()
       window.localStorage.removeItem('bids_takeoff_view_v1')
     }
   })

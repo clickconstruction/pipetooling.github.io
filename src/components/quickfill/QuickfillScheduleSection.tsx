@@ -158,7 +158,7 @@ export function QuickfillScheduleSection({
    * Without it — Quickfill, Dispatch Mode's schedule — the tap goes to the job's week, as before.
    */
   onPhoneBlockTap?: (block: JobScheduleBlockRow) => void
-  onDaySettingsApiChange?: (api: { open: () => void; windowLabel: string | null; dispatchHref: string } | null) => void
+  onDaySettingsApiChange?: (api: { open: () => void; windowLabel: string | null; dispatchHref: string; workDate: string } | null) => void
 } = {}) {
   const navigate = useNavigate()
   // Phone agenda mode (v2.1350): per-person time-chip rows instead of proportional tracks.
@@ -786,9 +786,10 @@ export function QuickfillScheduleSection({
         ? `${formatDispatchQuickTimeLabel(dispatchMinutesToHHmm(dayRailWindow.startMin))}–${formatDispatchQuickTimeLabel(dispatchMinutesToHHmm(dayRailWindow.endMin))}`
         : null,
       dispatchHref: scheduleDispatchHref,
+      workDate,
     })
     return () => onDaySettingsApiChange(null)
-  }, [onDaySettingsApiChange, showDaySettings, openDaySettings, dayRailWindow, scheduleDispatchHref])
+  }, [onDaySettingsApiChange, showDaySettings, openDaySettings, dayRailWindow, scheduleDispatchHref, workDate])
 
   const openOccupiedBandOnScheduleDispatch = useCallback(
     (band: DispatchOccupiedBand) => {

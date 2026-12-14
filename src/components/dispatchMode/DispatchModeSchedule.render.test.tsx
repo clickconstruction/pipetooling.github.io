@@ -8,9 +8,13 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { installDomShims, renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import JobModeTabs from '../../pages/JobModeTabs'
 import DispatchModeSchedule from './DispatchModeSchedule'
 
+vi.mock('./DispatchModeCustomers', () => ({ default: () => null }))
+vi.mock('../jobMode/JobModeInbox', () => ({ default: () => null }))
 const openJobDetail = vi.fn()
+const loadDay = vi.fn()
 /** The day's blocks the agenda reads; a test empties it to see the empty day. */
 let mockDayBlocks: Array<Record<string, unknown>> = []
 const BLOCK_473 = { id: 'b1', assigneeUserId: 'u-m', assigneeName: 'Malachi', timeStart: '07:00:00', timeEnd: '09:00:00', note: null, sharedBlockGroupId: null, jobId: 'j473', hcpNumber: '473', clickNumber: null, jobName: 'Mike Holmby', jobAddress: '109 Tamberline Trail', customerName: 'Mike Holmby', serviceTypeName: null }
@@ -30,11 +34,10 @@ vi.mock('../../lib/dispatchModeSchedule', async () => {
   return {
     ...actual,
     fetchDispatchModeDayJobCounts: async () => ({ data: new Map(), error: null }),
-    fetchDispatchModeDayBlocks: async () => ({
-      data: mockDayBlocks,
-      error: null,
-      errorKind: null,
-    }),
+    fetchDispatchModeDayBlocks: async (day: string, userId?: string) => {
+      loadDay(day, userId)
+      return { data: mockDayBlocks, error: null, errorKind: null }
+    },
   }
 })
 
@@ -43,6 +46,16 @@ beforeEach(() => {
   mockDayBlocks = [BLOCK_473]
 })
 afterEach(cleanup)
+
+describe('Job Mode · schedule link', () => {
+  it('loads the linked day only for the signed-in recipient', async () => {
+    loadDay.mockClear()
+    renderWithProviders(<JobModeTabs />, { route: '/job-mode/schedule?day=2026-12-19&userId=someone-else' })
+    await settle()
+    expect(loadDay).toHaveBeenCalledWith('2026-12-19', 'smoke-auth-user-1')
+    expect(loadDay.mock.calls.every(([, id]) => id === 'smoke-auth-user-1')).toBe(true)
+  })
+})
 
 describe('DispatchModeSchedule · the block sheet', () => {
   it('a tap on the block’s job opens the sheet, and Move or reassign opens the move sheet', async () => {

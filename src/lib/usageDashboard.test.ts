@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   controlLabel,
   controlTotals,
+  groupUsageEvents,
   errorsShown,
   guideOpens,
   dockRanking,
@@ -56,6 +57,18 @@ describe('click shaping', () => {
     expect(rows.find((r) => r.label === 'section dock')?.value).toBe(11)
   })
 
+  it('counts badge changes, errors, clicks and unclassified events in separate rankings', () => {
+    const event = (control: string, clicks: number): UsageClickRow => ({ role: 'assistant', control, target: '/jobs', clicks, people: 1 })
+    const rows = [event('top-nav', 1), event('dispatch_badge_shown', 2), event('error_shown', 1), event('new_event', 7)]
+    expect(groupUsageEvents(rows).map(group => group.rows.map(({ label, value, frac }) => [label, value, frac]))).toEqual([
+      [['top nav', 1, 1]],
+      [['Dispatch badge', 2, 1], ['Error notice', 1, 0.5]],
+      [['new_event', 7, 1]],
+    ])
+    expect(groupUsageEvents([event('dispatch_badge_shown', 1)]).map(g => g.label)).toEqual(['What the app showed'])
+    expect(groupUsageEvents([])).toEqual([])
+  })
+
   it('dockRanking strips the #dash- prefix and sorts', () => {
     expect(dockRanking(CLICKS)).toEqual([
       { label: 'billing', clicks: 7 },
@@ -75,10 +88,18 @@ describe('click shaping', () => {
 })
 
 describe('quietPages', () => {
+  it('adds each role once per page key and excludes the threshold itself', () => {
+    expect(quietPages([
+      { page: 'jobs:stages', minutes: 10, people: 2, role: 'dev' },
+      { page: 'jobs:stages', minutes: 10, people: 3, role: 'assistant' },
+      { page: 'jobs:reports', minutes: 30, people: 4, role: 'estimator' },
+    ], 30)).toEqual([{ page: 'jobs:stages', minutes: 20, visitors: 5 }])
+  })
+
   it('lists pages under the threshold, quietest first', () => {
     expect(quietPages(PAGES, 150)).toEqual([
-      { page: 'banking:ledger', minutes: 2 },
-      { page: 'dashboard', minutes: 100 },
+      { page: 'banking:ledger', minutes: 2, visitors: 1 },
+      { page: 'dashboard', minutes: 100, visitors: 5 },
     ])
   })
 })

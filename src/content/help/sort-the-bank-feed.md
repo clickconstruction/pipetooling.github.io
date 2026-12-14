@@ -10,18 +10,18 @@ Every bank transaction gets sorted three ways: which job, who spent it, and what
 **Which job** paid for it is sorted in **Job Parts Tally**, at `/tally`. **Who** spent it and **what kind** of spend it is are sorted on **Banking**, at `/banking`. The caption row under Banking's tabs says exactly that:
 
 :::example The caption row
-User Sort — who spent it · Drag Sort — what kind · Accounting — rules & approvals · Reviews — read-only · Reconciliation — against bank statements, read-only · **Jobs are sorted in Job Parts Tally; labels live here.**
+By spender — assign a person · By category — drag to classify · Accounting — rules & approvals · Reviews — read-only · Reconciliation — against bank statements, read-only · **Jobs are sorted in Job Parts Tally; labels live here.**
 :::
 
 ## Jobs: Job Parts Tally
 
-Card holders sort their own purchases to jobs in **Job Parts Tally → Transactions**. Sorting takes a tap per purchase. When one purchase covered two jobs, they split it. See *sort my card purchases to jobs*. The office can do the same for any charge from Banking → **User Sort**. Press **Link…** on the row and the same split window opens. Tally and Banking read and write the **same splits**. So a charge sorted in either place is sorted in both. Moneyfill's **Card charges not split to jobs** queue drops it the moment the split saves.
+Card holders sort their own purchases to jobs in **Job Parts Tally → Transactions**. Sorting takes a tap per purchase. When one purchase covered two jobs, they split it. See *sort my card purchases to jobs*. The office can do the same for any charge from Banking → **By spender**. Press **Link…** on the row and the same split window opens. Tally and Banking read and write the **same splits**. So a charge sorted in either place is sorted in both. Moneyfill's **Card charges not split to jobs** queue drops it the moment the split saves.
 
 ## People and labels: Banking
 
 - A recent card charge may wear a receipt chip beside its store, like {{chip:green|Ticket}} or {{chip:yellow|No text}}. [Sort the team's card purchases from the office](/help/sort-the-teams-card-purchases#the-receipt-on-banking-and-job-summary) explains the chips.
-- **User Sort** is *who*: the person on each card charge. Rules can tag the person for you. A hand-set person is never overwritten. User Sort is also where **Link…** splits a charge to jobs.
-- **Drag Sort** is *what kind*: the accounting label, like fuel, supplies or insurance. Drag a transaction onto its label. Or press **Quick Sort** to label them one at a time.
+- **By spender** is *who*: the person on each card charge. Rules can tag the person for you. A hand-set person is never overwritten. By spender is also where **Link…** splits a charge to jobs.
+- **By category** is *what kind*: the accounting label, like fuel, supplies or insurance. Drag a transaction onto its label. Or press **Quick Sort** to label them one at a time.
 - **Accounting** holds the **rules** that suggest labels by counterparty, amount, description or bank category. A counterparty is who the money went to or came from. Accounting also holds the **Approvals** list, where suggestions wait for an OK. Each card says the day the charge was made, like Tuesday, 3 days ago. Approve one, press {{button:green|Approve all (12)}}, or leave the approving to the rules:
 
 :::example The org-wide switch

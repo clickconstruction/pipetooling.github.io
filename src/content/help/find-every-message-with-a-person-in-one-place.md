@@ -24,7 +24,7 @@ The person with the newest message is on top. People with no message yet come la
 
 - Press **Customers**, **Trades** or **Who is this?** to see one kind of person. Trades also holds the architects.
 - Press **All** to see everyone again.
-- Type in the search box to find a name, a company, a number or any words in their messages.
+- Type in the search box to find a name, a company, a number or any words in their messages. A group name above matching lines means you are searching only that group.
 - Press {{button:outline|‹}} to fold the list into a row of faces. This browser keeps your choice.
 - Press {{button:outline|›}} to open the list again.
 

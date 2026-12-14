@@ -182,7 +182,7 @@ describe('ProjectsBoard', () => {
     renderWithProviders(<ProjectsBoard />)
     await screen.findAllByTestId('project-card')
     expect(screen.getByTestId('targets-history').textContent).toContain('J1050 · The Bunker · 270 → 200 h · Robert · framed in a week')
-    screen.getByRole('button', { name: 'Undo the last change' }).click()
+    screen.getByRole('button', { name: 'Remove target for J1050 · The Bunker' }).click()
     expect(undoLatest).toHaveBeenCalledTimes(1)
     history.length = 0
   })

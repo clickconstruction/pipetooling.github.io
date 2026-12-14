@@ -15,7 +15,7 @@ const SOURCE = [
     .map((f) => readFileSync(join(ROOT, 'components', 'gc', f), 'utf8')),
 ].join('\n')
 
-describe('New here? on the GC projects page', () => {
+describe('Tour GC projects on the GC projects page', () => {
   it('walks ten stops, each anchor once', () => {
     expect(GC_NEW_HERE_STEPS).toHaveLength(10)
     const anchors = GC_NEW_HERE_STEPS.map((s) => s.anchor)
@@ -72,7 +72,7 @@ describe('New here? on the GC projects page', () => {
       'Make the Drive folder',
       'Check again',
       'Open the scope book',
-      'New here?',
+      'Tour GC projects',
       'Trades',
     ]
     for (const label of labels) expect(SOURCE.includes(label), label).toBe(true)

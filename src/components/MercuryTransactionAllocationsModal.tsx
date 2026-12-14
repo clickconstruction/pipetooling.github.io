@@ -1077,7 +1077,7 @@ export function MercuryTransactionAllocationsModal({
               Locked: Internal Transfers
             </div>
             This transaction is labeled <strong>Internal Transfers</strong> and cannot be split onto jobs.
-            Remove the label in <strong>Banking → Mercury → Drag Sort</strong> first.
+            Remove the label in <strong>Banking → Mercury → By category</strong> first.
           </div>
         ) : null}
 

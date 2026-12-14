@@ -170,8 +170,16 @@ export default function Moneyfill() {
         {counts && counts.length > 0 ? (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', marginTop: '0.7rem' }}>
             {counts.map((c) => (
-              <span
+              <button
+                type="button"
                 key={c.key}
+                disabled={!c.count}
+                aria-controls={'close-' + c.key}
+                onClick={() => {
+                  const panel = document.getElementById('close-' + c.key)
+                  panel?.scrollIntoView({ block: 'center' })
+                  panel?.focus({ preventScroll: true })
+                }}
                 title={`${c.label} — week of ${weekLabel(weekMonday)} only`}
                 style={{
                   display: 'inline-flex',
@@ -182,7 +190,10 @@ export default function Moneyfill() {
                   border: '1px solid var(--border-strong)',
                   borderRadius: 999,
                   padding: '0.15rem 0.6rem',
-                  color: 'var(--text-muted)',
+                  color: c.count ? 'var(--text-link)' : 'var(--text-muted)',
+                  cursor: c.count ? 'pointer' : 'default',
+                  minHeight: 36,
+                  fontFamily: 'inherit',
                   background: 'var(--surface)',
                 }}
               >
@@ -194,7 +205,8 @@ export default function Moneyfill() {
                       ? `$${Math.abs(c.dollars).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
                       : c.count}
                 </b>
-              </span>
+                {c.count ? <span aria-hidden="true">↓</span> : null}
+              </button>
             ))}
           </div>
         ) : null}
@@ -231,7 +243,7 @@ export default function Moneyfill() {
       <MoneyfillJobFlagsSections weekMonday={weekMonday} />
 
       <section
-        aria-label="Bank transfers needing attribution"
+        id="close-bank-transfers" tabIndex={-1} aria-label="Bank transfers needing attribution"
         style={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '1rem 1.25rem' }}
       >
         <h2 style={{ fontSize: '1.125rem', fontWeight: 600, margin: '0 0 0.75rem' }}>

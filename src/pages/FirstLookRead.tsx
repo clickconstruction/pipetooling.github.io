@@ -145,9 +145,11 @@ export default function FirstLookRead({ io = DEFAULT_IO }: { io?: FirstLookThrea
             {TECH_READ_WORDS.noteLabel}
             <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={3} placeholder={TECH_READ_WORDS.notePlaceholder} style={{ font: 'inherit', padding: '0.5rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-base)' }} />
           </label>
+          {!pick && <p id="answer-hint" style={{ margin: 0, fontSize: '0.9rem', color: 'var(--text-muted)' }}>{TECH_READ_WORDS.pickFirst}</p>}
           <button
             type="button"
             disabled={busy || !pick}
+            aria-describedby={!pick ? 'answer-hint' : undefined}
             title={pick ? undefined : TECH_READ_WORDS.pickFirst}
             onClick={() => void send()}
             style={{ minHeight: 48, borderRadius: 10, border: 'none', font: 'inherit', fontWeight: 700, ...(busy || !pick ? { background: DEAD_PRESS_FILL, color: DEAD_PRESS_TEXT, cursor: 'not-allowed' } : { background: '#2563eb', color: 'white', cursor: 'pointer' }) }}

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { GC_COMPANY } from '../lib/gc/company'
-import { portalShownLang } from '../lib/gc/portalI18n'
+import { portalShownLang, type PortalLang } from '../lib/gc/portalI18n'
 import { downloadFile } from '../lib/materials/photoShare'
-import { photoShareRequestUrl, photoShareTokenShape, photoShareView, readPhotoShareAnswer, type PhotoShareAnswer, type PhotoShareTile, type PhotoShareView } from '../lib/photos/photoSharePage'
-import { CARD, HAIR, INK, MUTED, PAPER, PORTAL_FONT } from '../lib/portal/portalTheme'
+import { photoShareRequestUrl, photoShareTokenShape, photoShareView, photoShareWords, readPhotoShareAnswer, type PhotoShareAnswer, type PhotoShareTile, type PhotoShareView } from '../lib/photos/photoSharePage'
+import { CARD, HAIR, INK, MUTED, PAPER, PAPER_RED, PORTAL_FONT } from '../lib/portal/portalTheme'
 import { staffAwarePublicHeaders } from '../lib/publicFunctionStaffHeaders'
 import { PUBLIC_PREVIEW_PARAM, isPreviewFlag } from '../lib/publicViewCounting'
 import { APP_CALENDAR_TZ } from '../utils/dateUtils'
@@ -74,9 +74,9 @@ export default function PhotoSharePage({ save = saveByDownload }: { save?: Photo
             {view.tiles.map((tile) => (
               <figure key={tile.id} style={{ margin: 0, display: 'grid', gap: '0.4rem' }}>
                 <img src={tile.url} alt={tile.alt} loading="lazy" style={{ width: '100%', height: 'auto', minHeight: 120, borderRadius: 8, border: `1px solid ${HAIR}`, background: CARD, display: 'block' }} />
-                <figcaption style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                <figcaption style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.95rem', overflowWrap: 'anywhere' }}>{tile.words}</span>
-                  <SavePress tile={tile} label={view.save} save={save} />
+                  <SavePress tile={tile} label={view.save} lang={lang} save={save} />
                 </figcaption>
               </figure>
             ))}
@@ -101,27 +101,41 @@ export default function PhotoSharePage({ save = saveByDownload }: { save?: Photo
   )
 }
 
-/** One picture's Save press. A save that fails opens the picture itself, where the phone's own long press saves it. */
-function SavePress({ tile, label, save }: { tile: PhotoShareTile; label: string; save: PhotoShareSave }) {
+/** Keep the fallback on the affected photo, so opening the original is a deliberate press. */
+function SavePress({ tile, label, lang, save }: { tile: PhotoShareTile; label: string; lang: PortalLang; save: PhotoShareSave }) {
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function download() {
+    setFailed(false)
+    setBusy(true)
+    try {
+      await save(tile)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <button
-      type="button"
-      aria-label={tile.saveLabel}
-      disabled={busy}
-      onClick={() => {
-        setBusy(true)
-        save(tile).then(
-          () => setBusy(false),
-          () => {
-            setBusy(false)
-            window.open(tile.url, '_blank', 'noopener')
-          },
-        )
-      }}
-      style={{ minHeight: 44, minWidth: 64, padding: '0 0.9rem', borderRadius: 6, border: `1px solid ${INK}`, background: 'transparent', color: INK, fontWeight: 600, cursor: busy ? 'default' : 'pointer', fontFamily: 'inherit', opacity: busy ? 0.6 : 1 }}
-    >
-      {label}
-    </button>
+    <>
+      <button
+        type="button"
+        aria-label={tile.saveLabel}
+        disabled={busy}
+        onClick={() => void download()}
+        style={{ minHeight: 44, minWidth: 64, padding: '0 0.9rem', borderRadius: 6, border: `1px solid ${INK}`, background: 'transparent', color: INK, fontWeight: 600, cursor: busy ? 'default' : 'pointer', fontFamily: 'inherit', opacity: busy ? 0.6 : 1 }}
+      >
+        {label}
+      </button>
+      {failed ? (
+        <div role="alert" style={{ flexBasis: '100%', display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, fontSize: 14 }}>
+          <strong style={{ color: PAPER_RED }}>{photoShareWords(lang, 'downloadFailed')}</strong>
+          <a href={tile.url} rel="noopener noreferrer" target="_blank" style={{ color: INK, display: 'inline-flex', alignItems: 'center', minHeight: 44 }}>
+            {photoShareWords(lang, 'openOriginal')} ↗
+          </a>
+        </div>
+      ) : null}
+    </>
   )
 }

@@ -105,11 +105,19 @@ export function initialLinesProblem(lines: readonly string[]): string | null {
  * letters. Null when every line is initialled. `typed` runs in the lines' order; a line with nothing typed is missing.
  */
 export function initialsProblem(lines: readonly string[], typed: readonly string[]): string | null {
+  return firstInitialsProblem(lines, typed)?.message ?? null
+}
+
+/** Keep the message and its focus target together, including when a blank line follows a malformed one. */
+export function firstInitialsProblem(lines: readonly string[], typed: readonly string[]): { index: number; message: string } | null {
   if (lines.length === 0) return null
   const missing = lines.findIndex((_, i) => !cleanInitials(typed[i] ?? ''))
-  if (missing >= 0) return lines.length === 1 ? 'Initial the line above to continue.' : `Initial every line to continue. Line ${missing + 1} is still blank.`
+  if (missing >= 0) return {
+    index: missing,
+    message: lines.length === 1 ? 'Initial the line above to continue.' : `Initial every line to continue. Line ${missing + 1} is still blank.`,
+  }
   const odd = lines.findIndex((_, i) => !INITIALS_SHAPE.test(cleanInitials(typed[i] ?? '')))
-  if (odd >= 0) return `Initials are two to four letters. Line ${odd + 1} reads "${(typed[odd] ?? '').trim()}".`
+  if (odd >= 0) return { index: odd, message: `Initials are two to four letters. Line ${odd + 1} reads "${(typed[odd] ?? '').trim()}".` }
   return null
 }
 

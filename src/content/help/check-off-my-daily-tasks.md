@@ -23,6 +23,10 @@ A finished task moves under **Done today** as one struck line. Tapping its green
 
 A task's presses sit to the right of its words. On a phone the presses sit in a row under the words. The words then have the whole width of the card.
 
+## Give a task to someone else
+
+Office staff on a computer can press **Reassign task** on a Today card. Pick a person and check the name before you forward it. The notes and photos go with the task.
+
 ## Mark a round of tasks done at once
 
 Is your day a round of the same tasks? When two or more of today's repeating tasks are open, a press under them reads like {{button:outline|Mark 3 done}}. Press it. A window asks once, and its press says the same words. Each task then finishes as if you had ticked it.

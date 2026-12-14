@@ -26,7 +26,7 @@ Opening the link and looking at an option both count. Mail-server prefetches —
 
 ## When the customer says no
 
-**On their side:** there is a quiet **No thanks** link under {{button:blue|Approve}} on the acceptance page. The link opens a small panel, *Not going ahead?*, with an optional reason and {{button:outline|Decline this estimate}}. Nothing else is asked of them.
+**On their side:** there is a quiet **Decline this estimate** link under {{button:blue|Approve}} on the acceptance page. The link opens a small panel, *Not going ahead?*, with an optional reason and {{button:outline|Decline this estimate}}. Nothing else is asked of them.
 
 **On your side:** the estimate moves out of **Sent** into a **Declined** section at the bottom of the Pipeline. That section only appears when there is something in it. The row reads {{chip:gray|Declined by customer · 2h ago}}. If the customer left a reason, you open the estimate and **Customer activity** shows it. The line reads *Declined by customer — "went with another bid"*.
 
@@ -41,7 +41,7 @@ The customer called or told you in person. You open the sent estimate. Under the
 The row moves to **Declined** wearing {{chip:gray|Declined — office heard it by phone · just now}}. The note sits in Customer activity for whoever picks the file up next.
 
 :::example It cannot be un-declined
-A decline is final for that quote number — the same as the customer pressing No thanks. If they change their mind, start a **New estimate** from the Estimates page. The declined one stays in the Ledger under *Include superseded & declined* as the record of what was offered.
+A decline is final for that quote number — the same as the customer pressing Decline this estimate. If they change their mind, start a **New estimate** from the Estimates page. The declined one stays in the Ledger under *Include superseded & declined* as the record of what was offered.
 :::
 
 ## What the Ledger shows

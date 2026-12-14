@@ -260,7 +260,7 @@ export function AccountingLabelQuickAssignModal({
           <EmptyState
             compact
             {...(labels.length === 0
-              ? { main: 'No accounting labels yet.', next: { label: 'Drag Sort', to: ACCOUNTING_LABELS_PATH }, tail: 'is where Add Accounting Label makes the first.' }
+              ? { main: 'No accounting labels yet.', next: { label: 'By category', to: ACCOUNTING_LABELS_PATH }, tail: 'is where Add Accounting Label makes the first.' }
               : emptyWordsWithPress(emptyWords({ kind: 'filter', noun: 'labels', query }), {
                   onPress: () => {
                     setQuery('')

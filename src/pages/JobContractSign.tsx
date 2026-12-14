@@ -22,7 +22,7 @@ import { SampleModeBanner } from '../components/SampleModeBanner'
 import { jobContractSignatureAuditLine } from '../lib/jobs/jobContractLifecycle'
 import { openFrames, signerFrames, type SignerFrameKey } from '../lib/jobs/jobContractSigners'
 import { esignConsentText } from '../lib/esignConsent'
-import { WARRANTY_CERTIFY_SENTENCE, initialsProblem, jobAgreementKindOf, parseInitials } from '../lib/jobs/jobAgreementKind'
+import { WARRANTY_CERTIFY_SENTENCE, firstInitialsProblem, jobAgreementKindOf, parseInitials } from '../lib/jobs/jobAgreementKind'
 import { portalFailure, portalFailureCause, portalFailureKind, type PortalFailureCause } from '../lib/portal/portalFailure'
 import { PortalFailureNote } from '../components/portal/PortalFailureNote'
 import { LINK_MISSING_KEY } from '../lib/portal/linkMissingKey'
@@ -105,7 +105,7 @@ export default function JobContractSign() {
   /** A warranty's initials as typed, one per line to initial, in the lines' order. */
   const [typedInitials, setTypedInitials] = useState<string[]>([])
   /** The line still blank or odd when they pressed Sign, said once under the boxes. */
-  const [initialsError, setInitialsError] = useState<string | null>(null)
+  const [initialsError, setInitialsError] = useState<ReturnType<typeof firstInitialsProblem>>(null)
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   /** The signature's failure as kept (v2.5965): its words show in the form, its presses under it. */
@@ -164,10 +164,12 @@ export default function JobContractSign() {
     const signer: SignerFrameKey = chosenFrame ?? openFrames(data.contract)[0]?.key ?? 'primary'
     // A warranty's first signer initials every line before the signature counts; the page says which line is blank.
     const warrantyLines = jobAgreementKindOf(data.contract.kind) === 'warranty' && signer === 'primary' ? fields.initial_lines : []
-    const initialsLeft = initialsProblem(warrantyLines, typedInitials)
+    const initialsLeft = firstInitialsProblem(warrantyLines, typedInitials)
     if (initialsLeft) {
       setInitialsError(initialsLeft)
-      document.querySelector('[data-testid="contract-initials"]')?.scrollIntoView?.({ behavior: 'smooth', block: 'center' })
+      const target = document.getElementById('warranty-initial-' + initialsLeft.index)
+      target?.focus({ preventScroll: true })
+      target?.scrollIntoView?.({ block: 'center' })
       return
     }
     if (sample) {
@@ -270,7 +272,7 @@ export default function JobContractSign() {
   const keptInitials = parseInitials(c.initials)
   const primarySigned = frames.some((f) => f.key === 'primary' && f.signedAt && f.printedName)
   // One line under the boxes: what they pressed Sign against, else the live read once something is typed.
-  const initialsShown = initialsError ?? (typedInitials.some((t) => t.trim()) ? initialsProblem(initialLines, typedInitials) : null)
+  const initialsShown = initialsError ?? (typedInitials.some((t) => t.trim()) ? firstInitialsProblem(initialLines, typedInitials) : null)
   const amountName = kind === 'warranty' ? 'Price' : 'Contract amount'
   const dateLabel = (() => {
     const d = new Date(c.sent_at ?? Date.now())
@@ -392,6 +394,9 @@ export default function JobContractSign() {
                       </span>
                     ) : (
                       <input
+                        id={'warranty-initial-' + i}
+                        aria-invalid={initialsError?.index === i}
+                        aria-describedby={initialsShown?.index === i ? 'initials-problem' : undefined}
                         value={typedInitials[i] ?? ''}
                         onChange={(e) => {
                           const v = e.target.value
@@ -416,7 +421,7 @@ export default function JobContractSign() {
                 )
               })}
             </div>
-            {initialsShown && !(signed || primarySigned) ? <p style={{ margin: '0.5rem 0 0', fontSize: '0.82rem', color: 'var(--text-red-700)' }} role="status" data-testid="contract-initials-problem">{initialsShown}</p> : null}
+            {initialsShown && !(signed || primarySigned) ? <p style={{ margin: '0.5rem 0 0', fontSize: '0.82rem', color: 'var(--text-red-700)' }} role="status" id="initials-problem" data-testid="contract-initials-problem">{initialsShown.message}</p> : null}
           </div>
         ) : null}
 

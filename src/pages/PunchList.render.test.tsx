@@ -79,6 +79,9 @@ describe('PunchList search', () => {
   it('opens on the search the address carries and narrows the groups to the matching cards', () => {
     renderWithProviders(<PunchList />, { route: '/punch-list?q=ledger' })
     expect(field().value).toBe('ledger')
+    for (const panel of ['punch-queue', 'punch-burndown']) {
+      expect(field().compareDocumentPosition(screen.getByTestId(panel)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
     expect(document.querySelectorAll('article.punch-row').length).toBe(1)
     expect(rowNamed('Subs Ledger')).toBeTruthy()
     expect(rowNamed('A receipt by text')).toBeNull()
@@ -160,6 +163,9 @@ describe("PunchList under the Bridge's row of tabs (punch list #463, step 1)", (
     expect(screen.getByText('to-dos/ · read against main')).toBeTruthy()
     // The address still lands where it did: the view and the search it names.
     expect(field().value).toBe('ledger')
+    for (const panel of ['punch-queue', 'punch-burndown']) {
+      expect(field().compareDocumentPosition(screen.getByTestId(panel)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    }
     expect(screen.getByTestId('punch-by-number')).toBeTruthy()
   })
 })

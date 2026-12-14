@@ -42,6 +42,8 @@ An opened row on the Bid Board names the development too, and that name is the s
 
 Some people may not read a development. For them the window says so, and they stay where they were.
 
+On the development page, **Site pipeline** and **Site bids** open the lists for that development.
+
 On the Pipeline the name is also a link. Open it in a new tab to go straight to the page.
 
 ## Put the GC contact on the bids

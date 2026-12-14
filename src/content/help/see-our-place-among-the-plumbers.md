@@ -92,7 +92,7 @@ Each row is one plumber. Our row is green.
 - **Permits** is the count. The column reads **Jobs** on the commercial side.
 - **Share** is the plumber's part of everything counted. A part too small to say reads *under 0.1%*. The bar beside the share is drawn against first place.
 - **Moved** is how far the plumber moved since last month. Read [Our place by month](#our-place-by-month) above.
-- **Plumbs most for** is the builder whose commercial jobs name that plumber most. A phone leaves this column out.
+- **Plumbs most for** is the builder whose commercial jobs name that plumber most. On a phone, press **Show top builders** to see the names below the plumbers. Press **Hide top builders** to fold them away.
 
 The list stops at our row. Press the button under the list to see the plumbers below us. Press it again to hide them.
 

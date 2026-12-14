@@ -155,7 +155,7 @@ Sometimes no text goes. The app then says why, and the row stays. Receipt texts 
 
 A card charge shows its receipt in two more places. The chip sits beside the charge.
 
-- On **Banking**, the ledger and User Sort show the chip after the store's name.
+- On **Banking**, the ledger and By spender show the chip after the store's name.
 - On **Job Summary**, a cost cell's list of card charges has a **Receipt** column.
 
 The chip reads {{chip:green|Ticket}} or {{chip:green|Receipt from the link}} for a charge with its paper. A texted charge reads like {{chip:blue|Texted 6:14 PM}}. A charge the app could not text reads {{chip:yellow|No text}}.

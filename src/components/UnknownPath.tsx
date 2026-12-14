@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { safeSessionStorage } from '../lib/acceptInviteState'
 import { browserSaysOffline } from '../lib/chunkLoadRecovery'
 import { hardReloadFromRoot } from '../lib/hardReload'
@@ -60,7 +60,7 @@ async function registration(): Promise<RegistrationLike | undefined> {
  * The route for an address the app does not know (finding 762, `unknownPath.ts`). It used to send every such
  * address to the app's start. An older kept copy of the app does not know a page added after it, so a phone
  * that scanned a new page's code landed on sign-in. Now the address first asks whether a newer build is out,
- * and loads the same address again from the network, once, when one is. Otherwise it goes to the start as before.
+ * and loads the same address again from the network, once, when one is. Otherwise it explains the broken link and offers the start.
  */
 export function UnknownPath() {
   const { pathname, search } = useLocation()
@@ -117,7 +117,13 @@ function UnknownPathAt({ address }: { address: string }) {
     }
   }, [act, address])
 
-  if (act === 'home') return <Navigate to="/" replace />
+  if (act === 'home') return (
+    <main style={{ maxWidth: 390, padding: '0 1rem', margin: '4rem auto' }}>
+      <h1>We couldn’t open that link</h1>
+      <p>Check the address or ask the person who shared it for a new link.</p>
+      <Link to="/" replace>Go to start</Link>
+    </main>
+  )
   return (
     <div className="appBareScreen" role="status" style={{ color: 'var(--text-muted)' }}>
       {UNKNOWN_PATH_WORDS}

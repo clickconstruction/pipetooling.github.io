@@ -51,7 +51,6 @@ const TRADE_COLOR: Record<Trade, string> = { plumbing: '#2563eb', electrical: '#
 const card: CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, padding: '0.9rem 1rem' }
 const eyebrow: CSSProperties = { fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 const btn: CSSProperties = { font: 'inherit', fontSize: '0.875rem', fontWeight: 700, padding: '0.45rem 0.9rem', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text-base)', cursor: 'pointer' }
-const btnBlue: CSSProperties = { ...btn, background: '#2563eb', borderColor: '#2563eb', color: '#fff' }
 /** The small note beside a license's name: "top rung", or the next rung whose rule is not seeded yet. */
 const RUNG_NOTE: CSSProperties = { marginLeft: 6, fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 400 }
 
@@ -258,7 +257,7 @@ export default function Logbook({ own = false }: { own?: boolean } = {}) {
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button type="button" style={btn} onClick={() => setPrintFace('summary')} disabled={loading}>Print summary sheet</button>
-          <button type="button" style={btnBlue} onClick={() => setPrintFace('full')} disabled={loading}>Print full log</button>
+          <button type="button" style={btn} onClick={() => setPrintFace('full')} disabled={loading}>Print full log</button>
         </div>
       </header>
 

@@ -312,6 +312,11 @@ function ChargeCard({ code, charge, io, shrink, onCharge, onWaiting }: { code: s
 
       {!charge.dead && t ? (
         <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', alignItems: 'center' }}>
+          {t.canAddPage ? (
+            <button type="button" style={{ ...press, ...portalPressFill(idle) }} disabled={!idle} onClick={() => openCamera(null)} data-testid="receipt-next-photo">
+              {W.nextPhoto}
+            </button>
+          ) : null}
           {t.door === 'link' && lastPage && !lastPage.pdf ? (
             <button type="button" style={wordPress} disabled={!idle} onClick={() => openCamera(lastPage.id)} data-testid="receipt-retake">
               {W.retake}

@@ -37,7 +37,7 @@ describe('the review card on the timeline', () => {
     const t = timeline([{ id: 'r-1', jobId: 'job-1312', answeredAt: '2026-10-28T14:21:00Z', score: 2, words: 'The floor was left a mess.', googlePressedAt: '2026-10-28T14:22:00Z', calledAt: '2026-10-28T16:00:00Z' }])
     const review = cardsOf(t.rows).find((c) => c.kind === 'review')
     expect(review).toMatchObject({ key: 'review:r-1', ymd: '2026-10-28', side: 'office', jobId: 'job-1312', title: 'Left 2 stars', quote: 'The floor was left a mess.' })
-    expect(review?.lines).toEqual(['pressed Post it on Google', expect.stringMatching(/^the office called /)])
+    expect(review?.lines).toEqual(['pressed Open Google reviews', expect.stringMatching(/^the office called /)])
   })
 
   it('leaves out a review about a job that is not this customer’s', () => {

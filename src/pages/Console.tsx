@@ -30,7 +30,7 @@ import { COLLECT_READERS, collectSides } from '../lib/console/consoleCollect'
 import { DESK_READERS, deskSides } from '../lib/console/consoleDesks'
 import { MARKET_READERS, marketSides } from '../lib/console/consoleMarket'
 import { SALES_READERS, salesSides } from '../lib/console/consoleSales'
-import { CONSOLE_FOLDED_KEY, allFolded, consoleView, parseFolded, readHereWords, toggleFolded } from '../lib/console/consoleView'
+import { CONSOLE_FOLDED_KEY, allFolded, consoleView, firstWaitingStep, parseFolded, readHereWords, toggleFolded } from '../lib/console/consoleView'
 
 /**
  * The Console (punch list #463, step 3): the company's chain as one long flowchart, from Prospects to Paid. Eight
@@ -162,6 +162,16 @@ export default function Console() {
 
   const { tiles } = view
   const readHere = readHereWords(view.lines)
+  const firstPending = firstWaitingStep(view.bands)
+  const jumpToWaiting = () => {
+    if (!firstPending) return
+    if (folded.includes(firstPending.bandKey)) keep(toggleFolded(folded, firstPending.bandKey))
+    requestAnimationFrame(() => {
+      const step = document.getElementById('waiting-step-' + firstPending.key)
+      step?.scrollIntoView({ block: 'center' })
+      step?.focus({ preventScroll: true })
+    })
+  }
   return (
     <div style={{ padding: '0.25rem 0 3rem' }} data-testid="console-page">
       <h1 style={{ margin: '0 0 0.15rem', fontSize: '1.25rem' }}>The Console</h1>
@@ -185,6 +195,18 @@ export default function Console() {
           <span style={tileSmall}>
             <ValueSentence text={peopleTileWords(tiles.people, todayYmd)} />
           </span>
+          {firstPending ? (
+            <button
+              type="button"
+              onClick={jumpToWaiting}
+              style={{
+                display: 'block', marginTop: 6, color: 'var(--text-link)', fontFamily: 'inherit', fontSize: '0.8125rem',
+                fontWeight: 600, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer',
+              }}
+            >
+              Go to {firstPending.name} <span aria-hidden="true">↓</span>
+            </button>
+          ) : null}
         </Tile>
         <Tile label="Where it is stuck" edge="#b91c1c" word="var(--text-red-700)" testId="console-tile-stuck">
           <span style={{ ...tileBig, fontSize: '1rem', lineHeight: 1.3 }}>The Bridge names the narrowest step.</span>

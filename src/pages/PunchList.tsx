@@ -302,11 +302,6 @@ export default function PunchList() {
         </div>
       ) : null}
 
-      {/* The burndown: the open cards hour by hour, replayed from the folder's own history, and when the list clears. */}
-      {/* Punch list #444: the merge queue first, since it is short and the Burndown is long. */}
-      <PunchListQueue role={role} />
-      <PunchListBurndown history={history} items={board.items} />
-
       <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '1.25rem', alignItems: 'center' }}>
         <span style={eyebrow}>View</span>
         {PUNCH_VIEWS.filter((v) => v !== 'waiting' || waiting.asked > 0).map((v) => (
@@ -435,8 +430,14 @@ export default function PunchList() {
           role={role}
           firstName={(profileName ?? '').trim().split(/\s+/)[0] ?? ''}
         />
-      ) : /* By number: every card in one list, the highest number first. It stands in for the Shortlist and the groups. */
-      view === 'number' ? (
+      ) : null}
+      {/* The burndown: the open cards hour by hour, replayed from the folder's own history, and when the list clears. */}
+      {/* Punch list #444: the merge queue first, since it is short and the Burndown is long. */}
+      <PunchListQueue role={role} />
+      <PunchListBurndown history={history} items={board.items} />
+
+      {/* By number replaces the usual groups with a single list, newest number first. */}
+      {view === 'waiting' ? null : view === 'number' ? (
         <PunchListByNumber
           items={board.items}
           visible={visible}

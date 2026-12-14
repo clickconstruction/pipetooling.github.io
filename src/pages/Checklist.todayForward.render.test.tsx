@@ -94,7 +94,7 @@ async function openForward(): Promise<HTMLElement> {
   // press on Today could land before that redirect and lose to it (the first case timed out in a queue build).
   renderWithProviders(<Checklist />, { route: '/checklist?tab=today' })
   await screen.findByText('Check the truck fluids')
-  fireEvent.click(await screen.findByRole('button', { name: 'Forward' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reassign task' }))
   return screen.findByRole('dialog', { name: 'Forward task' })
 }
 

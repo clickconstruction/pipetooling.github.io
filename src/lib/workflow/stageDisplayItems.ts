@@ -11,6 +11,15 @@ type StepForDisplay = {
   started_at: string | null
 }
 
+function isFinished(step: Pick<StepForDisplay, 'status'>) {
+  return step.status === 'completed' || step.status === 'approved' || step.status === 'skipped'
+}
+
+/** The latest finished step stays visible even with the older ones folded. */
+export function oldWorkflowStepCount(steps: readonly Pick<StepForDisplay, 'status'>[]) {
+  return Math.max(0, steps.filter(isFinished).length - 1)
+}
+
 export type StageDisplayItem<S> =
   | { type: 'step'; step: S }
   | { type: 'summary'; count: number; firstStarted: string | null }
@@ -27,7 +36,7 @@ export function buildStageDisplayItems<S extends StepForDisplay>(
   oldStagesCollapsed: boolean,
 ): Array<StageDisplayItem<S>> {
   const completedSteps = steps
-    .filter(s => s.status === 'completed' || s.status === 'approved' || s.status === 'skipped')
+    .filter(isFinished)
     .sort((a, b) => (a.sequence_order ?? 0) - (b.sequence_order ?? 0))
   const oldCompletedSteps = completedSteps.slice(0, -1)
   const oldStepIds = new Set(oldCompletedSteps.map(s => s.id))

@@ -61,7 +61,7 @@ export default function ProjectsBoard() {
               {nameOf(h.jobId)} · {changeWords(h)}
             </span>
           ))}
-          {canEdit && targets.undo ? <button type="button" style={{ ...link, marginLeft: 'auto' }} onClick={() => void targets.undoLatest()}>Undo the last change</button> : null}
+          {canEdit && targets.undo ? <button type="button" style={{ ...link, marginLeft: 'auto' }} onClick={() => void targets.undoLatest()}>{targets.undo.kind === 'set' ? `Restore ${nameOf(targets.undo.jobId)} to ${Math.round(targets.undo.hours)} h` : `Remove target for ${nameOf(targets.undo.jobId)}`}</button> : null}
         </div>
       ) : null}
       {targets.error ? <p role="alert" style={{ color: 'var(--text-red-700)', margin: 0, fontSize: '0.85rem' }}>{targets.error}</p> : null}

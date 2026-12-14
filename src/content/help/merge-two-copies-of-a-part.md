@@ -61,7 +61,7 @@ The other name is saved in the part's notes, as *Also known as*. A search for th
 
 Some parts share a model number and are still different parts.
 
-Press **Not the same part** on the group. The group goes away, and it is not shown again.
+Press **Not the same part** on the group. Check the number of parts before you confirm. This marks every pair in the group as different. It deletes nothing. Choose **Cancel** to leave the group alone.
 
 ## What cannot be merged
 

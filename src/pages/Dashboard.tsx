@@ -1414,6 +1414,24 @@ export default function Dashboard() {
           canClockOut={!dashboardSelfIsSalary}
           knownJobs={jobsForVisitLabels}
         />
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.75rem' }}>
+          <button
+            type="button"
+            onClick={() => setJobModeShowFullDashboard(true)}
+            style={{
+              padding: '0.5rem 0.9rem', minHeight: 44,
+              borderRadius: 8,
+              border: '1px solid var(--border-strong)',
+              background: 'var(--surface)',
+              color: 'var(--text-link)',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            Show full dashboard
+          </button>
+        </div>
         {/* Your week (v2.6589, punch list #255): the one progress signal the office picked for this person, and how far it moved this week. */}
         <DashboardYourWeekCard userId={authUser.id} />
         {/* Your record (v2.3368): the three things only this person can put right, no money on it. */}
@@ -1427,27 +1445,6 @@ export default function Dashboard() {
             Job Mode meets the course too. Renders nothing while nothing is required of the role. */}
         <div style={{ marginTop: '0.75rem' }} data-job-mode-training>
           <DashboardTrainingSection userId={authUser.id} role={role} />
-        </div>
-        {/* The way to the full Dashboard, at the foot of the page at every width. A phone hid it while the mode row
-            stood above the header (punch list #425). Since #433 the row shows only when the app opens, and the way
-            back is otherwise two presses into the gear menu's list, so this press stands here on a phone too. */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: '0.75rem' }}>
-          <button
-            type="button"
-            onClick={() => setJobModeShowFullDashboard(true)}
-            style={{
-              padding: '0.5rem 0.9rem',
-              borderRadius: 8,
-              border: '1px solid var(--border-strong)',
-              background: 'var(--surface)',
-              color: 'var(--text-gray-800)',
-              fontSize: '0.875rem',
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            Show full dashboard
-          </button>
         </div>
         {jobModeWindows}
       </div>

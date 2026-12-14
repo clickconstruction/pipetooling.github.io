@@ -23,7 +23,7 @@ The header line counts **bids** and names the trade you're looking at. It reads 
 Tap **Won** under one builder on a multi-GC bid and the app asks first, in one sentence: *Mark Southern Pine Won? This marks the other GC (Brund & Assoc.) Lost — GC lost the project and the bid Won.* **Cancel** leaves the row exactly as it was; confirm and it all happens at once. Tapped the wrong builder? On the bid's GC line (Bid Board or Edit Bid) set the winner back to {{chip:gray|waiting}} — the GCs it marked lost return to waiting and the bid goes back to the section it came from.
 :::
 
-Filter chips narrow the list to one kind of gap. They are **To chase**, **Need a reason** and **Tab gettable**. {{button:blue|📞 Start call}} jumps to the builder card for a full call session.
+Filter chips narrow the list to one kind of gap. They are **To chase**, **Need a reason** and **Tab gettable**. {{button:blue|Review & call}} opens the builder card. Press the phone number to dial.
 
 ## Say when to call again
 
