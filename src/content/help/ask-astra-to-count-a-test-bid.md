@@ -9,9 +9,9 @@ Astra can count plumbing fixtures on an unsent plumbing bid assigned to you. Wit
 
 ## Let Astra start ready bids
 
-On the Bid Board a developer can switch **Automatic Astra pickup** on or off. The switch shows how many ready plumbing bids Astra can take. The checker handles requests and replies first. Then Astra takes one ready bid at a time, giving priority to requests on the board and then the nearest due date. Astra skips bids left to a person, bids another robot has taken and bids with missing or unreadable plans. The worker still needs one PDF of up to 16 pages and 12 MB.
+On the Bid Board a developer can switch **Automatic Astra pickup** on or off. The switch shows how many ready plumbing bids Astra can take. The checker handles requests and replies first. Astra takes one ready bid at a time. Priority requests come first, then bids with the nearest due date. Astra skips bids left to a person, bids another robot has taken and bids with missing or unreadable plans. The worker still needs one PDF of up to 16 pages and 12 MB.
 
-A change to a plan link, plan set, drawing date, selected version, plan pages or the robot fixture book can start a new count on a previous automatic bid. A cancelled count stays cancelled. Turning pickup off leaves existing work alone. Stop the rounds in the Console to pause the worker.
+Astra can repeat an automatic count when the plans or robot fixture book change. Plan changes include the link, plan set, drawing date, selected version and plan pages. A cancelled count stays cancelled. Turning pickup off leaves existing work alone. Stop the rounds in the Console to pause the worker.
 
 ## Choose when to see the work
 
