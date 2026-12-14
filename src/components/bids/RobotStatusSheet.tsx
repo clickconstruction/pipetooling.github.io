@@ -162,13 +162,16 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           <button ref={closeButton} type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
-        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.line}</p></section>
+        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.detail ?? line?.line}</p></section>
           : astra.view ? <>
             {astra.view.state === 'review' && onOpenCheck && (
               <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
             )}
+            {line?.timeHint && row?.state === astra.view.state && (
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{line.timeHint} · {line.line}</div>
+            )}
             <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra}
-              queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + line.line : undefined} />
+              queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
           </> : row ? <section role="status">
             <p>{astra.problem || 'Checking this request with Astra…'}</p>
             <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>

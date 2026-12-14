@@ -15,11 +15,23 @@ Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to
 
 ## Move a request
 
-Press the queue sentence on your bid to see the whole line. Other people’s work can occupy a place without exposing their bid. Choose **Move to front** to go next. A later answer or move can take that place. Choose **Undo** before pickup to restore the previous priority.
+Press the queue position on your bid to see the whole line. Other people’s work can occupy a place without exposing their bid. Choose **Move to front** to go next. A later answer or move can take that place. Choose **Undo** before pickup to restore the previous priority.
 
 ## Answer a question
 
 Open the robot again. The open sheet checks for changes every 15 seconds. If Astra needs your decision, type it and choose {{button:purple|Answer and resume}}. The question can wait as long as you need. Your answer puts this bid at the front of the queue. Astra finishes the current bid first. When several people answer, the latest answer goes first. Fresh requests keep their original order. **Answer saved** means Astra still needs to pick it up. **Needs you** takes you back to an open question or review.
+
+## Read the five bars
+
+The bars show plans, counts, takeoff, pricing and the final number.
+Blue means working and amber needs your attention.
+Green means done and gray means the step is still ahead.
+A count can finish while the last three bars stay gray.
+
+The timer shows Astra’s latest turn when recorded.
+Waiting in line and waiting for your answer do not count.
+After you answer, the timer restarts at pickup.
+Open the status for exact times.
 
 ## Compare fixtures in Counts
 

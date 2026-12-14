@@ -1,4 +1,5 @@
 import { astraMessage, type AstraBid } from './astraBid'
+import { astraTiming } from './astraTiming'
 import type { RobotLine } from './robotLine'
 
 export type AstraRow = {
@@ -50,15 +51,17 @@ export function needsAstra(row: AstraRow) {
 }
 
 export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
+  const timing = astraTiming(row, f.asOf)
+  const onPlans = row.step === 'fetching' || row.step === 'reading' || !row.step
   const { state, mine, answered, position } = row
   const waiting = needsAstra(row)
   const name = {
     ready: 'Ask for a count',
     queued: answered ? 'Answer saved' : 'Queued',
-    running: 'Working',
-    waiting: mine ? 'Needs your answer' : 'Waiting on estimator',
+    running: onPlans ? 'Reading plans' : row.step === 'validating' ? 'Checking counts' : 'Counting',
+    waiting: mine ? 'Needs answer' : 'Awaiting answer',
     review: mine ? 'Review draft' : 'In review',
-    approved: 'Approved internally',
+    approved: 'Draft approved',
     cancelled: 'Cancelled',
     held: 'On hold',
     stale: 'Check plans',
@@ -81,7 +84,11 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
   else if (state === 'approved') line = 'Internal draft only'
   return {
     head: 'Astra · ' + name,
-    line,
+    line: state === 'queued'
+      ? f.checker !== 'enabled' ? 'Paused' : position ? '#' + position + ' of ' + f.queued : 'Awaiting pickup'
+      : timing?.elapsed ?? '',
+    detail: line,
+    timeHint: timing?.hint,
     group: waiting
       ? mine
         ? 'waits'
@@ -99,15 +106,13 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
           ? 'blue'
           : 'gray',
     press: null,
-    bar:
-      state === 'running'
-        ? row.step === 'reading' || row.step === 'fetching'
-          ? ['now', 'todo', 'todo', 'todo', 'todo']
-          : ['done', 'now', 'todo', 'todo', 'todo']
-        : state === 'review'
-          ? ['done', 'waiting', 'todo', 'todo', 'todo']
-          : state === 'approved'
-            ? ['done', 'done', 'todo', 'todo', 'todo']
-            : null,
+    bar: state === 'queued' ? ['todo', 'todo', 'todo', 'todo', 'todo']
+      : state === 'running' ? onPlans
+        ? ['now', 'todo', 'todo', 'todo', 'todo']
+        : ['done', 'now', 'todo', 'todo', 'todo']
+      : state === 'waiting' ? ['done', 'question', 'todo', 'todo', 'todo']
+      : state === 'review' ? ['done', 'waiting', 'todo', 'todo', 'todo']
+      : state === 'approved' ? ['done', 'done', 'todo', 'todo', 'todo']
+      : null,
   }
 }

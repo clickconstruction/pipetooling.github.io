@@ -911,7 +911,7 @@ export function BidsBidBoardTab({
     )
     const message = entryFor(bid)
     if (message) return <>
-      <RunLink item={message} open={()=>setPipelineId(bid.id)}/>
+      <RunLink item={message} summary={row ? robotLineOf?.(bid) : null} separateBar={separateBar} open={()=>setPipelineId(bid.id)}/>
       {message.row && ['review','waiting','stale','held','reassigned'].includes(message.row.state) && message.row.mine &&
         <button type="button" className="pipe-open" onClick={()=>astra?.open(bid.id)}>{message.row.state==='waiting'?'Answer question':message.row.state==='review'?'Review draft':'Check request'}</button>}
       {!message.row && robotLineOf?.(bid)?.press && <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b)=>onOpenBidTab(b,'counts')} thumb={narrowViewport}/>}
