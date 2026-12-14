@@ -1,8 +1,8 @@
 ---
 name: "Box names: a letter and a number, with what is inside on its own line"
 number: 351
-group: gated
-status: asked 2026-11-13 · the owner's seven calls taken 2026-11-14 · PR 1 (the name) v2.7276 · PR 2 (what is in it) v2.7348, 2026-11-15 · stop: add ten boxes on a real site
+group: ready
+status: asked 2026-11-13 · the owner's seven calls taken 2026-11-14 · PR 1 (the name) v2.7276 · PR 2 (what is in it) v2.7348, 2026-11-15 · 2026-12-13 owner review — The owner reports that the ten-box site trial went well
 mockup: to-dos/box-names-and-what-is-inside/mockup.html
 summary: >
   A box's name is one free field of 24 characters, and nothing says what is in a box, so people type the
@@ -10,13 +10,15 @@ summary: >
   number from 1 to 999, and the app offers the next free one on the site, so nobody types it. What is in it
   is a line of its own, written by the app from the box's parts until a person says it better. Words typed
   into the name are moved to that line, not refused. Old names keep working, and one window tidies them.
-next: stop: add ten boxes on a real site. A person adds them and reads whether the app's line is right. PR 3 (Tidy) and PR 4 (the line on a label) are not built before that.
+next: Review any crew corrections before PR 3, Tidy the names. Follow with PR 4 for the loose pile label. Preview name changes before applying any.
 size: M as a train of four (M · M · S · S); PRs 1 and 2 are built and close the loop
-blocker: stop: add ten boxes on a real site · a person's ten boxes come before PR 3 and PR 4, and no session builds either until then
-opinion: build PRs 1 and 2, then add ten boxes on a real site before the tidy — whether the app's own line reads right is known only there
+blocker: The ten-box trial is complete.
+opinion: build — No specific label corrections were supplied. The trial prerequisite for Tidy and then the label work is met.
 ---
 
 # Box names: a letter and a number (#351)
+
+**Owner review · 2026-12-13.** The owner reports that the ten-box site trial went well. No specific label corrections were supplied. The trial prerequisite for Tidy and then the label work is met.
 
 This card sits beside **Materials on site** (#209), **Stickers before boxes** (#329) and the **Edit** press on
 a box (v2.7179). Nothing in the ledger changes here. It changes what a name may be and adds one line.
@@ -102,7 +104,7 @@ the name.
 |---|---|---|
 | 1 · the name (built, v2.7276) | Kernel `src/lib/materials/boxName.ts` (read a typed name, split the words off, the next free name across a site, the verdict) with tests. Add on the phone and the office page, with the kind on the office page and the last kind remembered. Edit's name field. The trigger, the combine's renumber, the dev seat. The guide | M |
 | 2 · what is in it (built, v2.7348) | The column. Kernel `boxLine.ts` (the line from the parts, a person's words over it). The box's screen, both lists, the office card, the search, the scanned page, the Print labels chips. Words typed into a name land here | M |
-| | **Stop and add ten boxes on a real site.** The train is here since 2026-11-15. | |
+| | **Ten-box trial passed** according to the owner, 2026-12-13. | |
 | 3 · tidy the old names | The window, its batch and its holds | S |
 | 4 · the line on a label | Only if call 4 says to print it | S |
 
@@ -156,4 +158,4 @@ one place a name can be changed, to any text, until PR 1 holds it to the rule.
 
 2026-11-15: **PR 2 built** in two parts, the column first and alone (v2.7354, migration `20261115210000_box_line.sql`) and then the screens (v2.7348, `docs/recent-features/v2.7348.md`), on Taunya's word of the same day to carry on once #329's PRs 2 and 3 had merged (v2.7272, v2.7298). The column `job_containers.description`; the kernel `boxLine.ts`, shared with `box-read`; the line on the box's screen with **Say it better**, on the phone's list and search, the office card, Go anywhere, the scanned page and the Print labels chips; a **What is in it** field on both Add screens, the sticker sheet and Edit, where words typed into a name now land. Where the mock-up left a choice: a mixed box names the two parts it holds most of, and a person's line reads *In a person's words* with no name or day, since the one column keeps neither. The scanned page kept the line for hours only: since v2.7379 a signed-out scan shows the box's name and nothing it holds, and `box-read` no longer selects the column, so the line is read signed in.
 
-**Stop: add ten boxes on a real site.** This is the card's own next step and it is a person's, not a session's. Add ten boxes on a real site and read each one's line. Does the app's line say what a person would call the box? Are two names enough for a mixed one? Does anyone press Say it better? PR 3 (Tidy the names) and PR 4 (the line on a loose pile's label, call 4) wait for those answers.
+2026-12-13 · The trial is complete. Check for any feedback on mixed boxes and *Say it better* when reviewing Tidy.

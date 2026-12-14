@@ -1,8 +1,8 @@
 ---
 name: "Legal firms by county — one collections firm per county, the desk picks the firm from the venue, a county map shows who covers what and where the cases are"
 number: 144
-group: gated
-status: all four PRs built — PR 1 2026-10-23 (v2.5756: `legal_firm_counties`, the Settings picker, `useLegalMatters.countiesByFirm`), PR 1b (v2.5758: zoom and pan, today's cases as dots, the contents card), PR 3 (v2.5784: the desk's Map), PR 2 (v2.5792: the firm by venue, Firms…) and PR 4 2026-10-25 (v2.5862: the portal's Who covers what, counts only); widening past counts stays gated on counsel
+group: close
+status: all four PRs built — PR 1 2026-10-23 (v2.5756: `legal_firm_counties`, the Settings picker, `useLegalMatters.countiesByFirm`), PR 1b (v2.5758: zoom and pan, today's cases as dots, the contents card), PR 3 (v2.5784: the desk's Map), PR 2 (v2.5792: the firm by venue, Firms…) and PR 4 2026-10-25 (v2.5862: the portal's Who covers what, counts only) · 2026-12-13 owner review — Counts are enough for cross-firm visibility
 summary: >
   Today the Legal Desk knows one collections law firm: the one active row of `legal_firms`, and
   every release goes to it. The owner is engaging a second firm — one for San Antonio, one for
@@ -12,15 +12,17 @@ summary: >
   carries both. The owner clicks counties on a Texas county map to color them for a firm, one firm per
   county; the desk reads the account's venue county and picks that firm; a Map lens shows the counties
   by firm with a pin per case; the firm portal gains a Who covers what page.
-next: Widening Who covers what past counts, once counsel answers the confidentiality call; PR 4 shipped counts-only as v2.5862, PRs 1–3 as v2.5756–v2.5792.
+next: Close out the existing counts-only scope. Any future expansion needs a defined business purpose and counsel review.
 size: L as a train of four (M+migration, M, L, M+edge); one migration, the legal-portal function changed, no new function
-blocker: counsel's confidentiality call — what one firm may see of another's cases — before the page widens past counts
+blocker: None for the counts-only scope.
 ver: v2.5756 · 5758 · 5784 · 5792 · 5862
-opinion: build — the second firm is signed or close, and without this the desk would send Austin's cases to the San Antonio firm
+opinion: close out — Keep other firms’ client names, matter details and amounts hidden. There is no request to expand access.
 mockup: required — the county picker on Settings and the Map lens on the desk; the desk's header change is small
 ---
 
 # Legal firms by county (#144)
+
+**Owner review · 2026-12-13.** Counts are enough for cross-firm visibility. Keep other firms’ client names, matter details and amounts hidden. There is no request to expand access.
 
 ## The ask
 
@@ -140,7 +142,4 @@ fee model, and **Firms…** (`LegalFirmsWindow.tsx`, the Settings block over the
 three questions, so its kept choices stand. **PR 4 shipped as v2.5862** (2026-10-25): the portal's **Who covers what**
 panel (`LegalPortalCoverage.tsx` over the picker's map in `lens` mode, a tour stop, the guide's section) and the
 function's `coverage` read (`_shared/legalFirmCoverage.ts`: every active firm's name, counties and open-matter count,
-open matters per county — a matter's county is its first job's property-record county). **Counts only**, per the
-blocker: counsel has not answered what one firm may see of another's cases, so no case names, dollars or detail of
-another firm's matters reach the page; widening past counts waits on that answer. The train is built; what remains of
-the to-do is counsel's answer and whatever it unlocks.
+open matters per county — a matter's county is its first job's property-record county). **Counts only** is the confirmed scope. No case names, amounts or detail of another firm’s matters reach the page.

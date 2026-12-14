@@ -1,8 +1,8 @@
 ---
 name: "Today's sends and The office's round: two Dashboard cards that say what is wanted"
 number: 424
-group: gated
-status: asked 2026-11-23 on the owner's phone · read and drawn twice the same day · the owner picked A for both cards · the office's round built as v2.8331 and the Today's sends row as v2.8336, both live and looked at the same day · v2.8365 keeps a name whole on a phone · left, on his word: the window, the name and the Customers row
+group: ready
+status: asked 2026-11-23 on the owner's phone · read and drawn twice the same day · the owner picked A for both cards · the office's round built as v2.8331 and the Today's sends row as v2.8336, both live and looked at the same day · v2.8365 keeps a name whole on a phone · 2026-12-13 owner review — Lead with the number of customers needing a reply
 summary: >
   The Dashboard's Needs you list has a row called Today's sends. Its title is a place, its press
   says Open, and its count adds texts that can go to texts that cannot. The owner could not tell
@@ -11,16 +11,18 @@ summary: >
   before and after of the row and of the window behind it. It also weighs a new name. The same day
   the owner added The office's round, the card under the list, for the same fault. It is drawn
   before and after on the same page.
-next: Ask the owner about the window, the name and the Customers row. The row's small press at the bottom right lands with the Needs you layout PR. Two findings on the round's card are mended: finding 1037 (v2.9523, its look passed on 2026-12-08) and finding 1041 (v2.9527, whose look wants a phone with the signal off).
+next: Build the Customers row independently of the send window and name. Check replies, promises, sorting and an empty list.
 size: M as a train of five (S · M · S · XS · S); left: the window (M), the name (S), the Customers row (XS)
-blocker: The window, the name and the Customers row wait on the owner's word.
+blocker: None for the Customers row. The choice about timed texts is separate.
 ver: v2.8331 · v2.8336 · v2.8365
-opinion: build — the row is picked and small; the window is client-only; the rename is the owner's call
+opinion: build — Put follow-up and sorting underneath. Keep Review messages opening the Customers filter. When replies are clear, lead with the remaining work.
 ---
 
 # Today's sends and The office's round: two Dashboard cards that say what is wanted
 
-**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The window behind the press is built as drawn, section 3 of the mock-up (M, client only). The name changes to *Texts to send*, as its own PR after the window, and its two function deploys take their turn on the managing session's slot. The Customers row has no pick on this card, so it is not picked here: it is with the managing session. Each pick can still be changed.
+**Owner review · 2026-12-13.** Lead with the number of customers needing a reply. Put follow-up and sorting underneath. Keep Review messages opening the Customers filter. When replies are clear, lead with the remaining work.
+
+**Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* The window behind the press is built as drawn, section 3 of the mock-up (M, client only). The name changes to *Texts to send*, as its own PR after the window, and its two function deploys take their turn on the managing session's slot. The owner settled the Customers row separately on 2026-12-13. Each pick can still be changed.
 
 The mock-up is [`mockup.html`](mockup.html). Vite dev serves it at `/to-dos/todays-sends-row/mockup.html`.
 Every name, text, phone number and count on it is made up. The repo is public, so nothing from the owner's
@@ -243,7 +245,7 @@ and the guides and docs named.
 3. **The name (S, a sweep that merges alone; only if the owner says change).** Everything under *The name*
    above. Then `npm run gen:edge-kernels`, deploy `messages-nudge-dispatch`, regenerate the twins' brief and
    deploy `twin-mcp`.
-4. **The Customers row (XS; only if the owner says so).** `customerMessagesLine` and its item in
+4. **The Customers row (XS, approved).** `customerMessagesLine` and its item in
    `dashboardNeedsYou.ts`, the guide `needs-you-card.md`.
 
 ## Second card: The office's round
@@ -338,7 +340,7 @@ Today's sends:
 2. The window as drawn: yes or no.
 3. The name: keep *Today's sends*, or change to *Texts to send*.
 4. A timed text that needs nobody: a grey row, or no row.
-5. The Customers row: fix it too, or leave it.
+5. The Customers row was approved on 2026-12-13. Lead with replies.
 
 ## How to verify, once built
 

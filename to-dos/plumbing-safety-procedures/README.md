@@ -2,7 +2,7 @@
 name: "The employer's plumbing safety procedures: the paper and where it lives"
 number: 121
 group: gated
-status: DRAFTED 2026-10-18 — the paper is written from the OSHA 30 refresher and Intro to plumbing and sits beside this file for the owner's read; the owner's three calls were asked and the defaults taken (a placeholder for the company name and the safety lead, read-only reference first with the signing flow as a later PR, English only); nothing in the app changes until the owner has read it
+status: DRAFTED 2026-10-18 — the paper is written from the OSHA 30 refresher and Intro to plumbing and sits beside this file for the owner's read; the owner's three calls were asked and the defaults taken (a placeholder for the company name and the safety lead, read-only reference first with the signing flow as a later PR, English only); nothing in the app changes until the owner has read it · 2026-12-13 owner review — The owner leads the plumbing review
 summary: >
   The courses teach the worker. The OSHA 30 refresher says the employer owes a written program,
   a hazard assessment, the permits and the training, and nothing of that was written down. This
@@ -13,14 +13,17 @@ summary: >
   Training card first, a private phone list beside it, and a signing flow through Contract Forms
   when the owner wants every crew member to sign. The electrical procedures are their own set,
   #122, with their own reader.
-next: The owner reads the paper, corrects it in place, closes every Confirm line and names the safety lead and the competent persons. Then PR 1 puts it in the app.
+next: Locate the written policy, then check every Confirm line, record locations and responsible roles before publication.
+ask: owner · read · Where is the current written policy, and which Confirm lines in the plumbing draft still need corrections?
 size: S for PR 1 (one guide and one line on the card); M for the signing flow; S for the Spanish copy
-blocker: The owner's read. Nothing else, because plumbing is the company's trade and the owner is the reader.
-opinion: build PR 1 as soon as the owner has read the paper; the guide is a mechanism that exists, the card line is one row, and the crew should be able to open the rule a lesson cites the day the lesson goes On
+blocker: The owner’s read and confirmations remain open.
+opinion: hold — The source policy, responsible people and individual confirmations are still outstanding.
 mockup: not required — the paper beside this file is the thing to read; PR 1 draws it on the real help page as a dev preview
 ---
 
 # The employer's plumbing safety procedures (#121)
+
+**Owner review · 2026-12-13.** The owner leads the plumbing review. The source policy, responsible people and individual confirmations are still outstanding.
 
 The Training system holds three courses: the OSHA 30 refresher (#111, #116), Intro to plumbing
 (#119) and Intro to electrical (#120). The courses teach the worker. The refresher's lessons 1,

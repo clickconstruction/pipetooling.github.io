@@ -2,21 +2,24 @@
 name: "Lien windows: when each paper can go out"
 number: 42
 group: gated
-status: option 1 built as Way A + C (v2.3815) · left: options 2 and 3, and counsel's three answers
+status: option 1 built as Way A + C (v2.3815) · 2026-12-13 owner review — Start with the guide after counsel reviews the three timing questions
 summary: >
   Every date the Lien desk shows is a last day. Someone unsure of the rules reads "Oct 15" as
   "wait until Oct 15", and six jobs on the desk have a closed June window nobody used. Show
   each paper's first day too: the notice from the 1st of the month after the work, the lien
   from the day the notice is mailed. Three placements: on the job (option 1), a "When can I
   send?" card in the header (option 2), the guides (option 3).
-next: Ask the firm the three questions below; then decide whether option 3 (the guides) and option 2 (the card) are still wanted now that the timeline shows first days.
+next: Obtain counsel’s wording on all three examples, then update the guide first.
+ask: counsel · read · What wording covers a bill before its due date, filing after a mailed notice and completed months on ongoing work?
 size: XS + S
-blocker: Counsel on the three questions.
+blocker: Counsel’s three timing answers.
 ver: v2.3815
-opinion: your call — option 3 is a small docs PR worth doing once counsel answers; option 2 may be unnecessary now that the timeline shows first days.
+opinion: hold — Consider a separate desk card only if the guide leaves a gap.
 ---
 
 # Lien windows: when each paper can go out
+
+**Owner review · 2026-12-13.** Start with the guide after counsel reviews the three timing questions. Consider a separate desk card only if the guide leaves a gap.
 
 ## The ask
 

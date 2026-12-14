@@ -2,7 +2,7 @@
 name: "The employer's electrical safety procedures: the paper, its licensed reader and where it lives"
 number: 122
 group: gated
-status: DRAFTED 2026-10-18 — the paper is written from Intro to electrical and the OSHA 30 refresher's two electrical lessons and sits beside this file for the owner's read and the licensed reader's check; the owner's three calls were asked once for both sets and the defaults taken (placeholders for the names, read-only reference first with the signing flow as a later PR, English only); the licensed reader was named 2026-11-01, and nothing in the app changes until he has corrected it
+status: DRAFTED 2026-10-18 — the paper is written from Intro to electrical and the OSHA 30 refresher's two electrical lessons and sits beside this file for the owner's read and the licensed reader's check; the owner's three calls were asked once for both sets and the defaults taken (placeholders for the names, read-only reference first with the signing flow as a later PR, English only); the licensed reader was named 2026-11-01, and nothing in the app changes until he has corrected it · 2026-12-13 owner review — The owner coordinates the company confirmations with the licensed reviewer
 summary: >
   Intro to electrical's lessons say "the company's rule" at the water heater, the bonding
   jumper, the lock and the reset, and point at an employer's written procedure that did not
@@ -15,14 +15,17 @@ summary: >
   Training card first, the electrician's number in a private company document, and a signing
   flow through Contract Forms when the owner wants every crew member to sign. The plumbing
   procedures are their own set, #121, read by the owner.
-next: the licensed reader the owner named on 2026-11-01 (the same reader #120 waits on) corrects the paper in place and closes every Confirm line marked for the reader, and his name and licence number go on its Read by line then; the owner closes the rest and names procedure 13's electrician with a phone and a licence number. Then PR 1 puts it in the app.
+next: The owner confirms contacts and handoffs including procedure 13. The licensed reader reviews the technical sections. Keep private details in the company record.
+ask: owner · read · Which company confirmations are complete, and has the licensed reader returned the technical review?
 size: S for PR 1 (one guide and one line on the card); M for the signing flow; S for the Spanish copy
-blocker: the licensed reader's read (the owner named him 2026-11-01, for #120 too). The company cannot vouch for electrical numbers itself, so the paper is not handed out until his name is on its Read by line.
-opinion: build PR 1 the week the reader signs off, in the same PR train as #120's read-through, because the reader checks the lesson and the procedure against the same code cycle in one sitting
+blocker: Both reviews remain pending.
+opinion: hold — Keep the company and technical sign-offs separate from the course review on #120.
 mockup: not required — the paper beside this file is the thing to read; PR 1 draws it on the real help page as a dev preview
 ---
 
 # The employer's electrical safety procedures (#122)
+
+**Owner review · 2026-12-13.** The owner coordinates the company confirmations with the licensed reviewer. Keep the company and technical sign-offs separate from the course review on #120.
 
 Intro to electrical (#120) is thirty lessons on how a house's electrical system works, for the
 plumbers who work beside it. Understanding, not doing. Several of its lessons say *the company's

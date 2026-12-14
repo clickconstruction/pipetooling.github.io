@@ -1,25 +1,26 @@
 ---
 name: "Dev MCP: put documents and past events on a Legal desk matter"
 number: 169
-group: gated
-status: Do 2026-11-07 (proposed 2026-10-24) · rank 4 of 10 from the review of the Brund matter (job 891) · the document verbs built as v2.6004 (#6355, 2026-10-27: plan_matter_document → apply_matter_document, the file sent as content_base64) · the event verbs built as v2.6682 (2026-11-08: plan_matter_event → apply_matter_event over dev_legal_event_write, migration 20261108080000, server 0.40.0) · built, the owner's look left
+group: close
+status: Do 2026-11-07 (proposed 2026-10-24) · rank 4 of 10 from the review of the Brund matter (job 891) · the document verbs built as v2.6004 (#6355, 2026-10-27: plan_matter_document → apply_matter_document, the file sent as content_base64) · the event verbs built as v2.6682 (2026-11-08: plan_matter_event → apply_matter_event over dev_legal_event_write, migration 20261108080000, server 0.40.0) · 2026-12-13 owner review — The test matter walkthrough is still needed
 summary: >
   The dev MCP writes a matter's narrative and its planned steps but cannot add a document or
   record an event, so a Claude session filing a case has to drive the desk in a browser, and a
   person has to pick every file in the file dialog. Add plan-then-apply verbs for both: a document
   goes up through a signed upload URL and is checked before its row is written, and an event is
   the office's new entry from #167.
-next: >
-  The owner's look: from a Claude session with the dev MCP, on a ZZ TEST matter, plan_matter_event with a day last week and one Evidence document, then apply; the event sits on the desk's Timeline tagged dev MCP. Migration 20261108080000 was pushed and dev-mcp 0.40.0 deployed on 2026-11-08, so the look is all that is left.
+next: Verify cleanup is possible first. Check the event day, linked evidence and dev MCP source on the timeline, then clean up the test matter.
+ask: dev · walk · Does a backdated test event appear on its event day with the evidence attached and the dev MCP source?
 ver: v2.6004 · 6682
 size: S (the two event verbs and their docs; the document verbs shipped as v2.6004)
-blocker: >
-  The owner's look at what shipped.
-opinion: built on the owner's Do of 2026-11-07; the two open decisions below were settled by v2.6004 (base64 in the call) and left as they stand (the MCP may file a document the firm already holds, as the office may)
+blocker: A controlled test matter walkthrough remains.
+opinion: close out — Use fictional evidence, a past event and a disposable test matter.
 mockup: not required — MCP verbs; the desk already shows what they write
 ---
 
 # Dev MCP: put documents and past events on a Legal desk matter
+
+**Owner review · 2026-12-13.** The test matter walkthrough is still needed. Use fictional evidence, a past event and a disposable test matter.
 
 ## The ask
 

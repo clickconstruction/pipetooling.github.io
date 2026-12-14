@@ -1,8 +1,8 @@
 ---
 name: "Call through Quo: the Call buttons open the Quo app on the company number"
 number: 152
-group: gated
-status: built 2026-10-23 (v2.5803) on the owner's yes with one change, the person picks at the press · left: the try on a real phone with Quo
+group: close
+status: built 2026-10-23 (v2.5803) on the owner's yes with one change, the person picks at the press · 2026-12-13 owner review — The owner reported a passing phone test with Quo
 summary: >
   Every Call button on Messages was a tel: link, so on a phone the call went out from the
   person's own number and Quo never saw it. Quo has a link that opens its phone app on a
@@ -12,14 +12,16 @@ summary: >
   on that phone with a ▾ beside the button to change it, the plain dialer stays where there
   is no seat, and the desk's one-time words sit a ▾ away. The thread gets the call from Quo on
   its own, as it already did.
-next: The try on a real phone with Quo, as the dev with his own seat; then watch Quo's changelog for an API door.
+next: Close out the phone test. Track any future Quo API or desktop work separately.
 size: S
-blocker: One real phone with Quo on it for the try.
+blocker: None for the reported phone check.
 ver: v2.5803
-opinion: the link on phones with the choice at the press, the desk words beside it; the API door does not exist, so say so and watch Quo's changelog.
+opinion: close out — This settles the phone check. No separate desktop or platform-by-platform result was reported.
 ---
 
 # Call through Quo (#152)
+
+**Owner review · 2026-12-13.** The owner reported a passing phone test with Quo. This settles the phone check. No separate desktop or platform-by-platform result was reported.
 
 ## The ask, in the owner's words (2026-10-23)
 
@@ -263,7 +265,6 @@ Settings card that was not built, in place of the sheet at the press.
 
 ## Where it stands
 
-Proposed and built 2026-10-23, v2.5803, on the owner's yes with the one change above. Left:
-the try on a real phone with Quo, as the dev with his own seat, from the list above. A later
+Proposed and built 2026-10-23, v2.5803, on the owner's yes with the one change above. The owner reported a pass on 2026-12-13. A later
 small cut: the quiet line *Quo logs this call* on the row after a Call in Quo press, and
 `call.ringing` / `call.answered` read live.

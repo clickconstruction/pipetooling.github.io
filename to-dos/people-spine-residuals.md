@@ -3,7 +3,7 @@ name: People spine — residuals
 number: 29
 group: gated
 status: >
-  open 2026-09-22 — the six-PR train shipped (v2.3698 · 3700 · 3701 · 3702 · 3705; the planned PR 4 was already in place since July); the view is pushed and typed. 2026-10-06 (v2.4658): item 2 swept (the edge functions take one `REAL_ACCOUNT` rule; deployed in waves after the merge), item 1 closed by a pin; v2.4664: item 5 done; v2.4671: item 3a (the archived names from the roster view); v2.4859: item 3b (the RPC dropped, pushed 2026-10-07); 3c the types PR (#4906, dev-mcp redeployed); v2.4862, v2.4865, v2.4867 and v2.4910: item 3, id-first archived matching on the Hours grid, Teams, Offsets, Contracts and Review (done); item 4 open
+  open 2026-09-22 — the six-PR train shipped (v2.3698 · 3700 · 3701 · 3702 · 3705; the planned PR 4 was already in place since July); the view is pushed and typed. 2026-10-06 (v2.4658): item 2 swept (the edge functions take one `REAL_ACCOUNT` rule; deployed in waves after the merge), item 1 closed by a pin; v2.4664: item 5 done; v2.4671: item 3a (the archived names from the roster view); v2.4859: item 3b (the RPC dropped, pushed 2026-10-07); 3c the types PR (#4906, dev-mcp redeployed); v2.4862, v2.4865, v2.4867 and v2.4910: item 3, id-first archived matching on the Hours grid, Teams, Offsets, Contracts and Review (done); item 4 open · 2026-12-13 owner review — Twin Estimator 2 is a test identity
 summary: >
   **People spine residuals**: after the roster view, Leave, Hire, the Users lenses and the pointers
   landed, small things stayed open. Done in v2.4658: the edge functions' hand-written sample
@@ -11,18 +11,18 @@ summary: >
   moved); in v2.4664, the `as never` cast. In v2.4859, `get_archived_user_names()` is dropped (its five surfaces
   moved to the roster view in v2.4671), and v2.4862 to v2.4910 match archived people by id on all
   five. Open: one fixture account has its twin flag unset in prod, which is the owner's.
-next: >
-  Code is done. The owner sets Twin Estimator 2's flag (item 4), then the card closes. Wave C
-  of v2.4658's deploys waits on purpose. Item 4, the Training Helper row and the archived duplicate
-  "Kyle" row (a Combine… candidate, see v2.4865) are the owner's.
+next: Check the current twin flag against the roster before any correction. Confirm Training Helper separately. Leave similar names alone.
+ask: owner · decide · Is Training Helper still in use for training, and who owns the record?
 size: S
-blocker: item 4 and the Training Helper row are the owner's data.
+blocker: Training Helper status and ownership remain unknown.
 ver: v2.3698 · 3700 · 3701 · 3702 · 3705 · 4658 · 4664 · 4671 · 4859 · 4862 · 4865 · 4867 · 4910
-opinion: do the sweep when the next roster surface is touched anyway; the guardrail that mattered (pay lists) is in.
+opinion: hold — Training Helper and the possible duplicate are separate records. No merge or change to a person was requested.
 mockup: not required — a sweep and a data fix, no screen changes
 ---
 
 # People spine — residuals
+
+**Owner review · 2026-12-13.** Twin Estimator 2 is a test identity. Training Helper and the possible duplicate are separate records. No merge or change to a person was requested.
 
 ## Where it stands (handoff, 2026-09-22)
 
