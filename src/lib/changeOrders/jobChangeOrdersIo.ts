@@ -1,5 +1,5 @@
 import { supabase } from '../supabase'
-import { withSupabaseRetry } from '../../utils/errorHandling'
+import { readChangeOrderPages } from './changeOrderPages'
 import type { JobChangeOrderReadRow, JobChangeOrdersJob } from './jobChangeOrders'
 
 const COLUMNS =
@@ -17,7 +17,7 @@ type ReadRow = Omit<JobChangeOrderReadRow, 'created_by_name'> & { created_by: st
  */
 export async function loadJobChangeOrders(job: JobChangeOrdersJob): Promise<JobChangeOrderReadRow[]> {
   const read = (label: string, filter: (q: ReturnType<typeof base>) => ReturnType<typeof base>) =>
-    withSupabaseRetry(() => filter(base()), label).then((rows) => (rows ?? []) as unknown as ReadRow[])
+    readChangeOrderPages(() => filter(base()), label).then((rows) => rows as unknown as ReadRow[])
   const [forJob, onBid] = await Promise.all([
     read('load the change orders on this job', (q) => q.eq('contract_job_id', job.id)),
     job.bidId ? read("load the change orders on this job's bid", (q) => q.eq('bid_id', job.bidId as string)) : Promise.resolve([] as ReadRow[]),
@@ -39,5 +39,5 @@ export async function loadJobChangeOrders(job: JobChangeOrdersJob): Promise<JobC
 }
 
 function base() {
-  return supabase.from('estimates').select(COLUMNS).eq('doc_kind', 'change_order').order('created_at', { ascending: true })
+  return supabase.from('estimates').select(COLUMNS, { count: 'exact' }).eq('doc_kind', 'change_order').order('created_at').order('id')
 }

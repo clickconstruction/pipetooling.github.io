@@ -7,14 +7,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  */
 type Step = { name: string; args: unknown[] }
 type Call = { table: string; steps: Step[] }
-type Answer = { data: unknown[] | null; error: { message: string; code?: string } | null }
+type Answer = { count?: number; data: unknown[] | null; error: { message: string; code?: string } | null }
 
 const state: { calls: Call[]; answer: (call: Call) => Answer } = { calls: [], answer: () => ({ data: [], error: null }) }
 
 vi.mock('../supabase', () => {
   const builder = (call: Call) => {
     const b: Record<string, unknown> = {}
-    for (const m of ['select', 'eq', 'in', 'order', 'limit']) {
+    for (const m of ['select', 'eq', 'in', 'order', 'range']) {
       b[m] = (...args: unknown[]) => {
         call.steps.push({ name: m, args })
         return b
@@ -22,7 +22,10 @@ vi.mock('../supabase', () => {
     }
     b.then = (ok: (v: Answer) => unknown, err?: (e: unknown) => unknown) =>
       Promise.resolve()
-        .then(() => state.answer(call))
+        .then(() => {
+          const result = state.answer(call)
+          return { count: result.data?.length, ...result }
+        })
         .then(ok, err)
     return b
   }
@@ -87,6 +90,17 @@ describe('readSiteChangeOrders: the change orders on the site’s bids and jobs'
       { id: 'co1', bid_id: 'b1', job_ledger_id: 'j1', contract_job_id: 'j1', created_by: 'u1' },
       { id: 'co2', bid_id: null, job_ledger_id: null, contract_job_id: 'j2', created_by: null },
     ])
+  })
+
+  it('reads past 500 change orders even when a page holds fewer rows than requested', async () => {
+    const rows = ids('co', 501).sort().map((id) => ({ id }))
+    state.answer = (call) => {
+      const [from] = step(call, 'range')[0] as [number]
+      return { data: rows.slice(from, from + 250), count: rows.length, error: null }
+    }
+    expect(await readSiteChangeOrders(['b1'], [])).toEqual({ rows, error: null })
+    expect(state.calls.map((call) => step(call, 'range')[0]?.[0])).toEqual([0, 250, 500])
+    expect(state.calls.every((call) => step(call, 'order')[0]?.[0] === 'id')).toBe(true)
   })
 
   it('reads a large site in slices of a hundred', async () => {

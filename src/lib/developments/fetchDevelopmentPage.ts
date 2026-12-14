@@ -22,6 +22,7 @@ import type { SiteChangeOrderRow } from './siteChangeOrders'
 import type { GcDeskChangeOrderRow, GcDeskProject, GcDeskSeat } from '../changeOrders/gcDeskChangeOrders'
 import { readGcDeskChangeOrders } from '../changeOrders/gcDeskChangeOrdersIo'
 import type { ChangeOrderBilling } from '../changeOrders/changeOrderBilling'
+import { readChangeOrderPages } from '../changeOrders/changeOrderPages'
 import { changeOrderIdsOnJob, loadChangeOrderBilling } from '../changeOrders/changeOrderBillingIo'
 
 const BID_COLUMNS =
@@ -311,7 +312,6 @@ export async function readTiedMail(bidIds: readonly string[], jobIds: readonly s
 
 const CHANGE_ORDER_COLUMNS =
   'id, estimate_number, title, status, total_cents, created_at, created_by, sent_at, acceptor_consented_at, acceptor_printed_name, customer_email, job_ledger_id, contract_job_id, bid_id, change_order_fields, customer_attachment_url'
-const CHANGE_ORDER_MAX = 500
 
 type ChangeOrderReadRow = Omit<SiteChangeOrderRow, 'created_by_name'> & { created_by: string | null }
 export type SiteChangeOrdersRead = { rows: ChangeOrderReadRow[]; error: string | null }
@@ -334,7 +334,10 @@ export async function readSiteChangeOrders(bidIds: readonly string[], jobIds: re
     ] as const) {
       for (const slice of slices(ids, MAIL_ID_SLICE)) {
         reads.push(
-          withSupabaseRetry(() => supabase.from('estimates').select(CHANGE_ORDER_COLUMNS).eq('doc_kind', 'change_order').in(column, slice).limit(CHANGE_ORDER_MAX), 'read change order list').then((data) => (data ?? []) as unknown as ChangeOrderReadRow[]),
+          readChangeOrderPages(
+            () => supabase.from('estimates').select(CHANGE_ORDER_COLUMNS, { count: 'exact' }).eq('doc_kind', 'change_order').in(column, slice).order('id'),
+            'read change order list',
+          ).then((data) => data as unknown as ChangeOrderReadRow[]),
         )
       }
     }
