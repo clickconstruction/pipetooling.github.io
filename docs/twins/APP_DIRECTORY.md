@@ -5,7 +5,7 @@ file: docs/twins/APP_DIRECTORY.md
 type: Twin reference / Directory
 purpose: Route-level map of the app for role-impersonating agents — where everything lives, who sees it, and a task→URL index. Shared by every docs/twins/<role>.md brief.
 audience: Digital Twins, AI Agents, Developers
-last_updated: 2026-12-09
+last_updated: 2026-12-13
 authority: Routes from src/App.tsx; role gates from src/lib/layoutRouteAccess.ts + docs/ACCESS_CONTROL.md (Page Access Matrix). When this file and the app disagree, the app wins — report the drift.
 ---
 
@@ -417,7 +417,7 @@ The page a receipt link opens with no sign-in (v2.7101, punch list #299): one ca
 The door the estimate text's link opens (v2.6678, punch list #281): `my.clickplumbing.com/e/<code>` answers a 301 here through the `portal-link-shell` Worker, and the page is the customer's accept page (`/estimate/accept`) with the code read from the path instead of `?t=`: the estimate, its options, approve or decline. A code that opens nothing says so as a wrong link does. Public, no sign-in. Guide: `send-an-estimate-and-turn-it-into-a-job`.
 
 ### /m/:code — A machine label's short address
-The door a machine's printed label opens (v2.6559, punch list #270): the page finds the machine by its code and opens its pre-use check on the job it is on, asking which job when it is in the yard; once today's walk is signed it opens the leaving check instead. A code no machine carries offers Add this machine with the templates, Ours or Rental since v2.6586 (a rental's agreement number may stay blank until its photo). A rental whose agreement number is not in opens with **The rental agreement** as its first stop, a photo of the paper page by page, and the sign press reads *Photo of the agreement first* until the first page is in; its leaving check adds a *Return slip* tile (v2.6576, punch list #271). Roles: anyone signed in. Guide `check-a-machine-before-you-run-it`.
+The door a machine's printed label opens (v2.6559, punch list #270): the page finds the machine by its code and opens its pre-use check on the job it is on, asking which job when it is in the yard; once today's walk is signed it opens the leaving check instead. A code no machine carries offers the office Add this machine with the templates, Ours or Rental since v2.6586 (a rental's agreement number may stay blank until its photo). A rental whose agreement number is not in opens with **The rental agreement** as its first stop, a photo of the paper page by page, and the sign press reads *Photo of the agreement first* until the first page is in; its leaving check adds a *Return slip* tile (v2.6576, punch list #271). Roles: anyone signed in can open a check for a machine they can read (v2.9739). If the machine is unavailable, field staff are directed to Dispatch. Guide `check-a-machine-before-you-run-it`.
 
 ### /banking — Banking
 Mercury bank ledger: user/drag sort, accounting labels, card + category review,

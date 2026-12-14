@@ -221,3 +221,20 @@ describe('a site\'s link and the layout\'s guard (finding 1053, punch list #439:
     expect(layoutLeavesReaderHere(null, '/documents', LINK, false)).toBe(false)
   })
 })
+
+describe('machine labels', () => {
+  it.each(ROLES)('keeps %s on the label after sign-in', (role) => {
+    for (const path of ['/m/E12KX040', '/m/e12-kx040/']) {
+      expect(layoutLeavesReaderHere(role, path, '', false)).toBe(true)
+    }
+  })
+
+  it('keeps sign-in and the existing page rules for everything around the label', () => {
+    expect(layoutLeavesReaderHere(null, '/m/E12KX040', '', false)).toBe(false)
+    for (const role of ['helpers', 'subcontractor', 'primary', 'superintendent', 'estimator'] as const) {
+      for (const path of ['/m', '/m/', '/m/---', '/m/E12KX040/edit', '/machines', '/people']) {
+        expect(layoutLeavesReaderHere(role, path, '', false), role + ' ' + path).toBe(false)
+      }
+    }
+  })
+})

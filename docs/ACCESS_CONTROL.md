@@ -5,7 +5,7 @@ file: ACCESS_CONTROL.md
 type: Reference Matrix
 purpose: Complete role-based permissions matrix and access control patterns
 audience: Developers, Security Auditors, AI Agents
-last_updated: 2026-12-11
+last_updated: 2026-12-13
 estimated_read_time: 15-20 minutes
 difficulty: Intermediate
 
@@ -4017,6 +4017,9 @@ No UPDATE/DELETE — office management stays with the office pool above.
 
 **Machines (punch list #270, `20261106030000_machines.sql`, v2.6555–v2.6557):** a machine is a `vehicles` row with `kind = 'machine'`, under the vehicles policies above (the office pool writes it;
 a holder reads it).
+Every signed-in role can open a machine label at `/m/:code` (v2.9739).
+The existing vehicle read determines whether the check opens.
+Only a writable office login gets the form to add an unknown machine.
 Its templates and questions (`machine_templates`, `machine_check_questions`) read to anyone signed in and are written by masters, devs and assistants (devs alone delete a template;
 the card that edits them, Settings → Jobs, bills and liens → **Machine templates**, shows to the same three, `dev-master-office` in `lib/settings/jobsBillingGroups.ts`, v2.6561, and retires a template to inactive rather than deleting it).
 A check (`machine_checks`) is inserted by its own `by_user_id`, read by anyone signed in, updated by its author or the office, deleted by a dev;

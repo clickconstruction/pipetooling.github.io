@@ -136,6 +136,8 @@ export function isPathAllowedForRole(
   estimatorProspectsAccess: boolean,
 ): boolean {
   if (role == null) return false
+  // A printed machine label opens its check for every signed-in role. The machine read still uses that person's access.
+  if (/^\/m\/[a-z0-9]+(?:-[a-z0-9]+)*\/?$/i.test(pathname)) return true
   if (role === 'dev' || role === 'master_technician' || isAssistantLike(role)) {
     // Banking is controller and above (v2.3305): a plain assistant is bounced
     // off /banking like any other role outside its allow-list.
