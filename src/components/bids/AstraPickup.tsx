@@ -68,8 +68,8 @@ export function AstraPickup({
           {paused
             ? 'Worker paused. Check the Robot Board.'
             : pickup.enabled
-              ? 'Astra counts ready plumbing bids, including unassigned bids. Changed plans and fixture books get a fresh count.'
-              : 'Turn on to count ready plumbing bids in the background. Requests and replies always go first.'}
+              ? 'Astra takes ready plumbing bids through takeoff, pricing and a comparison total, including unassigned bids.'
+              : 'Turn on to estimate ready plumbing bids in the background. Requests and replies always go first.'}
         </div>
         {problem && (
           <div role="alert" style={{ color: 'var(--text-red-700)' }}>

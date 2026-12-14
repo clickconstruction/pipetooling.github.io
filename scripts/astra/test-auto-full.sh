@@ -15,4 +15,6 @@ pgtest_migrate
 psql_as postgres -f - < supabase/migrations/20261214174501_astra_auto_pickup.sql
 psql_as postgres -f - < supabase/migrations/20261214194404_astra_plan_recovery.sql
 psql_as postgres -f - < supabase/migrations/20261214194404_astra_plan_recovery.sql
+psql_as postgres -f - < supabase/migrations/20261214204145_astra_full_bid.sql
+psql_as postgres -f - < supabase/migrations/20261214204145_astra_full_bid.sql
 psql_as postgres -f - < supabase/tests/astra/20_scenario.sql

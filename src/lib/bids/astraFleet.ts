@@ -6,6 +6,7 @@ export type AstraRow = {
   id: string
   automatic?: boolean
   hidden?: boolean
+  priced?: boolean
   mine: boolean
   state: AstraBid['state']
   step: string | null
@@ -58,10 +59,12 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
   const onPlans = row.step === 'fetching' || row.step === 'reading' || !row.step
   const { state, mine, answered, position } = row
   const waiting = needsAstra(row)
-  const name = row.automatic && state==='ready' ? 'Ready for automatic pickup' : row.hidden && state==='review' ? 'Count ready · hidden' : {
-    ready: 'Ask for a count',
-    queued: answered ? 'Answer saved' : 'Queued',
-    running: onPlans ? 'Reading plans' : row.step === 'validating' ? 'Checking counts' : 'Counting',
+  const complete = row.priced && (state === 'review' || state === 'approved')
+  const name = complete ? row.hidden ? 'Bid ready · hidden' : state === 'approved' ? 'Bid approved' : 'Review bid'
+    : row.automatic && state==='ready' ? 'Ready for automatic pickup' : row.hidden && state==='review' ? 'Count ready · hidden' : {
+    ready: 'Ask for a bid',
+    queued: row.step === 'takeoff' ? 'Takeoff queued' : answered ? 'Answer saved' : 'Queued',
+    running: row.step === 'takeoff' ? 'Building takeoff' : row.step === 'pricing' ? 'Pricing' : onPlans ? 'Reading plans' : row.step === 'validating' ? 'Checking counts' : 'Counting',
     waiting: mine ? 'Needs answer' : 'Awaiting answer',
     review: mine ? 'Review draft' : 'In review',
     approved: 'Draft approved',
@@ -84,7 +87,7 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
     line = 'Queue ' + position + ' of ' + f.queued + ' · ' + next
   } else if (row.automatic && state==='ready') line = 'The worker picks up ready bids between requests.'
   else if (row.hidden && (state==='review'||state==='waiting')) line = 'Your visibility setting keeps the work hidden.'
-  else if (state === 'ready') line = 'Plumbing fixtures · Beside me'
+  else if (state === 'ready') line = 'Full plumbing bid · Beside me'
   else if (!mine && state !== 'running') line = 'Assigned estimator only'
   else if (state === 'approved') line = 'Internal draft only'
   return {
@@ -111,7 +114,12 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
           ? 'blue'
           : 'gray',
     press: null,
-    bar: state === 'queued' ? ['todo', 'todo', 'todo', 'todo', 'todo']
+    bar: state === 'waiting' && row.step === 'takeoff' ? ['done', 'done', 'question', 'todo', 'todo']
+      : state === 'queued' && row.step === 'takeoff' ? ['done', 'done', 'todo', 'todo', 'todo']
+      : complete ? ['done', 'done', 'done', 'done', 'done']
+      : state === 'running' && row.step === 'takeoff' ? ['done', 'done', 'now', 'todo', 'todo']
+      : state === 'running' && row.step === 'pricing' ? ['done', 'done', 'done', 'now', 'todo']
+      : state === 'queued' ? ['todo', 'todo', 'todo', 'todo', 'todo']
       : state === 'running' ? onPlans
         ? ['now', 'todo', 'todo', 'todo', 'todo']
         : ['done', 'now', 'todo', 'todo', 'todo']

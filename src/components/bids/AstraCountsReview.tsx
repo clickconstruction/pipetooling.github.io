@@ -43,7 +43,7 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
     return <div className="astra-counts ac-offer">
       {view.state === 'approved' && <button type="button" className="ac-link" onClick={open}>View approved draft</button>}
       {view.enabled && <button type="button" disabled={busy} onClick={() => void read('request', view.event)}>
-        <Bot size={17} /> {view.event ? 'Request a fresh count' : 'Ask Astra to count'}
+        <Bot size={17} /> {view.event ? 'Request a fresh bid' : 'Ask Astra to bid'}
       </button>}
     </div>
   }
@@ -73,6 +73,9 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const summary = !ready ? 'Fixture draft' : !pending ? 'Reviewed in Counts' : folded ? pending + ' to check'
     : different + ' different · ' + matches + (matches === 1 ? ' match' : ' matches')
   return <section className="astra-counts" aria-label="Compare Astra counts">
+    {status.result?.kind === 'draft' && status.result.estimate && <div className="ac-band">
+      <button className="ac-link" type="button" onClick={open}>Compare full robot bid</button>
+    </div>}
     {status.visibility && <div className="ac-pad"><AstraVisibility view={status} busy={busy || visibilityBusy}
       choose={choose} /></div>}
     <div className="ac-band ac-head">
