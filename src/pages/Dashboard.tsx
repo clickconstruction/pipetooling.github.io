@@ -13,6 +13,8 @@ import { supabase } from '../lib/supabase'
 import { isOwnerOrDev } from '../lib/doorRoles'
 import { useRealtimeChannel } from '../hooks/useRealtimeChannel'
 import { getCurrentUserName as getCurrentUserNameById } from '../lib/getCurrentUserName'
+import { PhoneAttention } from '../components/messages/PhoneAttention'
+import { canOpenMessages } from '../lib/gc/access'
 import { useAuth } from '../hooks/useAuth'
 import { useDocumentVisibility } from '../hooks/useDocumentVisibility'
 import { isAssistantLike, isSubcontractorLikeRole } from '../lib/subcontractorLikeRole'
@@ -1466,6 +1468,7 @@ export default function Dashboard() {
           onRateCrew={teamFeedbackHomeEnabled ? () => setTeamFeedbackWizardOpen(true) : undefined}
           top={
             <Suspense fallback={null}>
+              {authUser?.id && canOpenMessages(role) && <PhoneAttention key={authUser.id} dashboard />}
               <DashboardProjectChanges userId={authUser.id} />
               <DashboardTrialVerdictSection authUserId={authUser.id} role={role} />
             </Suspense>
@@ -1687,6 +1690,7 @@ export default function Dashboard() {
         quietSquares={phoneOffice}
         afterJobReportRow={
           <>
+            {authUser?.id && canOpenMessages(role) && <PhoneAttention key={authUser.id} dashboard />}
             {/* Write someone up (punch list #410): the one press, right under the row of squares, for a leader or a superintendent. */}
             <WriteSomeoneUpDoor userId={authUser?.id} role={role} surface="dashboard" style={{ marginBottom: '0.75rem' }} />
             {authUser?.id ? <DashboardCustomerWordsStrip userId={authUser.id} /> : null}

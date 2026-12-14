@@ -31,6 +31,7 @@ import { DetailJobModalCustomerPanel } from './DetailJobModal'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   io.opened.length = 0
 })
 
@@ -115,9 +116,16 @@ describe('DetailJobModalCustomerPanel — the email chip through the office (#12
     expect(io.opened).toEqual([])
   })
 
-  it('the ☎ chip still dials from the person’s own phone', () => {
+  it('the desktop chip uses the configured calling app', () => {
+    renderWithProviders(<DetailJobModalCustomerPanel customerName="Dead Level Foundation" customerId={null} customerPhone="(210) 555-0161" customerEmail={null} />)
+    expect(screen.getByRole('link', { name: 'Customer phone — call number' }).getAttribute('href')).toBe('tel:+12105550161')
+  })
+
+  it('the phone chip requires a choice before using a personal number', () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
     renderWithProviders(<DetailJobModalCustomerPanel customerName="Dead Level Foundation" customerId={null} customerPhone="(210) 555-0161" customerEmail={null} />)
     fireEvent.click(screen.getByLabelText('Customer phone — call number'))
-    expect(io.opened).toEqual(['tel:(210) 555-0161'])
+    expect(io.opened).toEqual([])
+    expect(screen.getByTestId('call-way-phone').getAttribute('href')).toBe('tel:+12105550161')
   })
 })

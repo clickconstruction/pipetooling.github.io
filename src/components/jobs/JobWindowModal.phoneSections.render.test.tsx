@@ -61,11 +61,13 @@ beforeAll(() => {
   })) as typeof window.matchMedia
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   auth.role = 'assistant'
   localStorage.removeItem(PHONE_FOLDS_KEY)
 })
 
 function renderWindow(job: JobWithDetails) {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('iPhone')
   loaded.job = job
   return renderWithProviders(
     <UpdateFocusOpenerBridgeProvider>

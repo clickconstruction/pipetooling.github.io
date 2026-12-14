@@ -42,6 +42,7 @@ vi.mock('../../lib/fetchStreetViewPreview', () => ({
   fetchStreetViewImageBlob: () => Promise.reject(new Error('none')),
   googleStreetViewPanoUrl: () => '',
 }))
+vi.mock('../../hooks/useCallThrough', () => ({ useCallThrough: () => ({ status:'ready', seat:true, phone:true, kept:null, fromFor:()=>'+15125550144', keep:vi.fn() }) }))
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, role: scenario.role, profileName: 'Luis Ortega' }) }))
 vi.mock('../../hooks/useJobMessages', () => ({
   useJobMessages: (job: unknown) => {

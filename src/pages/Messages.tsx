@@ -33,6 +33,8 @@ import { useMessagesHost } from '../components/gc/messages/useMessagesHost'
 import { MessagesRereadContext } from '../components/gc/messages/useMessagesReread'
 import { useThreadWindow } from '../components/gc/messages/useThreadWindow'
 import { useToastContext } from '../contexts/ToastContext'
+import { CompanyCalls, FindCaller } from '../components/messages/CompanyCalls'
+import { PhoneAttention } from '../components/messages/PhoneAttention'
 import { useAuth } from '../hooks/useAuth'
 import { canOpenMessages, isOwnerOrDev } from '../lib/gc/access'
 import { SwitchOnCard } from '../components/messages/SwitchOnCard'
@@ -72,6 +74,8 @@ export default function Messages() {
   const [params, setParams] = useSearchParams()
   const pill = pillOf(params)
   const thread = useThreadWindow()
+  const [callRevision, updateCalls] = useState(0)
+  const callsChanged = () => { updateCalls(n => n + 1); void host.reread() }
   // A hard load (a typed link, the reply push, a new tab) waits for the role before it decides (`pageGate`).
   const gate = pageGate({ loading: authLoading, user, role }, canOpenMessages)
   const canOpen = gate === 'open'
@@ -258,6 +262,10 @@ export default function Messages() {
         tabs={{ tab, onTab: pickTab, myMailOn: myMailOn === true || myMailOpen, jobsCount }}
         kept={keptAt != null}
       />
+      {user && !jobThreadsOpen && !myMailOpen && <div className="phoneReview phoneFields" key={user.id}>
+        <FindCaller openThread={id=>thread.openThread(id)} />
+        {isOwnerOrDev(role) && <CompanyCalls userId={user.id} role={role} openThread={(id, at) => thread.openThread(id, at)} />}
+      </div>}
       {legendOpen && !searching && !jobThreadsOpen && <LaneLegend onClose={() => setLegendOpen(false)} />}
       {jobThreadsOpen && user?.id ? (
         <JobThreadsTab userId={user.id} userName={profileName} sort={jobThreadsSortOf(params)} onSort={(s) => setParams((prev) => withJobThreadsSort(prev, s), { replace: true })} onCount={setJobsCount} />
@@ -334,6 +342,7 @@ export default function Messages() {
             </section>
           )}
 
+          {!searching && onFollowUp && user && pill === 'all' && <PhoneAttention key={user.id} week={weekOpen} changed={callsChanged} />}
           {!searching && onFollowUp && weekOpen && (
             <WeekStrip
               pill={pill}
@@ -368,7 +377,7 @@ export default function Messages() {
           {searching ? null : onFollowUp ? (
             // The panel stays mounted under the fold, so its count keeps the fold honest.
             <div id="queues" style={foldQueues ? { display: 'none' } : undefined} data-testid="queues">
-              <FollowUpPanel
+              <FollowUpPanel key={callRevision}
                 me={me}
                 team={followUpTeam}
                 onOpenThread={thread.openThread}
@@ -431,6 +440,7 @@ export default function Messages() {
         <MessagesRereadContext.Provider value={host.reread}>
           <ThreadWindow
             contactId={thread.contactId}
+            onCallsChanged={callsChanged}
             at={thread.at}
             onClose={thread.closeThread}
             view={host.view}

@@ -594,7 +594,7 @@ The chips decide nothing about the lines: the feed's reads are unchanged, and ev
 The tech's door's migration also holds `contacts.has_until` (`contacts_has_until_held`, the team's UPDATE on it), the INSERT and UPDATE grant on `messages.office_only` for team lines only, `messages_office_wait_minutes` and `messages_office_hours_v1`, which only the owner or a dev changes (`is_master_or_dev()`), and `notification_history.message_id`.
 `tie_message` stamps who tied a line by hand in `messages.tied_by` (R7, v2.5425, `20261013230000`) and stays `SECURITY INVOKER`, the team holding UPDATE on that one column.
 Cut 3's reply box writes through functions too: a team note through cut 2's `add_note`, a logged call through `log_call` (v2.5710, punch list #140 PR 7: `SECURITY DEFINER` behind the same `follow_up_press` guard, since a client may insert notes and events only;
-it writes our `call` line, the day they gave as a written promise of kind `said`, and closes the person's open call tasks), and an email through `messages-email`, which asks `gc_office_team()` as the caller, refuses a training account and a twin, and writes the email's line as the service role.
+it writes our `call` line, the day they gave as a written promise of kind `said`, and leaves the person's call tasks open), and an email through `messages-email`, which asks `gc_office_team()` as the caller, refuses a training account and a twin, and writes the email's line as the service role.
 The tech's door also reads the phone's lines for Job Mode's **Message the customer** (v2.5449: `jobModeMessagesOffered` in `messages/jobBox.ts`, the field's `canMessageCustomersFromJobMode`, on since v2.5505 (`JOB_MODE_MESSAGES_ON = true`) now that `quo-send` takes a tech's text) through `quick_replies_phone_tech` (v2.5445, `20261014040000_quick_replies_phone_tech.sql`): the team's customer lines with a `phone_order`, not removed, and never a version or another line.
 The push for a reply (R5, v2.5479 and v2.5481, `20261014110000_messages_notify_cron.sql`): `messages-notify` pushes a customer's, a lead's or a sub's reply to whoever has it only on a server-to-server call with `X-Cron-Secret` (`CRON_SECRET`), never for a signed-in caller, and reads with the service role.
 Its office is the five office roles (`_shared/messagesTeams.ts`, held to `GC_OFFICE_TEAM`) and its techs `messages_tech_team()`'s two (held to `MESSAGES_TECH_TEAM`).
@@ -671,7 +671,10 @@ The messages flows bed holds each.
 the office writes through three SECURITY DEFINER functions with EXECUTE to `authenticated`, revoked from `PUBLIC` and `anon`, each gated by `follow_up_press` (signed out, a training account, a twin and anyone off the office team are refused in words): `call_task_add` (an empty *what* or no day refused;
 a second add for the same person, step and job moves the open task), `call_task_done` (*called* with a team note or *skipped*;
 refused for a task that is not open) and `call_task_move` (today or later only).
-`call_tasks_close_by_call` is the webhook's, EXECUTE to `service_role` alone.
+`call_tasks_close_by_call` remains a no-op for older webhook deployments.
+The owner and developers can search the company call log through quo_call_log under row policies.
+The office reads quo_attention and can settle one task with call_task_done.
+Only primary and helpers on the job can request its customer callback through quo_field_callback.
 `flow_steps.call_script`, `call_script_es` and `suggest_call` ride the flows' own policies and `flow_save`.
 The three fences cover the table;
 the messages follow-up bed holds each.

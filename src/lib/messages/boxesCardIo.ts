@@ -1,3 +1,4 @@
+import { forgetDialSettings } from '../quo/dialIo'
 /**
  * Residential R6's screens: the Inboxes card's read and its one write (`messages/boxesCard.ts`), written as Company
  * phone seats' (`quo/seatsCardIo.ts`). The row is `app_settings` `messages_boxes_v1`: R6's migration made it, and its
@@ -28,6 +29,7 @@ export function supabaseBoxesCardIo(client: SupabaseClient<Database> = supabase)
       const result = await client.from('app_settings').update({ value_text: boxesText(boxes) }).eq('key', BOXES_SETTINGS_KEY).select('key')
       checkSupabaseError(result, 'save the inboxes')
       if (result.data.length === 0) throw new Error(BOXES_NOT_SAVED)
+      forgetDialSettings()
     },
   }
 }

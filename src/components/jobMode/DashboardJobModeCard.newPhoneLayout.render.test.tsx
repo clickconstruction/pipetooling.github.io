@@ -97,6 +97,7 @@ vi.mock('../../lib/supabase', () => {
   }
 })
 
+vi.mock('../../hooks/useCallThrough', () => ({ useCallThrough: () => ({ status:'ready', seat:true, phone:true, kept:null, fromFor:()=>'+15125550144', keep:vi.fn() }) }))
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, role: scenario.role, profileName: 'Luis Ortega' }) }))
 vi.mock('../../hooks/useNarrowViewport640', () => ({ useNarrowViewport640: () => scenario.phone }))
 vi.mock('../../hooks/useJobsClosedToMe', () => ({
@@ -341,7 +342,7 @@ describe('DashboardJobModeCard: the card laid out for a thumb', { timeout: 15_00
     return result
   }
 
-  it('opens on Call and Directions under the job’s name and address, 44 px each, and Call dials the number as it is kept', async () => {
+  it('opens on Call and Directions under the job’s name and address, 44 px each, and Call checks the line before handing off', async () => {
     await drawNew(() => day({ blocks: makeBlocks(1) }))
     const row = screen.getByTestId('job-card-first-row')
     const names = Array.from(row.children).map((el) => el.textContent)
@@ -353,7 +354,9 @@ describe('DashboardJobModeCard: the card laid out for a thumb', { timeout: 15_00
     expect(header.nextElementSibling!.contains(row)).toBe(true)
 
     fireEvent.click(within(row).getByLabelText('Call customer at 6175550142'))
-    expect(doors.openInExternalBrowser).toHaveBeenCalledWith('tel:6175550142')
+    expect(doors.openInExternalBrowser).not.toHaveBeenCalled()
+    expect(screen.getByTestId('call-way-quo').getAttribute('href')).toContain('from=%2B15125550144')
+    fireEvent.keyDown(document, {key:'Escape'})
     fireEvent.click(within(row).getByLabelText('Directions to the job’s address'))
     expect(doors.openInExternalBrowser).toHaveBeenLastCalledWith('https://www.google.com/maps/dir/?api=1&destination=1%20Test%20St')
     expect(vi.mocked(recordNavClick).mock.calls.map((c) => [c[2], c[3]])).toContainEqual(['job-mode-row', '#directions'])

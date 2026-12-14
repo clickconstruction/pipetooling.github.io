@@ -1,0 +1,110 @@
+.phoneReview {
+  color: var(--text-base);
+  font-size: 0.875rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.phoneReview :is(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--text-base);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.45rem 0.65rem;
+  min-height: 36px;
+  background: var(--surface);
+  min-width: 0;
+  max-width: 100%;
+}
+.phoneReview button {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-blue-800);
+}
+.phoneReview button:hover,
+.phoneReview .action {
+  background: var(--bg-blue-tint);
+  border-color: var(--border-blue);
+}
+.phoneReview button:disabled {
+  cursor: default;
+  opacity: 0.64;
+}
+.phoneReview label {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1 1 115px;
+  min-width: 0;
+}
+.phoneReview .phoneFields,
+.phoneReview.phoneFields,
+.phoneReview .phoneHead {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: end;
+}
+.phoneReview .phoneHead {
+  align-items: center;
+  justify-content: space-between;
+}
+.phoneReview small {
+  display: block;
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.81rem;
+}
+.phoneReview .phoneRecord {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr 1fr;
+  text-align: left;
+  gap: 0.6rem;
+  width: 100%;
+  align-items: center;
+  padding: 0.75rem 0.3rem;
+  color: inherit;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+.phoneReview .attentionItem {
+  border-left: 3px solid var(--text-orange-700);
+  background: var(--surface);
+  padding: 0.5rem 0.8rem;
+  margin: 0.5rem 0;
+}
+.phoneReview .attentionItem p {
+  margin: 0.3rem 0;
+}
+.phoneReview details > summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+}
+.phoneReview [role='alert'] {
+  color: var(--text-red-700);
+}
+@media (max-width: 640px) {
+  .phoneReview .phoneRecord {
+    grid-template-columns: 1fr 1fr;
+    font-size: 0.84rem;
+  }
+  .phoneReview :is(button, input, select) {
+    min-height: 44px;
+  }
+  .phoneReview .callFilters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .phoneReview .callFilters label:first-child,
+  .phoneReview .callFilters label:nth-child(4) {
+    grid-column: 1/-1;
+  }
+  .phoneReview .callFilters :is(input, select) {
+    height: 44px;
+    width: 100%;
+  }
+  .phoneReview :is(input, select, textarea) {
+    font-size: 16px;
+  }
+}
