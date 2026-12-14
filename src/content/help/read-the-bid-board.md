@@ -7,6 +7,14 @@ order: 68
 ---
 The Bid Board opens in Classic. Choose Team board to focus on the estimates you still need to send.
 
+## See people and robots
+
+Choose **My color** to highlight your name. The color is private. On Team board, **People** shows submission stages. Choose **By person** for the owner of the next step. **Everyone** includes both the estimator and the account manager. The **Robots** row covers those same bids. Press a count on each row to narrow the list.
+
+Choose **Needs you** to find bids that need setup. **Link plans** opens the bid editor. **Fix access** opens instructions for a file the robot cannot read. Add a readable PDF or give the robot access, then check again.
+
+Press a robot sentence for its pickup and finish times and your place in line. **Move to front** is available on your queued Astra requests. The active bid finishes first. [Ask for a count](/help?g=ask-astra-to-count-a-test-bid).
+
 ## Find the next step
 
 Open **Bids** and select **Bid Board**. Choose {{button:outline|Team board}}. This browser remembers your choice. Choose **Classic** for the map and the usual sections.
@@ -127,14 +135,14 @@ when you send*.
 
 Every live bid says its robot in one line of words under its name. The line answers two things in order. Has a robot picked the bid up? And if so, where is it?
 
-- *No robot yet. The next round picks it up.* means the bid waits its turn. Nobody has to ask for a robot.
+- *No robot yet. The next round picks it up.* means the bid waits its turn. Astra counts are separate. Choose **Ask Astra to count** to queue one.
 - *No robot can start.* means something stops the robot, and the line names it. Press **See what it needs**. Plans link and service type are the usual blockers. Each has a fix hint. You can jump straight into the Edit form.
-- *Robot 2 picked it up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
+- *A robot picked this up at 9:02 AM.* means a robot is on the bid. The rest of the line names the step it is on.
 - *Waits on you.* is in amber. It means the robot waits on your check or your answer. The press is in the line.
 - *Scored.* means a robot bid exists and yours has gone out. Press **See it beside yours** for a side by side comparison. It shows the robot's number against ours, counts, and footage. It has jump links to the robot's counts, pricing, and CountTooling takeoff, plus our own counts and pricing.
 - *Left to you. No robot is on this bid.* means no robot touches it. Press **Let the robot back in**. A sheet opens with the press that puts the bid back.
 
-A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. You press the words for the robot's sheet.
+A bar of five parts under the words shows the robot's run. The parts are Plans, Counts, Takeoff, Pricing and The number. Press the purple bar to open the robot’s status. Press the timing sentence to open the pipeline.
 
 The same line follows the bid to three more places. It sits on the bid's card on the Working board. It sits at the top of the bid on Counts, Takeoff and the other tabs that work one bid. It sits on the bid's row on the Robot Board. Every place reads the same words and opens the same sheet.
 

@@ -4769,6 +4769,11 @@ both read-only appliers and the twin write fence run.
 
 ### Robot rounds (v2.5733, punch list #142)
 
+Assigned dev, estimator, master technician, assistant and controller users can request an Astra count on an eligible saved plumbing bid set to Beside me.
+Only the current owner can move or undo an active queue ticket.
+Operators see status without draft access on other bids.
+Read-only, archived and digital twin accounts cannot request or reorder manual counts.
+
 `robot_agents()` (the Console's status rows, which name robot keys) and `robot_rounds_stop()` (**Stop the rounds** / **Start again** on one key) answer only a `dev` or a `master_technician`, checked inside the SECURITY DEFINER functions;
 everyone else gets no rows or a refusal.
 `robot_progress()` and `robot_run_signals()` (v2.5732, the bar on the bid and *Read the run*) answer the bid roles — dev, master, assistant, controller, estimator — and select no money column.

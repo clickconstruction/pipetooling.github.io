@@ -270,7 +270,9 @@ export function useBidEditController(input: {
 
   /** The `bids` row from the form — one builder for Create bid, Create and open counts, and the Edit tab's autosave. */
   function buildBidPayload(): BidSavePayload {
-    return buildBidSavePayload({ values: bidForm.values, bidDateSent, editing: !!editingBid, canEditBidNumber: canEditBidNumber(), besideOffered })
+    // An unrelated edit must preserve an individual manual count choice.
+    const keepBeside = editingBid?.robot_way === 'beside' && bidForm.values.robotWay === 'beside'
+    return buildBidSavePayload({ values: bidForm.values, bidDateSent, editing: !!editingBid, canEditBidNumber: canEditBidNumber(), besideOffered: besideOffered || keepBeside })
   }
 
   /**

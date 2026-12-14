@@ -16,8 +16,8 @@ CREATE TABLE bids (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), estimator_id u
  twin_source_bid_id uuid,created_by uuid,plan_pages text,priced_on_set_id uuid,selected_bid_version_id uuid,design_drawing_plan_date date,
  bid_date_sent date,outcome text,adopted_into_bid_id uuid,working_board_archived_at timestamptz,plans_robot_readable boolean,
  robot_way text DEFAULT 'beside',robot_opt_out boolean DEFAULT false);
-CREATE FUNCTION robots_beside_refusal(b uuid,u uuid) RETURNS text LANGUAGE sql AS $$
- SELECT CASE WHEN robot_opt_out OR robot_way<>'beside' THEN 'no' END FROM bids WHERE id=b;
+CREATE FUNCTION robots_beside_refusal(p_bid_id uuid,p_user uuid) RETURNS text LANGUAGE sql AS $$
+ SELECT CASE WHEN robot_opt_out OR robot_way<>'beside' THEN 'no' END FROM bids WHERE id=p_bid_id;
 $$;
 CREATE TABLE bid_plan_sets (id uuid DEFAULT gen_random_uuid(), bid_id uuid,link text,updated_at timestamptz DEFAULT now());
 CREATE TABLE twin_credentials (id uuid PRIMARY KEY,twin_user_id uuid,revoked_at timestamptz,stopped_at timestamptz,token_hash text);
@@ -36,3 +36,5 @@ INSERT INTO bids(id,estimator_id,project_name,service_type_id,plans_link)
 INSERT INTO price_book_versions(service_type_id,is_robot) VALUES(key(4),true);
 INSERT INTO fixture_types(name) VALUES('Lav');
 INSERT INTO price_book_entries SELECT v.id, f.id, 42.50, 1 FROM price_book_versions v,fixture_types f;
+
+CREATE TABLE app_settings(key text PRIMARY KEY,value_text text);

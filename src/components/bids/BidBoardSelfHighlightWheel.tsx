@@ -106,13 +106,14 @@ function segBtnStyle(active: boolean): CSSProperties {
 }
 
 type Props = {
+  labelled?: boolean
   pref: BidBoardSelfHighlightPref
   onSave: (next: BidBoardSelfHighlightPref) => void
   /** Shown in the popover preview chip (e.g. the viewer's first name). */
   previewName: string
 }
 
-export function BidBoardSelfHighlightWheel({ pref, onSave, previewName }: Props) {
+export function BidBoardSelfHighlightWheel({ pref, onSave, previewName, labelled }: Props) {
   const { theme } = useTheme()
   const [open, setOpen] = useState(false)
   // Which theme the popover is editing; starts on the one the user is looking at.
@@ -203,7 +204,8 @@ export function BidBoardSelfHighlightWheel({ pref, onSave, previewName }: Props)
         type="button"
         onClick={() => setOpen((v) => !v)}
         title="Pick how your name looks on the board"
-        aria-label="Pick how your name looks on the board"
+        className={labelled?'bt-my-color':undefined}
+        aria-label={labelled?'My color':'Pick how your name looks on the board'}
         aria-expanded={open}
         style={{
           // One borderless dot (v2.6253): the 30px round hit area stays, transparent and
@@ -224,7 +226,7 @@ export function BidBoardSelfHighlightWheel({ pref, onSave, previewName }: Props)
           padding: 0,
         }}
       >
-        <span
+        {labelled ? <><span aria-hidden className="bt-my-dot" style={resolveBidBoardSelfHighlight(pref, theme)}>{previewName.slice(0,1)}</span>My color</> : <span
           aria-hidden
           style={{
             width: 16,
@@ -233,7 +235,7 @@ export function BidBoardSelfHighlightWheel({ pref, onSave, previewName }: Props)
             background:
               'conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444)',
           }}
-        />
+        />}
       </button>
       {open ? (
         createPortal(

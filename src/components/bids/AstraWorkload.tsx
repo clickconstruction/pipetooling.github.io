@@ -44,7 +44,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
   if (ops && f.checker === 'missing' && !f.rows.length) {
     return (
       <div style={{ ...CARD, ...flex }}>
-        <strong>Astra · No test seat</strong>
+        <strong>Astra · No dedicated seat</strong>
         <span style={MUTED}>Set up an estimator twin in Settings → Digital twins.</span>
         <button type="button" style={BTN} onClick={refresh}>
           Refresh
@@ -59,7 +59,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
           <div style={flex}>
             <Activity size={20} color={TWIN_VIOLET} />
             <b>Astra</b>
-            <span style={MUTED}>Plumbing · Test bids</span>
+            <span style={MUTED}>Plumbing · Requested counts</span>
           </div>
           <button type="button" onClick={refresh} style={{ ...BTN, ...flex, minHeight: 36 }}>
             <RefreshCw size={14} />
@@ -77,7 +77,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
         {ops && (
           <p style={MUTED}>
             {f.checker === 'missing'
-              ? 'Set up the dedicated test seat in Settings → Digital twins.'
+              ? 'Set up the dedicated seat in Settings → Digital twins.'
               : f.busy
                 ? 'The checker looks for another bid after this turn. Each bid reports its own progress.'
                 : 'With scheduling on, the Mac checks once a minute while awake and idle. With scheduling off, run a check for each turn.'}
@@ -123,7 +123,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
               {key}
             </button>
           ))}
-          <span style={MUTED}>{ops ? 'Test requests across the team' : 'Fleet totals above · Your bids below'}</span>
+          <span style={MUTED}>{ops ? 'Requests across the team' : 'Fleet totals above · Your bids below'}</span>
         </div>
       </div>
       {rows.map((row) => {
@@ -178,7 +178,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
       {!rows.length && (
         <EmptyState
           compact
-          main={filter === 'All' ? 'No test bids in your view.' : 'No bids match this filter.'}
+          main={filter === 'All' ? 'No bids in your view.' : 'No bids match this filter.'}
           next={filter === 'All' ? { label: 'Refresh', onPress: refresh } : { label: 'Show all', onPress: () => select('All') }}
         />
       )}
