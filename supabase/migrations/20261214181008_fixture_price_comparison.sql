@@ -39,7 +39,7 @@ begin
  perform 1 from public.bid_specified_products s where s.id=o.product_id and s.bid_id=b.id
   and s.updated_at=o.product_stamp and s.confirmed_at is not null and s.manufacturer=o.maker and s.model=o.model for share;
  if not found or exists(select from public.fixture_price_offers later where later.product_id=o.product_id and later.version_id is not distinct from p_version and later.url=o.url and later.checked>o.checked) then raise exception 'Refresh the schedule and offers.';end if;
- if p_version is not null and not exists(select from public.bid_versions v where v.bid_id=b.id and v.id=p_version and v.locked_at is null and v.outcome is null and (v.owner_user_id is null or v.owner_user_id=auth.uid()) for update) then raise exception 'Version unavailable.'; end if;
+ if p_version is not null and not exists(select from public.bid_versions v where v.bid_id=b.id and v.id=p_version and v.locked_at is null and v.outcome is null and not v.is_alternate and (v.owner_user_id is null or v.owner_user_id=auth.uid()) for update) then raise exception 'Version unavailable.'; end if;
  if o.checked < now()-interval '7 days' or o.checked>now()+interval '5 minutes' or o.available is false or p_checked is not true then raise exception 'Check the model and refresh this offer.'; end if;
  if p_book_only is not true then
  select * into r from public.bids_count_rows where id=p_row and bid_id=b.id and bid_version_id is not distinct from p_version and count=p_count and count>0 and percent_rule is null and split_material_cents is null for update;

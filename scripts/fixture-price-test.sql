@@ -59,4 +59,44 @@ begin
  assert rejected=15;
  raise notice 'PASS application RPC, 9 identities, 7 refusal cases, Parts only, combined save, duplicate and count extension';
 end $$;
+
+
+-- Use a real active version. A locked, alternate or reassigned copy cannot accept a cost.
+reset role;
+update public.bid_specified_products set model='3010000' where bid_id=k(10) and tag='FV-1';
+insert into bid_versions(id,bid_id,name,owner_user_id) values(k(110),k(10),'Pilot',k(1));
+update bids set selected_bid_version_id=k(110) where id=k(10);
+insert into bids_count_rows(id,bid_id,fixture,count,sequence_order,plan_tag,bid_version_id)
+ values(k(121),k(10),'Water closet',3,1,'WC-1',k(110));
+insert into public.fixture_price_offers(id,bid_id,product_id,product_stamp,maker,model,seller,url,checked,evidence,cents,available,version_id)
+select k(160),s.bid_id,s.id,s.updated_at,s.manufacturer,s.model,'Trial store','https://example.invalid/test/1',clock_timestamp(),'Exact SKU',19175,true,k(110)
+ from public.bid_specified_products s where s.bid_id=k(10) and s.tag='FV-1';
+set local role authenticated;
+do $$
+declare v jsonb;
+begin
+ v:=public.choose_fixture_price(k(160),k(121),k(110),3,false,true);
+ assert (v->>'total_cents')::numeric=57525;
+ assert exists(select from bids_takeoff_rough_part_lines where id=(v->>'line')::uuid and bid_version_id=k(110));
+end $$;
+reset role;
+create function offer_demo.check_version_refused() returns void language plpgsql as $$
+begin
+ perform public.choose_fixture_price(k(160),k(121),k(110),3,false,true);
+ raise exception 'Unavailable version incorrectly accepted';
+exception when others then
+ if SQLERRM <> 'Version unavailable.' then raise; end if;
+end $$;
+grant execute on function offer_demo.check_version_refused() to authenticated;
+update bid_versions set locked_at=now(),locked_by=k(1) where id=k(110);
+set local role authenticated;
+select offer_demo.check_version_refused();
+reset role;
+update bid_versions set locked_at=null,locked_by=null,is_alternate=true where id=k(110);
+set local role authenticated;
+select offer_demo.check_version_refused();
+reset role;
+update bid_versions set is_alternate=false,owner_user_id=k(2) where id=k(110);
+set local role authenticated;
+select offer_demo.check_version_refused();
 rollback;

@@ -34,8 +34,8 @@
   cursor: default;
 }
 .fp-modal .fp-save {
-  background: var(--text-link);
-  color: var(--surface);
+  background: #2563eb;
+  color: #fff;
   font-weight: 650;
   width: 100%;
 }
