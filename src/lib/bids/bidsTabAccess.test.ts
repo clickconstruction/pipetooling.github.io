@@ -70,11 +70,11 @@ describe('bidsTabAccess — the tab keys and the two groups', () => {
     expect(isBidWorkflowTab('')).toBe(false)
   })
 
-  it('the Robots group is the six robot lenses', () => {
+  it('groups the Robots route keys, including the legacy Shadows key', () => {
     expect(BIDS_TABS.filter(isRobotLens)).toEqual(['robot-board', 'audits', 'robot-shadows', 'robot-queue', 'robot-scoreboard', 'robot-console'])
   })
 
-  it('the Followup group is the seven followup lenses', () => {
+  it('groups the Followup route keys, including Permit news', () => {
     expect(BIDS_TABS.filter(isFollowupLens)).toEqual(['builder-review', 'call-queue', 'submission-followup', 'why-we-lost', 'waiting-to-hear', 'job-accounts', 'money', 'permit-news'])
   })
 

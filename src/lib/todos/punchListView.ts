@@ -10,10 +10,10 @@ import {
 } from './todoBoard'
 
 /**
- * The Punch list page's pure half: what a row links to, which rows a filter shows, how
- * the picks add up. The page (`src/pages/PunchList.tsx`) renders these; the data is
- * `src/content/punchList.generated.json`, rendered from the to-dos' front matter by
- * `npm run check:todo-drift -- --fix`.
+ * Row links, filters and pick totals for the Punch list. `src/pages/PunchList.tsx`
+ * imports `virtual:punch-list` from `todoBoardPlugin` in `vite.config.ts`. Edit the
+ * front matter in `to-dos/` and run `npm run check:todos` to validate the board.
+ * No generated file is committed.
  */
 
 export type PunchPick = 'do' | 'later' | 'drop'

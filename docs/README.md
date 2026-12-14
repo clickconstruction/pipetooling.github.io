@@ -33,7 +33,7 @@
 | [`ANDROID_EMULATOR.md`](./ANDROID_EMULATOR.md) | The Android emulator: a device shaped like a Galaxy S23+ on Android 17 that a session drives with `scripts/android-emulator.sh` (open a page, look, tap, type, rotate, the console, a sign-in link that is never printed), what to install, and what only a real phone proves. |
 | [`PAY_RECONCILE_AGENT.md`](./PAY_RECONCILE_AGENT.md) | Pay sends: the five SQL functions an agent records/links/splits/files through, `npm run pay:backfill`, the reading rules (Tristen via Taunya, "Week − 500", client-direct), and the Postgres test bed. |
 | [`REPORT_SUBSCRIPTIONS.md`](./REPORT_SUBSCRIPTIONS.md) | The Report Subscriptions system: streams, request tables, cron dispatchers, fresh-at-send builds, My Email Schedule — and the checklist for adding a stream. |
-| [`BIDS_SYSTEM.md`](./BIDS_SYSTEM.md) | Bids system: all tabs, workflow, schema. |
+| [`BIDS_SYSTEM.md`](./BIDS_SYSTEM.md) | Bids navigation, role access, workflow and schema. |
 | [`CONTRACT_FORMS.md`](./CONTRACT_FORMS.md) | Contract Forms: a Book entry that is an uploaded PDF with dev-placed entry boxes the signer fills as the real page; FormSchema reference, agent draft→preview workflow, out-of-band storage. |
 | [`HR_FILES.md`](./HR_FILES.md) | Dev-only People → HR employee files: schema, access model, the `hr_agent` writing convention. |
 | [`COST_BATCHES.md`](./COST_BATCHES.md) | Cost batches: the audited, reversible entrypoint for moving job cost — the two RPCs, the `cost_agent` role, the agent convention. |

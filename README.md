@@ -26,25 +26,27 @@ A web application for Master Plumbers to track plumbing work across multiple pro
    npm run build
    ```
 
-5. **Check before pushing** (the same checks CI runs)
+5. **Check before pushing**
    ```bash
-   npm run typecheck   # tsc -p tsconfig.json, one at a time per machine (docs/SESSIONS.md)
-   npm run lint        # eslint src (warnings allowed for now)
-   npm test            # vitest run
+   npm run typecheck
+   npm run lint
+   npm test
    npm run build
    ```
 
 ## Contributing / branch workflow
 
-`main` is **branch-protected** — no direct pushes. All changes land via a pull request whose CI `checks` gate (typecheck + lint + test) must pass; merging then triggers the GitHub Pages deploy. See the "Branch workflow" section in [AI_CONTEXT.md](./docs/AI_CONTEXT.md).
+`main` is protected. Start a branch from the latest `origin/main` and open a pull request. See the [working conventions](./CLAUDE.md#working-conventions) for version claims, release notes and staging individual files.
 
 ```bash
-git checkout -b my-change
-# edit, commit
+git fetch origin main
+git switch -c my-change origin/main
+# Edit, check and commit the intended files.
 git push -u origin my-change
-gh pr create --fill        # CI runs automatically
-gh pr merge --squash --delete-branch   # once "checks" is green
+gh pr create --fill
 ```
+
+When the PR is ready to ship, run `gh pr merge --auto` on its branch. The [merge queue](./docs/AI_CONTEXT.md#branch-workflow) checks the combined changes and chooses the squash strategy. Re-enable auto-merge after pushing another commit to a queued PR.
 
 ## For AI Agents / New Developers
 
@@ -57,7 +59,7 @@ gh pr merge --squash --delete-branch   # once "checks" is green
 | Understanding roles/permissions | [ACCESS_CONTROL.md](./docs/ACCESS_CONTROL.md) - Complete permissions matrix |
 | Adding a new role | [ADDING_A_NEW_ROLE.md](./docs/ADDING_A_NEW_ROLE.md) - Step-by-step guide |
 | Working with database/schema | [PROJECT_DOCUMENTATION.md](./docs/PROJECT_DOCUMENTATION.md) - "Database Schema" section |
-| Bids system features | [BIDS_SYSTEM.md](./docs/BIDS_SYSTEM.md) - All 14 tabs documented |
+| Bids system features | [BIDS_SYSTEM.md](./docs/BIDS_SYSTEM.md) - Workflow, [role access](./docs/BIDS_SYSTEM.md#role-access) and book systems |
 | Decomposing a large page | [docs/PAGE_DECOMPOSITION_PLAYBOOK.md](./docs/PAGE_DECOMPOSITION_PLAYBOOK.md) - the method + inventory; per-surface `docs/*_ARCHITECTURE.md` maps (Bids, People, Dashboard, Jobs, JobFormModal, Materials, Settings — indexed in [docs/README.md](./docs/README.md)) |
 | Edge Functions / API | [EDGE_FUNCTIONS.md](./docs/EDGE_FUNCTIONS.md) - Complete API reference |
 | Recent changes/features | [docs/recent-features/](./docs/recent-features/) - one fragment per PR since 2026-08-20; [RECENT_FEATURES.md](./docs/RECENT_FEATURES.md) - the frozen earlier archive |
@@ -67,7 +69,7 @@ gh pr merge --squash --delete-branch   # once "checks" is green
 | Understanding terminology | [GLOSSARY.md](./docs/GLOSSARY.md) - All domain terms and concepts defined |
 
 **Common AI Agent Tasks**:
-- **Adding a table**: Create migration (`supabase migration new …`) → Update RLS policies → **Apply** (`supabase db push`) → Regenerate types → Document
+- **[Adding a table](./docs/AI_CONTEXT.md#adding-a-new-database-table)** — Prepare the migration, RLS policies and documentation. Merge the PR before applying the migration with `supabase db push`, then regenerate types.
 - **Adding a page**: Create component → Add route → Update navigation → Verify role access
 - **Fixing RLS issue**: Check user role → Review table policies → Verify adoption/sharing
 - **Understanding feature**: Grep `docs/recent-features/` (then the frozen RECENT_FEATURES.md archive) → Read relevant system doc → Review code
@@ -76,7 +78,7 @@ gh pr merge --squash --delete-branch   # once "checks" is green
 **Key Constraints to Remember**:
 - Never edit existing migrations (append-only)
 - Every new table needs RLS policies for all 9 roles
-- Update TypeScript types after schema changes: `npm run gen-types:linked` (regenerates `src/types/database.ts` from the linked project — the `--local` form silently blanks the file when no local stack is running)
+- After a schema change, run `npm run gen-types:linked` and ship `src/types/database.ts` and the slim edge kernel copy in [one types PR](./AGENTS.md#critical-constraints-non-negotiable).
 - TypeScript strict mode: No `any` types, handle null/undefined
 - Test RLS for all roles: dev, master_technician, assistant, controller, subcontractor, helpers, estimator, primary, superintendent
 
@@ -95,7 +97,7 @@ gh pr merge --squash --delete-branch   # once "checks" is green
 - **[WORKFLOW_FEATURES.md](./docs/WORKFLOW_FEATURES.md)** - Detailed workflow features documentation
 
 📋 **System-Specific Documentation**:
-- **[BIDS_SYSTEM.md](./docs/BIDS_SYSTEM.md)** - Complete Bids system documentation (14 tabs, book systems, workflows)
+- **[BIDS_SYSTEM.md](./docs/BIDS_SYSTEM.md)** - Bids navigation, workflow and book systems
 - **[EDGE_FUNCTIONS.md](./docs/EDGE_FUNCTIONS.md)** - Edge Functions API reference (user management, notifications)
 - **[ACCESS_CONTROL.md](./docs/ACCESS_CONTROL.md)** - Role-based permissions matrix and access patterns
 - **[MIGRATIONS.md](./docs/MIGRATIONS.md)** - Database migration history and tracking
@@ -140,7 +142,7 @@ The major systems, one line each. Feature history lives in [docs/recent-features
 - **Customers & Projects** — customer records, project workflows with custom stages, templates, superintendent assignment
 - **Workflows / stages** — assignment, lifecycle actions (start/complete/approve/send-back/skip), sub work orders (step commitments), notifications, action ledger, projections and line items (see [docs/WORKFLOW_FEATURES.md](./docs/WORKFLOW_FEATURES.md))
 - **Jobs** — job tracking with the Pipeline board, reports, billing/invoicing (Stripe), payments, recurring dispatch
-- **Bids** — 14-tab bid pipeline: counts, takeoff, labor, pricing, cover letters, submission tracking (see [docs/BIDS_SYSTEM.md](./docs/BIDS_SYSTEM.md))
+- **Bids** — Counts, takeoff, labor, pricing, cover letters and submission tracking (see [docs/BIDS_SYSTEM.md](./docs/BIDS_SYSTEM.md))
 - **Materials** — Parts Book (price book), assemblies, PO Builder, purchase orders, supply houses, job tally
 - **People & Payroll** — roster, hours, clock sessions, pay reports, sub labor ledger, Subs HQ, contracts
 - **Schedule / Dispatch** — dispatch grid, schedule blocks, day emails, Dispatch Mode
@@ -150,9 +152,9 @@ The major systems, one line each. Feature history lives in [docs/recent-features
 
 ## Deployment
 
-The project automatically deploys to GitHub Pages when changes land on the `main` branch. Because `main` is branch-protected, changes reach it via a merged PR. CI runs `typecheck` + `lint` and the tests near the change on every PR, and `typecheck` + `lint` + the whole suite in the merge queue on the merged content ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), so nothing broken reaches `main`; the deploy workflow ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)) builds and ships what the queue passed without running the checks a third time.
+Merging to `main` triggers the [GitHub Pages workflow](./.github/workflows/deploy.yml) for the **client**. Confirm a client change reached the live site with `npm run check:live -- <PR-number>`.
 
-> **⚠️ Three separate deploy tracks.** Merging to `main` deploys only the **client** (GitHub Pages) — CI does **not** touch the database or edge functions. **Database migrations** are applied **manually** (`supabase db push` against the linked prod project `yewfzhbofbbyvkvtaatw`); when a change couples client and DB (a migration the new client must understand, or vice-versa), **sequence them** — usually deploy the client first, then apply the migration. **Edge functions** also deploy **manually** (`supabase functions deploy <name>`) — editing `supabase/functions/*` does nothing until deployed; check alignment with `npm run check:edge-drift`. See [docs/MIGRATIONS.md](./docs/MIGRATIONS.md) and the [drift runbook](./AGENTS.md#migration-history-drift-linked-project).
+Database migrations, Edge Functions and Cloudflare Workers have [separate deployment steps](./CLAUDE.md#deploy-model-four-separate-tracks). If the client calls a new database object, plan to apply its migration immediately after merge. The Pages workflow can hold deployment until the object exists. If a migration changes behavior that older clients would misread, deploy a compatible client first. See the [migration ledger runbook](./AGENTS.md#migration-ledger-drift-linked-project) for drift.
 
 **Required GitHub Secrets**:
 - `VITE_SUPABASE_URL`
