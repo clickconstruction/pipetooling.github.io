@@ -11,11 +11,11 @@ Astra can count plumbing fixtures on a practice bid assigned to you. This pilot 
 
 Use a practice bid whose name starts with **ZZ Test**. Use made-up plans only. Attach one readable PDF with up to 16 pages and 12 MB. Complete the bid details and choose **Beside me**.
 
-Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to count}}. You can close the sheet. The next free turn goes to the oldest request or answer.
+Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to count}}. You can close the sheet. The Bid Board shows your place in line. On the [Robot Board](/bids?tab=robot-board), the totals cover the whole queue. The rows below show your test bids. **Last check** tells you when the Mac looked for work. While a count runs, check the update on that bid.
 
 ## Answer a question
 
-Open the robot again. The open sheet checks for changes every 15 seconds. If Astra needs your decision, type it and choose {{button:purple|Answer and resume}}. The question can wait as long as you need. The same bid goes back in line when you answer.
+Open the robot again. The open sheet checks for changes every 15 seconds. If Astra needs your decision, type it and choose {{button:purple|Answer and resume}}. The question can wait as long as you need. Your answer puts this bid at the front of the queue. Astra finishes the current bid first. When several people answer, the latest answer goes first. Fresh requests keep their original order. **Answer saved** means Astra still needs to pick it up. **Needs you** takes you back to an open question or review.
 
 ## Review the draft
 

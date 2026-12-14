@@ -1,3 +1,4 @@
+import { useAstraSurface } from '../hooks/useAstraSurface'
 import { AstraSurfaceContext } from '../components/bids/AstraSurface'
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -463,7 +464,17 @@ export default function Bids() {
     noteBestEffortGap,
     noteRobotReviewRevision,
   } = robot
-  const astra = useContext(AstraSurfaceContext)
+  const preview = useContext(AstraSurfaceContext)
+  const connected = useAstraSurface(authUser?.id, myRole, !preview, peopleBidById, estimatorUsers, openLegacyStatus)
+  const astra = preview ?? connected
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const id = params.get('astra')
+    if (!id || !astra?.row?.(id)?.mine || !peopleBidById.has(id)) return
+    astra.open(id)
+    params.delete('astra')
+    setSearchParams(params, { replace: true })
+  }, [astra, location.search, peopleBidById, setSearchParams])
   const robotLineFor = useCallback((bid: BidWithBuilder) => astra?.line(bid.id) ?? legacyLineFor(bid), [astra, legacyLineFor])
   const setRobotStatusBid = useCallback((bid: BidWithBuilder) => {
     if (astra?.line(bid.id)) astra.open(bid.id)
@@ -1825,6 +1836,7 @@ export default function Bids() {
     return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} thumb={narrowViewport640} /> : null
   }
   return (
+    <AstraSurfaceContext.Provider value={astra}>
     <BidRobotLineProvider slot={robotLineSlot}>
       <style>{`
         @media (max-width: 768px) {
@@ -3011,6 +3023,7 @@ We saw some structural issues with your plans and I wanted to get clarity...
 
             </div>
     </BidRobotLineProvider>
+    </AstraSurfaceContext.Provider>
   )
 }
 

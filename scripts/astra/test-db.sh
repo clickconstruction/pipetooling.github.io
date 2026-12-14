@@ -11,5 +11,8 @@ sql -f scripts/astra/fixture.sql
 migration=supabase/migrations/20261214040835_astra_request_rounds.sql
 sql -f "$migration" >/dev/null
 sql -f "$migration" >/dev/null
+migration=supabase/migrations/20261214051910_astra_fleet.sql
+sql -f "$migration" >/dev/null
+sql -f "$migration" >/dev/null
 sql -f scripts/astra/scenario.sql
 echo "Astra queue SQL scenarios passed"

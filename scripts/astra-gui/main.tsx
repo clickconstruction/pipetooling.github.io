@@ -112,6 +112,14 @@ function Preview() {
 const route = location.hash === '#robot' ? '/bids?tab=robot-board' : '/bids?tab=bid-board'
 createRoot(document.getElementById('root')!).render(
   <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-    <Preview />
+    {location.hash === '#integration' ? (
+      <Providers>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route path="bids" element={<Bids />} />
+          </Route>
+        </Routes>
+      </Providers>
+    ) : <Preview />}
   </MemoryRouter>,
 )

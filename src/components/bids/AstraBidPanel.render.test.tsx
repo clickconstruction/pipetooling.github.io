@@ -49,3 +49,22 @@ it('requests work, answers the displayed event and approves only the returned dr
   await waitFor(() => expect(screen.getByText(/You approved/)).toBeTruthy())
   expect(rpc).toHaveBeenLastCalledWith('astra_bid', { p_action: 'approve', p_bid: 'b1', p_event: '2', p_answer: null })
 })
+
+it('keeps another estimator’s request status-only for the operator', async () => {
+  rpc.mockReset()
+  const { AstraSurfaceContext } = await import('./AstraSurface')
+  const status = { state: 'waiting', mine: false, id: bid.id, step: null, position: null, answered: false, queuedAt: null, updated: null } as const
+  renderWithProviders(
+    <AstraSurfaceContext.Provider value={{
+      row: () => status, open: vi.fn(), board: null, console: null, summary: null,
+      line: () => ({group: 'left', head: 'Astra · Waiting on estimator', line: 'Assigned estimator only', tone: 'amber', bar: null, press: null}),
+    }}>
+      <RobotStatusSheet input={{bid,serviceTypeName:'Plumbing',run:null,openQuestions:0,presence:null,twinBidNumber:null}}
+        twin={null} onClose={vi.fn()} onOpenRobotBoard={vi.fn()} onCompare={vi.fn()}
+        onToggleRequest={vi.fn()} onOpenQuestions={vi.fn()} />
+    </AstraSurfaceContext.Provider>
+  )
+  await screen.findByText('Assigned estimator only')
+  expect(screen.queryByText('Answer and resume')).toBeNull()
+  expect(rpc).not.toHaveBeenCalled()
+})

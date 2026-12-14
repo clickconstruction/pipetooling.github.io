@@ -1,6 +1,6 @@
 # Astra in ClickTooling
 
-This branch is a local UI spike on top of the request-only rounds commit `e8cefe88af`. The separate entry point mounts the app’s Layout, Bids, Bid Board, Working board, robot lenses, Console and Dashboard Needs you component. The Dashboard route is limited to that card. Other pages, help, app setup and ordinary writes are outside the spike. The default app has no spike provider.
+This branch is a local UI spike on top of the request-only rounds commit `e8cefe88af`. The separate entry point mounts the app’s Layout, Bids, Bid Board, Working board, robot lenses, Console and Dashboard Needs you component. The Dashboard route is limited to that card. Other pages, help, app setup and ordinary writes are outside the spike. The regular app reads the authenticated Astra workload. This separate preview supplies an offline provider.
 
 ## Try the handoff
 
@@ -31,19 +31,23 @@ node --max-old-space-size=8192 node_modules/typescript/bin/tsc -p scripts/astra-
 
 The browser tests use synthetic events at 390 and 1400 pixels and check layout at six additional widths. Browser simulation does not establish physical-device support.
 
-## Queue contract
+## Connected rehearsal
 
-The base rounds function selects ordinary arrival order. The rollback-only experiment in `priority.sql` replaces that selection inside a disposable transaction, then rolls it back before running the original SQL scenarios. A queued request with an existing thread is a resume in this version of the checker. Newest resume goes first, followed by fresh requests in arrival order. The existing single-worker check remains in place. The experiment covers two answers, a duplicate, an occupied worker, exact thread identity and two ordinary requests. It is not a deployable migration. Future resume reasons will need an explicit event kind.
+The regular Bids page calls astra_fleet. The assigned estimator uses astra_bid on the existing robot sheet. A successful mutation refreshes the board. The worker asks astra_round for a claim. These use the same sequence and thread marker. Only answers currently reuse a thread. If other continuations are introduced, give priority an explicit event kind.
 
-Run `bash scripts/astra-gui/test-priority.sh` on a host with server utilities and available shared memory. The in-memory fallback is `node scripts/astra-gui/test-priority.cjs` with PGlite 0.3.7 on the Node module path. No application database is used. The minimal fixture stubs app-wide policies, so full schema and role testing is still required.
+The separate browser test replaces the network with an in-memory PostgreSQL database and attaches the real Python checker over standard input. It renders a one-page practice PDF using Poppler. The test supplies scripted model output and login. It never calls an AI provider or an application server. Use a synthetic one-page PDF and an isolated output directory. With PGlite 0.3.7 available to Node and Playwright browsers installed, run from the repository root.
+
+```sh
+node scripts/astra-gui/test-priority.cjs
+node scripts/astra-gui/build.cjs
+node scripts/astra-gui/test-connected.cjs '.cache/astra-gui/ClickTooling Astra.html' "$practice_pdf"
+node scripts/astra-gui/test-connected.cjs '.cache/astra-gui/ClickTooling Astra.html' "$practice_pdf" --webkit
+```
+
+The fixture covers an idle tick, an explicit request, an answer while another bid is active, a blocked second claim, a held bid, correct resume, unmatched rates and internal approval. The priority test also covers two answers and a duplicate receipt. The mock browser bindings for #integration are confined to this test entry point.
+
+For real database permissions and triggers use [the full schema scenario](../../supabase/tests/astra/20_scenario.sql) on a disposable Supabase container after pgtest_migrate. This file creates test identities and rolls back. Never run it on a linked project.
 
 ## Attended live test
 
-The UI can be tried now. A connected fleet test still needs the following work.
-
-- Port answer priority into a reviewed database change and update the existing arrival-order expectation. Test on the full schema with the original checker and with the UI reading the same queue order.
-- Provide a scoped fleet read with last checker contact, worker signal, last accepted save, queue rank, revision and owner. Keep the estimator response private and expose only permitted summaries. Use the server to enforce user permissions and stale-event rejection. The current owner-only bid read cannot provide the team board.
-- Connect the per-bid controls to the existing request, answer, approve and cancel operations. Decide how to handle the demonstrated fixture edits, operator retry and revision acknowledgement. The checker pilot covers fixture counts, one question per turn and internal review. The spike also illustrates takeoff, alternate modes and richer review. Keep those paths off until supported. Do not expose blind pricing through the fleet response.
-- Follow the [operator guide](../astra/README.md) for deployment and the dedicated test seat. Confirm the intended workspace and account are approved. Run one supervised check with an assigned ZZ Test plumbing bid, Beside me and a synthetic PDF of at most 16 pages and 12 MB. Use a second bid to prove that answering the first does not interrupt an active turn. Verify one resume on the correct thread, no idle model turn, no stale writes and no customer sends before considering unattended use.
-
-This spike does not provision a credential, run a model, enable a scheduler, modify the rounds branch or deploy anything.
+Follow the [operator guide](../astra/README.md). The connected pilot supports one question per turn, a fixture draft, cancellation and a fresh request after a hold. The richer offline prototype's simulated steps and edits stay in the prototype. Confirm a healthy idle check first. Use only synthetic test bids. A real model may draft directly when the scope is clear. Never manufacture a production answer to force a question.

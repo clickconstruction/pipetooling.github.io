@@ -15,6 +15,7 @@ pg_ctl -D "$d/db" -l "$d/log" -o "-h '' -k $d" -w start >/dev/null
 psql -X -U postgres -h "$d" -d postgres -v ON_ERROR_STOP=1 -q \
   -f scripts/astra/fixture.sql \
   -f supabase/migrations/20261214040835_astra_request_rounds.sql \
+  -f supabase/migrations/20261214051910_astra_fleet.sql \
   -f "$here/priority.sql" \
   -f scripts/astra/scenario.sql
-echo "Priority variant rolled back. Original queue scenarios passed."
+echo "Astra priority, fleet and queue scenarios passed."

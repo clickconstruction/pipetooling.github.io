@@ -9,6 +9,7 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '../..'))
     for (const file of [
       'scripts/astra/fixture.sql',
       'supabase/migrations/20261214040835_astra_request_rounds.sql',
+      'supabase/migrations/20261214051910_astra_fleet.sql',
       path.resolve(__dirname, 'priority.sql'),
       'scripts/astra/scenario.sql',
     ]) {

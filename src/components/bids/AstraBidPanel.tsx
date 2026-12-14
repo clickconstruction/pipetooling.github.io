@@ -5,7 +5,7 @@ import { BTN, BTN_PRIMARY } from './twinConsoleStyles'
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
 
-export function AstraBidPanel({ view, busy, problem, read }: ReturnType<typeof useAstraBid>) {
+export function AstraBidPanel({ view, busy, problem, read, queueStatus }: ReturnType<typeof useAstraBid> & { queueStatus?: string }) {
   const [answer, setAnswer] = useState('')
   if (!view) return null
   const result = view.result
@@ -17,7 +17,7 @@ export function AstraBidPanel({ view, busy, problem, read }: ReturnType<typeof u
   return (
     <section aria-label="Astra test bid" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
       <strong>Astra · Plumbing fixtures · Test bid</strong>
-      <div role="status">{astraMessage(view)}</div>
+      <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>
       {result?.kind === 'question' ? (
         <label>
           {result.question}
@@ -25,6 +25,7 @@ export function AstraBidPanel({ view, busy, problem, read }: ReturnType<typeof u
             style={{ display: 'block', width: '100%', marginTop: '0.4rem', font: 'inherit', boxSizing: 'border-box' }} />
         </label>
       ) : null}
+      {result?.kind === 'question' && <small>Your answer moves this bid to the front. Astra finishes its current bid first.</small>}
       {result?.kind === 'draft' ? (
         <>
           <strong>Fixture draft · Robot Default rates</strong>

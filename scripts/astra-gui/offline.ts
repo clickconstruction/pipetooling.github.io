@@ -34,6 +34,7 @@ const bids = initial().map((b) => ({
   address: b.address,
   service_type_id: 'plumbing',
   outcome: null,
+  robot_way: location.hash === '#integration' && ['1024', '1031', '1018'].includes(b.id) ? 'beside' : 'blind',
   bid_date_sent: null,
   bid_due_date: '2026-12-' + b.due,
   bid_value: null,
@@ -115,9 +116,18 @@ function builder(table = '') {
   chain.finally = (f: () => void) => result().finally(f)
   return chain
 }
+// Playwright supplies this binding only for the disposable database test.
+declare global {
+  interface Window {
+    fixtureRpc?: (name: string, params?: Record<string, unknown>) => Promise<unknown>
+  }
+}
 export const supabase = {
   from: builder,
-  rpc: () => builder(),
+  rpc: (name: string, params?: Record<string, unknown>) =>
+    location.hash === '#integration' && window.fixtureRpc && ['astra_bid', 'astra_fleet'].includes(name)
+      ? window.fixtureRpc(name, params)
+      : builder(),
   functions: { invoke: async () => ({ data: null, error: null }) },
   auth: {
     getSession: async () => ({ data: { session: null }, error: null }),

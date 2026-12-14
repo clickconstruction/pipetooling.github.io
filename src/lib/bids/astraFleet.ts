@@ -1,0 +1,109 @@
+import { astraMessage, type AstraBid } from './astraBid'
+import type { RobotLine } from './robotLine'
+
+export type AstraRow = {
+  id: string
+  mine: boolean
+  state: AstraBid['state']
+  step: string | null
+  updated: string | null
+  position: number | null
+  queuedAt: string | null
+  answered: boolean
+}
+export type AstraFleet = {
+  checker: 'missing' | 'stopped' | 'unavailable' | 'enabled'
+  checkedAt: string | null
+  asOf: string
+  busy: boolean
+  queued: number
+  blocked: number
+  review: number
+  recovery: number
+  rows: AstraRow[]
+}
+
+export function astraAge(f: AstraFleet, when: string | null) {
+  if (!when) return 'Never'
+  const seconds = Math.max(0, Math.floor((Date.parse(f.asOf) - Date.parse(when)) / 1000))
+  if (seconds < 60) return 'Just now'
+  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago'
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago'
+  return Math.floor(seconds / 86400) + 'd ago'
+}
+
+export function checkerWords(f: AstraFleet) {
+  if (f.checker === 'missing') return 'No test seat'
+  if (f.checker === 'unavailable') return 'Seat unavailable'
+  if (f.checker === 'stopped') return 'Rounds stopped'
+  if (!f.checkedAt) return 'Awaiting first check'
+  const late = !f.busy && Date.parse(f.asOf) - Date.parse(f.checkedAt) > 180000
+  return (late ? 'Check overdue · ' : 'Last check · ') + astraAge(f, f.checkedAt)
+}
+
+export function needsAstra(row: AstraRow) {
+  return ['waiting', 'review', 'stale', 'held', 'reassigned'].includes(row.state)
+}
+
+export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
+  const { state, mine, answered, position } = row
+  const waiting = needsAstra(row)
+  const name = {
+    ready: 'Ask for a count',
+    queued: answered ? 'Answer saved' : 'Queued',
+    running: 'Working',
+    waiting: mine ? 'Needs your answer' : 'Waiting on estimator',
+    review: mine ? 'Review draft' : 'In review',
+    approved: 'Approved internally',
+    cancelled: 'Cancelled',
+    held: 'On hold',
+    stale: 'Check plans',
+    reassigned: 'Owner changed',
+  }[state]
+  const info = astraMessage({ enabled: f.checker === 'enabled', event: null, state, step: row.step ?? undefined })
+  let line = info
+  if (state === 'queued') {
+    const next =
+      f.checker !== 'enabled'
+        ? 'On pause'
+        : position === 1
+          ? f.busy
+            ? 'Next after the current bid'
+            : 'Next for pickup'
+          : 'Awaiting pickup'
+    line = 'Queue ' + position + ' of ' + f.queued + ' · ' + next
+  } else if (state === 'ready') line = 'Plumbing fixtures · Beside me'
+  else if (!mine && state !== 'running') line = 'Assigned estimator only'
+  else if (state === 'approved') line = 'Internal draft only'
+  return {
+    head: 'Astra · ' + name,
+    line,
+    group: waiting
+      ? mine
+        ? 'waits'
+        : 'left'
+      : state === 'running'
+        ? 'working'
+        : state === 'approved'
+          ? 'done'
+          : 'none',
+    tone: waiting
+      ? 'amber'
+      : state === 'approved'
+        ? 'green'
+        : state === 'running' || state === 'queued'
+          ? 'blue'
+          : 'gray',
+    press: null,
+    bar:
+      state === 'running'
+        ? row.step === 'reading' || row.step === 'fetching'
+          ? ['now', 'todo', 'todo', 'todo', 'todo']
+          : ['done', 'now', 'todo', 'todo', 'todo']
+        : state === 'review'
+          ? ['done', 'waiting', 'todo', 'todo', 'todo']
+          : state === 'approved'
+            ? ['done', 'done', 'todo', 'todo', 'todo']
+            : null,
+  }
+}

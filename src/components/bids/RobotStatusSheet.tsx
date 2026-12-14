@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { AstraSurfaceContext } from './AstraSurface'
+import { useContext, useEffect, useState } from 'react'
 import type { Bid } from '../../types/bids'
 import { robotRowState, robotStatusTimeline, type RobotRowInput } from '../../lib/bids/robotRowState'
 import type { RobotProgress } from '../../lib/bids/robotProgress'
@@ -73,13 +74,17 @@ function fmtWhen(iso: string | null): string | null {
  * and Leave this one to me.
  */
 export function RobotStatusSheet(props: RobotStatusSheetProps) {
+  const surface = useContext(AstraSurfaceContext)
   if (!props.input) return null
-  return <RobotStatusSheetBody key={props.input.bid.id + (props.way?.current ?? '')} {...props} input={props.input} />
+  return <RobotStatusSheetBody key={props.input.bid.id + (surface?.identity ?? '') + (surface?.row?.(props.input.bid.id)?.mine ?? '') + (props.way?.current ?? '')} {...props} input={props.input} />
 }
 
 function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
   const { bid } = input
-  const astra = useAstraBid(/^ZZ Test /i.test(bid.project_name ?? '') && !bid.bid_date_sent ? bid.id : null)
+  const surface = useContext(AstraSurfaceContext)
+  const row = surface?.row?.(bid.id)
+  const line = surface?.line(bid.id)
+  const astra = useAstraBid(row?.mine === false ? null : /^ZZ Test /i.test(bid.project_name ?? '') && !bid.bid_date_sent ? bid.id : null)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
   const label = `b${bid.bid_number ?? '?'} · ${bid.project_name ?? 'bid'}`
@@ -143,12 +148,19 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           </span>
           <div style={{ minWidth: 0 }}>
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{astra.view ? 'Beside me · For your review only' : subtitle}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{row && !row.mine ? 'Astra · Status only' : astra.view ? 'Astra · For your review only' : subtitle}</div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
-        {astra.view ? <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} /> : <>
+        {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.line}</p></section>
+          : astra.view ? <>
+            <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra}
+              queueStatus={row?.state === 'queued' && line ? line.head + ' · ' + line.line : undefined} />
+          </> : row ? <section role="status">
+            <p>{astra.problem || 'Checking this request with Astra…'}</p>
+            <button type="button" onClick={() => { void astra.read(); surface?.refresh?.() }}>Refresh</button>
+          </section> : <>
         {robotSteps && stage && !stage.void ? (
           <RobotStageStrip
             steps={robotSteps}
@@ -265,7 +277,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           <button type="button" onClick={onClose} style={{ ...btn(false), marginLeft: 'auto' }}>Close</button>
         </div>
         </>}
-        <div style={{ marginTop: '0.75rem' }}>
+        {(!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
           {canLeave && !wayShown ? (
             <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
           ) : null}
@@ -293,7 +305,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
               )}
             </div>
           ) : null}
-        </div>
+        </div>}
       </div>
     </div>
   )

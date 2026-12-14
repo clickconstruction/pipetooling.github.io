@@ -1,6 +1,6 @@
 SELECT set_config('test.uid',key(1)::text,false);
 DO $$
-DECLARE a jsonb; b jsonb; t jsonb; e uuid; result jsonb;
+DECLARE prior jsonb; a jsonb; b jsonb; t jsonb; e uuid; result jsonb;
 BEGIN
  ASSERT NOT has_table_privilege('authenticated','astra_runs','SELECT');
  ASSERT NOT has_function_privilege('authenticated','astra_round(uuid,jsonb)','EXECUTE');
@@ -36,12 +36,14 @@ BEGIN
  ASSERT astra_bid(key(10),'answer',key(20),'x')->>'state'='waiting';
  ASSERT astra_bid(key(10),'answer',e,'   ')->>'state'='waiting';
  b:=astra_bid(key(11),'request');
+ prior:=t;
+ t:=astra_round(key(5),'{"op":"claim"}');
+ ASSERT t->>'thread' IS NULL AND t->>'event'=b->>'event';
  a:=astra_bid(key(10),'answer',e,'Base only');
  ASSERT a->>'state'='queued' AND a->>'event'<>e::text;
  ASSERT astra_bid(key(10),'answer',e,'changed')->>'event'=a->>'event';
- ASSERT astra_round(key(5),t||result)->>'state'='stale';
- t:=astra_round(key(5),'{"op":"claim"}');
- ASSERT t->>'thread' IS NULL AND t->>'event'=b->>'event';
+ ASSERT astra_round(key(5),prior||result)->>'state'='stale';
+ ASSERT astra_round(key(5),'{"op":"claim"}')->>'state'='busy';
  UPDATE twin_credentials SET stopped_at=now();
  ASSERT astra_round(key(5),t||result)->>'state'='stopped';
  UPDATE twin_credentials SET stopped_at=NULL;

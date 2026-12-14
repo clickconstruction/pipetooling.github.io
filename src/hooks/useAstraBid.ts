@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useContext, useCallback, useEffect, useRef, useState } from 'react'
+import { AstraSurfaceContext } from '../components/bids/AstraSurface'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { AstraAction, AstraBid } from '../lib/bids/astraBid'
@@ -7,6 +8,7 @@ import type { AstraAction, AstraBid } from '../lib/bids/astraBid'
 const db = supabase as unknown as SupabaseClient
 
 export function useAstraBid(id: string | null) {
+  const refresh = useContext(AstraSurfaceContext)?.refresh
   const [view, setView] = useState<AstraBid | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
@@ -24,6 +26,7 @@ export function useAstraBid(id: string | null) {
       const { data, error } = await db.rpc('astra_bid', {
         p_bid: id, p_action: action ?? 'status', p_event: event ?? null, p_answer: answer ?? null,
       })
+      if (action) void refresh?.()
       if (generation.current.value !== version) return
       if (error) throw error
       setView(data as AstraBid | null)
@@ -36,7 +39,7 @@ export function useAstraBid(id: string | null) {
         setBusy(false)
       }
     }
-  }, [id])
+  }, [id, refresh])
 
   useEffect(() => {
     const pending = generation.current
