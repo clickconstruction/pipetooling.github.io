@@ -91,9 +91,9 @@
 .astra-preview canvas { width: 100%; height: auto; display: block; }
 .astra-preview .ap-marker {
   position: absolute;
-  outline: 2px solid #d97706;
+  outline: 2px solid var(--text-amber-700);
   outline-offset: 2px;
-  background: rgb(251 191 36 / 25%);
+  background: color-mix(in srgb, var(--border-amber) 40%, transparent);
   border-radius: 2px;
   pointer-events: none;
 }

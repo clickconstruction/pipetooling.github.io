@@ -24,6 +24,7 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
   const [drawing, setDrawing] = useState<Drawing | null>(null)
   const [focus, setFocus] = useState(target)
   const [zoom, setZoom] = useState(1)
+  const [fit, setFit] = useState(1)
   const { heading, targets } = sourceReferences(line.source)
   const hit = drawing && focus && findSourceLabel(drawing.labels, focus)
   const page = line.page
@@ -101,6 +102,8 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
     const box = frame.current
     if (!box || !drawing) return
     const center = () => {
+      // Fit both axes. The frame keeps its dimensions as the canvas zooms.
+      setFit(Math.min(1, box.clientHeight * drawing.width / (box.clientWidth * drawing.height)))
       box.scrollLeft = hit ? (left + width / 2) * box.scrollWidth - box.clientWidth / 2 : (box.scrollWidth - box.clientWidth) / 2
       box.scrollTop = hit ? top * box.scrollHeight - box.clientHeight * (focus?.kind === 'room' ? 0.72 : 0.22) : 0
     }
@@ -108,7 +111,7 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
     const resize = new ResizeObserver(center)
     resize.observe(box)
     return () => resize.disconnect()
-  }, [drawing, factor, focus, left, top, width, hit])
+  }, [drawing, factor, fit, focus, left, top, width, hit])
 
   const select = (item: SourceTarget | null) => { setFocus(item); setZoom(1) }
   return createPortal(
@@ -132,8 +135,9 @@ export function AstraSheetPreview({ bid, line, digest, target, close }: Props) {
           <button type="button" onClick={() => { setProblem(''); setRetry(r => r + 1) }}>Try again</button>
         </div> : !drawing ? <div role="status" className="ap-status">Opening PDF page {page}…</div> : null}
         {drawing && focus && !hit && <div role="status" className="ap-muted ap-note">Page {page} · No unique label for {focus.label}. Check the sheet.</div>}
-        <div ref={frame} className="ap-frame" hidden={!drawing} tabIndex={0} role="region" aria-label="Plan sheet">
-          <div style={{ position: 'relative', width: factor * 100 + '%' }}>
+        <div ref={frame} className="ap-frame" hidden={!drawing}
+          style={drawing ? { aspectRatio: drawing.width / drawing.height, width: '100%' } : undefined} tabIndex={0} role="region" aria-label="Plan sheet">
+          <div style={{ position: 'relative', width: fit * factor * 100 + '%', margin: '0 auto' }}>
             <canvas ref={canvas} aria-label={'PDF page ' + page} />
             {hit && <span className="ap-marker" aria-hidden="true" style={{
               left: left * 100 + '%', top: top * 100 + '%', width: width * 100 + '%', height: height * 100 + '%',
