@@ -32,6 +32,7 @@ import { loadAhead } from '../../test/loadAhead'
 // A host here draws this part lazily: it is read before the tests start, so no wait is on its first read.
 loadAhead(() => import('./LienRulesModal'))
 
+vi.mock('../../hooks/useJobRetainage', () => ({ useJobRetainage: () => ({ retainage: { figure: null }, loading: false, error: null, reload: vi.fn() }) }))
 vi.mock('../../hooks/useAuth', async () => {
   const { useAuthModuleMock } = await import('../../test/renderSmokeMocks')
   return useAuthModuleMock()
@@ -4413,7 +4414,7 @@ describe('LienDesk retainage (v2.3753)', () => {
     expect(screen.getByRole('tab', { name: 'Retainage notices · 1' })).toBeTruthy()
   })
 
-  it('the notice pane names the retainage inside the claim once the job records it, and offers the door when it does not', () => {
+  it('the notice pane names the retainage inside the claim once the job records it, and edits the job amount in place when it does not', () => {
     const withRetainage = data(J650.map((r) => ({ ...r, has_owner: true })), [], true)
     withRetainage.jobsById.j650!.lien_retainage_held = 1_760
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={withRetainage} />)
@@ -4423,8 +4424,9 @@ describe('LienDesk retainage (v2.3753)', () => {
     const onOpenEditJob = vi.fn()
     renderWithProviders(<LienDesk {...baseProps} authRole="assistant" data={data(J650.map((r) => ({ ...r, has_owner: true })), [], true)} onOpenEditJob={onOpenEditJob} />)
     expect((document.querySelector('[data-lien-claim-retainage]') as HTMLElement).getAttribute('data-lien-claim-retainage')).toBe('unset')
-    fireEvent.click(screen.getByRole('button', { name: 'Set on the job ›' }))
-    expect(onOpenEditJob).toHaveBeenCalledWith('j650', 'lien-contract')
+    fireEvent.click(screen.getByRole('button', { name: /retainage the GC holds/i }))
+    expect(screen.getByLabelText('retainage the GC holds')).toBeTruthy()
+    expect(onOpenEditJob).not.toHaveBeenCalled()
   })
 })
 
@@ -5398,8 +5400,9 @@ describe('LienDesk the owner’s call and the piles (v2.3767)', () => {
     expect((document.querySelector('[data-lien-affidavit-pile]') as HTMLElement).textContent).toBe('B · paid, never reserved the 10%')
     const box = document.querySelector('[data-lien-affidavit-owner-answers]') as HTMLElement
     expect(box.getAttribute('data-pile')).toBe('B')
-    expect(box.textContent).toContain('owner called Sep 10 · owes the GC nothing · never reserved the 10% · their contract completed Aug 20 · the 10% hold (§ 53.101) ends Sep 21')
-    // Values in place (punch list #399): the three days in the owner's answers are values, and the words are the kernel's own.
+    const answers = box.querySelector('[data-lien-affidavit-owner-call]')!
+    expect(Array.from(answers.querySelectorAll('.vipLineLabel'), v => v.textContent).slice(0, 4)).toEqual(['Owner called', 'Owes the GC', 'The 10%', 'Their contract'])
+    expect(Array.from(answers.querySelectorAll('.vipLineValues'), v => v.textContent).slice(0, 5)).toEqual(['Sep 10', 'owes the GC nothing', 'never reserved the 10%', 'completed Aug 20', 'Sep 21'])
     expect(Array.from(box.querySelectorAll('[data-lien-affidavit-owner-call] [data-value="worked-out"]')).map((v) => v.textContent)).toEqual(['Sep 10', 'Aug 20', 'Sep 21'])
     expect(box.textContent).toContain('reserved-funds lien')
     expect((document.querySelector('[data-lien-affidavit-bond]') as HTMLElement).getAttribute('data-lien-affidavit-bond')).toBe('unknown')

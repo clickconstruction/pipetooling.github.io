@@ -11,7 +11,8 @@ import { claimDeltaWords, correctionNeedsLook, type CorrectedClaim, type LienCla
 import { clearLienClaimCorrection, lookLienClaimCorrection, saveLienClaimCorrection } from '../../lib/jobs/lienClaimCorrectionIo'
 import { LIEN_NOTICE_POLICIES, type LienDeskEntry, type LienDeskPile, type LienNoticePolicy } from '../../lib/jobs/lienDesk'
 import { moneyWords } from '../../lib/moneyParts'
-import { Money, MoneyText } from '../Money'
+import { MoneyText } from '../Money'
+import { NoticeRetainage } from './NoticeRetainage'
 import { lienGcNoticePress } from '../../lib/jobs/lienDeskGcPicker'
 import { LIEN_APPROVE_NO_MAIL_BY, LIEN_GC_GATE_NO_ADDRESS, LIEN_NO_PROMISE_WORDS, lienFootBlockedSentence, lienGateMonthLine, lienGateShortWords, ownerSourceWords, propertyKindRuleWords, propertyKindSwitchWarning, type LienGate, type LienGateKey, type LienGateVerdict, type LienSentGatesFold } from '../../lib/jobs/lienDeskGates'
 import { shortDay as footShortDay } from '../../lib/jobs/lienFootChip'
@@ -23,7 +24,7 @@ import { lienLastWorkAffidavitMonths } from '../../lib/jobs/lienLastWorkDayPrevi
 import { letterTwoKindLabel } from '../../lib/jobs/lienLetterTwo'
 import { type LienMonthGrid } from '../../lib/jobs/lienMonthGrid'
 import { type LienNextAct, type LienNextActDoor } from '../../lib/jobs/lienNextAct'
-import { retainageInsideClaim, type LienDeskDraftFields } from '../../lib/jobs/lienNoticeDraft'
+import type { LienDeskDraftFields } from '../../lib/jobs/lienNoticeDraft'
 import { payPageSummary } from '../../lib/jobs/lienNoticePayPage'
 import { correctionSetValues, lienNoticeValues, propertyKindLineValues, sharedWithValues, wordingLineValues } from '../../lib/jobs/lienNoticePaneValues'
 import { LIEN_NOTICE_FIELD_GUIDE, wordingLineText, type LienNoticeFieldKey } from '../../lib/jobs/lienNoticePreview'
@@ -637,18 +638,16 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
           />
         )}
         claimTail={
-          // Retainage inside the claim (v2.3753, counsel): named on the form so the owner traps it now; the figure lives on the job.
-          retainageInsideClaim(claimed.claim, job?.lien_retainage_held) > 0 ? (
-            <span data-lien-claim-retainage="yes">
-              Includes <WorkedOutValue><Money amount={retainageInsideClaim(claimed.claim, job?.lien_retainage_held)} /></WorkedOutValue> unpaid retainage {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'the GC'} holds — named on the form.
-              {office ? <button type="button" onClick={() => onOpenEditJob(selected.jobId, 'lien-contract')} style={{ border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, padding: '0 0 0 4px' }}>Change ›</button> : null}
-            </span>
-          ) : job?.lien_retainage_held == null && office ? (
-            <span data-lien-claim-retainage="unset">
-              Retainage {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : 'the GC'} holds: not recorded.
-              <button type="button" onClick={() => onOpenEditJob(selected.jobId, 'lien-contract')} style={{ border: 'none', background: 'none', color: 'var(--text-link)', cursor: 'pointer', fontFamily: 'inherit', fontSize: 'inherit', fontWeight: 600, padding: '0 0 0 4px' }}>Set on the job ›</button>
-            </span>
-          ) : null
+          <NoticeRetainage
+            key={selected.jobId}
+            jobId={selected.jobId}
+            office={office && !!job}
+            busy={busy}
+            held={job?.lien_retainage_held ?? null}
+            claim={claimed.claim}
+            gcName={gc?.name}
+            onSaved={onChanged}
+          />
         }
         bills={<LienClaimBills bills={claimBills} unbilled={unbilled} revenue={job?.revenue} loading={payPage.loading} onBill={office ? billFromHere : undefined} billWhy={billWhy} />}
         onNoteMissed={office ? (month) => void noteMissed([month]) : undefined}
