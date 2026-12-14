@@ -1,8 +1,8 @@
 ---
 name: "Tag a teammate in a job note, with a count above Jobs"
 number: 363
-group: ready
-status: asked 2026-11-15 by Taunya, who settled its eight calls that day and asked for the whole train · built 2026-11-15 and 16 in six PRs (v2.7384, v2.7385, v2.7400, v2.7407, v2.7410, v2.7412) and one fix (v2.7426) · the job window's Note sheet on a phone tags too since v2.8223, found without tags on the owner's phone walk of 2026-11-21 · both migrations pushed and proved · `notify-note-tag` deployed on her go · live on prod · the sender's side walked on prod on a ZZ Test job, from the Pipeline row and from the job window · the tagged person's side not walked · the tagged person's side walked live 2026-11-24 as a helper at 380 px: it holds inside the Inbox tab, a helper is told nowhere else, and the small presses of Tagged notes are raised in v2.8556 · one more note on the ZZ test job, to measure the raised answer box at a phone's width, was given a yes on 2026-11-25 (UTC) in the managing session, asked again at the time · that note posted and the raised presses measured on the live site the same day, as the sample helper at 380 px: the answer box, **@**, **Post** and **No reply needed** each stand 44 px, and **No reply needed** cleared the tag · 2026-12-13 owner review — Show unanswered job note tags as a count on the Job Mode Inbox tab
+group: close
+status: asked 2026-11-15 by Taunya, who settled its eight calls that day and asked for the whole train · built 2026-11-15 and 16 in six PRs (v2.7384, v2.7385, v2.7400, v2.7407, v2.7410, v2.7412) and one fix (v2.7426) · the job window's Note sheet on a phone tags too since v2.8223, found without tags on the owner's phone walk of 2026-11-21 · both migrations pushed and proved · `notify-note-tag` deployed on her go · live on prod · the sender's side walked on prod on a ZZ Test job, from the Pipeline row and from the job window · the tagged person's side not walked · the tagged person's side walked live 2026-11-24 as a helper at 380 px: it holds inside the Inbox tab, a helper is told nowhere else, and the small presses of Tagged notes are raised in v2.8556 · one more note on the ZZ test job, to measure the raised answer box at a phone's width, was given a yes on 2026-11-25 (UTC) in the managing session, asked again at the time · that note posted and the raised presses measured on the live site the same day, as the sample helper at 380 px: the answer box, **@**, **Post** and **No reply needed** each stand 44 px, and **No reply needed** cleared the tag · 2026-12-13 owner review — Show unanswered job note tags as a count on the Job Mode Inbox tab · Job Mode Inbox count live in v2.9740 (#11349)
 summary: >
   Taunya asked to type @name in a job note on a Pipeline row and have it reach that person, on
   their to-do list, in Messages or in a new Tagged Job Notes section in Jobs, with a red count above
@@ -11,10 +11,9 @@ summary: >
   picked from a list under the note box, a tag kept as its own row, a Tagged job notes section at
   the top of the Pipeline counted above Jobs, one line on the Dashboard's Needs you card for the
   roles with no Pipeline, an answer box that posts back on the job, and a push.
-next: Check the Inbox count in PR #11349, clearing it, keyboard operation, the superintendent view and a tag on a job the viewer cannot open. Keep the original requester’s walkthrough.
-size: L as a train of six (S · M · M · M · S · M)
-blocker: None for the Inbox count.
-opinion: build — Use the tagged person’s own pending list and clear each tag on reply or No reply needed.
+next: Walk Job Mode with the original requester on a test job. Check the Inbox count, Reply and No reply needed, keyboard access, the superintendent view and a tag on a job the reader cannot open.
+size: L as a train of six (S · M · M · M · S · M) · left: the walkthrough (XS)
+blocker: The original requester’s walkthrough and the remaining role checks.
 ---
 
 # Tag a teammate in a job note (#363)
@@ -418,14 +417,16 @@ Walked on clicktooling.com on the ZZ Test Walk Project job, as the dev and, thro
 
 **Not walked.** A person who cannot open the job, the superintendent's side, and the keyboard.
 
-**A fault found, read in the code the same day: a helper is told only inside the Inbox tab.**
+**Inbox count shipped in [v2.9740](../../docs/recent-features/v2.9740.md) ([#11349](https://github.com/clickconstruction/pipetooling.github.io/pull/11349)).** The Inbox tab counts the signed-in person’s unanswered job note tags. Tasks and replies to their own tags do not count. The requester’s walkthrough is still open.
+
+**Before this change, a helper was told only inside the Inbox tab.**
 
 - This card says *the Dashboard line is there* for a helper. That was wrong when it was written. A helper opens the app in Job Mode, and Job Mode's own Dashboard draws no *Needs you* card (`Dashboard.tsx`, the Job Mode branch).
 - The door that stands in for it shows only on a phone with the new phone layout turned on (`needsYouJobModeDoor`).
-- The menu button's count leaves helpers out on purpose (`Layout.tsx`). The Job Mode bottom bar's Inbox tab can carry a count and is handed none (`DispatchModeFooter`, `inboxBadgeCount`).
-- So a tagged helper sees nothing until they open Inbox.
+- The menu button's count leaves helpers out on purpose (`Layout.tsx`). The Job Mode bottom bar's Inbox tab could carry a count but received none (`DispatchModeFooter`, `inboxBadgeCount`).
+- So a tagged helper saw nothing until they opened Inbox.
 
-**Original alternatives.** The owner picked the first on 2026-12-13. the Inbox tab of Job Mode's bottom bar carries the count of tags that wait. It is the client alone, size S, and the bar already takes a count. The other way is a line on Job Mode's own Dashboard.
+**Original alternatives.** The owner picked the first on 2026-12-13. The Inbox tab of Job Mode's bottom bar carries the count of tags that wait. It is the client alone, size S, and the bar already takes a count. The other way is a line on Job Mode's own Dashboard.
 
 **Mended: the small presses.** At 380 px the answer box was 22 px high, **@** 20, **Post** 26 and **No reply needed** 30. v2.8556 stands each a thumb tall on a phone, in the window, on the Pipeline and on the Checklist.
 

@@ -2,7 +2,7 @@
 name: "Punch list: what is still to answer and what it looks like, on every card"
 number: 438
 group: close
-status: asked 2026-11-24 by Diane · the same day fifteen built cards that waited on a person were drawn in the lens frame with invented data, and each got a pictures page beside it with what it waits on and what to say · the kit that drew them moved to scripts/todos/pictures-kit on 2026-11-25, so the pictures command outlives this card · the board's own view drawn the same day on Diane's word, as a canvas of seven frames with a refined cut D and a static copy here · her word on it the same day, *Build D*, on the seven picks · PR 1 built as v2.8519, the question on the card, its migration pushed · PR 2 built as v2.8521, Waiting on me · PR 3 built as v2.8528, a row says when its pictures are old and one command draws a card again · the three questions the build left were answered the same day, *Keep the old picks on #438* · seen on the live site as a dev the same day, read only · PR 3's line on an old picture seen live 2026-11-25, on #426's row alone, and at a phone's width · a card's pictures page stopped counting as its mock-up on 2026-11-25 (v2.8592), on the person's answer of that day · left: the owner's look
+status: asked 2026-11-24 by Diane · the same day fifteen built cards that waited on a person were drawn in the lens frame with invented data, and each got a pictures page beside it with what it waits on and what to say · the kit that drew them moved to scripts/todos/pictures-kit on 2026-11-25, so the pictures command outlives this card · the board's own view drawn the same day on Diane's word, as a canvas of seven frames with a refined cut D and a static copy here · her word on it the same day, *Build D*, on the seven picks · PR 1 built as v2.8519, the question on the card, its migration pushed · PR 2 built as v2.8521, Waiting on me · PR 3 built as v2.8528, a row says when its pictures are old and one command draws a card again · the three questions the build left were answered the same day, *Keep the old picks on #438* · seen on the live site as a dev the same day, read only · PR 3's line on an old picture seen live 2026-11-25, on #426's row alone, and at a phone's width · a card's pictures page stopped counting as its mock-up on 2026-11-25 (v2.8592), on the person's answer of that day · left: the owner's look · multiword search and Waiting on me placement live in v2.9738 and v2.9745
 summary: >
   Diane wants the Punch list page to make two things easy for a person. First, the questions that
   person still has to answer. Second, what a card looks like before and after it is built. Today the
@@ -11,7 +11,7 @@ summary: >
   invented data and wrote, for each, what it waits on and the one or two answers that would move it.
   Those pages now sit beside their cards, so the board links to them. The board's own view is built:
   Waiting on me, every card that waits on a person with its question, one lead picture and one answer.
-next: The owner's look at Waiting on me on the live site. The look at a phone's width passed in the simulator on 2026-12-08. The 18 look cards still unanswered are brought to the user four at a time, on the answer of 2026-11-25 under *Where it stands*. Then draw #426's pictures again with `npm run todo:pictures -- 426`, since its row says they are old.
+next: The owner still needs to try Waiting on me in the app. Bring any remaining look cards four at a time. Refresh #426’s pictures with `npm run todo:pictures -- 426` if still marked old.
 ask: owner · look · Open Waiting on me on the Punch list and answer one card on it.
 size: M as a train of three (S · M · S)
 blocker: None. All three PRs are built. The owner's look is left.
@@ -19,6 +19,12 @@ opinion: build — the pictures and the answers exist for fifteen cards and the 
 ---
 
 # Punch list: what is still to answer and what it looks like (#438)
+
+## What shipped on December 14
+
+- [#11346](https://github.com/clickconstruction/pipetooling.github.io/pull/11346) ([v2.9738](../../docs/recent-features/v2.9738.md)) keeps spaces while typing a search. [#11355](https://github.com/clickconstruction/pipetooling.github.io/pull/11355) ([v2.9745](../../docs/recent-features/v2.9745.md)) puts Waiting on me above the merge queue and history.
+- [#11348](https://github.com/clickconstruction/pipetooling.github.io/pull/11348) recorded the 21 answers in the affected cards. That review did not test saving an answer in the live app. Keep the owner’s check above.
+- [#11362](https://github.com/clickconstruction/pipetooling.github.io/pull/11362) corrected the data source in the [Punch List comments](../../src/lib/todos/punchListView.ts) and [access guide](../../docs/ACCESS_CONTROL.md). The board reads the to-do front matter at build time.
 
 ## The ask, in Diane's words
 

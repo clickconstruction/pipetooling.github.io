@@ -2,15 +2,15 @@
 name: "A delivery has a day, an arrival and a place"
 number: 502
 group: ready
-status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244) · PR 3b, the arrival sheet, built 2026-12-10 (v2.9684) · PR 3b merged and live 2026-12-10 (#11281), its look owed · the Needs you line of loads that need a call built 2026-12-10 (v2.9689) · findings 1096 and 1097 from its look mended 2026-12-10 (v2.9696) · the owner answered 502-U1 and 502-P4 on 2026-12-10, each the first pick · the landing in Unsorted, the database’s half, built 2026-12-10 (v2.9699) · migration 20261210223800 pushed 2026-12-10 · the sheet lands an arrived order in Unsorted, built 2026-12-10 (v2.9700) · PR 4, the office told once when a load is called short, built 2026-12-10 (v2.9701), merged 2026-12-11 (#11300) with `notify-job-change` deployed the same day · the landing in Unsorted (v2.9700) seen live and passed 2026-12-11 · Taunya took the picks on 502-P4’s office and on 502-U2 on 2026-12-11 · call 502-U2, the database’s half, built 2026-12-13 (v2.9724): a line of the order log carries its purchase order and the landing reads it first, pushed the same day with its types (#11331) · call 502-U2, the screen’s half, built 2026-12-13 (v2.9725): the Purchase order pick on the Procure line, its look passed the same day
+status: asked 2026-12-08 · the owner took every pick the same day · PR 1, the list's kernel, built 2026-12-09 (v2.9639) · PR 2, the Deliveries tab on Materials, built 2026-12-09 (v2.9642) · PR 3a, the arrival's table and functions, built 2026-12-09 (v2.9650), pushed the same night · the walker's two findings on the tab, mended 2026-12-09 (v2.9651) · the mend's look passed 2026-12-10 · the types after PR 3a's push are on main the same day (#11244) · PR 3b, the arrival sheet, built 2026-12-10 (v2.9684) · PR 3b merged and live 2026-12-10 (#11281), its look owed · the Needs you line of loads that need a call built 2026-12-10 (v2.9689) · findings 1096 and 1097 from its look mended 2026-12-10 (v2.9696) · the owner answered 502-U1 and 502-P4 on 2026-12-10, each the first pick · the landing in Unsorted, the database’s half, built 2026-12-10 (v2.9699) · migration 20261210223800 pushed 2026-12-10 · the sheet lands an arrived order in Unsorted, built 2026-12-10 (v2.9700) · PR 4, the office told once when a load is called short, built 2026-12-10 (v2.9701), merged 2026-12-11 (#11300) with `notify-job-change` deployed the same day · the landing in Unsorted (v2.9700) seen live and passed 2026-12-11 · Taunya took the picks on 502-P4’s office and on 502-U2 on 2026-12-11 · call 502-U2, the database’s half, built 2026-12-13 (v2.9724): a line of the order log carries its purchase order and the landing reads it first, pushed the same day with its types (#11331) · call 502-U2, the screen’s half, built 2026-12-13 (v2.9725): the Purchase order pick on the Procure line, its look passed the same day · Retry inventory live in v2.9751 (#11363), generated types and catalog merged (#11370)
 summary: >
   The site promises delivery scheduling and tracking. Today a delivery is a line on one job's schedule card.
   Nobody sees every delivery of the week, and the crew is not told what arrives today. This card adds a
   Deliveries tab on Materials that sorts every job's loads by day with the late one that holds tomorrow's work
   first, and a press on the phone that says all of it is here or some is missing.
-next: The walker’s look at the office’s push for a short load (v2.9701) is still owed, and only on the person’s typed yes. The look at the pick on the Procure line (v2.9725) passed on 2026-12-13, all five steps, on ZZ Test rows. That look met a wall: no press takes a delivered row out of Unsorted, so two stand on a ZZ Test job. Left of call 502-U2, not built: a pick on the bars that mark many lines ordered, and the Deliveries tab naming the picked order or saying why a load landed nothing.
+next: Fix partial saves in the Procure bulk actions. Keep failed lines selected for retry. Then finish the bulk order picker and explain the selected order or a missed posting on Deliveries. The short-load push test still needs a typed yes.
 size: M as a train of four (S · M · M · S)
-blocker: None. The landing is a database function of its own beside the press. PR 4 follows card 494’s sender.
+blocker: The office notification check for a short load still requires an explicit typed yes.
 ---
 
 # A delivery has a day, an arrival and a place
@@ -177,11 +177,11 @@ What the tab leaves open:
 - **The rep is found by the house's exact name.** A name no supply house has says no rep is on file. A wait with nobody named, or typed as *the supplier*, says the delivery names no supplier and opens GC projects (v2.9651).
 - **The header's search has no door to the tab.**
 
-PR 3, the arrival, is split in two:
+PR 3, the arrival, shipped in two parts:
 
-- **PR 3a is the table and its functions** (v2.9650, `docs/migrations/20261210031118_delivery_arrivals.md`). It is pushed, and a types PR follows it. No screen calls it yet.
+- **PR 3a is the table and its functions** (v2.9650, `docs/migrations/20261210031118_delivery_arrivals.md`). The arrival sheet in PR 3b calls these functions.
 - **PR 3b is the screen** (v2.9684, `docs/recent-features/v2.9684.md`): the arrival sheet with its two presses and the ticket's photo, this card's part of the Job Mode card's line, and the hour on the Deliveries tab.
-- **Landing the lines in Unsorted is left.** The card's call 5 needs the site ledger's own landing path. It is a PR after 3b, or a card of its own.
+- **Landing the lines in Unsorted shipped after PR 3b** (v2.9699 and v2.9700). See call 5 and the recovery check below.
 
 What PR 3a settles, each one in `docs/recent-features/v2.9650.md`:
 
@@ -194,7 +194,7 @@ What PR 3a leaves open:
 
 - **A GC project's billing job has no crew,** so the press on a schedule's wait is the office's today. The crew's press works on a job's order log.
 - **Nothing takes a press back.** The office clears the day in the Schedule window or in Procure.
-- **Nobody is told.** That is card #494's sender.
+- PR 3a alone sent no notification. The office notice for short loads came later in v2.9701.
 - The Job Mode card's line is card #494's file. The part this card hands in is settled with that lane first.
 
 What PR 3b settles, each one in `docs/recent-features/v2.9684.md`. They went to the managing session as picks, and the person may change any of them:
@@ -209,7 +209,7 @@ What PR 3b leaves open:
 
 - **A ticket kept on the phone with no signal is not put with the arrival.** It still goes to the job.
 - **An estimator off the job sees It's here on the tab and is refused in words.**
-- **Nobody is told, and nothing lands in Unsorted.** Those are the two PRs left.
+- The later inventory and short-load notification work is recorded below.
 
 The Needs you line (v2.9689, decision 10): the office's Needs you card reads *A load needs a call* on the Dashboard and on Quickfill, counted with the list's own rule (`loadsNeedingACall`), red when a load holds work that starts by the next working day. **Open Deliveries** opens the tab. One row is read from each source first, and the tab's whole read only when something is due. `docs/recent-features/v2.9689.md`.
 
@@ -223,6 +223,20 @@ Call 502-U2, a load finds its purchase order by a pick (Taunya took it on 2026-1
 - **The database's half is v2.9724** (`docs/migrations/20261213012632_delivery_order_pick.md`, `docs/recent-features/v2.9724.md`). A line of the order log keeps `purchase_order_id`. A picked order wins over a typed name. Two picked orders on one load land nothing. Lines group into a load as before.
 - **The screen's half is v2.9725** (`docs/recent-features/v2.9725.md`): **Purchase order**, a second control beside the number box on the Procure line, offering the orders the person may read, newest 200, the picked one always shown.
 - **Left open by it:** the bars that mark many lines ordered take a typed number alone, and the Deliveries tab does not name the picked order.
+
+**Procure check, December 13.** The single-line picker passed all five checks on test records. Two delivered rows remained on a test job because there was no way to remove them from Unsorted.
+
+### Bulk saves on Procure · still open
+
+In an offline reproduction with three selected lines, A and C saved and B failed. Both bulk ordering actions and **Mark delivered** reported the error, then success for all three and cleared the selection. No production records were involved. See [the row writer and bulk actions](../../src/components/bids/SubmittalProcurementPanel.tsx).
+
+Show **2 of 3 saved**, keep B selected and retry only B. Cover all three actions before adding the bulk purchase order picker. This happens when saving procurement lines, before the separate arrival recovery below.
+
+### Recovery after a saved arrival
+
+[#11363](https://github.com/clickconstruction/pipetooling.github.io/pull/11363) ([v2.9751](../../docs/recent-features/v2.9751.md)) and its [migration](../../docs/migrations/20261214090343_delivery_inventory_recovery.md) are live. The [generated types and catalog](https://github.com/clickconstruction/pipetooling.github.io/pull/11370) merged separately. For a new matched whole order with inventory still pending, the original recipient can use **Retry inventory** from the sheet, Job Mode or Materials → Deliveries. Reopening does not post inventory.
+
+On an isolated test job, interrupt the inventory update after saving a whole arrival. Reopen and retry. Check one arrival, one movement per order line and no remaining retry. Ask the office about older loads or possible manual stock entries first. This test does not authorize the separate short-load notification.
 
 ## How to verify
 
