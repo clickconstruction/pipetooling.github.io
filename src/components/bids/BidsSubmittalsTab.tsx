@@ -2632,6 +2632,7 @@ export function BidsSubmittalsTab({ bids, selectedBid, narrowViewport640, bidPre
               summary={procCounts ? `${procCounts.steps.gc} ${procCounts.gcLabel.toLowerCase()} · ${procCounts.steps.to_order} to order · ${procCounts.steps.on_order} on order · ${procCounts.steps.on_site} on site${procCounts.late > 0 ? ` · ${procCounts.late} behind schedule` : ''}` : isNewest || !selectedRev ? 'fills in as the GC approves rows · long-lead items can go in now' : 'on the newest version'}>
               {(isNewest || !selectedRev) && bidId && selectedBid ? (
                 <SubmittalProcurementPanel
+                  key={bidId}
                   bidId={bidId}
                   bidLabel={bidDisplayName(selectedBid) || 'Bid'}
                   companyName={companyName}

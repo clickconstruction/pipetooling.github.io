@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../types/database'
+import { fetchAllRows } from '../supabasePaging'
 import { loadStageSplitsForBid } from '../bids/materialsByStageIo'
 import type { SubmittalPartRow } from './itemParts'
 import { procurementItemSources, procurementSourceIds, type ProcurementItemLike } from './procurementItemSources'
@@ -41,9 +42,13 @@ export function procurementRecordFromRow(r: ProcurementItemRow): ProcurementReco
   }
 }
 
+export function loadProcurementItems(supabase: Client, bidId: string): Promise<ProcurementItemRow[]> {
+  return fetchAllRows((from, to) => supabase.from('bid_procurement_items').select('*').eq('bid_id', bidId)
+    .order('sort_order').order('created_at').order('id').range(from, to), 'procurement_log')
+}
+
 export async function loadProcurementRecords(supabase: Client, bidId: string): Promise<ProcurementRecord[]> {
-  const { data } = await supabase.from('bid_procurement_items').select('*').eq('bid_id', bidId).order('sort_order').order('created_at')
-  return (data ?? []).map(procurementRecordFromRow)
+  return (await loadProcurementItems(supabase, bidId)).map(procurementRecordFromRow)
 }
 
 export type ProcurementUpdate = { id: string; sentAt: string; sentByName: string; sentTo: string; line: string; rows: ProcurementSnapshotRow[]; changes: Array<{ key: string; tag: string | null; product: string; text: string }> }

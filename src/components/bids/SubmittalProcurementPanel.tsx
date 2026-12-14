@@ -56,6 +56,8 @@ import { calendarAxis, groupMark, type CalendarAxis, type CalendarMark } from '.
 import { groupDateWords, orderSections, rowsToMark, theyWrote, type OrderGroup, type OrderTone } from '../../lib/submittals/procurementOrders'
 import { loadProcurementRecords, loadProcurementUpdates, loadStageDatesForBid, loadTagStagesForBid, type ProcurementUpdate } from '../../lib/submittals/procurementLogIo'
 import { PICK_LABEL, PICK_TITLE, pickOptions, type PickOrder } from '../../lib/submittals/orderPick'
+import { batchOutcomeWords, countedLabel } from '../../lib/batchWords'
+import { markProcurementLines, type HeldMark, type ProcurementMark } from '../../lib/submittals/procurementMarkIo'
 import { loadOrderPicks, loadPickOrders } from '../../lib/submittals/orderPickIo'
 
 type Props = {
@@ -279,6 +281,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     observer.current = ro
   }, [])
   const narrow = narrowScreen || (rootWidth != null && rootWidth < TABLE_MIN_WIDTH)
+  const markingNow = useRef(false)
+  const [markBusy, setMarkBusy] = useState(false)
+  const [retry, setRetry] = useState<{ failed: HeldMark[]; total: number; patch: ProcurementMark; group: boolean } | null>(null)
   const [bulkOrdered, setBulkOrdered] = useState('')
   const [bulkPo, setBulkPo] = useState('')
   // 2026-10-02 · the office's facts for every ticked line: house, lead time, stage.
@@ -437,6 +442,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
    * a time, so the second box filled on a new row updates the record the first one made.
    */
   function write(row: ProcurementRow, patch: Partial<{ ordered_on: string | null; po_ref: string; purchase_order_id: string | null; expected_on: string | null; delivered_on: string | null; note: string; label: string; lead_time_days: number | null; stage: ProcurementStage | null }>): Promise<void> {
+    setRetry(null)
     const run = async () => {
       setSaving(true)
       try {
@@ -578,8 +584,51 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     }
   }
 
+  function runMarks(chosen: ProcurementRow[], patch: ProcurementMark, group: boolean) {
+    if (markingNow.current || busy || saving || !loaded || !chosen.length) return
+    markingNow.current = true
+    setMarkBusy(true)
+    const run = async () => {
+      try {
+        const { records: latest, failed } = await markProcurementLines(supabase, bidId, chosen, patch)
+        applyRecords(latest)
+        const outcome = batchOutcomeWords({ verb: 'save', past: 'Saved', done: chosen.length - failed.length, failed: failed.length, noun: 'line' })
+        setTicked(cur => {
+          const next = new Set(cur)
+          for (const row of chosen) next.delete(row.key)
+          for (const { row } of failed) next.add(row.key)
+          return next
+        })
+        if (failed.length) {
+          setRetry({ failed, total: chosen.length, patch, group })
+          return
+        }
+        setRetry(null)
+        if (group) {
+          setMarking(null)
+          setMarkOn('')
+          setMarkPo('')
+        } else {
+          setBulkOrdered('')
+          setBulkPo('')
+        }
+        showToast(outcome.line, outcome.tone)
+      } catch (error) {
+        // A failed preflight must keep the exact group, including lines ordered without a tick.
+        const reason = formatErrorMessage(error, 'Could not check the log. Try again.')
+        const failed = chosen.map(row => ({ row, name: [row.tag, row.product].filter(Boolean).join(' · '), reason }))
+        setTicked(cur => new Set([...cur, ...chosen.map(row => row.key)]))
+        setRetry({ failed, total: chosen.length, patch, group })
+      } finally {
+        markingNow.current = false
+        setMarkBusy(false)
+      }
+    }
+    writeQueue.current = writeQueue.current.then(run)
+  }
+
   /** Mark every ticked line ordered on one day with one PO — one order to one house, many parts (2026-10-01). */
-  async function markTicked(field: 'ordered_on' | 'delivered_on') {
+  function markTicked(field: 'ordered_on' | 'delivered_on') {
     const chosen = rows.filter((r) => ticked.has(r.key))
     if (chosen.length === 0) return
     let on = today
@@ -592,15 +641,11 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       on = entry.iso
     }
     const po = bulkPo.trim().slice(0, 60)
-    for (const r of chosen) await write(r, field === 'ordered_on' ? { ordered_on: on, ...(po ? { po_ref: po } : {}) } : { delivered_on: on })
-    setTicked(new Set())
-    setBulkOrdered('')
-    setBulkPo('')
-    showToast(`${chosen.length} line${chosen.length === 1 ? '' : 's'} marked ${field === 'ordered_on' ? `ordered ${shortDate(on)}${po ? ` on ${po}` : ''}` : `delivered ${shortDate(on)}`}.`, 'success')
+    runMarks(chosen, field === 'ordered_on' ? { ordered_on: on, ...(po ? { po_ref: po } : {}) } : { delivered_on: on }, false)
   }
 
   /** v2.4587 · Mark ordered… on an order: its ticked parts when any are ticked, else all of it, on one day with one PO. */
-  async function markGroup(group: OrderGroup) {
+  function markGroup(group: OrderGroup) {
     const chosen = rowsToMark(group, ticked)
     const entry = readTypedLogDate(markOn.trim() || logDateRead(today, today), today)
     if (entry.kind !== 'date') {
@@ -608,12 +653,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       return
     }
     const po = markPo.trim().slice(0, 60)
-    for (const r of chosen) await write(r, { ordered_on: entry.iso, ...(po ? { po_ref: po } : {}) })
-    setTicked((cur) => { const next = new Set(cur); for (const r of chosen) next.delete(r.key); return next })
-    setMarking(null)
-    setMarkOn('')
-    setMarkPo('')
-    showToast(`${chosen.length} part${chosen.length === 1 ? '' : 's'} marked ordered ${shortDate(entry.iso)}${po ? ` on ${po}` : ''}.`, 'success')
+    runMarks(chosen, { ordered_on: entry.iso, ...(po ? { po_ref: po } : {}) }, true)
   }
 
   /** Write a house, lead time or stage onto lines that have a row behind them, and say what was set. */
@@ -643,6 +683,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
 
   /** Set the house, lead time and stage on every ticked line that has a row behind it (2026-10-02). */
   async function setTickedFacts() {
+    setRetry(null)
     const chosen = rows.filter((r) => ticked.has(r.key) && r.itemId)
     const patch: { supply_house_id?: string | null; lead_time_days?: number | null; stage?: string | null } = {}
     if (bulkHouse) patch.supply_house_id = bulkHouse
@@ -801,7 +842,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     }
   }
 
-  const disabled = busy || saving
+  const disabled = busy || saving || markBusy
+  const retryRows = retry?.failed.map(f => f.row) ?? []
+  const canRetry = retryRows.every(row => rows.some(r => r.key === row.key))
 
   /** One line of the log; `underTag` drops the tag on a part line drawn under its tag's heading. */
   function renderRow(r: ProcurementRow, underTag: boolean, guides?: ReadonlyArray<TagGuide>, order?: { /** the group mixes fixtures */ showTag: boolean; /** its parts differ in stage or lead time */ facts: boolean; /** the line of weeks, when the calendar is drawn */ axis?: CalendarAxis | null }) {
@@ -836,7 +879,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
         })()}
       </>
     )
-    const tick = <input type="checkbox" aria-label={`Pick ${r.tag ?? r.product}${r.partKey ? ` ${r.product}` : ''}`} checked={ticked.has(r.key)} onChange={(e) => setTicked((cur) => { const next = new Set(cur); if (e.target.checked) next.add(r.key); else next.delete(r.key); return next })} data-testid="procurement-tick" />
+    const tick = <input type="checkbox" disabled={markBusy} aria-label={`Pick ${r.tag ?? r.product}${r.partKey ? ` ${r.product}` : ''}`} checked={ticked.has(r.key)} onChange={(e) => { setRetry(null); setTicked((cur) => { const next = new Set(cur); if (e.target.checked) next.add(r.key); else next.delete(r.key); return next }) }} data-testid="procurement-tick" />
     const item = r.isHand ? (
       <input type="text" aria-label="Item" placeholder="What it is (no cut sheet)" value={draftOf(r.key, 'label', r.product)} onChange={(e) => setDraft(r.key, 'label', e.target.value)} onBlur={() => void commitText(r, 'label')} maxLength={200} style={{ ...inp, width: '100%' }} />
     ) : onOpenItem && r.itemId ? (
@@ -1273,6 +1316,19 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
         ) : null}
       </div>
 
+      {retry ? (
+        <div role="alert" data-testid="procurement-retry" style={{ padding: '0.65rem', border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 6, overflowWrap: 'anywhere' }}>
+          <b>{retry.total - retry.failed.length} of {retry.total} saved.</b>{' '}
+          Retry checks these lines first and uses the same {retry.group || 'ordered_on' in retry.patch ? 'order details' : 'delivery date'}.
+          <ul style={{ marginBlock: '0.4rem' }}>
+            {retry.failed.map(f => <li key={f.row.key}><strong>{f.name}</strong> · {f.reason}</li>)}
+          </ul>
+          <button type="button" style={btnPrimary} disabled={disabled || !canRetry} onClick={() => runMarks(retryRows, retry.patch, retry.group)}>
+            {countedLabel('Retry', retry.failed.length, 'line')}
+          </button>{' '}
+          <button type="button" disabled={disabled} style={link} onClick={() => setRetry(null)}>Dismiss</button>
+        </div>
+      ) : null}
       {ticked.size > 0 ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem 0.75rem', alignItems: 'center', padding: '0.5rem 0.7rem', border: '1px solid #2563eb', background: 'var(--bg-blue-tint)', borderRadius: 6 }} data-testid="procurement-bulk">
           <b style={{ fontSize: '0.8125rem', color: 'var(--text-blue-700)' }}>{ticked.size} line{ticked.size === 1 ? '' : 's'} ticked</b>
@@ -1300,14 +1356,14 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           </span>
           <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
             Ordered
-            <input type="text" aria-label="Ordered on, for every ticked line" placeholder={logDateRead(today, today)} value={bulkOrdered} onChange={(e) => setBulkOrdered(e.target.value)} style={{ ...inp, width: '4.6rem', textAlign: 'center' }} />
+            <input type="text" aria-label="Ordered on, for every ticked line" placeholder={logDateRead(today, today)} disabled={markBusy} value={bulkOrdered} onChange={(e) => { setRetry(null); setBulkOrdered(e.target.value) }} style={{ ...inp, width: '4.6rem', textAlign: 'center' }} />
           </label>
           <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
             PO
-            <input type="text" aria-label="PO, for every ticked line" placeholder="PO number" value={bulkPo} onChange={(e) => setBulkPo(e.target.value)} maxLength={60} style={{ ...inp, width: '8rem' }} />
+            <input type="text" aria-label="PO, for every ticked line" placeholder="PO number" disabled={markBusy} value={bulkPo} onChange={(e) => { setRetry(null); setBulkPo(e.target.value) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
           </label>
           <span style={{ display: 'flex', gap: '0.4rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            <button type="button" disabled={disabled} onClick={() => setTicked(new Set())} style={btn}>Clear</button>
+            <button type="button" disabled={disabled} onClick={() => { setTicked(new Set()); setRetry(null) }} style={btn}>Clear</button>
             <button type="button" disabled={disabled} onClick={() => void markTicked('delivered_on')} style={btn} data-testid="procurement-bulk-delivered">Mark {ticked.size} delivered today</button>
             <button type="button" disabled={disabled} onClick={() => void markTicked('ordered_on')} style={btnPrimary} data-testid="procurement-bulk-ordered">Mark {ticked.size} ordered</button>
           </span>
@@ -1350,7 +1406,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
             </tr>
           )
         const tickAll = (keys: string[], label: string) => (
-          <input type="checkbox" aria-label={label} checked={keys.length > 0 && keys.every((k) => ticked.has(k))} onChange={(e) => setTicked((cur) => { const next = new Set(cur); for (const k of keys) { if (e.target.checked) next.add(k); else next.delete(k) } return next })} />
+          <input type="checkbox" disabled={markBusy} aria-label={label} checked={keys.length > 0 && keys.every((k) => ticked.has(k))} onChange={(e) => { setRetry(null); setTicked((cur) => { const next = new Set(cur); for (const k of keys) { if (e.target.checked) next.add(k); else next.delete(k) } return next }) }} />
         )
         if (ordersView) {
           const cols = ORDER_COLS + (axis ? 1 : 0)
@@ -1368,7 +1424,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           const groupRight = (g: OrderGroup) => {
             if (g.kind === 'to_place') {
               const press = g.tone === 'soon' || g.tone === 'past'
-              return <button type="button" disabled={disabled} aria-expanded={marking === g.key} onClick={() => { setMarkOn(logDateRead(today, today)); setMarkPo(''); setMarking((cur) => (cur === g.key ? null : g.key)) }} style={press ? { ...btnPrimary, padding: '0.25rem 0.65rem' } : { ...link, fontSize: '0.8125rem', fontWeight: 700 }} data-testid="procurement-mark-open">Mark ordered…</button>
+              return <button type="button" disabled={disabled} aria-expanded={marking === g.key} onClick={() => { setRetry(null); setMarkOn(logDateRead(today, today)); setMarkPo(''); setMarking((cur) => (cur === g.key ? null : g.key)) }} style={press ? { ...btnPrimary, padding: '0.25rem 0.65rem' } : { ...link, fontSize: '0.8125rem', fontWeight: 700 }} data-testid="procurement-mark-open">Mark ordered…</button>
             }
             if (g.kind === 'fixture') {
               const first = g.rows[0]
@@ -1388,14 +1444,14 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
               <b style={{ fontSize: '0.8125rem', color: 'var(--text-blue-700)' }}>Mark {n} part{n === 1 ? '' : 's'} ordered</b>
               <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
                 Ordered
-                <input type="text" aria-label="Ordered on" value={markOn} onChange={(e) => setMarkOn(e.target.value)} style={{ ...inp, width: '4.6rem', textAlign: 'center' }} />
+                <input type="text" aria-label="Ordered on" disabled={markBusy} value={markOn} onChange={(e) => { setRetry(null); setMarkOn(e.target.value) }} style={{ ...inp, width: '4.6rem', textAlign: 'center' }} />
               </label>
               <label style={{ display: 'inline-flex', gap: '0.3rem', alignItems: 'center', fontSize: '0.8rem' }}>
                 PO
-                <input type="text" aria-label="PO" placeholder="PO number" value={markPo} onChange={(e) => setMarkPo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void markGroup(g) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
+                <input type="text" aria-label="PO" placeholder="PO number" disabled={markBusy} value={markPo} onChange={(e) => { setRetry(null); setMarkPo(e.target.value) }} onKeyDown={(e) => { if (e.key === 'Enter') void markGroup(g) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
               </label>
               <button type="button" disabled={disabled} onClick={() => void markGroup(g)} style={btnPrimary} data-testid="procurement-mark-save">Mark {n} ordered</button>
-              <button type="button" onClick={() => setMarking(null)} style={link}>Cancel</button>
+              <button type="button" disabled={markBusy} onClick={() => { setMarking(null); setRetry(null) }} style={link}>Cancel</button>
               <span style={smallMuted}>{n < g.count ? 'Only the ticked parts are marked.' : 'Tick parts first to order only some of them.'}</span>
             </span>
           )
