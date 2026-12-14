@@ -52,7 +52,7 @@ export function pipelineEntry(
       id,
       row,
       kind: 'waiting',
-      text: row.mine ? 'A robot needs your answer.' : 'Waiting for the assigned estimator.',
+      text: row.hidden ? 'Astra paused on a hidden question.' : row.mine ? 'A robot needs your answer.' : 'Waiting for the assigned estimator.',
       detail: 'Question',
       time: 0,
     }
@@ -77,7 +77,7 @@ export function pipelineEntry(
           : 'A robot finished this count.'
     const state = row
       ? row.state === 'review'
-        ? 'Review draft'
+        ? row.hidden ? 'Hidden until review' : 'Review draft'
         : 'Approved'
       : line?.group === 'blind'
         ? 'Sealed until sent'

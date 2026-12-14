@@ -92,7 +92,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
   const surface = useContext(AstraSurfaceContext)
   const row = surface?.row?.(bid.id)
   const line = surface?.line(bid.id)
-  const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && !bid.bid_date_sent
+  const canAsk = row?.mine !== false && (row?.mine || /^ZZ Test /i.test(bid.project_name ?? '') || (way?.current === 'beside' && input.serviceTypeName?.toLowerCase() === 'plumbing')) && (!bid.bid_date_sent || !!row?.automatic)
   const astra = useAstraBid(canAsk ? bid.id : null, surface?.refresh)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
@@ -164,7 +164,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
 
         {row && !row.mine ? <section><b>{line?.head}</b><p>{line?.detail ?? line?.line}</p></section>
           : astra.view ? <>
-            {astra.view.state === 'review' && onOpenCheck && (
+            {astra.view.state === 'review' && !astra.view.closed && astra.view.result?.kind==='draft' && onOpenCheck && (
               <button type="button" style={btn(true)} onClick={() => onOpenCheck(bid)}>Review in Counts</button>
             )}
             {line?.timeHint && row?.state === astra.view.state && (
@@ -294,7 +294,7 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           <button type="button" onClick={onClose} style={{ ...btn(false), marginLeft: 'auto' }}>Close</button>
         </div>
         </>}
-        {(!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
+        {!astra.view?.visibility && !astra.view?.closed && (!row || row.mine) && !['queued', 'running', 'waiting', 'review'].includes(astra.view?.state ?? row?.state ?? '') && <div style={{ marginTop: '0.75rem' }}>
           {canLeave && !wayShown ? (
             <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
           ) : null}

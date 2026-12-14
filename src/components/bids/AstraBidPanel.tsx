@@ -1,3 +1,4 @@
+import { AstraVisibility } from './AstraVisibility'
 import { RobotRfi } from './RobotRfi'
 import { useState } from 'react'
 import { astraActions, astraMessage, type AstraAction } from '../../lib/bids/astraBid'
@@ -12,21 +13,24 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus, bidId }:
   const result = view.result
   const actions = astraActions(view)
   const labels: Record<AstraAction, string> = {
+    visibility: 'Save visibility',
     request: view.event ? 'Request a fresh count' : 'Ask Astra to count',
     answer: 'Answer and resume', approve: 'Approve internal draft', cancel: 'Cancel request',
   }
   return (
     <section aria-label="Astra fixture count" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
       <strong>Astra · Plumbing fixtures</strong>
+      <AstraVisibility view={view} busy={busy} choose={mode=>void read('visibility',view.event,mode)} />
       <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>
-      {result?.kind === 'question' ? (
+      {view.closed && result?.kind==='question' && <p>{result.question}</p>}
+      {!view.closed && result?.kind === 'question' ? (
         <label>
           {result.question}
           <textarea value={answer} maxLength={2000} rows={3} disabled={busy} onChange={e => setAnswer(e.target.value)}
             style={{ display: 'block', width: '100%', marginTop: '0.4rem', font: 'inherit', boxSizing: 'border-box' }} />
         </label>
       ) : null}
-      {result?.kind === 'question' && <small>Your answer moves this bid to the front. Astra finishes its current bid first.</small>}
+      {!view.closed && result?.kind === 'question' && <small>Your answer moves this bid to the front. Astra finishes its current bid first.</small>}
       {view.state === 'waiting' && result?.kind === 'question' && view.event && bidId && (
         <RobotRfi kind="astra" bidId={bidId} source={view.event} question={result.question} onUse={setAnswer} />
       )}

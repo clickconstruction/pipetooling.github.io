@@ -4,6 +4,8 @@ import type { RobotLine } from './robotLine'
 
 export type AstraRow = {
   id: string
+  automatic?: boolean
+  hidden?: boolean
   mine: boolean
   state: AstraBid['state']
   step: string | null
@@ -17,6 +19,7 @@ export type AstraRow = {
   promoted?: boolean
 }
 export type AstraFleet = {
+  pickup?: {enabled: boolean; version: string; ready: number}
   checker: 'missing' | 'stopped' | 'unavailable' | 'enabled'
   checkedAt: string | null
   asOf: string
@@ -55,7 +58,7 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
   const onPlans = row.step === 'fetching' || row.step === 'reading' || !row.step
   const { state, mine, answered, position } = row
   const waiting = needsAstra(row)
-  const name = {
+  const name = row.automatic && state==='ready' ? 'Ready for automatic pickup' : row.hidden && state==='review' ? 'Count ready · hidden' : {
     ready: 'Ask for a count',
     queued: answered ? 'Answer saved' : 'Queued',
     running: onPlans ? 'Reading plans' : row.step === 'validating' ? 'Checking counts' : 'Counting',
@@ -79,7 +82,9 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
             : 'Next for pickup'
           : 'Awaiting pickup'
     line = 'Queue ' + position + ' of ' + f.queued + ' · ' + next
-  } else if (state === 'ready') line = 'Plumbing fixtures · Beside me'
+  } else if (row.automatic && state==='ready') line = 'The worker picks up ready bids between requests.'
+  else if (row.hidden && (state==='review'||state==='waiting')) line = 'Your visibility setting keeps the work hidden.'
+  else if (state === 'ready') line = 'Plumbing fixtures · Beside me'
   else if (!mine && state !== 'running') line = 'Assigned estimator only'
   else if (state === 'approved') line = 'Internal draft only'
   return {

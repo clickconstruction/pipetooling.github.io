@@ -23,6 +23,36 @@ SELECT set_config('request.jwt.claim.sub',k(4)::text,true);
 SET LOCAL ROLE authenticated;
 INSERT INTO public.twin_credentials(id,twin_user_id,astra_only,token_hash,created_by)
  VALUES(k(5),k(3),true,'astra:'||repeat('a',64),k(4));
+SAVEPOINT automatic;
+DO $$
+DECLARE v uuid:=(astra_fleet()#>>'{pickup,version}')::uuid;
+BEGIN
+ ASSERT astra_fleet()#>>'{pickup,enabled}'='false';
+ ASSERT set_astra_pickup(true,v);
+ ASSERT NOT set_astra_pickup(false,v);
+END $$;
+RESET ROLE;
+UPDATE public.bids SET robot_way='blind', robot_requested_at=now()-interval '1 hour' WHERE id=k(10);
+SELECT set_config('request.jwt.claim.sub','',true);
+SET LOCAL ROLE service_role;
+DO $$
+DECLARE t jsonb:=astra_round(k(5),'{"op":"claim"}');
+BEGIN
+ ASSERT t->>'state'='claimed';
+ ASSERT astra_round(k(5),t||jsonb_build_object('op','finish','thread',k(39),'digest',repeat('c',64),
+   'result','{"kind":"question","question":"Include alternate?"}'::jsonb))->>'state'='saved';
+END $$;
+RESET ROLE;
+SELECT set_config('request.jwt.claim.sub',k(1)::text,true);
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE a jsonb:=astra_bid(k(10));
+BEGIN
+ ASSERT astra_fleet()->'pickup' IS NULL;
+ ASSERT a->>'visibility'='later' AND a->'result' IS NULL;
+ ASSERT astra_bid(k(10),'visibility',(a->>'event')::uuid,'beside')#>>'{result,question}'='Include alternate?';
+END $$;
+ROLLBACK TO automatic;
 SELECT set_config('request.jwt.claim.sub',k(1)::text,true);
 DO $$
 BEGIN

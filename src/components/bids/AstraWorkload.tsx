@@ -60,7 +60,7 @@ export function AstraWorkload({ fleet: f, bids, names, open, refresh, ops }: Pro
           <div style={flex}>
             <Activity size={20} color={TWIN_VIOLET} />
             <b>Astra</b>
-            <span style={MUTED}>Plumbing · Requested counts</span>
+            <span style={MUTED}>Plumbing · Fixture counts</span>
           </div>
           <button type="button" onClick={refresh} style={{ ...BTN, ...flex, minHeight: 36 }}>
             <RefreshCw size={14} />

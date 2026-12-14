@@ -5,9 +5,25 @@ roles: dev, master_technician, assistant, controller, estimator
 keywords: Astra, robot, plumbing, fixtures, bid board, answer, test, Beside me, count
 where: /bids
 ---
-Astra can count plumbing fixtures on an unsent plumbing bid assigned to you. Only bids you request enter the Astra queue. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
+Astra can count plumbing fixtures on an unsent plumbing bid assigned to you. With automatic pickup on, Astra can start work even before a bid has an estimator. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
 
-## Start a count
+## Let Astra start ready bids
+
+On the Bid Board a developer can switch **Automatic Astra pickup** on or off. The switch shows how many ready plumbing bids Astra can take. The checker handles requests and replies first. Astra takes one ready bid at a time. Priority requests come first, then bids with the nearest due date. Astra skips bids left to a person, bids another robot has taken and bids with missing or unreadable plans. The worker still needs one PDF of up to 16 pages and 12 MB.
+
+Astra can repeat an automatic count when the plans or robot fixture book change. Plan changes include the link, plan set, drawing date, selected version and plan pages. A cancelled count stays cancelled. Turning pickup off leaves existing work alone. Stop the rounds in the Console to pause the worker.
+
+## Choose when to see the work
+
+Open the robot on your assigned bid. You can leave the slider alone while Astra counts.
+
+- **Bid beside me** lets you see questions, draft an RFI and compare fixtures in Counts.
+- **Choose later** keeps the work hidden while you decide.
+- **Show me at the end** keeps the work hidden until the bid is marked sent. Reopen the robot for a read-only comparison.
+
+For independent practice, a developer can turn off Beside me for an estimator in the robot Console. That person sees results only after sending. The worker can still count. Changing visibility does not restart a count. A question that needs a decision can pause a count while hidden.
+
+## Request a count by hand
 
 Save the bid with one readable PDF of up to 16 pages and 12 MB. Open the robot status on the bid. If the bid is Blind, choose **Change** and **Beside me**. Leave a blind estimate in progress alone. Changing the choice does not request work.
 
