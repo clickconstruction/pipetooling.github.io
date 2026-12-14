@@ -229,5 +229,20 @@ SELECT public.contact_channel_make_usual((SELECT id FROM public.contact_channels
 RESET ROLE;
 SELECT mts.same('Rosa moves the usual back to the landline', (SELECT string_agg(key, ',' ORDER BY key) FROM public.contact_channels WHERE contact_id = (SELECT id FROM mts.got WHERE label = 'dana') AND usual_at IS NOT NULL), '5125550182');
 
+-- A field request belongs to the assigned job and stays open across repeat taps.
+SELECT mts.as_user('00000000-0000-0000-0000-0000000085d1');
+SET LOCAL ROLE authenticated;
+SELECT mts.same('no request yet', public.quo_field_callback('00000000-0000-0000-0000-0000000085b1'), 'ready');
+SELECT mts.same('request for Dana', public.quo_field_callback('00000000-0000-0000-0000-0000000085b1',true), 'pending');
+SELECT mts.same('repeat request for Dana', public.quo_field_callback('00000000-0000-0000-0000-0000000085b1',true), 'pending');
+SELECT mts.same('read status again', public.quo_field_callback('00000000-0000-0000-0000-0000000085b1'), 'pending');
+SELECT mts.refused('Luis cannot ask for Kevin', $q$SELECT public.quo_field_callback('00000000-0000-0000-0000-0000000085b2',true)$q$, 'Only a technician');
+RESET ROLE;
+SELECT mts.same('one field task with the right requester', (SELECT count(*)::text FROM public.call_tasks WHERE jobs_ledger_id='00000000-0000-0000-0000-0000000085b1' AND made_by='00000000-0000-0000-0000-0000000085d1' AND done_at IS NULL AND step_key='quo_callback:team'), '1');
+SELECT mts.as_user('00000000-0000-0000-0000-0000000085d6');
+SET LOCAL ROLE authenticated;
+SELECT mts.refused('training cannot request a call', $q$SELECT public.quo_field_callback('00000000-0000-0000-0000-0000000085b1',true)$q$, 'This account cannot');
+RESET ROLE;
+
 DO $$ BEGIN RAISE NOTICE 'messages_tech_send PASSED'; END $$;
 ROLLBACK;

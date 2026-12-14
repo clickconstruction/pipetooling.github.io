@@ -76,8 +76,8 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF NEW.quo_id IS NULL OR NEW.history OR NEW.direction <> 'in' OR NEW.channel NOT IN ('missed','voicemail')
     OR (TG_OP = 'UPDATE' AND OLD.channel IN ('missed','voicemail')) THEN RETURN NEW; END IF;
-  -- Serialize the field request with a missed call for the same contact.
-  PERFORM 1 FROM public.contacts WHERE id = NEW.contact_id FOR UPDATE;
+  -- Serialize callback writers while allowing concurrent message foreign key checks.
+  PERFORM 1 FROM public.contacts WHERE id = NEW.contact_id FOR NO KEY UPDATE;
   INSERT INTO public.call_tasks(contact_id,step_key,jobs_ledger_id,bid_id,project_id,due_on,what,made_at)
   VALUES (NEW.contact_id, 'quo_callback:' || coalesce(NEW.mailbox,'unknown'), NEW.jobs_ledger_id, NEW.bid_id, NEW.project_id,
     public.app_today(), CASE WHEN NEW.channel='voicemail' THEN 'Return voicemail' ELSE 'Return missed call' END, NEW.at)
@@ -111,7 +111,7 @@ BEGIN
   IF customer IS NULL THEN RETURN 'unavailable'; END IF;
   IF p_ask THEN
     person := public.contact_for_job(p_job);
-    PERFORM 1 FROM public.contacts WHERE id=person AND customer_id=customer FOR UPDATE;
+    PERFORM 1 FROM public.contacts WHERE id=person AND customer_id=customer FOR NO KEY UPDATE;
     IF NOT FOUND THEN RAISE EXCEPTION 'Check the customer on this job.'; END IF;
   ELSE
     SELECT id INTO person FROM public.contacts WHERE customer_id=customer AND kind='customer' AND name IS NULL LIMIT 1;
