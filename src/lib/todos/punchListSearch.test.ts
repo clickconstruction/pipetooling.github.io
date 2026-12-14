@@ -102,12 +102,20 @@ describe('searchCards', () => {
 })
 
 describe('the address', () => {
-  it('reads q trimmed, and nothing when the address has none', () => {
-    expect(parseSearch('  bank ')).toBe('bank')
+  it('keeps the text being edited and treats a blank or missing q as empty', () => {
+    expect(parseSearch('  bank ')).toBe('  bank ')
+    expect(searchFromAddress('?q=+++')).toBe('')
     expect(parseSearch(null)).toBe('')
     expect(searchFromAddress('?view=number&q=bank+line')).toBe('bank line')
     expect(searchFromAddress('?view=number')).toBe('')
     expect(searchFromAddress('')).toBe('')
+  })
+
+  it('round trips spaces while typing and folds them only when matching', () => {
+    const query = 'bank  line '
+    const address = withSearch('?view=number&order=oldest', query)
+    expect(searchFromAddress(address)).toBe(query)
+    expect(searchCards(cards, searchFromAddress(address))).toEqual([ledger])
   })
 
   it('writes q beside the view and the order, and drops it when the field is cleared', () => {

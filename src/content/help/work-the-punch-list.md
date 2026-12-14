@@ -103,7 +103,7 @@ The search field sits beside the **View** choice. You type in it and the cards n
 - A search finds a card by its name, its summary or its **Next** line.
 - A search finds a card by a shipped version, like *v2.7150*, or by its group's name.
 - Capital letters and accents do not matter.
-- Two words find the cards that carry both words, in any order.
+- Type *owner decision* to find cards with both words in any order. Extra spaces do not change the matches.
 
 The search works with the **Show** filters, **Waiting on a mock-up** and the group chips. In By group, a group with no matching card is left out. In By number, the heading says how many cards match.
 
