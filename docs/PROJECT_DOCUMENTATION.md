@@ -1287,6 +1287,12 @@ uuid3           | Supply House C    | 0
 - **Layout**: No visible page title; visually hidden **`h1`**; tabs and full-width search sit tight under the app header ([`Documents.tsx`](../src/pages/Documents.tsx)).
 - **Access**: Same route guards as other office pages — see [`layoutRouteAccess.ts`](../src/lib/layoutRouteAccess.ts) and nav in [`Layout.tsx`](../src/components/Layout.tsx) (Documents nav link for estimator, primary, dev, master, assistant; superintendents may open **`/documents`** via URL if allowed by **`SUPERINTENDENT_PATHS`**).
 
+### Astra fixture review
+
+The private `astra_runs.count_start` records worksheet fingerprints at request time.
+The private `astra_runs.count_log` records the estimator’s decisions without altering the original result.
+[astra_counts](migrations/20261214082811_astra_counts_review.md) handles the assigned estimator’s comparison and single fixture edits.
+
 ### Bids Management Tables
 
 **See [BIDS_SYSTEM.md](./BIDS_SYSTEM.md) for complete Bids system documentation including all tabs, workflows, and features.**

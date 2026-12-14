@@ -1,0 +1,96 @@
+// @vitest-environment jsdom
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
+import type { BidCountRow } from '../../types/bids'
+import type { AstraRow } from '../../lib/bids/astraFleet'
+import { AstraSurfaceContext } from './AstraSurface'
+import { AstraCountsReview } from './AstraCountsReview'
+
+const rpc = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/supabase', () => ({ supabase: { rpc } }))
+const open = vi.fn(), openPage = vi.fn(), reload = vi.fn()
+const lines = [{ name: 'Lav', count: 3, page: 4, source: 'Detail 01' }]
+const review = { state: 'review', enabled: true, event: 'turn', result: { kind: 'draft', lines } }
+const slot = { row: 'id', have: 2, stamp: 'v1', changed: true, block: null, decision: null }
+const saved = { data: { outcome: 'saved' } }
+const response = (item: object) => ({ data: { outcome: 'ready', lines: [item] } })
+const rows = [{ id: 'id', count: 2, fixture: 'Lav' }] as BidCountRow[]
+function show(mine = true, counts = rows) {
+  return renderWithProviders(<AstraSurfaceContext.Provider value={{
+    identity: 'me', line: () => null, row: () => ({ mine, state: 'review' } as AstraRow),
+    open, summary: null, board: null, console: null,
+  }}>
+    <AstraCountsReview bid="bid" version={null} rows={counts} openPage={openPage} reload={reload} />
+  </AstraSurfaceContext.Provider>)
+}
+
+beforeEach(() => {
+  rpc.mockReset()
+  vi.clearAllMocks()
+})
+
+it('leaves the manual worksheet alone for an unassigned user', async () => {
+  show(false)
+  await settle()
+  expect(rpc).not.toHaveBeenCalled()
+  expect(screen.queryByText(/Astra/)).toBeNull()
+})
+
+it('requires a click to request work and resumes the displayed question', async () => {
+  rpc.mockResolvedValueOnce({ data: { state: 'ready', enabled: true } })
+    .mockResolvedValueOnce({ data: { state: 'waiting', event: 'ask', result: { kind: 'question', question: 'Include the alternate?' } } })
+    .mockResolvedValueOnce({ data: { state: 'queued', enabled: true, event: 'reply' } })
+  show()
+  const ask = await screen.findByText('Ask Astra to count')
+  expect(rpc).toHaveBeenCalledTimes(1)
+  fireEvent.click(ask)
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'Base only' } })
+  fireEvent.click(screen.getByText('Answer and resume'))
+  await waitFor(() => expect(rpc).toHaveBeenLastCalledWith('astra_bid',
+    { p_bid: 'bid', p_action: 'answer', p_event: 'ask', p_answer: 'Base only' }))
+})
+
+it('compares without approving, opens the source, applies by stamp and refreshes Counts', async () => {
+  rpc.mockResolvedValueOnce({ data: review }).mockResolvedValueOnce(response(slot))
+    .mockResolvedValueOnce(saved).mockResolvedValueOnce(response({ ...slot, have: 3, decision: 'apply' }))
+  show()
+  fireEvent.click(await screen.findByText('PDF page 4'))
+  expect(openPage).toHaveBeenCalledWith(4)
+  expect(screen.getByText(/Edited since/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Hide review'))
+  expect(screen.queryByText('Keep my 2')).toBeNull()
+  fireEvent.click(screen.getByText('Show review'))
+  fireEvent.click(screen.getByText('View full draft'))
+  expect(open).toHaveBeenCalledWith('bid')
+  expect(rpc).toHaveBeenCalledTimes(2)
+  fireEvent.click(screen.getByText('Use 3 in Counts'))
+  await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+  expect(rpc).toHaveBeenNthCalledWith(3, 'astra_counts', {
+    p_bid: 'bid', p_event: 'turn', p_version: null, p_line: 0, p_action: 'apply', p_stamp: 'v1',
+  })
+  expect(rpc.mock.calls.some(([, x]) => x.p_action === 'approve')).toBe(false)
+})
+
+it('asks for explicit consent before adding a new fixture and handles linked work on undo', async () => {
+  rpc.mockResolvedValueOnce({ data: review }).mockResolvedValueOnce(response({ ...slot, have: null, row: null }))
+  const mounted = show(true, [])
+  expect(await screen.findByText('Add 3 to Counts')).toBeTruthy()
+  expect(reload).not.toHaveBeenCalled()
+  mounted.unmount()
+  const applied = response({ ...slot, have: 3, decision: 'apply' })
+  rpc.mockResolvedValueOnce({ data: review }).mockResolvedValueOnce(applied)
+    .mockResolvedValueOnce({ data: { outcome: 'attached' } }).mockResolvedValueOnce(applied)
+  show(true, [{ ...rows[0], count: 3 }])
+  fireEvent.click(await screen.findByText('Undo'))
+  expect((await screen.findByRole('alert')).textContent).toContain('linked work')
+  expect(rpc.mock.calls[4][1].p_action).toBe('undo')
+})
+
+it('never offers a quantity change when the plans have changed', async () => {
+  rpc.mockResolvedValueOnce({ data: { state: 'stale', enabled: true, event: 'old' } })
+  show()
+  expect(await screen.findByText(/Earlier choices/)).toBeTruthy()
+  expect(screen.queryByText(/in Counts$/)).toBeNull()
+  expect(rpc).toHaveBeenCalledTimes(1)
+})
