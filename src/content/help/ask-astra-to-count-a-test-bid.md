@@ -1,0 +1,28 @@
+---
+title: ask Astra to count a test bid
+category: Bids & Estimating
+roles: dev, master_technician, assistant, controller, estimator
+keywords: Astra, robot, plumbing, fixtures, bid board, answer, test, Beside me, count
+where: /bids
+---
+Astra can count plumbing fixtures on a practice bid assigned to you. This pilot needs a dedicated robot and a running checker on the rounds Mac. Ask your operator if it is available.
+
+## Start a count
+
+Use a practice bid whose name starts with **ZZ Test**. Use made-up plans only. Attach one readable PDF with up to 16 pages and 12 MB. Complete the bid details and choose **Beside me**.
+
+Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to count}}. You can close the sheet. The Bid Board shows your place in line. On the [Robot Board](/bids?tab=robot-board), the totals cover the whole queue. The rows below show your test bids. **Last check** tells you when the Mac looked for work. While a count runs, check the update on that bid.
+
+## Answer a question
+
+Open the robot again. The open sheet checks for changes every 15 seconds. If Astra needs your decision, type it and choose {{button:purple|Answer and resume}}. The question can wait as long as you need. Your answer puts this bid at the front of the queue. Astra finishes the current bid first. When several people answer, the latest answer goes first. Fresh requests keep their original order. **Answer saved** means Astra still needs to pick it up. **Needs you** takes you back to an open question or review.
+
+## Review the draft
+
+Check every count against the PDF page and sheet. Verify the Robot Default rates, the work left out and anything marked for a second look. A row without a matching rate stays unpriced.
+
+{{button:purple|Approve internal draft}} records your review here only. It leaves Counts, the estimate and the proposal alone. Nothing goes to a customer.
+
+## If work stops
+
+A changed plan set needs a fresh count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh count** to start over. **Cancel request** closes this turn and keeps the draft out of the bid.

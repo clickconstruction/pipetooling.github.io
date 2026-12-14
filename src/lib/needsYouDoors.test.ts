@@ -16,6 +16,11 @@ describe('needsYouDoor · one table for both hosts (punch list #146)', () => {
     }
   })
 
+  it('opens the assigned Astra request on the Robot Board', () => {
+    expect(needsYouDoor({ key: 'astra-review' }, { ...base, astraBidId: 'b-10' }, 'dashboard')).toEqual({ kind: 'href', href: '/bids?tab=robot-board&astra=b-10' })
+    expect(needsYouDoor({ key: 'astra-review' }, base, 'quickfill')).toEqual({ kind: 'href', href: '/bids?tab=robot-board' })
+  })
+
   it('the robot’s fixtures that wait open the bid on Counts, where the check is', () => {
     expect(needsYouDoor({ key: 'robot-fixtures-wait' }, { ...base, robotFixturesWaitBidId: 'b-9001' }, 'dashboard')).toEqual({ kind: 'href', href: '/bids?tab=counts&bidId=b-9001' })
     expect(needsYouDoor({ key: 'robot-fixtures-wait' }, base, 'quickfill')).toEqual({ kind: 'href', href: '/bids?tab=bid-board' })

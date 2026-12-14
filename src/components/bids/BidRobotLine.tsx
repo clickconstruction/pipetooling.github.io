@@ -4,6 +4,8 @@
  * and open the same sheets. `robotLineFor` writes the line; `robotLineOpens` says what a press on the words
  * opens; the press in the line does its own act.
  */
+import { useContext } from 'react'
+import { AstraSurfaceContext } from './AstraSurface'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import { robotLineOpens, robotLinePlain, type RobotLine, type RobotLinePressKey } from '../../lib/bids/robotLine'
 import { robotRowState, type RobotRowInput } from '../../lib/bids/robotRowState'
@@ -36,6 +38,11 @@ export function BidRobotLine({
   thumb?: boolean
   separateBar?: boolean
 }) {
+  const astra = useContext(AstraSurfaceContext)
+  const assist = astra?.line(bid.id)
+  if (astra && assist) {
+    return <RobotLineView line={assist} separateBar={separateBar} onOpen={() => astra.open(bid.id)} thumb={thumb} />
+  }
   const line = doors.lineFor(bid)
   if (!line) return null
   const state = robotRowState(doors.inputFor(bid))

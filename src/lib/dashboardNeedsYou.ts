@@ -171,6 +171,7 @@ export type NeedsYouItem = {
     | 'robot-locked'
     | 'robot-asleep'
     | 'robot-blocked'
+    | 'astra-review'
     | 'robot-fixtures-wait'
     | 'robot-answered'
     | 'lien-unconditional'
@@ -354,6 +355,7 @@ export const NEEDS_YOU_RANK: Record<NeedsYouItem['key'], number> = {
   'robot-locked': 50,
   'robot-asleep': 50,
   'robot-blocked': 50,
+  'astra-review': 50,
   'robot-fixtures-wait': 50,
   'robot-answered': 50,
   'hours-approvals': 50,
@@ -953,6 +955,7 @@ export type NeedsYouInputs = {
   robotBlockedEnabled?: boolean
   robotBlocked?: import('./bids/robotSilence').RobotBlocked | null
   /** The robot's fixtures on a bid of hers set Beside me, found and not yet checked (punch list #468, step 3); null when none waits. */
+  astraCount?: number
   robotFixturesWaitEnabled?: boolean
   robotFixturesWait?: import('./bids/robotFixturesNeedsYou').RobotFixturesWaiting | null
   /** The clock for the silence item's words; Date.now() when absent. */
@@ -2466,6 +2469,14 @@ export function buildNeedsYouItems(inputs: NeedsYouInputs): NeedsYouItem[] {
       detail: w.detail,
       figure: String(inputs.robotBlocked.count),
       actionLabel: 'Open the needs sheet',
+    })
+  }
+  if (inputs.astraCount) {
+    items.push({
+      key: 'astra-review', severity: 'amber', kicker: 'Astra',
+      title: inputs.astraCount === 1 ? 'A test bid needs you' : 'Test bids need you',
+      detail: 'Answer a question, review a count or check an interrupted request.',
+      figure: String(inputs.astraCount), actionLabel: 'Open test bid',
     })
   }
   if (inputs.robotFixturesWaitEnabled && inputs.robotFixturesWait && inputs.robotFixturesWait.count > 0) {

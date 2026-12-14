@@ -43,6 +43,20 @@ const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05']
 
 const TOOLS = [
   {
+    name: 'astra_round',
+    description: 'Dedicated Astra checker only. Claim one explicit request or answer, load its plans, report progress and save a question or fixture draft.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        op: { type: 'string', enum: ['claim', 'inputs', 'pulse', 'finish', 'fail'] },
+        run: { type: 'string' }, event: { type: 'string' }, lease: { type: 'string' },
+        thread: { type: 'string' }, step: { type: 'string' }, reason: { type: 'string' },
+        digest: { type: 'string' }, result: { type: 'object' },
+      },
+      required: ['op'],
+    },
+  },
+  {
     name: 'mint_session',
     description:
       "Mint a signed-in session for YOUR twin on the deployed apps: PipeTooling (default) or CountTooling (app: 'counttooling' — the PDF-takeoff tool where estimating starts). Returns an action_link — navigate a browser to it and you are signed in (single-use; sessions expire after hours, re-mint then). One credential covers both apps. Rate limit 6/minute across both.",
@@ -848,17 +862,18 @@ function presentedToken(req: Request): string | null {
 type ResolvedTwin = { twinUserId: string; email: string; credId: string; kind: TwinKind }
 type TwinUserRow = { email: string; is_digital_twin: boolean; role: string; twin_kind?: string | null }
 
-async function resolveTwin(req: Request): Promise<ResolvedTwin | { error: string; status: number }> {
+async function resolveTwin(req: Request, verb: string): Promise<ResolvedTwin | { error: string; status: number }> {
   const token = presentedToken(req)
   if (!token) return { error: 'Missing X-Twin-Token (or Authorization: Bearer) — this MCP server requires your per-twin token.', status: 401 }
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if (!serviceRoleKey) return { error: 'Server not configured', status: 500 }
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } })
-  const hash = await sha256Hex(token)
-  const { data: cred, error } = await admin.from('twin_credentials').select('id, twin_user_id, revoked_at').eq('token_hash', hash).maybeSingle()
+  const hash = (verb === 'astra_round' ? 'astra:' : '') + await sha256Hex(token)
+  const { data: cred, error } = await admin.from('twin_credentials').select('id, twin_user_id, revoked_at, astra_only').eq('token_hash', hash).maybeSingle()
   if (error) return { error: `Credential lookup failed: ${error.message}`, status: 500 }
   if (!cred || cred.revoked_at) return { error: 'Unknown or revoked twin token', status: 401 }
+  if (cred.astra_only !== (verb === 'astra_round')) return { error: 'Wrong seat for this tool', status: 403 }
   // v1.5.0 (punch list #142): the key's last call, stamped at most once a minute, so the Console
   // can say a robot is alive without trusting it to heartbeat. Before the column lands the
   // update fails and is swallowed.
@@ -1425,7 +1440,7 @@ async function openBacktestShell(
 
 async function callTool(req: Request, name: string, args: Record<string, unknown>) {
   // Docs tools work with a valid token too, but auth is required for every call.
-  const twin = await resolveTwin(req)
+  const twin = await resolveTwin(req, name)
   if ('error' in twin) return textContent(`Auth failed: ${twin.error}`, true)
   // Price Matrix PR 3: a pricer key is refused every bid verb; a bid robot is refused the pricer's.
   // v2.3630: the submittal robot's four answer to either seat (_shared/twinSeatGate.ts).
@@ -1438,6 +1453,45 @@ async function callTool(req: Request, name: string, args: Record<string, unknown
   }
 
   switch (name) {
+    case 'astra_round': {
+      const url = Deno.env.get('SUPABASE_URL')!
+      const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+      const { data, error } = await admin.rpc('astra_round', { p_cred: twin.credId, p_command: args })
+      if (error || !data) return textContent('Could not confirm the Astra turn', true)
+      if (data.state !== 'inputs') return textContent(JSON.stringify(data))
+      // Use only the leased shell, never an id or link supplied by the caller.
+      // No staging bucket. Fail closed on partial folders or oversized sets.
+      const res = await fetch(url + '/functions/v1/plan-fetch?bid=' + encodeURIComponent(data.shadow), {
+        headers: { 'X-Twin-Token': presentedToken(req)!, 'x-astra-run': String(args.run),
+          'x-astra-event': String(args.event), 'x-astra-lease': String(args.lease) },
+        redirect: 'error', signal: AbortSignal.timeout(45000),
+      })
+      const limit = 12 * 1024 * 1024
+      const refused = () => textContent(JSON.stringify({ state: 'plans' }))
+      if (!res.ok || !res.body || res.headers.has('X-Plan-Note') || Number(res.headers.get('X-Plan-Parts') ?? 1) !== 1 ||
+          Number(res.headers.get('Content-Length') ?? 0) > limit) {
+        await res.body?.cancel()
+        return refused()
+      }
+      const reader = res.body.getReader()
+      const pieces: string[] = []
+      let size = 0
+      while (true) {
+        const { value, done } = await reader.read()
+        if (done) break
+        size += value.byteLength
+        if (size > limit) {
+          await reader.cancel()
+          return refused()
+        }
+        for (let i = 0; i < value.length; i += 16384) pieces.push(String.fromCharCode(...value.subarray(i, i + 16384)))
+      }
+      const pdf = pieces.join('')
+      if (!pdf.startsWith('%PDF-')) return refused()
+      return textContent(JSON.stringify({ state: 'inputs', pdf: btoa(pdf), names: data.names }))
+    }
     case 'get_brief':
       return textContent(BRIEF)
     case 'get_directory':
