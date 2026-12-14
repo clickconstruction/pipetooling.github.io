@@ -52,7 +52,7 @@ function AssignedCounts({ surface, state, ...props }: Props & { surface: AstraSu
   }
   const line = surface.line(props.bid)
   return <div className="astra-counts"><div className="ac-pad">
-    <AstraBidPanel {...status} key={view.event} queueStatus={state === 'queued' && line ? line.head + ' · ' + line.line : undefined} />
+    <AstraBidPanel {...status} key={view.event} queueStatus={state === 'queued' && line ? line.head + ' · ' + (line.detail ?? line.line) : undefined} />
     {view.state === 'stale' && <p>Earlier choices stay in Counts. Check them against the new set.</p>}
   </div></div>
 }

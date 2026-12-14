@@ -57,7 +57,7 @@ export function pipelineEntry(
       time: 0,
     }
   if (row && ['held', 'stale', 'reassigned'].includes(row.state))
-    return { id, row, kind: 'hold', text: line?.head ?? 'On hold', detail: line?.line || 'Check the request', time: 0 }
+    return { id, row, kind: 'hold', text: line?.head ?? 'On hold', detail: line?.detail || line?.line || 'Check the request', time: 0 }
   if (!row && (!progress || progress.run_status === 'void' || !line || ['left', 'none', 'waits'].includes(line.group)))
     return null
   const start = stamp(row ? row.pickupAt : progress?.claimed_at)

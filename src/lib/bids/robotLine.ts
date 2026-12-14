@@ -77,6 +77,8 @@ export type RobotLine = {
   head: string
   /** Where it is, or why none has it. *Plans: reading the sheets, 12 of 31 sheets.* */
   line: string
+  /** Full guidance for the status sheet, separate from the compact bid line. */
+  detail?: string
   /** Recorded times for the latest Astra turn, in company time. */
   timeHint?: string
   press: RobotLinePress | null

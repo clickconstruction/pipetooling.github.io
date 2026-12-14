@@ -1,4 +1,4 @@
-import type { AstraBid } from './astraBid'
+import { astraMessage, type AstraBid } from './astraBid'
 import { astraTiming } from './astraTiming'
 import type { RobotLine } from './robotLine'
 
@@ -67,14 +67,28 @@ export function astraLine(f: AstraFleet, row: AstraRow): RobotLine {
     stale: 'Check plans',
     reassigned: 'Owner changed',
   }[state]
-  let line = timing?.elapsed ?? ''
+  const info = astraMessage({ enabled: f.checker === 'enabled', event: null, state, step: row.step ?? undefined })
+  let line = info
   if (state === 'queued') {
-    line = f.checker !== 'enabled' ? 'Paused' : position ? '#' + position + ' of ' + f.queued : 'Awaiting pickup'
+    const next =
+      f.checker !== 'enabled'
+        ? 'On pause'
+        : position === 1
+          ? f.busy
+            ? 'Next after the current bid'
+            : 'Next for pickup'
+          : 'Awaiting pickup'
+    line = 'Queue ' + position + ' of ' + f.queued + ' · ' + next
   } else if (state === 'ready') line = 'Plumbing fixtures · Beside me'
+  else if (!mine && state !== 'running') line = 'Assigned estimator only'
+  else if (state === 'approved') line = 'Internal draft only'
   return {
-    timeHint: timing?.hint,
     head: 'Astra · ' + name,
-    line,
+    line: state === 'queued'
+      ? f.checker !== 'enabled' ? 'Paused' : position ? '#' + position + ' of ' + f.queued : 'Awaiting pickup'
+      : timing?.elapsed ?? '',
+    detail: line,
+    timeHint: timing?.hint,
     group: waiting
       ? mine
         ? 'waits'
