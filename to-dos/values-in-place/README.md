@@ -9,7 +9,7 @@ summary: >
   right there with Keep and Cancel. If the app works it out, it is plain bold and updates by itself. One fact
   sits on each line, with the values in a column. This card lists the other screens where that look fits,
   what the shared piece must hold before they can use it, and an order to roll it out.
-next: Reuse the retainage field on Notice, then label the affidavit answers on their own lines. Continue the timeline work separately.
+next: Review PR #11350 on both panes. Confirm the full job amount and the portion in the claim separately. Continue the timeline work separately.
 size: L as a train, one S per screen once the piece exists
 blocker: None for these two layouts.
 opinion: build — Edit retainage directly on Notice using the existing retainage editor. Give the three affidavit answers separate labeled lines. Keep the same underlying values and permissions.

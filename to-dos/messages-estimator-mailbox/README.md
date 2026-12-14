@@ -26,7 +26,7 @@ opinion: your call — Confirm both actions in the interface before retiring the
 
 **Owner review · 2026-12-13.** The owner had verified neither path and requested both checks. Automated tests and read-only checks support both paths. A personal outbound line does not establish which button was used. Later activity prevents confirming the shared thread state immediately after the reply.
 
-**Verification · 2026-12-13.** Local tests cover the shared Sent import, manual tagging and duplicate handling. The read-only check found a matching user tag for the personal examples and no repeated Message-ID in either sample. Later activity on the shared examples prevents proving their state immediately after import.
+**Verification · 2026-12-13.** Local tests cover the shared Sent import and manual tagging. With fictional messages in an isolated database, the actual mail write and state trigger cleared waiting for both paths, ignored retries by either message identifier and kept a newer incoming message open. The read-only check found a matching user tag for the personal examples and no repeated Message-ID in either sample. Later activity on the shared examples prevents proving their state immediately after import.
 
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, what *took* means for the clock: nothing changes. *Took* says who, and the clock says since when. Each pick can still be changed.
 
