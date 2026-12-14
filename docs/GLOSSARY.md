@@ -4004,7 +4004,7 @@ The author's name is not part of the wording: a **copy** is signed by whoever pr
 ### Bid / Bid Board
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
-**Team board** is the optional Bid Board view for active estimating.
+**Team board** is the default Bid Board view for active estimating when both views are available.
 **Worklist** collects outgoing bids.
 **Pipeline** includes all stages.
 The purple strip opens the robot's progress window.

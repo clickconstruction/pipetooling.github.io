@@ -2,7 +2,7 @@ import { RobotLineBar } from './RobotLineView'
 import { BidTeamBoard } from './BidTeamBoard'
 import { canTryTeamBoard } from '../../lib/bids/teamBoard'
 import { AstraSurfaceContext } from './AstraSurface'
-import { Fragment, useContext, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { bidFollowupColumns, followupChip } from '../../lib/bids/bidNextFollowup'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { boardAlternateAddOn } from '../../lib/bids/coverLetterAddAlternates'
@@ -448,17 +448,19 @@ export function BidsBidBoardTab({
   const [robotGroup, setRobotGroup] = useState<RobotLineGroup | null>(null)
   const canSwitchBoard = showMap && !!authUser?.id && !!onLastContactClick && canSeePricingTabs && canTryTeamBoard(boardRole)
   const viewKey = 'bid-team-view:' + authUser?.id
-  const [teamUser, setTeamUser] = useState<string | null>(null)
-  useEffect(() => {
-    // Existing deep links land in Classic, where the target is revealed and scrolled into view.
-    try {
-      setTeamUser(canSwitchBoard && !deepLinkHighlightId && localStorage.getItem(viewKey) === 'team' ? authUser?.id ?? null : null)
-    } catch { setTeamUser(null) }
-  }, [canSwitchBoard, viewKey, authUser?.id, deepLinkHighlightId, deepLinkHighlightGen])
-  const team = canSwitchBoard && teamUser === authUser?.id
+  const preferredTeam = useMemo(() => {
+    if (!canSwitchBoard) return false
+    try { return localStorage.getItem(viewKey) !== 'classic' } catch { return true }
+  }, [canSwitchBoard, viewKey])
+  const [viewChoice, setViewChoice] = useState<{ key: string; team: boolean } | null>(null)
+  useLayoutEffect(() => {
+    // Keep the linked bid visible even after its highlight fades, without saving a preference.
+    if (deepLinkHighlightId) setViewChoice({ key: viewKey, team: false })
+  }, [viewKey, deepLinkHighlightId, deepLinkHighlightGen])
+  const team = canSwitchBoard && (viewChoice?.key === viewKey ? viewChoice.team : preferredTeam)
   function chooseView(next: boolean) {
     if (next === team) return
-    setTeamUser(next ? authUser?.id ?? null : null)
+    setViewChoice({ key: viewKey, team: next })
     setExpandedBidBoardBidId(null)
     setRobotGroup(null)
     try { localStorage.setItem(viewKey, next ? 'team' : 'classic') } catch { /* session only */ }
