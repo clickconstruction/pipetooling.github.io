@@ -5,7 +5,7 @@ roles: dev, master_technician, assistant, controller, estimator
 keywords: team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
-The Bid Board opens in Classic. Choose Team board to focus on the estimates you still need to send.
+If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
 
 ## See people and robots
 
@@ -17,7 +17,9 @@ Press a robot sentence for its pickup and finish times and your place in line. *
 
 ## Find the next step
 
-Open **Bids** and select **Bid Board**. Choose {{button:outline|Team board}}. This browser remembers your choice. Choose **Classic** for the map and the usual sections.
+Open **Bids** and select **Bid Board**. Choose **Classic** for the map and the usual sections. Choose {{button:outline|Team board}} to return to the Worklist. This browser remembers your choice for your account.
+
+A link to one bid opens **Classic** to show that bid. Your saved choice stays the same.
 
 **Worklist** shows unsent bids. A bid stays here if another GC still needs a separate letter. Check **Pipeline** for all stages. Use **Followup** for calls.
 

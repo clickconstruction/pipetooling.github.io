@@ -137,7 +137,7 @@ vi.mock('../hooks/useAuth', async () => {
 })
 
 import Bids from './Bids'
-import { installDomShims, settle } from '../test/renderSmokeMocks'
+import { installDomShims, settle, SMOKE_AUTH_USER_ID } from '../test/renderSmokeMocks'
 import { BIDS_TABS, bidsTabOpenFor, isFollowupLens, resolveBidsTabRoute, type BidsTabKey } from '../lib/bids/bidsTabAccess'
 import { followupLensCaption, followupLenses } from '../lib/bids/bidsLenses'
 import { resetRoleGateAnnouncements } from '../hooks/useRoleGate'
@@ -179,7 +179,10 @@ function renderBidsAt(url: string, role: string, bids: Array<Record<string, unkn
   })
 }
 
+const boardViewKey = 'bid-team-view:' + SMOKE_AUTH_USER_ID
+
 afterEach(() => {
+  localStorage.removeItem(boardViewKey)
   cleanup()
   resetRoleGateAnnouncements()
 })
@@ -332,10 +335,13 @@ describe('Bids page render smoke — a link to a bid', () => {
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')).toBeTruthy())
     await waitFor(() => expect(currentParam('bidId')).toBeNull())
     expect(currentTab()).toBe('bid-board')
+    expect(screen.getByRole('button', { name: 'Classic' }).getAttribute('aria-pressed')).toBe('true')
+    expect(localStorage.getItem(boardViewKey)).toBeNull()
     expect(document.getElementById('bid-board-row-bid-1')!.getAttribute('data-deeplink-gen')).toBe('1')
   })
 
   it('a bid that is not on the account keeps its link while the page looks for it', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     renderBidsAt('/bids?tab=bid-board&bidId=bid-404', 'estimator', [BID])
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')).toBeTruthy())
     await settle()
@@ -379,6 +385,7 @@ describe('Bids page render smoke — a link to a bid', () => {
   })
 
   it('a bid with no link draws a grey icon in each slot; one opens the Files window on its row with the box for the link, and Open Edit bid lands on the field (punch list #306)', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')).toBeTruthy())
     const row = document.getElementById('bid-board-row-bid-1')!
@@ -406,6 +413,7 @@ describe('Bids page render smoke — a link to a bid', () => {
 
   it('a bid with no job wears B on its own pair and keeps the job’s two slots empty; a bid with a job draws the J camera and the J folder, for an estimator (punch list #306, PR 6)', async () => {
     jobDoors.map = new Map()
+    localStorage.setItem(boardViewKey, 'classic')
     const first = renderBidsAt('/bids?tab=bid-board', 'estimator', [{ ...BID, drive_link: 'https://drive.google.com/drive/folders/1Project' }])
     await waitFor(() => expect(document.getElementById('bid-board-row-bid-1')?.querySelector('[data-testid="bid-board-photos-press"]')).toBeTruthy())
     let row = document.getElementById('bid-board-row-bid-1')!
@@ -440,6 +448,7 @@ describe('Bids page render smoke — a link to a bid', () => {
 
 describe('Bids page render smoke — the Links row on a phone card (finding 506)', () => {
   it('a phone card’s row of seven slots is never wider than the card: 308 px of presses ran 15 px past a 320 px phone', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     // jsdom lays nothing out, so this pins the styles that make the row fit; `e2e/viewport-smoke.spec.ts` measures the page at 320 px.
     const realMatchMedia = window.matchMedia
     window.matchMedia = ((query: string) => ({ matches: /max-width/.test(query), media: query, onchange: null, addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as typeof window.matchMedia
@@ -782,6 +791,7 @@ describe('Bids page render smoke — an empty list names the next press (punch l
   })
 
   it('around one unsent bid, each empty pile says its own good state', async () => {
+    localStorage.setItem(boardViewKey, 'classic')
     renderBidsAt('/bids?tab=bid-board', 'estimator', [BID])
     await pageAtRest()
     await waitFor(() => expect(screen.getAllByText(/Penmoor Building 2/).length).toBeGreaterThan(0))
