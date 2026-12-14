@@ -666,6 +666,7 @@ export type Database = {
           adopted_into_bid_id: string | null
           agreed_value: number | null
           alternate_group_tags: string[]
+          astra_end_only: boolean
           backtest_axis: string | null
           bid_date_sent: string | null
           bid_date_sent_ack_email_at: string | null
@@ -780,6 +781,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -892,6 +894,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null

@@ -326,6 +326,7 @@ export type Database = {
       }
       astra_runs: {
         Row: {
+          automatic: boolean
           bid_id: string
           completed_at: string | null
           count_log: NonNullable<Json>
@@ -340,7 +341,7 @@ export type Database = {
           history: NonNullable<Json>
           id: string
           lease: string | null
-          owner_id: string
+          owner_id: string | null
           pickup_at: string | null
           previous_ticket: number | null
           queue_order: number
@@ -355,6 +356,7 @@ export type Database = {
         }
         ComputedFields: "astra_current"
         Insert: {
+          automatic?: boolean
           bid_id: string
           completed_at?: string | null
           count_log?: NonNullable<Json>
@@ -369,7 +371,7 @@ export type Database = {
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
-          owner_id: string
+          owner_id?: string | null
           pickup_at?: string | null
           previous_ticket?: number | null
           queue_order?: number
@@ -382,6 +384,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          automatic?: boolean
           bid_id?: string
           completed_at?: string | null
           count_log?: NonNullable<Json>
@@ -396,7 +399,7 @@ export type Database = {
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
-          owner_id?: string
+          owner_id?: string | null
           pickup_at?: string | null
           previous_ticket?: number | null
           queue_order?: number
@@ -4712,6 +4715,7 @@ export type Database = {
           adopted_into_bid_id: string | null
           agreed_value: number | null
           alternate_group_tags: string[]
+          astra_end_only: boolean
           backtest_axis: string | null
           bid_date_sent: string | null
           bid_date_sent_ack_email_at: string | null
@@ -4826,6 +4830,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -4938,6 +4943,7 @@ export type Database = {
           adopted_into_bid_id?: string | null
           agreed_value?: number | null
           alternate_group_tags?: string[]
+          astra_end_only?: boolean
           backtest_axis?: string | null
           bid_date_sent?: string | null
           bid_date_sent_ack_email_at?: string | null
@@ -10528,6 +10534,7 @@ export type Database = {
           by_user: string | null
           created_at: string
           id: string
+          inventory_stamp: string | null
           job_id: string
           landed_at: string | null
           landed_lines: number | null
@@ -10538,6 +10545,7 @@ export type Database = {
           lng: number | null
           missing: string | null
           office_told_at: string | null
+          pending_inventory: string | null
           project_id: string | null
           source: string
           ticket_id: string | null
@@ -10553,6 +10561,7 @@ export type Database = {
           by_user?: string | null
           created_at?: string
           id?: string
+          inventory_stamp?: string | null
           job_id: string
           landed_at?: string | null
           landed_lines?: number | null
@@ -10563,6 +10572,7 @@ export type Database = {
           lng?: number | null
           missing?: string | null
           office_told_at?: string | null
+          pending_inventory?: string | null
           project_id?: string | null
           source: string
           ticket_id?: string | null
@@ -10577,6 +10587,7 @@ export type Database = {
           by_user?: string | null
           created_at?: string
           id?: string
+          inventory_stamp?: string | null
           job_id?: string
           landed_at?: string | null
           landed_lines?: number | null
@@ -10587,6 +10598,7 @@ export type Database = {
           lng?: number | null
           missing?: string | null
           office_told_at?: string | null
+          pending_inventory?: string | null
           project_id?: string | null
           source?: string
           ticket_id?: string | null
@@ -47011,8 +47023,10 @@ export type Database = {
       }
       twin_credentials: {
         Row: {
+          astra_auto: boolean
           astra_checked_at: string | null
           astra_only: boolean
+          astra_switch_version: string
           created_at: string
           created_by: string | null
           id: string
@@ -47027,8 +47041,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          astra_auto?: boolean
           astra_checked_at?: string | null
           astra_only?: boolean
+          astra_switch_version?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -47042,8 +47058,10 @@ export type Database = {
           twin_user_id: string
         }
         Update: {
+          astra_auto?: boolean
           astra_checked_at?: string | null
           astra_only?: boolean
+          astra_switch_version?: string
           created_at?: string
           created_by?: string | null
           id?: string
@@ -50749,10 +50767,12 @@ export type Database = {
         Returns: boolean
       }
       astra_fleet: { Args: Record<PropertyKey, never>; Returns: Json }
+      astra_pickup_revision: { Args: { p_bid: string }; Returns: string }
       astra_priority: {
         Args: { thread: string; ticket: number }
         Returns: number
       }
+      astra_ready_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       astra_revision: {
         Args: { p_bid: string; p_owner: string }
         Returns: string
@@ -50761,8 +50781,10 @@ export type Database = {
       astra_seat: {
         Args: Record<PropertyKey, never>
         Returns: {
+          astra_auto: boolean
           astra_checked_at: string | null
           astra_only: boolean
+          astra_switch_version: string
           created_at: string
           created_by: string | null
           id: string
@@ -50782,6 +50804,44 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      astra_take_ready: {
+        Args: { p_cred: string }
+        Returns: {
+          automatic: boolean
+          bid_id: string
+          completed_at: string | null
+          count_log: NonNullable<Json>
+          count_start: Json | null
+          created_at: string
+          credential_id: string
+          digest: string | null
+          enqueued_at: string
+          event_id: string
+          expires_at: string | null
+          front_ticket: number | null
+          history: NonNullable<Json>
+          id: string
+          lease: string | null
+          owner_id: string | null
+          pickup_at: string | null
+          previous_ticket: number | null
+          queue_order: number
+          result: Json | null
+          revision: string
+          shadow_id: string
+          state: string
+          step: string | null
+          thread_id: string | null
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "astra_runs"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      astra_training: { Args: { p_user: string }; Returns: boolean }
       attributor_allocate_transaction_to_job: {
         Args: {
           p_job_id: string
@@ -56054,6 +56114,7 @@ export type Database = {
         Args: { p_bid_id: string; p_name: string }
         Returns: string
       }
+      materials_arrival_order: { Args: { p_lines: string[] }; Returns: Json }
       matter_counsel_only_count: {
         Args: { p_matter_id: string }
         Returns: number
@@ -58132,6 +58193,10 @@ export type Database = {
       set_aside_robot_fixtures: {
         Args: { p_reason?: string; p_row_ids: string[] }
         Returns: Json
+      }
+      set_astra_pickup: {
+        Args: { p_enabled: boolean; p_version: string }
+        Returns: boolean
       }
       set_back_day: {
         Args: { p_note_id: string; p_on: string; p_words?: string }
