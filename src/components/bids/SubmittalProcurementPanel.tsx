@@ -853,6 +853,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
 
   const disabled = busy || saving || markBusy
   const retryRows = retry?.failed.map(f => f.row) ?? []
+  // A failed group can be the only source of ticks. In that case a second, empty order form
+  // above the original would be an easy way to resubmit the same lines without their PO.
+  const onlyGroupRetry = retry?.group && ticked.size === retryRows.length && retryRows.every(row => ticked.has(row.key))
   const canRetry = retryRows.every(row => rows.some(r => r.key === row.key))
 
   function orderPicker(group: boolean) {
@@ -1353,7 +1356,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           <button type="button" disabled={disabled} style={{ ...link, minHeight: narrow ? 44 : undefined, paddingInline: 8 }} onClick={() => setRetry(null)}>Dismiss</button>
         </div>
       ) : null}
-      {ticked.size > 0 ? (
+      {ticked.size > 0 && !onlyGroupRetry ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem 0.75rem', alignItems: 'center', padding: '0.5rem 0.7rem', border: '1px solid #2563eb', background: 'var(--bg-blue-tint)', borderRadius: 6 }} data-testid="procurement-bulk">
           <b style={{ fontSize: '0.8125rem', color: 'var(--text-blue-700)' }}>{ticked.size} line{ticked.size === 1 ? '' : 's'} ticked</b>
           {/* 2026-10-02 · set the office's facts on every ticked line: one house, one lead time, one stage. */}

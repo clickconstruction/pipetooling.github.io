@@ -978,6 +978,7 @@ describe('Procure bulk marks (#502)', () => {
     expect((await screen.findByTestId('procurement-retry')).textContent).toContain('2 of 3 saved.')
     expect(screen.getByTestId('procurement-mark-form').textContent).toContain('Mark 1 part ordered')
     expect((screen.getByLabelText('Pick D') as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByTestId('procurement-bulk').textContent).toContain('2 lines ticked')
     expect((screen.getByLabelText('Pick B') as HTMLInputElement).checked).toBe(true)
     rejected.clear()
     await retry()
@@ -985,6 +986,24 @@ describe('Procure bulk marks (#502)', () => {
     expect(state.records.map(r => r.po_ref)).toEqual(['GROUP', 'GROUP', 'GROUP'])
     expect(state.records.map(r => r.purchase_order_id)).toEqual(['po1', 'po1', 'po1'])
     expect((screen.getByLabelText('Pick D') as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('keeps a single order form after a failed group until a manual selection changes', async () => {
+    localStorage.setItem('submittals_procure_lens', 'to_order')
+    await mount()
+    rejected.add('B')
+    fireEvent.click(screen.getAllByTestId('procurement-mark-open')[0]!)
+    const form = screen.getByTestId('procurement-mark-form')
+    fireEvent.change(within(form).getByLabelText('PO'), { target: { value: 'Original' } })
+    fireEvent.change(await screen.findByLabelText('Purchase order for this group'), { target: { value: 'po1' } })
+    fireEvent.click(screen.getByTestId('procurement-mark-save'))
+    await screen.findByTestId('procurement-retry')
+    expect(screen.queryByTestId('procurement-bulk')).toBeNull()
+    expect((within(form).getByLabelText('PO') as HTMLInputElement).value).toBe('Original')
+    expect((screen.getByLabelText('Purchase order for this group') as HTMLSelectElement).value).toBe('po1')
+    pick('D')
+    expect(screen.queryByTestId('procurement-retry')).toBeNull()
+    expect(screen.getByTestId('procurement-bulk').textContent).toContain('2 lines ticked')
   })
 
   it('treats an empty write response and no confirmed row as a failure', async () => {
