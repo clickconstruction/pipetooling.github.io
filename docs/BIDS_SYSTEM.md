@@ -429,6 +429,15 @@ Test suite: **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)*
 ### Purpose
 Enter fixture and tie-in counts for each bid. Counts form the foundation for material takeoffs and labor estimates.
 
+### Counts header (v2.9758)
+
+The title, marks and history tools share the top row.
+The second row contains the bid workflow, robot status and import.
+Press the five robot bars or their caption to open the existing status window.
+The Astra window labels the five steps and highlights the current one.
+A live Astra run takes the place of its generic shadow pill unless a separate fixture pull needs attention.
+The ten workflow steps still expand in place.
+
 ### Astra status and timing (v2.9754)
 
 The five bars track plans, counts, takeoff, pricing and the final number.

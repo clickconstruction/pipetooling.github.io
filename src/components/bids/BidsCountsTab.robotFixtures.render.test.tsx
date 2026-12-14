@@ -9,7 +9,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { BidsCountsTab } from './BidsCountsTab'
-import { renderWithProviders } from '../../test/renderSmokeMocks'
+import { renderWithProviders, settle } from '../../test/renderSmokeMocks'
 import type { BidWithBuilder } from '../../types/bidWithBuilder'
 import type { BidCountRow } from '../../types/bids'
 
@@ -60,12 +60,12 @@ const pullRows = [
 const bid = { id: 'zz-1', bid_number: '555', project_name: 'ZZ Test Robot fixtures', address: null, customers: null, bids_gc_builders: null, alternate_group_tags: [], count_tooling_plans_link: null, bid_date_sent: null } as unknown as BidWithBuilder
 const row = (p: Partial<BidCountRow> & Pick<BidCountRow, 'id' | 'fixture' | 'count'>): BidCountRow => ({ bid_id: 'zz-1', sequence_order: 1, created_at: ISO, page: null, group_tag: null, unit: 'ea', source_shares: null, bid_version_id: null, plan_tag: null, ...p }) as BidCountRow
 
-function renderTab(countRows: BidCountRow[]) {
+function renderTab(countRows: BidCountRow[], narrow = false) {
   return renderWithProviders(
     <BidsCountsTab
       bids={[bid]}
       selectedBidForCounts={bid}
-      narrowViewport640={false}
+      narrowViewport640={narrow}
       bidPreview={{ openBidPreviewFromBid: () => {} } as unknown as Parameters<typeof BidsCountsTab>[0]['bidPreview']}
       countRows={countRows}
       setCountRows={() => {}}
@@ -92,6 +92,19 @@ beforeEach(() => {
 })
 
 describe('BidsCountsTab · robot fixtures', () => {
+  it.each([true, false])('keeps a single set of header controls (narrow is %s)', async (narrow) => {
+    const { container } = renderTab([], narrow)
+    await settle()
+    const header = container.querySelector('.counts-head')
+    expect(header?.querySelectorAll('h2')).toHaveLength(1)
+    expect(header?.querySelector('h2')?.textContent).toContain('ZZ Test Robot fixtures')
+    expect(header?.querySelector('h2')?.textContent).not.toContain('History')
+    expect(header?.querySelectorAll('#counts-import-tooling')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Import from /Tooling' })).toBeTruthy()
+    expect(container.querySelectorAll('button[aria-label="Close"]')).toHaveLength(1)
+    expect(header?.querySelector('[aria-expanded]')).toBeTruthy()
+  })
+
   it('draws no door before the run is sealed', () => {
     robot.progressRow = { ...sealedRow, locked_at: null }
     renderTab([row({ id: 'c-fd', fixture: 'Floor drain', count: 6 })])

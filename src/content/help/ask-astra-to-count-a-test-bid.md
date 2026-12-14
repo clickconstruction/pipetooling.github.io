@@ -39,6 +39,11 @@ Open the robot again. The open sheet checks for changes every 15 seconds. If Ast
 
 ## Read the five bars
 
+On **Counts**, press any of the five robot bars to open the status window.
+You can also focus the status and press Enter.
+Press Escape to return to the same control.
+The longer strip beside it opens your bid workflow.
+
 The bars show plans, counts, takeoff, pricing and the final number.
 Blue means working and amber needs your attention.
 Green means done and gray means the step is still ahead.

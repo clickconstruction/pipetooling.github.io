@@ -1,0 +1,38 @@
+/* The caption, gaps and all five segments share one keyboard and pointer target. */
+[data-robot-open] {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: center;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  min-width: 0;
+  cursor: pointer;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 36px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+[data-robot-open] [data-robot-bar] {
+  margin-top: 4px;
+  width: 11rem;
+  max-width: 100%;
+}
+[data-robot-open]:is(:hover, :focus-visible) {
+  outline: 2px solid var(--text-violet-700);
+  outline-offset: 2px;
+}
+[data-robot-open]:is(:hover, :focus-visible) [data-part] {
+  transform: scaleY(1.45);
+}
+[data-robot-open]:active [data-part] {
+  transform: scaleY(1.15);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-robot-open] [data-part] { transition: transform 120ms ease; }
+}
