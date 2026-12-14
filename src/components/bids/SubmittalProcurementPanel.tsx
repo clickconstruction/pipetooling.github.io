@@ -281,10 +281,16 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     observer.current = ro
   }, [])
   const narrow = narrowScreen || (rootWidth != null && rootWidth < TABLE_MIN_WIDTH)
+  const retryNotice = useRef<HTMLDivElement | null>(null)
   const markingNow = useRef(false)
   const [markBusy, setMarkBusy] = useState(false)
   const [retry, setRetry] = useState<{ failed: HeldMark[]; total: number; patch: ProcurementMark; group: boolean } | null>(null)
+  useEffect(() => {
+    if (retry) retryNotice.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [retry])
   const [bulkOrdered, setBulkOrdered] = useState('')
+  const [bulkOrder, setBulkOrder] = useState('')
+  const [groupOrder, setGroupOrder] = useState('')
   const [bulkPo, setBulkPo] = useState('')
   // 2026-10-02 · the office's facts for every ticked line: house, lead time, stage.
   const [bulkHouse, setBulkHouse] = useState('')
@@ -590,8 +596,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
     setMarkBusy(true)
     const run = async () => {
       try {
-        const { records: latest, failed } = await markProcurementLines(supabase, bidId, chosen, patch)
+        const { records: latest, picks: latestPicks, failed } = await markProcurementLines(supabase, bidId, chosen, patch)
         applyRecords(latest)
+        setPicks(latestPicks)
         const outcome = batchOutcomeWords({ verb: 'save', past: 'Saved', done: chosen.length - failed.length, failed: failed.length, noun: 'line' })
         setTicked(cur => {
           const next = new Set(cur)
@@ -608,9 +615,11 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           setMarking(null)
           setMarkOn('')
           setMarkPo('')
+          setGroupOrder('')
         } else {
           setBulkOrdered('')
           setBulkPo('')
+          setBulkOrder('')
         }
         showToast(outcome.line, outcome.tone)
       } catch (error) {
@@ -641,7 +650,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       on = entry.iso
     }
     const po = bulkPo.trim().slice(0, 60)
-    runMarks(chosen, field === 'ordered_on' ? { ordered_on: on, ...(po ? { po_ref: po } : {}) } : { delivered_on: on }, false)
+    runMarks(chosen, field === 'ordered_on' ? { ordered_on: on, ...(po ? { po_ref: po } : {}), ...(bulkOrder ? { purchase_order_id: bulkOrder } : {}) } : { delivered_on: on }, false)
   }
 
   /** v2.4587 · Mark ordered… on an order: its ticked parts when any are ticked, else all of it, on one day with one PO. */
@@ -653,7 +662,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       return
     }
     const po = markPo.trim().slice(0, 60)
-    runMarks(chosen, { ordered_on: entry.iso, ...(po ? { po_ref: po } : {}) }, true)
+    runMarks(chosen, { ordered_on: entry.iso, ...(po ? { po_ref: po } : {}), ...(groupOrder ? { purchase_order_id: groupOrder } : {}) }, true)
   }
 
   /** Write a house, lead time or stage onto lines that have a row behind them, and say what was set. */
@@ -845,6 +854,21 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
   const disabled = busy || saving || markBusy
   const retryRows = retry?.failed.map(f => f.row) ?? []
   const canRetry = retryRows.every(row => rows.some(r => r.key === row.key))
+
+  function orderPicker(group: boolean) {
+    if (!pickOrders) return null
+    const value = group ? groupOrder : bulkOrder
+    return (
+      <label style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', maxWidth: '100%' }}>
+        {PICK_LABEL}
+        <select disabled={disabled} aria-label={group ? 'Purchase order for this group' : 'Purchase order for ticked lines'} title="Link this order when marking ordered. Existing links stay in place." value={value}
+          onChange={e => { setRetry(null); (group ? setGroupOrder : setBulkOrder)(e.target.value) }} style={{ ...inp, width: '14rem', maxWidth: '100%' }}>
+          <option value="">Keep existing links</option>
+          {pickOptions(pickOrders, null).slice(1).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      </label>
+    )
+  }
 
   /** One line of the log; `underTag` drops the tag on a part line drawn under its tag's heading. */
   function renderRow(r: ProcurementRow, underTag: boolean, guides?: ReadonlyArray<TagGuide>, order?: { /** the group mixes fixtures */ showTag: boolean; /** its parts differ in stage or lead time */ facts: boolean; /** the line of weeks, when the calendar is drawn */ axis?: CalendarAxis | null }) {
@@ -1317,16 +1341,16 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
       </div>
 
       {retry ? (
-        <div role="alert" data-testid="procurement-retry" style={{ padding: '0.65rem', border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 6, overflowWrap: 'anywhere' }}>
+        <div ref={retryNotice} role="alert" data-testid="procurement-retry" style={{ padding: '0.65rem', border: '1px solid var(--border-amber)', background: 'var(--bg-amber-tint)', borderRadius: 6, overflowWrap: 'anywhere' }}>
           <b>{retry.total - retry.failed.length} of {retry.total} saved.</b>{' '}
-          Retry checks these lines first and uses the same {retry.group || 'ordered_on' in retry.patch ? 'order details' : 'delivery date'}.
+          {canRetry ? ('ordered_on' in retry.patch ? 'Retry keeps the order details and checks each line first.' : 'Retry keeps the delivery date and checks each line first.') : 'A line left the log. Refresh before trying again.'}
           <ul style={{ marginBlock: '0.4rem' }}>
             {retry.failed.map(f => <li key={f.row.key}><strong>{f.name}</strong> · {f.reason}</li>)}
           </ul>
-          <button type="button" style={btnPrimary} disabled={disabled || !canRetry} onClick={() => runMarks(retryRows, retry.patch, retry.group)}>
+          <button type="button" style={{ ...btnPrimary, minHeight: narrow ? 44 : undefined }} disabled={disabled || !canRetry} onClick={() => runMarks(retryRows, retry.patch, retry.group)}>
             {countedLabel('Retry', retry.failed.length, 'line')}
           </button>{' '}
-          <button type="button" disabled={disabled} style={link} onClick={() => setRetry(null)}>Dismiss</button>
+          <button type="button" disabled={disabled} style={{ ...link, minHeight: narrow ? 44 : undefined, paddingInline: 8 }} onClick={() => setRetry(null)}>Dismiss</button>
         </div>
       ) : null}
       {ticked.size > 0 ? (
@@ -1362,8 +1386,9 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
             PO
             <input type="text" aria-label="PO, for every ticked line" placeholder="PO number" disabled={markBusy} value={bulkPo} onChange={(e) => { setRetry(null); setBulkPo(e.target.value) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
           </label>
+          {orderPicker(false)}
           <span style={{ display: 'flex', gap: '0.4rem', marginLeft: 'auto', flexWrap: 'wrap' }}>
-            <button type="button" disabled={disabled} onClick={() => { setTicked(new Set()); setRetry(null) }} style={btn}>Clear</button>
+            <button type="button" disabled={disabled} onClick={() => { setTicked(new Set()); setRetry(null); setBulkOrder(''); setBulkPo(''); setBulkOrdered('') }} style={btn}>Clear</button>
             <button type="button" disabled={disabled} onClick={() => void markTicked('delivered_on')} style={btn} data-testid="procurement-bulk-delivered">Mark {ticked.size} delivered today</button>
             <button type="button" disabled={disabled} onClick={() => void markTicked('ordered_on')} style={btnPrimary} data-testid="procurement-bulk-ordered">Mark {ticked.size} ordered</button>
           </span>
@@ -1424,7 +1449,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
           const groupRight = (g: OrderGroup) => {
             if (g.kind === 'to_place') {
               const press = g.tone === 'soon' || g.tone === 'past'
-              return <button type="button" disabled={disabled} aria-expanded={marking === g.key} onClick={() => { setRetry(null); setMarkOn(logDateRead(today, today)); setMarkPo(''); setMarking((cur) => (cur === g.key ? null : g.key)) }} style={press ? { ...btnPrimary, padding: '0.25rem 0.65rem' } : { ...link, fontSize: '0.8125rem', fontWeight: 700 }} data-testid="procurement-mark-open">Mark ordered…</button>
+              return <button type="button" disabled={disabled} aria-expanded={marking === g.key} onClick={() => { setRetry(null); setMarkOn(logDateRead(today, today)); setMarkPo(''); setGroupOrder(''); setMarking((cur) => (cur === g.key ? null : g.key)) }} style={press ? { ...btnPrimary, padding: '0.25rem 0.65rem' } : { ...link, fontSize: '0.8125rem', fontWeight: 700 }} data-testid="procurement-mark-open">Mark ordered…</button>
             }
             if (g.kind === 'fixture') {
               const first = g.rows[0]
@@ -1450,6 +1475,7 @@ export function SubmittalProcurementPanel({ bidId, bidLabel, companyName, items,
                 PO
                 <input type="text" aria-label="PO" placeholder="PO number" disabled={markBusy} value={markPo} onChange={(e) => { setRetry(null); setMarkPo(e.target.value) }} onKeyDown={(e) => { if (e.key === 'Enter') void markGroup(g) }} maxLength={60} style={{ ...inp, width: '8rem' }} />
               </label>
+              {orderPicker(true)}
               <button type="button" disabled={disabled} onClick={() => void markGroup(g)} style={btnPrimary} data-testid="procurement-mark-save">Mark {n} ordered</button>
               <button type="button" disabled={markBusy} onClick={() => { setMarking(null); setRetry(null) }} style={link}>Cancel</button>
               <span style={smallMuted}>{n < g.count ? 'Only the ticked parts are marked.' : 'Tick parts first to order only some of them.'}</span>
