@@ -296,6 +296,7 @@ export function DevelopmentWindow({ ask, onClose }: { ask: DevelopmentWindowAsk;
                     <div style={{ margin: '-10px -14px' }} data-testid="development-window-change-orders">
                       <SiteChangeOrdersList
                         site={look.changeOrders}
+                        onRetryBilling={load}
                         showMoney={seesSiteMoney}
                         onPress={() => {}}
                         onOpen={(line) => {

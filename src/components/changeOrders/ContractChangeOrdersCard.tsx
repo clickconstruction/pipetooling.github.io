@@ -18,6 +18,8 @@ export type ContractChangeOrdersCardProps = {
   /** The card's heading: "Change orders on this bid". */
   title: string
   list: ContractChangeOrders
+  /** Only for a failed billing read. A successful read with no linked lines still uses the usual groups. */
+  onRetryBilling?: () => void
   /** Amounts show only to a person who reads this contract's money. */
   showMoney?: boolean
   /** The sum above the rows. A place that draws the sum itself, as the job window does, turns it off. */
@@ -45,14 +47,20 @@ export type ContractChangeOrdersCardProps = {
  * needs you, what waits on the customer and what is done. Each row is its name, its place on the path, its amount
  * and its one next press. A press on the path opens the status window.
  */
-export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = true, onPress, onOpen, onCopyDoc, busyKey = null, head, leadFor, toldFor, bare = false }: ContractChangeOrdersCardProps) {
+export function ContractChangeOrdersCard({ title, list, onRetryBilling, showMoney = true, sum = true, onPress, onOpen, onCopyDoc, busyKey = null, head, leadFor, toldFor, bare = false }: ContractChangeOrdersCardProps) {
   const narrow = useNarrowViewport640()
   const [statusKey, setStatusKey] = useState<string | null>(null)
   // Done is folded while something still needs a person or waits on the customer.
   const [doneOpen, setDoneOpen] = useState<boolean | null>(null)
-  const hasLiveGroup = list.groups.some((g) => g.group !== 'done')
+  // The shared contract model has no error group. Keep confirmed rows in place and show the uncertain ones separately.
+  const missing = (line: ContractChangeOrderLine) => line.state === 'on_job' && line.billing === null
+  const unavailable = onRetryBilling ? list.lines.filter(missing) : []
+  const groups = unavailable.length
+    ? list.groups.map((g) => ({ ...g, lines: g.lines.filter((line) => !missing(line)) })).filter((g) => g.lines.length)
+    : list.groups
+  const hasLiveGroup = groups.some((g) => g.group !== 'done')
   // A done row with someone on the job who has not seen its change still needs a call, so Done opens for it.
-  const doneNeedsCall = toldFor ? list.groups.some((g) => g.group === 'done' && g.lines.some((l) => changeNeedsCall(toldFor(l)))) : false
+  const doneNeedsCall = toldFor ? groups.some((g) => g.group === 'done' && g.lines.some((l) => changeNeedsCall(toldFor(l)))) : false
   const showDone = doneOpen ?? (!hasLiveGroup || doneNeedsCall)
   const statusLine = statusKey ? (list.lines.find((l) => l.key === statusKey) ?? null) : null
   // When the status window closes, the keyboard goes back to the bars that opened it, never to the page.
@@ -168,7 +176,16 @@ export function ContractChangeOrdersCard({ title, list, showMoney = true, sum = 
         {head ? <span style={{ marginLeft: 'auto' }}>{head}</span> : null}
       </div>
       {showMoney && sum ? <ContractSum sum={list.sum} /> : null}
-      {list.groups.map((g) => {
+      {unavailable.length > 0 ? (
+        <>
+          <div role="alert" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '7px 12px', color: 'var(--text-amber-800)', background: 'var(--bg-amber-tint)' }}>
+            <strong>Billing unavailable · {unavailable.length}</strong>
+            <button type="button" style={changeOrderPressStyle('quiet', narrow)} onClick={onRetryBilling}>Retry billing</button>
+          </div>
+          {unavailable.map(row)}
+        </>
+      ) : null}
+      {groups.map((g) => {
         const you = g.group === 'you'
         const groupHead = { display: 'flex', gap: 8, width: '100%', padding: '5px 12px', background: you ? 'var(--bg-amber-tint)' : 'var(--bg-subtle)', borderTop: '1px solid var(--border)', fontSize: '0.75rem', fontWeight: 700, color: you ? 'var(--text-amber-800)' : 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em', boxSizing: 'border-box' } as const
         if (g.group === 'done') {

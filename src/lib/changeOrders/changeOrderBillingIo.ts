@@ -3,8 +3,10 @@
  * order, each with the bill it is on. What it asks for and what its rows mean are the kernel's, which the dev seat
  * reads too.
  */
+import { chunkIds } from '../supabasePaging'
+import { readChangeOrderPages } from './changeOrderPages'
 import { supabase } from '../supabase'
-import { billingFromLineRows, CHANGE_ORDER_LINE_COLUMNS, CHANGE_ORDER_LINE_KEY, CHANGE_ORDER_LINE_TABLE, type ChangeOrderBilling, type ChangeOrderLineRow } from './changeOrderBilling'
+import { billingFromLineRows, CHANGE_ORDER_LINE_COLUMNS, CHANGE_ORDER_LINE_KEY, CHANGE_ORDER_LINE_TABLE, type ChangeOrderBilling } from './changeOrderBilling'
 
 export { changeOrderIdsOnJob, linesOnJobFromRows } from './changeOrderBilling'
 
@@ -19,9 +21,16 @@ export async function loadChangeOrderBilling(estimateIds: ReadonlyArray<string>)
   const ids = [...new Set(estimateIds.filter(Boolean))]
   if (ids.length === 0) return {}
   try {
-    const { data, error } = await supabase.from(CHANGE_ORDER_LINE_TABLE).select(CHANGE_ORDER_LINE_COLUMNS).in(CHANGE_ORDER_LINE_KEY, ids).limit(1000)
-    if (error) return null
-    return billingFromLineRows((data ?? []) as unknown as ChangeOrderLineRow[])
+    const billing: Record<string, ChangeOrderBilling> = {}
+    for (const chunk of chunkIds(ids)) {
+      const rows = await readChangeOrderPages(
+        () => supabase.from(CHANGE_ORDER_LINE_TABLE).select(CHANGE_ORDER_LINE_COLUMNS, { count: 'exact' }).in(CHANGE_ORDER_LINE_KEY, chunk).order('id'),
+        'load change order billing lines',
+      )
+      // A change order belongs to exactly one chunk, and all its pages are now in hand.
+      Object.assign(billing, billingFromLineRows(rows))
+    }
+    return billing
   } catch {
     return null
   }

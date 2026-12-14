@@ -7,6 +7,7 @@ import { siteSumLines, type SiteChangeOrders } from '../../lib/developments/site
 
 type SiteChangeOrdersListProps = {
   site: SiteChangeOrders
+  onRetryBilling?: () => void
   /** Amounts show only to a person who reads the site's money. */
   showMoney: boolean
   /** The row's one next press. */
@@ -27,7 +28,7 @@ type SiteChangeOrdersListProps = {
  * that draws it gives the frame and the heading. The GC desk's change orders on the site's jobs follow as a
  * group of their own, read only, each a door to the GC desk. They are another contract, so they stay out of the sum.
  */
-export function SiteChangeOrdersList({ site, showMoney, onPress, onOpen, busyKey = null, gcDesk = null, onOpenGcDesk }: SiteChangeOrdersListProps) {
+export function SiteChangeOrdersList({ site, showMoney, onRetryBilling, onPress, onOpen, busyKey = null, gcDesk = null, onOpenGcDesk }: SiteChangeOrdersListProps) {
   const own = site.counts.total > 0
   return (
     <>
@@ -53,6 +54,7 @@ export function SiteChangeOrdersList({ site, showMoney, onPress, onOpen, busyKey
           sum={false}
           title="Change orders on this site"
           list={site.list}
+          onRetryBilling={site.counts.billingUnavailable ? onRetryBilling : undefined}
           showMoney={showMoney}
           leadFor={(line) => site.places.get(line.key)?.lead ?? null}
           onPress={onPress}

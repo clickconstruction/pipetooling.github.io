@@ -9,6 +9,7 @@ export type JobChangeOrdersRead = {
   /** Null while the first read is out, and for a job that is not saved yet. */
   result: JobChangeOrders | null
   reading: boolean
+  billingUnavailable?: boolean
   /** Why the read did not finish, or null. */
   failure: OfflineRecoveryLastError | null
   /** Read again: after a press that changed a row, and from the failure's Retry. */
@@ -21,8 +22,7 @@ export type JobChangeOrdersRead = {
  * live total, so the money line follows a line as it is typed without a second read.
  *
  * Since punch list #511 the read also asks where each change order on this job stands with its bills
- * (`loadChangeOrderBilling`). That read answers null when it fails and never throws: the rows then read as they
- * did before, *On the job* with no word about a bill, and the card stays up.
+ * (`loadChangeOrderBilling`). A failed read leaves the rows in place with a separate billing retry.
  */
 export function useJobChangeOrders(input: { jobId: string | null; bidId: string | null; jobTotalCents: number | null }): JobChangeOrdersRead {
   const { jobId, bidId, jobTotalCents } = input
@@ -73,5 +73,6 @@ export function useJobChangeOrders(input: { jobId: string | null; bidId: string 
     () => (mine && jobId ? jobChangeOrders({ job: { id: jobId, bidId: mine.bidId }, rows: mine.rows, jobTotalCents, billing: mine.billing }) : null),
     [mine, jobId, jobTotalCents],
   )
-  return { result: mine && mine.failure && mine.rows.length === 0 ? null : result, reading, failure: mine?.failure ?? null, reload }
+  const billingUnavailable = mine?.billing === null && result?.list.lines.some((line) => line.state === 'on_job')
+  return { billingUnavailable, result: mine && mine.failure && mine.rows.length === 0 ? null : result, reading, failure: mine?.failure ?? null, reload }
 }

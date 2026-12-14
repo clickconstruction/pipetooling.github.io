@@ -52,6 +52,20 @@ describe('SiteChangeOrdersList: the change orders across a site', () => {
     expect(sum.textContent).toContain('+$4,650.00')
   })
 
+  it('shows unavailable billing outside Done without exposing amounts or hiding other work', () => {
+    const onJob = row({ id: 'a1', bid_id: 'bid-a', status: 'customer_accepted', total_cents: 215000, job_ledger_id: 'job-a' })
+    const site = buildSiteChangeOrders({ members: MEMBERS, rows: [...ROWS, onJob], billing: null, bidLabel: () => 'Bid', jobLabel: () => 'Job', now: NOW })
+    const retry = vi.fn()
+    renderWithProviders(<SiteChangeOrdersList site={site} showMoney={false} onRetryBilling={retry} onPress={vi.fn()} onOpen={vi.fn()} />)
+    expect(screen.getByRole('alert').textContent).toContain('Billing unavailable')
+    expect(screen.getByTestId('co-row-a1')).toBeTruthy()
+    expect(screen.getByTestId('co-row-a2')).toBeTruthy()
+    expect(screen.getByTestId('co-list').textContent).not.toContain('$')
+    expect(screen.queryByRole('button', { name: /Done/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry billing' }))
+    expect(retry).toHaveBeenCalledOnce()
+  })
+
   it('leads each row with its job', () => {
     renderSite()
     expect(within(screen.getByTestId('co-row-a2')).getByTestId('co-row-lead').textContent).toBe('JP-2229 Bldg A')

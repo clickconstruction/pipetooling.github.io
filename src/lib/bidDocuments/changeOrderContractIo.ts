@@ -1,5 +1,5 @@
 import { supabase } from '../supabase'
-import { withSupabaseRetry } from '../../utils/errorHandling'
+import { readChangeOrderPages } from '../changeOrders/changeOrderPages'
 import type { ContractChangeOrderRow } from '../changeOrders/contractChangeOrders'
 
 const COLUMNS =
@@ -13,10 +13,10 @@ type ReadRow = Omit<ContractChangeOrderRow, 'created_by_name'> & { created_by: s
  * The writers' names are a second read that may come back empty: a row then says when it was written and not by whom.
  */
 export async function loadBidChangeOrders(bidId: string): Promise<ContractChangeOrderRow[]> {
-  const rows = ((await withSupabaseRetry(
-    () => supabase.from('estimates').select(COLUMNS).eq('bid_id', bidId).eq('doc_kind', 'change_order').order('created_at', { ascending: true }),
+  const rows = (await readChangeOrderPages(
+    () => supabase.from('estimates').select(COLUMNS, { count: 'exact' }).eq('bid_id', bidId).eq('doc_kind', 'change_order').order('created_at').order('id'),
     'load the change orders on this bid',
-  )) ?? []) as unknown as ReadRow[]
+  )) as unknown as ReadRow[]
   const writerIds = [...new Set(rows.map((r) => r.created_by).filter((id): id is string => Boolean(id)))]
   const names = new Map<string, string>()
   if (writerIds.length > 0) {

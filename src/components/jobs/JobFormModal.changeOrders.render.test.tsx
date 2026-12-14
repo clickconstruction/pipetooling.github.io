@@ -107,8 +107,8 @@ const GC_DESK = {
 describe('the job’s change orders on the Bill tab (punch list #491, PR 4)', () => {
   beforeEach(() => {
     readGcDeskChangeOrders.mockResolvedValue({ projects: [], rows: [], error: null })
-    // The bills could not be read: every row reads as it did before the lines remembered.
-    loadChangeOrderBilling.mockResolvedValue(null)
+    // A successful read without linked billing lines.
+    loadChangeOrderBilling.mockResolvedValue({})
   })
   afterEach(() => {
     cleanup()
@@ -183,6 +183,21 @@ describe('Billed and Bill it on the job window (punch list #511)', () => {
     loadJobChangeOrders.mockReset()
     readGcDeskChangeOrders.mockReset()
     loadChangeOrderBilling.mockReset()
+  })
+
+  it('withholds the unbilled amount and leaves the order visible until the billing retry succeeds', async () => {
+    loadChangeOrderBilling.mockResolvedValueOnce(null).mockResolvedValue({ a: OPEN })
+    await open('bill')
+    const card = await screen.findByTestId('job-co-card')
+    const money = screen.getByTestId('job-co-money')
+    expect(money.textContent).toContain('Billing unavailable')
+    expect(money.querySelector('[data-line="not_billed"]')).toBeNull()
+    expect(within(card).getByTestId('co-row-a')).toBeTruthy()
+    expect(within(card).queryByRole('button', { name: /Done/ })).toBeNull()
+    fireEvent.click(within(card).getByRole('button', { name: 'Retry billing' }))
+    expect(await within(card).findByRole('button', { name: 'Bill it' })).toBeTruthy()
+    expect(money.textContent).toContain('On the job, not billed yet (1)+$6,240.00')
+    expect(money.textContent).not.toContain('Billing unavailable')
   })
 
   it('asks for the bills of the change orders on this job alone, and says not billed yet with the amber line', async () => {
