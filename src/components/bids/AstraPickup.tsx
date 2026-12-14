@@ -116,7 +116,7 @@ export function AstraPickup({
               display: 'block',
               width: 20,
               height: 20,
-              background: '#fff',
+              background: 'var(--surface)',
               borderRadius: '50%',
               transform: pickup.enabled ? 'translateX(18px)' : 'none',
             }}
