@@ -61,6 +61,7 @@ import { robotWayOf } from '../../lib/bids/robotWay'
 import { fixturesAddedToast, fixturesUndoneToast, SET_ASIDE_REASON_WORDS, type FixtureReview, type FixtureTicks, type HerCountRow, type SetAsideReason } from '../../lib/bids/robotFixtures'
 import { isRobotRow, robotRowPill, robotSourceIds, setAsideFoldWords, SET_ASIDE_WORDS } from '../../lib/bids/robotFixtureShade'
 import { RobotFixturesWindow } from './RobotFixturesWindow'
+import { AstraCountsReview } from './AstraCountsReview'
 import { RobotFixturesCheck } from './RobotFixturesCheck'
 import { RobotStageStrip } from './RobotStageStrip'
 import { APP_CALENDAR_TZ } from '../../utils/dateUtils'
@@ -1357,6 +1358,10 @@ export function BidsCountsTab({
                 </button>
               </div>
             </div>
+          )}
+          {selectedBidForCounts && !selectedBidForCounts.bid_date_sent && (
+            <AstraCountsReview bid={selectedBidForCounts.id} version={activeBidVersionId}
+              rows={countRows} reload={refreshAfterCountsChange} openPage={onOpenPlansAt} />
           )}
           {robotCheckWanted && robotCheckSettled && robotCheckStage !== 'none' ? (
             <div id="counts-robot-check">

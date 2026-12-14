@@ -17,12 +17,31 @@ Open the robot on the [Bid Board](/bids) and choose {{button:purple|Ask Astra to
 
 Open the robot again. The open sheet checks for changes every 15 seconds. If Astra needs your decision, type it and choose {{button:purple|Answer and resume}}. The question can wait as long as you need. Your answer puts this bid at the front of the queue. Astra finishes the current bid first. When several people answer, the latest answer goes first. Fresh requests keep their original order. **Answer saved** means Astra still needs to pick it up. **Needs you** takes you back to an open question or review.
 
+## Compare fixtures in Counts
+
+You can also ask Astra from **Counts** and answer questions there.
+Keep working while you wait.
+Choose **Review in Counts** on the robot sheet to return to your worksheet.
+
+Check differences first.
+Open the PDF page and read the source.
+Keep your number or use the suggested quantity.
+Check for another name before adding a new fixture.
+Confirm a match or skip a new fixture to leave your worksheet alone.
+Use **Hide review** to work on your own.
+
+**Undo** works during review while the row is unchanged.
+A new row with linked work must stay in place.
+Check rows marked for manual review yourself.
+Changes to quantities can affect totals.
+Astra’s rates stay in the draft.
+
 ## Review the draft
 
 Check every count against the PDF page and sheet. Verify the Robot Default rates, the work left out and anything marked for a second look. A row without a matching rate stays unpriced.
 
-{{button:purple|Approve internal draft}} records your review here only. It leaves Counts, the estimate and the proposal alone. Nothing goes to a customer.
+{{button:purple|Approve internal draft}} records your review here only. Approval ends the comparison and closes Undo. Nothing goes to a customer.
 
 ## If work stops
 
-A changed plan set needs a fresh count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh count** to start over. **Cancel request** closes this turn and keeps the draft out of the bid.
+A changed plan set needs a fresh count. If the worker was interrupted, check the last turn with the operator. Choose **Request a fresh count** to start over. **Cancel request** closes this turn. Saved quantities stay in Counts.
