@@ -1,3 +1,5 @@
+import {BidRobotPipeline,RunLink} from './BidRobotPipeline'
+import {pipelineEntry} from '../../lib/bids/bidPipeline'
 import { RobotLineBar } from './RobotLineView'
 import { BidTeamBoard } from './BidTeamBoard'
 import { canTryTeamBoard } from '../../lib/bids/teamBoard'
@@ -23,6 +25,7 @@ import { resolveBidLedgerPrefix, formatBidLedgerNumberLabel, bidNumberMatchesQue
 import { compareBidsForBidBoardDueDate, compareBidsForBidBoardPendingRecency } from '../../lib/compareBidsForBidBoardDueDate'
 import { shouldShowEmptyBidValueAlert } from '../../lib/bidBoardEmptyBidValueAlert'
 import { robotRowState, type RobotRowInput } from '../../lib/bids/robotRowState'
+import { Bot, ArrowRight, CircleCheck } from 'lucide-react'
 import { RobotGlyph } from './RobotGlyph'
 import { BidRobotLine } from './BidRobotLine'
 import { RobotLineChips } from './RobotLineChips'
@@ -222,6 +225,8 @@ type BidsBidBoardTabProps = {
     twinBidBySourceId: ReadonlyMap<string, BidWithBuilder>
     /** Everything the kernel needs for one row: shadow run, open questions, presence, division. */
     inputFor: (bid: BidWithBuilder) => RobotRowInput
+    offersManual?: (b:BidWithBuilder)=>boolean
+    progressFor?: (id:string)=>import('../../lib/bids/robotProgress').RobotProgressRow|null
     onOpenStatus: (bid: BidWithBuilder) => void
     onOpenNeeds: (bid: BidWithBuilder) => void
     onOpenTwinBid: (twin: BidWithBuilder, source: BidWithBuilder) => void
@@ -541,6 +546,10 @@ export function BidsBidBoardTab({
   const astra = useContext(AstraSurfaceContext)
   const groupWords = astra ? { ...ROBOT_LINE_GROUP_WORDS, waits: 'Needs a person', left: 'Opted out' } : ROBOT_LINE_GROUP_WORDS
   const robotLineOf = robotReadiness?.lineFor
+  const [pipelineId, setPipelineId] = useState<string>()
+  const pipelineBids = useMemo(()=>new Map(bidsDrawnOnTheBoard(bids).map(b=>[b.id,b])),[bids])
+  const entryFor=(b:BidWithBuilder)=>pipelineEntry(b.id,astra?.row?.(b.id),robotReadiness?.progressFor?.(b.id)??null,robotLineOf?.(b)??null,astra?.fleet?.queued??0)
+
   // Counted over the bids a pile draws, so a chip's number is the number of cards it narrows to.
   const robotGroupCounts = robotLineOf
     ? robotLineGroupCounts(
@@ -859,8 +868,58 @@ export function BidsBidBoardTab({
   }
 
   /** The robot's line under the bid's name: has a robot picked it up, and where is it (`BidRobotLine`). */
+  // Only required, unresolved prerequisites belong in the action queue.
+  function robotBlock(bid: BidWithBuilder) {
+    if (!robotReadiness || bid.outcome || bid.bid_date_sent) return null
+    const row = astra?.row?.(bid.id)
+    if (row && row.state !== 'ready') return null
+    const input = robotReadiness.inputFor(bid)
+    const state = robotRowState(input)
+    if (state.kind !== 'needs') return null
+    const gap = state.gaps.find(g => g.required)
+    if (!gap) return null
+    const mine = row ? row.mine : !!authUser?.id && bid.estimator_id === authUser.id
+    const owner = Array.isArray(bid.estimator) ? bid.estimator[0] : bid.estimator
+    const reason = gap.key === 'plans' ? 'No plans are linked to this bid.'
+      : gap.key === 'plans-unreadable' ? (gap.copyIntake ? 'The robot can’t access the plans.' : 'The robot can’t read the plan file.')
+      : gap.key === 'service-type' ? 'This bid has no trade.' : gap.label
+    const action = gap.key === 'plans' ? 'Link plans' : gap.key === 'plans-unreadable' ? (gap.copyIntake?'Fix access':'Check PDF') : 'Set trade'
+    return {reason, action, mine, owner:owner?.name || (bid.estimator_id ? 'Assigned estimator' : 'No estimator assigned')}
+  }
+
+  function gapAction(bid: BidWithBuilder, action:string){
+    if(action==='Link plans') onEditBid(bid,{focus:'plansLink'})
+    else if(action==='Set trade') onEditBid(bid)
+    else robotReadiness?.onOpenNeeds(bid)
+  }
   function renderRobotLine(bid: BidWithBuilder, separateBar = false) {
     if (!robotReadiness) return null
+    const block = robotBlock(bid)
+    if (block) return (
+      <div className={'robot-issue'+(block.mine?'':' other')}>
+        <strong><Bot size={16} aria-hidden="true"/> Robot can’t start</strong>
+        <div>{block.reason}</div>
+        {block.mine ? <button type="button" onClick={()=>gapAction(bid,block.action)}>{block.action} <ArrowRight size={14} aria-hidden="true"/></button> : <div>Next step · {block.owner}</div>}
+      </div>
+    )
+    const row = astra?.row?.(bid.id)
+    if(row?.state==='ready' && row.mine) return (
+      <div className="robot-issue clear">
+        <strong><CircleCheck size={15} aria-hidden="true"/> Ready for a count</strong>
+        <button type="button" onClick={()=>astra?.open(bid.id)}>Request count <ArrowRight size={14} aria-hidden="true"/></button>
+      </div>
+    )
+    const message = entryFor(bid)
+    if (message) return <>
+      <RunLink item={message} open={()=>setPipelineId(bid.id)}/>
+      {message.row && ['review','waiting','stale','held','reassigned'].includes(message.row.state) && message.row.mine &&
+        <button type="button" className="pipe-open" onClick={()=>astra?.open(bid.id)}>{message.row.state==='waiting'?'Answer question':message.row.state==='review'?'Review draft':'Check request'}</button>}
+      {!message.row && robotLineOf?.(bid)?.press && <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b)=>onOpenBidTab(b,'counts')} thumb={narrowViewport}/>}
+    </>
+    if(!row && bid.estimator_id===authUser?.id && robotLineOf?.(bid)?.group==='none' &&
+      robotRowState(robotReadiness.inputFor(bid)).kind==='queued' && bid.robot_way==='blind' && robotReadiness.offersManual?.(bid) &&
+      robotReadiness.inputFor(bid).serviceTypeName?.toLowerCase()==='plumbing')
+      return <button type="button" className="pipe-open" onClick={()=>robotReadiness.onOpenStatus(bid)}>Blind · Choose Beside me to request a count</button>
     return <BidRobotLine separateBar={separateBar} bid={bid} doors={robotReadiness} onOpenCounts={(b) => onOpenBidTab(b, 'counts')} thumb={narrowViewport} />
   }
 
@@ -1962,10 +2021,15 @@ export function BidsBidBoardTab({
 
   return (
     <div>
+      {pipelineId && robotReadiness && pipelineBids.has(pipelineId) &&
+        <BidRobotPipeline key={authUser?.id} id={pipelineId} entries={[...pipelineBids.values()].flatMap(b=>entryFor(b)??[])}
+          bids={pipelineBids} fleet={astra?.fleet} refresh={astra?.refresh}
+          close={()=>setPipelineId(undefined)} details={robotReadiness.onOpenStatus}/>}
       {canSwitchBoard && <div className="bt-line bt-switch" role="group" aria-label="Bid Board view">
         <button type="button" aria-pressed={!team} onClick={() => chooseView(false)}>Classic</button>
         <button type="button" aria-pressed={team} onClick={() => chooseView(true)}>Team board</button>
         {team && <small>Go, Pass and waits are personal to this browser.</small>}
+        <span className="bt-my-pref"><BidBoardSelfHighlightWheel labelled pref={selfHighlightPref} onSave={saveSelfHighlightPref} previewName={selfHighlightPreviewName}/></span>
       </div>}
       {/* Board tools row (`bidBoardToolsRow.ts`): the search, the development filter's house, the ask to rate a GC
           when one is open, then Marked, Archived, Reply book and Customer review. Every control is 36 px.
@@ -2080,7 +2144,27 @@ export function BidsBidBoardTab({
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           {team && authUser && onLastContactClick ? (
-            <BidTeamBoard key={authUser.id} userId={authUser.id} buckets={bidBoardBuckets} packets={gcPacketsByBid}
+            <BidTeamBoard key={authUser.id} userId={authUser.id} selfStyle={selfHighlightStyle}
+              robotStatus={robotLineOf ? (b) => {
+                const block=robotBlock(b)
+                if(block) return block.mine ? 'Needs you' : 'Blocked'
+                const item=astra?.row?.(b.id)
+                if(item){
+                  if (item.state==='queued') return 'Queued'
+                  if (item.state==='running') return 'Working'
+                  if (item.state==='approved') return 'Done'
+                  if (item.state==='waiting') return 'Question'
+                  if (item.state==='review') return 'Review'
+                  if (['held','stale','reassigned'].includes(item.state)) return 'On hold'
+                  if (item.state==='ready') return 'Ready'
+                  if (item.state==='cancelled') return 'No request'
+                }
+                const line=robotLineOf(b)
+                if(!line) return 'No status'
+                if(line.group==='waits' && (robotReadiness?.inputFor(b).openQuestions??0)>0) return 'Question'
+
+                return ({none:'Not started',left:'Opted out',working:'Working',done:'Done',waits:'Needs a person',blind:'Blind'})[line.group]
+              }:undefined} buckets={bidBoardBuckets} packets={gcPacketsByBid}
               flow={b => deriveBidFlow(b, bidFlowFactsFor(b))} value={boardValueFor}
               shortcuts={b => renderBidBoardBidNumberCluster(b, true)}
               context={b => renderProjectContext(b, true)}
@@ -2186,13 +2270,13 @@ export function BidsBidBoardTab({
             ))}
             {/* Far right of the Health line: pick how YOUR name is boxed when
                 you're a bid's Estimator or Account Man (v2.1710). */}
-            <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>
+            {!canSwitchBoard && <span style={{ marginLeft: 'auto', display: 'inline-flex' }}>
               <BidBoardSelfHighlightWheel
                 pref={selfHighlightPref}
                 onSave={saveSelfHighlightPref}
                 previewName={selfHighlightPreviewName}
               />
-            </span>
+            </span>}
           </nav>
           {robotChipsShown && robotGroupCounts ? <RobotLineChips labels={groupWords} counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} thumb={narrowViewport} /> : null}
           {/* v2.3162: the map is a second view of the same filtered list — pins follow the search

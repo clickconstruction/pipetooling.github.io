@@ -11,7 +11,7 @@ Open **Bids → Bid Board** to see it. The box marks every bid where you are the
 
 ## Open the wheel
 
-Look at the right end of the board's jump row. That is the same line as {{chip:gray|Health}}. There is a small **color wheel** there. Click it to open **"Your name on the board."**
+Choose **My color** beside the board switch. If you use the single Classic view, open the color wheel at the right end of the Health row.
 
 ## What you can set
 

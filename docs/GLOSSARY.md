@@ -2760,6 +2760,14 @@ The audit behind it, with a gate / role / confirm recommendation per door for th
 
 ## Workflow Concepts
 
+### Astra review in Counts
+
+A comparison of the assigned estimator’s saved worksheet and a current fixture draft.
+**Use** changes a quantity and **Add** creates a fixture row.
+**Keep**, **Skip** and **Confirm match** record the choice without editing Counts.
+**Undo** restores an unchanged row during review.
+**Recheck** reopens a decision that left the row alone.
+
 ### Robot fixtures (Counts tab)
 The fixtures a robot found on a bid's plans, handed over once its run is sealed (twin-mcp `put_fixtures`, v2.6188 / v2.6180, punch list #221): each with its tag, the schedule row, the count per sheet, the plan text that backs it, the robot's check and its price.
 The estimator opens them from **Robot fixtures · N** on the Counts tab — or from the Robot status sheet's **Fixtures ready · N · Review them** (v2.6225) — ticks the ones she wants, and **Add N fixtures** lands them on her count, shaded for the life of the bid (the *From* pill reads **Robot**;
@@ -4005,6 +4013,7 @@ The author's name is not part of the wording: a **copy** is signed by whoever pr
 The main bid management system.
 Bid Board is the first tab showing all bids in a list.
 **Team board** is the default Bid Board view for active estimating when both views are available.
+**Robot pipeline** shows current work, queue positions and completion times from a bid’s robot sentence.
 **Worklist** collects outgoing bids.
 **Pipeline** includes all stages.
 The purple strip opens the robot's progress window.

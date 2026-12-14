@@ -15,8 +15,8 @@ export function AstraBidPanel({ view, busy, problem, read, queueStatus }: Return
     answer: 'Answer and resume', approve: 'Approve internal draft', cancel: 'Cancel request',
   }
   return (
-    <section aria-label="Astra test bid" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
-      <strong>Astra · Plumbing fixtures · Test bid</strong>
+    <section aria-label="Astra fixture count" style={{ display: 'grid', gap: '0.75rem', fontSize: '0.875rem', overflowWrap: 'anywhere' }}>
+      <strong>Astra · Plumbing fixtures</strong>
       <div role="status">{view.state === 'queued' && queueStatus ? queueStatus : astraMessage(view)}</div>
       {result?.kind === 'question' ? (
         <label>

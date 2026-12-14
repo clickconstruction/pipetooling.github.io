@@ -2169,6 +2169,8 @@ export default function Bids() {
           recipientsByBidId={bidGcRecipientsByBidId}
           robotReadiness={{
             twinBidBySourceId,
+            offersManual: (b) => robot.robotWayChoiceFor(b)?.choices.includes('beside') ?? false,
+            progressFor: robotProgressRowFor,
             inputFor: robotRowInputFor,
             lineFor: robotLineFor,
             onOpenStatus: setRobotStatusBid,

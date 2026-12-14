@@ -1990,6 +1990,14 @@ A tech reads only their own row;
   The mirror `plan_part_mirror_job_links(part)` and its three triggers are `SECURITY DEFINER`, since an estimator may switch a part's set without the right to update job rows;
   they write only the current set's link onto `jobs_ledger.job_plans_link` of the jobs naming the part.
 
+### Astra review in Counts (v2.9746)
+
+Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.
+The eligible roles are dev, master technician, assistant, controller and estimator.
+The server checks the current draft event, bid ownership, plan revision, selected version and worksheet fingerprint.
+The private request snapshot and log have no client table access.
+[Migration and rollback](migrations/20261214082811_astra_counts_review.md).
+
 ### Robot fixtures — the fixtures the robot found, for the estimator to take (v2.6180, `20261030230000_robot_fixtures.sql`, punch list #221)
 
 - **`bid_fixture_pulls`** (one per read of a bid's set: the human bid, the shell, the run, the set link, the sheet count, the check's summary, the robot's total) and **`bid_fixture_pull_rows`** (each fixture with its backing text, pins, scope flag, check, book entry and unit price;
@@ -4768,6 +4776,11 @@ both read-only appliers and the twin write fence run.
   `bid_specified_products` rows a robot wrote read `source = robot` and stay out of the picks and the compare until `confirmed_at` is set by a pricing sharer.
 
 ### Robot rounds (v2.5733, punch list #142)
+
+Assigned dev, estimator, master technician, assistant and controller users can request an Astra count on an eligible saved plumbing bid set to Beside me.
+Only the current owner can move or undo an active queue ticket.
+Operators see status without draft access on other bids.
+Read-only, archived and digital twin accounts cannot request or reorder manual counts.
 
 `robot_agents()` (the Console's status rows, which name robot keys) and `robot_rounds_stop()` (**Stop the rounds** / **Start again** on one key) answer only a `dev` or a `master_technician`, checked inside the SECURITY DEFINER functions;
 everyone else gets no rows or a refusal.

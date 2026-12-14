@@ -45,6 +45,7 @@ export function useAstraSurface(
     const count = f.rows.filter((r) => r.mine && needsAstra(r)).length
     const view = <AstraWorkload {...props} />
     return {
+      fleet: f,
       identity,
       refresh,
       open,

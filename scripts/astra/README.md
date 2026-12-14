@@ -1,4 +1,6 @@
-# Astra test rounds
+# Astra manual rounds
+
+Assigned estimators can explicitly request an eligible unsent plumbing bid set to Beside me. The checker picks up explicit requests and answers only. With scheduling off, run a manual round for each turn. Keep the first attended check synthetic.
 
 The checker starts **one** Codex CLI turn for an explicit request or answer. It never controls an existing personal desktop chat. Once installed, it checks every 60 seconds while the operator is logged in and the Mac is awake. Each idle tick makes one HTTPS request to twin-mcp and launches no model. One busy turn occupies the worker. A question releases it. An answered bid moves to the front without interrupting the current turn. The latest answer goes first. Fresh requests keep their arrival order.
 

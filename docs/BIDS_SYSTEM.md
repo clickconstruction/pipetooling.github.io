@@ -147,6 +147,8 @@ Outside this linear workflow: the **Followup** tab's eight lenses — **By build
 ## Bid Board Tab
 
 ### Purpose
+**Robot pipeline** (v2.9747) opens from either board. The assigned estimator can opt a saved plumbing bid into Beside me and request a fixture count. Astra uses server positions across the queue, including private work. Pickup and finish times are recorded at claim and draft completion. Existing robot estimates use claim and lock times. Team filters intersect owner or stage with robot status.
+
 **Team board** opens by default when both views are available (v2.9748). The browser remembers a choice of **Classic** for the signed-in account. A link to a bid keeps Classic open for that visit without changing the saved choice. It shares the board's trade, development, search, marks, archive exclusions and role checks. Worklist groups the outgoing bids, including separate GC letters still to send. A personal Pass hides a row only in Worklist. Pipeline retains all stages. Followup owns the call queue. Incoming links to specific bids use Classic for the existing scroll and highlight.
 
 The five estimating shortcuts sit above the human progress strip. A second, purple strip opens the existing robot status dialog through the board's status callback. Preview looks for a likely plumbing floor plan in the indexed main set. The sheet index and the original file controls remain available. Go, Pass and waits are browser-local by account and bid. A change in stage invalidates them. The board adds no server fields or notifications.
@@ -416,6 +418,17 @@ Test suite: **[`bidEstimatorsTab.test.ts`](../src/lib/bidEstimatorsTab.test.ts)*
 
 ### Purpose
 Enter fixture and tie-in counts for each bid. Counts form the foundation for material takeoffs and labor estimates.
+
+### Review Astra in Counts (v2.9746)
+
+An assigned estimator can request a count, answer a question and compare the returned fixtures above the sheet.
+Check the PDF citation before choosing a quantity.
+Each choice applies to one fixture and the selected base version.
+Keep, skip and confirm do not edit Counts.
+Undo checks for later edits and for work linked to a new row.
+The full draft shows the original quantities, rates and assumptions.
+Approving or cancelling closes review and leaves saved worksheet changes in place.
+[Database notes](migrations/20261214082811_astra_counts_review.md).
 
 ### The Count Sheet (v2.1909; sole view since v2.2707)
 The selected-bid card opens straight onto the **Count Sheet** (the Old / New pills, the `bids_counts_view_v2` preference, and the classic drag-sortable table — `CountRow.tsx` / `NewCountRow.tsx` — retired in v2.2707; **Clear all counts** moved onto the sheet's bottom row beside Export as .csv). The sheet: a summary strip (items · counts (ea) · line feet (ft) · [area sq ft] · [unscaled px, red] · no-plan-page (click-to-filter) · pages cited — units split by `src/lib/bids/countRowUnit.ts`, v2.2113), a **By plan page** audit grouping (kernel `src/lib/bids/countSheet.ts`), chip-driven **quick add** with Enter-flow, a **duplicate guard** with one-click merge, and two-tap delete. Reorder and inline edits live on the sheet (drag handle in List mode); downstream costed/priced badges are the planned iteration 2. **v2.4188:** a third view, **By group** (`buildCountSheetGroupGroups`: base groups alphabetical, *No group*, then the alternates), each heading with its totals and an **Alternate** switch (`toggleAlternateTag` → `bids.alternate_group_tags`), an **ALT** mark on every alternate row, an **Alternates** tile, and the *Base* / *+ <alternate>* foot (`countSheetAlternateTotals`); the duplicate guard compares within `alternateScopeKey`, so one fixture may sit in the base and in an alternate. **A row's kind, tags and split** (v2.5654, punch list #128 PR 2): `bids_count_rows.kind` (fixture · pipe · fitting · equipment · allowance, null = the guess `guessRowKind` makes from the name), `tags[]` (the estimator's own words, never on paper) and `split_material_cents` / `split_markup_pct` / `split_taxable` (the row's material as sold, its own markup, whether it is taxed), carried by a copied version (`clone_count_rows_to_bid_version`), read and written by `rowMarksIo.ts`, drawn on the Pricing Workbench from PR 3 on (`rowPriceSplit.ts`, `priceBreakdown.ts`).

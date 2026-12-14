@@ -13,7 +13,11 @@ import { BidEvaluateChecklistModal } from './BidEvaluateChecklistModal'
 import { BidPlansPanel } from './BidPlansPanel'
 import './BidTeamBoard.css'
 
+import { Users, Bot } from 'lucide-react'
+
 type Props = {
+  selfStyle: {backgroundColor:string;color:string}
+  robotStatus?: (bid:Bid)=>string
   userId: string
   buckets: Record<Stage, Bid[]>
   packets: Record<string, GcPacket[]>
@@ -140,9 +144,16 @@ function TrialEditor({
 }
 
 export function BidTeamBoard(p: Props) {
-  const [view, setTab] = useState<Tab>('Worklist')
+  const [compact, setCompact] = useState(false)
+  const [personKey, choosePerson] = useState<string>()
+  const [robotKey, chooseRobot] = useState<string>()
+  const clear = () => {choosePerson(undefined); chooseRobot(undefined)}
+  const [view, changeTab] = useState<Tab>('Worklist')
   const [byPerson, setByPerson] = useState(false)
-  const [filter, setFilter] = useState('*')
+  const [filter, changeFilter] = useState('*')
+  const setTab = (v:Tab) => {clear();changeTab(v)}
+  const setFilter = (id:string) => {clear();changeFilter(id)}
+  const tag = (who:{id:string;name:string}) => who.id===p.userId ? <mark className="bt-me-tag" style={p.selfStyle} title="You">{who.name}</mark> : who.name
   const [editing, setEditing] = useState<string>()
   const [preview, setPreview] = useState<Bid>()
   const [trials, setTrials] = useState<Record<string, Trial>>({})
@@ -191,7 +202,7 @@ export function BidTeamBoard(p: Props) {
       const task = teamTask(b, stage, flow, p.packets[b.id] ?? [], trial, today)
       const owner = task.outgoing ? est : am
       const value = p.value(b)
-      return { b, stage, task, trial, est, am, owner, flow, value: value != null && value > 0 ? value : null }
+      return { b, stage, task, trial, est, am, owner, flow, robot:p.robotStatus?.(b) ?? 'No status', value: value != null && value > 0 ? value : null }
     }),
   )
   type Row = (typeof rows)[number]
@@ -203,9 +214,40 @@ export function BidTeamBoard(p: Props) {
     Waiting: scoped.filter((r) => r.task.wait),
     Pipeline: scoped,
   }
+  const stages = {unsent:'Unsent',pending:'Pending',won:'Won',startedOrComplete:'Started',lost:'Lost'}
+  const human = (r:Row) => byPerson ? r.owner.id : r.task.partial ? 'Partly sent' : stages[r.stage]
+  const personMatch = (r:Row) => personKey===undefined || human(r)===personKey
+  const robotMatch = (r:Row) => robotKey===undefined || r.robot===robotKey
+  const current = lists[view]
+  const visible = current.filter(r=>personMatch(r)&&robotMatch(r))
+  const filtered = personKey!==undefined || robotKey!==undefined
+  function breakdown(machine:boolean) {
+    const active=machine?robotKey:personKey
+    const pick=machine?chooseRobot:choosePerson
+    const labels = machine ? ['Needs you','Blocked','Ready','Queued','Working','Needs a person','Question','Review','On hold','Done','Not started','No request','Opted out','Blind','No status']
+      : byPerson ? [...people.keys()].sort((a,b)=>a.localeCompare(b)) : ['Unsent','Partly sent','Pending','Won','Started','Lost']
+    const counts = new Map<string,number>()
+    for(const row of current.filter(machine?personMatch:robotMatch)){
+      const key = machine ? row.robot : human(row)
+      counts.set(key,(counts.get(key)??0)+1)
+    }
+    const name = machine?'Robots':'People'
+    return <div className={machine?'bt-slice bt-machines':'bt-slice'} role="group" aria-label={name}>
+      <strong title={machine?'Robot status for these same bids':byPerson?'Who owns the next step':'Submission stage for these bids'}>{machine?<Bot size={17}/>:<Users size={17}/>}{name}</strong>
+      <div className="bt-options">
+      {[...new Set([...labels,...counts.keys(),...(active===undefined?[]:[active])])].map(key=>{
+        if(!counts.has(key)&&key!==active) return null
+        const text = !machine && byPerson ? (people.get(key)??'Unassigned') : key
+        return <button type="button" className={machine && key==='Needs you'?'bt-needs-chip':undefined} key={key} aria-pressed={key===active} onClick={()=>pick(active===key?undefined:key)}>
+          {!machine && byPerson ? tag({name:text,id:key}) : text}<b>{counts.get(key)??0}</b>
+        </button>
+      })}
+      </div>
+    </div>
+  }
   const order = Object.keys(groups)
   const grouped = new Map<string, Row[]>()
-  for (const row of lists[view].sort(
+  for (const row of visible.sort(
     (a, b) =>
       order.indexOf(a.task.group) - order.indexOf(b.task.group) ||
       (a.task.group === 'late' ? (b.task.date ?? '').localeCompare(a.task.date ?? '') : 0) ||
@@ -272,9 +314,9 @@ export function BidTeamBoard(p: Props) {
           </div>
           <div className="bt-people">
             <button className={est.id ? 'bt-name' : 'bt-late'} type="button" onClick={() => p.edit(b)}>
-              {est.id ? `Est. ${est.name}` : 'No estimator'}
+              {est.id ? <>Est. {tag(est)}</> : 'No estimator'}
             </button>
-            <small>Acct. {am.name}</small>
+            <small>Acct. {tag(am)}</small>
             <div className="bt-contact">
               {p.contact(b)}
               <button type="button" className="bt-sub" aria-expanded={open} onClick={() => p.expand(b.id)}>
@@ -344,31 +386,37 @@ export function BidTeamBoard(p: Props) {
             {name} <b>{lists[name].length}</b>
           </button>
         ))}
-        <select aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
+        <select title="Estimator or account manager" aria-label="Filter by team member" value={selected} onChange={(e) => setFilter(e.target.value)}>
           <option value="*">Everyone</option>
           {[...people]
             .sort((a, b) => a[1].localeCompare(b[1]))
             .map(([id, name]) => (
               <option key={id} value={id}>
-                {name}
+                {id===p.userId ? name+' (me)' : name}
               </option>
             ))}
         </select>
         <select
           aria-label="Group bids"
           value={byPerson ? 'person' : 'task'}
-          onChange={(e) => setByPerson(e.target.value === 'person')}
+          onChange={(e) => {choosePerson(undefined);setByPerson(e.target.value === 'person')}}
         >
           <option value="task">By task</option>
           <option value="person">By person</option>
         </select>
+        {!!(current.length||filtered) && <button className="bt-toggle-breakdown" type="button" aria-expanded={!compact} aria-controls="breakdown" onClick={()=>setCompact(!compact)}>{compact?'Show':'Hide'} filters</button>}
       </div>
+      {!!(current.length||filtered) && <div id="breakdown" className={'bt-slices'+(compact?' compact':'')}>
+        {breakdown(false)}
+        {p.robotStatus && breakdown(true)}
+        {filtered && <div className="bt-showing" role="status">Showing {visible.length} of {current.length} <button type="button" onClick={clear}>Clear filters ×</button></div>}
+      </div>}
       {storageError && <p role="alert">Local storage unavailable. Your changes last until you leave this view.</p>}
       {!grouped.size && (
         <EmptyState
-          main="No bids match this list."
+          main={robotKey==='Needs you'?'No robot setup steps left in this list.':'No bids match this list.'}
           compact
-          next={view !== 'Pipeline' && scoped.length
+          next={filtered ? {label:'Clear filters',onPress:clear} : view !== 'Pipeline' && scoped.length
             ? { label: `Check Pipeline (${scoped.length})`, onPress: () => setTab('Pipeline') }
             : selected !== '*'
               ? { label: 'Show everyone', onPress: () => setFilter('*') }
@@ -381,7 +429,7 @@ export function BidTeamBoard(p: Props) {
         return (
           <details open={byPerson || key !== 'late' || !grouped.has('upcoming')} key={`${view}:${byPerson}:${key}`}>
             <summary>
-              {byPerson ? list[0]!.owner.name : groups[list[0]!.task.group]} ({list.length})
+              {byPerson ? tag(list[0]!.owner) : groups[list[0]!.task.group]} ({list.length})
               <span>
                 {priced.length > 0 && (
                   <>

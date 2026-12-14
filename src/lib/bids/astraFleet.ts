@@ -10,6 +10,10 @@ export type AstraRow = {
   position: number | null
   queuedAt: string | null
   answered: boolean
+  pickupAt?: string|null
+  completedAt?: string|null
+  queueEvent?: string|null
+  promoted?: boolean
 }
 export type AstraFleet = {
   checker: 'missing' | 'stopped' | 'unavailable' | 'enabled'
@@ -33,7 +37,7 @@ export function astraAge(f: AstraFleet, when: string | null) {
 }
 
 export function checkerWords(f: AstraFleet) {
-  if (f.checker === 'missing') return 'No test seat'
+  if (f.checker === 'missing') return 'No dedicated seat'
   if (f.checker === 'unavailable') return 'Seat unavailable'
   if (f.checker === 'stopped') return 'Rounds stopped'
   if (!f.checkedAt) return 'Awaiting first check'

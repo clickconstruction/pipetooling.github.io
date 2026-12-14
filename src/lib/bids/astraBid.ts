@@ -42,9 +42,9 @@ export function astraMessage(view: AstraBid): string {
     case 'held': return problems[view.step ?? ''] ?? 'The last turn was interrupted. Check it before requesting a fresh count.'
     case 'stale': return 'The bid or its plans changed. Check the current set before starting over.'
     case 'reassigned': return 'The estimator changed. Start a new count for your own review.'
-    case 'review': return 'Check the draft against the sheets. Approval stays here and sends nothing.'
-    case 'approved': return 'You approved this internal draft. Your bid is unchanged.'
-    case 'cancelled': return 'You stopped this request.'
+    case 'review': return 'Check the sheets before approval. Approval ends review and undo in Counts. Nothing is sent.'
+    case 'approved': return 'You approved the internal draft. Approval makes no further changes to Counts.'
+    case 'cancelled': return 'You stopped this request. Saved quantities stay in Counts.'
   }
 }
 
