@@ -2357,6 +2357,7 @@ export const EDGE_FUNCTIONS: string[] = [
   "file-index-sweep",
   "file-submittal-package",
   "first-look",
+  "fixture-price-search",
   "gc-architect-email",
   "gc-card-bill",
   "gc-customer-email",

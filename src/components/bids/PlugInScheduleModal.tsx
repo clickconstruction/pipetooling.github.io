@@ -111,7 +111,9 @@ export function PlugInScheduleModal({
   bidId,
   bidLabel,
   rows,
+  initialText = '',
 }: {
+  initialText?: string
   open: boolean
   onClose: () => void
   onSaved: () => void
@@ -159,11 +161,11 @@ export function PlugInScheduleModal({
 
   useEffect(() => {
     if (!open) return
-    setRaw('')
+    setRaw(initialText)
     setSkipped([])
     setTouched(false)
     void loadExisting()
-  }, [open, loadExisting])
+  }, [open, loadExisting, initialText])
 
   const match = () => {
     const parsed = parseFixtureSchedule(raw, fixtures)

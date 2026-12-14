@@ -1,0 +1,108 @@
+.fp-modal {
+  color: var(--text-strong);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  width: min(94vw, 650px);
+  border-radius: 14px;
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(14px, 3vw, 26px);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.fp-modal::backdrop {
+  background: rgb(0 0 0 / 0.43);
+}
+.fp-open,
+.fp-modal button,
+.fp-modal select {
+  padding: 0.55rem 0.75rem;
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  font: inherit;
+  cursor: pointer;
+}
+.fp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.fp-modal button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fp-modal .fp-save {
+  background: var(--text-link);
+  color: var(--surface);
+  font-weight: 650;
+  width: 100%;
+}
+.fp-modal h2 {
+  margin: 0;
+}
+.fp-row,
+.fp-offer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.fp-modal select {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+.fp-modal label {
+  display: block;
+  margin: 0.9rem 0;
+  cursor: pointer;
+}
+.fp-modal p,
+.fp-offer small {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+.fp-offer {
+  border-top: 1px solid var(--border);
+}
+.fp-offer label {
+  flex: 1;
+  min-width: 0;
+}
+.fp-offer small {
+  display: block;
+  font-weight: 400;
+}
+.fp-offer a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+}
+
+.fp-modal details {
+  margin: 12px 0;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.fp-modal summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.fp-modal details a {
+  display: inline-block;
+  margin-top: 10px;
+}
+.fp-modal details input {
+  display: block;
+  background: var(--surface);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  padding: 8px;
+  width: 100%;
+  border-radius: 6px;
+}

@@ -1990,6 +1990,14 @@ A tech reads only their own row;
   The mirror `plan_part_mirror_job_links(part)` and its three triggers are `SECURITY DEFINER`, since an estimator may switch a part's set without the right to update job rows;
   they write only the current set's link onto `jobs_ledger.job_plans_link` of the jobs naming the part.
 
+### Fixture prices in Takeoffs (pilot)
+
+The assigned estimator, dev, master technician, assistant or controller needs pricing access to the open bid and permission to file Parts prices.
+The comparison is separate from the Parts book.
+Only the search service stages offers for a confirmed product.
+Selection runs with the caller's permissions and checks assignment, version, count and the unchanged specification.
+Read-only, archived and digital twin accounts cannot file prices.
+
 ### Astra review in Counts (v2.9746)
 
 Only the assigned active human with write access and an eligible open Astra draft can compare or choose a quantity.
