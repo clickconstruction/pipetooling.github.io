@@ -44,7 +44,7 @@ BEGIN
          AND b.adopted_into_bid_id IS NULL AND b.working_board_archived_at IS NULL
          AND EXISTS (SELECT FROM public.twin_credentials c WHERE c.astra_only AND c.revoked_at IS NULL)
      ) THEN
-    RETURN 'Beside me is for ZZ test bids only, for now.';
+    RETURN 'Check the Astra worker and make sure this is an open, unsent plumbing bid assigned to you.';
   END IF;
   RETURN NULL;
 END;

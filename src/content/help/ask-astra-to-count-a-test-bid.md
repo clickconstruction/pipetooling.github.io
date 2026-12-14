@@ -5,7 +5,7 @@ roles: dev, master_technician, assistant, controller, estimator
 keywords: Astra, robot, plumbing, fixtures, bid board, answer, test, Beside me, count
 where: /bids
 ---
-Astra can count plumbing fixtures on an unsent plumbing bid assigned to you. A request waits in the queue until the operator runs a round.
+Astra can count plumbing fixtures on an unsent plumbing bid assigned to you. Only bids you request enter the Astra queue. The checker looks for the next request once a minute while the Mac is awake, signed in and idle.
 
 ## Start a count
 

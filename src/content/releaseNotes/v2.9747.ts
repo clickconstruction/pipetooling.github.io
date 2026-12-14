@@ -8,7 +8,7 @@ const note: ReleaseNote = {
   highlights: [
     'Choose My color on the Bid Board. Filter the Team board by person, bid stage and robot status.',
     'Use Needs you to see missing plans and access problems, with a way to fix each one.',
-    'On an assigned plumbing bid, choose Beside me and ask Astra for a fixture count. A request waits for a manual round.',
+    'On an assigned plumbing bid, choose Beside me and ask Astra for a fixture count. Only requested counts enter the Astra queue.',
     'Press the robot sentence to see pickup and finish times or move your queued count to the front. The active bid finishes first.',
   ],
 }
