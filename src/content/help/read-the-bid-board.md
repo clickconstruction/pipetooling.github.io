@@ -2,10 +2,18 @@
 title: read the bid board
 category: Office
 roles: dev, master_technician, assistant, controller, estimator
-keywords: team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
+keywords: sent bids, sent date, awaiting decision, partly sent, team board, worklist, purple bar, robot progress, go/no-go, waiting, reply book, GC, packet, won, lost, outcome, bid board, jump strip, sections, pending, lost, show all, bid dropdown, notes, due date, last contact, days late, google maps, phone cards, trade pill, counts, sent 1/2, call queue, chase, quiet, robots tab, undo won, matches by value, link, cost it, costed, budget, mark, marked, hold
 order: 68
 ---
 If you have both views, the Bid Board opens in **Team board** the first time. The Worklist shows estimates you still need to send.
+
+## Find a sent bid
+
+Choose **Sent bids** next to **Worklist**. The newest sent dates come first. You can search by project, GC or bid number. Choose **Awaiting decision** to see bids still waiting for an answer.
+
+A bid appears once even if you sent it to several GCs. If another GC still needs a separate letter, you can also find the bid in **Worklist**.
+
+If you search from **Worklist**, use the link to see matching sent bids. It keeps your search and team member selection.
 
 ## See people and robots
 

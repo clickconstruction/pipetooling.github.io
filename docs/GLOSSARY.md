@@ -4024,6 +4024,7 @@ Bid Board is the first tab showing all bids in a list.
 **Team board** is the default Bid Board view for active estimating when both views are available.
 **Robot pipeline** shows current work, queue positions and completion times from a bid’s robot sentence.
 **Worklist** collects outgoing bids.
+**Sent bids** shows bids with a sent date, newest first, including those already won or lost.
 **Pipeline** includes all stages.
 The purple strip opens the robot's progress window.
 **Classic** keeps the original sections.

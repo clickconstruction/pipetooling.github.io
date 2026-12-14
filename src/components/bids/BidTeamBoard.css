@@ -22,6 +22,23 @@
 .bt-tabs {
   margin: 0.35rem 0 0.6rem;
 }
+.bt-sent-date {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.bt-sent-match {
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+.bt-sent-match button {
+  background: none;
+  border: 0;
+  color: var(--text-link);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.32rem 0.2rem;
+}
 .bt-tabs .bt-filter {
   position: relative;
   min-width: 0;
