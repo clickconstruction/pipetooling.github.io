@@ -70,6 +70,8 @@ import { useWhileOff } from './useWhileOff'
 import { useClauseNeeds } from './useClauseNeeds'
 import { useRobotBacklogNudge } from './useRobotBacklogNudge'
 import { useRobotSilenceNudge } from './useRobotSilenceNudge'
+import { useAstraFleet } from './useAstraFleet'
+import { needsAstra } from '../lib/bids/astraFleet'
 import { useRobotFixturesWaiting } from './useRobotFixturesWaiting'
 import { useRobotAnsweredNudge } from './usePlanQuestions'
 import { answeredLine } from '../lib/bids/planQuestions'
@@ -317,6 +319,8 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
   const robotBacklogNudge = useRobotBacklogNudge(robotBacklogEnabled, robotBacklogEnabled ? authUserId : undefined)
   // Punch list #468, step 3: the robot's fixtures on a bid of hers set Beside me, found and not yet checked.
   const robotFixturesWaitEnabled = on('robotFixturesWait')
+  const { fleet: astra } = useAstraFleet(authUserId, role, robotFixturesWaitEnabled)
+  const astraTasks = astra?.rows.filter(row => row.mine && needsAstra(row)) ?? []
   const robotFixturesWait = useRobotFixturesWaiting(robotFixturesWaitEnabled, robotFixturesWaitEnabled ? authUserId : undefined)
   const robotSilenceEnabled = on('robotSilence')
   const robotSilenceNudge = useRobotSilenceNudge(robotSilenceEnabled, robotSilenceEnabled ? authUserId : undefined)
@@ -453,6 +457,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     robotSilence: robotSilenceNudge.silence,
     robotBlockedEnabled,
     robotBlocked,
+    astraCount: astraTasks.length,
     robotFixturesWaitEnabled,
     robotFixturesWait,
     robotAnswered,
@@ -524,6 +529,7 @@ export function useNeedsYouInputs(opts: NeedsYouInputsOptions) {
     roadmapFirstId: roadmapNudges[0]?.roadmapId ?? null,
     robotAnsweredBidId: robotAnswered?.firstBidId ?? null,
     robotBlockedBidId: robotBlocked.first?.bidId ?? null,
+    astraBidId: astraTasks[0]?.id,
     robotFixturesWaitBidId: robotFixturesWait?.first?.bidId ?? null,
     legalReviewKey: legalReview?.firstKey ?? null,
     legalFirmActivityKey: legalFirmActivity?.firstKey ?? null,

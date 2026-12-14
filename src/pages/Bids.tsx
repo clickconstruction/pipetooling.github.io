@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAstraSurface } from '../components/bids/useAstraSurface'
+import { AstraSurfaceContext } from '../components/bids/AstraSurface'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { canSeeBidBoardJobLinks } from '../lib/bids/bidBoardJobLinks'
 import { isOwnerOrDev } from '../lib/doorRoles'
@@ -442,7 +444,7 @@ export default function Bids() {
     setRobotMirrorCount,
     referencePresence,
     setRobotGradeBid,
-    setRobotStatusBid,
+    setRobotStatusBid: openLegacyStatus,
     setRobotNeedsBid,
     setRobotNeedsBidId,
     robotRowInputFor,
@@ -452,7 +454,7 @@ export default function Bids() {
     robotProgressFor,
 
     robotProgressRowFor,
-    robotLineFor,
+    robotLineFor: legacyLineFor,
     setRobotComparePair,
     setRobotLeftBid,
     focusAuditId,
@@ -462,6 +464,22 @@ export default function Bids() {
     noteBestEffortGap,
     noteRobotReviewRevision,
   } = robot
+  const preview = useContext(AstraSurfaceContext)
+  const connected = useAstraSurface(authUser?.id, myRole, !preview, peopleBidById, estimatorUsers, openLegacyStatus)
+  const astra = preview ?? connected
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const id = params.get('astra')
+    if (!id || !astra?.row?.(id)?.mine || !peopleBidById.has(id)) return
+    astra.open(id)
+    params.delete('astra')
+    setSearchParams(params, { replace: true })
+  }, [astra, location.search, peopleBidById, setSearchParams])
+  const robotLineFor = useCallback((bid: BidWithBuilder) => astra?.line(bid.id) ?? legacyLineFor(bid), [astra, legacyLineFor])
+  const setRobotStatusBid = useCallback((bid: BidWithBuilder) => {
+    if (astra?.line(bid.id)) astra.open(bid.id)
+    else openLegacyStatus(bid)
+  }, [astra, openLegacyStatus])
   // Deep link from Standing rulings (v2.3212): /bids?tab=bid-board&bidId=…&robot=needs
   // opens that bid's robot needs sheet once the bid is in hand, then drops the flag.
   useEffect(() => {
@@ -1480,7 +1498,7 @@ export default function Bids() {
       >
         Bid Board
       </button>
-      {bidsTabOpenFor('robot-board', myRole) && (robotBids.length > 0 || auditGate.anyAudits) ? (
+      {bidsTabOpenFor('robot-board', myRole) && (astra || robotBids.length > 0 || auditGate.anyAudits) ? (
         /* Pending-audit count renders as the same red inbox pill as Unsent/Working
            (v2.2531) — same "needs you" semantic, same visual language. */
         <span
@@ -1818,6 +1836,7 @@ export default function Bids() {
     return bid ? <BidRobotLine bid={bid} doors={robotLineDoors} onOpenCounts={(b) => selectBidAndSyncUrl(b, 'counts')} thumb={narrowViewport640} /> : null
   }
   return (
+    <AstraSurfaceContext.Provider value={astra}>
     <BidRobotLineProvider slot={robotLineSlot}>
       <style>{`
         @media (max-width: 768px) {
@@ -1995,17 +2014,21 @@ export default function Bids() {
           lenses). Each lens keeps its own visibility gate; the bar only shows when
           there's more than one lens. The Shadows lens folded into the Scoreboard
           (v2.3221); its URL key still lands there. */}
-      {isRobotLens(activeTab) && robotLensBarShows({ robotBidCount: robotBids.length, anyAudits: auditGate.anyAudits, role: myRole }) && (
+      {isRobotLens(activeTab) && (astra || robotLensBarShows({ robotBidCount: robotBids.length, anyAudits: auditGate.anyAudits, role: myRole })) && (
         <BidsLensBar
-          lenses={robotLenses({ role: myRole, activeTab, mirrorCount: robotMirrorCount, auditsPending: auditGate.pending })}
+          lenses={robotLenses({ role: myRole, activeTab, mirrorCount: astra ? null : robotMirrorCount, auditsPending: auditGate.pending })}
           activeKey={activeTab}
           onSelect={selectBidsTab}
         >
           {/* v2.4256 (punch list #63): the one line that says what the open lens is for, like the Followup bar's. */}
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{robotLensCaption(activeTab)} <RobotCheckedInLine /></span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{astra && activeTab === 'robot-board' ? 'Astra requests and robot comparisons' : robotLensCaption(activeTab)} <RobotCheckedInLine /></span>
         </BidsLensBar>
       )}
       {/* v2.4256: the group's header — the program in six numbers on every lens, each tile a door (was the Robot Board's alone). */}
+      {activeTab === 'bid-board' && astra?.summary}
+      {activeTab === 'robot-board' && astra?.board}
+      {activeTab === 'robot-console' && myRole === 'dev' && astra?.console}
+      {astra && (activeTab === 'robot-board' || activeTab === 'robot-console') && <h3>Other robot activity</h3>}
       {isRobotLens(activeTab) && (
         <RobotGroupStrip
           bids={peopleBids}
@@ -3000,6 +3023,7 @@ We saw some structural issues with your plans and I wanted to get clarity...
 
             </div>
     </BidRobotLineProvider>
+    </AstraSurfaceContext.Provider>
   )
 }
 

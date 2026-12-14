@@ -433,12 +433,15 @@ describe('a reminder goes as a text too, with the link (v2.7495)', () => {
   })
 
   it('a reminder of a notice texts the leader the push’s own words and the link, from the team number, beside the push', async () => {
+    // Match the fixed deadline even when the suite runs one day before it or after it.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-16T18:00:00Z') })
     const res = await post({ item_id: 'it1', due_ymd: '2026-12-15', remind: true })
+      .finally(() => vi.useRealTimers())
     expect(res.body).toMatchObject({ success: true, push_sent: 1, text_sent: 1, text_said: null })
     expect(world.pushes).toHaveLength(1)
     expect(sms.texts).toHaveLength(1)
     expect(sms.texts[0]).toMatchObject({ to: '+15125550142', purpose: 'nudge', box: 'team' })
-    expect(sms.texts[0]!.body).toMatch(/^Wendi is reminding you: Approve a lien notice\. 650, Tune 5 Liberty Hill, \$27,199 owed by Brund & Assoc\., mail by Dec 15, \d+ days\. http:\/\/app\.test\/lien-desk\?tab=notices&job=j650&pile=awaiting$/)
+    expect(sms.texts[0]!.body).toMatch(/^Wendi is reminding you: Approve a lien notice\. 650, Tune 5 Liberty Hill, \$27,199 owed by Brund & Assoc\., mail by Dec 15, 29 days\. http:\/\/app\.test\/lien-desk\?tab=notices&job=j650&pile=awaiting$/)
     // Plain characters only, so the carrier keeps the short alphabet.
     expect(sms.texts[0]!.body).toMatch(/^[\x20-\x7e]+$/)
   })

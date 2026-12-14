@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { AstraSurfaceContext } from './AstraSurface'
+import { Fragment, useContext, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { bidFollowupColumns, followupChip } from '../../lib/bids/bidNextFollowup'
 import { todayYmdInAppTz } from '../../utils/dateUtils'
 import { boardAlternateAddOn } from '../../lib/bids/coverLetterAddAlternates'
@@ -514,6 +515,8 @@ export function BidsBidBoardTab({
   const markedBidsForBidBoard = onlyMarkedBidsOn ? developmentFilteredBidsForBidBoard.filter((b) => isBidMarkedOrForMe(b.id)) : developmentFilteredBidsForBidBoard
   // The robot chips (punch list #468, step 3): how many of these bids stand in each of the line's states, and
   // the one the board is narrowed to. A decided bid has no line, so a lit chip leaves it out.
+  const astra = useContext(AstraSurfaceContext)
+  const groupWords = astra ? { ...ROBOT_LINE_GROUP_WORDS, waits: 'Needs a person', left: 'Opted out' } : ROBOT_LINE_GROUP_WORDS
   const robotLineOf = robotReadiness?.lineFor
   // Counted over the bids a pile draws, so a chip's number is the number of cards it narrows to.
   const robotGroupCounts = robotLineOf
@@ -539,7 +542,7 @@ export function BidsBidBoardTab({
     showEveryBid: () => setOnlyMarkedBids(false),
     development: developmentFilter ? developmentFilterLabel(developmentFilter, developmentOptions) : '',
     clearDevelopment: () => setDevelopmentFilter(''),
-    robot: robotGroup && robotLineOf ? ROBOT_LINE_GROUP_WORDS[robotGroup] : '',
+    robot: robotGroup && robotLineOf ? groupWords[robotGroup] : '',
     clearRobot: () => setRobotGroup(null),
   }
 
@@ -2118,7 +2121,7 @@ export function BidsBidBoardTab({
               />
             </span>
           </nav>
-          {robotChipsShown && robotGroupCounts ? <RobotLineChips counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} thumb={narrowViewport} /> : null}
+          {robotChipsShown && robotGroupCounts ? <RobotLineChips labels={groupWords} counts={robotGroupCounts} active={robotGroup} onPick={setRobotGroup} thumb={narrowViewport} /> : null}
           {/* v2.3162: the map is a second view of the same filtered list — pins follow the search
               and the trade pill; a pin lights its row below. Collapsible per device. */}
           {showMap ? (
