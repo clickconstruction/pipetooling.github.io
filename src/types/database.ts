@@ -327,16 +327,22 @@ export type Database = {
       astra_runs: {
         Row: {
           bid_id: string
+          completed_at: string | null
+          count_log: NonNullable<Json>
+          count_start: Json | null
           created_at: string
           credential_id: string
           digest: string | null
           enqueued_at: string
           event_id: string
           expires_at: string | null
+          front_ticket: number | null
           history: NonNullable<Json>
           id: string
           lease: string | null
           owner_id: string
+          pickup_at: string | null
+          previous_ticket: number | null
           queue_order: number
           result: Json | null
           revision: string
@@ -350,16 +356,22 @@ export type Database = {
         ComputedFields: "astra_current"
         Insert: {
           bid_id: string
+          completed_at?: string | null
+          count_log?: NonNullable<Json>
+          count_start?: Json | null
           created_at?: string
           credential_id: string
           digest?: string | null
           enqueued_at?: string
           event_id?: string
           expires_at?: string | null
+          front_ticket?: number | null
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
           owner_id: string
+          pickup_at?: string | null
+          previous_ticket?: number | null
           queue_order?: number
           result?: Json | null
           revision: string
@@ -371,16 +383,22 @@ export type Database = {
         }
         Update: {
           bid_id?: string
+          completed_at?: string | null
+          count_log?: NonNullable<Json>
+          count_start?: Json | null
           created_at?: string
           credential_id?: string
           digest?: string | null
           enqueued_at?: string
           event_id?: string
           expires_at?: string | null
+          front_ticket?: number | null
           history?: NonNullable<Json>
           id?: string
           lease?: string | null
           owner_id?: string
+          pickup_at?: string | null
+          previous_ticket?: number | null
           queue_order?: number
           result?: Json | null
           revision?: string
@@ -50697,6 +50715,18 @@ export type Database = {
           p_answer?: string
           p_bid: string
           p_event?: string
+        }
+        Returns: Json
+      }
+      astra_count_attached: { Args: { p_row: string }; Returns: boolean }
+      astra_counts: {
+        Args: {
+          p_action?: string
+          p_bid: string
+          p_event: string
+          p_line?: number
+          p_stamp?: string
+          p_version: string
         }
         Returns: Json
       }
