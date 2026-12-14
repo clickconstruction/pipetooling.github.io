@@ -204,7 +204,7 @@ describe('BillsSentLedger', () => {
     expect(screen.getByTestId('bills-sent-day-back').textContent).toBe('1 of 3 paid · $6,480.00 still out')
     // The tile adds up what is not paid and says how old the oldest is. Its sent part is the press that narrows the list.
     const tile = screen.getByTestId('bills-sent-tile-unpaid')
-    expect(tile.textContent).toMatch(/^Not paid2 bills \$6,480\.00Oldest is \d+ days outSent2 bills \$6,480\.00No send on record0 bills$/)
+    expect(tile.textContent).toMatch(/^Not paid2 bills \$6,480\.00Oldest is \d+ days outSent ›2 bills \$6,480\.00No send on record ›0 bills$/)
     expect(tile.tagName).toBe('DIV')
     fireEvent.click(screen.getByTestId('bills-sent-out-sent'))
     expect(screen.getAllByTestId('bills-sent-line').map((l) => within(l).getByTestId('bills-sent-stamp').textContent)).toEqual(['Not paid', 'Part paid · $1,500.00'])
@@ -395,7 +395,7 @@ describe('BillsSentLedger', () => {
     expect(lines[2]?.textContent).toContain('Sent from Housecall Pro. The app has the day only.')
     expect(lines[2]?.querySelector('button')).toBeNull()
     // The strip: the open bill, the paid one behind a press, and its part of the Not paid tile. The yellow tile is gone into it.
-    expect(screen.getByTestId('bills-sent-out-no-send').textContent).toBe('No send on record1 bill $2,140.00')
+    expect(screen.getByTestId('bills-sent-out-no-send').textContent).toBe('No send on record ›1 bill $2,140.00')
     expect(screen.queryByTestId('bills-sent-tile-gaps')).toBeNull()
     const strip = screen.getByTestId('bills-sent-gaps')
     expect(strip.textContent).toContain('1 bill is billed with no send on record')
@@ -825,7 +825,10 @@ describe('BillsSentLedger', () => {
     await screen.findAllByTestId('bills-sent-line')
     const tile = screen.getByTestId('bills-sent-tile-unpaid')
     // One figure over both parts: 4,860 and 1,620 on the list, 2,140 and 699.50 with no send, and a bill with no amount.
-    expect(tile.textContent).toMatch(/^Not paid5 bills \$9,319\.50Oldest was billed \d+ days ago1 bill has no amountSent2 bills \$6,480\.00No send on record3 bills \$2,839\.50$/)
+    expect(tile.textContent).toMatch(/^Not paid5 bills \$9,319\.50Oldest was billed \d+ days ago1 bill has no amountSent ›2 bills \$6,480\.00No send on record ›3 bills \$2,839\.50$/)
+    // The chevrons mark the two actions visually without becoming part of either accessible name.
+    expect(within(tile).getByRole('button', { name: /^Sent 2 bills/ })).toBe(screen.getByTestId('bills-sent-out-sent'))
+    expect(within(tile).getByRole('button', { name: /^No send on record 3 bills/ })).toBe(screen.getByTestId('bills-sent-out-no-send'))
     // The age is a value the app works out, drawn apart from its words, and every amount's cents are small.
     expect(within(screen.getByTestId('bills-sent-out-oldest')).getByText(/^\d+ days$/).getAttribute('data-value')).toBe('worked-out')
     expect([...tile.querySelectorAll('[data-cents]')].map((c) => [c.textContent, (c as HTMLElement).style.fontSize])).toEqual([
@@ -866,7 +869,7 @@ describe('BillsSentLedger', () => {
     const opener = vi.spyOn(window, 'open').mockImplementation(() => ({ document: { write: (h: string) => printed.push(h), close: () => {}, images: [] }, focus: () => {}, print: () => {}, close: () => {} }) as unknown as Window)
     renderWithProviders(<BillsSentLedger />)
     const tile = await screen.findByTestId('bills-sent-tile-unpaid')
-    expect(tile.textContent).toMatch(/^Not paid1 bill \$2,140\.00Oldest was billed \d+ days agoSent0 billsNo send on record1 bill \$2,140\.00$/)
+    expect(tile.textContent).toMatch(/^Not paid1 bill \$2,140\.00Oldest was billed \d+ days agoSent ›0 billsNo send on record ›1 bill \$2,140\.00$/)
     // The tile is not on the paper, so the print's heading says it.
     fireEvent.click(screen.getByRole('button', { name: 'Print' }))
     opener.mockRestore()
