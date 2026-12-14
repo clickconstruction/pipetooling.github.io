@@ -70,4 +70,25 @@ BEGIN
  INSERT INTO bid_plan_sets(bid_id,link) VALUES(key(10),'new.pdf');
  ASSERT astra_counts(key(10),e,NULL,'apply',1,s) IS NULL;
  ASSERT NOT EXISTS (SELECT FROM bids_count_rows WHERE fixture='Sink');
+
+ -- Simulate a pending two-line draft that was created before this migration.
+ e:=(astra_bid(key(11),'request')->>'event')::uuid;
+ t:=astra_round(key(5),'{"op":"claim"}');
+ ASSERT astra_round(key(5),t||jsonb_build_object('op','finish','thread',key(9),'digest',repeat('b',64),
+   'result','{"kind":"draft","lines":[{"name":"Lav","count":3,"page":1,"source":"P1 Detail 1"},
+     {"name":"WC","count":2,"page":1,"source":"P1 Detail 1"}]}'::jsonb))->>'state'='saved';
+ UPDATE astra_runs SET count_start=NULL WHERE bid_id=key(11);
+ lines:=astra_counts(key(11),e,NULL)->'lines';
+ ASSERT lines#>>'{0,block}' IS NULL AND lines#>>'{1,block}' IS NULL;
+ ASSERT (SELECT count_start IS NULL FROM astra_runs WHERE bid_id=key(11));
+ INSERT INTO bids_count_rows(id,bid_id,fixture,count,unit,page) VALUES(key(41),key(11),'Other',5,'ea','1');
+ ASSERT astra_counts(key(11),e,NULL)#>>'{lines,0,block}'='legacy';
+ ASSERT astra_counts(key(11),e,NULL,'apply',0,lines#>>'{0,stamp}')->>'outcome'='changed';
+ DELETE FROM bids_count_rows WHERE id=key(41);
+ ASSERT astra_counts(key(11),e,NULL,'apply',0,lines#>>'{0,stamp}')->>'outcome'='saved';
+ ASSERT astra_counts(key(11),e,NULL,'apply',1,lines#>>'{1,stamp}')->>'outcome'='saved';
+ ASSERT (SELECT count(*)=2 AND sum(count)=5 FROM bids_count_rows WHERE bid_id=key(11));
+ ASSERT astra_bid(key(11),'approve',e)->>'state'='approved';
+ ASSERT astra_counts(key(11),e,NULL) IS NULL;
+ ASSERT (SELECT count(*)=2 AND sum(count)=5 FROM bids_count_rows WHERE bid_id=key(11));
 END $$;

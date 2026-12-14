@@ -2,7 +2,9 @@
 
 Apply once from main after Astra request rounds and fleet.
 The trigger on astra_runs captures row IDs, normalized names and revision fingerprints at request time.
-Older drafts stay manual.
+Older drafts with an existing worksheet stay manual.
+For a completely empty worksheet the first explicit choice can establish an empty baseline.
+A read never backfills a run.
 The private count_log records decisions, actor, event, row, version, previous and resulting quantity and time.
 The worker, fleet and other estimators receive neither field.
 

@@ -81,10 +81,10 @@ it('asks for explicit consent before adding a new fixture and handles linked wor
   const applied = response({ ...slot, have: 3, decision: 'apply' })
   rpc.mockResolvedValueOnce({ data: review }).mockResolvedValueOnce(applied)
     .mockResolvedValueOnce({ data: { outcome: 'attached' } }).mockResolvedValueOnce(applied)
-  show(true, [{ ...rows[0], count: 3 }])
+  show(true, rows.map(row => ({ ...row, count: 3 })))
   fireEvent.click(await screen.findByText('Undo'))
   expect((await screen.findByRole('alert')).textContent).toContain('linked work')
-  expect(rpc.mock.calls[4][1].p_action).toBe('undo')
+  expect(rpc.mock.calls[4]?.[1]?.p_action).toBe('undo')
 })
 
 it('never offers a quantity change when the plans have changed', async () => {

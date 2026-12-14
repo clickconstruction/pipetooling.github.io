@@ -14,7 +14,7 @@ it('puts differences first without renumbering the original draft', () => {
 it('blocks a pending manual change, missing target, duplicate or server hold', () => {
   expect(compareCounts([line], [], [row])[0]?.warning).toBeTruthy()
   for (const rows of [[], [row, row], [{ ...row, count: 4 }], [{ ...row, id: 'b' }]]) {
-    expect(compareCounts([line], [slot], rows)[0].reload).toBe(true)
+    expect(compareCounts([line], [slot], rows)[0]?.reload).toBe(true)
   }
-  expect(compareCounts([line], [{ ...slot, block: 'scope' }], [row])[0].warning).toMatch(/unit/)
+  expect(compareCounts([line], [{ ...slot, block: 'scope' }], [row])[0]?.warning).toMatch(/unit/)
 })

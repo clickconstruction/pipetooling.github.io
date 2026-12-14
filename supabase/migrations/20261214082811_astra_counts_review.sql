@@ -81,6 +81,13 @@ BEGIN
   IF writing AND (p_line IS NULL OR p_line<0 OR p_stamp IS NULL OR p_action IS NULL
       OR p_action NOT IN ('apply','keep','undo','recheck')) THEN RETURN NULL; END IF;
 
+  -- A draft already in review at deployment has no request snapshot. Permit a
+  -- first explicit decision on a still empty sheet only. No backfill on read.
+  IF r.count_start IS NULL AND NOT EXISTS (SELECT FROM public.bids_count_rows x
+    WHERE x.bid_id=p_bid AND x.bid_version_id IS NOT DISTINCT FROM p_version) THEN
+    r.count_start:='{}';
+  END IF;
+
   FOR item,i IN SELECT value,(ordinality-1)::int FROM jsonb_array_elements(r.result->'lines')
       WITH ORDINALITY WHERE NOT writing OR ordinality-1=p_line
   LOOP
@@ -145,7 +152,7 @@ BEGIN
       RETURN '{"outcome":"changed"}';
     END IF;
     SELECT md5(to_jsonb(x)::text || x.xmin::text) INTO fingerprint FROM public.bids_count_rows x WHERE x.id=c.id;
-    UPDATE public.astra_runs SET count_log=count_log||jsonb_build_array(jsonb_build_object(
+    UPDATE public.astra_runs SET count_start=r.count_start, count_log=count_log||jsonb_build_array(jsonb_build_object(
       'receipt',gen_random_uuid(),'line',i,'action',p_action,'at',clock_timestamp(),'by',me,
       'version',p_version,'row',c.id,'before',before_count,'quantity',CASE WHEN fingerprint IS NOT NULL THEN c.count END,'after',fingerprint,'event',p_event))
       WHERE id=r.id;
