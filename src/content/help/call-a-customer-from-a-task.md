@@ -6,7 +6,7 @@ keywords: call, call task, add to my calls, i called, tomorrow, skip, script, wh
 where: /messages
 order: 42
 ---
-A call to make is a task in Follow up. It sits under We owe them with the day and the words to say. Press Call to dial. Press I called on the task you finished.
+Find call tasks under **We owe them** in Follow up. Each task shows the day and what to say. Press Call to dial. Press I called on the task you finished.
 
 ## Add a call
 
@@ -20,7 +20,7 @@ On Messages, a text you sent a customer today shows a quiet line under it. Press
 ## Make the call
 
 1. Open Follow up and find **We owe them**.
-2. Find the row. It reads **Call Dana about the estimate** with its day.
+2. Find the task, such as **Call Dana about the estimate**, and check the day.
 3. Press **What to say** to read the script.
 4. Press {{button:green|Call}}.
 
@@ -57,7 +57,7 @@ The owner and developers can also press **Call log**. Choose **Outgoing** under 
 
 Open the conversation from Dashboard or Messages. An automatic text leaves the callback open. A failed text lets you check the conversation before sending again. Press **7 days** in Messages to see calls and the last activity on each line.
 
-In Jobs, open the customer on a job. Check the quote before adding a suggested call. Edit the task and day or press **Dismiss**. This saves no customer message.
+In Jobs, open the customer on a job. Check the quote before adding a suggested call. Edit the task and day or press **Dismiss**. Adding a task sends nothing to the customer.
 
 ## Close or move it by hand
 
