@@ -63,7 +63,7 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
   const [folded, fold] = useState(false)
   const { snapshot, busy, problem, run } = useAstraCounts(bid, event, version, reload)
   useEffect(() => { void run() }, [run, rows, status])
-  const ready = snapshot?.outcome === 'ready' && snapshot.lines.length === lines.length
+  const ready = snapshot?.outcome === 'ready' && Array.isArray(snapshot.lines) && snapshot.lines.length === lines.length
   const items = ready ? compareCounts(lines, snapshot.lines, rows) : []
   const different = items.filter(i => i.group === 'difference').length
   const matches = items.filter(i => i.group === 'match').length
@@ -80,7 +80,8 @@ function Compare({ bid, version, rows, reload, event, status, lines, open, openP
       <button type="button" disabled={busy} onClick={() => { reload(); refresh() }}>Refresh</button></div>}
     {!folded && <>
       {!ready && !problem && <div className="ac-band">{snapshot?.outcome === 'version'
-        ? 'Open the selected, unlocked base version for this draft.' : 'Checking the worksheet…'}</div>}
+        ? 'Open the selected, unlocked base version for this draft.' : snapshot
+          ? 'The draft changed. Open the full draft to check its fixtures.' : 'Checking the worksheet…'}</div>}
       {items.map(({ line, slot, index, warning, group, reload: outOfSync }) => {
         const page = openPage ? <button type="button" className="ac-link" onClick={() => openPage(line.page)}>
           PDF page {line.page} <ArrowUpRight size={14} /></button> : 'PDF page ' + line.page

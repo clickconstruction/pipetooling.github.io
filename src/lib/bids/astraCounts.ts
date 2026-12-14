@@ -24,10 +24,12 @@ const reasons: Record<Block, string> = {
 export function compareCounts(lines: AstraLine[], slots: CountSlot[], rows: BidCountRow[]) {
   const rank = { difference: 0, match: 1, done: 2 }
   return lines.map((line, index) => {
-    const slot = slots[index]
+    const slot: CountSlot = slots[index] ?? {
+      row: null, have: null, stamp: '', block: 'legacy', decision: null, changed: false,
+    }
     const local = rows.filter(row => row.fixture.trim().toLowerCase() === line.name.trim().toLowerCase())
     const synced = slot.row
-      ? local.length === 1 && local[0].id === slot.row && local[0].count === slot.have
+      ? local.length === 1 && local[0]?.id === slot.row && local[0].count === slot.have
       : !local.length
     const warning = slot.block ? reasons[slot.block] : !synced ? 'Worksheet changed. Refresh before deciding.' : ''
     const group = warning ? 'difference' : slot.decision ? 'done' : slot.have === line.count ? 'match' : 'difference'
