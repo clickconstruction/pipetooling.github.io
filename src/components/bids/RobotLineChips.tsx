@@ -25,6 +25,7 @@ export function RobotLineChips({
   active,
   onPick,
   thumb = false,
+  labels = ROBOT_LINE_GROUP_WORDS,
 }: {
   counts: Record<RobotLineGroup, number>
   active: RobotLineGroup | null
@@ -32,6 +33,7 @@ export function RobotLineChips({
   onPick: (group: RobotLineGroup | null) => void
   /** A phone's width: each chip a fingertip tall. */
   thumb?: boolean
+  labels?: typeof ROBOT_LINE_GROUP_WORDS
 }) {
   const chip = thumb ? { ...CHIP, minHeight: PHONE_PRESS_MIN_HEIGHT, boxSizing: 'border-box' as const, padding: '0.15rem 0.75rem' } : CHIP
   return (
@@ -40,7 +42,7 @@ export function RobotLineChips({
       {ROBOT_LINE_GROUPS.map((group) => {
         const count = counts[group]
         const on = active === group
-        const words = ROBOT_LINE_GROUP_WORDS[group]
+        const words = labels[group]
         const number = <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{count}</span>
         if (count === 0 && !on) {
           return (
