@@ -263,9 +263,19 @@ serve(async (req) => {
     let isTwin = false
     const twinToken = req.headers.get('X-Twin-Token')?.trim()
     if (twinToken) {
-      const hash = await sha256Hex(twinToken)
-      const { data: cred } = await admin.from('twin_credentials').select('twin_user_id, revoked_at').eq('token_hash', hash).maybeSingle()
+      const hash = (req.headers.has('x-astra-run') ? 'astra:' : '') + await sha256Hex(twinToken)
+      const { data: cred } = await admin.from('twin_credentials').select('id, twin_user_id, revoked_at, astra_only').eq('token_hash', hash).maybeSingle()
       if (!cred || cred.revoked_at) return json({ error: 'Unknown or revoked twin token' }, 401)
+      if (cred.astra_only) {
+        const params = new URL(req.url).searchParams
+        if (req.method !== 'GET' || !params.get('bid') || Array.from(params.keys()).some(k => k !== 'bid')) {
+          return json({ error: 'Only the active Astra plan is available' }, 403)
+        }
+        const { data } = await admin.rpc('astra_round', { p_cred: cred.id, p_command: {
+          op: 'inputs', run: req.headers.get('x-astra-run'), event: req.headers.get('x-astra-event'), lease: req.headers.get('x-astra-lease'),
+        } })
+        if (data?.state !== 'inputs' || data.shadow !== params.get('bid')) return json({ error: 'No active plan' }, 403)
+      }
       callerId = cred.twin_user_id as string
       isTwin = true
     } else {

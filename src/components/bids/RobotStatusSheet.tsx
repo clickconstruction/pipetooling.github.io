@@ -12,6 +12,8 @@ import type { RobotSteps } from '../../lib/bids/robotSteps'
 import { CHECK_OPEN_LABEL, checkMinutes } from '../../lib/bids/robotFixturesCheck'
 import { ROBOT_WAY_CHANGE_LABEL, ROBOT_WAY_HEADING, ROBOT_WAY_WORDS, type RobotWay, type RobotWayColumn } from '../../lib/bids/robotWay'
 import { RobotWayChoice } from './RobotWayChoice'
+import { AstraBidPanel } from './AstraBidPanel'
+import { useAstraBid } from '../../hooks/useAstraBid'
 
 type RobotStatusSheetProps = {
   /** The human bid and everything the kernel needs; null = closed. */
@@ -72,11 +74,12 @@ function fmtWhen(iso: string | null): string | null {
  */
 export function RobotStatusSheet(props: RobotStatusSheetProps) {
   if (!props.input) return null
-  return <RobotStatusSheetBody {...props} input={props.input} />
+  return <RobotStatusSheetBody key={props.input.bid.id + (props.way?.current ?? '')} {...props} input={props.input} />
 }
 
 function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRobotBoard, onCompare, onToggleRequest, onOpenQuestions, onLeaveToMe, runOpenAtStart = false, stage = null, onOpenFixtures, robotSteps = null, onOpenCheck, way = null, onPickWay }: RobotStatusSheetProps & { input: RobotRowInput & { bid: Bid } }) {
   const { bid } = input
+  const astra = useAstraBid(/^ZZ Test /i.test(bid.project_name ?? '') && !bid.bid_date_sent ? bid.id : null)
   const state = robotRowState(input)
   const steps = robotStatusTimeline(input)
   const label = `b${bid.bid_number ?? '?'} · ${bid.project_name ?? 'bid'}`
@@ -140,11 +143,12 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
           </span>
           <div style={{ minWidth: 0 }}>
             <h2 id="robot-status-title" style={{ margin: 0, fontSize: '1rem', fontWeight: 600 }}>Robot on {label}</h2>
-            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{subtitle}</div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }} data-testid="robot-status-subtitle">{astra.view ? 'Beside me · For your review only' : subtitle}</div>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', fontSize: '1.1rem', lineHeight: 1, color: 'var(--text-muted)' }}>×</button>
         </div>
 
+        {astra.view ? <AstraBidPanel key={astra.view.event ?? 'ready'} {...astra} /> : <>
         {robotSteps && stage && !stage.void ? (
           <RobotStageStrip
             steps={robotSteps}
@@ -259,6 +263,9 @@ function RobotStatusSheetBody({ input, twin, progress = null, onClose, onOpenRob
             </button>
           ) : null}
           <button type="button" onClick={onClose} style={{ ...btn(false), marginLeft: 'auto' }}>Close</button>
+        </div>
+        </>}
+        <div style={{ marginTop: '0.75rem' }}>
           {canLeave && !wayShown ? (
             <p style={{ width: '100%', margin: 0, fontSize: '0.75rem', color: 'var(--text-muted)' }}>Leave this one to me takes the bid off the robots. The robot stops within five minutes.</p>
           ) : null}
