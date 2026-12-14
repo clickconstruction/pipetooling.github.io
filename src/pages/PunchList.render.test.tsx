@@ -7,6 +7,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/react'
+import { useNavigate } from 'react-router-dom'
 import { renderWithProviders } from '../test/renderSmokeMocks'
 import type { BoardItem } from '../lib/todos/todoBoard'
 
@@ -86,6 +87,43 @@ describe('PunchList search', () => {
     expect(screen.getByTestId('punch-shortlist-gated')).toBeTruthy()
     expect(screen.queryByTestId('punch-shortlist-ready')).toBeNull()
     expect(screen.queryByTestId('punch-flagged')).toBeNull()
+  })
+
+  it('keeps the space between words as each character is typed', () => {
+    renderWithProviders(<PunchList />, { route: '/punch-list?view=group' })
+    for (const letter of 'owner decision') {
+      fireEvent.change(field(), { target: { value: field().value + letter } })
+    }
+    expect(field().value).toBe('owner decision')
+    expect(document.querySelectorAll('article.punch-row').length).toBe(2)
+  })
+
+  it('keeps a space at the end of a word across a view change', () => {
+    renderWithProviders(<PunchList />, { route: '/punch-list?view=number&q=bank+' })
+    expect(field().value).toBe('bank ')
+    expect(numberRows()).toEqual(['347'])
+    fireEvent.click(screen.getByRole('button', { name: 'By group' }))
+    fireEvent.change(field(), { target: { value: field().value + 'line' } })
+    expect(field().value).toBe('bank line')
+    expect(rowNamed('Subs Ledger')).toBeTruthy()
+  })
+
+  it('restores the unfinished phrase on Back after following another search link', () => {
+    function HistoryButtons() {
+      const navigate = useNavigate()
+      return (
+        <>
+          <button onClick={() => navigate('/punch-list?q=receipt')}>Other search</button>
+          <button onClick={() => navigate(-1)}>Go back</button>
+        </>
+      )
+    }
+    renderWithProviders(<><HistoryButtons /><PunchList /></>, { route: '/punch-list?q=bank' })
+    fireEvent.change(field(), { target: { value: 'bank ' } })
+    fireEvent.click(screen.getByText('Other search'))
+    expect(field().value).toBe('receipt')
+    fireEvent.click(screen.getByText('Go back'))
+    expect(field().value).toBe('bank ')
   })
 
   it('narrows as the person types, by number, version or group, and clears with one press', () => {
