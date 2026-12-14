@@ -1,8 +1,8 @@
 ---
 name: "Tag a teammate in a job note, with a count above Jobs"
 number: 363
-group: gated
-status: asked 2026-11-15 by Taunya, who settled its eight calls that day and asked for the whole train · built 2026-11-15 and 16 in six PRs (v2.7384, v2.7385, v2.7400, v2.7407, v2.7410, v2.7412) and one fix (v2.7426) · the job window's Note sheet on a phone tags too since v2.8223, found without tags on the owner's phone walk of 2026-11-21 · both migrations pushed and proved · `notify-note-tag` deployed on her go · live on prod · the sender's side walked on prod on a ZZ Test job, from the Pipeline row and from the job window · the tagged person's side not walked · the tagged person's side walked live 2026-11-24 as a helper at 380 px: it holds inside the Inbox tab, a helper is told nowhere else, and the small presses of Tagged notes are raised in v2.8556 · one more note on the ZZ test job, to measure the raised answer box at a phone's width, was given a yes on 2026-11-25 (UTC) in the managing session, asked again at the time · that note posted and the raised presses measured on the live site the same day, as the sample helper at 380 px: the answer box, **@**, **Post** and **No reply needed** each stand 44 px, and **No reply needed** cleared the tag
+group: ready
+status: asked 2026-11-15 by Taunya, who settled its eight calls that day and asked for the whole train · built 2026-11-15 and 16 in six PRs (v2.7384, v2.7385, v2.7400, v2.7407, v2.7410, v2.7412) and one fix (v2.7426) · the job window's Note sheet on a phone tags too since v2.8223, found without tags on the owner's phone walk of 2026-11-21 · both migrations pushed and proved · `notify-note-tag` deployed on her go · live on prod · the sender's side walked on prod on a ZZ Test job, from the Pipeline row and from the job window · the tagged person's side not walked · the tagged person's side walked live 2026-11-24 as a helper at 380 px: it holds inside the Inbox tab, a helper is told nowhere else, and the small presses of Tagged notes are raised in v2.8556 · one more note on the ZZ test job, to measure the raised answer box at a phone's width, was given a yes on 2026-11-25 (UTC) in the managing session, asked again at the time · that note posted and the raised presses measured on the live site the same day, as the sample helper at 380 px: the answer box, **@**, **Post** and **No reply needed** each stand 44 px, and **No reply needed** cleared the tag · 2026-12-13 owner review — Show unanswered job note tags as a count on the Job Mode Inbox tab
 summary: >
   Taunya asked to type @name in a job note on a Pipeline row and have it reach that person, on
   their to-do list, in Messages or in a new Tagged Job Notes section in Jobs, with a red count above
@@ -11,15 +11,15 @@ summary: >
   picked from a list under the note box, a tag kept as its own row, a Tagged job notes section at
   the top of the Pipeline counted above Jobs, one line on the Dashboard's Needs you card for the
   roles with no Pipeline, an answer box that posts back on the job, and a push.
-next: >
-  Decide where a helper in Job Mode is told of a tag outside the Inbox tab, and build it. Then walk what the walk of 2026-11-24 left: a person who cannot open the job, the superintendent's side, and the keyboard. Taunya's own look at the tag that waits on her still stands.
+next: Check the Inbox count in PR #11349, clearing it, keyboard operation, the superintendent view and a tag on a job the viewer cannot open. Keep the original requester’s walkthrough.
 size: L as a train of six (S · M · M · M · S · M)
-blocker: >
-  None for the build. Where a helper is told is picked on the default in run 10: a count on Job Mode's Inbox tab. The card said the Dashboard line is there for a helper, and in Job Mode it is not.
-opinion: build, it is the cheapest way to make a job note reach a person, and the notes are already where the team writes about a job
+blocker: None for the Inbox count.
+opinion: build — Use the tagged person’s own pending list and clear each tag on reply or No reply needed.
 ---
 
 # Tag a teammate in a job note (#363)
+
+**Owner review · 2026-12-13.** Show unanswered job note tags as a count on the Job Mode Inbox tab. Use the tagged person’s own pending list and clear each tag on reply or No reply needed.
 
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Where a helper in Job Mode is told of a tag: the Inbox tab of Job Mode's bottom bar carries the count of tags that wait, the card's pick (S, client only). The walks the walk of 2026-11-24 left still stand. Each pick can still be changed.
 
@@ -425,7 +425,7 @@ Walked on clicktooling.com on the ZZ Test Walk Project job, as the dev and, thro
 - The menu button's count leaves helpers out on purpose (`Layout.tsx`). The Job Mode bottom bar's Inbox tab can carry a count and is handed none (`DispatchModeFooter`, `inboxBadgeCount`).
 - So a tagged helper sees nothing until they open Inbox.
 
-**What would mend it,** not built, and the pick is open. My pick is the first: the Inbox tab of Job Mode's bottom bar carries the count of tags that wait. It is the client alone, size S, and the bar already takes a count. The other way is a line on Job Mode's own Dashboard.
+**Original alternatives.** The owner picked the first on 2026-12-13. the Inbox tab of Job Mode's bottom bar carries the count of tags that wait. It is the client alone, size S, and the bar already takes a count. The other way is a line on Job Mode's own Dashboard.
 
 **Mended: the small presses.** At 380 px the answer box was 22 px high, **@** 20, **Post** 26 and **No reply needed** 30. v2.8556 stands each a thumb tall on a phone, in the window, on the Pipeline and on the Checklist.
 

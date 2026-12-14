@@ -1,8 +1,8 @@
 ---
 name: "First look: a caller gets a link by text, shows us the problem in photos and a short video with no sign-in, and the office prices it before a truck rolls"
 number: 319
-group: gated
-status: asked 2026-11-11 · the spike live 2026-11-12 (v2.6981, v2.6993, v2.6995) · the owner's side tried it, said *I like all of it, start PR one and build it all* · THE TRAIN IS BUILT AND ON MAIN 2026-11-12: the ask and the card (v2.6999), the three presses (v2.7000, moved onto the Text row in v2.7054, each hover naming its typed word since v2.7123), Drive (v2.7001, v2.7025), the kept place (v2.7002), the estimate (v2.7004), the job (v2.7005), the page's own entry (v2.7007, v2.7038), Spanish (v2.7009), What customers see (v2.7017) · the tech (v2.7006, its window opening over the conversation since v2.7069) · every migration pushed, every function deployed
+group: ready
+status: asked 2026-11-11 · the spike live 2026-11-12 (v2.6981, v2.6993, v2.6995) · the owner's side tried it, said *I like all of it, start PR one and build it all* · THE TRAIN IS BUILT AND ON MAIN 2026-11-12: the ask and the card (v2.6999), the three presses (v2.7000, moved onto the Text row in v2.7054, each hover naming its typed word since v2.7123), Drive (v2.7001, v2.7025), the kept place (v2.7002), the estimate (v2.7004), the job (v2.7005), the page's own entry (v2.7007, v2.7038), Spanish (v2.7009), What customers see (v2.7017) · the tech (v2.7006, its window opening over the conversation since v2.7069) · every migration pushed, every function deployed · 2026-12-13 owner review — Longer customer clips matter
 summary: >
   The owner's idea: when someone calls or texts, the office texts back a link to a page with no
   sign-in, tied to their number, where they add photos and videos of the problem. The office
@@ -17,14 +17,19 @@ summary: >
   so the card calls the record a First look and the customer's page Show us the problem. The
   files are kept in Google Drive, in a new Customer supplied photos folder under the customer and
   under each job, and what is picked on the phone is kept there until it has signal to send.
-next: the owner's first real call with it, and his try of a real iPhone clip on the office's machines
+next: Measure representative iPhone and Android files against the 50 MiB cap and test office playback. Check the branded link and copy retention before changing limits.
+ask: office · walk · Can the office play a representative longer clip from each phone type, and what size and duration were needed?
 size: L, built as nine PRs and four small ones after
-blocker: Three things that are the owner's: the Worker's /show/ line in the Cloudflare dashboard, raising the 50 MiB a file limit if a video longer than about 40 seconds is wanted, and a real iPhone clip played on the office's machines.
-opinion: built — what is left is small and named under *What is not done*
+blocker: A real device playback check and a size target are still needed before rollout.
+opinion: build — The review set no new size or duration limit. Keep the current limit while sizing the change.
 mockup: to-dos/show-us-the-problem/mockup.html
 ---
 
 # First look (#319)
+
+**Owner review · 2026-12-13.** Longer customer clips matter. The review set no new size or duration limit. Keep the current limit while sizing the change.
+
+**Verification · 2026-12-13.** The size check accepted the sample 31 and 50 MiB files and rejected 51 and 87 MiB. This tests the gate only. No video was uploaded or played.
 
 **Picked on the default, run 10 (2026-11-29, UTC).** Picked on the default by the managing session, run 10, on the person's word of 2026-11-29: *"I would like for you to ask me less questions going forward and choose for yourself."* Call 2, who sends the link: a person's press only. The missed-call text back does not carry it. Each pick can still be changed.
 
