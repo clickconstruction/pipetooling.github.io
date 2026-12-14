@@ -18,6 +18,7 @@ import {
 import { PHONE_PRESS_MIN_HEIGHT } from '../../lib/phonePress'
 import { ValueSentence } from '../valuesInPlace/ValuesInPlace'
 import { ROBOT_ICON_PATH } from './RobotGlyph'
+import './RobotLineView.css'
 
 const HEAD_COLOR: Record<RobotLineTone, string> = {
   gray: 'var(--text-muted)',
@@ -95,6 +96,7 @@ export function RobotLineView({
       </span>}
     </>
   )
+  const bar = line.bar && !separateBar ? <RobotLineBar parts={line.bar} /> : null
   const press = line.press
   const wordsThumb: CSSProperties = thumb ? { display: 'block', width: '100%', minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
   const pressThumb: CSSProperties = thumb ? { display: 'flex', alignItems: 'center', flex: '0 0 100%', minHeight: PHONE_PRESS_MIN_HEIGHT } : {}
@@ -102,8 +104,16 @@ export function RobotLineView({
     <div data-robot-line data-robot-group={line.group} style={{ display: 'flex', flexDirection: 'column', gap: 3, fontSize: '0.78rem', lineHeight: 1.35, minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '0.4rem', minWidth: 0 }}>
         {onOpen ? (
-          <button type="button" onClick={onOpen} title={line.timeHint ?? 'Open the robot’s sheet'} style={{ ...WORDS_BUTTON, ...wordsThumb }}>
-            {words}
+          <button
+            type="button"
+            onClick={onOpen}
+            data-robot-open={bar ? '' : undefined}
+            aria-haspopup={bar ? 'dialog' : undefined}
+            title={line.timeHint ?? 'Open the robot’s sheet'}
+            style={bar ? (thumb ? { minHeight: PHONE_PRESS_MIN_HEIGHT } : undefined) : { ...WORDS_BUTTON, ...wordsThumb }}
+          >
+            <span>{words}</span>
+            {bar}
           </button>
         ) : (
           <span style={{ minWidth: 0 }}>{words}</span>
@@ -118,7 +128,7 @@ export function RobotLineView({
           </button>
         ) : null}
       </div>
-      {line.bar && !separateBar ? <RobotLineBar parts={line.bar} /> : null}
+      {!onOpen && bar}
     </div>
   )
 }

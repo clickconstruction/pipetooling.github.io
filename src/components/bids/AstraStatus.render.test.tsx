@@ -25,6 +25,20 @@ it('keeps the bid line short, actionable and readable without colour', () => {
   fireEvent.click(screen.getByRole('button'))
   expect(open).toHaveBeenCalledOnce()
 })
+it('opens a single dialog from any part of the progress control', () => {
+  const open = vi.fn()
+  const { container } = render(<RobotLineView line={line} onOpen={open} />)
+  const button = screen.getByRole('button')
+  expect(button.getAttribute('aria-haspopup')).toBe('dialog')
+  for (const part of container.querySelectorAll('[data-part]')) {
+    expect(part.closest('button')).toBe(button)
+    fireEvent.click(part)
+  }
+  expect(open).toHaveBeenCalledTimes(5)
+  fireEvent.click(screen.getByRole('img'))
+  expect(open).toHaveBeenCalledTimes(6)
+})
+
 it('keeps the board link and renders only one bar when the team board splits it out', () => {
   const open = vi.fn()
   const item = pipelineEntry(row.id, row, null, line, 0)!
