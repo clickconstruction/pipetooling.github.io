@@ -2,7 +2,7 @@
 title: move between a job's Job, Edit, Bill, and Costs tabs
 category: Office
 roles: dev, master_technician, assistant, controller
-keywords: job window, tabs, phone, more sheet, three dots, add job account, make change order, paid-in-full report, photo banner, hours target, action bar, status sheet, next verb, arrived, leaving, costs, cost timeline, parts cost, team labor, history, day grid, days worked, job detail, edit job, billing, bill tab, invoices, payments, line items, one window
+keywords: review issue, case history, job window, tabs, phone, more sheet, three dots, add job account, make change order, paid-in-full report, photo banner, hours target, action bar, status sheet, next verb, arrived, leaving, costs, cost timeline, parts cost, team labor, history, day grid, days worked, job detail, edit job, billing, bill tab, invoices, payments, line items, one window
 where: /jobs
 order: 65
 ---
@@ -113,3 +113,11 @@ Open the job → glance at the **Costs** card on the Job tab → tap it → the 
 :::
 
 Field roles, Sub and Helper, keep the simple read-only Job Detail view they have always had. On a phone that view reads in sections, with the job's name first. It carries its own bar with Arrived or Leaving, Leave report and Note. See [the job window on a phone](/help/job-mode-clocking#the-job-window-on-a-phone).
+
+## Review an issue on one job
+
+Choose {{button:outline|Review issue}} under the job name in the Job window. On the Lien desk, look beside the job. On the Legal desk, look beside the account actions. For a group of jobs, choose one first. The same job opens the same office history in all three places.
+
+Choose **Note**, **Decision**, **Next step**, **Resolved** or **Reopened**. Write what happened, where the evidence is and who will follow up. Choose {{button:blue|Save entry}}. Add a new entry to correct an earlier one. **Refresh** checks for recent changes and **Show older entries** loads more history.
+
+Only the office can see this history. Saving an entry sends nothing and leaves filings, deadlines and the legal matter unchanged. Jobs with entries keep their history when combined and cannot be permanently deleted while they hold entries.

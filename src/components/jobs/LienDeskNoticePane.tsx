@@ -1,3 +1,4 @@
+import { ReviewIssue } from './ReviewIssue'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { type LienDeskData, type LienDeskGc, type LienDeskJob } from '../../hooks/useLienDeskData'
@@ -277,6 +278,7 @@ export function LienDeskNoticePane({ ctx }: { ctx: LienNoticePaneContext }) {
       {/* A phone's way back is in the desk's header since punch list #352, PR 6 (it was a button here, a second one for a notice). */}
       <div data-lien-pane-keep style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={jobLabel(job, selected.jobId)} onOpenJob={onOpenJob ? () => onOpenJob(selected.jobId) : undefined} />
+        {office ? <ReviewIssue jobs={[{ id: selected.jobId, label: jobLabel(job, selected.jobId) }]} /> : null}
         {storedDraft?.letterTwo && item ? (
           <span className="lienNoticeTone" style={chip('var(--bg-blue-tint)', 'var(--text-blue-800)')} data-lien-letter-two-heading title="The second owner letter, on the same form to the same two recipients; the first packet stays on the record">
             the attorney’s letter · {letterTwoKindLabel(storedDraft.letterTwo.kind)}{storedDraft.letterTwo.afterSentAt ? <> · after the <WorkedOutValue>{formatYmdMonthDay(calendarYmdInAppTzFromIso(storedDraft.letterTwo.afterSentAt))}</WorkedOutValue> packet</> : ''}

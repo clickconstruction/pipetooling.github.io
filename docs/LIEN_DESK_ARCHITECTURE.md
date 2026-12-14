@@ -21,6 +21,9 @@ last_updated: 2026-12-08
 > The regions under them say where each thing lives now.
 
 ## What this surface is
+ReviewIssue opens the same history by job ID from desktop next actions, the phone job screen and all three paper panes (v2.9766).
+A grouped run requires a job selection.
+
 
 > **v2.7503 (a take-back clears the signature, the owner's *I like the idea of wiping the signature when it is sent back* of 2026-11-16):** `takeBackLienDeskItems` writes `LIEN_DESK_SIGNATURE_CLEAR` with the print stamp, and a signed row keeps `fields.signatureCleared` beside `fields.runTakenBack`.
 > Until then the write changed `fields` and left the columns, so the signature went stale by its hash without a word.

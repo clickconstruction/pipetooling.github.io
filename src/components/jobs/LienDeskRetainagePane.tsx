@@ -1,3 +1,4 @@
+import { ReviewIssue } from './ReviewIssue'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LienJobHeading } from './LienJobNumber'
 import { createPortal } from 'react-dom'
@@ -436,6 +437,7 @@ export default function LienDeskRetainagePane({
     >
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem 0.6rem', alignItems: 'baseline', paddingTop: isMobile ? '0.6rem' : '0.9rem' }}>
         <LienJobHeading label={label} onOpenJob={onOpenJob ? () => onOpenJob(entry.jobId) : undefined} />
+        {office ? <ReviewIssue jobs={[{ id: entry.jobId, label }]} /> : null}
         <span style={{ color: 'var(--text-muted)', fontSize: '0.8125rem' }}>· GC {gc?.name ? <WorkedOutValue>{gc.name}</WorkedOutValue> : ''} {job?.job_address ? `· ${job.job_address}` : ''}</span>
         <span style={tone} data-lien-retainage-deadline>§ 53.057 · <ValueSentence text={retainageDeadlineValues(entry, formatYmdMonthDay)} values={{ day: inChip, days: inChip }} /></span>
         <span style={chip(entry.paymentBond === 'yes' ? 'var(--bg-amber-tint)' : 'var(--bg-subtle)', entry.paymentBond === 'yes' ? 'var(--text-amber-800)' : 'var(--text-muted)')}>{paymentBondWords(entry.paymentBond)}</span>

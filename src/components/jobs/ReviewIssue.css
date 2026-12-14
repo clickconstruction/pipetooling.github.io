@@ -1,0 +1,156 @@
+.reviewIssueButton,
+.issueDialog :is(button, select, textarea) {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  color: var(--text-base);
+  background: var(--surface);
+}
+.reviewIssueButton,
+.issueDialog button {
+  font-weight: 600;
+  cursor: pointer;
+}
+.reviewIssueButton {
+  white-space: nowrap;
+  color: var(--text-blue-700);
+  margin-inline: 3px;
+  font-size: 0.8125rem;
+}
+.issueDialog {
+  width: min(640px, 94vw);
+  max-height: 90dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-base);
+  box-shadow: 0 12px 60px rgb(0 0 0 / 25%);
+  text-align: left;
+}
+.issueDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+.issueDialog::backdrop {
+  background: rgb(0 0 0 / 48%);
+}
+.issueDialog header,
+.issueActions,
+.issueDiscard,
+.issueMeta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.issueDialog header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.issueDialog :is(h2, h3) {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.issueDialog h2 {
+  font-size: 1.125rem;
+}
+.issueDialog h3 {
+  font-size: 1rem;
+}
+.issueDialog small,
+.issueMeta {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+.issueScroll,
+.issueDiscard {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px 20px;
+}
+.issueDiscard,
+.issueMeta {
+  flex-wrap: wrap;
+}
+.issueCompose,
+.issueJobs {
+  display: grid;
+  gap: 10px;
+}
+.issueJobs button {
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 14px;
+}
+.issueCompose {
+  margin-bottom: 20px;
+}
+.issueCompose select {
+  margin-left: 6px;
+}
+.issueDialog textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  line-height: 1.5;
+}
+.issueDialog .issueSave {
+  white-space: nowrap;
+  background: #2563eb;
+  color: #fff;
+  border-color: transparent;
+}
+.issueDialog button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.issueDialog ol {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0;
+}
+.issueDialog li {
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.issueMeta {
+  justify-content: flex-start;
+}
+.issueMeta strong {
+  color: var(--text-blue-700);
+  background: var(--bg-blue-tint);
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+.issueMeta time {
+  margin-left: auto;
+}
+.issueDialog li p {
+  white-space: pre-wrap;
+  margin: 8px 0 0;
+  line-height: 1.5;
+}
+.issueDialog [role='alert'] {
+  color: var(--text-red-700);
+}
+@media (max-width: 720px), (pointer: coarse) {
+  .reviewIssueButton,
+  .issueDialog :is(button, select) {
+    min-height: 44px;
+  }
+  .issueDialog textarea,
+  .issueDialog select {
+    font-size: 1rem;
+  }
+  .issueScroll,
+  .issueDialog header {
+    padding: 12px;
+  }
+}

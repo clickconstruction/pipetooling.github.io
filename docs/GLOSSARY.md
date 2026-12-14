@@ -1578,6 +1578,8 @@ Let go on purpose: the thread-note stats cache, the drive-time cache, the paid-j
 Guide: *combine two duplicate jobs into one*.
 
 ### Job window (Job · Edit · Bill)
+**Review issue** opens the permanent office history for this job, also available from the Lien Desk and Legal Desk (v2.9766).
+
 One modal per job (v2.1675;
 since v2.6539 760px wide on a computer, where a title row comes first — the number chip, the name, the status chip, then a quiet line with the development, the customer, the prior numbers and the kind chip — and the tabs follow as an underlined strip that scrolls sideways;
 on a phone since v2.7271, punch list #355, the name comes first too with ⋯ over ✕ stacked at its right, the pill tabs on one line that scrolls (eight since v2.8204, with **Map** last), the header scrolling away with the page and, since v2.7300, coming back on a scroll up with a 44 px ✕ at the tab strip's right (until then a ✕ floated over the page and took taps meant for what had scrolled under it), and every door of the icon row a row of the ⋯ sheet, `lib/jobs/jobWindowPhone.ts`;

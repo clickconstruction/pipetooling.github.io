@@ -322,6 +322,7 @@ describe('LienDesk', () => {
     // The page answers with the address: the notice is the whole desk, ← Notices where the page's door was.
     view.rerender(<LienDesk {...baseProps} authRole="assistant" data={data(J650)} layout="stacked" initialKind="notice" initialJobId="j650" onOpenNotice={onOpenNotice} onShowList={onShowList} onAddressChange={onAddressChange} backDoor={<button type="button">← Pipeline</button>} />)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Back to the notices' })).toBeTruthy())
+    expect(screen.getByRole('button', { name: 'Review issue' })).toBeTruthy()
     expect(document.querySelector('[data-lien-desk-list]')).toBeNull()
     expect(screen.queryByRole('button', { name: '← Pipeline' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Back to the notices' }))
@@ -870,7 +871,7 @@ describe('LienDesk', () => {
     const line = document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement
     expect(line.querySelector('[data-lien-next-up-due]')!.textContent).toBe('Oct 15 · 31 days left')
     // Since v2.9134 the row says its sentence in place of the stage's word and the one fact, then the door to its steps and the door to its Lien window.
-    expect(line.textContent).toBe('Oct 15 · 31 days leftThe notice was sent to Sam for approval on Sep 12, 2 days ago. Nothing moves until Sam answers.StepsLien window ›')
+    expect(line.textContent).toBe('Oct 15 · 31 days leftThe notice was sent to Sam for approval on Sep 12, 2 days ago. Nothing moves until Sam answers.StepsReview issueLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
   })
 
@@ -6186,7 +6187,7 @@ describe('LienDesk · the master signs on someone else’s screen with his code 
     const titles = Array.from(document.querySelectorAll('[data-lien-next-up-group] h3')).map((h) => h.textContent)
     expect(titles).toEqual(['Waiting on someone else · 1 paper'])
     expect(document.querySelector('[data-lien-next-up-section="waiting"] [data-lien-next-up-row="notice:j650"]')).toBeTruthy()
-    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftThe notice was sent to Malachi Whites for approval on Sep 14. Nothing moves until Malachi Whites answers.StepsLien window ›')
+    expect((document.querySelector('[data-lien-next-up-row="notice:j650"] [data-lien-next-up-line]') as HTMLElement).textContent).toBe('Sep 15 · 1 day leftThe notice was sent to Malachi Whites for approval on Sep 14. Nothing moves until Malachi Whites answers.StepsReview issueLien window ›')
     expect(screen.getByRole('tab', { name: /^Lien desk/ }).textContent).toBe('⏱ Lien desk · 0 to do')
     cleanup()
     // Ready, signed by Malachi's code on Robert's screen and not yet confirmed: Robert's footer draws no Yes, it was me; Malachi's own does.

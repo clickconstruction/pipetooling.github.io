@@ -1,3 +1,4 @@
+import { ReviewIssue } from './ReviewIssue'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { formatYmdMonthDay } from '../../lib/jobs/billedExpectedPay'
 import { type LienNextUpGroup, type LienNextUpKind, type LienNextUpRow } from '../../lib/jobs/lienNextUp'
@@ -121,6 +122,7 @@ function dueColor(r: LienNextUpRow): string {
 }
 
 export default function LienDeskNextUp({
+  canReviewIssue,
   rows,
   markTitle,
   loading,
@@ -148,6 +150,7 @@ export default function LienDeskNextUp({
 }: {
   rows: ReadonlyArray<LienNextUpRow>
   loading: boolean
+  canReviewIssue?: boolean
   isMobile: boolean
   onAct: (row: LienNextUpRow) => void
   /** The job's number and name as a door to the Job window (v2.4628); a GC's run row has no job and stays plain. */
@@ -592,6 +595,7 @@ export default function LienDeskNextUp({
                     {/* A row with no bin had its dots there (until v2.9346): it names its paper to a screen reader, where a row with a bin names its stage. */}
                     {line.why && !folded ? stageDoor(r, line.stage ?? lienRowPaperWords(r), 'Steps') : null}
                     {/* The door to the job's Lien window (v2.9131): words in the link colour at the line's end, so the row keeps its height and its one press. */}
+                    {canReviewIssue ? <ReviewIssue jobs={r.jobs?.length ? r.jobs.map(j => ({ id: j.jobId, label: j.title })) : r.jobId ? [{ id: r.jobId, label: r.title }] : []} /> : null}
                     {windowDoor && onOpenLienWindow ? (
                       <button
                         type="button"
